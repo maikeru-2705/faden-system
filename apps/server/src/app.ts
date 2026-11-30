@@ -1,0 +1,298 @@
+/**
+ * Der Server: Anmeldung (SL-Passwort, Einladungslinks), Live-Spiel über WebSocket, Auslieferung der Web-App.
+ * Spezifikation: docs/specs/05, Plan: docs/plaene/phase-4-meilenstein-1.md
+ */
+import { existsSync } from 'node:fs'
+import { randomInt } from 'node:crypto'
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify'
+import fastifyCookie from '@fastify/cookie'
+import fastifyRateLimit from '@fastify/rate-limit'
+import fastifyStatic from '@fastify/static'
+import fastifyWebsocket from '@fastify/websocket'
+import type { WebSocket } from 'ws'
+import { seededRng } from '@faden/shared'
+import type { Content } from '@faden/content'
+import {
+  anwenden,
+  aufbauen,
+  befehlAusfuehren,
+  type Akteur,
+  type Befehl,
+  type GespeichertesEreignis,
+  type Spielstand,
+} from '@faden/game'
+import { Datenbank } from './db.ts'
+import { geheimnis, geheimnisHash, kurzeId, passwortHash, passwortPruefen } from './sicherheit.ts'
+
+export const COOKIE = 'faden_sitzung'
+const SITZUNG_TAGE = 30
+const SL_NAME = 'Spielleitung'
+const PROTOKOLL_LAENGE = 300
+
+export interface Optionen {
+  db: Datenbank
+  content: Content
+  /** Ordner der gebauten Web-App (apps/web/dist); fehlt er, liefert der Server nur die API. */
+  webRoot?: string
+  /** Cookies immer mit „Secure“ (hinter HTTPS, z. B. Tailscale Funnel). */
+  secureCookies?: boolean
+  logger?: boolean
+}
+
+export interface Ich {
+  rolle: 'sl' | 'spieler'
+  id: string | null
+  name: string
+}
+
+interface Verbindung {
+  socket: WebSocket
+  ich: Ich
+}
+
+export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
+  const { db, content } = opt
+  const app = Fastify({ logger: opt.logger ?? false, bodyLimit: 16 * 1024 })
+
+  await app.register(fastifyCookie)
+  await app.register(fastifyRateLimit, { global: false })
+  await app.register(fastifyWebsocket, { options: { maxPayload: 64 * 1024 } })
+
+  // ── Sicherheits-Header und Origin-Prüfung ──────────────────────────────────
+  app.addHook('onSend', async (_req, reply) => {
+    reply.header('X-Content-Type-Options', 'nosniff')
+    reply.header('Referrer-Policy', 'no-referrer')
+    reply.header('X-Frame-Options', 'DENY')
+    reply.header(
+      'Content-Security-Policy',
+      "default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+    )
+  })
+  const fremderUrsprung = (req: FastifyRequest) => {
+    const origin = req.headers.origin
+    if (!origin) return false
+    try {
+      return new URL(origin).host !== req.headers.host
+    } catch {
+      return true
+    }
+  }
+  app.addHook('preHandler', async (req, reply) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD' && fremderUrsprung(req)) {
+      return reply.code(403).send({ fehler: 'Fremder Ursprung.' })
+    }
+  })
+
+  // ── Sitzungen ──────────────────────────────────────────────────────────────
+  // Hinter Tailscale Funnel (HTTPS) startet man mit FADEN_SECURE=1; lokal (http://localhost) ohne.
+  const istSicher = () => opt.secureCookies === true
+  const sitzungStarten = (_req: FastifyRequest, reply: FastifyReply, rolle: 'sl' | 'spieler', spielerId: string | null) => {
+    const id = geheimnis()
+    db.sitzungAnlegen(geheimnisHash(id), rolle, spielerId, SITZUNG_TAGE)
+    reply.setCookie(COOKIE, id, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: istSicher(),
+      path: '/',
+      maxAge: SITZUNG_TAGE * 86_400,
+    })
+  }
+  const ichAus = (req: FastifyRequest): Ich | null => {
+    const id = req.cookies[COOKIE]
+    if (!id) return null
+    const s = db.sitzung(geheimnisHash(id))
+    if (!s) return null
+    if (s.rolle === 'sl') return { rolle: 'sl', id: null, name: SL_NAME }
+    const sp = s.spieler_id ? db.spieler(s.spieler_id) : undefined
+    if (!sp || sp.widerrufen) return null
+    return { rolle: 'spieler', id: sp.id, name: sp.name }
+  }
+  const nurSl = async (req: FastifyRequest, reply: FastifyReply) => {
+    const ich = ichAus(req)
+    if (ich?.rolle !== 'sl') return reply.code(401).send({ fehler: 'Nur für die Spielleitung.' })
+  }
+
+  // ── Spielzustand ───────────────────────────────────────────────────────────
+  let ereignisse: GespeichertesEreignis[] = db.alleEreignisse()
+  let stand: Spielstand = aufbauen(ereignisse.map((e) => e.ereignis))
+  const verbindungen = new Set<Verbindung>()
+
+  const sichtbar = (ich: Ich, e: GespeichertesEreignis) => !(e.ereignis.typ === 'chat' && e.ereignis.nurSl && ich.rolle !== 'sl')
+  const senden = (v: Verbindung, nachricht: unknown) => {
+    if (v.socket.readyState === v.socket.OPEN) v.socket.send(JSON.stringify(nachricht))
+  }
+  const anwesend = () => {
+    const online = new Map<string, string>()
+    for (const v of verbindungen) online.set(v.ich.id ?? 'sl', v.ich.name)
+    return [...online.entries()].map(([id, name]) => ({ id, name }))
+  }
+  const spielerFuer = (ich: Ich) =>
+    db.spielerListe().filter((s) => !s.widerrufen || ich.rolle === 'sl').map((s) => ({ id: s.id, name: s.name, widerrufen: !!s.widerrufen }))
+  const anwesenheitSenden = () => {
+    for (const v of verbindungen) senden(v, { typ: 'anwesenheit', online: anwesend(), spieler: spielerFuer(v.ich) })
+  }
+  const standSenden = () => {
+    for (const v of verbindungen) {
+      senden(v, { typ: 'stand', stand, ereignisse: ereignisse.filter((e) => sichtbar(v.ich, e)).slice(-PROTOKOLL_LAENGE) })
+    }
+  }
+
+  // ── API ────────────────────────────────────────────────────────────────────
+  app.get('/api/ich', async (req, reply) => {
+    const ich = ichAus(req)
+    if (!ich) return reply.code(401).send({ fehler: 'Nicht angemeldet.' })
+    return { ...ich, slEingerichtet: db.konfig('sl_passwort') !== undefined }
+  })
+
+  app.get('/api/status', async () => ({ slEingerichtet: db.konfig('sl_passwort') !== undefined }))
+
+  app.post('/api/sl/anmelden', { config: { rateLimit: { max: 8, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const { passwort } = (req.body ?? {}) as { passwort?: unknown }
+    const gespeichert = db.konfig('sl_passwort')
+    if (!gespeichert) return reply.code(409).send({ fehler: 'Es ist noch kein SL-Passwort eingerichtet. Siehe README: npm run sl-passwort.' })
+    if (typeof passwort !== 'string' || !(await passwortPruefen(passwort, gespeichert))) {
+      return reply.code(401).send({ fehler: 'Passwort falsch.' })
+    }
+    sitzungStarten(req, reply, 'sl', null)
+    return { rolle: 'sl', name: SL_NAME }
+  })
+
+  app.post('/api/abmelden', async (req, reply) => {
+    const id = req.cookies[COOKIE]
+    if (id) db.sitzungLoeschen(geheimnisHash(id))
+    reply.clearCookie(COOKIE, { path: '/' })
+    return { ok: true }
+  })
+
+  app.post('/api/einladung', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const { token, name } = (req.body ?? {}) as { token?: unknown; name?: unknown }
+    if (typeof token !== 'string' || token.length < 20 || token.length > 100) return reply.code(400).send({ fehler: 'Ungültiger Link.' })
+    const sp = db.spielerPerToken(geheimnisHash(token))
+    if (!sp || sp.widerrufen) return reply.code(404).send({ fehler: 'Dieser Einladungslink gilt nicht (mehr). Bitte die Spielleitung um einen neuen.' })
+    if (typeof name === 'string' && name.trim()) db.spielerUmbenennen(sp.id, name.trim().slice(0, 40))
+    sitzungStarten(req, reply, 'spieler', sp.id)
+    anwesenheitSenden()
+    return { rolle: 'spieler', id: sp.id, name: db.spieler(sp.id)!.name }
+  })
+
+  app.get('/api/sl/spieler', { preHandler: nurSl }, async () => spielerFuer({ rolle: 'sl', id: null, name: SL_NAME }))
+
+  app.post('/api/sl/spieler', { preHandler: nurSl }, async (req, reply) => {
+    const { name } = (req.body ?? {}) as { name?: unknown }
+    if (typeof name !== 'string' || !name.trim()) return reply.code(400).send({ fehler: 'Bitte einen Namen angeben.' })
+    const token = geheimnis()
+    const id = kurzeId()
+    db.spielerAnlegen(id, name.trim().slice(0, 40), geheimnisHash(token))
+    anwesenheitSenden()
+    return { id, name: name.trim().slice(0, 40), pfad: `/einladung/${token}` }
+  })
+
+  app.post('/api/sl/spieler/:id/widerrufen', { preHandler: nurSl }, async (req, reply) => {
+    const { id } = req.params as { id: string }
+    if (!db.spieler(id)) return reply.code(404).send({ fehler: 'Spieler nicht gefunden.' })
+    db.spielerWiderrufen(id)
+    for (const v of verbindungen) if (v.ich.id === id) v.socket.close(4001, 'widerrufen')
+    anwesenheitSenden()
+    return { ok: true }
+  })
+
+  app.post('/api/sl/spieler/:id/neuer-link', { preHandler: nurSl }, async (req, reply) => {
+    const { id } = req.params as { id: string }
+    const sp = db.spieler(id)
+    if (!sp) return reply.code(404).send({ fehler: 'Spieler nicht gefunden.' })
+    const token = geheimnis()
+    db.spielerNeuesToken(id, geheimnisHash(token))
+    for (const v of verbindungen) if (v.ich.id === id) v.socket.close(4001, 'neuer Link')
+    return { id, name: sp.name, pfad: `/einladung/${token}` }
+  })
+
+  // ── WebSocket: das Live-Spiel ──────────────────────────────────────────────
+  app.get('/ws', { websocket: true }, (socket, req) => {
+    const ich = fremderUrsprung(req) ? null : ichAus(req)
+    if (!ich) {
+      socket.close(4401, 'nicht angemeldet')
+      return
+    }
+    const v: Verbindung = { socket, ich }
+    verbindungen.add(v)
+    senden(v, {
+      typ: 'willkommen',
+      ich,
+      stand,
+      ereignisse: ereignisse.filter((e) => sichtbar(ich, e)).slice(-PROTOKOLL_LAENGE),
+    })
+    anwesenheitSenden()
+
+    socket.on('message', (roh: Buffer) => {
+      let nachricht: { typ?: unknown; befehl?: unknown; anfrage?: unknown }
+      try {
+        nachricht = JSON.parse(roh.toString('utf8'))
+      } catch {
+        return senden(v, { typ: 'fehler', text: 'Nachricht nicht lesbar.' })
+      }
+      const anfrage = typeof nachricht.anfrage === 'string' ? nachricht.anfrage : undefined
+      // aktuelle Rechte (Link kann inzwischen widerrufen sein)
+      const aktuell = ichAus(req)
+      if (!aktuell) {
+        socket.close(4401, 'nicht angemeldet')
+        return
+      }
+      if (nachricht.typ === 'rueckgaengig') {
+        if (aktuell.rolle !== 'sl') return senden(v, { typ: 'fehler', text: 'Nur die Spielleitung kann zurücknehmen.', anfrage })
+        if (db.letztesSpielereignisLoeschen() === null) return senden(v, { typ: 'fehler', text: 'Nichts zum Zurücknehmen.', anfrage })
+        ereignisse = db.alleEreignisse()
+        stand = aufbauen(ereignisse.map((e) => e.ereignis))
+        standSenden()
+        return
+      }
+      if (nachricht.typ !== 'befehl' || typeof nachricht.befehl !== 'object' || nachricht.befehl === null) {
+        return senden(v, { typ: 'fehler', text: 'Unbekannte Nachricht.', anfrage })
+      }
+      const akteur: Akteur = aktuell.rolle === 'sl' ? { rolle: 'sl', name: aktuell.name } : { rolle: 'spieler', id: aktuell.id!, name: aktuell.name }
+      let ergebnis
+      try {
+        ergebnis = befehlAusfuehren(content, stand, akteur, nachricht.befehl as Befehl, seededRng(randomInt(2 ** 32)))
+      } catch (err) {
+        app.log.warn(err)
+        return senden(v, { typ: 'fehler', text: 'Dieser Befehl ist ungültig.', anfrage })
+      }
+      if (!ergebnis) return senden(v, { typ: 'fehler', text: 'Unbekannter Befehl.', anfrage })
+      if (!ergebnis.ok) return senden(v, { typ: 'fehler', text: ergebnis.fehler, anfrage })
+      const neu: GespeichertesEreignis[] = []
+      for (const ev of ergebnis.ereignisse) {
+        const g = db.ereignisAnhaengen(aktuell.name, ev)
+        stand = anwenden(stand, ev)
+        ereignisse.push(g)
+        neu.push(g)
+      }
+      if (ereignisse.length > 5000) ereignisse = ereignisse.slice(-PROTOKOLL_LAENGE)
+      for (const w of verbindungen) {
+        const liste = neu.filter((e) => sichtbar(w.ich, e))
+        // Wer nichts davon sehen darf, bekommt auch keine (leere) Nachricht.
+        if (liste.length === 0 && w !== v) continue
+        senden(w, { typ: 'ereignisse', liste, ...(w === v && anfrage ? { anfrage } : {}) })
+      }
+    })
+    socket.on('close', () => {
+      verbindungen.delete(v)
+      anwesenheitSenden()
+    })
+  })
+
+  // ── Web-App ────────────────────────────────────────────────────────────────
+  if (opt.webRoot && existsSync(opt.webRoot)) {
+    await app.register(fastifyStatic, { root: opt.webRoot, wildcard: false })
+    app.setNotFoundHandler((req, reply) => {
+      if (req.method === 'GET' && !req.url.startsWith('/api') && !req.url.startsWith('/ws')) return reply.sendFile('index.html')
+      return reply.code(404).send({ fehler: 'Nicht gefunden.' })
+    })
+  }
+
+  return app
+}
+
+/** SL-Passwort setzen (Kommandozeile oder erster Start). */
+export async function slPasswortSetzen(db: Datenbank, passwort: string) {
+  if (passwort.length < 10) throw new Error('Das SL-Passwort braucht mindestens 10 Zeichen.')
+  db.setzeKonfig('sl_passwort', await passwortHash(passwort))
+}

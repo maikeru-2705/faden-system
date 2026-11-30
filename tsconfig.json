@@ -19,12 +19,14 @@
     "resolveJsonModule": true,
     "types": [
       "node"
-    ]
+    ],
+    "jsx": "react-jsx"
   },
   "include": [
     "packages/*/src",
+    "apps/*/src",
     "scripts",
-    "vitest.config.ts",
-    "tools"
+    "tools",
+    "vitest.config.ts"
   ]
 }

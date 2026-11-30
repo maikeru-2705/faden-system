@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/*"
   ],
   "scripts": {
     "test": "vitest run",
@@ -13,10 +14,13 @@
     "regelwerk": "tsx scripts/regelwerk.ts",
     "check": "npm run typecheck && npm test",
     "boegen": "tsx scripts/boegen.ts",
-    "rechner": "tsx scripts/rechner.ts"
+    "rechner": "tsx scripts/rechner.ts",
+    "server": "tsx apps/server/src/main.ts",
+    "sl-passwort": "tsx apps/server/src/sl-passwort.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
+    "@types/ws": "^8.5.13",
     "esbuild": "^0.23.1",
     "tsx": "^4.19.2",
     "typescript": "^5.6.3",

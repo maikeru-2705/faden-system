@@ -5,6 +5,7 @@
  *   FADEN_DATEN       Pfad der Datenbank (Standard ./daten/faden.db)
  *   FADEN_SECURE=1    Cookies immer mit „Secure“ (hinter HTTPS)
  *   FADEN_URSPRUNG    öffentliche Adresse(n), kommagetrennt, z. B. https://pc.tailnet.ts.net
+ *   FADEN_INHALTE     Ordner für Karten und Begegnungen (Standard ./inhalte)
  */
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -15,12 +16,13 @@ import { Datenbank } from './db.ts'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const port = Number(process.env.FADEN_PORT ?? 8080)
 const host = process.env.FADEN_HOST ?? '127.0.0.1'
+const inhalte = process.env.FADEN_INHALTE ? resolve(process.env.FADEN_INHALTE) : INHALTE_ORDNER
 const db = new Datenbank(process.env.FADEN_DATEN ?? resolve(root, 'daten/faden.db'))
 
 const app = await baueApp({
   db,
-  content: loadCoreContent(INHALTE_ORDNER),
-  inhalteOrdner: INHALTE_ORDNER,
+  content: loadCoreContent(inhalte),
+  inhalteOrdner: inhalte,
   webRoot: resolve(root, 'apps/web/dist'),
   secureCookies: process.env.FADEN_SECURE === '1',
   urspruenge: (process.env.FADEN_URSPRUNG ?? '')

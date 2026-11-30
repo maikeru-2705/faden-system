@@ -9,6 +9,7 @@ import { Karte, type Bereiche } from './Karte.tsx'
 import { ProtokollPanel } from './ProtokollPanel.tsx'
 import { SlPanel } from './SlPanel.tsx'
 import type { Spiel as SpielZustand } from './verbindung.ts'
+import { Werkstatt } from './werkstatt/Werkstatt.tsx'
 
 type Reiter = 'einheit' | 'protokoll' | 'sl'
 
@@ -20,6 +21,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
   const [versetzen, setVersetzen] = useState(false)
   const [meldung, setMeldung] = useState<string | null>(null)
   const [reiter, setReiter] = useState<Reiter>('einheit')
+  const [ansicht, setAnsicht] = useState<'spiel' | 'werkstatt'>('spiel')
   const istSl = ich?.rolle === 'sl'
 
   const steuerbar = (e: EinheitState) => istSl || (e.seite === 'spieler' && e.spielerId === ich?.id)
@@ -85,15 +87,25 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
     <div className="spiel">
       <header className="kopf">
         <div className="titel">
-          <strong>{begegnung ? begegnung.name : 'Faden-System'}</strong>
-          {begegnung && (
+          <strong>{ansicht === 'werkstatt' ? 'Werkstatt' : begegnung ? begegnung.name : 'Faden-System'}</strong>
+          {ansicht === 'spiel' && begegnung && (
             <span className={`phase ${stand.phase}`}>
               Runde {stand.runde} · {stand.phase === 'spieler' ? 'Spielerphase' : 'Gegnerphase'}
             </span>
           )}
         </div>
         <div className="kopf-rechts">
-          {eigene.length > 0 && (
+          {istSl && (
+            <div className="umschalter" role="group" aria-label="Ansicht">
+              <button aria-pressed={ansicht === 'spiel'} onClick={() => setAnsicht('spiel')}>
+                Spiel
+              </button>
+              <button aria-pressed={ansicht === 'werkstatt'} onClick={() => setAnsicht('werkstatt')}>
+                Werkstatt
+              </button>
+            </div>
+          )}
+          {ansicht === 'spiel' && eigene.length > 0 && (
             <span className="eigene">
               {eigene.map((e) => (
                 <button key={e.id} className={`chip ${e.id === auswahl ? 'aktiv' : ''}`} onClick={() => onEinheit(e.id)}>
@@ -102,7 +114,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
               ))}
             </span>
           )}
-          {stand.karte && (
+          {ansicht === 'spiel' && stand.karte && (
             <label className="check">
               <input id="bedrohung" type="checkbox" checked={bedrohungZeigen} onChange={(e) => setBedrohungZeigen(e.target.checked)} /> Bedrohung
             </label>
@@ -131,6 +143,17 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
         </div>
       )}
 
+      {ansicht === 'werkstatt' && istSl ? (
+        <Werkstatt
+          inhaltVersion={spiel.inhaltVersion}
+          imSpielStarten={async (id) => {
+            setAnsicht('spiel')
+            setAuswahl(null)
+            setZiel(null)
+            setMeldung(await befehl({ typ: 'begegnung_starten', begegnung: id }))
+          }}
+        />
+      ) : (
       <main className="buehne">
         <Karte stand={stand} auswahl={auswahl} bereiche={bereiche} steuerbar={steuerbar} onFeld={onFeld} onEinheit={onEinheit} />
         <aside className="seite">
@@ -184,6 +207,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
           )}
         </aside>
       </main>
+      )}
     </div>
   )
 }

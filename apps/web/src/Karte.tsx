@@ -1,9 +1,7 @@
 /** Die Kachelkarte als SVG (E-63): Gelände, Einheiten, Bereiche. */
-import { terrainAt } from '@faden/content'
 import type { EinheitState, Spielstand } from '@faden/game'
-import { content, GELAENDE_STIL } from './inhalt.ts'
-
-const Z = 40 // Pixel pro Feld
+import { content } from './inhalt.ts'
+import { GelaendeFelder, MusterDefs, Raster, Z } from './KartenGrafik.tsx'
 
 export interface Bereiche {
   bewegung: Set<string>
@@ -43,49 +41,9 @@ export function Karte({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit }
         role="img"
         aria-label={`Karte ${karte.name}, ${breite} mal ${hoehe} Felder`}
       >
-        <defs>
-          <pattern id="schraffur" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <line x1="0" y1="0" x2="0" y2="8" stroke="var(--t-schraffur)" strokeWidth="3" />
-          </pattern>
-          <pattern id="punkte" width="8" height="8" patternUnits="userSpaceOnUse">
-            <circle cx="4" cy="4" r="1.3" fill="var(--t-schraffur)" />
-          </pattern>
-        </defs>
-
-        {karte.zeilen.map((zeile, y) =>
-          [...zeile].map((_, x) => {
-            const g = terrainAt(content, karte, x, y)
-            const stil = GELAENDE_STIL[g?.id ?? 'ebene'] ?? GELAENDE_STIL.ebene!
-            const schwer = g && (g.kosten.infanterie ?? 0) >= 2
-            const deckung = g && g.bonus.ausweichen > 0
-            return (
-              <g key={`${x},${y}`} onClick={() => onFeld(x, y)}>
-                <rect x={x * Z} y={y * Z} width={Z} height={Z} fill={stil.fill} className="feld">
-                  <title>{`${g?.name ?? '?'} [${x}, ${y}]${g && g.bonus.ausweichen ? ` · Ausweichen ${g.bonus.ausweichen > 0 ? '+' : ''}${g.bonus.ausweichen}` : ''}`}</title>
-                </rect>
-                {deckung && <rect x={x * Z} y={y * Z} width={Z} height={Z} fill="url(#schraffur)" pointerEvents="none" />}
-                {schwer && !deckung && g?.id !== 'treppe' && <rect x={x * Z} y={y * Z} width={Z} height={Z} fill="url(#punkte)" pointerEvents="none" />}
-                {g?.id === 'treppe' && (
-                  <g pointerEvents="none" stroke="var(--t-schraffur)" strokeWidth="2">
-                    {[0.25, 0.5, 0.75].map((f) => (
-                      <line key={f} x1={x * Z + 6} x2={x * Z + Z - 6} y1={y * Z + f * Z} y2={y * Z + f * Z} />
-                    ))}
-                  </g>
-                )}
-              </g>
-            )
-          }),
-        )}
-
-        {/* Rasterlinien */}
-        <g className="raster" pointerEvents="none">
-          {Array.from({ length: breite + 1 }, (_, i) => (
-            <line key={`v${i}`} x1={i * Z} x2={i * Z} y1={0} y2={hoehe * Z} />
-          ))}
-          {Array.from({ length: hoehe + 1 }, (_, i) => (
-            <line key={`h${i}`} y1={i * Z} y2={i * Z} x1={0} x2={breite * Z} />
-          ))}
-        </g>
+        <MusterDefs />
+        <GelaendeFelder karte={karte} onFeld={onFeld} />
+        <Raster breite={breite} hoehe={hoehe} />
 
         {/* Zielzonen */}
         {zielZonen.flatMap((z) =>

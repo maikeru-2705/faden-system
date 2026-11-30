@@ -51,6 +51,8 @@ const KUERZEL: Record<string, string> = {
   gewissheitswaechter: 'GW',
   herold_der_stille: 'HS',
 }
+/** Kürzel einer Gegnervorlage für die Marke auf der Karte. */
+export const kuerzelVon = (vorlage: string) => KUERZEL[vorlage] ?? vorlage.slice(0, 2).toUpperCase()
 
 // ── Begegnung aufbauen ───────────────────────────────────────────────────────
 export function begegnungEinheiten(c: Content, stand: Spielstand, begegnungId: string, startzone?: string): EinheitState[] | string {
@@ -87,7 +89,7 @@ export function begegnungEinheiten(c: Content, stand: Spielstand, begegnungId: s
     zaehler[vorlage] = (zaehler[vorlage] ?? 0) + 1
     const step = [...g.linie].reverse().find((l) => l.abStufe <= stufe) ?? g.linie[0]!
     const hp = enemyUnit(c, vorlage, stufe).stats.hp
-    const e = basis(`g${idx}`, name ?? `${g.name} ${zaehler[vorlage]}`, KUERZEL[vorlage] ?? vorlage.slice(0, 2).toUpperCase(), 'gegner', x, y, hp, step.waffe, { kind: 'gegner', vorlage, stufe })
+    const e = basis(`g${idx}`, name ?? `${g.name} ${zaehler[vorlage]}`, kuerzelVon(vorlage), 'gegner', x, y, hp, step.waffe, { kind: 'gegner', vorlage, stufe })
     for (const wid of new Set(g.linie.map((l) => l.waffe))) e.haltbarkeit[wid] = c.waffen.get(wid)?.hb ?? 0
     if (!aktiv) {
       e.aktiv = false

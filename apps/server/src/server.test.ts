@@ -398,3 +398,43 @@ describe('Werkstatt: Karten und Begegnungen speichern (E-66, E-68)', () => {
     expect((await app.inject({ method: 'PUT', url: '/api/sl/karten/testwiese', payload: neueKarte, headers: { cookie: sl } })).statusCode).toBe(503)
   })
 })
+
+describe('Werkstatt: mehrere Änderungen auf einmal', () => {
+  it('Karte und Begegnung zusammen: nur wenn beides passt, wird gespeichert', async () => {
+    const { cpSync, mkdtempSync, readFileSync } = await import('node:fs')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    const { INHALTE_ORDNER } = await import('@faden/content/dateien')
+    const ordner = mkdtempSync(join(tmpdir(), 'faden-stapel-'))
+    cpSync(INHALTE_ORDNER, ordner, { recursive: true })
+    const w = await baueApp({ db, content: loadCoreContent(ordner), inhalteOrdner: ordner })
+    try {
+      const sl = cookieAus(await w.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORT } }))
+      const karte = JSON.parse(readFileSync(join(ordner, 'karten', 'traeumergaerten.json'), 'utf8'))
+      const begegnung = JSON.parse(readFileSync(join(ordner, 'begegnungen', 'oneshot_akt1_geschriebene.json'), 'utf8'))
+      // Eine Zeile oben einfügen, ohne die Begegnung zu verschieben → Gegner stehen falsch → abgelehnt
+      const hoeher = {
+        ...karte,
+        zeilen: ['~'.repeat(karte.zeilen[0].length), ...karte.zeilen],
+        objekte: karte.objekte.map((o: { feld: number[] }) => ({ ...o, feld: [o.feld[0], o.feld[1]! + 1] })),
+        zonen: karte.zonen.map((z: { felder: number[][] }) => ({ ...z, felder: z.felder.map(([x, y]) => [x, y! + 1]) })),
+      }
+      const allein = await w.inject({ method: 'POST', url: '/api/sl/inhalte', payload: { aenderungen: [{ art: 'karten', id: 'traeumergaerten', daten: hoeher }] }, headers: { cookie: sl } })
+      expect(allein.statusCode).toBe(400)
+      expect(JSON.parse(readFileSync(join(ordner, 'karten', 'traeumergaerten.json'), 'utf8')).zeilen.length).toBe(karte.zeilen.length)
+      const verschoben = { ...begegnung, gegner: begegnung.gegner.map((g: { feld: number[] }) => ({ ...g, feld: [g.feld[0], g.feld[1]! + 1] })) }
+      const zusammen = await w.inject({
+        method: 'POST',
+        url: '/api/sl/inhalte',
+        payload: { aenderungen: [{ art: 'karten', id: 'traeumergaerten', daten: hoeher }, { art: 'begegnungen', id: 'oneshot_akt1_geschriebene', daten: verschoben }] },
+        headers: { cookie: sl },
+      })
+      expect(zusammen.statusCode).toBe(200)
+      expect(JSON.parse(readFileSync(join(ordner, 'karten', 'traeumergaerten.json'), 'utf8')).zeilen.length).toBe(karte.zeilen.length + 1)
+      // PUT ohne Inhalt löscht nicht
+      expect((await w.inject({ method: 'PUT', url: '/api/sl/karten/traeumergaerten', headers: { cookie: sl } })).statusCode).toBe(400)
+    } finally {
+      await w.close()
+    }
+  })
+})

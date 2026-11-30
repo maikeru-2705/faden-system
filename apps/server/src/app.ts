@@ -74,7 +74,7 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     reply.header('X-Frame-Options', 'DENY')
     reply.header(
       'Content-Security-Policy',
-      "default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+      "default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
     )
   })
   const erlaubt = new Set((opt.urspruenge ?? []).map((u) => new URL(u).host))
@@ -175,25 +175,40 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
   const inhaltSenden = () => {
     for (const v of verbindungen) senden(v, { typ: 'inhalt', inhalt: inhaltFuer(v.ich) })
   }
-  /** Prüft alle Inhalte mit der Änderung; bei Erfolg wird die Datei geschrieben und alle bekommen den neuen Stand. */
-  const inhaltAendern = (art: InhaltArt, id: string, daten: unknown | null): { ok: true } | { ok: false; code: number; fehler: string; probleme?: string[] } => {
+  /**
+   * Prüft alle Inhalte mit den Änderungen (`daten: null` = löschen). Nur wenn alles passt, werden die
+   * Dateien geschrieben und alle Verbindungen bekommen den neuen Stand.
+   */
+  type Aenderung = { art: InhaltArt; id: string; daten: unknown | null }
+  type Ergebnis = { ok: true } | { ok: false; code: number; fehler: string; probleme?: string[] }
+  const inhaltAendern = (aenderungen: Aenderung[]): Ergebnis => {
     if (!opt.inhalteOrdner) return { ok: false, code: 503, fehler: 'Die Werkstatt ist nicht eingerichtet (kein Inhalte-Ordner).' }
-    if (!ID_MUSTER.test(id)) return { ok: false, code: 400, fehler: 'Ungültige ID: nur a–z, 0–9 und _ (höchstens 60 Zeichen).' }
+    if (aenderungen.length === 0 || aenderungen.length > 100) return { ok: false, code: 400, fehler: 'Keine oder zu viele Änderungen.' }
     const roh = rohInhalte()
-    const liste = (roh[art] as Array<{ id: string }>).filter((x) => x.id !== id)
-    if (daten !== null) {
-      if (typeof daten !== 'object' || Array.isArray(daten)) return { ok: false, code: 400, fehler: 'Ungültige Daten.' }
-      liste.push({ ...(daten as object), id })
+    const listen: Record<InhaltArt, Array<{ id: string }>> = { karten: roh.karten as Array<{ id: string }>, begegnungen: roh.begegnungen as Array<{ id: string }> }
+    for (const { art, id, daten } of aenderungen) {
+      if (art !== 'karten' && art !== 'begegnungen') return { ok: false, code: 400, fehler: 'Unbekannte Inhaltsart.' }
+      if (typeof id !== 'string' || !ID_MUSTER.test(id)) return { ok: false, code: 400, fehler: 'Ungültige ID: nur a–z, 0–9 und _ (höchstens 60 Zeichen).' }
+      if (daten === null && (art === 'karten' ? stand.karte === id : stand.begegnung === id)) {
+        return { ok: false, code: 409, fehler: art === 'karten' ? 'Auf dieser Karte läuft gerade eine Begegnung.' : 'Diese Begegnung läuft gerade.' }
+      }
+      listen[art] = listen[art].filter((x) => x.id !== id)
+      if (daten !== null) {
+        if (typeof daten !== 'object' || Array.isArray(daten)) return { ok: false, code: 400, fehler: 'Ungültige Daten.' }
+        listen[art].push({ ...(daten as object), id })
+      }
     }
     let neu: Content
     try {
-      neu = loadContent({ ...kernDaten(), ...roh, [art]: liste })
+      neu = loadContent({ ...kernDaten(), ...listen })
     } catch (err) {
       if (err instanceof ContentError) return { ok: false, code: 400, fehler: 'Die Prüfung hat Fehler gefunden.', probleme: err.problems }
       throw err
     }
-    if (daten === null) inhaltLoeschen(opt.inhalteOrdner, art, id)
-    else inhaltSchreiben(opt.inhalteOrdner, art, id, (neu[art] as ReadonlyMap<string, unknown>).get(id))
+    for (const { art, id, daten } of aenderungen) {
+      if (daten === null) inhaltLoeschen(opt.inhalteOrdner, art, id)
+      else inhaltSchreiben(opt.inhalteOrdner, art, id, (neu[art] as ReadonlyMap<string, unknown>).get(id))
+    }
     content = neu
     inhaltSenden()
     return { ok: true }
@@ -270,12 +285,18 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
 
   // ── Werkstatt (nur SL) ─────────────────────────────────────────────────────
   const GROSS = { bodyLimit: 512 * 1024 }
-  const antwort = (reply: FastifyReply, e: ReturnType<typeof inhaltAendern>) =>
+  const antwort = (reply: FastifyReply, e: Ergebnis) =>
     e.ok ? { ok: true } : reply.code(e.code).send({ fehler: e.fehler, ...(e.probleme ? { probleme: e.probleme } : {}) })
 
+  /** Mehrere Änderungen auf einmal, z. B. Karte vergrößern und ihre Begegnungen mitverschieben. */
+  app.post('/api/sl/inhalte', { ...GROSS, preHandler: nurSl }, async (req, reply) => {
+    const { aenderungen } = (req.body ?? {}) as { aenderungen?: unknown }
+    if (!Array.isArray(aenderungen)) return reply.code(400).send({ fehler: 'aenderungen fehlt.' })
+    return antwort(reply, inhaltAendern(aenderungen as Aenderung[]))
+  })
   app.put('/api/sl/karten/:id', { ...GROSS, preHandler: nurSl }, async (req, reply) => {
     const { id } = req.params as { id: string }
-    return antwort(reply, inhaltAendern('karten', id, req.body ?? null))
+    return antwort(reply, inhaltAendern([{ art: 'karten', id, daten: req.body ?? {} }]))
   })
   app.delete('/api/sl/karten/:id', { preHandler: nurSl }, async (req, reply) => {
     const { id } = req.params as { id: string }
@@ -283,17 +304,17 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     if (stand.karte === id) return reply.code(409).send({ fehler: 'Auf dieser Karte läuft gerade eine Begegnung.' })
     const nutzer = [...content.begegnungen.values()].filter((b) => b.karte === id).map((b) => b.name)
     if (nutzer.length > 0) return reply.code(409).send({ fehler: `Diese Karte nutzen noch: ${nutzer.join(', ')}.` })
-    return antwort(reply, inhaltAendern('karten', id, null))
+    return antwort(reply, inhaltAendern([{ art: 'karten', id, daten: null }]))
   })
   app.put('/api/sl/begegnungen/:id', { ...GROSS, preHandler: nurSl }, async (req, reply) => {
     const { id } = req.params as { id: string }
-    return antwort(reply, inhaltAendern('begegnungen', id, req.body ?? null))
+    return antwort(reply, inhaltAendern([{ art: 'begegnungen', id, daten: req.body ?? {} }]))
   })
   app.delete('/api/sl/begegnungen/:id', { preHandler: nurSl }, async (req, reply) => {
     const { id } = req.params as { id: string }
     if (!content.begegnungen.has(id)) return reply.code(404).send({ fehler: 'Begegnung nicht gefunden.' })
     if (stand.begegnung === id) return reply.code(409).send({ fehler: 'Diese Begegnung läuft gerade.' })
-    return antwort(reply, inhaltAendern('begegnungen', id, null))
+    return antwort(reply, inhaltAendern([{ art: 'begegnungen', id, daten: null }]))
   })
 
   // ── WebSocket: das Live-Spiel ──────────────────────────────────────────────

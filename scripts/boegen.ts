@@ -1,0 +1,176 @@
+/**
+ * Erzeugt Werteblöcke (Markdown) für Figuren und Gegner aus den Daten: docs/boegen/*.md
+ * Diese Blöcke werden in den Vault übernommen (Erben-Bögen, Gegner der letzten Seite).
+ * Aufruf: npm run boegen
+ */
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import {
+  attackSpeed,
+  avoid,
+  canAttackWith,
+  critAvoid,
+  critRate,
+  evaluateSkills,
+  healAmount,
+  hitRate,
+  isMagic,
+  STAT_KEYS,
+  type CombatUnit,
+} from '@faden/rules'
+import {
+  enemyUnit,
+  figurEinheit,
+  figurFaehigkeiten,
+  figurMental,
+  loadCoreContent,
+  toWeapon,
+  type Gegner,
+} from '@faden/content'
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const dir = resolve(root, 'docs/boegen')
+mkdirSync(dir, { recursive: true })
+const c = loadCoreContent()
+
+const STAT_NAME: Record<string, string> = { hp: 'HP', str: 'Str', mag: 'Mag', spd: 'Spd', dex: 'Dex', def: 'Def', res: 'Res', lck: 'Lck', cha: 'Cha' }
+const ART: Record<string, string> = {
+  schwert: 'Schwert', lanze: 'Lanze', axt: 'Axt', bogen: 'Bogen', faust: 'Faust', wunschmagie: 'Wunschmagie', willensmagie: 'Willensmagie', stab: 'Stab',
+  infanterie: 'Infanterie', gepanzert: 'Gepanzert', beritten: 'Beritten', flieger: 'Flieger', tier: 'Tier',
+}
+const HEADER = '> Erzeugt aus `packages/content` mit `npm run boegen`. Zahlen nicht von Hand ändern, sondern in den Daten.\n'
+
+const statTable = (u: CombatUnit) =>
+  [
+    `| ${STAT_KEYS.map((s) => STAT_NAME[s]).join(' | ')} | Mov |`,
+    `|${STAT_KEYS.map(() => '---').join('|')}|---|`,
+    `| ${STAT_KEYS.map((s) => u.stats[s]).join(' | ')} | ${movOf(u)} |`,
+  ].join('\n')
+
+let movOf: (u: CombatUnit) => number = () => 0
+
+/**
+ * Einheit mit den Fähigkeits-Boni, die beim eigenen Angriff mit dieser Waffe gelten
+ * (volle HP, Gegner ohne besondere Tags, nicht vorhersehbar).
+ */
+function attackingWith(u: CombatUnit, w: ReturnType<typeof toWeapon>): CombatUnit {
+  const ev = evaluateSkills(u.effects ?? [], u.stats, {
+    initiated: true,
+    distance: w.range[0],
+    moved: 0,
+    ownHp: u.stats.hp,
+    ownMaxHp: u.maxHp ?? u.stats.hp,
+    ownWeapon: w.type,
+    enemyWeapon: null,
+    enemyTags: [],
+    enemyPredictable: false,
+    ownPredictable: false,
+  })
+  return { ...u, weapon: w, bonus: ev.bonus }
+}
+
+/** Kampfwerte je Waffe: Angriff, Treffer, Krit, Reichweite – inkl. Fähigkeiten beim Angreifen, ohne Gegner und Gelände. */
+function weaponRows(u: CombatUnit, waffenIds: string[]) {
+  const rows = ['| Waffe | Art | Rw | Angriff | Treffer | Krit | Hb | Besonderes |', '|---|---|---|---|---|---|---|---|']
+  for (const wid of waffenIds) {
+    const w = c.waffen.get(wid)
+    if (!w) continue
+    const unit = attackingWith(u, toWeapon(w))
+    const rw = w.rw[0] === w.rw[1] ? `${w.rw[0]}` : `${w.rw[0]}–${w.rw[1]}`
+    const eff = [...w.effektivGegen.map((t) => `effektiv gg. ${t}`), ...w.superEffektivGegen.map((t) => `×3 gg. ${t}`)].join(', ')
+    if (w.art === 'stab') {
+      rows.push(`| ${w.name} | Stab | ${rw} | Heilung ${healAmount(unit, unit.weapon!)} | – | – | – | ${w.beschreibung ?? ''} |`)
+      continue
+    }
+    const atk = (isMagic(unit.weapon) ? unit.stats.mag : unit.stats.str) + w.mt + (unit.bonus?.atk ?? 0)
+    rows.push(
+      `| ${w.name} | ${ART[w.art]} | ${rw} | ${atk} | ${hitRate(unit)} | ${critRate(unit)} | ${w.hb || '–'} | ${[eff, w.art === 'schwert' ? 'Nachsetzen ×1,2' : '', w.art === 'axt' ? 'mind. 5 Schaden' : ''].filter(Boolean).join(', ') || '–'} |`,
+    )
+  }
+  return rows.join('\n')
+}
+
+const skillLine = (fid: string) => {
+  const f = c.faehigkeiten.get(fid)!
+  return `- **${f.name}** – ${f.beschreibung}`
+}
+
+// ── Figuren ─────────────────────────────────────────────────────────────────
+for (const f of c.figuren.values()) {
+  const u = figurEinheit(c, f.id)
+  const k = c.klassen.get(f.pfad.at(-1)!)!
+  movOf = () => k.mov
+  const m = figurMental(c, f.id)
+  const out: string[] = []
+  out.push(`## Werte – ${f.name.split(' ')[0]}`)
+  out.push('')
+  out.push(HEADER)
+  out.push(`**${k.name}** (${ART[k.bewegungsart]}) · **Stufe ${f.stufe}** · Klassenweg: ${f.pfad.map((id) => c.klassen.get(id)!.name).join(' → ')}`)
+  out.push('')
+  out.push(statTable(u))
+  out.push('')
+  out.push(`**Kampf:** Angriffstempo ${attackSpeed(u)} · Ausweichen ${avoid(u)} · Krit-Ausweichen ${critAvoid(u)} · Statur ${Math.max(0, Math.floor(u.stats.str / 5) + (k.bldBonus ?? 0))}`)
+  out.push(`**Mental:** Wissen ${m.wissen} · Weisheit ${m.weisheit} · Wille ${m.wille} · Wunsch ${m.wunsch}`)
+  out.push(`**Waffenränge:** ${Object.entries(f.raenge).map(([a, r]) => `${ART[a]} ${r}`).join(' · ')}`)
+  out.push('')
+  out.push('### Waffen')
+  out.push('')
+  out.push(weaponRows(u, f.inventar))
+  out.push('')
+  out.push('Angriff, Treffer und Krit gelten beim eigenen Angriff und enthalten deine Fähigkeiten. In der Vorhersage zieht man Schutz/Abwehr, Ausweichen bzw. Krit-Ausweichen des Ziels ab.')
+  out.push('')
+  out.push('### Kampfkünste (3 Slots)')
+  out.push('')
+  for (const kid of f.kampfkuenste) {
+    const a = c.kampfkuenste.get(kid)!
+    const mods = [a.mt && `Mt ${a.mt > 0 ? '+' : ''}${a.mt}`, a.hit && `Treffer ${a.hit > 0 ? '+' : ''}${a.hit}`, a.krit && `Krit +${a.krit}`, a.rwPlus && `Rw +${a.rwPlus}`].filter(Boolean).join(', ')
+    out.push(`- **${a.name}** (${ART[a.art]}, Hb ${a.hb}${mods ? `, ${mods}` : ''}) – ${a.beschreibung}`)
+  }
+  out.push('')
+  out.push('### Fähigkeiten')
+  out.push('')
+  if (k.faehigkeit) out.push(`${skillLine(k.faehigkeit)} *(Klasse)*`)
+  for (const fid of figurFaehigkeiten(c, f.id)) out.push(`${skillLine(fid)}${fid === f.persoenlich ? ' *(persönlich)*' : ''}`)
+  out.push('')
+  writeFileSync(resolve(dir, `${f.id}.md`), out.join('\n'), 'utf8')
+}
+
+// ── Gegner des One-Shots auf ihrer Begegnungsstufe ──────────────────────────
+{
+  const out: string[] = ['# Gegner des One-Shots – Werteblöcke', '', HEADER]
+  const seen = new Set<string>()
+  for (const b of c.begegnungen.values()) {
+    if (!b.ort.startsWith('One-Shot')) continue
+    for (const e of [...b.gegner, ...b.verstaerkung]) {
+      const key = `${e.vorlage}@${e.stufe}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      const g: Gegner = c.gegner.get(e.vorlage)!
+      const u = enemyUnit(c, g.id, e.stufe)
+      const step = [...g.linie].reverse().find((s) => s.abStufe <= e.stufe)!
+      const k = c.klassen.get(step.klasse)!
+      movOf = () => k.mov
+      out.push(`## ${g.name} – Stufe ${e.stufe}`)
+      out.push('')
+      out.push(`*${g.beschreibung}*`)
+      out.push('')
+      out.push(`**Rolle:** ${g.rolle}${g.aktionenProPhase > 1 ? ` · **${g.aktionenProPhase} Aktionen pro Gegnerphase**` : ''} · **Bewegung:** ${ART[k.bewegungsart]} · **Tags:** ${u.tags.join(', ')}`)
+      out.push('')
+      out.push(statTable(u))
+      out.push('')
+      if (canAttackWith(u.weapon)) {
+        out.push(`**Kampf:** ${u.weapon.name} (${ART[u.weapon.type]}, Rw ${u.weapon.range[0] === u.weapon.range[1] ? u.weapon.range[0] : u.weapon.range.join('–')}) · Angriff ${(isMagic(u.weapon) ? u.stats.mag : u.stats.str) + u.weapon.mt} · Treffer ${hitRate(u)} · Krit ${critRate(u)} · Angriffstempo ${attackSpeed(u)} · Ausweichen ${avoid(u)} · Krit-Ausweichen ${critAvoid(u)}`)
+        out.push('')
+      }
+      if (g.faehigkeiten.length) {
+        out.push('**Fähigkeiten:**')
+        for (const fid of g.faehigkeiten) out.push(skillLine(fid))
+        out.push('')
+      }
+    }
+  }
+  writeFileSync(resolve(dir, 'gegner-oneshot.md'), out.join('\n'), 'utf8')
+}
+
+console.log(`Bögen geschrieben: ${dir}`)

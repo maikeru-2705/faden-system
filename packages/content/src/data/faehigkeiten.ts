@@ -123,6 +123,8 @@ const ART_NAME: Record<WeaponType, string> = {
   schwert: 'Schwert', lanze: 'Lanze', axt: 'Axt', bogen: 'Bogen', faust: 'Faust',
   wunschmagie: 'Wunschmagie', willensmagie: 'Willensmagie', stab: 'Stab',
 }
+/** Wortstamm für Zusammensetzungen („Lanzen-Kunde“). */
+const STAMM: Record<WeaponType, string> = { ...ART_NAME, lanze: 'Lanzen', wunschmagie: 'Wunschmagie', willensmagie: 'Willensmagie' }
 const waffenrang: In[] = (Object.keys(ART_NAME) as WeaponType[]).flatMap((art): In[] =>
   art === 'stab'
     ? [
@@ -130,8 +132,8 @@ const waffenrang: In[] = (Object.keys(ART_NAME) as WeaponType[]).flatMap((art): 
         { ...f(`rang_stab_a`, 'Stab-Meisterschaft', 'waffenrang', 'Heilung +5.', { typ: 'heilung', plus: 5 }), waffenrang: { art, rang: 'A' } },
       ]
     : [
-        { ...f(`rang_${art}_c`, `${ART_NAME[art]}-Kunde`, 'waffenrang', `Mit ${ART_NAME[art]}: Treffer +5.`, kampf({ hit: 5 }, mit(art))), waffenrang: { art, rang: 'C' } },
-        { ...f(`rang_${art}_a`, `${ART_NAME[art]}-Meisterschaft`, 'waffenrang', `Mit ${ART_NAME[art]}: Krit +5.`, kampf({ crit: 5 }, mit(art))), waffenrang: { art, rang: 'A' } },
+        { ...f(`rang_${art}_c`, `${STAMM[art]}-Kunde`, 'waffenrang', `Mit ${ART_NAME[art]}: Treffer +5.`, kampf({ hit: 5 }, mit(art))), waffenrang: { art, rang: 'C' } },
+        { ...f(`rang_${art}_a`, `${STAMM[art]}-Meisterschaft`, 'waffenrang', `Mit ${ART_NAME[art]}: Krit +5.`, kampf({ crit: 5 }, mit(art))), waffenrang: { art, rang: 'A' } },
       ],
 )
 

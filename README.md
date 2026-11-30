@@ -27,7 +27,7 @@ Ein taktisches Rollenspiel nach dem Vorbild moderner Fire-Emblem-Spiele (Referen
 | 1 | Spezifikationen | ✅ Entwurf fertig |
 | 2a | Regelkern + Daten: Klassen, Waffen, Gelände, Gegnervorlagen; Balance-Bericht, generiertes Regelwerk | ✅ erster Stand |
 | 2b | Einklang (Erbe + Schützling), Fähigkeiten und Kampfkünste | ✅ erster Stand |
-| 3 | One-Shot umbauen: Erben ✅, Gegner ✅, Karten ✅, Begegnungen ✅, Vault-Texte, Vorhersage-Rechner; Papier-Playtest | in Arbeit |
+| 3 | One-Shot umbauen: Erben, Gegner, Karten, Begegnungen, Vault-Texte, Vorhersage-Rechner | ✅ fertig – Papier-Playtest steht aus |
 | 4 | Plattform-MVP ([06](docs/specs/06-plattform-mvp.md)) | offen |
 | 5 | Plattform-Playtest mit dem One-Shot | offen |
 | 6 | Kampagne umbauen, Arc 1 → 3 | offen |
@@ -47,10 +47,13 @@ npm install
 npm run check      # Typprüfung + Tests
 npm run balance    # schreibt docs/balance/bericht.md
 npm run regelwerk  # schreibt docs/regelwerk/*.md aus den Daten
+npm run boegen     # schreibt docs/boegen/*.md (Werteblöcke für den Vault)
+npm run rechner    # baut docs/rechner/vorhersage.html (Vorhersage-Rechner)
 ```
 
 - **Regelwerk lesen:** [Klassen](docs/regelwerk/klassen.md) · [Waffen](docs/regelwerk/waffen.md) · [Gelände](docs/regelwerk/gelaende.md) · [Gegner](docs/regelwerk/gegner.md) · [Fähigkeiten](docs/regelwerk/faehigkeiten.md) · [Kampfkünste](docs/regelwerk/kampfkuenste.md)
 - **Balance:** [Bericht](docs/balance/bericht.md)
+- **Vorhersage-Rechner** für den Papier-Playtest: `tools/rechner/` → `docs/rechner/vorhersage.html`, veröffentlicht als Artifact (privat): https://claude.ai/artifact/MmYrTpGfpsnu66NFs9eE3r
 - Zahlen ändert man in `packages/content/src/data/*.ts`, danach `npm run regelwerk` und `npm run balance` neu laufen lassen.
 
 ## Arbeitsweise

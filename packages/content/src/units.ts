@@ -84,6 +84,8 @@ export const movementTags = (k: Klasse): string[] => [k.bewegungsart, ...k.tags]
 export interface UnitOptions {
   terrain?: CombatUnit['terrain']
   waffe?: string
+  /** Fähigkeiten, die in diesem Kampf nicht gelten (z. B. „ich_vergebe_dir“, wenn man mit dem Herold spricht). */
+  ohneFaehigkeiten?: readonly string[]
 }
 
 /** Effekte zu Fähigkeits-IDs (unbekannte IDs werfen). */
@@ -125,7 +127,7 @@ export function enemyUnit(c: Content, gegnerId: string, level: number, opts: Uni
   for (const s of STAT_KEYS) personal[s] = g.basis[s] + floor(((level - 1) * g.wachstum[s]) / 100)
   return unitFromClass(c, `${g.name} Lv ${level}`, step.klasse, personal, opts.waffe ?? step.waffe, {
     extraTags: g.tags,
-    faehigkeiten: g.faehigkeiten,
+    faehigkeiten: g.faehigkeiten.filter((f) => !opts.ohneFaehigkeiten?.includes(f)),
     ...(opts.terrain ? { terrain: opts.terrain } : {}),
   })
 }
@@ -170,7 +172,7 @@ export function figurEinheit(c: Content, figurId: string, opts: UnitOptions = {}
   const f = get(c.figuren, figurId, 'Figur')
   const waffe = opts.waffe ?? f.inventar.find((id) => c.waffen.has(id)) ?? null
   return unitFromClass(c, f.name, f.pfad.at(-1)!, figurPersonalStats(c, figurId), waffe, {
-    faehigkeiten: figurFaehigkeiten(c, figurId),
+    faehigkeiten: figurFaehigkeiten(c, figurId).filter((f) => !opts.ohneFaehigkeiten?.includes(f)),
     ...(opts.terrain ? { terrain: opts.terrain } : {}),
   })
 }

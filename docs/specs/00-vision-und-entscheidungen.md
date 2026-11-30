@@ -40,7 +40,7 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 | E-16 | Stufenbereich | Kampagne ≈ **Lv 1–45**; One-Shot-Erben ≈ **Lv 35–40** (fortgeschrittene Klassen). | [02](02-klassen-und-progression.md), [08](08-umbau-kampagne.md) |
 | E-17 | Klassen | **Eigene deutsche Klassen** auf bekannten FE-Archetypen (Infanterie, Beritten, Flieger, Gepanzert, Magier, Heiler). | [02](02-klassen-und-progression.md) |
 | E-18 | Lore-Mechaniken | **Native Engine-Features:** Erstarrung = stapelbarer Zustand, Fäden = Ressource, Todespunkte = Markierung, Tiergestalt = alternative Form mit eigenen Werten, Benennen = Aktion/Ritual. | [04](04-lore-mechaniken.md) |
-| E-19 | Bindungsangriffe | Engage-artige gemeinsame Angriffe sind **gewünscht, aber später**. Nicht im MVP. | [09](09-offene-fragen.md) |
+| E-19 | Bindungsangriffe | Engage-artige gemeinsame Angriffe sind **gewünscht, aber später**. Nicht im MVP. Für Erbe + Schützling ausgestaltet als **Einklang** (E-40 bis E-44). | [09](09-offene-fragen.md) |
 | E-20 | Sprache | **Alles Deutsch:** Regeln, Plattform-UI, Kampagne. Der One-Shot verliert seine englischen Regelbegriffe. Abkürzungen der Werte (HP, Str, Mag …) bleiben wie in FE. | – |
 | E-21 | Ort der Regeln | **Im Plattform-Repo als Daten + Markdown.** Der Obsidian-Vault behält Geschichte und Lore und verweist hierher. | [05](05-plattform-architektur.md) |
 | E-22 | Plattform | **Neues Repo**, gute Teile aus `ttrpg-aldgrove` werden übernommen. | [05](05-plattform-architektur.md) |
@@ -61,6 +61,11 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 | E-37 | Todespunkt | **Todesproben** (D&D-Element): Wille-Probe in jeder eigenen Phase, 3 Erfolge = stabil, 3 Misserfolge = Tod. Gegner dürfen Einheiten am Boden angreifen. Erst beim Tod greift der Erbe ein (Fäden); ohne Fäden ist der Tod endgültig. | [01](01-kernregeln.md) §5.2, [04](04-lore-mechaniken.md) §4 |
 | E-38 | Wunden | Rückzug = 1 Wunde = −20 % max HP bis zum Lager. Bei 2 Wunden ist die Einheit bis zum Lager nicht einsetzbar. | [01](01-kernregeln.md) §5.3 |
 | E-39 | Phase 2 als Code | Klassen, Waffen und Gegner werden direkt als Zod-validierte Daten in `packages/content` angelegt, mit einem Regelkern in `packages/rules` und einem Balance-Skript. **npm-Workspaces statt pnpm**, weil pnpm auf dem Rechner nicht läuft; ein Wechsel ist später möglich. | [05](05-plattform-architektur.md) |
+| E-40 | Einklang: Erbe | Der Erbe **manifestiert sich kurz**, nur für die Dauer des Angriffs (leuchtende wahre Form), und ist danach wieder Tier. Keine eigene Einheit. | [10](10-einklang.md) §5.1 |
+| E-41 | Einklang: Freischalten | **Einklang-Leiste 0–5 je Paar.** Die SL vergibt +1, wenn die Figur nach der **Kernüberzeugung** ihres Erben handelt (höchstens 1 pro Session). Bei 5/5 ist der Angriff freigeschaltet. | [10](10-einklang.md) §3–4 |
+| E-42 | Einklang: Angriff | **Eigener Angriff je Paar:** gemeinsame Grundregel (trifft immer, kein Gegenangriff) plus das Leitmotiv des Erben. Die Figuren-Hälfte entsteht mit dem Spieler. | [10](10-einklang.md) §5 |
+| E-43 | Einklang: Häufigkeit | **Einmal pro Kapitel und Paar.** Kostet nie Fäden. | [10](10-einklang.md) §5.1 |
+| E-44 | Einklang ≠ Gleichtakt | Der Einklang ist die freie Umkehrung von Omnis’ Synchronisieren: zwei verschiedene Rhythmen, nie vorhersehbar. Erzählregel für die SL. | [10](10-einklang.md) §1 |
 
 ## 3. Was wir von Fortune's Weave übernehmen und was nicht
 
@@ -105,3 +110,4 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 | 2026-11-30 | E-31 bis E-35: Maßstab 3 m (O-06), Bewegungsarten ausgebaut, Kapitel/Lager (O-03), ungeplanter Eingriff vorläufig (O-04), Startwerte bestätigt. Neu: O-18 (Todesmechanik überarbeiten). |
 | 2026-11-30 | E-36 bis E-39: Todesmechanik überarbeitet (O-18: Am Boden + Countdown, Todesproben am Todespunkt, Wunden), ungeplanter Eingriff entschieden (O-04), Phase 2 als Code mit npm-Workspaces. |
 | 2026-11-30 | Phase 2a: Regelkern (`packages/rules`), Spieldaten (`packages/content`: 53 Klassen, 48 Waffen, 13 Gelände, 24 Gegnervorlagen), Balance-Bericht und generiertes Regelwerk. Gepanzerte Klassen nach Balance-Bericht abgeschwächt. Neu: O-19 bis O-21. |
+| 2026-11-30 | E-40 bis E-44: Einklang zwischen Erbe und Schützling (neue Spezifikation 10). O-01 für die Erben entschieden; neu: O-22 bis O-24. |

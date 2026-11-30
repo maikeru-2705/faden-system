@@ -140,3 +140,6 @@ Die Plattform zeigt Fäden als Zähler am Erben (für die SL) und optional als �
 
 ## 12. Tracker (Kampagne)
 Versöhnungs-Tracker (5) und Aldeons Zweifel (6) werden **Kampagnen-Zähler** auf der Plattform (nur SL sichtbar, optional für Spieler freischaltbar). Keine Regeländerung.
+
+## 13. Einklang
+Der gemeinsame Angriff von Erbe und Schützling hat eine eigene Spezifikation: [10](10-einklang.md).

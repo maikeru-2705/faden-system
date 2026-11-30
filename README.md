@@ -18,6 +18,7 @@ Ein taktisches Rollenspiel nach dem Vorbild moderner Fire-Emblem-Spiele (Referen
 | 07 | [Karten und Kachel-Editor](docs/specs/07-karten-tile-editor.md) | Kartenmodell, Editor, Maßstab, Umbau der 23 Karten | Entwurf |
 | 08 | [Umbau von Kampagne und One-Shot](docs/specs/08-umbau-kampagne.md) | betroffene Vault-Dateien, Umrechnung 5e → neu, Erben | Entwurf |
 | 09 | [Offene Fragen](docs/specs/09-offene-fragen.md) | alles, was noch entschieden werden muss | lebend |
+| 10 | [Einklang](docs/specs/10-einklang.md) | Gemeinsamer Angriff von Erbe und Schützling: Kernüberzeugungen, Einklang-Leiste, Leitmotive | Entwurf |
 
 ## Fahrplan
 

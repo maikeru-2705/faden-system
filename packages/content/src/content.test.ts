@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { forecast } from '@faden/rules'
+import { erben } from './data/erben.ts'
 import { faehigkeiten } from './data/faehigkeiten.ts'
 import { gegner } from './data/gegner.ts'
 import { kampfkuenste } from './data/kampfkuenste.ts'
@@ -7,7 +8,7 @@ import { gelaende } from './data/gelaende.ts'
 import { klassen } from './data/klassen.ts'
 import { waffen } from './data/waffen.ts'
 import { ContentError, loadContent, loadCoreContent } from './registry.ts'
-import { enemyUnit, toArt, unitFromClass } from './units.ts'
+import { enemyUnit, figurEinheit, figurFaehigkeiten, toArt, unitFromClass } from './units.ts'
 
 describe('Kerndaten', () => {
   const c = loadCoreContent()
@@ -112,5 +113,43 @@ describe('Referenzprüfung', () => {
       expect(p).toContain('unbekannter Vorgänger gibt_es_nicht')
       expect(p).toContain('kann Funke (wunschmagie) nicht führen')
     }
+  })
+})
+
+describe('Erben (One-Shot, E-52)', () => {
+  const c = loadCoreContent()
+
+  it('alle vier laden und halten die Erschaffungsregeln ein', () => {
+    expect([...c.figuren.keys()]).toEqual(['ysolde', 'bram', 'nima', 'tavi'])
+  })
+
+  it('Werte auf Stufe 38 entsprechen dem mit dem Autor abgestimmten Stand', () => {
+    const s = (id: string) => figurEinheit(c, id).stats
+    expect(s('ysolde')).toMatchObject({ hp: 49, cha: 45 })
+    expect(s('bram')).toMatchObject({ hp: 71, def: 41 })
+    expect(s('nima')).toMatchObject({ spd: 41, dex: 38 })
+    expect(s('tavi')).toMatchObject({ mag: 39, lck: 35 })
+  })
+
+  it('Meisterungen der früheren Klassen und Waffenrang-Fähigkeiten sind dabei', () => {
+    const f = figurFaehigkeiten(c, 'bram')
+    expect(f).toEqual(expect.arrayContaining(['laterne_der_ewigen_flamme', 'zaehigkeit', 'lanzenfokus', 'standhalten', 'rang_lanze_c', 'rang_schwert_c']))
+    expect(f).not.toContain('grosser_schild') // Bastion-Meisterung noch nicht gelernt
+  })
+
+  it('Bram führt Jorins Großschwert als Bastion', () => {
+    expect(figurEinheit(c, 'bram').weapon?.id).toBe('jorins_grossschwert')
+  })
+
+  it('„Unberechenbar“ hebt „Das Drehbuch kennt dich“ gegen Nima fast auf', () => {
+    const g = enemyUnit(c, 'geschriebener_soldat', 38)
+    const nima = figurEinheit(c, 'nima')
+    const normal = forecast(g, nima, 1).attacker.hit
+    expect(forecast(g, { ...nima, predictable: true }, 1).attacker.hit).toBe(normal + 10)
+  })
+
+  it('meldet Verstöße gegen die Erschaffungsregeln', () => {
+    const kaputt = { ...erben[0]!, id: 'kaputt', wachstum: { ...erben[0]!.wachstum, cha: 95 } }
+    expect(() => loadContent({ klassen, waffen, gelaende, gegner, faehigkeiten, kampfkuenste, figuren: [kaputt] })).toThrow(/Wachstum/)
   })
 })

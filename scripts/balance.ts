@@ -20,7 +20,7 @@ import {
   type Stats,
   type WeaponType,
 } from '@faden/rules'
-import { classCap, enemyUnit, loadCoreContent, unitFromClass, type Klasse } from '@faden/content'
+import { classCap, enemyUnit, figurEinheit, figurMental, loadCoreContent, unitFromClass, type Klasse } from '@faden/content'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const c = loadCoreContent()
@@ -31,8 +31,8 @@ const st = (hp: number, str: number, mag: number, spd: number, dex: number, def:
 })
 /** Persönliche Werte Stufe 1 (02 §2: Grundlinie HP 18 / sonst 4, +12 Punkte). */
 const BASIS = { phys: st(22, 7, 4, 7, 6, 6, 4, 4, 4), mag: st(20, 4, 8, 6, 5, 4, 7, 5, 4) }
-/** Persönliches Wachstum (260 % verteilt, 02 §2). */
-const WACHSTUM = { phys: st(60, 40, 5, 35, 35, 30, 15, 25, 15), mag: st(45, 5, 45, 30, 30, 15, 35, 30, 25) }
+/** Persönliches Wachstum (350 % verteilt, 02 §2, E-51). */
+const WACHSTUM = { phys: st(80, 55, 5, 50, 45, 40, 20, 35, 20), mag: st(60, 5, 60, 40, 40, 20, 50, 45, 30) }
 
 const PRUEF_STUFE: Record<Klasse['stufe'], number> = { grund: 1, anfaenger: 10, spezialist: 25, fortgeschritten: 38, meister: 45, lore: 1 }
 const WAFFE_JE_ART: Partial<Record<WeaponType, [string, string, string]>> = {
@@ -96,7 +96,7 @@ out('## Annahmen')
 out()
 out('- **Stufe je Klassenstufe:** ' + Object.entries(PRUEF_STUFE).filter(([s]) => s !== 'lore').map(([s, l]) => `${s} Lv ${l}`).join(' · '))
 out('- **Persönliche Werte:** physische Klassen ' + JSON.stringify(BASIS.phys) + ', magische ' + JSON.stringify(BASIS.mag))
-out('- **Persönliches Wachstum (260 %):** physisch ' + JSON.stringify(WACHSTUM.phys) + ', magisch ' + JSON.stringify(WACHSTUM.mag) + ', plus Klassenwachstum')
+out('- **Persönliches Wachstum (350 %):** physisch ' + JSON.stringify(WACHSTUM.phys) + ', magisch ' + JSON.stringify(WACHSTUM.mag) + ', plus Klassenwachstum')
 out('- **Waffen:** Eisen unter Lv 20, Stahl ab Lv 20, Silber ab Lv 35 (erste Waffenart der Klasse mit Angriff)')
 out('- **Gegner:** ' + GEGNER.join(', ') + ' (je auf derselben Stufe; nur Gegner, die es auf dieser Stufe schon gibt – Ritter und Flieger ab Lv 5). Helden und Gegner tragen ihre Klassenfähigkeit, Gegner zusätzlich ihre Vorlagen-Fähigkeiten; Meisterungen und Kampfkünste nicht.')
 out('- **Tausche** = Schlagabtausche bis zum Sieg, wenn alles trifft und nichts kritisch trifft. FE-Ziel: Held besiegt Standard-Gegner in **1–2**, Gegner braucht gegen den Helden **3–5**.')
@@ -143,6 +143,41 @@ out('## Auffälligkeiten')
 out()
 if (flags.length === 0) out('Keine.')
 else for (const fl of flags) out(`- ${fl}`)
+
+// ── Erben (One-Shot) ─────────────────────────────────────────────────────────
+const ERBEN_GEGNER = ['geschriebener_soldat', 'vollstrecker', 'gewissheitswaechter']
+const ERBEN_STUFE = 38
+out()
+out('## Erben (One-Shot) gegen Geschriebene')
+out()
+out(`Vorgefertigte Figuren (\`packages/content/src/data/erben.ts\`) mit allen Fähigkeiten, gegen die Geschriebenen des One-Shots auf Stufe ${ERBEN_STUFE}. Erben sind nicht vorhersehbar (sonst wirkt „Das Drehbuch kennt dich“: +30 Treffer).`)
+out()
+out('| Erbe | Klasse | HP | Str | Mag | Spd | Dex | Def | Res | Lck | Cha | AT | Ausw. | Wissen | Weisheit | Wille | Wunsch |')
+out('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|')
+for (const f of c.figuren.values()) {
+  const u = figurEinheit(c, f.id)
+  const m = figurMental(c, f.id)
+  const s = u.stats
+  out(
+    `| ${f.name.split(' ')[0]} | ${c.klassen.get(f.pfad.at(-1)!)!.name} | ${s.hp} | ${s.str} | ${s.mag} | ${s.spd} | ${s.dex} | ${s.def} | ${s.res} | ${s.lck} | ${s.cha} | ` +
+      `${attackSpeed(u)} | ${avoid(u)} | ${m.wissen} | ${m.weisheit} | ${m.wille} | ${m.wunsch} |`,
+  )
+}
+out()
+out('| Erbe | Waffe | Gegner | Treffer % | Schaden | ×2 | Tausche bis Sieg | Gegner-Treffer % | Tausche bis Niederlage |')
+out('|---|---|---|---|---|---|---|---|---|')
+for (const f of c.figuren.values()) {
+  const u = figurEinheit(c, f.id)
+  for (const gid of ERBEN_GEGNER) {
+    const e = enemyUnit(c, gid, ERBEN_STUFE)
+    const mine = duel(u, e)
+    const theirs = duel(e, u)
+    out(
+      `| ${f.name.split(' ')[0]} | ${u.weapon?.name ?? '–'} | ${e.name} | ${mine ? mine.hit : '–'} | ${mine ? mine.dmg : '–'} | ${mine?.attacks === 2 ? 'ja' : '–'} | ` +
+        `${mine ? f1(mine.exchanges) : '–'} | ${theirs ? theirs.hit : '–'} | ${theirs ? f1(theirs.exchanges) : '–'} |`,
+    )
+  }
+}
 
 out()
 out('## Gegner je Stufe')

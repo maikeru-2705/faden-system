@@ -2,9 +2,21 @@
  * Aus Daten werden Kampfeinheiten für den Regelkern.
  */
 import { floor } from '@faden/shared'
-import { passiveStats, STAT_KEYS, type CombatArt, type CombatUnit, type SkillEffect, type Stats, type Weapon } from '@faden/rules'
+import {
+  mentalStats,
+  passiveMental,
+  passiveStats,
+  RANKS,
+  STAT_KEYS,
+  type CombatArt,
+  type CombatUnit,
+  type MentalStats,
+  type SkillEffect,
+  type Stats,
+  type Weapon,
+} from '@faden/rules'
 import type { Content } from './registry.ts'
-import { OBERGRENZE, type Effekt, type Gegner, type Kampfkunst, type Klasse, type Waffe } from './schemas.ts'
+import { OBERGRENZE, STUFE_AB, type Effekt, type Gegner, type Kampfkunst, type Klasse, type Waffe } from './schemas.ts'
 
 /** Datenformat → Regelkern. Nur die Regel-Variante braucht eine echte Umformung. */
 export function toEffect(e: Effekt): SkillEffect {
@@ -116,4 +128,60 @@ export function enemyUnit(c: Content, gegnerId: string, level: number, opts: Uni
     faehigkeiten: g.faehigkeiten,
     ...(opts.terrain ? { terrain: opts.terrain } : {}),
   })
+}
+
+// ── Figuren ──────────────────────────────────────────────────────────────────
+
+/** Aktive Klasse einer Figur auf einer Stufe: die letzte Klasse des Pfads, deren Mindeststufe erreicht ist. */
+function classAtLevel(c: Content, pfad: readonly string[], level: number): Klasse {
+  const id = [...pfad].reverse().find((kid) => STUFE_AB[get(c.klassen, kid, 'Klasse').stufe] <= level) ?? pfad[0]!
+  return get(c.klassen, id, 'Klasse')
+}
+
+/**
+ * Persönliche Werte einer Figur auf ihrer Stufe (Erwartungswert, ohne Würfel):
+ * Basis + Σ (persönliches Wachstum + Wachstum der jeweils aktiven Klasse) über alle Aufstiege.
+ * Für vorgefertigte Figuren (Erben, NSCs); Spielerfiguren würfeln ihre Aufstiege.
+ */
+export function figurPersonalStats(c: Content, figurId: string): Stats {
+  const f = get(c.figuren, figurId, 'Figur')
+  const sum = Object.fromEntries(STAT_KEYS.map((s) => [s, 0])) as Stats
+  for (let lv = 2; lv <= f.stufe; lv++) {
+    const k = classAtLevel(c, f.pfad, lv - 1)
+    for (const s of STAT_KEYS) sum[s] += Math.max(0, f.wachstum[s] + (k.wachstum[s] ?? 0))
+  }
+  const out = { ...f.basis }
+  for (const s of STAT_KEYS) out[s] = Math.min(f.basis[s] + floor(sum[s] / 100), classCap(classAtLevel(c, f.pfad, f.stufe), s))
+  return out
+}
+
+/** Alle Fähigkeiten einer Figur: persönlich, Meisterungen der früheren Klassen, Waffenrang-Fähigkeiten, Zusatz. */
+export function figurFaehigkeiten(c: Content, figurId: string): string[] {
+  const f = get(c.figuren, figurId, 'Figur')
+  const meisterungen = f.pfad.slice(0, -1).flatMap((kid) => get(c.klassen, kid, 'Klasse').meisterung ?? [])
+  const rang = [...c.faehigkeiten.values()]
+    .filter((s) => s.waffenrang && f.raenge[s.waffenrang.art] && RANKS.indexOf(f.raenge[s.waffenrang.art]!) >= RANKS.indexOf(s.waffenrang.rang))
+    .map((s) => s.id)
+  return [...new Set([f.persoenlich, ...meisterungen, ...rang, ...f.zusatzFaehigkeiten])]
+}
+
+/** Kampfeinheit einer Figur; ohne Angabe ist die erste Waffe im Inventar ausgerüstet. */
+export function figurEinheit(c: Content, figurId: string, opts: UnitOptions = {}): CombatUnit {
+  const f = get(c.figuren, figurId, 'Figur')
+  const waffe = opts.waffe ?? f.inventar.find((id) => c.waffen.has(id)) ?? null
+  return unitFromClass(c, f.name, f.pfad.at(-1)!, figurPersonalStats(c, figurId), waffe, {
+    faehigkeiten: figurFaehigkeiten(c, figurId),
+    ...(opts.terrain ? { terrain: opts.terrain } : {}),
+  })
+}
+
+/** Mentale Werte einer Figur (01 §1.3) inkl. Klassen-Mentalbonus und `mental`-Effekten der Fähigkeiten. */
+export function figurMental(c: Content, figurId: string): MentalStats {
+  const f = get(c.figuren, figurId, 'Figur')
+  const k = get(c.klassen, f.pfad.at(-1)!, 'Klasse')
+  const u = figurEinheit(c, figurId)
+  const bonus = { wissen: 0, weisheit: 0, wille: 0, wunsch: 0, ...k.mentalbonus }
+  const m = mentalStats(f.anlagen, bonus, u.stats)
+  for (const [key, v] of Object.entries(passiveMental(u.effects ?? [])) as [keyof MentalStats, number][]) m[key] += v
+  return m
 }

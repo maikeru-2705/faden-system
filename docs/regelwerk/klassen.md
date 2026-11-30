@@ -35,7 +35,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 | Sternendeuter | Spezialist | 20 | C in Wunschmagie | Infanterie | 5 | **Wunschmagie**, Stab | Wunschlehrling / Pfleger |
 | Schwertmeister | Fortgeschritten | 35 | B in Schwert | Infanterie | 6 | **Schwert** | Klingentänzer |
 | Schattenklinge | Fortgeschritten | 35 | B in Schwert | Infanterie | 6 | **Schwert**, Wunschmagie | Späher / Klingentänzer |
-| Bastion | Fortgeschritten | 35 | B in Lanze | Gepanzert | 4 | **Lanze**, Axt | Wächter |
+| Bastion | Fortgeschritten | 35 | B in Lanze | Gepanzert | 4 | **Lanze**, Axt, Schwert | Wächter |
 | Eidritter | Fortgeschritten | 35 | B in Lanze | Beritten | 8 | **Lanze**, Schwert, Stab | Reiter / Wächter |
 | Kriegsherr | Fortgeschritten | 35 | B in Axt | Infanterie | 5 | **Axt**, Lanze | Sturmbrecher |
 | Scharfschütze | Fortgeschritten | 35 | B in Bogen | Infanterie | 5 | **Bogen** | Schütze |
@@ -48,7 +48,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 | Sternenleser | Fortgeschritten | 35 | B in Wunschmagie | Infanterie | 5 | **Wunschmagie**, Stab | Sternendeuter |
 | Klingenheilige | Meister | 45 | A in Schwert + Story | Infanterie | 6 | **Schwert** | Schwertmeister |
 | Ungesehene | Meister | 45 | A in Schwert + Story | Infanterie | 6 | **Schwert**, Wunschmagie | Schattenklinge |
-| Unbeugsamer | Meister | 45 | A in Lanze + Story | Gepanzert | 5 | **Lanze**, Axt | Bastion |
+| Unbeugsamer | Meister | 45 | A in Lanze + Story | Gepanzert | 5 | **Lanze**, Axt, Schwert | Bastion |
 | Erster Ritter | Meister | 45 | A in Lanze + Story | Beritten | 8 | **Lanze**, Schwert, Stab | Eidritter |
 | Sternenschütze | Meister | 45 | A in Bogen + Story | Infanterie | 5 | **Bogen**, Wunschmagie | Scharfschütze |
 | Himmelswacht | Meister | 45 | A in Lanze + Story | Flieger | 8 | **Lanze**, Axt | Greifenreiter |
@@ -419,7 +419,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 *Panzer* – Ein Tor, das geht.
 
 - **Bewegung:** Gepanzert, Mov 4 · Bld +3
-- **Waffen:** **Lanze**, Axt
+- **Waffen:** **Lanze**, Axt, Schwert
 - **Modifikatoren:** HP +10, Str +5, Spd -3, Dex +3, Def +9, Res +2
 - **Wachstum:** HP +15, Spd -5, Def +10
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
@@ -598,7 +598,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 *Panzer* – Bricht nicht.
 
 - **Bewegung:** Gepanzert, Mov 5 · Bld +4
-- **Waffen:** **Lanze**, Axt
+- **Waffen:** **Lanze**, Axt, Schwert
 - **Modifikatoren:** HP +14, Str +7, Spd -2, Dex +4, Def +12, Res +4
 - **Wachstum:** HP +20, Def +10
 - **Obergrenzen:** HP 110, Str 55, Mag 55, Spd 55, Dex 55, Def 55, Res 55, Lck 55, Cha 55

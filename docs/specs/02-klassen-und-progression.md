@@ -23,7 +23,7 @@ Damit ist Klassenwechsel jederzeit (im Lager) ohne Verlust möglich.
 | 2 | **Hintergrund** wählen | 2 Fertigkeiten ([01](01-kernregeln.md) §6). |
 | 3 | **Grundklasse** wählen | Rekrut oder Novize (§4). |
 | 4 | **Persönliche Basiswerte:** feste Grundlinie + Punkte verteilen | Grundlinie HP 18, sonst je 4; **12 Punkte** frei verteilen, höchstens +4 je Wert (HP-Punkte zählen ×2). |
-| 5 | **Wachstumsraten** verteilen (§5) | **260 %** auf HP, Str, Mag, Spd, Dex, Def, Res, Lck, Cha; je 5–80 %. |
+| 5 | **Wachstumsraten** verteilen (§5) | **350 %** auf HP, Str, Mag, Spd, Dex, Def, Res, Lck, Cha; je 5–90 % (E-51). Ein Stufenaufstieg bringt so im Schnitt etwa 4 Punkte, wie in Fire Emblem. |
 | 6 | **Anlagen** verteilen ([01](01-kernregeln.md) §1.3) | 16 Punkte auf Wissen/Weisheit/Wille/Wunsch, je 2–8. |
 | 7 | **Persönliche Fähigkeit** wählen oder mit der SL entwerfen | Eine, fest, prägt die Figur. |
 | 8 | **Talente:** zwei Waffenarten mit Talent | Diese Waffen sammeln schneller Rang-EP (§6). |

@@ -28,6 +28,8 @@ export interface Condition {
   bewegtMin?: number
   /** Ziel hat zweimal hintereinander dieselbe Waffe/Kunst genutzt („Das Drehbuch kennt dich“, 04 §3). */
   zielVorhersehbar?: boolean
+  /** Die Einheit selbst hat zweimal hintereinander dieselbe Waffe/Kunst genutzt. */
+  selbstVorhersehbar?: boolean
 }
 
 // ── Effekte ──────────────────────────────────────────────────────────────────
@@ -103,6 +105,7 @@ export interface SideContext {
   enemyWeapon: WeaponType | null
   enemyTags: readonly string[]
   enemyPredictable: boolean
+  ownPredictable: boolean
 }
 
 export function conditionHolds(c: Condition | undefined, x: SideContext): boolean {
@@ -116,6 +119,7 @@ export function conditionHolds(c: Condition | undefined, x: SideContext): boolea
   if (c.zielTags && !c.zielTags.some((t) => x.enemyTags.includes(t))) return false
   if (c.bewegtMin !== undefined && x.moved < c.bewegtMin) return false
   if (c.zielVorhersehbar && !x.enemyPredictable) return false
+  if (c.selbstVorhersehbar && !x.ownPredictable) return false
   return true
 }
 

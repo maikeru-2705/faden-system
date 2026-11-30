@@ -16,6 +16,9 @@ Haltbarkeit (Hb) verbrauchen nur Kampfkünste (E-13). Eigenschaften der Arten: S
 | Meisterschwert | 14 | 85 | 10 | 8 | 1 | 15 | A | – |
 | Killerschwert | 7 | 80 | 30 | 6 | 1 | 15 | C | – |
 | Panzerbrecher | 7 | 75 | 0 | 9 | 1 | 15 | D | gepanzert ×2 |
+| Jorins Großschwert | 13 | 75 | 5 | 12 | 1 | 20 | B | – |
+| Seelenklinge | 10 | 95 | 15 | 1 | 1–2 | 25 | B | – |
+| Dolchpaar | 5 | 100 | 10 | 2 | 1–2 | 25 | C | – |
 
 ## Lanze
 

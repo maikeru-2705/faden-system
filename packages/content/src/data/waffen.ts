@@ -90,6 +90,11 @@ export const waffen: In[] = [
   { id: 'genesungsstab', name: 'Genesungsstab', art: 'stab', mt: 20, hit: 0, krit: 0, wt: 3, hb: 0, rang: 'C', rw: [1, 1], schadensart: 'magisch' },
   { id: 'fernheilstab', name: 'Fernheilstab', art: 'stab', mt: 10, hit: 0, krit: 0, wt: 3, hb: 0, rang: 'B', rw: [1, 3], schadensart: 'magisch' },
 
+  // ── Einzigartige Waffen (One-Shot-Erben) ─────────────────────────────────
+  { id: 'jorins_grossschwert', name: 'Jorins Großschwert', art: 'schwert', mt: 13, hit: 75, krit: 5, wt: 12, hb: 20, rang: 'B', rw: [1, 1], schadensart: 'physisch', beschreibung: 'Jorins Schwert vom letzten Tor von Korth. Schwer, nur für Bram.' },
+  { id: 'seelenklinge', name: 'Seelenklinge', art: 'schwert', mt: 10, hit: 95, krit: 15, wt: 1, hb: 25, rang: 'B', rw: [1, 2], schadensart: 'physisch', beschreibung: 'Nimas Klinge aus purem Gedanken. Kann geworfen werden. Niemand schreibt vor, wohin sie fliegt.' },
+  { id: 'dolchpaar', name: 'Dolchpaar', art: 'schwert', mt: 5, hit: 100, krit: 10, wt: 2, hb: 25, rang: 'C', rw: [1, 2], schadensart: 'physisch', beschreibung: 'Zwei leichte Dolche, auch zum Werfen.' },
+
   // ── Natürliche Waffen der Lore-Gegner ────────────────────────────────────
   { id: 'leere_haende', name: 'Leere Hände', art: 'faust', mt: 3, hit: 80, krit: 0, wt: 0, hb: 0, rang: 'E', ...phys1, natuerlich: true, beschreibung: 'Wunschlose greifen nach dem, was sie verloren haben.' },
   { id: 'sog', name: 'Sog', art: 'willensmagie', mt: 6, hit: 80, krit: 0, wt: 0, hb: 0, rang: 'E', ...mag12, natuerlich: true, beschreibung: 'Wunschbrunnen und Traumfresser ziehen Wünsche heraus.' },

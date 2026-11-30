@@ -142,6 +142,10 @@ Klassenfähigkeiten gelten, solange die Klasse aktiv ist. Meisterungen lernt man
 | **Gegenwehr** | Beim Verteidigen: Angriff +4. | – |
 | **Herdfeuer** | Im Lager: Alle am Feuer haben im nächsten Kapitel +5 max HP. *(Plattform)* | – |
 | **Gelehrt** | Wissen +3. | – |
+| **Mamas Lied** | Ysolde: Wer ihr Lied hört, verliert zusätzlich 1 Stufe Erstarrung. Lios Wiegenlied gegen die Stille. *(Plattform)* | – |
+| **Laterne der Ewigen Flamme** | Bram: Benachbarte Verbündete bekommen +20 auf Proben gegen Erstarrung. *(Plattform)* | – |
+| **Unberechenbar** | Nima: Wenn sie selbst vorhersehbar ist, bekommt sie Ausweichen +20 und Krit-Ausweichen +10. „Das Drehbuch kennt dich“ bringt gegen sie also nur noch +10 Treffer und keinen Krit-Bonus. | – |
+| **Kein Drehbuch für Katzen** | Tavi: Aktion – er verwandelt sich in eine Streunerkatze. Bis zu seiner nächsten Phase ignorieren ihn die Gegner. Zurückverwandeln ist eine Aktion. *(Plattform)* | – |
 
 ## Lore
 

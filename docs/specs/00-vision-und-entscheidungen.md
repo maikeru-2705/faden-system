@@ -72,6 +72,8 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 | E-48 | Fähigkeiten als Effekte | Fähigkeiten sind Daten aus Effekttypen. Der Regelkern wertet alles aus, was im Schlagabtausch entschieden wird. Auren, Phasenbeginn, Bewegung und Aktionen setzt die Plattform um (Phase 4). Je Klasse 1 Klassenfähigkeit + 1 Meisterung; Waffenrang-Fähigkeiten bei C und A; persönliche Fähigkeiten aus einem Pool. | [03](03-waffen-gegenstaende-faehigkeiten.md) §6 |
 | E-49 | Ausweichen mit Glück | **Ausweichen = AT + ⌊Lck / 2⌋** + Gelände + Boni. Glück zählt damit zum Krit-Ausweichen (ganz) und zum Ausweichen (halb). Trefferraten sinken je nach Figur um 3–10 Prozentpunkte. | [01](01-kernregeln.md) §2 |
 | E-50 | Magier etwas robuster | Magie- und Stimme-Klassen ab Spezialist: HP +3/+4/+5 und Def +1/+2/+2 (Spezialist/Fortgeschritten/Meister). Bleiben die zerbrechlichsten Einheiten; Gefühl im Playtest prüfen. | [02](02-klassen-und-progression.md), Daten |
+| E-51 | Wachstum 350 % | Persönliches Wachstum aller Figuren: **350 %** (je Wert 5–90 %), FE-typisch etwa 4 Punkte pro Aufstieg. Gegnerwachstum im gleichen Verhältnis angehoben (×1,35), die Balance bleibt. | [02](02-klassen-und-progression.md) §2 |
+| E-52 | Die Erben | Ysolde (Erste Stimme), Bram (**Bastion** mit Jorins Großschwert), Nima (Schattenklinge), Tavi (Sternenleser), alle **Stufe 38**, mit eigenen persönlichen Fähigkeiten. Mit dem Autor entworfen. | [08](08-umbau-kampagne.md) §4, `data/erben.ts` |
 
 ## 3. Was wir von Fortune's Weave übernehmen und was nicht
 
@@ -121,3 +123,4 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 | 2026-11-30 | E-46: Einklang-Fortschritt nur über das Verhalten des Tiers (O-23). |
 | 2026-11-30 | Phase 2b: E-47, E-48. Fähigkeiten und Kampfkünste als Daten mit Engine-Effekten (Regelkern: `packages/rules/src/skills.ts`), Gegnerfähigkeiten als IDs. „Standhaft“ nach Balance-Bericht auf +2. |
 | 2026-11-30 | E-49 (Glück zählt halb zum Ausweichen, O-21), E-50 (Magier etwas robuster, O-19). |
+| 2026-11-30 | Phase 3 begonnen: E-51 (Wachstum 350 %), E-52 (Erben als Daten), U-01 entschieden (Bram = Bastion, Bastion-Linie darf Schwerter führen). Neue Bedingung „selbst vorhersehbar“ für Fähigkeiten. |

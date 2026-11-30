@@ -13,11 +13,11 @@ const st = (hp: number, str: number, mag: number, spd: number, dex: number, def:
   hp, str, mag, spd, dex, def, res, lck, cha,
 })
 
-// Grundprofile für menschliche Gegner (Summe Wachstum ≈ 205 %)
+// Grundprofile für menschliche Gegner (Summe Wachstum ≈ 275 %; skaliert mit E-51 von 205 %)
 const PHYS_BASIS = st(20, 6, 1, 5, 5, 4, 1, 2, 2)
-const PHYS_WACHSTUM = st(55, 35, 5, 25, 30, 25, 10, 15, 5)
+const PHYS_WACHSTUM = st(75, 45, 5, 35, 40, 35, 15, 20, 5)
 const MAG_BASIS = st(17, 1, 6, 5, 5, 2, 4, 3, 3)
-const MAG_WACHSTUM = st(45, 5, 35, 25, 25, 10, 30, 20, 10)
+const MAG_WACHSTUM = st(60, 5, 45, 35, 35, 15, 40, 25, 15)
 
 export const gegner: In[] = [
   // ── Menschen (Soldaten, Söldner, Kult-Wachen …) ───────────────────────────
@@ -32,7 +32,7 @@ export const gegner: In[] = [
     alt5e: 'Guard / Knight', beschreibung: 'Lanzenträger; ab Stufe 20 gepanzert.',
   },
   {
-    id: 'soeldner', name: 'Söldner', familie: 'mensch', rolle: 'standard', basis: PHYS_BASIS, wachstum: { ...PHYS_WACHSTUM, spd: 35, def: 20 },
+    id: 'soeldner', name: 'Söldner', familie: 'mensch', rolle: 'standard', basis: PHYS_BASIS, wachstum: { ...PHYS_WACHSTUM, spd: 45, def: 25 },
     linie: [
       { abStufe: 1, klasse: 'rekrut', waffe: 'eisenschwert' },
       { abStufe: 5, klasse: 'klingenlaeufer', waffe: 'eisenschwert' },
@@ -42,7 +42,7 @@ export const gegner: In[] = [
     alt5e: 'Bandit / Thug / Warrior Veteran', beschreibung: 'Schneller Schwertkämpfer.',
   },
   {
-    id: 'kaempfer', name: 'Kämpfer', familie: 'mensch', rolle: 'standard', basis: { ...PHYS_BASIS, hp: 23, str: 7 }, wachstum: { ...PHYS_WACHSTUM, hp: 70, str: 40, spd: 20, def: 20 },
+    id: 'kaempfer', name: 'Kämpfer', familie: 'mensch', rolle: 'standard', basis: { ...PHYS_BASIS, hp: 23, str: 7 }, wachstum: { ...PHYS_WACHSTUM, hp: 95, str: 55, spd: 25, def: 25 },
     linie: [
       { abStufe: 1, klasse: 'rekrut', waffe: 'eisenaxt' },
       { abStufe: 5, klasse: 'axtkaempfer', waffe: 'eisenaxt' },
@@ -52,7 +52,7 @@ export const gegner: In[] = [
     alt5e: 'Thug / Berserker', beschreibung: 'Viel HP, harte Axt.',
   },
   {
-    id: 'bogenschuetze', name: 'Bogenschütze', familie: 'mensch', rolle: 'standard', basis: PHYS_BASIS, wachstum: { ...PHYS_WACHSTUM, dex: 40, def: 15 },
+    id: 'bogenschuetze', name: 'Bogenschütze', familie: 'mensch', rolle: 'standard', basis: PHYS_BASIS, wachstum: { ...PHYS_WACHSTUM, dex: 55, def: 20 },
     linie: [
       { abStufe: 1, klasse: 'rekrut', waffe: 'eisenbogen' },
       { abStufe: 5, klasse: 'jaeger', waffe: 'eisenbogen' },
@@ -71,7 +71,7 @@ export const gegner: In[] = [
     alt5e: 'Knight (beritten)', beschreibung: 'Berittener Lanzenträger; schwach gegen Lanzen.',
   },
   {
-    id: 'flieger', name: 'Flieger', familie: 'mensch', rolle: 'standard', basis: PHYS_BASIS, wachstum: { ...PHYS_WACHSTUM, spd: 35, def: 15, res: 25 },
+    id: 'flieger', name: 'Flieger', familie: 'mensch', rolle: 'standard', basis: PHYS_BASIS, wachstum: { ...PHYS_WACHSTUM, spd: 45, def: 20, res: 35 },
     linie: [
       { abStufe: 5, klasse: 'speertraeger', waffe: 'eisenlanze' },
       { abStufe: 20, klasse: 'schwingenreiter', waffe: 'stahllanze' },
@@ -90,7 +90,7 @@ export const gegner: In[] = [
     alt5e: 'Mage (Gilde)', beschreibung: 'Magier aus Elyndra.',
   },
   {
-    id: 'willensmagier', name: 'Willensmagier', familie: 'mensch', rolle: 'standard', basis: MAG_BASIS, wachstum: { ...MAG_WACHSTUM, def: 15, res: 25 },
+    id: 'willensmagier', name: 'Willensmagier', familie: 'mensch', rolle: 'standard', basis: MAG_BASIS, wachstum: { ...MAG_WACHSTUM, def: 20, res: 35 },
     linie: [
       { abStufe: 1, klasse: 'novize', waffe: 'glut' },
       { abStufe: 5, klasse: 'willenslehrling', waffe: 'glut' },
@@ -100,7 +100,7 @@ export const gegner: In[] = [
     alt5e: 'Priest / Mage (Orden)', beschreibung: 'Magier aus Durnmark.',
   },
   {
-    id: 'feldheiler', name: 'Feldheiler', familie: 'mensch', rolle: 'fussvolk', basis: MAG_BASIS, wachstum: { ...MAG_WACHSTUM, mag: 30, res: 35 },
+    id: 'feldheiler', name: 'Feldheiler', familie: 'mensch', rolle: 'fussvolk', basis: MAG_BASIS, wachstum: { ...MAG_WACHSTUM, mag: 40, res: 45 },
     linie: [
       { abStufe: 1, klasse: 'novize', waffe: 'heilstab' },
       { abStufe: 5, klasse: 'pfleger', waffe: 'heilstab' },
@@ -113,28 +113,28 @@ export const gegner: In[] = [
   // ── Wunschlose (alt: Treibender HG ½ → Zehrer 3 → Hohlgänger 6 → Wunschbrunnen 9) ──
   {
     id: 'treibender', name: 'Treibender', familie: 'wunschlose', rolle: 'fussvolk',
-    basis: st(22, 5, 0, 2, 4, 2, 0, 0, 0), wachstum: st(70, 30, 0, 10, 20, 15, 5, 0, 0),
+    basis: st(22, 5, 0, 2, 4, 2, 0, 0, 0), wachstum: st(95, 40, 0, 15, 25, 20, 5, 0, 0),
     linie: [{ abStufe: 1, klasse: 'lore_wunschlos', waffe: 'leere_haende' }],
     faehigkeiten: ['erstarrung_bei_treffer', 'name_dringt_durch'],
     alt5e: 'Treibender (HG ½)', beschreibung: 'Langsam, zäh, viele. Jeder ein Mensch, den man zurückholen könnte.',
   },
   {
     id: 'zehrer', name: 'Zehrer', familie: 'wunschlose', rolle: 'standard',
-    basis: st(24, 7, 0, 4, 5, 3, 1, 0, 0), wachstum: st(70, 35, 0, 15, 25, 20, 10, 0, 0),
+    basis: st(24, 7, 0, 4, 5, 3, 1, 0, 0), wachstum: st(95, 45, 0, 20, 35, 25, 15, 0, 0),
     linie: [{ abStufe: 1, klasse: 'lore_wunschlos', waffe: 'leere_haende' }],
     faehigkeiten: ['erstarrung_bei_treffer', 'zehren', 'name_dringt_durch'],
     alt5e: 'Zehrer (HG 3)', beschreibung: 'Zehrt an fremden Wünschen.',
   },
   {
     id: 'hohlgaenger', name: 'Hohlgänger', familie: 'wunschlose', rolle: 'elite',
-    basis: st(28, 8, 4, 5, 6, 4, 3, 0, 0), wachstum: st(75, 35, 20, 20, 25, 25, 15, 0, 0),
+    basis: st(28, 8, 4, 5, 6, 4, 3, 0, 0), wachstum: st(100, 45, 25, 25, 35, 35, 20, 0, 0),
     linie: [{ abStufe: 1, klasse: 'lore_wunschlos', waffe: 'sog' }],
     faehigkeiten: ['erstarrung_bei_treffer_schwer', 'hohl', 'name_dringt_durch'],
     alt5e: 'Hohlgänger (HG 6)', beschreibung: 'Leere, die geht.',
   },
   {
     id: 'wunschbrunnen', name: 'Wunschbrunnen', familie: 'wunschlose', rolle: 'boss',
-    basis: st(40, 4, 8, 2, 6, 5, 6, 0, 0), wachstum: st(100, 20, 35, 10, 25, 25, 25, 0, 0),
+    basis: st(40, 4, 8, 2, 6, 5, 6, 0, 0), wachstum: st(135, 25, 45, 15, 35, 35, 35, 0, 0),
     linie: [{ abStufe: 1, klasse: 'lore_wunschlos', waffe: 'sog' }],
     faehigkeiten: ['sog_aura', 'ruft_treibende'],
     alt5e: 'Wunschbrunnen (HG 9)', beschreibung: 'Ein Brunnen aus geraubten Wünschen.',
@@ -143,14 +143,14 @@ export const gegner: In[] = [
   // ── Willenlose (alt: Rekrut → Vollzieher → Eiserner → Gefäß) ──────────────
   {
     id: 'willenloser_rekrut', name: 'Willenloser Rekrut', familie: 'willenlose', rolle: 'fussvolk',
-    basis: st(20, 6, 0, 4, 5, 4, 0, 0, 0), wachstum: st(55, 35, 0, 20, 30, 25, 5, 0, 0),
+    basis: st(20, 6, 0, 4, 5, 4, 0, 0, 0), wachstum: st(75, 45, 0, 25, 40, 35, 5, 0, 0),
     linie: [{ abStufe: 1, klasse: 'lore_willenlos', waffe: 'eisenlanze' }],
     faehigkeiten: ['gehorsam', 'befehligbar', 'name_dringt_durch'],
     alt5e: 'Willenloser Rekrut', beschreibung: 'Marschiert, weil es ihm gesagt wurde.',
   },
   {
     id: 'vollzieher', name: 'Vollzieher', familie: 'willenlose', rolle: 'standard',
-    basis: st(23, 7, 0, 5, 6, 5, 0, 0, 0), wachstum: st(60, 40, 0, 20, 30, 30, 5, 0, 0),
+    basis: st(23, 7, 0, 5, 6, 5, 0, 0, 0), wachstum: st(80, 55, 0, 25, 40, 40, 5, 0, 0),
     linie: [
       { abStufe: 1, klasse: 'lore_willenlos', waffe: 'eisenaxt' },
       { abStufe: 20, klasse: 'lore_willenlos', waffe: 'stahlaxt' },
@@ -161,7 +161,7 @@ export const gegner: In[] = [
   },
   {
     id: 'eiserner', name: 'Eiserner', familie: 'willenlose', rolle: 'elite',
-    basis: st(26, 8, 0, 2, 5, 9, 0, 0, 0), wachstum: st(75, 40, 0, 10, 25, 45, 5, 0, 0),
+    basis: st(26, 8, 0, 2, 5, 9, 0, 0, 0), wachstum: st(100, 55, 0, 15, 35, 60, 5, 0, 0),
     linie: [
       { abStufe: 1, klasse: 'lore_willenlos_gepanzert', waffe: 'eisenlanze' },
       { abStufe: 20, klasse: 'lore_willenlos_gepanzert', waffe: 'stahllanze' },
@@ -173,7 +173,7 @@ export const gegner: In[] = [
   },
   {
     id: 'gefaess', name: 'Gefäß', familie: 'willenlose', rolle: 'boss',
-    basis: st(38, 9, 0, 4, 6, 8, 2, 0, 0), wachstum: st(100, 45, 0, 15, 30, 40, 10, 0, 0),
+    basis: st(38, 9, 0, 4, 6, 8, 2, 0, 0), wachstum: st(135, 60, 0, 20, 40, 55, 15, 0, 0),
     linie: [
       { abStufe: 1, klasse: 'lore_willenlos', waffe: 'eisenaxt' },
       { abStufe: 20, klasse: 'lore_willenlos', waffe: 'stahlaxt' },
@@ -186,14 +186,14 @@ export const gegner: In[] = [
   // ── Stille Hände (Kult) ────────────────────────────────────────────────────
   {
     id: 'stille_hand', name: 'Stille Hand', familie: 'stille_haende', rolle: 'standard',
-    basis: st(17, 5, 2, 7, 7, 2, 2, 3, 0), wachstum: st(45, 30, 10, 35, 35, 15, 15, 20, 0),
+    basis: st(17, 5, 2, 7, 7, 2, 2, 3, 0), wachstum: st(60, 40, 15, 45, 45, 20, 20, 25, 0),
     linie: [{ abStufe: 1, klasse: 'lore_stille_hand', waffe: 'stiller_dolch' }],
     faehigkeiten: ['kristallwolke_zuenden'],
     alt5e: 'Stille Hand (HG ½, Session 1)', beschreibung: 'Unauffällig, schnell, tödlich.',
   },
   {
     id: 'erfahrene_stille_hand', name: 'Erfahrene Stille Hand', familie: 'stille_haende', rolle: 'elite',
-    basis: st(20, 6, 3, 8, 8, 3, 3, 4, 0), wachstum: st(50, 35, 15, 40, 40, 20, 20, 25, 0),
+    basis: st(20, 6, 3, 8, 8, 3, 3, 4, 0), wachstum: st(65, 45, 20, 55, 55, 25, 25, 35, 0),
     linie: [
       { abStufe: 1, klasse: 'lore_stille_hand', waffe: 'stiller_dolch' },
       { abStufe: 20, klasse: 'lore_stille_hand', waffe: 'killerschwert' },
@@ -203,7 +203,7 @@ export const gegner: In[] = [
   },
   {
     id: 'verhuellter_mund', name: 'Verhüllter Mund', familie: 'stille_haende', rolle: 'boss',
-    basis: st(24, 2, 8, 6, 7, 3, 7, 5, 4), wachstum: st(60, 10, 40, 25, 30, 15, 35, 25, 15),
+    basis: st(24, 2, 8, 6, 7, 3, 7, 5, 4), wachstum: st(80, 15, 55, 35, 40, 20, 45, 35, 20),
     linie: [
       { abStufe: 1, klasse: 'lore_stille_hand', waffe: 'flamme' },
       { abStufe: 35, klasse: 'lore_stille_hand', waffe: 'lohe' },
@@ -215,14 +215,14 @@ export const gegner: In[] = [
   // ── Geschriebene (One-Shot; „Das Drehbuch kennt dich“) ────────────────────
   {
     id: 'geschriebener_soldat', name: 'Geschriebener Soldat', familie: 'geschriebene', rolle: 'standard',
-    basis: st(22, 7, 0, 5, 8, 5, 2, 0, 0), wachstum: st(55, 35, 0, 25, 40, 25, 10, 0, 0),
+    basis: st(22, 7, 0, 5, 8, 5, 2, 0, 0), wachstum: st(75, 45, 0, 35, 55, 35, 15, 0, 0),
     linie: [{ abStufe: 1, klasse: 'lore_geschrieben', waffe: 'drehbuchklinge' }],
     faehigkeiten: ['drehbuch_kennt_dich', 'gleichtakt'],
     alt5e: 'Geschriebener Soldat (CR 3)', beschreibung: 'Marionette mit einer Rolle.',
   },
   {
     id: 'vollstrecker', name: 'Vollstrecker', familie: 'geschriebene', rolle: 'elite',
-    basis: st(26, 9, 0, 6, 9, 6, 3, 0, 0), wachstum: st(65, 40, 0, 25, 40, 30, 15, 0, 0),
+    basis: st(26, 9, 0, 6, 9, 6, 3, 0, 0), wachstum: st(90, 55, 0, 35, 55, 40, 20, 0, 0),
     linie: [
       { abStufe: 1, klasse: 'lore_geschrieben', waffe: 'stahllanze' },
       { abStufe: 35, klasse: 'lore_geschrieben', waffe: 'silberlanze' },
@@ -232,7 +232,7 @@ export const gegner: In[] = [
   },
   {
     id: 'gewissheitswaechter', name: 'Gewissheitswächter', familie: 'geschriebene', rolle: 'boss',
-    basis: st(34, 9, 0, 3, 8, 10, 5, 0, 0), wachstum: st(90, 40, 0, 10, 35, 45, 20, 0, 0),
+    basis: st(34, 9, 0, 3, 8, 10, 5, 0, 0), wachstum: st(120, 55, 0, 15, 45, 60, 25, 0, 0),
     linie: [
       { abStufe: 1, klasse: 'lore_geschrieben_gepanzert', waffe: 'stahllanze' },
       { abStufe: 35, klasse: 'lore_geschrieben_gepanzert', waffe: 'silberlanze' },
@@ -245,7 +245,7 @@ export const gegner: In[] = [
   // ── Traumfresser (alt: Shadow) ─────────────────────────────────────────────
   {
     id: 'traumfresser', name: 'Traumfresser', familie: 'traumfresser', rolle: 'standard',
-    basis: st(16, 0, 6, 7, 6, 1, 6, 2, 0), wachstum: st(40, 0, 35, 30, 30, 5, 35, 15, 0),
+    basis: st(16, 0, 6, 7, 6, 1, 6, 2, 0), wachstum: st(55, 0, 45, 40, 40, 5, 45, 20, 0),
     linie: [{ abStufe: 1, klasse: 'lore_traumfresser', waffe: 'sog' }],
     faehigkeiten: ['erstarrung_bei_treffer', 'koerperlos'],
     alt5e: 'Shadow (umgefärbt)', beschreibung: 'Ein Schatten, der Träume frisst.',

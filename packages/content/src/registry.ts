@@ -2,6 +2,7 @@
  * Lädt und prüft die Spieldaten: Zod-Schemas + Referenzprüfung (Muster aus ttrpg-aldgrove, src/content/).
  * Fehler werden gesammelt und gemeinsam geworfen, damit man alle auf einmal sieht.
  */
+import { erben as erbenDaten } from './data/erben.ts'
 import { faehigkeiten as faehigkeitenDaten } from './data/faehigkeiten.ts'
 import { gegner as gegnerDaten } from './data/gegner.ts'
 import { kampfkuenste as kampfkuensteDaten } from './data/kampfkuenste.ts'
@@ -9,7 +10,10 @@ import { gelaende as gelaendeDaten } from './data/gelaende.ts'
 import { klassen as klassenDaten } from './data/klassen.ts'
 import { waffen as waffenDaten } from './data/waffen.ts'
 import {
+  ERSCHAFFUNG,
   FaehigkeitSchema,
+  FigurSchema,
+  STUFE_AB,
   KampfkunstSchema,
   GegnerSchema,
   GelaendeSchema,
@@ -17,6 +21,7 @@ import {
   KlasseSchema,
   WaffeSchema,
   type Faehigkeit,
+  type Figur,
   type Kampfkunst,
   type Gegner,
   type Gelaende,
@@ -24,6 +29,7 @@ import {
   type Waffe,
 } from './schemas.ts'
 import type { z } from 'zod'
+import { RANKS, STAT_KEYS, type Rank } from '@faden/rules'
 
 export interface Content {
   klassen: ReadonlyMap<string, Klasse>
@@ -32,6 +38,7 @@ export interface Content {
   gegner: ReadonlyMap<string, Gegner>
   faehigkeiten: ReadonlyMap<string, Faehigkeit>
   kampfkuenste: ReadonlyMap<string, Kampfkunst>
+  figuren: ReadonlyMap<string, Figur>
 }
 
 export interface RawContent {
@@ -41,6 +48,7 @@ export interface RawContent {
   gegner: unknown[]
   faehigkeiten: unknown[]
   kampfkuenste: unknown[]
+  figuren?: unknown[]
 }
 
 export class ContentError extends Error {
@@ -79,6 +87,7 @@ export function loadContent(raw: RawContent): Content {
   const gegner = parseAll('Gegner', GegnerSchema, raw.gegner, problems)
   const faehigkeiten = parseAll('Fähigkeit', FaehigkeitSchema, raw.faehigkeiten, problems)
   const kampfkuenste = parseAll('Kampfkunst', KampfkunstSchema, raw.kampfkuenste, problems)
+  const figuren = parseAll('Figur', FigurSchema, raw.figuren ?? [], problems)
 
   // Fähigkeiten der Klassen
   for (const k of klassen.values()) {
@@ -138,8 +147,58 @@ export function loadContent(raw: RawContent): Content {
     }
   }
 
+  // Figuren
+  const rankOk = (have: Rank | undefined, need: Rank) => have !== undefined && RANKS.indexOf(have) >= RANKS.indexOf(need)
+  for (const f of figuren.values()) {
+    const p = (msg: string) => problems.push(`Figur ${f.id}: ${msg}`)
+    f.pfad.forEach((kid, i) => {
+      const k = klassen.get(kid)
+      if (!k) return p(`unbekannte Klasse ${kid}`)
+      if (i === 0 && k.stufe !== 'grund') p(`Pfad beginnt nicht mit einer Grundklasse (${kid})`)
+      if (i > 0 && !k.von.includes(f.pfad[i - 1]!)) p(`${kid} folgt nicht auf ${f.pfad[i - 1]}`)
+    })
+    const aktiv = klassen.get(f.pfad.at(-1)!)
+    if (aktiv && f.stufe < STUFE_AB[aktiv.stufe]) p(`Stufe ${f.stufe} zu niedrig für ${aktiv.name}`)
+    // Erschaffung (02 §2)
+    const E = ERSCHAFFUNG
+    let punkte = 0
+    for (const s of STAT_KEYS) {
+      const grund = s === 'hp' ? E.grundlinie.hp : E.grundlinie.sonst
+      const extra = f.basis[s] - grund
+      const pts = s === 'hp' ? extra / E.hpPunktWert : extra
+      if (pts < 0 || pts > E.maxProWert || !Number.isInteger(pts)) p(`Basis ${s} = ${f.basis[s]} verletzt die Erschaffungsregeln`)
+      punkte += pts
+      if (f.wachstum[s] < E.wachstumMin || f.wachstum[s] > E.wachstumMax) p(`Wachstum ${s} = ${f.wachstum[s]} % außerhalb ${E.wachstumMin}–${E.wachstumMax}`)
+    }
+    if (punkte !== E.punkte) p(`${punkte} statt ${E.punkte} Erschaffungspunkte verteilt`)
+    const wSumme = STAT_KEYS.reduce((sum, s) => sum + f.wachstum[s], 0)
+    if (wSumme !== E.wachstumSumme) p(`Wachstum ${wSumme} % statt ${E.wachstumSumme} %`)
+    const anlagen = Object.values(f.anlagen)
+    if (anlagen.reduce((a, b) => a + b, 0) !== E.anlagenSumme) p(`Anlagen ergeben nicht ${E.anlagenSumme}`)
+    if (anlagen.some((a) => a < E.anlageMin || a > E.anlageMax)) p(`Anlagen außerhalb ${E.anlageMin}–${E.anlageMax}`)
+    // Fähigkeiten, Waffen, Künste
+    for (const fid of [f.persoenlich, ...f.zusatzFaehigkeiten]) if (!faehigkeiten.has(fid)) p(`unbekannte Fähigkeit ${fid}`)
+    for (const wid of f.inventar) {
+      const w = waffen.get(wid)
+      if (!w) { p(`unbekannte Waffe ${wid}`); continue }
+      if (aktiv && ![...aktiv.waffen.haupt, ...aktiv.waffen.neben].includes(w.art)) p(`${aktiv.name} kann ${w.name} nicht führen`)
+      if (!rankOk(f.raenge[w.art], w.rang)) p(`${w.name} braucht Rang ${w.rang} in ${w.art}`)
+    }
+    for (const kid of f.kampfkuenste) {
+      const k = kampfkuenste.get(kid)
+      if (!k) { p(`unbekannte Kampfkunst ${kid}`); continue }
+      if (!rankOk(f.raenge[k.art], k.rang)) p(`${k.name} braucht Rang ${k.rang} in ${k.art}`)
+    }
+    if (aktiv) {
+      const haupt = aktiv.waffen.haupt[0]!
+      const need = ({ anfaenger: 'D', spezialist: 'C', fortgeschritten: 'B', meister: 'A' } as Record<string, Rank>)[aktiv.stufe]
+      const arten = aktiv.stufe === 'anfaenger' ? [...aktiv.waffen.haupt, ...aktiv.waffen.neben] : [haupt]
+      if (need && !arten.some((a) => rankOk(f.raenge[a], need))) p(`${aktiv.name} braucht Rang ${need} in ${arten.join(' oder ')}`)
+    }
+  }
+
   if (problems.length > 0) throw new ContentError(problems)
-  return { klassen, waffen, gelaende, gegner, faehigkeiten, kampfkuenste }
+  return { klassen, waffen, gelaende, gegner, faehigkeiten, kampfkuenste, figuren }
 }
 
 /** Die mitgelieferten Kerndaten. */
@@ -151,5 +210,6 @@ export function loadCoreContent(): Content {
     gegner: gegnerDaten,
     faehigkeiten: faehigkeitenDaten,
     kampfkuenste: kampfkuensteDaten,
+    figuren: erbenDaten,
   })
 }

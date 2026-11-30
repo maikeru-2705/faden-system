@@ -149,6 +149,11 @@ const persoenlich: In[] = [
   f('gegenwehr', 'Gegenwehr', 'persoenlich', 'Beim Verteidigen: Angriff +4.', kampf({ atk: 4 }, VERTEIDIGT)),
   f('herdfeuer', 'Herdfeuer', 'persoenlich', 'Im Lager: Alle am Feuer haben im nächsten Kapitel +5 max HP.', { typ: 'aktion', aktion: 'herdfeuer' }),
   f('gelehrt', 'Gelehrt', 'persoenlich', 'Wissen +3.', { typ: 'mental', werte: { wissen: 3 } }),
+  // Persönliche Fähigkeiten der One-Shot-Erben (Phase 3)
+  f('mamas_lied', 'Mamas Lied', 'persoenlich', 'Ysolde: Wer ihr Lied hört, verliert zusätzlich 1 Stufe Erstarrung. Lios Wiegenlied gegen die Stille.', { typ: 'aktion', aktion: 'lied_erstarrung' }),
+  f('laterne_der_ewigen_flamme', 'Laterne der Ewigen Flamme', 'persoenlich', 'Bram: Benachbarte Verbündete bekommen +20 auf Proben gegen Erstarrung.'),
+  f('unberechenbar', 'Unberechenbar', 'persoenlich', 'Nima: Wenn sie selbst vorhersehbar ist, bekommt sie Ausweichen +20 und Krit-Ausweichen +10. „Das Drehbuch kennt dich“ bringt gegen sie also nur noch +10 Treffer und keinen Krit-Bonus.', kampf({ avoid: 20, critAvoid: 10 }, { selbstVorhersehbar: true })),
+  f('kein_drehbuch_fuer_katzen', 'Kein Drehbuch für Katzen', 'persoenlich', 'Tavi: Aktion – er verwandelt sich in eine Streunerkatze. Bis zu seiner nächsten Phase ignorieren ihn die Gegner. Zurückverwandeln ist eine Aktion.', { typ: 'aktion', aktion: 'katzengestalt' }),
 ]
 
 // ── Lore (Spielerseite) ──────────────────────────────────────────────────────

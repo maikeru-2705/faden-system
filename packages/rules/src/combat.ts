@@ -79,6 +79,7 @@ function prepare(u: CombatUnit, enemy: CombatUnit, distance: number, initiated: 
     enemyWeapon: enemy.weapon?.type ?? null,
     enemyTags: enemy.tags,
     enemyPredictable: enemy.predictable ?? false,
+    ownPredictable: u.predictable ?? false,
   })
   let weapon: Weapon | null = u.weapon
   if (weapon && (art || skills.rangePlus)) {

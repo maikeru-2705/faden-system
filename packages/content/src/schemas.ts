@@ -153,6 +153,7 @@ export const BedingungSchema = z
     zielTags: z.array(z.string()),
     bewegtMin: z.number().int().min(1),
     zielVorhersehbar: z.boolean(),
+    selbstVorhersehbar: z.boolean(),
   })
   .partial()
 
@@ -218,3 +219,43 @@ export const KampfkunstSchema = z.object({
 })
 export type Kampfkunst = z.infer<typeof KampfkunstSchema>
 
+
+// ── Figuren (vorgefertigte Spielerfiguren, z. B. die One-Shot-Erben) ────────
+
+/** Regeln der Figurenerschaffung (02 §2, E-51). */
+export const ERSCHAFFUNG = {
+  grundlinie: { hp: 18, sonst: 4 },
+  punkte: 12,
+  maxProWert: 4,
+  hpPunktWert: 2,
+  wachstumSumme: 350,
+  wachstumMin: 5,
+  wachstumMax: 90,
+  anlagenSumme: 16,
+  anlageMin: 2,
+  anlageMax: 8,
+} as const
+
+export const FigurSchema = z.object({
+  id,
+  name: z.string(),
+  titel: z.string(),
+  beschreibung: z.string(),
+  /** Klassen in der Reihenfolge, in der die Figur sie durchlaufen hat. Die letzte ist aktiv. */
+  pfad: z.array(id).min(1),
+  stufe: z.number().int().min(1).max(99),
+  /** Persönliche Werte auf Stufe 1. */
+  basis: fullStats,
+  /** Persönliches Wachstum in %. */
+  wachstum: fullStats,
+  anlagen: z.object(Object.fromEntries(MENTAL_KEYS.map((k) => [k, z.number().int()])) as Record<(typeof MENTAL_KEYS)[number], z.ZodNumber>),
+  persoenlich: id,
+  /** Weitere Fähigkeiten (Lore …). Meisterungen und Waffenrang-Fähigkeiten werden aus Pfad und Rängen abgeleitet. */
+  zusatzFaehigkeiten: z.array(id).default([]),
+  raenge: z.record(weaponType, rank),
+  /** Waffen und Gegenstände; die erste Waffe ist ausgerüstet. */
+  inventar: z.array(id).min(1).max(5),
+  kampfkuenste: z.array(id).max(3).default([]),
+  tierform: z.string().optional(),
+})
+export type Figur = z.infer<typeof FigurSchema>

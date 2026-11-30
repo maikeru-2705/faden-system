@@ -72,14 +72,14 @@ Muster: „*Guard* → *Warrior Veteran* → *Knight*“ (Werte je Arc) → **ne
 
 ## 4. Die Erben (One-Shot-Figuren)
 
-| Erbe | alt (5e, Stufe 10) | neu (Lv 35–40, Fortgeschritten) | Kern |
+| Erbe | alt (5e, Stufe 10) | neu (Stufe 38) | Kern |
 |---|---|---|---|
-| **Ysolde** „Die Stimme“ | Barde (College of Lore) | **Erste Stimme** (Stimme-Linie) | Lied (Einheit handelt erneut), Wunschmagie; Gabe „Lied der Ersten“ |
-| **Bram** „Der Schild“ | Paladin (Oath of Devotion) | **Eidritter** (Beritten) oder **Bastion** (Gepanzert) – U-01 | Schutz, Lanze/Schwert, Laterne |
-| **Nima** „Die Klinge“ | Schurke (Soulknife) | **Schattenklinge** | hohe Spd/Krit, Psi-Klingen als Wunschmagie-Klinge (magisch, gegen Def?) |
-| **Tavi** „Der Sternenleser“ | Druide (Circle of the Stars) | **Sternenleser** | Magie + Heilung, Vorahnung (Todespunkte eine Runde früher) |
+| **Ysolde** „Die Stimme“ | Barde (College of Lore) | **Erste Stimme** | Lied (Einheit handelt erneut), Wunschmagie; persönlich: *Mamas Lied* (Lied senkt Erstarrung) |
+| **Bram** „Der Schild“ | Paladin (Oath of Devotion) | **Bastion** mit Jorins Großschwert | Wand, Mov 4; persönlich: *Laterne der Ewigen Flamme* (+20 gegen Erstarrung für Nachbarn) |
+| **Nima** „Die Klinge“ | Schurkin (Soulknife) | **Schattenklinge** mit Seelenklinge | schnell, setzt fast immer nach; persönlich: *Unberechenbar* (schwächt „Das Drehbuch kennt dich“) |
+| **Tavi** „Der Sternenleser“ | Druide (Circle of the Stars) | **Sternenleser** | Magie + Heilung; persönlich: *Kein Drehbuch für Katzen* (Katzengestalt, von Gegnern ignoriert) |
 
-- Wachstum, Anlagen, Fähigkeiten und Waffen der Erben in Phase 3 festlegen.
+- **Daten:** `packages/content/src/data/erben.ts` (Basis, Wachstum, Anlagen, Klassenpfad, Ränge, Inventar, Kampfkünste). Werte auf Stufe 38 stehen im Balance-Bericht (Abschnitt „Erben“). Gemeinsam mit dem Autor entworfen (E-52).
 - Jeder Erben-Bogen bekommt im Vault einen SL-Abschnitt (in `%% %%`) **Kernüberzeugung und Leitmotiv** für den Einklang ([10](10-einklang.md) §3, §5.2).
 - Tiergestalten: [04](04-lore-mechaniken.md) §7.
 - Die Gruppe hat 4 Spieler (E-45). Die 3-Spieler-Variante (ohne Nima) bleibt im Vault als Rückfallebene erhalten.
@@ -97,7 +97,7 @@ Erstentwurf, im One-Shot-Playtest eichen:
 
 | ID | Frage | Stand |
 |---|---|---|
-| U-01 | Bram beritten (Eidritter) oder gepanzert (Bastion)? | offen |
+| U-01 | Bram beritten (Eidritter) oder gepanzert (Bastion)? | **entschieden:** Bastion, mit Jorins Großschwert (Bastion-Linie darf Schwerter führen) |
 | U-02 | Kartenmaßstab 3 m pro Feld für alle Karten? | **entschieden:** ja (E-31) |
 | U-03 | Werte im Vault: nur Kurzprofil + Verweis (Grundsatz 3) – oder zusätzlich eine generierte Wertetabelle zum Ausdrucken? | offen |
 

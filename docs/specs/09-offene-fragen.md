@@ -28,4 +28,4 @@
 | O-20 | **Fähigkeiten und Kampfkünste** (Klassenfähigkeit, Meisterung, Kampfkünste je Waffenrang, persönliche Fähigkeiten, Lied). Der Autor wünscht eigene Kampfmanöver (story-relevant). | Phase 2b: gemeinsam entwerfen, dann als Daten mit Engine-Effekten. | Phase 2b | offen |
 | O-21 | **Trefferraten sind hoch** (Helden ~85–100 %, Gegner ~75–85 %), weil Ausweichen = AT (wie FW). Ausweichen spielt dadurch vor allem über Gelände und schnelle Klassen. | Bewusst lassen (FW-Gefühl) oder Waffen-Hit senken bzw. Ausweichen = AT + ⌊Lck/2⌋. Im Playtest beobachten. | Playtest | offen |
 | O-22 | ~~Einklang bei 3 Spielern~~ | Die Gruppe hat **4 Spieler** (E-45). Die 3-Spieler-Variante im Vault ist nur eine Rückfallebene. | – | **entfällt** |
-| O-23 | **Sieht der Spieler die Einklang-Leiste?** | Vorschlag: nicht als Zahl; er merkt es an den Tier-Reaktionen ([10](10-einklang.md) §4). | Phase 2b | offen |
+| O-23 | **Sieht der Spieler die Einklang-Leiste?** | Nein: nur über das Verhalten seines Tiers; die Zahl sieht nur die SL. | – | **entschieden** (E-46) |

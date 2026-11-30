@@ -45,7 +45,7 @@ Jeder Erbe hat eine **Kernüberzeugung**, abgeleitet aus seinem Bogen (`One-Shot
 
 - Jedes Paar hat eine **Einklang-Leiste von 0 bis 5**. Bei 5 sind sie „zu 100 % im Einklang“.
 - **+1 Stufe**, wenn die Figur im Spiel klar nach der Kernüberzeugung ihres Erben handelt. Die SL vergibt das, **höchstens 1 pro Session und Paar**.
-- **Sichtbar in der Spielwelt:** Bei jeder Stufe zeigt das Tier eine kleine Reaktion. Der Spatz singt eine Strophe, das Eichhörnchen legt eine Nuss vor die Tür, die Maus bringt etwas zurück, die Katze schnurrt. Die Plattform zeigt der SL die Leiste. Ob auch der Spieler sie sieht, ist [09](09-offene-fragen.md) O-23.
+- **Sichtbar in der Spielwelt:** Bei jeder Stufe zeigt das Tier eine kleine Reaktion. Der Spatz singt eine Strophe, das Eichhörnchen legt eine Nuss vor die Tür, die Maus bringt etwas zurück, die Katze schnurrt. **Nur die SL sieht die Leiste als Zahl** (E-46). Die Spieler erfahren ihren Fortschritt ausschließlich über das Verhalten ihres Tiers. Die Plattform zeigt Spielern keine Leiste, keinen Balken und keine Benachrichtigung.
 - **Tempo:** Bei 1 Stufe in jeder zweiten bis dritten Session wird der Einklang meist **in Arc 2** erreicht, also „irgendwann“ und für jedes Paar zu einem anderen Zeitpunkt.
 - **Der Moment des Freischaltens** ist eine Szene, kein Menüpunkt. In der nächsten Gefahr manifestiert sich der Erbe zum ersten Mal von selbst Wie die SL das inszeniert, ist Sache der Sessionvorbereitung..
 - Die Leiste sinkt nie. Verblasst der Erbe (0 Fäden), endet der Einklang für immer.

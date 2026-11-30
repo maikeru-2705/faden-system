@@ -67,6 +67,7 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 | E-43 | Einklang: Häufigkeit | **Einmal pro Kapitel und Paar.** Kostet nie Fäden. | [10](10-einklang.md) §5.1 |
 | E-44 | Einklang ≠ Gleichtakt | Der Einklang ist die freie Umkehrung von Omnis’ Synchronisieren: zwei verschiedene Rhythmen, nie vorhersehbar. Erzählregel für die SL. | [10](10-einklang.md) §1 |
 | E-45 | Gruppengröße | **4 Spieler** + SL. Alle vier Erben (Ysolde, Bram, Nima, Tavi) sind im Spiel; die 3-Spieler-Variante im Vault ist nur Rückfallebene. | [08](08-umbau-kampagne.md), [10](10-einklang.md) |
+| E-46 | Einklang sichtbar? | Spieler sehen ihren Einklang-Fortschritt **nur am Verhalten ihres Tiers**. Die Zahl (0–5) sieht nur die SL. | [10](10-einklang.md) §4 |
 
 ## 3. Was wir von Fortune's Weave übernehmen und was nicht
 
@@ -113,3 +114,4 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 | 2026-11-30 | Phase 2a: Regelkern (`packages/rules`), Spieldaten (`packages/content`: 53 Klassen, 48 Waffen, 13 Gelände, 24 Gegnervorlagen), Balance-Bericht und generiertes Regelwerk. Gepanzerte Klassen nach Balance-Bericht abgeschwächt. Neu: O-19 bis O-21. |
 | 2026-11-30 | E-40 bis E-44: Einklang zwischen Erbe und Schützling (neue Spezifikation 10). O-01 für die Erben entschieden; neu: O-22 bis O-24. |
 | 2026-11-30 | E-45: 4 Spieler. O-22 entfällt, O-24 gestrichen (Sessionvorbereitung, keine Regelfrage). |
+| 2026-11-30 | E-46: Einklang-Fortschritt nur über das Verhalten des Tiers (O-23). |

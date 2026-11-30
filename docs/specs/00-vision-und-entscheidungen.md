@@ -76,7 +76,7 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 | E-52 | Die Erben | Ysolde (Erste Stimme), Bram (**Bastion** mit Jorins Großschwert), Nima (Schattenklinge), Tavi (Sternenleser), alle **Stufe 38**, mit eigenen persönlichen Fähigkeiten. Mit dem Autor entworfen. | [08](08-umbau-kampagne.md) §4, `data/erben.ts` |
 | E-53 | Magie-Effektivität | Nur die starken Zauber (ab Rang B: Morgenlicht, Erstes Licht bzw. Lohe, Ewige Flamme) sind effektiv gegen Geschriebene bzw. die Leere. | [03](03-waffen-gegenstaende-faehigkeiten.md) §2 |
 | E-54 | Gedankenklinge & Co. | Die Regel „gegen Abwehr“ trifft gegen den **niedrigeren** Wert von Schutz und Abwehr (statt immer gegen Res). | [03](03-waffen-gegenstaende-faehigkeiten.md) §6.1 |
-| E-55 | One-Shot-Gegner | Geschriebene Soldaten (Fußvolk), Brecher (Hammer, Gegenstück zu Bram), Vollstrecker, Gewissheitswächter und der Herold der Stille (Boss, 2 Aktionen pro Phase, magisch) als Gegnervorlagen. Der Herold ist schwer zu verletzen, solange man nicht mit ihm spricht („Ich vergebe dir“). | [08](08-umbau-kampagne.md),  |
+| E-55 | One-Shot-Gegner | Geschriebene Soldaten (Fußvolk), Brecher (Hammer, Gegenstück zu Bram), Vollstrecker, Gewissheitswächter und der Herold der Stille (Boss, 2 Aktionen pro Phase, magisch) als Gegnervorlagen. Der Herold ist schwer zu verletzen, solange man nicht mit ihm spricht („Ich vergebe dir“). | [08](08-umbau-kampagne.md), `data/gegner.ts` |
 
 ## 3. Was wir von Fortune's Weave übernehmen und was nicht
 

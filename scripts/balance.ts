@@ -153,7 +153,6 @@ const ERBEN_GEGNER: Array<[string, number]> = [
   ['gewissheitswaechter', 41],
   ['herold_der_stille', 43],
 ]
-const ERBEN_STUFE = 38
 out()
 out('## Erben (One-Shot) gegen die Gegner des One-Shots')
 out()

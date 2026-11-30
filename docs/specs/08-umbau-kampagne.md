@@ -1,0 +1,109 @@
+# 08 – Umbau von Kampagne und One-Shot
+
+> **Status:** Entwurf · **Stand:** 2026-11-30 · Entscheidungen: E-16, E-20, E-27, E-28 in [00](00-vision-und-entscheidungen.md)
+>
+> **Vault:** `C:\Repos\Obsidian\campaign-wish-and-will`, Branch **`system-rework`**. Umschreiben **an Ort und Stelle**; die 5e-Fassung bleibt in der Git-Historie (`main` vor dem Merge).
+
+## 1. Grundsätze
+1. **Geschichte bleibt, Werte wechseln.** Handlung, NSC-Persönlichkeiten, Lore, Szenenaufbau bleiben. Ersetzt werden Werteblöcke, Würfe, Begegnungsbudgets und 5e-Begriffe.
+2. **Alles Deutsch** (E-20): Auch der One-Shot verliert seine englischen Regelbegriffe („Saving Throw“, „Advantage“, „Long Rest“ …).
+3. **Keine Werte doppelt pflegen.** Spielwerte von Gegnern und Figuren liegen als Daten im Plattform-Repo (`packages/content`, später als Kampagnen-Inhaltspaket). Im Vault steht pro Gegner/NSC nur noch ein **Kurzprofil** (Klasse, Stufe, Rolle, Besonderheiten) und ein Verweis.
+4. **Review-IDs** (R-xxx, K-xx in `Review/Kampagnen-Review 2026-10.md`) bleiben gültig. Neue Umbau-Entscheidungen bekommen IDs **U-xx** und stehen in einem Abschnitt „Umbau“ in dieser Datei (§6).
+5. **Reihenfolge (E-27):** One-Shot zuerst (Playtest), dann Arc 1 → 2 → 3.
+
+## 2. Bestandsaufnahme: betroffene Dateien
+
+Ermittelt per Suche nach 5e-Begriffen (Stand 2026-11-30). Zahlen = Treffer der Suche, als grober Aufwand.
+
+### 2.1 Regeln
+| Datei | Was ändert sich |
+|---|---|
+| `Regeln (Homebrew)/Homebrew-Regeln.md` | Komplett auf [04](04-lore-mechaniken.md) umschreiben (Proben statt Rettungswürfe, Lager statt Rast, neue Stufeneffekte). |
+| `Regeln (Homebrew)/Gegner der Kampagne.md` | 10 Werteblöcke → Gegnervorlagen (Wunschlose-/Willenlose-Leiter, Erfahrene Stille Hand, Verhüllter Mund) als Daten; Datei wird Übersicht mit Kurzprofilen. |
+
+### 2.2 One-Shot (Priorität 1)
+| Datei | Was ändert sich |
+|---|---|
+| `One-Shot/Die letzte Seite.md` (19) | „Leitmechaniken“ nach [04](04-lore-mechaniken.md) §1, §3, §11; Begegnungen (Szene 2, 6, Akt 3) neu budgetiert; englische Begriffe raus. |
+| `One-Shot/Gegner der letzten Seite.md` (23) | 5 Werteblöcke (Geschriebener Soldat, Vollstrecker, Gewissheitswächter, Herold der Stille, Omnis) → Gegnervorlagen. |
+| `One-Shot/Die letzte Seite - Erzählhilfen.md` (5) | Begriffe anpassen. |
+| `One-Shot/Erben/Ysolde.md`, `Bram.md`, `Nima.md`, `Tavi.md` | Neue Figurenbögen (§4). |
+| `Handouts/One-Shot - Spielerinfo.md` (3) | Regelkurzfassung für Spieler neu. |
+
+### 2.3 Kampagne
+| Datei | Was ändert sich |
+|---|---|
+| `Kampagnen Arks/Arc 1/Arc 1 - Sessionplan.md` (20) | Begegnungen: MM-Kreaturen → Gegnervorlagen, EP-Budgets → neues Budget (§5), Stufen 1–5 → 1–20. |
+| `Kampagnen Arks/Arc 1/Session 1 - Der Tag der Brücke.md` (6) | Stille Hand (Werteblock), Kristallwolke, Todespunkt 0. |
+| `Kampagnen Arks/Arc 1/Arc 1 - Das erste Erlöschen.md` | Stufenangaben. |
+| `Kampagnen Arks/Arc 2/Arc 2 - Sessionplan.md` (19), `Arc 2 - Der Riss zwischen den Welten.md` | wie Arc 1; Stufen 6–10 → 20–35. |
+| `Kampagnen Arks/Arc 3/Arc 3 - Sessionplan.md` (21), `Arc 3 - Die Herkunft.md` | wie Arc 1; Stufen 11–14 → 35–45. |
+| `Kampagnen Arks/Arc 3/Arc 3 - Gegner des Finales.md` (18) | Aldeon (HG 17, legendäre Aktionen, 3 Phasen) → Mehrphasen-Boss ([03](03-waffen-gegenstaende-faehigkeiten.md) §8). |
+| `Kampagne - Übersicht.md` | Stufentabelle der Arcs; Tracker bleiben. |
+| `Sessions/Session 0 - Leitfaden.md`, `Handouts/Session 0 - Spielerinfo.md` | Figurenerschaffung nach [02](02-klassen-und-progression.md) §2 statt PHB 2024. |
+| `Handouts/Kampfkarten.md` (29) | Maßstab, Marker-/Größenregeln, Reichweiten in Feldern; Verweis auf Plattformkarten ([07](07-karten-tile-editor.md)). |
+| `Glossar.md`, `Lore/Das Mysterium/Zeitlinien, Todespunkte und die Ungeschriebenen.md`, `Lore/Das Mysterium/Die Linie des Ungeschriebenen Kindes.md`, `Lore/Fraktionen und Organisationen/Die Gilde des Ersten Wunsches.md` | Einzelne Regelbegriffe (Werte der Tiere, „Stufe 10“ der Erben, Zauber). |
+| `Review/Kampagnen-Review 2026-10.md` (63) | **Nicht umschreiben** (historisches Dokument). Die Tabelle „Gegner-Ersetzungen“ dient als Eingabe für die neuen Begegnungen; oben einen Hinweis setzen, dass Werte/EP darin 5e sind. |
+
+### 2.4 NSCs mit `## Werte` (22 Dateien)
+Asha Maren · Brannoc Maren · Caelith Vey · Fürst Vael'goreth · Garreth Holm · Ilse und Ama Hald · **Jorin Hald** · Legat Asmund Krell · **Lio** · Maelis Orvane und Hedrik Varn · Muttchen Grau · Mutter Ilka · Mütterchen Korr · Orin Thal · Pip · Richter Torvek · Seher Ennor · Selm Ardig · Sennaya Vael · Thessa Grimwald · Vaskar Dûn · Veyra Lunn
+
+Muster: „*Guard* → *Warrior Veteran* → *Knight*“ (Werte je Arc) → **neu:** Klasse + Stufe je Arc, z. B. „Rekrut Lv 3 → Wächter Lv 22 → Bastion Lv 37“. Lio und Jorin bekommen volle Figurenbögen (Begleiter, [04](04-lore-mechaniken.md) §8).
+
+## 3. Umrechnungsregeln 5e → neu
+
+| 5e | Neu |
+|---|---|
+| Stufe 1–5 / 6–10 / 11–14 | Lv 1–20 / 20–35 / 35–45 ([02](02-klassen-und-progression.md) §3) |
+| HG (CR) eines Gegners | Gegnerstufe ≈ Stufe der Gruppe zur Zeit der Begegnung ± Rolle (Fußvolk −3, Standard ±0, Elite +3, Boss +5) |
+| Rüstungsklasse | Def/Res + Ausweichen (über Klasse/AT) |
+| Trefferpunkte | HP aus Klasse + Stufe (Vorlage) |
+| Rettungswurf (SG) | Probe mit Wert + Schwierigkeit (SG ≤ 10 Leicht, 11–13 Normal, 14–16 Schwer, 17–19 Sehr schwer, 20+ Heroisch) |
+| Vorteil / Nachteil | +20 / −20 auf Proben; im Kampf +15 Treffer / −15 Treffer (Richtwert) |
+| Initiative | entfällt (Phasen) |
+| Bonusaktion / Reaktion | entfällt bzw. Fähigkeit (z. B. Auslöser „beim Verteidigen“) |
+| Lange Rast / kurze Rast | Lager / entfällt (Heilung über Stäbe, Gegenstände, Festungsfelder) |
+| Zauberplätze | entfällt; Zauber sind Waffen (Magie) bzw. Kampfkünste mit Haltbarkeit |
+| Meter-Reichweite | Felder: Meter ÷ 3, gerundet (E-31, [07](07-karten-tile-editor.md) §5) |
+| Bewegungsrate (9 m, 12 m …) | Mov aus der Bewegungsart ([01](01-kernregeln.md) §4.1); schnelle Kreaturen → Beritten/Flieger oder Mov-Bonus |
+| Legendäre Aktionen/Resistenz | Boss: mehrere HP-Balken, 2 Aktionen pro Gegnerphase, Phasenwechsel |
+| Todesrettungswürfe | niedergestreckt / Rückzug / Todespunkt ([01](01-kernregeln.md) §5) |
+| MM-Kreatur „umgefärbt“ | Gegnervorlage (Klasse + Stufe + Fähigkeiten) |
+
+## 4. Die Erben (One-Shot-Figuren)
+
+| Erbe | alt (5e, Stufe 10) | neu (Lv 35–40, Fortgeschritten) | Kern |
+|---|---|---|---|
+| **Ysolde** „Die Stimme“ | Barde (College of Lore) | **Erste Stimme** (Stimme-Linie) | Lied (Einheit handelt erneut), Wunschmagie; Gabe „Lied der Ersten“ |
+| **Bram** „Der Schild“ | Paladin (Oath of Devotion) | **Eidritter** (Beritten) oder **Bastion** (Gepanzert) – U-01 | Schutz, Lanze/Schwert, Laterne |
+| **Nima** „Die Klinge“ | Schurke (Soulknife) | **Schattenklinge** | hohe Spd/Krit, Psi-Klingen als Wunschmagie-Klinge (magisch, gegen Def?) |
+| **Tavi** „Der Sternenleser“ | Druide (Circle of the Stars) | **Sternenleser** | Magie + Heilung, Vorahnung (Todespunkte eine Runde früher) |
+
+- Wachstum, Anlagen, Fähigkeiten und Waffen der Erben in Phase 3 festlegen.
+- Tiergestalten: [04](04-lore-mechaniken.md) §7.
+- Bei 3 Spielern entfällt Nima weiterhin.
+
+## 5. Begegnungsbudget (Ersatz für EP-Budgets)
+
+Erstentwurf, im One-Shot-Playtest eichen:
+
+- **Kampfkraft einer Einheit (KK)** ≈ Stufe × Rollenfaktor (Fußvolk 0,7 · Standard 1 · Elite 1,5 · Boss 3).
+- **Gruppenkraft** = Summe der Stufen aller Helden (+ Begleiter × 0,5).
+- **Schwierigkeit** = Summe KK der Gegner / Gruppenkraft: **leicht ≈ 0,8**, **mittel ≈ 1,2**, **schwer ≈ 1,6**, **Bosskampf ≈ 2,0** (Verstärkungswellen mitzählen).
+- FE-Faustregel: lieber **mehr, schwächere Gegner** (FE-Gefühl, Taktik über Positionierung) als wenige zähe.
+
+## 6. Umbau-Entscheidungen (U-xx)
+
+| ID | Frage | Stand |
+|---|---|---|
+| U-01 | Bram beritten (Eidritter) oder gepanzert (Bastion)? | offen |
+| U-02 | Kartenmaßstab 3 m pro Feld für alle Karten? | **entschieden:** ja (E-31) |
+| U-03 | Werte im Vault: nur Kurzprofil + Verweis (Grundsatz 3) – oder zusätzlich eine generierte Wertetabelle zum Ausdrucken? | offen |
+
+## 7. Ablauf pro Datei (Checkliste)
+1. 5e-Werteblock → Gegnervorlage/Figurenbogen in `packages/content` anlegen (Phase 2/3).
+2. Im Vault Werteblock durch Kurzprofil + Verweis ersetzen.
+3. Würfe/SG/Vorteil im Text nach §3 umschreiben.
+4. Begegnung nach §5 neu budgetieren; Karte und Begegnung auf der Plattform anlegen.
+5. Begriffe prüfen (Deutsch, keine 5e-Reste) – Suche nach `CR|HG|RK|AC|TP|SG|DC|Rettungswurf|Saving|Vorteil|Advantage|Rast|Rest|Initiative|Bonusaktion|Reaktion|MM|PHB|DMG`.
+6. Querverweise prüfen (Obsidian-Links, Sessions, Tracker).

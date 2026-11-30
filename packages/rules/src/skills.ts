@@ -1,0 +1,218 @@
+/**
+ * Fähigkeiten und Kampfkünste – docs/specs/03-waffen-gegenstaende-faehigkeiten.md §5, §6.
+ *
+ * Effekte sind Daten. Der Regelkern wertet alles aus, was innerhalb eines Schlagabtauschs
+ * entschieden werden kann (Werte, Kampfboni, Regeln, Auslöser). Effekte, die das Spielfeld
+ * brauchen (Auren, Phasenbeginn, Bewegung, Aktionen), wertet die Plattform aus (Phase 4).
+ */
+import { floor } from '@faden/shared'
+import type { CombatBonus, MentalStats, StatKey, Stats, WeaponType } from './types.ts'
+
+// ── Bedingungen ──────────────────────────────────────────────────────────────
+export interface Condition {
+  /** true = nur wenn die Einheit angreift, false = nur wenn sie verteidigt. */
+  initiiert?: boolean
+  /** Eigene ausgerüstete Waffenart. */
+  waffenart?: readonly WeaponType[]
+  /** Waffenart des Gegners. */
+  gegnerWaffenart?: readonly WeaponType[]
+  /** Eigene HP unter x % der max HP. */
+  hpUnterProzent?: number
+  /** Eigene HP voll. */
+  hpVoll?: boolean
+  /** Entfernung zum Gegner mindestens. */
+  entfernungMin?: number
+  /** Ziel trägt einen dieser Tags. */
+  zielTags?: readonly string[]
+  /** In diesem Zug mindestens so viele Felder bewegt. */
+  bewegtMin?: number
+  /** Ziel hat zweimal hintereinander dieselbe Waffe/Kunst genutzt („Das Drehbuch kennt dich“, 04 §3). */
+  zielVorhersehbar?: boolean
+}
+
+// ── Effekte ──────────────────────────────────────────────────────────────────
+export type ProcEffect =
+  | 'zweiter_schlag' // zusätzlicher Schlag mit halbem Schaden
+  | 'schaden_halbieren' // erlittenen Schaden halbieren (Verteidigung)
+  | 'verteidigung_halbieren' // Schutz/Abwehr des Ziels halbieren
+  | 'schaden_plus_50' // Schadensmultiplikator +0,5
+  | 'krit_garantiert'
+  | 'heilen_schaden' // Anwender heilt um den verursachten Schaden
+
+export type RuleEffect =
+  | { regel: 'nachsetzen_garantiert' }
+  | { regel: 'nachsetz_schwelle'; wert: number }
+  | { regel: 'kein_gegenangriff_gegner' }
+  | { regel: 'gegen_abwehr' } // physische Waffe trifft gegen Res statt Def
+  | { regel: 'unverwuestlich' } // bei vollen HP überlebt die Einheit einen tödlichen Schlag mit 1 HP (1× pro Kampf)
+  | { regel: 'effektivitaetsschutz'; tags: readonly string[] }
+
+export type SkillEffect =
+  | { typ: 'werte'; werte: Partial<Stats> }
+  | { typ: 'mental'; werte: Partial<MentalStats> }
+  | { typ: 'kampf'; bonus: Partial<CombatBonus>; bedingung?: Condition }
+  | ({ typ: 'regel'; bedingung?: Condition } & RuleEffect)
+  | { typ: 'ausloeser'; chance: { wert: StatKey; faktor: number } | { fest: number }; wirkung: ProcEffect; bedingung?: Condition }
+  | { typ: 'heilung'; plus: number }
+  | { typ: 'reichweite'; waffenart: readonly WeaponType[]; plus: number }
+  | { typ: 'probe'; bonus: number; gegen: string }
+  // ── Spielfeld-Effekte: Plattform, Phase 4 ──
+  | { typ: 'aura'; radius: number; ziel: 'verbuendete' | 'gegner'; bonus: Partial<CombatBonus>; zielTags?: readonly string[] }
+  | { typ: 'bewegung'; mov?: number; restbewegung?: number; klettern?: boolean }
+  | { typ: 'phase'; heilenProzent?: number; erstarrungMinus?: number; radius?: number }
+  | { typ: 'nach_kampf'; heilenProzent?: number }
+  | { typ: 'aktion'; aktion: string }
+  | { typ: 'ep'; prozent: number }
+
+/** Effekttypen, die der Regelkern im Schlagabtausch selbst auswertet. */
+export const COMBAT_EVALUATED: ReadonlySet<SkillEffect['typ']> = new Set(['kampf', 'regel', 'ausloeser', 'reichweite'])
+/** Effekttypen, die die Plattform (Phase 4) oder andere Teile des Regelkerns auswerten. */
+export const isBoardEffect = (e: SkillEffect): boolean =>
+  ['aura', 'bewegung', 'phase', 'nach_kampf', 'aktion', 'ep'].includes(e.typ)
+
+// ── Kampfkünste ──────────────────────────────────────────────────────────────
+export interface CombatArt {
+  id: string
+  name: string
+  weaponType: WeaponType
+  /** Haltbarkeitskosten. */
+  hb: number
+  mt?: number
+  hit?: number
+  crit?: number
+  /** Reichweite + n (beide Grenzen bleiben, Maximum steigt). */
+  rangePlus?: number
+  effectiveAgainst?: readonly string[]
+  /** Zwei Schläge direkt hintereinander. */
+  mutig?: boolean
+  /** Ziel kann nicht kontern. */
+  keinGegenangriff?: boolean
+  verteidigungHalbieren?: boolean
+  heilenSchaden?: boolean
+}
+
+// ── Kontext und Auswertung ───────────────────────────────────────────────────
+export interface SideContext {
+  initiated: boolean
+  distance: number
+  /** Felder, die die Einheit in diesem Zug gegangen ist. */
+  moved: number
+  ownHp: number
+  ownMaxHp: number
+  ownWeapon: WeaponType | null
+  enemyWeapon: WeaponType | null
+  enemyTags: readonly string[]
+  enemyPredictable: boolean
+}
+
+export function conditionHolds(c: Condition | undefined, x: SideContext): boolean {
+  if (!c) return true
+  if (c.initiiert !== undefined && c.initiiert !== x.initiated) return false
+  if (c.waffenart && (!x.ownWeapon || !c.waffenart.includes(x.ownWeapon))) return false
+  if (c.gegnerWaffenart && (!x.enemyWeapon || !c.gegnerWaffenart.includes(x.enemyWeapon))) return false
+  if (c.hpUnterProzent !== undefined && x.ownHp * 100 >= x.ownMaxHp * c.hpUnterProzent) return false
+  if (c.hpVoll && x.ownHp < x.ownMaxHp) return false
+  if (c.entfernungMin !== undefined && x.distance < c.entfernungMin) return false
+  if (c.zielTags && !c.zielTags.some((t) => x.enemyTags.includes(t))) return false
+  if (c.bewegtMin !== undefined && x.moved < c.bewegtMin) return false
+  if (c.zielVorhersehbar && !x.enemyPredictable) return false
+  return true
+}
+
+export interface ActiveRules {
+  guaranteedFollowUp: boolean
+  followUpThreshold: number | null
+  noCounterForEnemy: boolean
+  againstResistance: boolean
+  sturdy: boolean
+  effectivenessProtection: string[]
+}
+
+export interface ActiveProc {
+  wirkung: ProcEffect
+  /** Chance in % (0–100). */
+  chance: number
+}
+
+export interface EvaluatedSkills {
+  bonus: Partial<CombatBonus>
+  rules: ActiveRules
+  procs: ActiveProc[]
+  rangePlus: number
+}
+
+const addInto = <K extends string>(target: Partial<Record<K, number>>, add: Partial<Record<K, number>>) => {
+  for (const [k, v] of Object.entries(add) as [K, number][]) target[k] = (target[k] ?? 0) + v
+}
+
+/**
+ * Wertet alle kampfrelevanten Effekte einer Einheit im gegebenen Kontext aus.
+ * `werte`-Effekte sind dauerhaft und stecken schon in den angezeigten Werten (siehe passiveStats).
+ */
+export function evaluateSkills(effects: readonly SkillEffect[], baseStats: Stats, x: SideContext): EvaluatedSkills {
+  const out: EvaluatedSkills = {
+    bonus: {},
+    rules: {
+      guaranteedFollowUp: false,
+      followUpThreshold: null,
+      noCounterForEnemy: false,
+      againstResistance: false,
+      sturdy: false,
+      effectivenessProtection: [],
+    },
+    procs: [],
+    rangePlus: 0,
+  }
+  for (const e of effects) {
+    switch (e.typ) {
+      case 'kampf':
+        if (conditionHolds(e.bedingung, x)) addInto(out.bonus, e.bonus)
+        break
+      case 'reichweite':
+        if (x.ownWeapon && e.waffenart.includes(x.ownWeapon)) out.rangePlus += e.plus
+        break
+      case 'regel':
+        if (!conditionHolds(e.bedingung, x)) break
+        if (e.regel === 'nachsetzen_garantiert') out.rules.guaranteedFollowUp = true
+        if (e.regel === 'nachsetz_schwelle') {
+          out.rules.followUpThreshold = Math.min(out.rules.followUpThreshold ?? Infinity, e.wert)
+        }
+        if (e.regel === 'kein_gegenangriff_gegner') out.rules.noCounterForEnemy = true
+        if (e.regel === 'gegen_abwehr') out.rules.againstResistance = true
+        if (e.regel === 'unverwuestlich') out.rules.sturdy = true
+        if (e.regel === 'effektivitaetsschutz') out.rules.effectivenessProtection.push(...e.tags)
+        break
+      case 'ausloeser':
+        if (conditionHolds(e.bedingung, x)) {
+          const raw = 'fest' in e.chance ? e.chance.fest : floor(baseStats[e.chance.wert] * e.chance.faktor)
+          out.procs.push({ wirkung: e.wirkung, chance: Math.max(0, Math.min(100, raw)) })
+        }
+        break
+      default:
+        break // Spielfeld-, Proben- und Heilungseffekte: nicht im Schlagabtausch
+    }
+  }
+  return out
+}
+
+/** Summe der Heilungsboni (03 §6). */
+export const healingBonus = (effects: readonly SkillEffect[]): number =>
+  effects.reduce((sum, e) => (e.typ === 'heilung' ? sum + e.plus : sum), 0)
+
+/** Summe der Probenboni gegen etwas Bestimmtes, z. B. 'erstarrung' (04 §9). */
+export const probeBonus = (effects: readonly SkillEffect[], gegen: string): number =>
+  effects.reduce((sum, e) => (e.typ === 'probe' && e.gegen === gegen ? sum + e.bonus : sum), 0)
+
+/** Dauerhafte Wertänderungen (`werte`) aller Fähigkeiten, für den Charakterbogen. */
+export function passiveStats(effects: readonly SkillEffect[]): Partial<Stats> {
+  const out: Partial<Stats> = {}
+  for (const e of effects) if (e.typ === 'werte') addInto(out, e.werte)
+  return out
+}
+
+/** Summe der mentalen Boni (`mental`). */
+export function passiveMental(effects: readonly SkillEffect[]): Partial<MentalStats> {
+  const out: Partial<MentalStats> = {}
+  for (const e of effects) if (e.typ === 'mental') addInto(out, e.werte)
+  return out
+}

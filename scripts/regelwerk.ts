@@ -5,8 +5,18 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { MOVEMENT_TYPES, STAT_KEYS, WEAPON_TYPES } from '@faden/rules'
-import { classCap, KLASSENSTUFEN, loadCoreContent, RANG_ZUM_FREISCHALTEN, STUFE_AB, type Klasse } from '@faden/content'
+import { isBoardEffect, MOVEMENT_TYPES, RANKS, STAT_KEYS, WEAPON_TYPES } from '@faden/rules'
+import {
+  classCap,
+  FAEHIGKEIT_QUELLEN,
+  KLASSENSTUFEN,
+  loadCoreContent,
+  RANG_ZUM_FREISCHALTEN,
+  STUFE_AB,
+  toEffect,
+  type Faehigkeit,
+  type Klasse,
+} from '@faden/content'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const dir = resolve(root, 'docs/regelwerk')
@@ -33,6 +43,12 @@ const STAT_NAME: Record<string, string> = { hp: 'HP', str: 'Str', mag: 'Mag', sp
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`)
 const statList = (rec: Partial<Record<string, number>>) =>
   STAT_KEYS.filter((k) => rec[k]).map((k) => `${STAT_NAME[k]} ${signed(rec[k]!)}`).join(', ') || '–'
+/** Spielfeld-Effekte und reine Regeltexte (ohne Effekte) setzt die Plattform um. */
+const isBoardSkill = (f: Faehigkeit) => f.effekte.length === 0 || f.effekte.map(toEffect).some(isBoardEffect)
+const skillText = (fid: string) => {
+  const f = c.faehigkeiten.get(fid)!
+  return `**${f.name}** – ${f.beschreibung}${isBoardSkill(f) ? ' *(Plattform)*' : ''}`
+}
 const weaponsOf = (k: Klasse) =>
   k.waffen.haupt.map((a) => `**${ART_NAME[a]}**`).concat(k.waffen.neben.map((a) => ART_NAME[a]!)).join(', ')
 
@@ -69,6 +85,8 @@ const weaponsOf = (k: Klasse) =>
       out.push(`- **Obergrenzen:** ${STAT_KEYS.map((s) => `${STAT_NAME[s]} ${classCap(k, s)}`).join(', ')}`)
       const mb = Object.entries(k.mentalbonus).filter(([, v]) => v).map(([m, v]) => `${m[0]!.toUpperCase()}${m.slice(1)} +${v}`)
       if (mb.length) out.push(`- **Mentalbonus:** ${mb.join(', ')}`)
+      if (k.faehigkeit) out.push(`- **Klassenfähigkeit:** ${skillText(k.faehigkeit)}`)
+      if (k.meisterung) out.push(`- **Meisterung:** ${skillText(k.meisterung)}`)
       if (k.von.length) out.push(`- **Aufstieg aus:** ${k.von.map((v) => c.klassen.get(v)!.name).join(' oder ')}`)
       out.push('')
     }
@@ -134,11 +152,90 @@ const weaponsOf = (k: Klasse) =>
       out.push(`- **Wachstum:** ${STAT_KEYS.map((s) => `${STAT_NAME[s]} ${g.wachstum[s]} %`).join(', ')}`)
       out.push(`- **Linie:** ${g.linie.map((l) => `ab Lv ${l.abStufe}: ${c.klassen.get(l.klasse)!.name} mit ${c.waffen.get(l.waffe)!.name}`).join(' → ')}`)
       if (g.tags.length) out.push(`- **Tags:** ${g.tags.join(', ')}`)
-      if (g.faehigkeiten.length) out.push(`- **Fähigkeiten:** ${g.faehigkeiten.join('; ')}`)
+      if (g.faehigkeiten.length) {
+        out.push('- **Fähigkeiten:**')
+        for (const fid of g.faehigkeiten) out.push(`  - ${skillText(fid)}`)
+      }
       out.push('')
     }
   }
   writeFileSync(resolve(dir, 'gegner.md'), out.join('\n'), 'utf8')
+}
+
+// ── Fähigkeiten ──────────────────────────────────────────────────────────────
+{
+  const QUELLE: Record<Faehigkeit['quelle'], string> = {
+    klasse: 'Klassenfähigkeiten',
+    meisterung: 'Meisterungen',
+    waffenrang: 'Waffenrang-Fähigkeiten',
+    persoenlich: 'Persönliche Fähigkeiten (Auswahl bei der Erschaffung)',
+    lore: 'Lore',
+    gegner: 'Gegnerfähigkeiten',
+  }
+  const out: string[] = [HEADER('Fähigkeiten')]
+  out.push(
+    'Klassenfähigkeiten gelten, solange die Klasse aktiv ist. Meisterungen lernt man mit Klassen-EP; sie bleiben nach einem Klassenwechsel. Slots: 1 persönlich, 1 Klasse, 5 frei (02 §8).\n',
+  )
+  out.push('*(Plattform)* = wirkt auf dem Spielfeld oder außerhalb des Schlagabtauschs; setzt die Plattform in Phase 4 um. Bis dahin handhabt es die SL.\n')
+  const userOf = new Map<string, string[]>()
+  for (const k of c.klassen.values()) {
+    for (const fid of [k.faehigkeit, k.meisterung]) if (fid) userOf.set(fid, [...(userOf.get(fid) ?? []), k.name])
+  }
+  for (const g of c.gegner.values()) {
+    for (const fid of g.faehigkeiten) userOf.set(fid, [...(userOf.get(fid) ?? []), g.name])
+  }
+  for (const q of FAEHIGKEIT_QUELLEN) {
+    const list = [...c.faehigkeiten.values()].filter((f) => f.quelle === q)
+    out.push(`## ${QUELLE[q]}\n`)
+    if (q === 'waffenrang') {
+      out.push('| Fähigkeit | Waffenart | Rang | Wirkung |')
+      out.push('|---|---|---|---|')
+      for (const f of list) out.push(`| ${f.name} | ${ART_NAME[f.waffenrang!.art]} | ${f.waffenrang!.rang} | ${f.beschreibung} |`)
+    } else {
+      out.push(`| Fähigkeit | Wirkung | ${q === 'gegner' ? 'Gegner' : 'Klassen'} |`)
+      out.push('|---|---|---|')
+      for (const f of list) {
+        const board = isBoardSkill(f) ? ' *(Plattform)*' : ''
+        out.push(`| **${f.name}** | ${f.beschreibung}${board} | ${userOf.get(f.id)?.join(', ') ?? '–'} |`)
+      }
+    }
+    out.push('')
+  }
+  writeFileSync(resolve(dir, 'faehigkeiten.md'), out.join('\n'), 'utf8')
+}
+
+// ── Kampfkünste ──────────────────────────────────────────────────────────────
+{
+  const out: string[] = [HEADER('Kampfkünste')]
+  out.push(
+    'Je Waffenart lernt man beim Erreichen der Ränge D, C, B und A eine Kampfkunst. Eine Kampfkunst **ersetzt den normalen Angriff**: Sie kostet Haltbarkeit (Hb), und der Angreifer setzt nicht nach. Der Verteidiger kontert normal, wenn die Kunst es nicht verhindert. Slots: 3 (+ Klassenboni).\n',
+  )
+  for (const art of WEAPON_TYPES.filter((a) => a !== 'stab')) {
+    out.push(`## ${ART_NAME[art]}\n`)
+    out.push('| Rang | Kunst | Hb | Mt | Hit | Krit | Rw | Besonderes |')
+    out.push('|---|---|---|---|---|---|---|---|')
+    const list = [...c.kampfkuenste.values()]
+      .filter((k) => k.art === art)
+      .sort((a, b) => RANKS.indexOf(a.rang) - RANKS.indexOf(b.rang))
+    for (const k of list) {
+      const extra =
+        [
+          k.mutig && 'zwei Schläge',
+          k.keinGegenangriff && 'kein Gegenangriff',
+          k.verteidigungHalbieren && 'halbiert Schutz/Abwehr',
+          k.heilenSchaden && 'heilt um den Schaden',
+          k.zurueckstossen > 0 && `stößt ${k.zurueckstossen} Feld zurück *(Plattform)*`,
+          k.effektivGegen.length > 0 && `effektiv gegen ${k.effektivGegen.join(', ')}`,
+        ]
+          .filter(Boolean)
+          .join(', ') || '–'
+      out.push(
+        `| ${k.rang} | **${k.name}** | ${k.hb} | ${signed(k.mt)} | ${signed(k.hit)} | ${signed(k.krit)} | ${k.rwPlus ? `+${k.rwPlus}` : '–'} | ${extra} |`,
+      )
+    }
+    out.push('')
+  }
+  writeFileSync(resolve(dir, 'kampfkuenste.md'), out.join('\n'), 'utf8')
 }
 
 console.log(`Regelwerk geschrieben: ${dir}`)

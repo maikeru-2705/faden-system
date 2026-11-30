@@ -102,6 +102,10 @@ export const KlasseSchema = z.object({
   mentalbonus: z.record(z.enum(MENTAL_KEYS), z.number().int().min(0).max(3)).default({}),
   /** Aus welchen Klassen man hierher aufsteigt (eine genügt). Leer bei Grund- und Lore-Klassen. */
   von: z.array(id).default([]),
+  /** Klassenfähigkeit (gilt, solange die Klasse aktiv ist). */
+  faehigkeit: id.optional(),
+  /** Meisterungsfähigkeit (nach Klassen-EP gelernt, bleibt nach Klassenwechsel). */
+  meisterung: id.optional(),
   tags: z.array(z.string()).default([]),
   spielbar: z.boolean().default(true),
   beschreibung: z.string(),
@@ -123,9 +127,94 @@ export const GegnerSchema = z.object({
     .min(1)
     .refine((l) => l.every((s, i) => i === 0 || s.abStufe > l[i - 1]!.abStufe), 'linie aufsteigend nach abStufe'),
   tags: z.array(z.string()).default([]),
-  faehigkeiten: z.array(z.string()).default([]),
+  /** IDs aus den Fähigkeiten (quelle 'gegner' oder 'lore'). */
+  faehigkeiten: z.array(id).default([]),
   /** Bezug zur alten 5e-Fassung im Vault. */
   alt5e: z.string().optional(),
   beschreibung: z.string(),
 })
 export type Gegner = z.infer<typeof GegnerSchema>
+
+// ── Fähigkeiten und Kampfkünste (03 §5, §6) ─────────────────────────────────
+
+const statsPartial = z.record(statKey, z.number().int())
+const combatBonus = z
+  .object({ atk: z.number().int(), prot: z.number().int(), hit: z.number().int(), avoid: z.number().int(), crit: z.number().int(), critAvoid: z.number().int(), as: z.number().int() })
+  .partial()
+
+export const BedingungSchema = z
+  .object({
+    initiiert: z.boolean(),
+    waffenart: z.array(weaponType),
+    gegnerWaffenart: z.array(weaponType),
+    hpUnterProzent: z.number().int().min(1).max(100),
+    hpVoll: z.boolean(),
+    entfernungMin: z.number().int().min(1),
+    zielTags: z.array(z.string()),
+    bewegtMin: z.number().int().min(1),
+    zielVorhersehbar: z.boolean(),
+  })
+  .partial()
+
+export const PROC_WIRKUNGEN = ['zweiter_schlag', 'schaden_halbieren', 'verteidigung_halbieren', 'schaden_plus_50', 'krit_garantiert', 'heilen_schaden'] as const
+export const REGELN = ['nachsetzen_garantiert', 'nachsetz_schwelle', 'kein_gegenangriff_gegner', 'gegen_abwehr', 'unverwuestlich', 'effektivitaetsschutz'] as const
+
+const bedingung = BedingungSchema.optional()
+export const EffektSchema = z.discriminatedUnion('typ', [
+  z.object({ typ: z.literal('werte'), werte: statsPartial }),
+  z.object({ typ: z.literal('mental'), werte: z.record(z.enum(MENTAL_KEYS), z.number().int()) }),
+  z.object({ typ: z.literal('kampf'), bonus: combatBonus, bedingung }),
+  z.object({ typ: z.literal('regel'), regel: z.enum(REGELN), wert: z.number().int().optional(), tags: z.array(z.string()).optional(), bedingung }),
+  z.object({ typ: z.literal('ausloeser'), chance: z.union([z.object({ wert: statKey, faktor: z.number().positive() }), z.object({ fest: z.number().int().min(0).max(100) })]), wirkung: z.enum(PROC_WIRKUNGEN), bedingung }),
+  z.object({ typ: z.literal('heilung'), plus: z.number().int() }),
+  z.object({ typ: z.literal('reichweite'), waffenart: z.array(weaponType).min(1), plus: z.number().int() }),
+  z.object({ typ: z.literal('probe'), bonus: z.number().int(), gegen: z.string() }),
+  z.object({ typ: z.literal('aura'), radius: z.number().int().min(1), ziel: z.enum(['verbuendete', 'gegner']), bonus: combatBonus, zielTags: z.array(z.string()).optional() }),
+  z.object({ typ: z.literal('bewegung'), mov: z.number().int().optional(), restbewegung: z.number().int().optional(), klettern: z.boolean().optional() }),
+  z.object({ typ: z.literal('phase'), heilenProzent: z.number().int().optional(), erstarrungMinus: z.number().int().optional(), radius: z.number().int().optional() }),
+  z.object({ typ: z.literal('nach_kampf'), heilenProzent: z.number().int().optional() }),
+  z.object({ typ: z.literal('aktion'), aktion: z.string() }),
+  z.object({ typ: z.literal('ep'), prozent: z.number().int() }),
+]).superRefine((e, ctx) => {
+  if (e.typ !== 'regel') return
+  if (e.regel === 'nachsetz_schwelle' && e.wert === undefined) ctx.addIssue({ code: 'custom', message: 'nachsetz_schwelle braucht wert' })
+  if (e.regel === 'effektivitaetsschutz' && !e.tags?.length) ctx.addIssue({ code: 'custom', message: 'effektivitaetsschutz braucht tags' })
+})
+export type Effekt = z.infer<typeof EffektSchema>
+
+export const FAEHIGKEIT_QUELLEN = ['klasse', 'meisterung', 'waffenrang', 'persoenlich', 'lore', 'gegner'] as const
+
+export const FaehigkeitSchema = z.object({
+  id,
+  name: z.string(),
+  quelle: z.enum(FAEHIGKEIT_QUELLEN),
+  /** Regeltext fürs Regelwerk. Muss zu den Effekten passen. */
+  beschreibung: z.string(),
+  effekte: z.array(EffektSchema).default([]),
+  /** Nur für quelle 'waffenrang'. */
+  waffenrang: z.object({ art: weaponType, rang: rank }).optional(),
+})
+export type Faehigkeit = z.infer<typeof FaehigkeitSchema>
+
+export const KampfkunstSchema = z.object({
+  id,
+  name: z.string(),
+  art: weaponType.refine((a) => a !== 'stab', 'Stäbe haben keine Kampfkünste'),
+  /** Wird beim Erreichen dieses Rangs gelernt. */
+  rang: rank,
+  hb: z.number().int().min(1),
+  mt: z.number().int().default(0),
+  hit: z.number().int().default(0),
+  krit: z.number().int().default(0),
+  rwPlus: z.number().int().min(0).default(0),
+  effektivGegen: z.array(z.string()).default([]),
+  mutig: z.boolean().default(false),
+  keinGegenangriff: z.boolean().default(false),
+  verteidigungHalbieren: z.boolean().default(false),
+  heilenSchaden: z.boolean().default(false),
+  /** Spielfeld-Effekt (Plattform, Phase 4): Ziel n Felder zurückstoßen. */
+  zurueckstossen: z.number().int().min(0).default(0),
+  beschreibung: z.string(),
+})
+export type Kampfkunst = z.infer<typeof KampfkunstSchema>
+

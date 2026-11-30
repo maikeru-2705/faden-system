@@ -52,8 +52,8 @@ describe('Rechenbeispiel 01 §2.3', () => {
 
   it('zeigt die Vorhersage aus der Spezifikation', () => {
     const fc = forecast(heldA, soldatImWald, 1)
-    expect(fc.attacker).toEqual({ damage: 17, hit: 81, crit: 6, attacks: 2, effectiveness: 1 })
-    expect(fc.defender).toEqual({ damage: 11, hit: 75, crit: 0, attacks: 1, effectiveness: 1 })
+    expect(fc.attacker).toEqual({ damage: 17, hit: 81, crit: 6, attacks: 2, strikes: 1, effectiveness: 1 })
+    expect(fc.defender).toEqual({ damage: 11, hit: 75, crit: 0, attacks: 1, strikes: 1, effectiveness: 1 })
   })
 
   it('löst Angriff → Gegenangriff → Nachsetzen in dieser Reihenfolge auf', () => {

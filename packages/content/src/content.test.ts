@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { forecast } from '@faden/rules'
+import { faehigkeiten } from './data/faehigkeiten.ts'
 import { gegner } from './data/gegner.ts'
+import { kampfkuenste } from './data/kampfkuenste.ts'
 import { gelaende } from './data/gelaende.ts'
 import { klassen } from './data/klassen.ts'
 import { waffen } from './data/waffen.ts'
 import { ContentError, loadContent, loadCoreContent } from './registry.ts'
-import { enemyUnit } from './units.ts'
+import { enemyUnit, toArt, unitFromClass } from './units.ts'
 
 describe('Kerndaten', () => {
   const c = loadCoreContent()
@@ -51,12 +53,54 @@ describe('Kerndaten', () => {
   })
 })
 
+describe('Fähigkeiten und Kampfkünste', () => {
+  const c = loadCoreContent()
+
+  it('jede spielbare Klasse hat Klassenfähigkeit und Meisterung', () => {
+    for (const k of [...c.klassen.values()].filter((k) => k.spielbar)) {
+      expect(c.faehigkeiten.get(k.faehigkeit!), k.id).toBeDefined()
+      expect(c.faehigkeiten.get(k.meisterung!), k.id).toBeDefined()
+    }
+  })
+
+  it('je Waffenart (ohne Stab) eine Kampfkunst pro Rang D, C, B, A', () => {
+    expect(c.kampfkuenste.size).toBe(28)
+    for (const art of ['schwert', 'lanze', 'axt', 'bogen', 'faust', 'wunschmagie', 'willensmagie']) {
+      const raenge = [...c.kampfkuenste.values()].filter((k) => k.art === art).map((k) => k.rang).sort()
+      expect(raenge, art).toEqual(['A', 'B', 'C', 'D'])
+    }
+  })
+
+  it('Klassenfähigkeit wirkt: Klingentänzer-Söldner weicht mit Schwert besser aus', () => {
+    const s = enemyUnit(c, 'soeldner', 25)
+    const ohne = { ...s, effects: [] }
+    const ziel = enemyUnit(c, 'soldat', 25)
+    expect(forecast(ziel, s, 1).attacker.hit).toBe(forecast(ziel, ohne, 1).attacker.hit - 10)
+  })
+
+  it('„Das Drehbuch kennt dich“ wirkt gegen vorhersehbare Helden', () => {
+    const g = enemyUnit(c, 'geschriebener_soldat', 10)
+    const held = unitFromClass(c, 'Held', 'klingenlaeufer', enemyUnit(c, 'soeldner', 10).stats, 'eisenschwert')
+    const normal = forecast(g, held, 1).attacker.hit
+    expect(forecast(g, { ...held, predictable: true }, 1).attacker.hit).toBe(Math.min(100, normal + 30))
+  })
+
+  it('Kampfkunst aus Daten: Schildbrecher verhindert den Gegenangriff', () => {
+    const soldat = enemyUnit(c, 'soldat', 10)
+    const fc = forecast(soldat, enemyUnit(c, 'soeldner', 10), 1, { art: toArt(c.kampfkuenste.get('schildbrecher')!) })
+    expect(fc.defender).toBeNull()
+    expect(fc.art).toEqual({ id: 'schildbrecher', hb: 3 })
+  })
+})
+
 describe('Referenzprüfung', () => {
   it('meldet unbekannte Vorgänger, Waffen und falsche Waffenarten', () => {
     const kaputt = {
       klassen: [...klassen, { ...klassen[2]!, id: 'kaputt', von: ['gibt_es_nicht'] }],
       waffen,
       gelaende,
+      faehigkeiten,
+      kampfkuenste,
       gegner: [...gegner, { ...gegner[0]!, id: 'falsch', linie: [{ abStufe: 1, klasse: 'rekrut', waffe: 'funke' }] }],
     }
     try {

@@ -2,16 +2,22 @@
  * Lädt und prüft die Spieldaten: Zod-Schemas + Referenzprüfung (Muster aus ttrpg-aldgrove, src/content/).
  * Fehler werden gesammelt und gemeinsam geworfen, damit man alle auf einmal sieht.
  */
+import { faehigkeiten as faehigkeitenDaten } from './data/faehigkeiten.ts'
 import { gegner as gegnerDaten } from './data/gegner.ts'
+import { kampfkuenste as kampfkuensteDaten } from './data/kampfkuenste.ts'
 import { gelaende as gelaendeDaten } from './data/gelaende.ts'
 import { klassen as klassenDaten } from './data/klassen.ts'
 import { waffen as waffenDaten } from './data/waffen.ts'
 import {
+  FaehigkeitSchema,
+  KampfkunstSchema,
   GegnerSchema,
   GelaendeSchema,
   KLASSENSTUFEN,
   KlasseSchema,
   WaffeSchema,
+  type Faehigkeit,
+  type Kampfkunst,
   type Gegner,
   type Gelaende,
   type Klasse,
@@ -24,6 +30,8 @@ export interface Content {
   waffen: ReadonlyMap<string, Waffe>
   gelaende: ReadonlyMap<string, Gelaende>
   gegner: ReadonlyMap<string, Gegner>
+  faehigkeiten: ReadonlyMap<string, Faehigkeit>
+  kampfkuenste: ReadonlyMap<string, Kampfkunst>
 }
 
 export interface RawContent {
@@ -31,6 +39,8 @@ export interface RawContent {
   waffen: unknown[]
   gelaende: unknown[]
   gegner: unknown[]
+  faehigkeiten: unknown[]
+  kampfkuenste: unknown[]
 }
 
 export class ContentError extends Error {
@@ -67,6 +77,21 @@ export function loadContent(raw: RawContent): Content {
   const waffen = parseAll('Waffe', WaffeSchema, raw.waffen, problems)
   const gelaende = parseAll('Gelände', GelaendeSchema, raw.gelaende, problems)
   const gegner = parseAll('Gegner', GegnerSchema, raw.gegner, problems)
+  const faehigkeiten = parseAll('Fähigkeit', FaehigkeitSchema, raw.faehigkeiten, problems)
+  const kampfkuenste = parseAll('Kampfkunst', KampfkunstSchema, raw.kampfkuenste, problems)
+
+  // Fähigkeiten der Klassen
+  for (const k of klassen.values()) {
+    for (const [feld, fid] of [['faehigkeit', k.faehigkeit], ['meisterung', k.meisterung]] as const) {
+      if (fid && !faehigkeiten.has(fid)) problems.push(`Klasse ${k.id}: unbekannte ${feld} ${fid}`)
+      if (!fid && k.spielbar) problems.push(`Klasse ${k.id}: spielbare Klasse ohne ${feld}`)
+    }
+  }
+  // Kampfkünste: genau eine je Waffenart und Rang D/C/B/A
+  for (const k of kampfkuenste.values()) {
+    const twins = [...kampfkuenste.values()].filter((o) => o.art === k.art && o.rang === k.rang)
+    if (twins.length > 1 && twins[0]!.id === k.id) problems.push(`Kampfkunst: ${twins.length}× ${k.art} Rang ${k.rang}`)
+  }
 
   // Klassenbaum
   for (const k of klassen.values()) {
@@ -108,13 +133,23 @@ export function loadContent(raw: RawContent): Content {
         problems.push(`Gegner ${g.id}: Klasse ${k.id} kann ${w.name} (${w.art}) nicht führen`)
       }
     }
+    for (const fid of g.faehigkeiten) {
+      if (!faehigkeiten.has(fid)) problems.push(`Gegner ${g.id}: unbekannte Fähigkeit ${fid}`)
+    }
   }
 
   if (problems.length > 0) throw new ContentError(problems)
-  return { klassen, waffen, gelaende, gegner }
+  return { klassen, waffen, gelaende, gegner, faehigkeiten, kampfkuenste }
 }
 
 /** Die mitgelieferten Kerndaten. */
 export function loadCoreContent(): Content {
-  return loadContent({ klassen: klassenDaten, waffen: waffenDaten, gelaende: gelaendeDaten, gegner: gegnerDaten })
+  return loadContent({
+    klassen: klassenDaten,
+    waffen: waffenDaten,
+    gelaende: gelaendeDaten,
+    gegner: gegnerDaten,
+    faehigkeiten: faehigkeitenDaten,
+    kampfkuenste: kampfkuensteDaten,
+  })
 }

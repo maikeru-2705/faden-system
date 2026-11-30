@@ -2,9 +2,34 @@
  * Aus Daten werden Kampfeinheiten für den Regelkern.
  */
 import { floor } from '@faden/shared'
-import { STAT_KEYS, type CombatUnit, type Stats, type Weapon } from '@faden/rules'
+import { passiveStats, STAT_KEYS, type CombatArt, type CombatUnit, type SkillEffect, type Stats, type Weapon } from '@faden/rules'
 import type { Content } from './registry.ts'
-import { OBERGRENZE, type Gegner, type Klasse, type Waffe } from './schemas.ts'
+import { OBERGRENZE, type Effekt, type Gegner, type Kampfkunst, type Klasse, type Waffe } from './schemas.ts'
+
+/** Datenformat → Regelkern. Nur die Regel-Variante braucht eine echte Umformung. */
+export function toEffect(e: Effekt): SkillEffect {
+  if (e.typ !== 'regel') return e
+  const b = e.bedingung ? { bedingung: e.bedingung } : {}
+  if (e.regel === 'nachsetz_schwelle') return { typ: 'regel', regel: 'nachsetz_schwelle', wert: e.wert ?? 4, ...b }
+  if (e.regel === 'effektivitaetsschutz') return { typ: 'regel', regel: 'effektivitaetsschutz', tags: e.tags ?? [], ...b }
+  return { typ: 'regel', regel: e.regel, ...b }
+}
+
+export const toArt = (k: Kampfkunst): CombatArt => ({
+  id: k.id,
+  name: k.name,
+  weaponType: k.art,
+  hb: k.hb,
+  mt: k.mt,
+  hit: k.hit,
+  crit: k.krit,
+  rangePlus: k.rwPlus,
+  effectiveAgainst: k.effektivGegen,
+  mutig: k.mutig,
+  keinGegenangriff: k.keinGegenangriff,
+  verteidigungHalbieren: k.verteidigungHalbieren,
+  heilenSchaden: k.heilenSchaden,
+})
 
 export const toWeapon = (w: Waffe): Weapon => ({
   id: w.id,
@@ -49,20 +74,29 @@ export interface UnitOptions {
   waffe?: string
 }
 
+/** Effekte zu Fähigkeits-IDs (unbekannte IDs werfen). */
+export function effectsFor(c: Content, ids: readonly string[]): SkillEffect[] {
+  return ids.flatMap((id) => get(c.faehigkeiten, id, 'Fähigkeit').effekte.map(toEffect))
+}
+
 export function unitFromClass(
   c: Content,
   name: string,
   klasseId: string,
   personal: Stats,
   waffeId: string | null,
-  opts: { extraTags?: string[]; terrain?: CombatUnit['terrain'] } = {},
+  opts: { extraTags?: string[]; terrain?: CombatUnit['terrain']; faehigkeiten?: readonly string[] } = {},
 ): CombatUnit {
   const k = get(c.klassen, klasseId, 'Klasse')
+  const ids = [...(k.faehigkeit ? [k.faehigkeit] : []), ...(opts.faehigkeiten ?? [])]
+  const effects = effectsFor(c, [...new Set(ids)])
   const stats = displayedStats(personal, k)
+  for (const [s, v] of Object.entries(passiveStats(effects)) as [keyof Stats, number][]) stats[s] += v
   return {
     name,
     stats,
     maxHp: stats.hp,
+    effects,
     bldBonus: k.bldBonus,
     weapon: waffeId ? toWeapon(get(c.waffen, waffeId, 'Waffe')) : null,
     movement: k.bewegungsart,
@@ -79,6 +113,7 @@ export function enemyUnit(c: Content, gegnerId: string, level: number, opts: Uni
   for (const s of STAT_KEYS) personal[s] = g.basis[s] + floor(((level - 1) * g.wachstum[s]) / 100)
   return unitFromClass(c, `${g.name} Lv ${level}`, step.klasse, personal, opts.waffe ?? step.waffe, {
     extraTags: g.tags,
+    faehigkeiten: g.faehigkeiten,
     ...(opts.terrain ? { terrain: opts.terrain } : {}),
   })
 }

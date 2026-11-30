@@ -68,6 +68,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** –
 - **Wachstum:** HP +10, Str +5, Def +5
 - **Obergrenzen:** HP 40, Str 20, Mag 20, Spd 20, Dex 20, Def 20, Res 20, Lck 20, Cha 20
+- **Klassenfähigkeit:** **Waffenschule** – Treffer +5.
+- **Meisterung:** **Zähigkeit** – HP +3.
 
 #### Novize
 
@@ -79,6 +81,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** HP -5, Mag +10, Res +5
 - **Obergrenzen:** HP 40, Str 20, Mag 20, Spd 20, Dex 20, Def 20, Res 20, Lck 20, Cha 20
 - **Mentalbonus:** Wissen +1
+- **Klassenfähigkeit:** **Gelehrsamkeit** – Wissen +2.
+- **Meisterung:** **Magiegespür** – Mit Magie: Treffer +5.
 
 ### Anfänger (ab Stufe 5)
 
@@ -91,6 +95,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +1, Spd +2, Dex +1, Lck +1
 - **Wachstum:** Spd +10, Dex +5
 - **Obergrenzen:** HP 50, Str 25, Mag 25, Spd 25, Dex 25, Def 25, Res 25, Lck 25, Cha 25
+- **Klassenfähigkeit:** **Flinker Angriff** – Beim Angreifen: AT +3.
+- **Meisterung:** **Schwertfokus** – Mit Schwert: Krit +5.
 - **Aufstieg aus:** Rekrut
 
 #### Speerträger
@@ -102,6 +108,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +2, Str +1, Dex +1, Def +2
 - **Wachstum:** HP +5, Def +5
 - **Obergrenzen:** HP 50, Str 25, Mag 25, Spd 25, Dex 25, Def 25, Res 25, Lck 25, Cha 25
+- **Klassenfähigkeit:** **Standhaft** – Beim Verteidigen: Schutz/Abwehr +2.
+- **Meisterung:** **Lanzenfokus** – Mit Lanze: Treffer +10.
 - **Aufstieg aus:** Rekrut
 
 #### Axtkämpfer
@@ -113,6 +121,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +3, Str +3, Spd -1, Dex +1, Def +1
 - **Wachstum:** HP +10, Str +10, Spd -5
 - **Obergrenzen:** HP 50, Str 25, Mag 25, Spd 25, Dex 25, Def 25, Res 25, Lck 25, Cha 25
+- **Klassenfähigkeit:** **Wucht** – Beim Angreifen: Angriff +3.
+- **Meisterung:** **Axtfokus** – Mit Axt: Treffer +10.
 - **Aufstieg aus:** Rekrut
 
 #### Jäger
@@ -124,6 +134,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +1, Spd +1, Dex +3
 - **Wachstum:** Dex +10
 - **Obergrenzen:** HP 50, Str 25, Mag 25, Spd 25, Dex 25, Def 25, Res 25, Lck 25, Cha 25
+- **Klassenfähigkeit:** **Fernsicht** – Auf 2 oder mehr Felder: Treffer +10.
+- **Meisterung:** **Bogenfokus** – Mit Bogen: Krit +5.
 - **Aufstieg aus:** Rekrut
 
 #### Faustkämpfer
@@ -135,6 +147,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +2, Str +1, Spd +2, Dex +1
 - **Wachstum:** HP +5, Str +5, Spd +5, Def -5
 - **Obergrenzen:** HP 50, Str 25, Mag 25, Spd 25, Dex 25, Def 25, Res 25, Lck 25, Cha 25
+- **Klassenfähigkeit:** **Schlaghagel** – Mit Faust: Nachsetzen schon ab 2 AT Vorsprung.
+- **Meisterung:** **Eiserne Haut** – Def +2.
 - **Aufstieg aus:** Rekrut
 
 #### Wunschlehrling
@@ -147,6 +161,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Mag +5, Lck +5
 - **Obergrenzen:** HP 50, Str 25, Mag 25, Spd 25, Dex 25, Def 25, Res 25, Lck 25, Cha 25
 - **Mentalbonus:** Wissen +1, Wunsch +1
+- **Klassenfähigkeit:** **Hoffnungsfunke** – Mit Wunschmagie: Treffer +10.
+- **Meisterung:** **Wunschschild** – Res +2.
 - **Aufstieg aus:** Novize
 
 #### Willenslehrling
@@ -159,6 +175,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Mag +5, Def +5
 - **Obergrenzen:** HP 50, Str 25, Mag 25, Spd 25, Dex 25, Def 25, Res 25, Lck 25, Cha 25
 - **Mentalbonus:** Wissen +1, Wille +1
+- **Klassenfähigkeit:** **Entschlossenheit** – Unter 50 % HP: Angriff +3.
+- **Meisterung:** **Glutherz** – Mit Willensmagie: Angriff +2.
 - **Aufstieg aus:** Novize
 
 #### Pfleger
@@ -171,6 +189,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Res +5, Cha +5
 - **Obergrenzen:** HP 50, Str 25, Mag 25, Spd 25, Dex 25, Def 25, Res 25, Lck 25, Cha 25
 - **Mentalbonus:** Weisheit +1
+- **Klassenfähigkeit:** **Heilkunst** – Heilung +5.
+- **Meisterung:** **Fürsorge** – Wer heilt, heilt sich selbst um die Hälfte mit. *(Plattform)*
 - **Aufstieg aus:** Novize
 
 #### Sänger
@@ -183,6 +203,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Spd +5, Cha +15
 - **Obergrenzen:** HP 50, Str 25, Mag 25, Spd 25, Dex 25, Def 25, Res 25, Lck 25, Cha 25
 - **Mentalbonus:** Wunsch +2
+- **Klassenfähigkeit:** **Lied** – Aktion: Eine benachbarte verbündete Einheit, die schon gehandelt hat, darf noch einmal handeln. *(Plattform)*
+- **Meisterung:** **Ermutigen** – Benachbarte Verbündete: Treffer +5. *(Plattform)*
 - **Aufstieg aus:** Novize oder Rekrut
 
 ### Spezialist (ab Stufe 20)
@@ -196,6 +218,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +4, Str +2, Spd +4, Dex +4, Lck +2
 - **Wachstum:** Spd +10, Dex +10
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
+- **Klassenfähigkeit:** **Schwerttanz** – Mit Schwert: Ausweichen +10.
+- **Meisterung:** **Klingensturm** – Mit Schwert, Chance Dex/2 %: zusätzlicher Schlag mit halbem Schaden.
 - **Aufstieg aus:** Klingenläufer
 
 #### Späher
@@ -208,6 +232,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Dex +10, Lck +10
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
 - **Mentalbonus:** Weisheit +2
+- **Klassenfähigkeit:** **Schlösser öffnen** – Öffnet Türen und Truhen ohne Schlüssel. *(Plattform)*
+- **Meisterung:** **Spähblick** – Weisheit +2, Treffer +5.
 - **Aufstieg aus:** Klingenläufer oder Jäger
 
 #### Wächter
@@ -219,6 +245,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +6, Str +3, Spd -2, Dex +2, Def +6, Res -1
 - **Wachstum:** HP +10, Spd -5, Def +10
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
+- **Klassenfähigkeit:** **Schildwall** – Benachbarte Verbündete: Schutz/Abwehr +2. *(Plattform)*
+- **Meisterung:** **Standhalten** – Beim Verteidigen: Schutz/Abwehr +4.
 - **Aufstieg aus:** Speerträger oder Axtkämpfer
 
 #### Reiter
@@ -230,6 +258,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +4, Str +3, Spd +3, Dex +2, Def +3
 - **Wachstum:** HP +5, Str +5, Spd +5
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
+- **Klassenfähigkeit:** **Sturmangriff** – Nach mindestens 4 Feldern Bewegung beim Angreifen: Angriff +4.
+- **Meisterung:** **Hufschutz** – Hebt Effektivität gegen Beritten auf.
 - **Aufstieg aus:** Speerträger oder Klingenläufer
 
 #### Sturmbrecher
@@ -241,6 +271,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +8, Str +6, Spd +1, Dex +2, Def +2
 - **Wachstum:** HP +15, Str +10
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
+- **Klassenfähigkeit:** **Zorn** – Unter 50 % HP: Krit +20.
+- **Meisterung:** **Vernichtung** – Chance Str/2 %: Schaden ×1,5 (addiert zu anderen Multiplikatoren).
 - **Aufstieg aus:** Axtkämpfer
 
 #### Schütze
@@ -252,6 +284,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +3, Str +3, Spd +2, Dex +5, Lck +1
 - **Wachstum:** Str +5, Dex +10
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
+- **Klassenfähigkeit:** **Zielen** – Mit Bogen: Treffer +15.
+- **Meisterung:** **Weitblick** – Bogen-Reichweite +1.
 - **Aufstieg aus:** Jäger
 
 #### Mönch
@@ -264,6 +298,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Str +5, Spd +10
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
 - **Mentalbonus:** Wille +2
+- **Klassenfähigkeit:** **Innere Ruhe** – Res +3.
+- **Meisterung:** **Faustkunde** – Mit Faust: Krit +10.
 - **Aufstieg aus:** Faustkämpfer
 
 #### Schwingenreiter
@@ -275,6 +311,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +3, Str +1, Spd +5, Dex +3, Def -1, Res +4
 - **Wachstum:** Spd +10, Def -5, Res +10
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
+- **Klassenfähigkeit:** **Ausweichflug** – Ausweichen +10 (Ausgleich für fehlende Geländeboni).
+- **Meisterung:** **Pfeilschutz** – Gegen Bögen: Schutz +5.
 - **Aufstieg aus:** Speerträger oder Klingenläufer
 
 #### Wunschweber
@@ -287,6 +325,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Mag +10, Lck +5
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
 - **Mentalbonus:** Wissen +2, Wunsch +1
+- **Klassenfähigkeit:** **Wunschfokus** – Mit Wunschmagie: Angriff +3.
+- **Meisterung:** **Lichtschild** – Res +3.
 - **Aufstieg aus:** Wunschlehrling
 
 #### Flammenrufer
@@ -299,6 +339,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Mag +10, Def +5
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
 - **Mentalbonus:** Wissen +1, Wille +2
+- **Klassenfähigkeit:** **Flammenwille** – Mit Willensmagie: Angriff +3.
+- **Meisterung:** **Glutpanzer** – Def +2, Res +1.
 - **Aufstieg aus:** Willenslehrling
 
 #### Heiler
@@ -311,6 +353,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Mag +5, Res +10
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
 - **Mentalbonus:** Weisheit +2
+- **Klassenfähigkeit:** **Starke Heilung** – Heilung +10.
+- **Meisterung:** **Erneuerung** – Zu Beginn der eigenen Phase: heilt 10 % der eigenen max HP. *(Plattform)*
 - **Aufstieg aus:** Pfleger
 
 #### Stimme
@@ -323,6 +367,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Spd +5, Lck +5, Cha +15
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
 - **Mentalbonus:** Wunsch +3
+- **Klassenfähigkeit:** **Lied** – Aktion: Eine benachbarte verbündete Einheit, die schon gehandelt hat, darf noch einmal handeln. *(Plattform)*
+- **Meisterung:** **Leitstern** – Verbündete im Umkreis von 2 Feldern: Treffer +5, Ausweichen +5. *(Plattform)*
 - **Aufstieg aus:** Sänger
 
 #### Sternendeuter
@@ -335,6 +381,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Mag +5, Res +5, Lck +10
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
 - **Mentalbonus:** Weisheit +2, Wissen +1
+- **Klassenfähigkeit:** **Vorahnung** – Beim Verteidigen: Ausweichen +15.
+- **Meisterung:** **Sternenkunde** – Weisheit +2, Krit-Ausweichen +10.
 - **Aufstieg aus:** Wunschlehrling oder Pfleger
 
 ### Fortgeschritten (ab Stufe 35)
@@ -348,6 +396,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +7, Str +4, Spd +7, Dex +6, Lck +3
 - **Wachstum:** Spd +15, Dex +10
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
+- **Klassenfähigkeit:** **Schwertmeisterschaft** – Mit Schwert: Krit +15.
+- **Meisterung:** **Vergeltung** – Beim Verteidigen: Krit +20.
 - **Aufstieg aus:** Klingentänzer
 
 #### Schattenklinge
@@ -360,6 +410,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Spd +15, Lck +10
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
 - **Mentalbonus:** Weisheit +2
+- **Klassenfähigkeit:** **Gedankenklinge** – Mit Schwert: trifft gegen Res statt Def.
+- **Meisterung:** **Schatten** – Beim Verteidigen: Ausweichen +15.
 - **Aufstieg aus:** Späher oder Klingentänzer
 
 #### Bastion
@@ -371,6 +423,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +10, Str +5, Spd -3, Dex +3, Def +9, Res +2
 - **Wachstum:** HP +15, Spd -5, Def +10
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
+- **Klassenfähigkeit:** **Panzerung** – Krit-Ausweichen +20.
+- **Meisterung:** **Großer Schild** – Chance Def/2 %: erlittenen Schaden halbieren.
 - **Aufstieg aus:** Wächter
 
 #### Eidritter
@@ -383,6 +437,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** HP +10, Def +10, Res +5
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
 - **Mentalbonus:** Wille +2
+- **Klassenfähigkeit:** **Schutzeid** – Benachbarte Verbündete: Schutz/Abwehr +2. *(Plattform)*
+- **Meisterung:** **Heilende Hand** – Aktion: heilt eine benachbarte Einheit um 10 + ⌊Mag/3⌋, ohne Stab. 1× pro Kampf. *(Plattform)*
 - **Aufstieg aus:** Reiter oder Wächter
 
 #### Kriegsherr
@@ -394,6 +450,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +12, Str +9, Spd +2, Dex +3, Def +4, Lck +1
 - **Wachstum:** HP +15, Str +15
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
+- **Klassenfähigkeit:** **Kriegsschrei** – Beim Angreifen: Angriff +5.
+- **Meisterung:** **Vernichtungsschlag** – Chance Str/2 %: halbiert Schutz/Abwehr des Ziels.
 - **Aufstieg aus:** Sturmbrecher
 
 #### Scharfschütze
@@ -405,6 +463,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +5, Str +5, Spd +3, Dex +8, Def +1, Lck +2
 - **Wachstum:** Str +5, Dex +15
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
+- **Klassenfähigkeit:** **Todesschuss** – Mit Bogen auf 2 oder mehr Felder: Krit +20.
+- **Meisterung:** **Bogenmeister** – Mit Bogen: Angriff +3.
 - **Aufstieg aus:** Schütze
 
 #### Großmeister
@@ -417,6 +477,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Str +10, Spd +10
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
 - **Mentalbonus:** Wille +3
+- **Klassenfähigkeit:** **Hundert Fäuste** – Mit Faust: Nachsetzen garantiert.
+- **Meisterung:** **Lebenskraft** – Nach jedem Kampf: heilt 20 % der max HP. *(Plattform)*
 - **Aufstieg aus:** Mönch
 
 #### Greifenreiter
@@ -428,6 +490,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +7, Str +6, Spd +5, Dex +3, Def +4, Res +2
 - **Wachstum:** HP +10, Str +10
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
+- **Klassenfähigkeit:** **Sturzflug** – Beim Angreifen: Angriff +4.
+- **Meisterung:** **Windschild** – Hebt Effektivität gegen Flieger auf.
 - **Aufstieg aus:** Schwingenreiter oder Sturmbrecher
 
 #### Wunschwirker
@@ -440,6 +504,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Mag +15, Res +5
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
 - **Mentalbonus:** Wissen +3, Wunsch +2
+- **Klassenfähigkeit:** **Strahlende Hoffnung** – Mit Wunschmagie: Treffer +10, Krit +10.
+- **Meisterung:** **Zweiter Wunsch** – Mit Wunschmagie, Chance Mag/3 %: zusätzlicher Schlag mit halbem Schaden.
 - **Aufstieg aus:** Wunschweber
 
 #### Willensschmied
@@ -452,6 +518,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Mag +10, Def +10
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
 - **Mentalbonus:** Wille +3
+- **Klassenfähigkeit:** **Geschmiedeter Wille** – Def +3, Wille +3.
+- **Meisterung:** **Flammenaxt** – Mit Axt: Angriff +3.
 - **Aufstieg aus:** Flammenrufer
 
 #### Lichtträger
@@ -464,6 +532,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Mag +10, Res +15
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
 - **Mentalbonus:** Weisheit +3
+- **Klassenfähigkeit:** **Fernheilung** – Stab-Reichweite +1.
+- **Meisterung:** **Lichtsegen** – Zu Beginn der eigenen Phase: benachbarte Verbündete heilen 10 % ihrer max HP. *(Plattform)*
 - **Aufstieg aus:** Heiler
 
 #### Erste Stimme
@@ -476,6 +546,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Spd +5, Cha +20
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
 - **Mentalbonus:** Wunsch +3, Weisheit +1
+- **Klassenfähigkeit:** **Lied** – Aktion: Eine benachbarte verbündete Einheit, die schon gehandelt hat, darf noch einmal handeln. *(Plattform)*
+- **Meisterung:** **Erstes Lied** – Wer das Lied hört, bekommt bis zum Ende der Phase Angriff +3 und AT +3. *(Plattform)*
 - **Aufstieg aus:** Stimme
 
 #### Sternenleser
@@ -488,6 +560,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Mag +10, Lck +10
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
 - **Mentalbonus:** Weisheit +3, Wissen +1
+- **Klassenfähigkeit:** **Vorsehung** – Beim Verteidigen: Ausweichen +20.
+- **Meisterung:** **Sternbild** – Verbündete im Umkreis von 2 Feldern: Krit-Ausweichen +10. *(Plattform)*
 - **Aufstieg aus:** Sternendeuter
 
 ### Meister (ab Stufe 45)
@@ -501,6 +575,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +11, Str +6, Spd +10, Dex +8, Lck +4
 - **Wachstum:** Spd +15, Dex +15
 - **Obergrenzen:** HP 110, Str 55, Mag 55, Spd 55, Dex 55, Def 55, Res 55, Lck 55, Cha 55
+- **Klassenfähigkeit:** **Klingenheilig** – Mit Schwert: Ausweichen +20.
+- **Meisterung:** **Letzter Schnitt** – Mit Schwert, Chance Dex/2 %: Krit garantiert.
 - **Aufstieg aus:** Schwertmeister
 
 #### Ungesehene
@@ -513,6 +589,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Spd +15, Lck +15
 - **Obergrenzen:** HP 110, Str 55, Mag 55, Spd 55, Dex 55, Def 55, Res 55, Lck 55, Cha 55
 - **Mentalbonus:** Weisheit +3
+- **Klassenfähigkeit:** **Ungesehen** – Angriffe mit dem Schwert können nicht gekontert werden.
+- **Meisterung:** **Schattenschritt** – Nach dem Angriff: 3 Felder Restbewegung. *(Plattform)*
 - **Aufstieg aus:** Schattenklinge
 
 #### Unbeugsamer
@@ -525,6 +603,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** HP +20, Def +10
 - **Obergrenzen:** HP 110, Str 55, Mag 55, Spd 55, Dex 55, Def 55, Res 55, Lck 55, Cha 55
 - **Mentalbonus:** Wille +3
+- **Klassenfähigkeit:** **Unbeugsam** – Bei vollen HP überlebt die Einheit einen tödlichen Schlag mit 1 HP (1× pro Kampf).
+- **Meisterung:** **Mauer der Ersten** – Benachbarte Verbündete: Schutz/Abwehr +4. *(Plattform)*
 - **Aufstieg aus:** Bastion
 
 #### Erster Ritter
@@ -537,6 +617,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** HP +15, Def +10, Res +10
 - **Obergrenzen:** HP 110, Str 55, Mag 55, Spd 55, Dex 55, Def 55, Res 55, Lck 55, Cha 55
 - **Mentalbonus:** Wille +3
+- **Klassenfähigkeit:** **Erster Schild** – Verbündete im Umkreis von 2 Feldern: Schutz/Abwehr +3. *(Plattform)*
+- **Meisterung:** **Sturm der Ersten** – Nach mindestens 4 Feldern Bewegung beim Angreifen: Angriff +6.
 - **Aufstieg aus:** Eidritter
 
 #### Sternenschütze
@@ -548,6 +630,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +8, Str +7, Mag +2, Spd +5, Dex +11, Lck +3
 - **Wachstum:** Str +10, Dex +15
 - **Obergrenzen:** HP 110, Str 55, Mag 55, Spd 55, Dex 55, Def 55, Res 55, Lck 55, Cha 55
+- **Klassenfähigkeit:** **Sternenpfeil** – Mit Bogen: trifft gegen Res statt Def.
+- **Meisterung:** **Meteor** – Mit Bogen: Krit +15.
 - **Aufstieg aus:** Scharfschütze
 
 #### Himmelswacht
@@ -559,6 +643,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +10, Str +7, Spd +8, Dex +4, Def +5, Res +5
 - **Wachstum:** Str +10, Spd +10, Res +5
 - **Obergrenzen:** HP 110, Str 55, Mag 55, Spd 55, Dex 55, Def 55, Res 55, Lck 55, Cha 55
+- **Klassenfähigkeit:** **Himmelsblick** – Treffer +15.
+- **Meisterung:** **Windreiter** – Mov +1. *(Plattform)*
 - **Aufstieg aus:** Greifenreiter
 
 #### Weltenweber
@@ -571,6 +657,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Mag +15, Res +10
 - **Obergrenzen:** HP 110, Str 55, Mag 55, Spd 55, Dex 55, Def 55, Res 55, Lck 55, Cha 55
 - **Mentalbonus:** Wissen +3, Wunsch +3
+- **Klassenfähigkeit:** **Weltenweben** – Wunschmagie-Reichweite +1.
+- **Meisterung:** **Neuer Faden** – Zu Beginn der eigenen Phase: Verbündete im Umkreis von 2 Feldern verlieren 1 Stufe Erstarrung. *(Plattform)*
 - **Aufstieg aus:** Wunschwirker oder Sternenleser
 
 #### Flammenherz
@@ -583,6 +671,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Mag +15, Def +10
 - **Obergrenzen:** HP 110, Str 55, Mag 55, Spd 55, Dex 55, Def 55, Res 55, Lck 55, Cha 55
 - **Mentalbonus:** Wille +3
+- **Klassenfähigkeit:** **Ewiges Feuer** – Mit Willensmagie: Angriff +5.
+- **Meisterung:** **Glut des Willens** – Unter 50 % HP: Schutz/Abwehr +5.
 - **Aufstieg aus:** Willensschmied
 
 ### Lore (nicht spielbar)

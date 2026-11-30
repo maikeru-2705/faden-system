@@ -66,30 +66,58 @@ Stufen pro Art: Bronze (E, kein Krit) → Eisen (E) → Stahl (D) → Silber (B)
 
 ## 5. Kampfkünste
 
+**Regeln (E-47):**
+- Je Waffenart (außer Stab) gibt es **eine Kunst pro Rang D, C, B, A**. Man lernt sie automatisch beim Erreichen des Rangs.
+- **3 Kampfkunst-Slots** (+ Klassenboni). Gelernte Künste legt man im Lager in die Slots.
+- Eine Kampfkunst **ersetzt den normalen Angriff**. Sie kostet einmal ihre Haltbarkeit (Hb). **Der Angreifer setzt nicht nach.** Der Verteidiger kontert normal und setzt auch normal nach, wenn die Kunst es nicht verhindert.
+- Bei 0 Hb gibt es keine Künste mehr ([§4](#4-haltbarkeit-e-13)).
+
 | Feld | Bedeutung |
 |---|---|
-| Name, Waffenart, Mindestrang | – |
-| Hb-Kosten | 1–5 |
-| Modifikatoren | z. B. Mt +4, Hit +10, Krit +20, Rw +1, effektiv gegen X |
-| Effekt | z. B. „kein Gegenangriff“, „Ziel 1 Feld zurückstoßen“, „Ziel −4 Def bis Rundenende“ |
-| Beschränkungen | z. B. „kein Nachsetzen“, „einmal pro Kampf“ |
+| Name, Waffenart, Rang | Rang = wann man sie lernt |
+| Hb | Haltbarkeitskosten (2–5) |
+| Mt / Hit / Krit | Zu- oder Abschläge auf die Waffe |
+| Rw + | Reichweite +n |
+| Effektiv gegen | zusätzliche Effektivität |
+| **Mutig** | zwei Schläge direkt hintereinander |
+| **Kein Gegenangriff** | das Ziel kann nicht kontern |
+| **Verteidigung halbieren** | halbiert Schutz bzw. Abwehr des Ziels |
+| **Heilen um den Schaden** | der Anwender heilt um den verursachten Schaden |
+| **Zurückstoßen** | Ziel n Felder zurück *(Plattform)* |
 
-Kampfkünste kommen aus Waffenrängen (pro Rang 0–1 Kunst je Art), Klassen und persönlichen Fähigkeiten. Engage-artige **Bindungsangriffe** zweier Figuren kommen später (E-19, [09](09-offene-fragen.md) O-01).
+Die vollständige Liste steht im generierten Regelwerk: [`docs/regelwerk/kampfkuenste.md`](../regelwerk/kampfkuenste.md). Der gemeinsame Angriff von Erbe und Schützling ist der **Einklang** ([10](10-einklang.md)).
 
 > Hinweis: „Das Drehbuch kennt dich“ ([04](04-lore-mechaniken.md)) belohnt Abwechslung. Kampfkünste und Waffenwechsel sind die natürliche Antwort, deshalb sollte jede Figur früh mindestens zwei sinnvolle Optionen haben.
 
 ## 6. Fähigkeiten
 
-| Typ | Herkunft | Beispiel (Vorschlag) |
-|---|---|---|
-| **Persönlich** | bei Erschaffung, fest | „Erste Strophe: Lied wirkt auf 2 Einheiten“ (Stimme) |
-| **Klasse** | aktuelle Klasse | „Schildwall: +3 Def für benachbarte Verbündete“ |
-| **Meisterung** | Klassen-EP ([02](02-klassen-und-progression.md) §7) | „Rückzugsweg: nach Angriff Restbewegung“ |
-| **Waffenrang** | beim Erreichen eines Rangs | „Schwert-Krit +5“ |
-| **Lore** | Geschichte, SL | „Ungeschrieben“ ([04](04-lore-mechaniken.md)) |
-| **Gegner** | nur Gegnervorlagen | „Das Drehbuch kennt dich“, „Gleichtakt“ |
+| Typ | Herkunft | Anzahl (Stand) | Beispiel |
+|---|---|---|---|
+| **Klasse** | gilt, solange die Klasse aktiv ist | 1 je Klasse | Schildwall (Wächter): benachbarte Verbündete Schutz +2 |
+| **Meisterung** | Klassen-EP ([02](02-klassen-und-progression.md) §7), bleibt nach Klassenwechsel | 1 je Klasse | Klingensturm (Klingentänzer): Chance Dex/2 % auf einen halben Zusatzschlag |
+| **Waffenrang** | beim Erreichen von Rang C und A | 2 je Waffenart | Schwert-Kunde: mit Schwert Treffer +5 |
+| **Persönlich** | Auswahl bei der Erschaffung (oder mit der SL entworfen) | Pool von 12 | Kämpferherz: unter 50 % HP Angriff +4 |
+| **Lore** | Geschichte | – | Ungeschrieben ([04](04-lore-mechaniken.md) §9) |
+| **Gegner** | nur Gegnervorlagen | – | Das Drehbuch kennt dich, Gleichtakt |
 
-**Auslöser-Typen** für die Engine: passiv (immer), Kampfbeginn, beim Angriff, beim Verteidigen, Phasenbeginn, Prozent-Auslöser (z. B. „Dex % Chance“), Aktion (ersetzt die Aktion), Reaktion (in der Gegnerphase, wenn Bedingung erfüllt).
+Vollständige Liste: [`docs/regelwerk/faehigkeiten.md`](../regelwerk/faehigkeiten.md).
+
+### 6.1 Effekte (E-48)
+Fähigkeiten sind **Daten aus Effekten**. Der Regelkern (`packages/rules/src/skills.ts`) kennt diese Effekttypen:
+
+| Effekt | Wirkung | Wer wertet aus |
+|---|---|---|
+| `werte` | dauerhaft auf Basiswerte (steht im Bogen) | Regelkern (beim Bau der Einheit) |
+| `mental` | dauerhaft auf mentale Werte | Regelkern |
+| `kampf` | Boni auf Angriff, Schutz, Treffer, Ausweichen, Krit, Krit-Ausweichen, AT – **mit Bedingung** | Regelkern (Schlagabtausch) |
+| `regel` | Nachsetzen garantiert, Nachsetz-Schwelle, kein Gegenangriff, gegen Abwehr statt Schutz, unverwüstlich, Effektivitätsschutz | Regelkern |
+| `ausloeser` | Chance (Wert × Faktor oder fest): zweiter Schlag, Schaden halbieren, Verteidigung halbieren, Schaden +50 %, Krit garantiert, heilen um den Schaden | Regelkern |
+| `heilung`, `reichweite`, `probe` | Heilungsbonus, Reichweite +n, Probenbonus gegen etwas | Regelkern |
+| `aura`, `bewegung`, `phase`, `nach_kampf`, `aktion`, `ep` | Spielfeld, Phasenbeginn, Aktionen | **Plattform (Phase 4)**; bis dahin die SL |
+
+**Bedingungen** für `kampf`, `regel`, `ausloeser`: angreifend/verteidigend, eigene Waffenart, Waffenart des Gegners, HP unter x %, volle HP, Entfernung mindestens, Ziel-Tags, mindestens n Felder bewegt, Ziel ist vorhersehbar.
+
+**Reihenfolge der Würfe bei einem Treffer:** Treffer → Auslöser des Schlagenden (in Datenreihenfolge) → Krit (entfällt bei „Krit garantiert“) → Auslöser des Getroffenen. Jede Fähigkeit mit Chance würfelt nur, wenn ihre Bedingung erfüllt ist.
 
 ## 7. Gegenstände
 

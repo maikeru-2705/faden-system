@@ -115,28 +115,28 @@ export const gegner: In[] = [
     id: 'treibender', name: 'Treibender', familie: 'wunschlose', rolle: 'fussvolk',
     basis: st(22, 5, 0, 2, 4, 2, 0, 0, 0), wachstum: st(70, 30, 0, 10, 20, 15, 5, 0, 0),
     linie: [{ abStufe: 1, klasse: 'lore_wunschlos', waffe: 'leere_haende' }],
-    faehigkeiten: ['Erstarrung bei Treffer (Weisheit-Probe, Normal)', '„Der Name dringt durch“ wirkt'],
+    faehigkeiten: ['erstarrung_bei_treffer', 'name_dringt_durch'],
     alt5e: 'Treibender (HG ½)', beschreibung: 'Langsam, zäh, viele. Jeder ein Mensch, den man zurückholen könnte.',
   },
   {
     id: 'zehrer', name: 'Zehrer', familie: 'wunschlose', rolle: 'standard',
     basis: st(24, 7, 0, 4, 5, 3, 1, 0, 0), wachstum: st(70, 35, 0, 15, 25, 20, 10, 0, 0),
     linie: [{ abStufe: 1, klasse: 'lore_wunschlos', waffe: 'leere_haende' }],
-    faehigkeiten: ['Erstarrung bei Treffer (Weisheit-Probe, Normal)', 'Zehren: heilt sich um den verursachten Schaden'],
+    faehigkeiten: ['erstarrung_bei_treffer', 'zehren', 'name_dringt_durch'],
     alt5e: 'Zehrer (HG 3)', beschreibung: 'Zehrt an fremden Wünschen.',
   },
   {
     id: 'hohlgaenger', name: 'Hohlgänger', familie: 'wunschlose', rolle: 'elite',
     basis: st(28, 8, 4, 5, 6, 4, 3, 0, 0), wachstum: st(75, 35, 20, 20, 25, 25, 15, 0, 0),
     linie: [{ abStufe: 1, klasse: 'lore_wunschlos', waffe: 'sog' }],
-    faehigkeiten: ['Erstarrung bei Treffer (Weisheit-Probe, Schwer)', 'Hohl: −2 Mov für benachbarte Gegner'],
+    faehigkeiten: ['erstarrung_bei_treffer_schwer', 'hohl', 'name_dringt_durch'],
     alt5e: 'Hohlgänger (HG 6)', beschreibung: 'Leere, die geht.',
   },
   {
     id: 'wunschbrunnen', name: 'Wunschbrunnen', familie: 'wunschlose', rolle: 'boss',
     basis: st(40, 4, 8, 2, 6, 5, 6, 0, 0), wachstum: st(100, 20, 35, 10, 25, 25, 25, 0, 0),
     linie: [{ abStufe: 1, klasse: 'lore_wunschlos', waffe: 'sog' }],
-    faehigkeiten: ['Sog-Aura: Erstarrungsprobe für alle im Umkreis von 2 Feldern zu Beginn der Gegnerphase', 'Ruft 1–2 Treibende pro Runde'],
+    faehigkeiten: ['sog_aura', 'ruft_treibende'],
     alt5e: 'Wunschbrunnen (HG 9)', beschreibung: 'Ein Brunnen aus geraubten Wünschen.',
   },
 
@@ -145,7 +145,7 @@ export const gegner: In[] = [
     id: 'willenloser_rekrut', name: 'Willenloser Rekrut', familie: 'willenlose', rolle: 'fussvolk',
     basis: st(20, 6, 0, 4, 5, 4, 0, 0, 0), wachstum: st(55, 35, 0, 20, 30, 25, 5, 0, 0),
     linie: [{ abStufe: 1, klasse: 'lore_willenlos', waffe: 'eisenlanze' }],
-    faehigkeiten: ['Gehorsam: handelt nur auf Befehl; ohne Befehlshaber: Drittpartei', 'Kann befehligt werden (Cha-/Wille-Probe)'],
+    faehigkeiten: ['gehorsam', 'befehligbar', 'name_dringt_durch'],
     alt5e: 'Willenloser Rekrut', beschreibung: 'Marschiert, weil es ihm gesagt wurde.',
   },
   {
@@ -156,7 +156,7 @@ export const gegner: In[] = [
       { abStufe: 20, klasse: 'lore_willenlos', waffe: 'stahlaxt' },
       { abStufe: 35, klasse: 'lore_willenlos', waffe: 'silberaxt' },
     ],
-    faehigkeiten: ['Gehorsam', 'Kann befehligt werden'],
+    faehigkeiten: ['gehorsam', 'befehligbar', 'name_dringt_durch'],
     alt5e: 'Vollzieher', beschreibung: 'Führt aus, ohne zu zögern.',
   },
   {
@@ -168,7 +168,7 @@ export const gegner: In[] = [
       { abStufe: 35, klasse: 'lore_willenlos_gepanzert', waffe: 'silberlanze' },
     ],
     tags: ['gepanzert'],
-    faehigkeiten: ['Gehorsam', 'Kann befehligt werden (Schwer)'],
+    faehigkeiten: ['gehorsam', 'befehligbar_schwer', 'name_dringt_durch'],
     alt5e: 'Eiserner', beschreibung: 'Gepanzerter Gehorsam. Hammer und Panzerbrecher helfen.',
   },
   {
@@ -179,7 +179,7 @@ export const gegner: In[] = [
       { abStufe: 20, klasse: 'lore_willenlos', waffe: 'stahlaxt' },
       { abStufe: 35, klasse: 'lore_willenlos', waffe: 'silberaxt' },
     ],
-    faehigkeiten: ['Befehlsträger: alle Willenlosen im Umkreis 3 bekommen +10 Treffer', 'Fällt das Gefäß, werden nahe Willenlose zur Drittpartei'],
+    faehigkeiten: ['befehlstraeger', 'befehlstraeger_fall'],
     alt5e: 'Gefäß', beschreibung: 'Ein Mensch, durch den ein fremder Wille spricht.',
   },
 
@@ -188,7 +188,7 @@ export const gegner: In[] = [
     id: 'stille_hand', name: 'Stille Hand', familie: 'stille_haende', rolle: 'standard',
     basis: st(17, 5, 2, 7, 7, 2, 2, 3, 0), wachstum: st(45, 30, 10, 35, 35, 15, 15, 20, 0),
     linie: [{ abStufe: 1, klasse: 'lore_stille_hand', waffe: 'stiller_dolch' }],
-    faehigkeiten: ['Kristallwolke zünden (Aktion, 1× pro Kampf)'],
+    faehigkeiten: ['kristallwolke_zuenden'],
     alt5e: 'Stille Hand (HG ½, Session 1)', beschreibung: 'Unauffällig, schnell, tödlich.',
   },
   {
@@ -198,7 +198,7 @@ export const gegner: In[] = [
       { abStufe: 1, klasse: 'lore_stille_hand', waffe: 'stiller_dolch' },
       { abStufe: 20, klasse: 'lore_stille_hand', waffe: 'killerschwert' },
     ],
-    faehigkeiten: ['Kristallwolke zünden', 'Verschwinden: nach dem Angriff 2 Felder Restbewegung'],
+    faehigkeiten: ['kristallwolke_zuenden', 'verschwinden'],
     alt5e: 'Erfahrene Stille Hand (HG 4)', beschreibung: 'Veteranin des Kults.',
   },
   {
@@ -208,7 +208,7 @@ export const gegner: In[] = [
       { abStufe: 1, klasse: 'lore_stille_hand', waffe: 'flamme' },
       { abStufe: 35, klasse: 'lore_stille_hand', waffe: 'lohe' },
     ],
-    faehigkeiten: ['Stille Predigt: Erstarrungsprobe (Schwer) für alle im Umkreis 3, 1× pro Runde', 'Kristallwolke zünden'],
+    faehigkeiten: ['stille_predigt', 'kristallwolke_zuenden'],
     alt5e: 'Verhüllter Mund (HG 8)', beschreibung: 'Stimme des Kults; spricht, damit andere verstummen.',
   },
 
@@ -217,7 +217,7 @@ export const gegner: In[] = [
     id: 'geschriebener_soldat', name: 'Geschriebener Soldat', familie: 'geschriebene', rolle: 'standard',
     basis: st(22, 7, 0, 5, 8, 5, 2, 0, 0), wachstum: st(55, 35, 0, 25, 40, 25, 10, 0, 0),
     linie: [{ abStufe: 1, klasse: 'lore_geschrieben', waffe: 'drehbuchklinge' }],
-    faehigkeiten: ['Das Drehbuch kennt dich (+30 Treffer, +10 Krit gegen Vorhersehbare)', 'Gleichtakt'],
+    faehigkeiten: ['drehbuch_kennt_dich', 'gleichtakt'],
     alt5e: 'Geschriebener Soldat (CR 3)', beschreibung: 'Marionette mit einer Rolle.',
   },
   {
@@ -227,7 +227,7 @@ export const gegner: In[] = [
       { abStufe: 1, klasse: 'lore_geschrieben', waffe: 'stahllanze' },
       { abStufe: 35, klasse: 'lore_geschrieben', waffe: 'silberlanze' },
     ],
-    faehigkeiten: ['Das Drehbuch kennt dich', 'Urteil: kein Gegenangriff möglich, wenn das Ziel vorhersehbar ist'],
+    faehigkeiten: ['drehbuch_kennt_dich', 'urteil'],
     alt5e: 'Vollstrecker (CR 7)', beschreibung: 'Vollstreckt, was geschrieben steht.',
   },
   {
@@ -238,7 +238,7 @@ export const gegner: In[] = [
       { abStufe: 35, klasse: 'lore_geschrieben_gepanzert', waffe: 'silberlanze' },
     ],
     tags: ['gepanzert'],
-    faehigkeiten: ['Das Drehbuch kennt dich', 'Gewissheit: Gegner im Umkreis 2 haben −2 Mov'],
+    faehigkeiten: ['drehbuch_kennt_dich', 'gewissheit'],
     alt5e: 'Gewissheitswächter (CR 8)', beschreibung: 'Bewacht die eine wahre Geschichte.',
   },
 
@@ -247,7 +247,7 @@ export const gegner: In[] = [
     id: 'traumfresser', name: 'Traumfresser', familie: 'traumfresser', rolle: 'standard',
     basis: st(16, 0, 6, 7, 6, 1, 6, 2, 0), wachstum: st(40, 0, 35, 30, 30, 5, 35, 15, 0),
     linie: [{ abStufe: 1, klasse: 'lore_traumfresser', waffe: 'sog' }],
-    faehigkeiten: ['Bei Treffer: Weisheit-Probe (Normal), sonst +1 Erstarrung', 'Körperlos: −50 % physischer Schaden durch nicht-magische Waffen'],
+    faehigkeiten: ['erstarrung_bei_treffer', 'koerperlos'],
     alt5e: 'Shadow (umgefärbt)', beschreibung: 'Ein Schatten, der Träume frisst.',
   },
 ]

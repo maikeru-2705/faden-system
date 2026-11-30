@@ -3,6 +3,8 @@
  * Bezeichner im Code sind englisch, Spielbegriffe (Werte, Arten) deutsch wie im Regelwerk.
  */
 
+import type { SkillEffect } from './skills.ts'
+
 export const STAT_KEYS = ['hp', 'str', 'mag', 'spd', 'dex', 'def', 'res', 'lck', 'cha'] as const
 export type StatKey = (typeof STAT_KEYS)[number]
 export type Stats = Record<StatKey, number>
@@ -83,4 +85,10 @@ export interface CombatUnit {
   tags: readonly string[]
   terrain?: TerrainBonus
   bonus?: Partial<CombatBonus>
+  /** Fähigkeiten (Klasse, Meisterung, persönlich, Lore). `werte`-Effekte sind schon in `stats` enthalten. */
+  effects?: readonly SkillEffect[]
+  /** In diesem Zug gegangene Felder (für Bedingungen wie „bewegtMin“). */
+  moved?: number
+  /** Hat zweimal hintereinander dieselbe Waffe/Kunst genutzt (04 §3). */
+  predictable?: boolean
 }

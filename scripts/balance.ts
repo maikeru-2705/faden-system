@@ -98,7 +98,7 @@ out('- **Stufe je Klassenstufe:** ' + Object.entries(PRUEF_STUFE).filter(([s]) =
 out('- **Persönliche Werte:** physische Klassen ' + JSON.stringify(BASIS.phys) + ', magische ' + JSON.stringify(BASIS.mag))
 out('- **Persönliches Wachstum (260 %):** physisch ' + JSON.stringify(WACHSTUM.phys) + ', magisch ' + JSON.stringify(WACHSTUM.mag) + ', plus Klassenwachstum')
 out('- **Waffen:** Eisen unter Lv 20, Stahl ab Lv 20, Silber ab Lv 35 (erste Waffenart der Klasse mit Angriff)')
-out('- **Gegner:** ' + GEGNER.join(', ') + ' (je auf derselben Stufe; Ritter und Flieger erst ab Lv 5)')
+out('- **Gegner:** ' + GEGNER.join(', ') + ' (je auf derselben Stufe; nur Gegner, die es auf dieser Stufe schon gibt – Ritter und Flieger ab Lv 5). Helden und Gegner tragen ihre Klassenfähigkeit, Gegner zusätzlich ihre Vorlagen-Fähigkeiten; Meisterungen und Kampfkünste nicht.')
 out('- **Tausche** = Schlagabtausche bis zum Sieg, wenn alles trifft und nichts kritisch trifft. FE-Ziel: Held besiegt Standard-Gegner in **1–2**, Gegner braucht gegen den Helden **3–5**.')
 out()
 out('## Klassen gegen Standard-Gegner')
@@ -114,7 +114,7 @@ for (const k of playable) {
     out(`| ${k.name} | ${k.stufe} | ${lvl} | – | – | – | – | – | – | – | – | – | – | – | – | (kein Angriff) |`)
     continue
   }
-  const enemies = GEGNER.map((id) => enemyUnit(c, id, Math.max(lvl, c.gegner.get(id)!.linie[0]!.abStufe)))
+  const enemies = GEGNER.filter((id) => c.gegner.get(id)!.linie[0]!.abStufe <= lvl).map((id) => enemyUnit(c, id, lvl))
   const mine = enemies.map((e) => duel(h, e)!)
   const theirs = enemies.map((e) => duel(e, h)).filter((d): d is Duel => d !== null)
   const doubles = enemies.filter((_, i) => mine[i]!.attacks === 2).map((e) => e.name.split(' ')[0]).join(', ')

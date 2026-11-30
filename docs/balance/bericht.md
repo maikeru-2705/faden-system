@@ -9,66 +9,69 @@
 - **Persönliche Werte:** physische Klassen {"hp":22,"str":7,"mag":4,"spd":7,"dex":6,"def":6,"res":4,"lck":4,"cha":4}, magische {"hp":20,"str":4,"mag":8,"spd":6,"dex":5,"def":4,"res":7,"lck":5,"cha":4}
 - **Persönliches Wachstum (260 %):** physisch {"hp":60,"str":40,"mag":5,"spd":35,"dex":35,"def":30,"res":15,"lck":25,"cha":15}, magisch {"hp":45,"str":5,"mag":45,"spd":30,"dex":30,"def":15,"res":35,"lck":30,"cha":25}, plus Klassenwachstum
 - **Waffen:** Eisen unter Lv 20, Stahl ab Lv 20, Silber ab Lv 35 (erste Waffenart der Klasse mit Angriff)
-- **Gegner:** soldat, soeldner, kaempfer, bogenschuetze, ritter, flieger, wunschmagier, willensmagier (je auf derselben Stufe; Ritter und Flieger erst ab Lv 5)
+- **Gegner:** soldat, soeldner, kaempfer, bogenschuetze, ritter, flieger, wunschmagier, willensmagier (je auf derselben Stufe; nur Gegner, die es auf dieser Stufe schon gibt – Ritter und Flieger ab Lv 5). Helden und Gegner tragen ihre Klassenfähigkeit, Gegner zusätzlich ihre Vorlagen-Fähigkeiten; Meisterungen und Kampfkünste nicht.
 - **Tausche** = Schlagabtausche bis zum Sieg, wenn alles trifft und nichts kritisch trifft. FE-Ziel: Held besiegt Standard-Gegner in **1–2**, Gegner braucht gegen den Helden **3–5**.
 
 ## Klassen gegen Standard-Gegner
 
 | Klasse | Stufe | Lv | HP | Atk | AT | Treffer | Ausw. | Def/Res | Ø Treffer % | Ø Schaden | Ø Tausche bis Sieg | Ø Gegner-Treffer % | Ø Tausche bis Niederlage | Ungefährdet durch | ×2 gegen |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Rekrut | grund | 1 | 22 | 12 | 3 | 96 | 3 | 6/4 | 95 | 7.8 | 3.4 | 85 | 3.8 | – | – |
-| Novize | grund | 1 | 20 | 12 | 3 | 95 | 3 | 4/7 | 94 | 10.1 | 2.6 | 85 | 3.4 | – | – |
-| Klingenläufer | anfaenger | 10 | 28 | 15 | 10 | 100 | 10 | 8/5 | 97 | 9.3 | 1.9 | 80 | 3.8 | – | Soldat, Söldner, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
-| Speerträger | anfaenger | 10 | 29 | 17 | 5 | 90 | 5 | 11/5 | 87 | 11.3 | 2.8 | 85 | 5.6 | – | Kämpfer |
-| Axtkämpfer | anfaenger | 10 | 31 | 22 | 0 | 80 | 0 | 9/5 | 77 | 16.3 | 2.1 | 90 | 3.8 | – | – |
-| Jäger | anfaenger | 10 | 28 | 16 | 8 | 98 | 8 | 8/5 | 95 | 10.3 | 1.9 | 82 | 3.8 | – | Soldat, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
-| Faustkämpfer | anfaenger | 10 | 29 | 15 | 12 | 105 | 12 | 8/5 | 100 | 9.3 | 1.9 | 78 | 3.9 | – | Soldat, Söldner, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
-| Wunschlehrling | anfaenger | 10 | 24 | 18 | 5 | 98 | 5 | 5/11 | 95 | 15.3 | 1.9 | 85 | 3.5 | – | Kämpfer |
-| Willenslehrling | anfaenger | 10 | 24 | 19 | 4 | 92 | 4 | 6/11 | 89 | 16.3 | 1.9 | 86 | 3.5 | – | Kämpfer |
+| Rekrut | grund | 1 | 22 | 12 | 3 | 96 | 3 | 6/4 | 100 | 8.7 | 2.7 | 88 | 4.0 | – | – |
+| Novize | grund | 1 | 20 | 12 | 3 | 95 | 3 | 4/7 | 94 | 10.0 | 2.5 | 88 | 3.8 | – | – |
+| Klingenläufer | anfaenger | 10 | 28 | 15 | 10 | 100 | 10 | 8/5 | 97 | 8.5 | 2.3 | 83 | 3.6 | – | Soldat, Söldner, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
+| Speerträger | anfaenger | 10 | 29 | 17 | 5 | 90 | 5 | 11/5 | 87 | 10.5 | 3.1 | 88 | 8.9 | – | Kämpfer |
+| Axtkämpfer | anfaenger | 10 | 31 | 22 | 0 | 80 | 0 | 9/5 | 77 | 18.5 | 1.8 | 91 | 3.8 | – | – |
+| Jäger | anfaenger | 10 | 28 | 16 | 8 | 98 | 8 | 8/5 | 100 | 9.5 | 2.1 | 85 | 3.6 | – | Soldat, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
+| Faustkämpfer | anfaenger | 10 | 29 | 15 | 12 | 105 | 12 | 8/5 | 100 | 8.5 | 2.3 | 81 | 3.8 | – | Soldat, Söldner, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
+| Wunschlehrling | anfaenger | 10 | 24 | 18 | 5 | 98 | 5 | 5/11 | 100 | 14.5 | 1.9 | 88 | 3.4 | – | Kämpfer |
+| Willenslehrling | anfaenger | 10 | 24 | 19 | 4 | 92 | 4 | 6/11 | 89 | 15.5 | 1.9 | 88 | 3.4 | – | Kämpfer |
 | Pfleger | anfaenger | 10 | – | – | – | – | – | – | – | – | – | – | – | – | (kein Angriff) |
-| Sänger | anfaenger | 10 | 24 | 16 | 7 | 97 | 7 | 5/10 | 94 | 13.3 | 1.8 | 83 | 3.3 | – | Soldat, Kämpfer, Ritter, Flieger, Willensmagier |
-| Klingentänzer | spezialist | 25 | 40 | 26 | 16 | 105 | 16 | 13/7 | 98 | 16.9 | 1.5 | 75 | 3.3 | – | Soldat, Söldner, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
-| Späher | spezialist | 25 | 39 | 25 | 13 | 105 | 13 | 13/7 | 98 | 15.9 | 1.9 | 78 | 2.9 | – | Soldat, Kämpfer, Bogenschütze, Ritter, Wunschmagier, Willensmagier |
-| Wächter | spezialist | 25 | 44 | 28 | 7 | 91 | 7 | 21/6 | 84 | 20.0 | 2.3 | 84 | 6.5 | – | Kämpfer |
-| Reiter | spezialist | 25 | 41 | 29 | 13 | 91 | 13 | 16/7 | 84 | 21.0 | 1.5 | 78 | 3.5 | – | Soldat, Kämpfer, Bogenschütze, Ritter, Wunschmagier, Willensmagier |
-| Sturmbrecher | spezialist | 25 | 48 | 36 | 8 | 81 | 8 | 15/7 | 74 | 26.9 | 1.6 | 83 | 4.1 | – | Soldat, Kämpfer |
-| Schütze | spezialist | 25 | 39 | 29 | 14 | 101 | 14 | 13/7 | 94 | 22.1 | 1.5 | 77 | 2.9 | – | Soldat, Kämpfer, Bogenschütze, Ritter, Wunschmagier, Willensmagier |
-| Mönch | spezialist | 25 | 40 | 26 | 21 | 105 | 21 | 15/9 | 98 | 16.9 | 1.5 | 70 | 3.9 | – | Soldat, Söldner, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
-| Schwingenreiter | spezialist | 25 | 39 | 26 | 15 | 92 | 15 | 11/14 | 85 | 18.0 | 1.5 | 76 | 2.8 | – | Soldat, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
-| Wunschweber | spezialist | 25 | 32 | 34 | 9 | 99 | 9 | 7/18 | 92 | 27.6 | 1.6 | 82 | 2.5 | – | Soldat, Kämpfer, Willensmagier |
-| Flammenrufer | spezialist | 25 | 33 | 35 | 8 | 92 | 8 | 11/17 | 85 | 28.6 | 1.8 | 83 | 2.9 | – | Soldat, Kämpfer |
-| Heiler | spezialist | 25 | 32 | 31 | 9 | 97 | 9 | 7/22 | 90 | 24.6 | 1.6 | 82 | 3.1 | – | Soldat, Kämpfer, Willensmagier |
-| Stimme | spezialist | 25 | 33 | 26 | 13 | 98 | 13 | 7/15 | 91 | 19.6 | 1.8 | 78 | 2.3 | – | Soldat, Kämpfer, Bogenschütze, Ritter, Wunschmagier, Willensmagier |
-| Sternendeuter | spezialist | 25 | 32 | 32 | 9 | 100 | 9 | 7/19 | 93 | 25.6 | 1.6 | 82 | 2.5 | – | Soldat, Kämpfer, Willensmagier |
-| Schwertmeister | fortgeschritten | 38 | 51 | 37 | 30 | 108 | 30 | 17/9 | 96 | 23.6 | 1.4 | 63 | 2.6 | – | Soldat, Söldner, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
-| Schattenklinge | fortgeschritten | 38 | 49 | 36 | 29 | 104 | 29 | 17/9 | 92 | 22.6 | 1.5 | 64 | 2.6 | – | Soldat, Söldner, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
-| Bastion | fortgeschritten | 38 | 59 | 39 | 14 | 96 | 14 | 29/11 | 84 | 27.3 | 1.8 | 79 | 6.1 | – | Soldat, Kämpfer, Wunschmagier, Willensmagier |
-| Eidritter | fortgeschritten | 38 | 55 | 39 | 19 | 96 | 19 | 25/14 | 84 | 27.3 | 1.4 | 74 | 3.9 | – | Soldat, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
-| Kriegsherr | fortgeschritten | 38 | 61 | 51 | 16 | 86 | 16 | 21/9 | 74 | 37.6 | 1.5 | 77 | 3.9 | – | Soldat, Kämpfer, Wunschmagier, Willensmagier |
-| Scharfschütze | fortgeschritten | 38 | 49 | 41 | 21 | 107 | 21 | 18/9 | 95 | 30.9 | 1.5 | 72 | 2.8 | – | Soldat, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
-| Großmeister | fortgeschritten | 38 | 51 | 40 | 30 | 103 | 30 | 20/12 | 91 | 26.6 | 1.4 | 63 | 3.3 | – | Soldat, Söldner, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
-| Greifenreiter | fortgeschritten | 38 | 54 | 46 | 18 | 86 | 18 | 21/11 | 74 | 32.6 | 1.4 | 75 | 3.1 | – | Soldat, Kämpfer, Ritter, Flieger, Wunschmagier, Willensmagier |
-| Wunschwirker | fortgeschritten | 38 | 40 | 50 | 11 | 98 | 11 | 9/27 | 86 | 40.8 | 1.6 | 82 | 2.3 | – | Wunschmagier, Willensmagier |
-| Willensschmied | fortgeschritten | 38 | 42 | 48 | 10 | 91 | 10 | 18/22 | 79 | 38.8 | 2.0 | 83 | 2.4 | – | – |
-| Lichtträger | fortgeschritten | 38 | 40 | 46 | 11 | 97 | 11 | 9/33 | 85 | 36.8 | 1.8 | 82 | 3.3 | – | Wunschmagier, Willensmagier |
-| Erste Stimme | fortgeschritten | 38 | 41 | 38 | 17 | 97 | 17 | 9/19 | 85 | 28.8 | 1.5 | 76 | 2.1 | – | Soldat, Kämpfer, Ritter, Wunschmagier, Willensmagier |
-| Sternenleser | fortgeschritten | 38 | 40 | 46 | 11 | 101 | 11 | 9/24 | 89 | 36.8 | 1.8 | 82 | 2.0 | – | Wunschmagier, Willensmagier |
-| Klingenheilige | meister | 45 | 59 | 42 | 38 | 116 | 38 | 19/10 | 98 | 27.4 | 1.4 | 57 | 2.9 | – | Soldat, Söldner, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
-| Ungesehene | meister | 45 | 57 | 41 | 37 | 109 | 37 | 19/10 | 95 | 26.4 | 1.4 | 58 | 2.8 | – | Soldat, Söldner, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
-| Unbeugsamer | meister | 45 | 71 | 44 | 20 | 100 | 20 | 35/14 | 86 | 31.0 | 1.6 | 75 | 11.9 | – | Soldat, Kämpfer, Ritter, Wunschmagier, Willensmagier |
-| Erster Ritter | meister | 45 | 67 | 44 | 24 | 100 | 24 | 31/20 | 86 | 31.0 | 1.4 | 71 | 6.0 | – | Soldat, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
-| Sternenschütze | meister | 45 | 56 | 49 | 27 | 114 | 27 | 19/10 | 97 | 37.6 | 1.3 | 68 | 2.8 | – | Soldat, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
-| Himmelswacht | meister | 45 | 58 | 49 | 32 | 100 | 32 | 24/17 | 86 | 36.0 | 1.1 | 63 | 3.5 | – | Soldat, Söldner, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
-| Weltenweber | meister | 45 | 45 | 57 | 13 | 102 | 13 | 10/34 | 88 | 46.4 | 1.4 | 82 | 2.9 | – | Kämpfer, Wunschmagier, Willensmagier |
-| Flammenherz | meister | 45 | 48 | 57 | 13 | 93 | 13 | 22/26 | 79 | 46.4 | 1.4 | 82 | 2.8 | – | Kämpfer, Wunschmagier, Willensmagier |
+| Sänger | anfaenger | 10 | 24 | 16 | 7 | 97 | 7 | 5/10 | 94 | 12.5 | 2.0 | 86 | 3.3 | – | Soldat, Kämpfer, Ritter, Flieger, Willensmagier |
+| Klingentänzer | spezialist | 25 | 40 | 26 | 16 | 105 | 16 | 13/7 | 95 | 16.9 | 1.5 | 67 | 3.3 | – | Soldat, Söldner, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
+| Späher | spezialist | 25 | 39 | 25 | 13 | 105 | 13 | 13/7 | 95 | 15.9 | 1.9 | 80 | 2.9 | – | Soldat, Kämpfer, Bogenschütze, Ritter, Wunschmagier, Willensmagier |
+| Wächter | spezialist | 25 | 44 | 28 | 7 | 91 | 7 | 21/6 | 82 | 20.0 | 2.3 | 85 | 6.4 | – | Kämpfer |
+| Reiter | spezialist | 25 | 41 | 29 | 13 | 91 | 13 | 16/7 | 82 | 21.0 | 1.5 | 80 | 3.4 | – | Soldat, Kämpfer, Bogenschütze, Ritter, Wunschmagier, Willensmagier |
+| Sturmbrecher | spezialist | 25 | 48 | 36 | 8 | 81 | 8 | 15/7 | 72 | 26.9 | 1.6 | 85 | 4.0 | – | Soldat, Kämpfer |
+| Schütze | spezialist | 25 | 39 | 29 | 14 | 101 | 14 | 13/7 | 99 | 22.1 | 1.5 | 79 | 2.9 | – | Soldat, Kämpfer, Bogenschütze, Ritter, Wunschmagier, Willensmagier |
+| Mönch | spezialist | 25 | 40 | 26 | 21 | 105 | 21 | 15/12 | 95 | 16.9 | 1.5 | 72 | 3.9 | – | Soldat, Söldner, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
+| Schwingenreiter | spezialist | 25 | 39 | 26 | 15 | 92 | 15 | 11/14 | 83 | 18.0 | 1.5 | 68 | 2.8 | – | Soldat, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
+| Wunschweber | spezialist | 25 | 32 | 34 | 9 | 99 | 9 | 7/18 | 90 | 30.6 | 1.6 | 84 | 2.3 | – | Soldat, Kämpfer, Willensmagier |
+| Flammenrufer | spezialist | 25 | 33 | 35 | 8 | 92 | 8 | 11/17 | 83 | 31.6 | 1.8 | 85 | 2.8 | – | Soldat, Kämpfer |
+| Heiler | spezialist | 25 | 32 | 31 | 9 | 97 | 9 | 7/22 | 88 | 24.6 | 1.6 | 84 | 2.5 | – | Soldat, Kämpfer, Willensmagier |
+| Stimme | spezialist | 25 | 33 | 26 | 13 | 98 | 13 | 7/15 | 89 | 19.6 | 1.8 | 80 | 2.3 | – | Soldat, Kämpfer, Bogenschütze, Ritter, Wunschmagier, Willensmagier |
+| Sternendeuter | spezialist | 25 | 32 | 32 | 9 | 100 | 9 | 7/19 | 91 | 25.6 | 1.6 | 69 | 2.3 | – | Soldat, Kämpfer, Willensmagier |
+| Schwertmeister | fortgeschritten | 38 | 51 | 37 | 30 | 108 | 30 | 17/9 | 96 | 23.3 | 1.4 | 64 | 2.5 | – | Soldat, Söldner, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
+| Schattenklinge | fortgeschritten | 38 | 49 | 36 | 29 | 104 | 29 | 17/9 | 92 | 26.8 | 1.1 | 65 | 2.5 | – | Soldat, Söldner, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
+| Bastion | fortgeschritten | 38 | 59 | 39 | 14 | 96 | 14 | 29/11 | 84 | 26.9 | 1.8 | 80 | 5.9 | – | Soldat, Kämpfer, Wunschmagier, Willensmagier |
+| Eidritter | fortgeschritten | 38 | 55 | 39 | 19 | 96 | 19 | 25/14 | 84 | 26.9 | 1.4 | 75 | 3.9 | – | Soldat, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
+| Kriegsherr | fortgeschritten | 38 | 61 | 51 | 16 | 86 | 16 | 21/9 | 74 | 42.3 | 1.4 | 78 | 3.8 | – | Soldat, Kämpfer, Wunschmagier, Willensmagier |
+| Scharfschütze | fortgeschritten | 38 | 49 | 41 | 21 | 107 | 21 | 18/9 | 95 | 30.5 | 1.5 | 73 | 2.6 | – | Soldat, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
+| Großmeister | fortgeschritten | 38 | 51 | 40 | 30 | 103 | 30 | 20/12 | 91 | 26.3 | 1.4 | 64 | 3.1 | – | Soldat, Söldner, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
+| Greifenreiter | fortgeschritten | 38 | 54 | 46 | 18 | 86 | 18 | 21/11 | 74 | 36.3 | 1.3 | 76 | 3.0 | – | Soldat, Kämpfer, Ritter, Flieger, Wunschmagier, Willensmagier |
+| Wunschwirker | fortgeschritten | 38 | 40 | 50 | 11 | 98 | 11 | 9/27 | 96 | 40.8 | 1.6 | 83 | 2.1 | – | Wunschmagier, Willensmagier |
+| Willensschmied | fortgeschritten | 38 | 42 | 48 | 10 | 91 | 10 | 21/22 | 79 | 38.8 | 2.0 | 84 | 2.4 | – | – |
+| Lichtträger | fortgeschritten | 38 | 40 | 46 | 11 | 97 | 11 | 9/33 | 85 | 36.8 | 1.8 | 83 | 3.1 | – | Wunschmagier, Willensmagier |
+| Erste Stimme | fortgeschritten | 38 | 41 | 38 | 17 | 97 | 17 | 9/19 | 85 | 28.8 | 1.5 | 77 | 2.0 | – | Soldat, Kämpfer, Ritter, Wunschmagier, Willensmagier |
+| Sternenleser | fortgeschritten | 38 | 40 | 46 | 11 | 101 | 11 | 9/24 | 89 | 36.8 | 1.8 | 63 | 1.9 | – | Wunschmagier, Willensmagier |
+| Klingenheilige | meister | 45 | 59 | 42 | 38 | 116 | 38 | 19/10 | 98 | 27.0 | 1.4 | 38 | 2.8 | – | Soldat, Söldner, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
+| Ungesehene | meister | 45 | 57 | 41 | 37 | 109 | 37 | 19/10 | 95 | 26.0 | 1.4 | 59 | 2.8 | – | Soldat, Söldner, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
+| Unbeugsamer | meister | 45 | 71 | 44 | 20 | 100 | 20 | 35/14 | 86 | 30.6 | 1.6 | 76 | 11.1 | – | Soldat, Kämpfer, Ritter, Wunschmagier, Willensmagier |
+| Erster Ritter | meister | 45 | 67 | 44 | 24 | 100 | 24 | 31/20 | 86 | 30.6 | 1.4 | 72 | 5.8 | – | Soldat, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
+| Sternenschütze | meister | 45 | 56 | 49 | 27 | 114 | 27 | 19/10 | 97 | 41.6 | 1.1 | 69 | 2.8 | – | Soldat, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
+| Himmelswacht | meister | 45 | 58 | 49 | 32 | 100 | 32 | 24/17 | 98 | 35.6 | 1.1 | 64 | 3.3 | – | Soldat, Söldner, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
+| Weltenweber | meister | 45 | 45 | 57 | 13 | 102 | 13 | 10/34 | 88 | 46.4 | 1.4 | 83 | 2.9 | – | Kämpfer, Wunschmagier, Willensmagier |
+| Flammenherz | meister | 45 | 48 | 57 | 13 | 93 | 13 | 22/26 | 79 | 51.4 | 1.1 | 83 | 2.6 | – | Kämpfer, Wunschmagier, Willensmagier |
 
 ## Auffälligkeiten
 
+- **Speerträger** (Lv 10) braucht im Schnitt 3.1 Tausche für einen Standard-Gegner (Ziel 1–2).
+- **Wunschweber** (Lv 25) fällt im Schnitt nach 2.3 Tauschen (Ziel 3–5).
 - **Stimme** (Lv 25) fällt im Schnitt nach 2.3 Tauschen (Ziel 3–5).
-- **Wunschwirker** (Lv 38) fällt im Schnitt nach 2.3 Tauschen (Ziel 3–5).
+- **Sternendeuter** (Lv 25) fällt im Schnitt nach 2.3 Tauschen (Ziel 3–5).
+- **Wunschwirker** (Lv 38) fällt im Schnitt nach 2.1 Tauschen (Ziel 3–5).
 - **Willensschmied** (Lv 38) fällt im Schnitt nach 2.4 Tauschen (Ziel 3–5).
-- **Erste Stimme** (Lv 38) fällt im Schnitt nach 2.1 Tauschen (Ziel 3–5).
-- **Sternenleser** (Lv 38) fällt im Schnitt nach 2.0 Tauschen (Ziel 3–5).
+- **Erste Stimme** (Lv 38) fällt im Schnitt nach 2.0 Tauschen (Ziel 3–5).
+- **Sternenleser** (Lv 38) fällt im Schnitt nach 1.9 Tauschen (Ziel 3–5).
 
 ## Gegner je Stufe
 
@@ -110,8 +113,8 @@
 | Willensmagier | 1 | Novize | Glut | 17 | 1 | 6 | 5 | 5 | 2 | 4 | 3 | 1 | 89 | 4 |
 | Willensmagier | 10 | Willenslehrling | Glut | 21 | 1 | 11 | 7 | 7 | 4 | 7 | 4 | 3 | 90 | 5 |
 | Willensmagier | 25 | Flammenrufer | Flamme | 30 | 2 | 20 | 11 | 12 | 8 | 12 | 7 | 5 | 89 | 9 |
-| Willensmagier | 38 | Willensschmied | Lohe | 39 | 6 | 26 | 14 | 14 | 12 | 16 | 10 | 7 | 87 | 17 |
-| Willensmagier | 45 | Willensschmied | Lohe | 42 | 7 | 29 | 16 | 16 | 13 | 18 | 11 | 9 | 88 | 18 |
+| Willensmagier | 38 | Willensschmied | Lohe | 39 | 6 | 26 | 14 | 14 | 15 | 16 | 10 | 7 | 87 | 17 |
+| Willensmagier | 45 | Willensschmied | Lohe | 42 | 7 | 29 | 16 | 16 | 16 | 18 | 11 | 9 | 88 | 18 |
 | Feldheiler | 1 | Novize | Heilstab | 17 | 1 | 6 | 5 | 5 | 2 | 4 | 3 | 3 | – | – |
 | Feldheiler | 10 | Pfleger | Heilstab | 21 | 1 | 9 | 7 | 7 | 2 | 9 | 4 | 5 | – | – |
 | Feldheiler | 25 | Heiler | Genesungsstab | 29 | 2 | 17 | 11 | 11 | 4 | 17 | 8 | 8 | – | – |

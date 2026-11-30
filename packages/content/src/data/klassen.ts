@@ -7,10 +7,11 @@
  */
 import type { z } from 'zod'
 import type { KlasseSchema } from '../schemas.ts'
+import { KLASSEN_FAEHIGKEITEN } from './faehigkeiten.ts'
 
 type In = z.input<typeof KlasseSchema>
 
-export const klassen: In[] = [
+const basis: In[] = [
   // ── Grund (Lv 1) ──────────────────────────────────────────────────────────
   {
     id: 'rekrut', name: 'Rekrut', stufe: 'grund', rolle: 'Waffen-Grundausbildung', bewegungsart: 'infanterie', mov: 5,
@@ -87,3 +88,9 @@ export const klassen: In[] = [
   { id: 'lore_traumfresser', name: 'Traumfresser', stufe: 'lore', rolle: 'Lore-Gegner', bewegungsart: 'flieger', mov: 6, waffen: { haupt: ['willensmagie'] }, tags: ['leer'], spielbar: false, beschreibung: 'Schatten, die Träume fressen und Erstarrung bringen.' },
   { id: 'lore_tier', name: 'Tier', stufe: 'lore', rolle: 'Tiergestalt', bewegungsart: 'tier', mov: 5, waffen: { haupt: ['faust'] }, spielbar: false, beschreibung: 'Tiergestalt der Erben (04 §7). Werte je Tier folgen in Phase 3.' },
 ]
+
+/** Klassen mit Klassenfähigkeit und Meisterung (Zuordnung in faehigkeiten.ts). */
+export const klassen: In[] = basis.map((k) => {
+  const f = KLASSEN_FAEHIGKEITEN[k.id]
+  return f ? { ...k, faehigkeit: f[0], meisterung: f[1] } : k
+})

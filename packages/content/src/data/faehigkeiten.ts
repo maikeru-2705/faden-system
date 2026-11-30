@@ -1,0 +1,233 @@
+/**
+ * Fähigkeiten – docs/specs/03-waffen-gegenstaende-faehigkeiten.md §6.
+ * Quellen: klasse (gilt in der Klasse), meisterung (gelernt, bleibt), waffenrang, persoenlich, lore, gegner.
+ * Effekte ohne Kampfauswertung (aura, phase, bewegung, aktion …) setzt die Plattform in Phase 4 um.
+ */
+import type { z } from 'zod'
+import type { FaehigkeitSchema } from '../schemas.ts'
+import type { WeaponType } from '@faden/rules'
+
+type In = z.input<typeof FaehigkeitSchema>
+type Fx = NonNullable<In['effekte']>[number]
+type Bonus = Extract<Fx, { typ: 'kampf' }>['bonus']
+type Bed = Extract<Fx, { typ: 'kampf' }>['bedingung']
+
+const f = (id: string, name: string, quelle: In['quelle'], beschreibung: string, ...effekte: Fx[]): In => ({
+  id, name, quelle, beschreibung, effekte,
+})
+const kampf = (bonus: Bonus, bedingung?: Bed): Fx => ({ typ: 'kampf', bonus, ...(bedingung ? { bedingung } : {}) })
+const mit = (...waffenart: WeaponType[]) => ({ waffenart })
+const ANGRIFF = { initiiert: true }
+const VERTEIDIGT = { initiiert: false }
+const MAGIE: WeaponType[] = ['wunschmagie', 'willensmagie']
+
+// ── Klassenfähigkeiten (K) und Meisterungen (M) ──────────────────────────────
+const klasse: In[] = [
+  // Grund
+  f('waffenschule', 'Waffenschule', 'klasse', 'Treffer +5.', kampf({ hit: 5 })),
+  f('zaehigkeit', 'Zähigkeit', 'meisterung', 'HP +3.', { typ: 'werte', werte: { hp: 3 } }),
+  f('gelehrsamkeit', 'Gelehrsamkeit', 'klasse', 'Wissen +2.', { typ: 'mental', werte: { wissen: 2 } }),
+  f('magiegespuer', 'Magiegespür', 'meisterung', 'Mit Magie: Treffer +5.', kampf({ hit: 5 }, mit(...MAGIE))),
+  // Anfänger
+  f('flinker_angriff', 'Flinker Angriff', 'klasse', 'Beim Angreifen: AT +3.', kampf({ as: 3 }, ANGRIFF)),
+  f('schwertfokus', 'Schwertfokus', 'meisterung', 'Mit Schwert: Krit +5.', kampf({ crit: 5 }, mit('schwert'))),
+  f('standhaft', 'Standhaft', 'klasse', 'Beim Verteidigen: Schutz/Abwehr +2.', kampf({ prot: 2 }, VERTEIDIGT)),
+  f('lanzenfokus', 'Lanzenfokus', 'meisterung', 'Mit Lanze: Treffer +10.', kampf({ hit: 10 }, mit('lanze'))),
+  f('wucht', 'Wucht', 'klasse', 'Beim Angreifen: Angriff +3.', kampf({ atk: 3 }, ANGRIFF)),
+  f('axtfokus', 'Axtfokus', 'meisterung', 'Mit Axt: Treffer +10.', kampf({ hit: 10 }, mit('axt'))),
+  f('fernsicht', 'Fernsicht', 'klasse', 'Auf 2 oder mehr Felder: Treffer +10.', kampf({ hit: 10 }, { entfernungMin: 2 })),
+  f('bogenfokus', 'Bogenfokus', 'meisterung', 'Mit Bogen: Krit +5.', kampf({ crit: 5 }, mit('bogen'))),
+  f('schlaghagel', 'Schlaghagel', 'klasse', 'Mit Faust: Nachsetzen schon ab 2 AT Vorsprung.', { typ: 'regel', regel: 'nachsetz_schwelle', wert: 2, bedingung: mit('faust') }),
+  f('eiserne_haut', 'Eiserne Haut', 'meisterung', 'Def +2.', { typ: 'werte', werte: { def: 2 } }),
+  f('hoffnungsfunke', 'Hoffnungsfunke', 'klasse', 'Mit Wunschmagie: Treffer +10.', kampf({ hit: 10 }, mit('wunschmagie'))),
+  f('wunschschild', 'Wunschschild', 'meisterung', 'Res +2.', { typ: 'werte', werte: { res: 2 } }),
+  f('entschlossenheit', 'Entschlossenheit', 'klasse', 'Unter 50 % HP: Angriff +3.', kampf({ atk: 3 }, { hpUnterProzent: 50 })),
+  f('glutherz', 'Glutherz', 'meisterung', 'Mit Willensmagie: Angriff +2.', kampf({ atk: 2 }, mit('willensmagie'))),
+  f('heilkunst', 'Heilkunst', 'klasse', 'Heilung +5.', { typ: 'heilung', plus: 5 }),
+  f('fuersorge', 'Fürsorge', 'meisterung', 'Wer heilt, heilt sich selbst um die Hälfte mit.', { typ: 'aktion', aktion: 'selbstheilung_beim_heilen' }),
+  f('lied', 'Lied', 'klasse', 'Aktion: Eine benachbarte verbündete Einheit, die schon gehandelt hat, darf noch einmal handeln.', { typ: 'aktion', aktion: 'lied' }),
+  f('ermutigen', 'Ermutigen', 'meisterung', 'Benachbarte Verbündete: Treffer +5.', { typ: 'aura', radius: 1, ziel: 'verbuendete', bonus: { hit: 5 } }),
+  // Spezialist
+  f('schwerttanz', 'Schwerttanz', 'klasse', 'Mit Schwert: Ausweichen +10.', kampf({ avoid: 10 }, mit('schwert'))),
+  f('klingensturm', 'Klingensturm', 'meisterung', 'Mit Schwert, Chance Dex/2 %: zusätzlicher Schlag mit halbem Schaden.', { typ: 'ausloeser', chance: { wert: 'dex', faktor: 0.5 }, wirkung: 'zweiter_schlag', bedingung: mit('schwert') }),
+  f('schloesser_oeffnen', 'Schlösser öffnen', 'klasse', 'Öffnet Türen und Truhen ohne Schlüssel.', { typ: 'aktion', aktion: 'schloss_oeffnen' }),
+  f('spaehblick', 'Spähblick', 'meisterung', 'Weisheit +2, Treffer +5.', { typ: 'mental', werte: { weisheit: 2 } }, kampf({ hit: 5 })),
+  f('schildwall', 'Schildwall', 'klasse', 'Benachbarte Verbündete: Schutz/Abwehr +2.', { typ: 'aura', radius: 1, ziel: 'verbuendete', bonus: { prot: 2 } }),
+  f('standhalten', 'Standhalten', 'meisterung', 'Beim Verteidigen: Schutz/Abwehr +4.', kampf({ prot: 4 }, VERTEIDIGT)),
+  f('sturmangriff', 'Sturmangriff', 'klasse', 'Nach mindestens 4 Feldern Bewegung beim Angreifen: Angriff +4.', kampf({ atk: 4 }, { initiiert: true, bewegtMin: 4 })),
+  f('hufschutz', 'Hufschutz', 'meisterung', 'Hebt Effektivität gegen Beritten auf.', { typ: 'regel', regel: 'effektivitaetsschutz', tags: ['beritten'] }),
+  f('zorn', 'Zorn', 'klasse', 'Unter 50 % HP: Krit +20.', kampf({ crit: 20 }, { hpUnterProzent: 50 })),
+  f('vernichtung', 'Vernichtung', 'meisterung', 'Chance Str/2 %: Schaden ×1,5 (addiert zu anderen Multiplikatoren).', { typ: 'ausloeser', chance: { wert: 'str', faktor: 0.5 }, wirkung: 'schaden_plus_50' }),
+  f('zielen', 'Zielen', 'klasse', 'Mit Bogen: Treffer +15.', kampf({ hit: 15 }, mit('bogen'))),
+  f('weitblick', 'Weitblick', 'meisterung', 'Bogen-Reichweite +1.', { typ: 'reichweite', waffenart: ['bogen'], plus: 1 }),
+  f('innere_ruhe', 'Innere Ruhe', 'klasse', 'Res +3.', { typ: 'werte', werte: { res: 3 } }),
+  f('faustkunde', 'Faustkunde', 'meisterung', 'Mit Faust: Krit +10.', kampf({ crit: 10 }, mit('faust'))),
+  f('ausweichflug', 'Ausweichflug', 'klasse', 'Ausweichen +10 (Ausgleich für fehlende Geländeboni).', kampf({ avoid: 10 })),
+  f('pfeilschutz', 'Pfeilschutz', 'meisterung', 'Gegen Bögen: Schutz +5.', kampf({ prot: 5 }, { gegnerWaffenart: ['bogen'] })),
+  f('wunschfokus', 'Wunschfokus', 'klasse', 'Mit Wunschmagie: Angriff +3.', kampf({ atk: 3 }, mit('wunschmagie'))),
+  f('lichtschild', 'Lichtschild', 'meisterung', 'Res +3.', { typ: 'werte', werte: { res: 3 } }),
+  f('flammenwille', 'Flammenwille', 'klasse', 'Mit Willensmagie: Angriff +3.', kampf({ atk: 3 }, mit('willensmagie'))),
+  f('glutpanzer', 'Glutpanzer', 'meisterung', 'Def +2, Res +1.', { typ: 'werte', werte: { def: 2, res: 1 } }),
+  f('starke_heilung', 'Starke Heilung', 'klasse', 'Heilung +10.', { typ: 'heilung', plus: 10 }),
+  f('erneuerung', 'Erneuerung', 'meisterung', 'Zu Beginn der eigenen Phase: heilt 10 % der eigenen max HP.', { typ: 'phase', heilenProzent: 10 }),
+  f('leitstern', 'Leitstern', 'meisterung', 'Verbündete im Umkreis von 2 Feldern: Treffer +5, Ausweichen +5.', { typ: 'aura', radius: 2, ziel: 'verbuendete', bonus: { hit: 5, avoid: 5 } }),
+  f('vorahnung', 'Vorahnung', 'klasse', 'Beim Verteidigen: Ausweichen +15.', kampf({ avoid: 15 }, VERTEIDIGT)),
+  f('sternenkunde', 'Sternenkunde', 'meisterung', 'Weisheit +2, Krit-Ausweichen +10.', { typ: 'mental', werte: { weisheit: 2 } }, kampf({ critAvoid: 10 })),
+  // Fortgeschritten
+  f('schwertmeisterschaft', 'Schwertmeisterschaft', 'klasse', 'Mit Schwert: Krit +15.', kampf({ crit: 15 }, mit('schwert'))),
+  f('vergeltung', 'Vergeltung', 'meisterung', 'Beim Verteidigen: Krit +20.', kampf({ crit: 20 }, VERTEIDIGT)),
+  f('gedankenklinge', 'Gedankenklinge', 'klasse', 'Mit Schwert: trifft gegen Res statt Def.', { typ: 'regel', regel: 'gegen_abwehr', bedingung: mit('schwert') }),
+  f('schatten', 'Schatten', 'meisterung', 'Beim Verteidigen: Ausweichen +15.', kampf({ avoid: 15 }, VERTEIDIGT)),
+  f('panzerung', 'Panzerung', 'klasse', 'Krit-Ausweichen +20.', kampf({ critAvoid: 20 })),
+  f('grosser_schild', 'Großer Schild', 'meisterung', 'Chance Def/2 %: erlittenen Schaden halbieren.', { typ: 'ausloeser', chance: { wert: 'def', faktor: 0.5 }, wirkung: 'schaden_halbieren' }),
+  f('schutzeid', 'Schutzeid', 'klasse', 'Benachbarte Verbündete: Schutz/Abwehr +2.', { typ: 'aura', radius: 1, ziel: 'verbuendete', bonus: { prot: 2 } }),
+  f('heilende_hand', 'Heilende Hand', 'meisterung', 'Aktion: heilt eine benachbarte Einheit um 10 + ⌊Mag/3⌋, ohne Stab. 1× pro Kampf.', { typ: 'aktion', aktion: 'heilende_hand' }),
+  f('kriegsschrei', 'Kriegsschrei', 'klasse', 'Beim Angreifen: Angriff +5.', kampf({ atk: 5 }, ANGRIFF)),
+  f('vernichtungsschlag', 'Vernichtungsschlag', 'meisterung', 'Chance Str/2 %: halbiert Schutz/Abwehr des Ziels.', { typ: 'ausloeser', chance: { wert: 'str', faktor: 0.5 }, wirkung: 'verteidigung_halbieren' }),
+  f('todesschuss', 'Todesschuss', 'klasse', 'Mit Bogen auf 2 oder mehr Felder: Krit +20.', kampf({ crit: 20 }, { waffenart: ['bogen'], entfernungMin: 2 })),
+  f('bogenmeister', 'Bogenmeister', 'meisterung', 'Mit Bogen: Angriff +3.', kampf({ atk: 3 }, mit('bogen'))),
+  f('hundert_faeuste', 'Hundert Fäuste', 'klasse', 'Mit Faust: Nachsetzen garantiert.', { typ: 'regel', regel: 'nachsetzen_garantiert', bedingung: mit('faust') }),
+  f('lebenskraft', 'Lebenskraft', 'meisterung', 'Nach jedem Kampf: heilt 20 % der max HP.', { typ: 'nach_kampf', heilenProzent: 20 }),
+  f('sturzflug', 'Sturzflug', 'klasse', 'Beim Angreifen: Angriff +4.', kampf({ atk: 4 }, ANGRIFF)),
+  f('windschild', 'Windschild', 'meisterung', 'Hebt Effektivität gegen Flieger auf.', { typ: 'regel', regel: 'effektivitaetsschutz', tags: ['flieger'] }),
+  f('strahlende_hoffnung', 'Strahlende Hoffnung', 'klasse', 'Mit Wunschmagie: Treffer +10, Krit +10.', kampf({ hit: 10, crit: 10 }, mit('wunschmagie'))),
+  f('zweiter_wunsch', 'Zweiter Wunsch', 'meisterung', 'Mit Wunschmagie, Chance Mag/3 %: zusätzlicher Schlag mit halbem Schaden.', { typ: 'ausloeser', chance: { wert: 'mag', faktor: 0.34 }, wirkung: 'zweiter_schlag', bedingung: mit('wunschmagie') }),
+  f('geschmiedeter_wille', 'Geschmiedeter Wille', 'klasse', 'Def +3, Wille +3.', { typ: 'werte', werte: { def: 3 } }, { typ: 'mental', werte: { wille: 3 } }),
+  f('flammenaxt', 'Flammenaxt', 'meisterung', 'Mit Axt: Angriff +3.', kampf({ atk: 3 }, mit('axt'))),
+  f('fernheilung', 'Fernheilung', 'klasse', 'Stab-Reichweite +1.', { typ: 'reichweite', waffenart: ['stab'], plus: 1 }),
+  f('lichtsegen', 'Lichtsegen', 'meisterung', 'Zu Beginn der eigenen Phase: benachbarte Verbündete heilen 10 % ihrer max HP.', { typ: 'phase', heilenProzent: 10, radius: 1 }),
+  f('erstes_lied', 'Erstes Lied', 'meisterung', 'Wer das Lied hört, bekommt bis zum Ende der Phase Angriff +3 und AT +3.', { typ: 'aktion', aktion: 'lied_staerkung' }),
+  f('vorsehung', 'Vorsehung', 'klasse', 'Beim Verteidigen: Ausweichen +20.', kampf({ avoid: 20 }, VERTEIDIGT)),
+  f('sternbild', 'Sternbild', 'meisterung', 'Verbündete im Umkreis von 2 Feldern: Krit-Ausweichen +10.', { typ: 'aura', radius: 2, ziel: 'verbuendete', bonus: { critAvoid: 10 } }),
+  // Meister
+  f('klingenheilig', 'Klingenheilig', 'klasse', 'Mit Schwert: Ausweichen +20.', kampf({ avoid: 20 }, mit('schwert'))),
+  f('letzter_schnitt', 'Letzter Schnitt', 'meisterung', 'Mit Schwert, Chance Dex/2 %: Krit garantiert.', { typ: 'ausloeser', chance: { wert: 'dex', faktor: 0.5 }, wirkung: 'krit_garantiert', bedingung: mit('schwert') }),
+  f('ungesehen', 'Ungesehen', 'klasse', 'Angriffe mit dem Schwert können nicht gekontert werden.', { typ: 'regel', regel: 'kein_gegenangriff_gegner', bedingung: { initiiert: true, waffenart: ['schwert'] } }),
+  f('schattenschritt', 'Schattenschritt', 'meisterung', 'Nach dem Angriff: 3 Felder Restbewegung.', { typ: 'bewegung', restbewegung: 3 }),
+  f('unbeugsam', 'Unbeugsam', 'klasse', 'Bei vollen HP überlebt die Einheit einen tödlichen Schlag mit 1 HP (1× pro Kampf).', { typ: 'regel', regel: 'unverwuestlich' }),
+  f('mauer_der_ersten', 'Mauer der Ersten', 'meisterung', 'Benachbarte Verbündete: Schutz/Abwehr +4.', { typ: 'aura', radius: 1, ziel: 'verbuendete', bonus: { prot: 4 } }),
+  f('erster_schild', 'Erster Schild', 'klasse', 'Verbündete im Umkreis von 2 Feldern: Schutz/Abwehr +3.', { typ: 'aura', radius: 2, ziel: 'verbuendete', bonus: { prot: 3 } }),
+  f('sturm_der_ersten', 'Sturm der Ersten', 'meisterung', 'Nach mindestens 4 Feldern Bewegung beim Angreifen: Angriff +6.', kampf({ atk: 6 }, { initiiert: true, bewegtMin: 4 })),
+  f('sternenpfeil', 'Sternenpfeil', 'klasse', 'Mit Bogen: trifft gegen Res statt Def.', { typ: 'regel', regel: 'gegen_abwehr', bedingung: mit('bogen') }),
+  f('meteor', 'Meteor', 'meisterung', 'Mit Bogen: Krit +15.', kampf({ crit: 15 }, mit('bogen'))),
+  f('himmelsblick', 'Himmelsblick', 'klasse', 'Treffer +15.', kampf({ hit: 15 })),
+  f('windreiter', 'Windreiter', 'meisterung', 'Mov +1.', { typ: 'bewegung', mov: 1 }),
+  f('weltenweben', 'Weltenweben', 'klasse', 'Wunschmagie-Reichweite +1.', { typ: 'reichweite', waffenart: ['wunschmagie'], plus: 1 }),
+  f('neuer_faden', 'Neuer Faden', 'meisterung', 'Zu Beginn der eigenen Phase: Verbündete im Umkreis von 2 Feldern verlieren 1 Stufe Erstarrung.', { typ: 'phase', erstarrungMinus: 1, radius: 2 }),
+  f('ewiges_feuer', 'Ewiges Feuer', 'klasse', 'Mit Willensmagie: Angriff +5.', kampf({ atk: 5 }, mit('willensmagie'))),
+  f('glut_des_willens', 'Glut des Willens', 'meisterung', 'Unter 50 % HP: Schutz/Abwehr +5.', kampf({ prot: 5 }, { hpUnterProzent: 50 })),
+]
+
+// ── Waffenrang-Fähigkeiten (Rang C und A) ────────────────────────────────────
+const ART_NAME: Record<WeaponType, string> = {
+  schwert: 'Schwert', lanze: 'Lanze', axt: 'Axt', bogen: 'Bogen', faust: 'Faust',
+  wunschmagie: 'Wunschmagie', willensmagie: 'Willensmagie', stab: 'Stab',
+}
+const waffenrang: In[] = (Object.keys(ART_NAME) as WeaponType[]).flatMap((art): In[] =>
+  art === 'stab'
+    ? [
+        { ...f(`rang_stab_c`, 'Stab-Kunde', 'waffenrang', 'Heilung +3.', { typ: 'heilung', plus: 3 }), waffenrang: { art, rang: 'C' } },
+        { ...f(`rang_stab_a`, 'Stab-Meisterschaft', 'waffenrang', 'Heilung +5.', { typ: 'heilung', plus: 5 }), waffenrang: { art, rang: 'A' } },
+      ]
+    : [
+        { ...f(`rang_${art}_c`, `${ART_NAME[art]}-Kunde`, 'waffenrang', `Mit ${ART_NAME[art]}: Treffer +5.`, kampf({ hit: 5 }, mit(art))), waffenrang: { art, rang: 'C' } },
+        { ...f(`rang_${art}_a`, `${ART_NAME[art]}-Meisterschaft`, 'waffenrang', `Mit ${ART_NAME[art]}: Krit +5.`, kampf({ crit: 5 }, mit(art))), waffenrang: { art, rang: 'A' } },
+      ],
+)
+
+// ── Persönliche Fähigkeiten (Auswahl bei der Erschaffung, 02 §2) ────────────
+const persoenlich: In[] = [
+  f('glueckskind', 'Glückskind', 'persoenlich', 'Lck +3, Krit-Ausweichen +10.', { typ: 'werte', werte: { lck: 3 } }, kampf({ critAvoid: 10 })),
+  f('kaempferherz', 'Kämpferherz', 'persoenlich', 'Unter 50 % HP: Angriff +4.', kampf({ atk: 4 }, { hpUnterProzent: 50 })),
+  f('ruhige_hand', 'Ruhige Hand', 'persoenlich', 'Treffer +10.', kampf({ hit: 10 })),
+  f('leichtfuss', 'Leichtfuß', 'persoenlich', 'Ausweichen +10.', kampf({ avoid: 10 })),
+  f('dickhaut', 'Dickhaut', 'persoenlich', 'HP +5.', { typ: 'werte', werte: { hp: 5 } }),
+  f('lernbegierig', 'Lernbegierig', 'persoenlich', 'EP +20 %.', { typ: 'ep', prozent: 20 }),
+  f('wortgewandt', 'Wortgewandt', 'persoenlich', 'Cha +3.', { typ: 'werte', werte: { cha: 3 } }),
+  f('wachsam', 'Wachsam', 'persoenlich', 'Weisheit +3.', { typ: 'mental', werte: { weisheit: 3 } }),
+  f('erster_schlag', 'Erster Schlag', 'persoenlich', 'Beim Angreifen: AT +4.', kampf({ as: 4 }, ANGRIFF)),
+  f('gegenwehr', 'Gegenwehr', 'persoenlich', 'Beim Verteidigen: Angriff +4.', kampf({ atk: 4 }, VERTEIDIGT)),
+  f('herdfeuer', 'Herdfeuer', 'persoenlich', 'Im Lager: Alle am Feuer haben im nächsten Kapitel +5 max HP.', { typ: 'aktion', aktion: 'herdfeuer' }),
+  f('gelehrt', 'Gelehrt', 'persoenlich', 'Wissen +3.', { typ: 'mental', werte: { wissen: 3 } }),
+]
+
+// ── Lore (Spielerseite) ──────────────────────────────────────────────────────
+const lore: In[] = [
+  f('ungeschrieben', 'Ungeschrieben', 'lore', 'Alle SCs ab Session 1: +20 auf Proben gegen Erstarrung und gegen Kräfte von Omnis (04 §9).', { typ: 'probe', bonus: 20, gegen: 'erstarrung' }, { typ: 'probe', bonus: 20, gegen: 'omnis' }),
+  f('halt_der_ersten', 'Halt der Ersten', 'lore', 'Lio und Jorin: halber Schaden durch Flächeneffekte (04 §8).'),
+]
+
+// ── Gegner ───────────────────────────────────────────────────────────────────
+const gegner: In[] = [
+  f('drehbuch_kennt_dich', 'Das Drehbuch kennt dich', 'gegner', '+30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kunst oder denselben Zauber genutzt haben (04 §3).', kampf({ hit: 30, crit: 10 }, { zielVorhersehbar: true })),
+  f('gleichtakt', 'Gleichtakt', 'gegner', 'Benachbarte Geschriebene: Treffer +5.', { typ: 'aura', radius: 1, ziel: 'verbuendete', bonus: { hit: 5 }, zielTags: ['geschrieben'] }),
+  f('urteil', 'Urteil', 'gegner', 'Vorhersehbare Ziele können nicht kontern.', { typ: 'regel', regel: 'kein_gegenangriff_gegner', bedingung: { zielVorhersehbar: true } }),
+  f('gewissheit', 'Gewissheit', 'gegner', 'Gegner im Umkreis von 2 Feldern: Mov −2 (Plattform).'),
+  f('erstarrung_bei_treffer', 'Erstarrender Griff', 'gegner', 'Nach einem Treffer: Weisheit-Probe (Normal) des Ziels, sonst +1 Erstarrung (Plattform).'),
+  f('erstarrung_bei_treffer_schwer', 'Tiefer Griff', 'gegner', 'Nach einem Treffer: Weisheit-Probe (Schwer) des Ziels, sonst +1 Erstarrung (Plattform).'),
+  f('zehren', 'Zehren', 'gegner', 'Heilt sich um den verursachten Schaden.', { typ: 'ausloeser', chance: { fest: 100 }, wirkung: 'heilen_schaden' }),
+  f('hohl', 'Hohl', 'gegner', 'Benachbarte Gegner: Mov −2 (Plattform).'),
+  f('sog_aura', 'Sog', 'gegner', 'Zu Beginn der Gegnerphase: Erstarrungsprobe für alle Gegner im Umkreis von 2 Feldern (Plattform).'),
+  f('ruft_treibende', 'Ruf der Leere', 'gegner', 'Ruft 1–2 Treibende pro Runde (Plattform/SL).'),
+  f('name_dringt_durch', 'Zurückholbar', 'gegner', '„Der Name dringt durch“ wirkt: Wer den Namen kennt, macht das Ziel mit einer Aktion bis zum Ende der nächsten Gegnerphase handlungsunfähig (04 §6).'),
+  f('gehorsam', 'Gehorsam', 'gegner', 'Handelt nur auf Befehl. Ohne Befehlshaber: Drittpartei.'),
+  f('befehligbar', 'Befehligbar', 'gegner', 'Kann mit Cha- oder Wille-Probe (Normal) befehligt werden (04 §6).'),
+  f('befehligbar_schwer', 'Schwer befehligbar', 'gegner', 'Kann mit Cha- oder Wille-Probe (Schwer) befehligt werden (04 §6).'),
+  f('befehlstraeger', 'Befehlsträger', 'gegner', 'Willenlose im Umkreis von 3 Feldern: Treffer +10.', { typ: 'aura', radius: 3, ziel: 'verbuendete', bonus: { hit: 10 }, zielTags: ['gebrochen'] }),
+  f('befehlstraeger_fall', 'Fallender Befehl', 'gegner', 'Fällt das Gefäß, werden nahe Willenlose zur Drittpartei.'),
+  f('kristallwolke_zuenden', 'Kristallwolke zünden', 'gegner', 'Aktion, 1× pro Kampf: zündet eine Kristallwolke (04 §2).', { typ: 'aktion', aktion: 'kristallwolke' }),
+  f('verschwinden', 'Verschwinden', 'gegner', 'Nach dem Angriff: 2 Felder Restbewegung.', { typ: 'bewegung', restbewegung: 2 }),
+  f('stille_predigt', 'Stille Predigt', 'gegner', '1× pro Runde: Erstarrungsprobe (Schwer) für alle Gegner im Umkreis von 3 Feldern.', { typ: 'aktion', aktion: 'stille_predigt' }),
+  f('koerperlos', 'Körperlos', 'gegner', 'Nicht-magische physische Angriffe machen nur halben Schaden (Plattform).'),
+]
+
+export const faehigkeiten: In[] = [...klasse, ...waffenrang, ...persoenlich, ...lore, ...gegner]
+
+/** Klassenfähigkeit und Meisterung je Klasse. */
+export const KLASSEN_FAEHIGKEITEN: Record<string, [klasse: string, meisterung: string]> = {
+  rekrut: ['waffenschule', 'zaehigkeit'],
+  novize: ['gelehrsamkeit', 'magiegespuer'],
+  klingenlaeufer: ['flinker_angriff', 'schwertfokus'],
+  speertraeger: ['standhaft', 'lanzenfokus'],
+  axtkaempfer: ['wucht', 'axtfokus'],
+  jaeger: ['fernsicht', 'bogenfokus'],
+  faustkaempfer: ['schlaghagel', 'eiserne_haut'],
+  wunschlehrling: ['hoffnungsfunke', 'wunschschild'],
+  willenslehrling: ['entschlossenheit', 'glutherz'],
+  pfleger: ['heilkunst', 'fuersorge'],
+  saenger: ['lied', 'ermutigen'],
+  klingentaenzer: ['schwerttanz', 'klingensturm'],
+  spaeher: ['schloesser_oeffnen', 'spaehblick'],
+  waechter: ['schildwall', 'standhalten'],
+  reiter: ['sturmangriff', 'hufschutz'],
+  sturmbrecher: ['zorn', 'vernichtung'],
+  schuetze: ['zielen', 'weitblick'],
+  moench: ['innere_ruhe', 'faustkunde'],
+  schwingenreiter: ['ausweichflug', 'pfeilschutz'],
+  wunschweber: ['wunschfokus', 'lichtschild'],
+  flammenrufer: ['flammenwille', 'glutpanzer'],
+  heiler: ['starke_heilung', 'erneuerung'],
+  stimme: ['lied', 'leitstern'],
+  sternendeuter: ['vorahnung', 'sternenkunde'],
+  schwertmeister: ['schwertmeisterschaft', 'vergeltung'],
+  schattenklinge: ['gedankenklinge', 'schatten'],
+  bastion: ['panzerung', 'grosser_schild'],
+  eidritter: ['schutzeid', 'heilende_hand'],
+  kriegsherr: ['kriegsschrei', 'vernichtungsschlag'],
+  scharfschuetze: ['todesschuss', 'bogenmeister'],
+  grossmeister: ['hundert_faeuste', 'lebenskraft'],
+  greifenreiter: ['sturzflug', 'windschild'],
+  wunschwirker: ['strahlende_hoffnung', 'zweiter_wunsch'],
+  willensschmied: ['geschmiedeter_wille', 'flammenaxt'],
+  lichttraeger: ['fernheilung', 'lichtsegen'],
+  erste_stimme: ['lied', 'erstes_lied'],
+  sternenleser: ['vorsehung', 'sternbild'],
+  klingenheilige: ['klingenheilig', 'letzter_schnitt'],
+  ungesehene: ['ungesehen', 'schattenschritt'],
+  unbeugsamer: ['unbeugsam', 'mauer_der_ersten'],
+  erster_ritter: ['erster_schild', 'sturm_der_ersten'],
+  sternenschuetze: ['sternenpfeil', 'meteor'],
+  himmelswacht: ['himmelsblick', 'windreiter'],
+  weltenweber: ['weltenweben', 'neuer_faden'],
+  flammenherz: ['ewiges_feuer', 'glut_des_willens'],
+}

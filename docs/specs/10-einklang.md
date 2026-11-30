@@ -24,7 +24,7 @@ Der Einklang ist die Umkehrung davon und darf nie wie dasselbe aussehen:
 
 ## 2. Wer mit wem
 - Jeder Erbe ist der geheime Beschützer **genau einer Spielerfigur**, nämlich der Figur des Spielers, der ihn im One-Shot gespielt hat. Der Einklang verbindet also einen Spieler mit seiner eigenen One-Shot-Figur.
-- Bei 3 Spielern fehlt Nima. Ihr Schützling hat keinen Einklang, außer die SL entscheidet sich für eine Ersatzlösung ([09](09-offene-fragen.md) O-22).
+- Die Gruppe hat **4 Spieler** (E-45): alle vier Erben haben einen Schützling. Falls doch einmal nur 3 spielen, gilt die 3-Spieler-Variante aus dem Vault (Nima fehlt, ihr Schützling hat keinen Einklang).
 - Im One-Shot gibt es keinen Einklang, denn die Kampagnenfiguren existieren dort noch nicht.
 
 ## 3. Kernüberzeugungen der Erben (E-41)
@@ -47,7 +47,7 @@ Jeder Erbe hat eine **Kernüberzeugung**, abgeleitet aus seinem Bogen (`One-Shot
 - **+1 Stufe**, wenn die Figur im Spiel klar nach der Kernüberzeugung ihres Erben handelt. Die SL vergibt das, **höchstens 1 pro Session und Paar**.
 - **Sichtbar in der Spielwelt:** Bei jeder Stufe zeigt das Tier eine kleine Reaktion. Der Spatz singt eine Strophe, das Eichhörnchen legt eine Nuss vor die Tür, die Maus bringt etwas zurück, die Katze schnurrt. Die Plattform zeigt der SL die Leiste. Ob auch der Spieler sie sieht, ist [09](09-offene-fragen.md) O-23.
 - **Tempo:** Bei 1 Stufe in jeder zweiten bis dritten Session wird der Einklang meist **in Arc 2** erreicht, also „irgendwann“ und für jedes Paar zu einem anderen Zeitpunkt.
-- **Der Moment des Freischaltens** ist eine Szene, kein Menüpunkt. In der nächsten Gefahr manifestiert sich der Erbe zum ersten Mal von selbst ([09](09-offene-fragen.md) O-24: Wie inszenieren?).
+- **Der Moment des Freischaltens** ist eine Szene, kein Menüpunkt. In der nächsten Gefahr manifestiert sich der Erbe zum ersten Mal von selbst Wie die SL das inszeniert, ist Sache der Sessionvorbereitung..
 - Die Leiste sinkt nie. Verblasst der Erbe (0 Fäden), endet der Einklang für immer.
 
 ## 5. Der Einklang-Angriff (E-42, E-43)

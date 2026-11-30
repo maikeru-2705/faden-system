@@ -30,10 +30,10 @@
 - [ ] Gegner-**Bedrohungsbereich** ein-/ausblendbar (alle Gegner oder einzelne).
 - [ ] Bewegen per Klick/Pfad; vor dem Angriff **Vorhersage** beider Seiten (Schaden, Treffer %, Krit %, ×2, Effektivität, „vorhersehbar“-Symbol aus [04](04-lore-mechaniken.md) §3).
 - [ ] Bestätigen → Server würfelt → Ereignisse → alle Clients zeigen denselben Ablauf (kurze Animation, Wurfprotokoll).
-- [ ] Aktionen aus [01](01-kernregeln.md) §3.2: Angriff, Kampfkunst, Stab, Gegenstand, Interagieren, Retten/Absetzen, Aufhelfen, Wachrütteln, Warten; Tauschen frei.
+- [ ] Aktionen aus [01](01-kernregeln.md) §3.2: Angriff, Kampfkunst, Stab, Gegenstand, Interagieren, Retten/Absetzen, Stabilisieren, Wachrütteln, Warten; Tauschen frei.
 - [ ] **Phasen:** Spielerphase (alle Spieler gleichzeitig, jede Einheit einmal; Einheiten nach Zug ausgegraut), Gegnerphase, optional Drittpartei; Rundenzähler.
 - [ ] **Gegnerphase (E-07):** Engine schlägt pro Gegner Zug + Ziel vor (einfache KI: angreifen, was in Reichweite ist, mit bestem erwarteten Schaden; Verhalten `angreifen` / `halten` / `bereich_bewachen` / `ignoriert`); SL bestätigt, ändert oder lässt „automatisch auflösen“.
-- [ ] 0 HP: niedergestreckt / Rückzug / Todespunkt-Ereignis nach [01](01-kernregeln.md) §5 und [04](04-lore-mechaniken.md) §4.
+- [ ] 0 HP nach [01](01-kernregeln.md) §5: Am Boden mit sichtbarem Rettungs-Countdown, Rückzug + Wunden; am Todespunkt Todesproben (Gegner-KI markiert Ziele am Boden), Eingriff des Erben ([04](04-lore-mechaniken.md) §4).
 - [ ] Lore-Mechaniken im MVP: Erstarrung (Stufen, Proben, Entfernen), Kristallwolke, „Das Drehbuch kennt dich“, Benennen, Fäden-Zähler, Todespunkt-Markierung, Kaels Funke, Lioras Glut, Zeitverloren.
 - [ ] **SL-Override:** Wert ändern, Einheit versetzen, Wurf ersetzen, Zug zurücknehmen, Phase beenden, Einheit hinzufügen/entfernen – jeweils im Protokoll markiert.
 - [ ] Siegbedingungen: alle Gegner besiegt / Boss besiegt / Feld erreichen / Runden überleben / SL beendet.

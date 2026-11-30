@@ -130,7 +130,7 @@ Ein Zug besteht aus **Bewegung** und **einer Aktion**, in dieser Reihenfolge:
   - **Interagieren** (Tür, Truhe, Hebel, Gegenstand aufheben)
   - **Reden** (mit Einheit, die ein Gespräch auslöst)
   - **Retten** (benachbarte verbündete Einheit aufnehmen und tragen; der Retter hat halbe Spd/Dex, solange er trägt) / **Absetzen**
-  - **Aufhelfen** (siehe §5)
+  - **Stabilisieren** (nur bei Einheit am Boden am Todespunkt, siehe §5.2)
   - **Wachrütteln** (−1 Erstarrung bei benachbarter Einheit, siehe [04](04-lore-mechaniken.md))
   - **Gestalt wechseln** (Tiergestalt ↔ Mensch, siehe [04](04-lore-mechaniken.md))
   - **Lore-Aktionen** (siehe [04](04-lore-mechaniken.md)): Benennen, „Der Name dringt durch“, Befehlen (Willenlose), Loslassen (Lioras Glut); klassenabhängig: **Lied** (Stimme, [02](02-klassen-und-progression.md) §4)
@@ -183,19 +183,43 @@ Die Bewegungsart gehört zur Klasse ([02](02-klassen-und-progression.md) §4). S
 - Geländetypen und die Kosten je Bewegungsart sind Daten (`packages/content`). Neue Typen kommen über den Editor ([07](07-karten-tile-editor.md)).
 - **Pfadsuche:** Die Engine nutzt die Kosten der Bewegungsart der Einheit. Durch Verbündete darf man ziehen, durch Gegner nicht. Große Einheiten (2 × 2) brauchen auf allen vier Feldern freien Platz.
 
-## 5. Null HP, Rückzug und Tod (E-09)
+## 5. Null HP: Am Boden, Rückzug, Wunden, Tod (E-09, E-36 bis E-38)
 
-> **Vorläufig.** Die ganze Todesmechanik wird noch einmal überarbeitet ([09](09-offene-fragen.md) O-18). Bis dahin gilt dieser Stand.
+Bei 0 HP gibt es genau einen Zustand: **Am Boden**. Was danach passiert, hängt nur davon ab, ob die Einheit an einem **Todespunkt** steht.
 
-**Standard (kein Todespunkt aktiv):**
-1. Bei 0 HP ist die Einheit **niedergestreckt**: Sie bleibt liegen, handelt nicht und wird von Gegnern nicht weiter angegriffen; Flächeneffekte sparen sie aus.
-2. **Aufhelfen** (Aktion, benachbart): Die Einheit steht mit **25 % ihrer max HP** auf und kann ab ihrer nächsten Phase wieder handeln. Höchstens **einmal pro Kampf** je Einheit.
-3. Wird sie ein zweites Mal niedergestreckt oder liegt sie am Ende des Kampfs noch, gilt **Rückzug**: Sie verlässt die Karte und ist **verwundet** (−20 % max HP) bis zum nächsten Lager.
-4. Gegner (NSC-Einheiten) sterben bei 0 HP, außer die Szene oder die SL sagt etwas anderes.
+### 5.1 Am Boden – ohne Todespunkt (Normalfall, E-36)
+1. Die Einheit liegt auf ihrem Feld, handelt nicht und blockiert das Feld. Gegner greifen sie nicht an, Flächeneffekte sparen sie aus.
+2. **Rettungs-Countdown: 2.** Zu Beginn jeder Phase ihrer eigenen Seite sinkt er um 1. Erreicht er 0, gilt **Rückzug** (§5.3).
+3. **Retten** auf zwei Wegen, jeweils von einer benachbarten verbündeten Einheit:
+   - **Heilen** (Stab, Heilfähigkeit oder ein Heilgegenstand, den die Helferin der Einheit am Boden gibt): Die Einheit steht mit der geheilten Menge HP auf (mindestens 1) und handelt ab ihrer nächsten eigenen Phase wieder. Das geht **einmal pro Kampf** je Einheit. Fällt sie danach noch einmal auf 0 HP, folgt sofort Rückzug.
+   - **Retten (tragen):** Die Helferin nimmt die Einheit auf (§3.2). Der Countdown stoppt. Sie bleibt bis Kampfende am Boden, bekommt aber **keine Wunde**. Bei Kampfende steht sie mit 1 HP auf.
+4. **Kampfende:** Einheiten, die noch am Boden liegen und nicht getragen werden, gelten als zurückgezogen (Wunde).
+5. Die Plattform zeigt den Countdown groß am Token. So entsteht der FE-Rettungsdruck: Wer kommt rechtzeitig hin?
 
-**An einem Todespunkt:** Trägt die Einheit die Markierung *Todespunkt* (gesetzt von der SL für diesen Kampf oder diesen Auslöser), löst 0 HP stattdessen das **Todespunkt-Ereignis** aus ([04](04-lore-mechaniken.md)). Nur dann ist endgültiger Tod möglich.
+### 5.2 Am Boden – an einem Todespunkt (E-37)
+Die SL markiert eine Einheit für einen Kampf oder einen Auslöser als **am Todespunkt** ([04](04-lore-mechaniken.md) §4). Bei 0 HP:
+1. Die Einheit ist am Boden, aber **ohne Countdown**. Stattdessen macht sie **Todesproben** (das D&D-Element).
+2. **Todesprobe:** zu Beginn jeder eigenen Phase eine **Wille-Probe (Normal)**, ohne Fertigkeit und Hilfe. Erfolge und Misserfolge werden gezählt.
+   - **Großer Erfolg:** Die Einheit steht sofort mit 1 HP auf.
+   - **Patzer (96–100):** zählt als 2 Misserfolge.
+   - **3 Erfolge:** stabil. Sie bleibt bis Kampfende am Boden, ohne Wunde, und steht dann mit 1 HP auf.
+   - **3 Misserfolge:** Sie **stirbt**. Jetzt greift der Erbe ein, wenn er genug Fäden hat (**Eingriff**, [04](04-lore-mechaniken.md) §4.1). Hat er keine mehr, ist der Tod endgültig.
+3. **Am Todespunkt dürfen Gegner die Einheit am Boden angreifen.** Das Drehbuch will sie. Jeder Treffer zählt als 1 Misserfolg, ein Krit als 2. Die Gegner-KI markiert solche Ziele.
+4. **Verbündete können helfen:**
+   - **Heilen** wie in §5.1 lässt die Einheit aufstehen und beendet die Todesproben.
+   - **Stabilisieren:** Aktion, benachbart, Probe mit Heilkunde (Wissen oder Weisheit, Normal). Bei Erfolg ist die Einheit stabil.
+   - **Retten (tragen):** Die nächste Todesprobe bekommt +20, und Gegner müssen erst die Trägerin besiegen.
 
-> Ersetzt Todesrettungswürfe vollständig.
+### 5.3 Rückzug und Wunden (E-38)
+- **Rückzug:** Die Einheit verlässt die Karte und bekommt **1 Wunde**.
+- **Wunde:** −20 % max HP (abgerundet) bis zum nächsten **Lager** (§7). Wunden stapeln sich: 2 Wunden sind −40 %.
+- **Bei 2 Wunden** kann die Einheit bis zum nächsten Lager **nicht mehr eingesetzt werden**. Erleidet sie in einem laufenden Kampf die zweite Wunde, kommt sie in diesem Kapitel nicht mehr zurück.
+- Die Kampagnen-Ausnahme aus [04](04-lore-mechaniken.md) §4.2 bleibt: Mit einem ungeplanten Eingriff (2 Fäden) kann ein Erbe einen Rückzug einmalig verhindern.
+
+### 5.4 Gegner und NSCs
+Gegner sterben bei 0 HP, wenn die Szene oder die SL nichts anderes sagt (z. B. „flieht“ oder „ergibt sich“). Für Begleiter wie Lio und Jorin gelten Sonderregeln in [04](04-lore-mechaniken.md) §8.
+
+> Ersetzt die Todesrettungswürfe aus 5e. Nur an Todespunkten gibt es noch eine Form davon (Todesproben).
 
 ## 6. Proben außerhalb des Kampfs (E-08)
 
@@ -234,4 +258,4 @@ Ein Stück D&D bleibt: Ressourcen nutzen sich über mehrere Kämpfe ab.
 ## 8. Offene Punkte zu diesem Kapitel
 - Die Konstanten der Probenformel (30 / 2× / Schwierigkeitsstufen) gelten als Startwerte, Prüfung im Playtest.
 - Bindungs- und Unterstützungsboni im Kampf (E-19, später).
-- Die **Todesmechanik** (§5) wird insgesamt noch einmal überarbeitet ([09](09-offene-fragen.md) O-18).
+- Die Todesmechanik (§5) ist überarbeitet (O-18, E-36 bis E-38). Die Länge des Countdowns (2) und die Wunden-Grenze (2) müssen sich im Playtest bewähren.

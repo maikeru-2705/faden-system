@@ -21,7 +21,7 @@
 | 1 | Nachteil auf Attributswürfe | **−20 auf alle Proben**, −10 Treffer |
 | 2 | Bewegungsrate halbiert | **Mov halbiert** (abgerundet) |
 | 3 | Keine Reaktionen | **Kein Gegenangriff** |
-| 4 | Kampfunfähig | **Handlungsunfähig** (kein Zug; wird nicht als niedergestreckt behandelt) |
+| 4 | Kampfunfähig | **Handlungsunfähig** (kein Zug; zählt nicht als „am Boden“ und hat keinen Countdown) |
 
 Effekte sind kumulativ (Stufe 3 hat auch die Effekte von 1 und 2).
 
@@ -44,8 +44,8 @@ Effekte sind kumulativ (Stufe 3 hat auch die Effekte von 1 und 2).
 - **Auslöser:** Einheit beginnt ihre Phase in der Wolke → **Wille-Probe** (alt: Konstitutionsrettungswurf).
 - **Mund bedecken:** Hat die Einheit in ihrem letzten Zug **Warten** gewählt, +20 (alt: Bonusaktion für Vorteil). Ungeschriebene +20; beides stapelt.
 - **1. Misserfolg:** **Festgesetzt** (Mov 0), bis sie die Wolke verlässt; ein Verbündeter kann sie mit **Retten** herausholen.
-- **2. Misserfolg an einem Todespunkt:** Kristalltod → **Todespunkt-Ereignis** (§4).
-- **2. Misserfolg ohne Todespunkt (Kein Sonder-Tod):** Einheit ist **niedergestreckt** (0 HP) und hat **Erstarrung 4**. Keine weiteren Proben gegen die Wolke. Retten + Aufhelfen + Mittel gegen Erstarrung holen sie zurück.
+- **2. Misserfolg an einem Todespunkt:** **Kristalltod.** Das zählt sofort wie 3 Misserfolge bei den Todesproben, es gibt also keine Proben mehr. Es folgt der **Eingriff** (§4.1).
+- **2. Misserfolg ohne Todespunkt (Kein Sonder-Tod):** Die Einheit ist **am Boden** (0 HP, mit Countdown, [01](01-kernregeln.md) §5.1) und hat **Erstarrung 4**. Gegen die Wolke würfelt sie nicht mehr. Herausholen durch Retten (tragen) stoppt den Countdown. Zum Aufstehen braucht sie Heilung, nachdem die Erstarrung gesenkt wurde (Wachrütteln oder Benennen).
 - **NSC:** 2. Misserfolg = Kristalltod, wenn die Szene nichts anderes sagt.
 
 ## 3. „Das Drehbuch kennt dich“ (Gegnerfähigkeit)
@@ -60,9 +60,11 @@ Gilt für **Geschriebene**, Gewissheitswächter und Aldeon im Finale.
 
 ### 4.1 Todespunkt (Markierung)
 - Die SL markiert eine Einheit für einen Kampf oder einen Auslöser als **am Todespunkt** (`todespunkt: {id, kosten}`). Für Spieler zeigt die Plattform vorher **das Zeichen** (Synchron-Animation), sobald die SL es auslöst.
-- **0 HP am Todespunkt** löst das **Todespunkt-Ereignis** aus:
-  1. Hat der zugehörige Erbe genug Fäden → **Eingriff**: Die Tiergestalt zerreißt, der Erbe erscheint für die Szene als Einheit in **wahrer Form** (One-Shot-Werte, Lv 35–40), der **Spieler** steuert ihn. Der SC steht mit 1 HP auf oder wird an einen sicheren Ort versetzt. Fäden werden abgezogen.
-  2. Hat er keine Fäden mehr (verblasst) → **echter Tod möglich.** Die Einheit stirbt, wenn die SL nicht anders entscheidet.
+- **0 HP am Todespunkt:** Die Einheit ist am Boden und macht **Todesproben** ([01](01-kernregeln.md) §5.2). Gegner dürfen sie angreifen, Verbündete können heilen, stabilisieren oder sie tragen. Das ist der Moment, in dem die Gruppe um die Figur kämpft.
+- **Stirbt die Einheit** (3 Misserfolge oder Kristalltod):
+  1. Hat der zugehörige Erbe genug Fäden → **Eingriff**: Die Tiergestalt zerreißt, der Erbe erscheint für die Szene als Einheit in **wahrer Form** (One-Shot-Werte, Lv 35–40), und der **Spieler** steuert ihn. Der SC steht mit 1 HP auf oder wird an einen sicheren Ort versetzt. Die Fäden werden abgezogen.
+  2. Hat der Erbe keine Fäden mehr (verblasst) → **echter Tod.** Die Einheit stirbt, wenn die SL nicht anders entscheidet.
+- Wird die Einheit stabilisiert oder steht sie wieder auf, ist der Todespunkt für diesmal **überstanden, ohne Eingriff und ohne Kosten.** Ob das Drehbuch es später erneut versucht, entscheidet die SL (Nachbeben).
 - Danach ist der Erbe 1–4 Tage verschwunden (Plattform würfelt W4; nicht bei Todespunkt 0).
 
 ### 4.2 Fäden (Ressource pro Erbe)
@@ -72,12 +74,12 @@ Gilt für **Geschriebene**, Gewissheitswächter und Aldeon im Finale.
 | Todespunkt 0 und Arc 1 | frei |
 | Arc 2 und Todespunkt Ω | 1 Faden |
 | Lio oder Jorin stirbt | −1 für alle Erben (beide: −2) |
-| Ungeplanter Eingriff | 2 Fäden, einmalig, nur mit mindestens 2 Fäden: verhindert einen **Rückzug** (vorläufig, E-34) |
+| Ungeplanter Eingriff | 2 Fäden, einmalig, nur mit mindestens 2 Fäden: Läuft der Rettungs-Countdown ab, verhindert der Erbe den **Rückzug**. Die Figur steht mit 1 HP auf, ohne Wunde (E-34). |
 | 0 Fäden | Erbe verblasst; Gegenstand bleibt zurück |
 
 Die Plattform zeigt Fäden als Zähler am Erben (für die SL) und optional als „Faden-Karte“ beim Spieler.
 
-> **Folgeänderung durch E-09:** Im alten System konnte ein SC „im Kampf wie üblich sterben“; dagegen gab es den **ungeplanten Eingriff** (2 Fäden). Im neuen System führt 0 HP ohne Todespunkt nur zum Rückzug. **Vorläufig umgewidmet (E-34):** Ein Erbe kann für 2 Fäden einmalig einen **Rückzug** in einem entscheidenden Kampf verhindern; die Figur steht mit 1 HP wieder auf. Das wird zusammen mit der ganzen Todesmechanik noch einmal überarbeitet ([09](09-offene-fragen.md) O-18).
+> **Folgeänderung durch E-09:** Im alten System konnte ein SC „im Kampf wie üblich sterben“, und dagegen gab es den **ungeplanten Eingriff** (2 Fäden). Im neuen System führt 0 HP ohne Todespunkt höchstens zum Rückzug. Deshalb verhindert der ungeplante Eingriff jetzt einen **Rückzug** (E-34). Er bleibt teuer und selten: ein Eingriff für einen Kampf, der der Geschichte wirklich wichtig ist.
 
 ## 5. Das Benennen (Ritual / Aktion)
 
@@ -110,8 +112,8 @@ Die Plattform zeigt Fäden als Zähler am Erben (für die SL) und optional als �
 
 | alt (5e) | neu |
 |---|---|
-| Auf 0 TP bewusstlos und stabil, solange ein SC in der Szene ist | **Niedergestreckt** wie Helden, aber **kein Rückzug am Kampfende**: Sie stehen nach dem Kampf mit 1 HP wieder auf. |
-| Sterben nur in bewusst gesetzter Szene | Sterben nur mit **Todespunkt-Markierung** (gleiches System wie §4). |
+| Auf 0 TP bewusstlos und stabil, solange ein SC in der Szene ist | **Am Boden, aber ohne Countdown und ohne Wunde:** kein Rückzug. Heilen lässt sie wieder aufstehen. Nach dem Kampf stehen sie mit 1 HP auf. |
+| Sterben nur in bewusst gesetzter Szene | Sterben nur mit **Todespunkt-Markierung**. Dann gelten die Todesproben ([01](01-kernregeln.md) §5.2), aber ohne Eingriff, denn sie haben keinen Erben. Die Spieler sollen das spüren: Die Gegner gehen gezielt auf sie los. |
 | Halber Flächenschaden | Fähigkeit **„Halt der Ersten“**: halber Schaden durch Flächeneffekte. |
 | Handeln direkt nach dem letzten SC | Begleiter: handeln am Ende der Spielerphase, wenn die SL sie führt ([01](01-kernregeln.md) §3.1), oder frei, wenn ein Spieler sie führt. |
 
@@ -133,7 +135,7 @@ Die Plattform zeigt Fäden als Zähler am Erben (für die SL) und optional als �
 | Keine lange Rast, alles „pro langer Rast“ einmal pro Abenteuer | **Kein Lager** im One-Shot; alles „pro Lager“ gilt einmal pro Abenteuer. |
 | **Lioras Glut:** einmal, Aktion, nur vor Omnis, frühestens Ende Runde 1 | Gegenstand mit Aktion „Loslassen“, Bedingung `nur_gegen: omnis`, Wirkung frühestens am Ende von Runde 1 (Engine prüft). |
 | **Kaels Funke:** einmal statt 0 HP mit 30 HP aufstehen | Gruppen-Ressource (1×): Bei 0 HP eines Erben fragt die Plattform „Kaels Funke nutzen?“ → steht mit **40 % max HP** auf (an Lv 35–40 angepasst). |
-| Niemand stirbt vor der letzten Seite: Gegner greifen Erben mit 0 TP nicht an; dritter Todesrettungswurf → Erstarrung 4 | 0 HP → niedergestreckt **+ Erstarrung 4** statt Rückzug; Aufhelfen braucht vorher Wachrütteln/Benennen. Gegner ignorieren Niedergestreckte (Standard ohnehin, [01](01-kernregeln.md) §5). |
+| Niemand stirbt vor der letzten Seite: Gegner greifen Erben mit 0 TP nicht an; dritter Todesrettungswurf → Erstarrung 4 | Erben am Boden haben einen Countdown wie üblich ([01](01-kernregeln.md) §5.1), aber **es gibt keinen Rückzug**. Läuft der Countdown ab, bleibt der Erbe liegen und bekommt **Erstarrung 4**. Dann muss erst die Erstarrung sinken (Wachrütteln, Benennen), danach hilft Heilen. Gegner ignorieren Erben am Boden. Die Spieler erfahren das nicht, sie sollen Angst haben. In Akt 3 gilt dasselbe; das Echo trägt den Erben. |
 | Omnis: unverwundbar, 6 Runden, Momentinseln | Siegbedingung über Ziele/Runden statt HP; Momentinseln als Kartenbereiche mit Auslösern ([07](07-karten-tile-editor.md)). Detailumbau in Phase 3. |
 
 ## 12. Tracker (Kampagne)

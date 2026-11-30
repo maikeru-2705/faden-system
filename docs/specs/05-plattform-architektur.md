@@ -21,7 +21,7 @@
 |---|---|---|
 | Sprache | **TypeScript** (strict) überall | Regel-Engine einmal schreiben, überall nutzen |
 | Laufzeit | **Node.js 22 LTS** | |
-| Paketverwaltung | **pnpm** Workspaces | Monorepo |
+| Paketverwaltung | **npm** Workspaces (E-39) | Monorepo; pnpm läuft auf dem Rechner nicht, ein Wechsel ist später möglich |
 | Server | **Fastify** + `@fastify/websocket` | schlank, schnell, gute TS-Typen |
 | Validierung | **Zod** | wie in Aldgrove; Schemas = Typen = Laufzeitprüfung |
 | Datenbank | **SQLite** über **Drizzle ORM** (`better-sqlite3`) | eine Datei, null Wartung, für 6 Nutzer mehr als genug; Wechsel zu Postgres über Drizzle möglich |
@@ -98,7 +98,7 @@ Client ◄──Ereignisse───┘   Client wendet dieselben Reducer aus pac
 
 ## 7. Regelwerk aus Daten (E-21)
 - `packages/content` enthält alle Spieldaten als TypeScript/JSON-Dateien, validiert durch Zod beim Build und beim Laden (Referenzprüfung wie in Aldgrove: unbekannte IDs → Fehler).
-- Ein Skript `pnpm regelwerk` erzeugt `docs/regelwerk/*.md` (Klassenliste, Waffentabellen, Fähigkeiten). Die Kernregeln (Prosa) liegen als Markdown daneben.
+- Ein Skript `npm run regelwerk` erzeugt `docs/regelwerk/*.md` (Klassenliste, Waffentabellen, Fähigkeiten). Die Kernregeln (Prosa) liegen als Markdown daneben.
 - **Versionierung:** Inhaltspakete tragen eine Version; eine Kampagne ist auf eine Version festgelegt, bis die SL aktualisiert.
 - Der Obsidian-Vault verlinkt auf das Regelwerk, kopiert es aber nicht.
 
@@ -118,7 +118,7 @@ services:
 ```
 Unter Windows braucht das Docker Desktop (mit WSL 2).
 
-**Variante B – direkt mit Node:** `pnpm install && pnpm build && pnpm start` – kein Docker nötig. Für den Anfang genügt das.
+**Variante B – direkt mit Node:** `npm install && npm run build && npm start` – kein Docker nötig. Für den Anfang genügt das.
 
 **Zugang für die Spieler (ohne Router-Freigaben):**
 - **Tailscale Funnel** (empfohlen): Der PC bekommt eine feste `https://…ts.net`-Adresse; Spieler brauchen **nichts zu installieren**, nur den Link.

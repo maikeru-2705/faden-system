@@ -30,7 +30,7 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 | E-06 | Zugfolge | **FE-Phasen:** Spielerphase (alle Spieler, beliebige Reihenfolge, gemeinsame Planung) → Gegnerphase (→ ggf. weitere Fraktionen). Kein Initiativewurf. | [01](01-kernregeln.md) |
 | E-07 | Gegnersteuerung | **SL zieht, Engine assistiert:** Bedrohungsbereiche, Zielvorschläge; „Automatisch auflösen“ für einfache Gegner. | [06](06-plattform-mvp.md) |
 | E-08 | Außerhalb des Kampfs | **Werte-Probe in %:** SL setzt die Schwierigkeit, Plattform zeigt die Erfolgschance aus dem passenden Wert, Wurf mit W100. | [01](01-kernregeln.md) |
-| E-09 | Tod | **Standard: Rückzug/verwundet.** Endgültiger Tod nur an einem **Todespunkt** (passt zu „Kein Sonder-Tod“). | [01](01-kernregeln.md), [04](04-lore-mechaniken.md) |
+| E-09 | Tod | **Am Boden statt tot.** Endgültiger Tod nur an einem **Todespunkt** (passt zu „Kein Sonder-Tod“). Ausgestaltung: E-36 bis E-38. | [01](01-kernregeln.md), [04](04-lore-mechaniken.md) |
 | E-10 | Werte | Wie Fortune's Weave: **HP, Str, Mag, Spd, Dex, Def, Res, Lck, Mov, Bld** + **Cha**. Kampfwerte werden daraus berechnet (FW-Formeln). | [01](01-kernregeln.md) |
 | E-11 | Mentale Werte | **Wissen (Int), Weisheit (Wis), Wille, Wunsch:** abgeleitet aus Anlagen (Spielerwahl bei Erschaffung) + Klasse + Basiswerten. Für Proben außerhalb des Kampfs. | [01](01-kernregeln.md) |
 | E-12 | Waffendreieck | **Keins** (wie FW). Stattdessen **Effektivität** (z. B. Lanze gegen Beritten, Bogen gegen Flieger, Lore-Effektivitäten). | [03](03-waffen-gegenstaende-faehigkeiten.md) |
@@ -55,8 +55,12 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 | E-31 | Kartenmaßstab | **1 Feld = 3 m**, damit die Karten FE-typische Größen bekommen. Bedingung: Das FE-Gefühl muss erhalten bleiben (Kartengröße zu Mov im Playtest prüfen). | [01](01-kernregeln.md) §4, [07](07-karten-tile-editor.md) §5 |
 | E-32 | Bewegungsarten | Infanterie, Gepanzert, Beritten, Flieger (+ Lore-Tiere). Jede hat eigenes Grund-Mov, eigene Geländekosten, Geländeboni und Schwächen. Beritten und Flieger haben Restbewegung (Canto). Mov kann durch Fähigkeiten, Gegenstände und Zustände steigen oder sinken. | [01](01-kernregeln.md) §4.1 |
 | E-33 | Ruhe | **Kapitel und Lager** (Ruhe-Element aus D&D): HP und Haltbarkeit bleiben zwischen den Kämpfen eines Kapitels erhalten; das Lager (etwa 1× pro Session) stellt alles wieder her. Keine kurze Rast. | [01](01-kernregeln.md) §7 |
-| E-34 | Ungeplanter Eingriff | **Vorläufig:** Für 2 Fäden verhindert ein Erbe einmalig einen Rückzug. Die ganze Todesmechanik wird noch überarbeitet (O-18). | [04](04-lore-mechaniken.md) §4.2 |
+| E-34 | Ungeplanter Eingriff | Für 2 Fäden verhindert ein Erbe einmalig einen Rückzug (wenn der Rettungs-Countdown abläuft). | [04](04-lore-mechaniken.md) §4.2 |
 | E-35 | Startwerte | Probenformel, EP-Formel, Begegnungsbudget und Kaels Funke (40 % max HP) gelten als Startwerte für den Playtest. | [01](01-kernregeln.md), [02](02-klassen-und-progression.md), [08](08-umbau-kampagne.md) |
+| E-36 | 0 HP (Normalfall) | **Am Boden + Rettungs-Countdown (2 eigene Phasen):** Heilen lässt die Einheit aufstehen (1× pro Kampf), Tragen rettet sie ohne Wunde. Läuft der Countdown ab, folgt der Rückzug. | [01](01-kernregeln.md) §5.1 |
+| E-37 | Todespunkt | **Todesproben** (D&D-Element): Wille-Probe in jeder eigenen Phase, 3 Erfolge = stabil, 3 Misserfolge = Tod. Gegner dürfen Einheiten am Boden angreifen. Erst beim Tod greift der Erbe ein (Fäden); ohne Fäden ist der Tod endgültig. | [01](01-kernregeln.md) §5.2, [04](04-lore-mechaniken.md) §4 |
+| E-38 | Wunden | Rückzug = 1 Wunde = −20 % max HP bis zum Lager. Bei 2 Wunden ist die Einheit bis zum Lager nicht einsetzbar. | [01](01-kernregeln.md) §5.3 |
+| E-39 | Phase 2 als Code | Klassen, Waffen und Gegner werden direkt als Zod-validierte Daten in `packages/content` angelegt, mit einem Regelkern in `packages/rules` und einem Balance-Skript. **npm-Workspaces statt pnpm**, weil pnpm auf dem Rechner nicht läuft; ein Wechsel ist später möglich. | [05](05-plattform-architektur.md) |
 
 ## 3. Was wir von Fortune's Weave übernehmen und was nicht
 
@@ -83,7 +87,10 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 | **Fähigkeit** | Passive oder aktivierte Eigenschaft (Klasse oder persönlich). |
 | **Probe** | Prozentwurf außerhalb des Kampfs (W100 ≤ Chance). |
 | **Klassenstufe** | Grund → Anfänger → Spezialist → Fortgeschritten → Meister. |
-| **Rückzug** | Was bei 0 HP normalerweise passiert: Einheit verlässt die Karte, ist verwundet. |
+| **Am Boden** | Zustand bei 0 HP. Ohne Todespunkt: Rettungs-Countdown 2. Am Todespunkt: Todesproben. |
+| **Rückzug** | Countdown abgelaufen: Einheit verlässt die Karte und bekommt 1 Wunde. |
+| **Wunde** | −20 % max HP bis zum Lager; bei 2 Wunden nicht einsetzbar bis zum Lager. |
+| **Todesprobe** | Wille-Probe am Todespunkt, 3 Erfolge = stabil, 3 Misserfolge = Tod (→ Eingriff des Erben). |
 | **Todespunkt** | Story-Moment, an dem eine Einheit wirklich sterben kann (siehe [04](04-lore-mechaniken.md)). |
 | **Kapitel** | Spielabschnitt zwischen zwei Lagern (ersetzt die lange Rast, E-33). |
 | **Lager** | Ruhepunkt: volle HP, Zustände weg, Ressourcen „pro Lager“ wieder verfügbar (E-33). |
@@ -96,3 +103,4 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 |---|---|
 | 2026-11-30 | Erstfassung: Entscheidungen E-01 bis E-30 aus dem Planungsgespräch. |
 | 2026-11-30 | E-31 bis E-35: Maßstab 3 m (O-06), Bewegungsarten ausgebaut, Kapitel/Lager (O-03), ungeplanter Eingriff vorläufig (O-04), Startwerte bestätigt. Neu: O-18 (Todesmechanik überarbeiten). |
+| 2026-11-30 | E-36 bis E-39: Todesmechanik überarbeitet (O-18: Am Boden + Countdown, Todesproben am Todespunkt, Wunden), ungeplanter Eingriff entschieden (O-04), Phase 2 als Code mit npm-Workspaces. |

@@ -67,7 +67,7 @@ Muster: „*Guard* → *Warrior Veteran* → *Knight*“ (Werte je Arc) → **ne
 | Meter-Reichweite | Felder: Meter ÷ 3, gerundet (E-31, [07](07-karten-tile-editor.md) §5) |
 | Bewegungsrate (9 m, 12 m …) | Mov aus der Bewegungsart ([01](01-kernregeln.md) §4.1); schnelle Kreaturen → Beritten/Flieger oder Mov-Bonus |
 | Legendäre Aktionen/Resistenz | Boss: mehrere HP-Balken, 2 Aktionen pro Gegnerphase, Phasenwechsel |
-| Todesrettungswürfe | niedergestreckt / Rückzug / Todespunkt ([01](01-kernregeln.md) §5) |
+| Todesrettungswürfe | Am Boden + Rettungs-Countdown; nur am Todespunkt Todesproben ([01](01-kernregeln.md) §5) |
 | MM-Kreatur „umgefärbt“ | Gegnervorlage (Klasse + Stufe + Fähigkeiten) |
 
 ## 4. Die Erben (One-Shot-Figuren)

@@ -74,6 +74,9 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 | E-50 | Magier etwas robuster | Magie- und Stimme-Klassen ab Spezialist: HP +3/+4/+5 und Def +1/+2/+2 (Spezialist/Fortgeschritten/Meister). Bleiben die zerbrechlichsten Einheiten; Gefühl im Playtest prüfen. | [02](02-klassen-und-progression.md), Daten |
 | E-51 | Wachstum 350 % | Persönliches Wachstum aller Figuren: **350 %** (je Wert 5–90 %), FE-typisch etwa 4 Punkte pro Aufstieg. Gegnerwachstum im gleichen Verhältnis angehoben (×1,35), die Balance bleibt. | [02](02-klassen-und-progression.md) §2 |
 | E-52 | Die Erben | Ysolde (Erste Stimme), Bram (**Bastion** mit Jorins Großschwert), Nima (Schattenklinge), Tavi (Sternenleser), alle **Stufe 38**, mit eigenen persönlichen Fähigkeiten. Mit dem Autor entworfen. | [08](08-umbau-kampagne.md) §4, `data/erben.ts` |
+| E-53 | Magie-Effektivität | Nur die starken Zauber (ab Rang B: Morgenlicht, Erstes Licht bzw. Lohe, Ewige Flamme) sind effektiv gegen Geschriebene bzw. die Leere. | [03](03-waffen-gegenstaende-faehigkeiten.md) §2 |
+| E-54 | Gedankenklinge & Co. | Die Regel „gegen Abwehr“ trifft gegen den **niedrigeren** Wert von Schutz und Abwehr (statt immer gegen Res). | [03](03-waffen-gegenstaende-faehigkeiten.md) §6.1 |
+| E-55 | One-Shot-Gegner | Geschriebene Soldaten (Fußvolk), Brecher (Hammer, Gegenstück zu Bram), Vollstrecker, Gewissheitswächter und der Herold der Stille (Boss, 2 Aktionen pro Phase, magisch) als Gegnervorlagen. Der Herold ist schwer zu verletzen, solange man nicht mit ihm spricht („Ich vergebe dir“). | [08](08-umbau-kampagne.md),  |
 
 ## 3. Was wir von Fortune's Weave übernehmen und was nicht
 
@@ -124,3 +127,4 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 | 2026-11-30 | Phase 2b: E-47, E-48. Fähigkeiten und Kampfkünste als Daten mit Engine-Effekten (Regelkern: `packages/rules/src/skills.ts`), Gegnerfähigkeiten als IDs. „Standhaft“ nach Balance-Bericht auf +2. |
 | 2026-11-30 | E-49 (Glück zählt halb zum Ausweichen, O-21), E-50 (Magier etwas robuster, O-19). |
 | 2026-11-30 | Phase 3 begonnen: E-51 (Wachstum 350 %), E-52 (Erben als Daten), U-01 entschieden (Bram = Bastion, Bastion-Linie darf Schwerter führen). Neue Bedingung „selbst vorhersehbar“ für Fähigkeiten. |
+| 2026-11-30 | E-53 bis E-55: Magie-Effektivität nur ab Rang B, „gegen Abwehr“ = niedrigerer Wert, One-Shot-Gegner. Neu: O-25 (Nimas Schaden). |

@@ -102,11 +102,14 @@ export const inRange = (u: CombatUnit, distance: number): boolean =>
 function side(a: Prepared, d: Prepared): SideCalc {
   const w = a.unit.weapon
   if (!canAttackWith(w)) throw new Error(`${a.unit.name} kann nicht angreifen`)
-  const kind: DamageKind = !isMagic(w) && a.skills.rules.againstResistance ? 'magisch' : w.damage
+  const kind: DamageKind = w.damage
   const targetTags = d.unit.tags.filter((t) => !d.skills.rules.effectivenessProtection.includes(t))
   const eff = effectiveness(w, targetTags)
   const atk = (isMagic(w) ? a.unit.stats.mag : a.unit.stats.str) + w.mt * eff + (a.unit.bonus?.atk ?? 0)
-  const fullProt = protection(d.unit, kind)
+  // „gegen_abwehr“: trifft gegen den niedrigeren Wert von Schutz und Abwehr (E-54)
+  const fullProt = a.skills.rules.againstResistance
+    ? Math.min(protection(d.unit, 'physisch'), protection(d.unit, 'magisch'))
+    : protection(d.unit, kind)
   const prot = a.art?.verteidigungHalbieren ? floor(fullProt / 2) : fullProt
   const minDamage = minDamageOf(w)
   const threshold = a.skills.rules.followUpThreshold ?? FOLLOW_UP_THRESHOLD

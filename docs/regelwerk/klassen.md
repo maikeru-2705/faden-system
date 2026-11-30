@@ -410,7 +410,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Spd +15, Lck +10
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
 - **Mentalbonus:** Weisheit +2
-- **Klassenfähigkeit:** **Gedankenklinge** – Mit Schwert: trifft gegen Res statt Def.
+- **Klassenfähigkeit:** **Gedankenklinge** – Mit Schwert: trifft gegen den niedrigeren Wert von Schutz und Abwehr.
 - **Meisterung:** **Schatten** – Beim Verteidigen: Ausweichen +15.
 - **Aufstieg aus:** Späher oder Klingentänzer
 
@@ -630,7 +630,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +8, Str +7, Mag +2, Spd +5, Dex +11, Lck +3
 - **Wachstum:** Str +10, Dex +15
 - **Obergrenzen:** HP 110, Str 55, Mag 55, Spd 55, Dex 55, Def 55, Res 55, Lck 55, Cha 55
-- **Klassenfähigkeit:** **Sternenpfeil** – Mit Bogen: trifft gegen Res statt Def.
+- **Klassenfähigkeit:** **Sternenpfeil** – Mit Bogen: trifft gegen den niedrigeren Wert von Schutz und Abwehr.
 - **Meisterung:** **Meteor** – Mit Bogen: Krit +15.
 - **Aufstieg aus:** Scharfschütze
 
@@ -722,7 +722,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 *Lore-Gegner* – Marionetten mit einer Rolle aus Omnis’ Drehbuch.
 
 - **Bewegung:** Infanterie, Mov 5
-- **Waffen:** **Schwert**, **Lanze**
+- **Waffen:** **Schwert**, **Lanze**, **Axt**
 - **Modifikatoren:** –
 - **Wachstum:** –
 - **Obergrenzen:** HP 198, Str 99, Mag 99, Spd 99, Dex 99, Def 99, Res 99, Lck 99, Cha 99
@@ -732,7 +732,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 *Lore-Gegner* – Die Wächter der Gewissheit.
 
 - **Bewegung:** Gepanzert, Mov 4 · Bld +2
-- **Waffen:** **Lanze**, **Schwert**
+- **Waffen:** **Lanze**, **Schwert**, **Axt**
 - **Modifikatoren:** –
 - **Wachstum:** –
 - **Obergrenzen:** HP 198, Str 99, Mag 99, Spd 99, Dex 99, Def 99, Res 99, Lck 99, Cha 99
@@ -742,6 +742,16 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 *Lore-Gegner* – Schatten, die Träume fressen und Erstarrung bringen.
 
 - **Bewegung:** Flieger, Mov 6
+- **Waffen:** **Willensmagie**
+- **Modifikatoren:** –
+- **Wachstum:** –
+- **Obergrenzen:** HP 198, Str 99, Mag 99, Spd 99, Dex 99, Def 99, Res 99, Lck 99, Cha 99
+
+#### Herold
+
+*Lore-Gegner* – Der Herold der Stille. Trägt keine Waffe. Er braucht keine.
+
+- **Bewegung:** Infanterie, Mov 5
 - **Waffen:** **Willensmagie**
 - **Modifikatoren:** –
 - **Wachstum:** –

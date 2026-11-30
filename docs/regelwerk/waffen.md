@@ -70,8 +70,8 @@ Haltbarkeit (Hb) verbrauchen nur Kampfkünste (E-13). Eigenschaften der Arten: S
 
 | Waffe | Mt | Hit | Krit | Wt | Rw | Hb | Rang | Effektiv gegen |
 |---|---|---|---|---|---|---|---|---|
-| Funke | 4 | 90 | 0 | 3 | 1–2 | 25 | E | geschrieben ×2 |
-| Lichtstrahl | 7 | 85 | 5 | 5 | 1–2 | 20 | D | geschrieben ×2 |
+| Funke | 4 | 90 | 0 | 3 | 1–2 | 25 | E | – |
+| Lichtstrahl | 7 | 85 | 5 | 5 | 1–2 | 20 | D | – |
 | Morgenlicht | 11 | 80 | 5 | 7 | 1–2 | 15 | B | geschrieben ×2 |
 | Erstes Licht | 14 | 85 | 10 | 8 | 1–2 | 15 | A | geschrieben ×2 |
 
@@ -79,8 +79,8 @@ Haltbarkeit (Hb) verbrauchen nur Kampfkünste (E-13). Eigenschaften der Arten: S
 
 | Waffe | Mt | Hit | Krit | Wt | Rw | Hb | Rang | Effektiv gegen |
 |---|---|---|---|---|---|---|---|---|
-| Glut | 5 | 85 | 0 | 4 | 1–2 | 25 | E | leer ×2 |
-| Flamme | 8 | 80 | 0 | 6 | 1–2 | 20 | D | leer ×2 |
+| Glut | 5 | 85 | 0 | 4 | 1–2 | 25 | E | – |
+| Flamme | 8 | 80 | 0 | 6 | 1–2 | 20 | D | – |
 | Lohe | 12 | 75 | 5 | 8 | 1–2 | 15 | B | leer ×2 |
 | Ewige Flamme | 15 | 80 | 10 | 9 | 1–2 | 15 | A | leer ×2 |
 
@@ -99,4 +99,8 @@ Haltbarkeit (Hb) verbrauchen nur Kampfkünste (E-13). Eigenschaften der Arten: S
 | Leere Hände | Faust | 3 | 80 | 0 | 1–1 | Wunschlose greifen nach dem, was sie verloren haben. |
 | Sog | Willensmagie | 6 | 80 | 0 | 1–2 | Wunschbrunnen und Traumfresser ziehen Wünsche heraus. |
 | Stiller Dolch | Schwert | 4 | 95 | 10 | 1–2 | Waffe der Stillen Hände, auch zum Werfen. |
+| Berührung der Stille | Willensmagie | 10 | 90 | 0 | 1–1 | Der Herold berührt nur. Es fühlt sich an wie Müdigkeit. |
+| Kristallhieb | Axt | 13 | 75 | 0 | 1–1 | Die Faust des Gewissheitswächters, ein Block aus weißem Kristall. |
+| Kristallhammer | Axt | 14 | 65 | 0 | 1–1 | Ein Schmiedehammer, zu Kristall geworden. Effektiv gegen Gepanzerte. |
+| Vollstreckerklinge | Schwert | 11 | 85 | 0 | 1–1 | Ein Großschwert, das schon weiß, wo es trifft. |
 | Drehbuchklinge | Schwert | 7 | 90 | 0 | 1–1 | Die Geschriebenen schlagen im Gleichtakt. |

@@ -45,7 +45,7 @@ export type RuleEffect =
   | { regel: 'nachsetzen_garantiert' }
   | { regel: 'nachsetz_schwelle'; wert: number }
   | { regel: 'kein_gegenangriff_gegner' }
-  | { regel: 'gegen_abwehr' } // physische Waffe trifft gegen Res statt Def
+  | { regel: 'gegen_abwehr' } // trifft gegen den niedrigeren Wert von Schutz und Abwehr
   | { regel: 'unverwuestlich' } // bei vollen HP überlebt die Einheit einen tödlichen Schlag mit 1 HP (1× pro Kampf)
   | { regel: 'effektivitaetsschutz'; tags: readonly string[] }
 

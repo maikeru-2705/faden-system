@@ -217,28 +217,26 @@ export const gegner: In[] = [
     id: 'geschriebener_soldat', name: 'Geschriebener Soldat', familie: 'geschriebene', rolle: 'standard',
     basis: st(22, 7, 0, 5, 8, 5, 2, 0, 0), wachstum: st(75, 45, 0, 35, 55, 35, 15, 0, 0),
     linie: [{ abStufe: 1, klasse: 'lore_geschrieben', waffe: 'drehbuchklinge' }],
-    faehigkeiten: ['drehbuch_kennt_dich', 'gleichtakt'],
+    faehigkeiten: ['drehbuch_kennt_dich', 'gleichtakt', 'kristallzerfall'],
     alt5e: 'Geschriebener Soldat (CR 3)', beschreibung: 'Marionette mit einer Rolle.',
   },
   {
     id: 'vollstrecker', name: 'Vollstrecker', familie: 'geschriebene', rolle: 'elite',
     basis: st(26, 9, 0, 6, 9, 6, 3, 0, 0), wachstum: st(90, 55, 0, 35, 55, 40, 20, 0, 0),
     linie: [
-      { abStufe: 1, klasse: 'lore_geschrieben', waffe: 'stahllanze' },
-      { abStufe: 35, klasse: 'lore_geschrieben', waffe: 'silberlanze' },
+      { abStufe: 1, klasse: 'lore_geschrieben', waffe: 'vollstreckerklinge' },
     ],
-    faehigkeiten: ['drehbuch_kennt_dich', 'urteil'],
+    faehigkeiten: ['drehbuch_kennt_dich', 'urteil', 'vorbestimmter_schlag', 'kristallzerfall'],
     alt5e: 'Vollstrecker (CR 7)', beschreibung: 'Vollstreckt, was geschrieben steht.',
   },
   {
     id: 'gewissheitswaechter', name: 'Gewissheitswächter', familie: 'geschriebene', rolle: 'boss',
     basis: st(34, 9, 0, 3, 8, 10, 5, 0, 0), wachstum: st(120, 55, 0, 15, 45, 60, 25, 0, 0),
     linie: [
-      { abStufe: 1, klasse: 'lore_geschrieben_gepanzert', waffe: 'stahllanze' },
-      { abStufe: 35, klasse: 'lore_geschrieben_gepanzert', waffe: 'silberlanze' },
+      { abStufe: 1, klasse: 'lore_geschrieben_gepanzert', waffe: 'kristallhieb' },
     ],
     tags: ['gepanzert'],
-    faehigkeiten: ['drehbuch_kennt_dich', 'gewissheit'],
+    faehigkeiten: ['drehbuch_kennt_dich', 'gewissheit', 'unverrueckbar', 'wegstossen', 'strahl_der_gewissheit'],
     alt5e: 'Gewissheitswächter (CR 8)', beschreibung: 'Bewacht die eine wahre Geschichte.',
   },
 
@@ -249,5 +247,26 @@ export const gegner: In[] = [
     linie: [{ abStufe: 1, klasse: 'lore_traumfresser', waffe: 'sog' }],
     faehigkeiten: ['erstarrung_bei_treffer', 'koerperlos'],
     alt5e: 'Shadow (umgefärbt)', beschreibung: 'Ein Schatten, der Träume frisst.',
+  },
+
+  // ── One-Shot „Die letzte Seite“ (Phase 3) ─────────────────────────────────
+  {
+    id: 'geschriebener_brecher', name: 'Geschriebener Brecher', familie: 'geschriebene', rolle: 'standard',
+    basis: st(24, 8, 0, 4, 7, 5, 2, 0, 0), wachstum: st(80, 65, 0, 25, 50, 35, 15, 0, 0),
+    linie: [
+      { abStufe: 1, klasse: 'lore_geschrieben', waffe: 'hammer' },
+      { abStufe: 30, klasse: 'lore_geschrieben', waffe: 'kristallhammer' },
+    ],
+    faehigkeiten: ['drehbuch_kennt_dich', 'gleichtakt', 'kristallzerfall'],
+    beschreibung: 'Ein Schmied, umgeschrieben zum Brecher. Sein Hammer ist effektiv gegen Gepanzerte – das Gegenstück zu Bram.',
+  },
+  {
+    id: 'herold_der_stille', name: 'Der Herold der Stille', familie: 'einzigartig', rolle: 'boss', aktionenProPhase: 2,
+    basis: st(25, 2, 8, 6, 6, 4, 6, 6, 10), wachstum: st(155, 10, 65, 35, 45, 30, 40, 45, 70),
+    linie: [{ abStufe: 1, klasse: 'lore_herold', waffe: 'beruehrung_der_stille' }],
+    tags: ['stille'],
+    faehigkeiten: ['gewicht_der_gewissheit', 'stille_beruehrt_erstarrte', 'wort_der_ruhe', 'predigt_der_erloesung', 'troestende_hand', 'ich_vergebe_dir', 'wir_sehen_uns_am_anfang', 'die_maske'],
+    alt5e: 'Der Herold der Stille (CR 9)',
+    beschreibung: 'Weiße Robe, Maske aus weißem Kristall, ein goldener Kreis auf der Stirn. Er will niemanden töten, er will aufhalten. Zielt auf Erstarrung, nicht auf Schaden.',
   },
 ]

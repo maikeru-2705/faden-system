@@ -110,7 +110,7 @@ Fähigkeiten sind **Daten aus Effekten**. Der Regelkern (`packages/rules/src/ski
 | `werte` | dauerhaft auf Basiswerte (steht im Bogen) | Regelkern (beim Bau der Einheit) |
 | `mental` | dauerhaft auf mentale Werte | Regelkern |
 | `kampf` | Boni auf Angriff, Schutz, Treffer, Ausweichen, Krit, Krit-Ausweichen, AT – **mit Bedingung** | Regelkern (Schlagabtausch) |
-| `regel` | Nachsetzen garantiert, Nachsetz-Schwelle, kein Gegenangriff, gegen Abwehr statt Schutz, unverwüstlich, Effektivitätsschutz | Regelkern |
+| `regel` | Nachsetzen garantiert, Nachsetz-Schwelle, kein Gegenangriff, gegen den niedrigeren von Schutz und Abwehr, unverwüstlich, Effektivitätsschutz | Regelkern |
 | `ausloeser` | Chance (Wert × Faktor oder fest): zweiter Schlag, Schaden halbieren, Verteidigung halbieren, Schaden +50 %, Krit garantiert, heilen um den Schaden | Regelkern |
 | `heilung`, `reichweite`, `probe` | Heilungsbonus, Reichweite +n, Probenbonus gegen etwas | Regelkern |
 | `aura`, `bewegung`, `phase`, `nach_kampf`, `aktion`, `ep` | Spielfeld, Phasenbeginn, Aktionen | **Plattform (Phase 4)**; bis dahin die SL |

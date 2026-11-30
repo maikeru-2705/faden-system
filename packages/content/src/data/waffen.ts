@@ -69,18 +69,24 @@ export const waffen: In[] = [
     ['meisterfaust', 'Meisterfaust', 11, 90, 20, 4, 15, 'A'],
   ]),
 
-  // ── Wunschmagie: Licht, Bilder, Möglichkeit; effektiv gegen Geschriebene ─
-  ...reihe('wunschmagie', { ...mag12, effektivGegen: ['geschrieben'] }, [
+  // ── Wunschmagie: Licht, Bilder, Möglichkeit ──────────────────────────────
+  // Nur die starken Zauber (ab Rang B) sind effektiv gegen Geschriebene (E-53).
+  ...reihe('wunschmagie', mag12, [
     ['funke', 'Funke', 4, 90, 0, 3, 25, 'E'],
     ['lichtstrahl', 'Lichtstrahl', 7, 85, 5, 5, 20, 'D'],
+  ]),
+  ...reihe('wunschmagie', { ...mag12, effektivGegen: ['geschrieben'] }, [
     ['morgenlicht', 'Morgenlicht', 11, 80, 5, 7, 15, 'B'],
     ['erstes_licht', 'Erstes Licht', 14, 85, 10, 8, 15, 'A'],
   ]),
 
-  // ── Willensmagie: Feuer, Bann, Kraft; effektiv gegen Leere ───────────────
-  ...reihe('willensmagie', { ...mag12, effektivGegen: ['leer'] }, [
+  // ── Willensmagie: Feuer, Bann, Kraft ─────────────────────────────────────
+  // Nur die starken Zauber (ab Rang B) sind effektiv gegen die Leere (E-53).
+  ...reihe('willensmagie', mag12, [
     ['glut', 'Glut', 5, 85, 0, 4, 25, 'E'],
     ['flamme', 'Flamme', 8, 80, 0, 6, 20, 'D'],
+  ]),
+  ...reihe('willensmagie', { ...mag12, effektivGegen: ['leer'] }, [
     ['lohe', 'Lohe', 12, 75, 5, 8, 15, 'B'],
     ['ewige_flamme', 'Ewige Flamme', 15, 80, 10, 9, 15, 'A'],
   ]),
@@ -99,5 +105,9 @@ export const waffen: In[] = [
   { id: 'leere_haende', name: 'Leere Hände', art: 'faust', mt: 3, hit: 80, krit: 0, wt: 0, hb: 0, rang: 'E', ...phys1, natuerlich: true, beschreibung: 'Wunschlose greifen nach dem, was sie verloren haben.' },
   { id: 'sog', name: 'Sog', art: 'willensmagie', mt: 6, hit: 80, krit: 0, wt: 0, hb: 0, rang: 'E', ...mag12, natuerlich: true, beschreibung: 'Wunschbrunnen und Traumfresser ziehen Wünsche heraus.' },
   { id: 'stiller_dolch', name: 'Stiller Dolch', art: 'schwert', mt: 4, hit: 95, krit: 10, wt: 2, hb: 20, rang: 'E', rw: [1, 2], schadensart: 'physisch', natuerlich: true, beschreibung: 'Waffe der Stillen Hände, auch zum Werfen.' },
+  { id: 'beruehrung_der_stille', name: 'Berührung der Stille', art: 'willensmagie', mt: 10, hit: 90, krit: 0, wt: 0, hb: 0, rang: 'E', rw: [1, 1], schadensart: 'magisch', natuerlich: true, beschreibung: 'Der Herold berührt nur. Es fühlt sich an wie Müdigkeit.' },
+  { id: 'kristallhieb', name: 'Kristallhieb', art: 'axt', mt: 13, hit: 75, krit: 0, wt: 0, hb: 0, rang: 'E', rw: [1, 1], schadensart: 'physisch', natuerlich: true, beschreibung: 'Die Faust des Gewissheitswächters, ein Block aus weißem Kristall.' },
+  { id: 'kristallhammer', name: 'Kristallhammer', art: 'axt', mt: 14, hit: 65, krit: 0, wt: 0, hb: 0, rang: 'E', rw: [1, 1], schadensart: 'physisch', effektivGegen: ['gepanzert'], natuerlich: true, beschreibung: 'Ein Schmiedehammer, zu Kristall geworden. Effektiv gegen Gepanzerte.' },
+  { id: 'vollstreckerklinge', name: 'Vollstreckerklinge', art: 'schwert', mt: 11, hit: 85, krit: 0, wt: 0, hb: 0, rang: 'E', rw: [1, 1], schadensart: 'physisch', natuerlich: true, beschreibung: 'Ein Großschwert, das schon weiß, wo es trifft.' },
   { id: 'drehbuchklinge', name: 'Drehbuchklinge', art: 'schwert', mt: 7, hit: 90, krit: 0, wt: 5, hb: 0, rang: 'E', ...phys1, natuerlich: true, beschreibung: 'Die Geschriebenen schlagen im Gleichtakt.' },
 ]

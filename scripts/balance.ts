@@ -145,12 +145,19 @@ if (flags.length === 0) out('Keine.')
 else for (const fl of flags) out(`- ${fl}`)
 
 // ── Erben (One-Shot) ─────────────────────────────────────────────────────────
-const ERBEN_GEGNER = ['geschriebener_soldat', 'vollstrecker', 'gewissheitswaechter']
+/** One-Shot-Gegner mit ihrer Stufe in den Begegnungen (08 §5: Fußvolk −3, Standard ±0, Elite +2…3, Boss +5). */
+const ERBEN_GEGNER: Array<[string, number]> = [
+  ['geschriebener_soldat', 35],
+  ['geschriebener_brecher', 36],
+  ['vollstrecker', 40],
+  ['gewissheitswaechter', 41],
+  ['herold_der_stille', 43],
+]
 const ERBEN_STUFE = 38
 out()
-out('## Erben (One-Shot) gegen Geschriebene')
+out('## Erben (One-Shot) gegen die Gegner des One-Shots')
 out()
-out(`Vorgefertigte Figuren (\`packages/content/src/data/erben.ts\`) mit allen Fähigkeiten, gegen die Geschriebenen des One-Shots auf Stufe ${ERBEN_STUFE}. Erben sind nicht vorhersehbar (sonst wirkt „Das Drehbuch kennt dich“: +30 Treffer).`)
+out(`Vorgefertigte Figuren (\`packages/content/src/data/erben.ts\`) mit allen Fähigkeiten, gegen die Gegner des One-Shots auf ihrer Begegnungsstufe. Erben sind nicht vorhersehbar (sonst wirkt „Das Drehbuch kennt dich“: +30 Treffer).`)
 out()
 out('| Erbe | Klasse | HP | Str | Mag | Spd | Dex | Def | Res | Lck | Cha | AT | Ausw. | Wissen | Weisheit | Wille | Wunsch |')
 out('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|')
@@ -168,8 +175,8 @@ out('| Erbe | Waffe | Gegner | Treffer % | Schaden | ×2 | Tausche bis Sieg | Ge
 out('|---|---|---|---|---|---|---|---|---|')
 for (const f of c.figuren.values()) {
   const u = figurEinheit(c, f.id)
-  for (const gid of ERBEN_GEGNER) {
-    const e = enemyUnit(c, gid, ERBEN_STUFE)
+  for (const [gid, lvl] of ERBEN_GEGNER) {
+    const e = enemyUnit(c, gid, lvl)
     const mine = duel(u, e)
     const theirs = duel(e, u)
     out(

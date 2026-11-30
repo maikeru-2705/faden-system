@@ -35,7 +35,7 @@ Klassenfähigkeiten gelten, solange die Klasse aktiv ist. Meisterungen lernt man
 | **Starke Heilung** | Heilung +10. | Heiler |
 | **Vorahnung** | Beim Verteidigen: Ausweichen +15. | Sternendeuter |
 | **Schwertmeisterschaft** | Mit Schwert: Krit +15. | Schwertmeister |
-| **Gedankenklinge** | Mit Schwert: trifft gegen Res statt Def. | Schattenklinge |
+| **Gedankenklinge** | Mit Schwert: trifft gegen den niedrigeren Wert von Schutz und Abwehr. | Schattenklinge |
 | **Panzerung** | Krit-Ausweichen +20. | Bastion |
 | **Schutzeid** | Benachbarte Verbündete: Schutz/Abwehr +2. *(Plattform)* | Eidritter |
 | **Kriegsschrei** | Beim Angreifen: Angriff +5. | Kriegsherr |
@@ -50,7 +50,7 @@ Klassenfähigkeiten gelten, solange die Klasse aktiv ist. Meisterungen lernt man
 | **Ungesehen** | Angriffe mit dem Schwert können nicht gekontert werden. | Ungesehene |
 | **Unbeugsam** | Bei vollen HP überlebt die Einheit einen tödlichen Schlag mit 1 HP (1× pro Kampf). | Unbeugsamer |
 | **Erster Schild** | Verbündete im Umkreis von 2 Feldern: Schutz/Abwehr +3. *(Plattform)* | Erster Ritter |
-| **Sternenpfeil** | Mit Bogen: trifft gegen Res statt Def. | Sternenschütze |
+| **Sternenpfeil** | Mit Bogen: trifft gegen den niedrigeren Wert von Schutz und Abwehr. | Sternenschütze |
 | **Himmelsblick** | Treffer +15. | Himmelswacht |
 | **Weltenweben** | Wunschmagie-Reichweite +1. | Weltenweber |
 | **Ewiges Feuer** | Mit Willensmagie: Angriff +5. | Flammenherz |
@@ -158,8 +158,8 @@ Klassenfähigkeiten gelten, solange die Klasse aktiv ist. Meisterungen lernt man
 
 | Fähigkeit | Wirkung | Gegner |
 |---|---|---|
-| **Das Drehbuch kennt dich** | +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kunst oder denselben Zauber genutzt haben (04 §3). | Geschriebener Soldat, Vollstrecker, Gewissheitswächter |
-| **Gleichtakt** | Benachbarte Geschriebene: Treffer +5. *(Plattform)* | Geschriebener Soldat |
+| **Das Drehbuch kennt dich** | +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kunst oder denselben Zauber genutzt haben (04 §3). | Geschriebener Soldat, Vollstrecker, Gewissheitswächter, Geschriebener Brecher |
+| **Gleichtakt** | Benachbarte Geschriebene: Treffer +5. *(Plattform)* | Geschriebener Soldat, Geschriebener Brecher |
 | **Urteil** | Vorhersehbare Ziele können nicht kontern. | Vollstrecker |
 | **Gewissheit** | Gegner im Umkreis von 2 Feldern: Mov −2 (Plattform). *(Plattform)* | Gewissheitswächter |
 | **Erstarrender Griff** | Nach einem Treffer: Weisheit-Probe (Normal) des Ziels, sonst +1 Erstarrung (Plattform). *(Plattform)* | Treibender, Zehrer, Traumfresser |
@@ -177,4 +177,17 @@ Klassenfähigkeiten gelten, solange die Klasse aktiv ist. Meisterungen lernt man
 | **Kristallwolke zünden** | Aktion, 1× pro Kampf: zündet eine Kristallwolke (04 §2). *(Plattform)* | Stille Hand, Erfahrene Stille Hand, Verhüllter Mund |
 | **Verschwinden** | Nach dem Angriff: 2 Felder Restbewegung. *(Plattform)* | Erfahrene Stille Hand |
 | **Stille Predigt** | 1× pro Runde: Erstarrungsprobe (Schwer) für alle Gegner im Umkreis von 3 Feldern. *(Plattform)* | Verhüllter Mund |
+| **Kristallzerfall** | Bei 0 HP erstarrt der Geschriebene zu weißem Kristall und zerspringt. *(Plattform)* | Geschriebener Soldat, Vollstrecker, Geschriebener Brecher |
+| **Vorbestimmter Schlag** | Aktion, 1× alle zwei Runden: zeigt auf ein Ziel im Umkreis von 6 Feldern. Hat es sich bis zu seiner nächsten Phase höchstens 1 Feld bewegt, nimmt es zu Beginn dieser Phase 30 % seiner max HP als Schaden. (Das Drehbuch hat erwartet, dass du stehen bleibst.) *(Plattform)* | Vollstrecker |
+| **Unverrückbar** | Kann nicht verschoben, zurückgestoßen oder festgesetzt werden. *(Plattform)* | Gewissheitswächter |
+| **Wegstoßen** | Nach einem Treffer mit dem Kristallhieb: Ziel 1 Feld zurückstoßen (auf der Brücke: zu den Löchern hin; Sturzprobe, 04 §10). *(Plattform)* | Gewissheitswächter |
+| **Strahl der Gewissheit** | Aktion, 1× alle zwei Runden: Linie von 6 Feldern. Jedes Ziel: Wille-Probe (Schwer). Misserfolg: 30 % der max HP als Schaden und festgesetzt bis zum Ende seiner nächsten Phase; Erfolg: 15 %. *(Plattform)* | Gewissheitswächter |
+| **Gewicht der Gewissheit** | Wer seine Phase in 1 Feld Umkreis um den Herold beginnt: Weisheit-Probe (Schwer), sonst halbe Mov und kein Gegenangriff bis zum Ende der Phase. („Setz dich doch. Du bist so müde.“) *(Plattform)* | Der Herold der Stille |
+| **Stille berührt Erstarrte** | Gegen Ziele mit mindestens 1 Stufe Erstarrung: Angriff +8. | Der Herold der Stille |
+| **Wort der Ruhe** | Aktion: ein Ziel im Umkreis von 6 Feldern, das ihn hört: Weisheit-Probe (Schwer), sonst +1 Erstarrung. *(Plattform)* | Der Herold der Stille |
+| **Predigt der Erlösung** | Aktion, 1× alle zwei Runden: Kegel von 3 Feldern. Jedes Ziel: Weisheit-Probe (Schwer). Misserfolg: 30 % der max HP als Schaden und bis zum Ende seiner nächsten Phase handlungsunfähig, lächelnd. Erfolg: 15 %. Brams Laterne schützt seine Nachbarn vor dem Handlungsunfähig-Teil. *(Plattform)* | Der Herold der Stille |
+| **Tröstende Hand** | Aktion: ein Geschriebener im Umkreis von 3 Feldern heilt 15 HP. Wirkt nicht auf den Gewissheitswächter. *(Plattform)* | Der Herold der Stille |
+| **Ich vergebe dir** | Beim Verteidigen: Schutz/Abwehr +10. Hat der Angreifer in diesem Zug mit ihm gesprochen, gilt es gegen ihn nicht (SL schaltet es ab). | Der Herold der Stille |
+| **Wir sehen uns am Anfang** | Bei 0 HP stirbt der Herold nicht. Er sinkt auf die Knie, und die Prozession trägt ihn nach Norden. *(Plattform)* | Der Herold der Stille |
+| **Die Maske** | Sie lässt sich durch nichts lösen. Gefragt, wer er ist, schweigt er; er lügt nie. *(Plattform)* | Der Herold der Stille |
 | **Körperlos** | Nicht-magische physische Angriffe machen nur halben Schaden (Plattform). *(Plattform)* | Traumfresser |

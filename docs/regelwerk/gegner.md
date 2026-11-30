@@ -223,6 +223,7 @@ Marionette mit einer Rolle. *Alt (5e): Geschriebener Soldat (CR 3).*
 - **Fähigkeiten:**
   - **Das Drehbuch kennt dich** – +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kunst oder denselben Zauber genutzt haben (04 §3).
   - **Gleichtakt** – Benachbarte Geschriebene: Treffer +5. *(Plattform)*
+  - **Kristallzerfall** – Bei 0 HP erstarrt der Geschriebene zu weißem Kristall und zerspringt. *(Plattform)*
 
 ### Vollstrecker (elite)
 
@@ -230,10 +231,12 @@ Vollstreckt, was geschrieben steht. *Alt (5e): Vollstrecker (CR 7).*
 
 - **Basis:** HP 26, Str 9, Mag 0, Spd 6, Dex 9, Def 6, Res 3, Lck 0, Cha 0
 - **Wachstum:** HP 90 %, Str 55 %, Mag 0 %, Spd 35 %, Dex 55 %, Def 40 %, Res 20 %, Lck 0 %, Cha 0 %
-- **Linie:** ab Lv 1: Geschriebener mit Stahllanze → ab Lv 35: Geschriebener mit Silberlanze
+- **Linie:** ab Lv 1: Geschriebener mit Vollstreckerklinge
 - **Fähigkeiten:**
   - **Das Drehbuch kennt dich** – +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kunst oder denselben Zauber genutzt haben (04 §3).
   - **Urteil** – Vorhersehbare Ziele können nicht kontern.
+  - **Vorbestimmter Schlag** – Aktion, 1× alle zwei Runden: zeigt auf ein Ziel im Umkreis von 6 Feldern. Hat es sich bis zu seiner nächsten Phase höchstens 1 Feld bewegt, nimmt es zu Beginn dieser Phase 30 % seiner max HP als Schaden. (Das Drehbuch hat erwartet, dass du stehen bleibst.) *(Plattform)*
+  - **Kristallzerfall** – Bei 0 HP erstarrt der Geschriebene zu weißem Kristall und zerspringt. *(Plattform)*
 
 ### Gewissheitswächter (boss)
 
@@ -241,11 +244,26 @@ Bewacht die eine wahre Geschichte. *Alt (5e): Gewissheitswächter (CR 8).*
 
 - **Basis:** HP 34, Str 9, Mag 0, Spd 3, Dex 8, Def 10, Res 5, Lck 0, Cha 0
 - **Wachstum:** HP 120 %, Str 55 %, Mag 0 %, Spd 15 %, Dex 45 %, Def 60 %, Res 25 %, Lck 0 %, Cha 0 %
-- **Linie:** ab Lv 1: Gepanzerter Geschriebener mit Stahllanze → ab Lv 35: Gepanzerter Geschriebener mit Silberlanze
+- **Linie:** ab Lv 1: Gepanzerter Geschriebener mit Kristallhieb
 - **Tags:** gepanzert
 - **Fähigkeiten:**
   - **Das Drehbuch kennt dich** – +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kunst oder denselben Zauber genutzt haben (04 §3).
   - **Gewissheit** – Gegner im Umkreis von 2 Feldern: Mov −2 (Plattform). *(Plattform)*
+  - **Unverrückbar** – Kann nicht verschoben, zurückgestoßen oder festgesetzt werden. *(Plattform)*
+  - **Wegstoßen** – Nach einem Treffer mit dem Kristallhieb: Ziel 1 Feld zurückstoßen (auf der Brücke: zu den Löchern hin; Sturzprobe, 04 §10). *(Plattform)*
+  - **Strahl der Gewissheit** – Aktion, 1× alle zwei Runden: Linie von 6 Feldern. Jedes Ziel: Wille-Probe (Schwer). Misserfolg: 30 % der max HP als Schaden und festgesetzt bis zum Ende seiner nächsten Phase; Erfolg: 15 %. *(Plattform)*
+
+### Geschriebener Brecher (standard)
+
+Ein Schmied, umgeschrieben zum Brecher. Sein Hammer ist effektiv gegen Gepanzerte – das Gegenstück zu Bram.
+
+- **Basis:** HP 24, Str 8, Mag 0, Spd 4, Dex 7, Def 5, Res 2, Lck 0, Cha 0
+- **Wachstum:** HP 80 %, Str 65 %, Mag 0 %, Spd 25 %, Dex 50 %, Def 35 %, Res 15 %, Lck 0 %, Cha 0 %
+- **Linie:** ab Lv 1: Geschriebener mit Hammer → ab Lv 30: Geschriebener mit Kristallhammer
+- **Fähigkeiten:**
+  - **Das Drehbuch kennt dich** – +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kunst oder denselben Zauber genutzt haben (04 §3).
+  - **Gleichtakt** – Benachbarte Geschriebene: Treffer +5. *(Plattform)*
+  - **Kristallzerfall** – Bei 0 HP erstarrt der Geschriebene zu weißem Kristall und zerspringt. *(Plattform)*
 
 ## Traumfresser
 
@@ -259,3 +277,23 @@ Ein Schatten, der Träume frisst. *Alt (5e): Shadow (umgefärbt).*
 - **Fähigkeiten:**
   - **Erstarrender Griff** – Nach einem Treffer: Weisheit-Probe (Normal) des Ziels, sonst +1 Erstarrung (Plattform). *(Plattform)*
   - **Körperlos** – Nicht-magische physische Angriffe machen nur halben Schaden (Plattform). *(Plattform)*
+
+## Einzigartig
+
+### Der Herold der Stille (boss)
+
+Weiße Robe, Maske aus weißem Kristall, ein goldener Kreis auf der Stirn. Er will niemanden töten, er will aufhalten. Zielt auf Erstarrung, nicht auf Schaden. *Alt (5e): Der Herold der Stille (CR 9).*
+
+- **Basis:** HP 25, Str 2, Mag 8, Spd 6, Dex 6, Def 4, Res 6, Lck 6, Cha 10
+- **Wachstum:** HP 155 %, Str 10 %, Mag 65 %, Spd 35 %, Dex 45 %, Def 30 %, Res 40 %, Lck 45 %, Cha 70 %
+- **Linie:** ab Lv 1: Herold mit Berührung der Stille
+- **Tags:** stille
+- **Fähigkeiten:**
+  - **Gewicht der Gewissheit** – Wer seine Phase in 1 Feld Umkreis um den Herold beginnt: Weisheit-Probe (Schwer), sonst halbe Mov und kein Gegenangriff bis zum Ende der Phase. („Setz dich doch. Du bist so müde.“) *(Plattform)*
+  - **Stille berührt Erstarrte** – Gegen Ziele mit mindestens 1 Stufe Erstarrung: Angriff +8.
+  - **Wort der Ruhe** – Aktion: ein Ziel im Umkreis von 6 Feldern, das ihn hört: Weisheit-Probe (Schwer), sonst +1 Erstarrung. *(Plattform)*
+  - **Predigt der Erlösung** – Aktion, 1× alle zwei Runden: Kegel von 3 Feldern. Jedes Ziel: Weisheit-Probe (Schwer). Misserfolg: 30 % der max HP als Schaden und bis zum Ende seiner nächsten Phase handlungsunfähig, lächelnd. Erfolg: 15 %. Brams Laterne schützt seine Nachbarn vor dem Handlungsunfähig-Teil. *(Plattform)*
+  - **Tröstende Hand** – Aktion: ein Geschriebener im Umkreis von 3 Feldern heilt 15 HP. Wirkt nicht auf den Gewissheitswächter. *(Plattform)*
+  - **Ich vergebe dir** – Beim Verteidigen: Schutz/Abwehr +10. Hat der Angreifer in diesem Zug mit ihm gesprochen, gilt es gegen ihn nicht (SL schaltet es ab).
+  - **Wir sehen uns am Anfang** – Bei 0 HP stirbt der Herold nicht. Er sinkt auf die Knie, und die Prozession trägt ihn nach Norden. *(Plattform)*
+  - **Die Maske** – Sie lässt sich durch nichts lösen. Gefragt, wer er ist, schweigt er; er lügt nie. *(Plattform)*

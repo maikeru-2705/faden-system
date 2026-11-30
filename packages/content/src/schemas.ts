@@ -115,7 +115,7 @@ export type Klasse = z.infer<typeof KlasseSchema>
 export const GegnerSchema = z.object({
   id,
   name: z.string(),
-  familie: z.enum(['mensch', 'wunschlose', 'willenlose', 'stille_haende', 'geschriebene', 'traumfresser']),
+  familie: z.enum(['mensch', 'wunschlose', 'willenlose', 'stille_haende', 'geschriebene', 'traumfresser', 'einzigartig']),
   rolle: z.enum(['fussvolk', 'standard', 'elite', 'boss']),
   /** Persönliche Werte auf Stufe 1. */
   basis: fullStats,
@@ -127,6 +127,8 @@ export const GegnerSchema = z.object({
     .min(1)
     .refine((l) => l.every((s, i) => i === 0 || s.abStufe > l[i - 1]!.abStufe), 'linie aufsteigend nach abStufe'),
   tags: z.array(z.string()).default([]),
+  /** Bosse handeln zweimal pro Gegnerphase (03 §8, ersetzt legendäre Aktionen). */
+  aktionenProPhase: z.number().int().min(1).max(3).default(1),
   /** IDs aus den Fähigkeiten (quelle 'gegner' oder 'lore'). */
   faehigkeiten: z.array(id).default([]),
   /** Bezug zur alten 5e-Fassung im Vault. */

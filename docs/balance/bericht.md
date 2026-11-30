@@ -41,7 +41,7 @@
 | Stimme | spezialist | 25 | 40 | 30 | 15 | 101 | 24 | 9/19 | 86 | 22.3 | 1.8 | 72 | 3.0 | – | Soldat, Kämpfer, Bogenschütze, Ritter, Wunschmagier, Willensmagier |
 | Sternendeuter | spezialist | 25 | 39 | 35 | 11 | 103 | 22 | 9/23 | 88 | 27.3 | 1.6 | 59 | 3.3 | – | Soldat, Kämpfer, Willensmagier |
 | Schwertmeister | fortgeschritten | 38 | 58 | 43 | 37 | 112 | 46 | 20/11 | 91 | 26.5 | 1.5 | 51 | 2.8 | – | Soldat, Söldner, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
-| Schattenklinge | fortgeschritten | 38 | 56 | 42 | 37 | 108 | 48 | 20/11 | 87 | 30.4 | 1.3 | 49 | 2.8 | – | Soldat, Söldner, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
+| Schattenklinge | fortgeschritten | 38 | 56 | 42 | 37 | 108 | 48 | 20/11 | 87 | 32.3 | 1.1 | 49 | 2.8 | – | Soldat, Söldner, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
 | Bastion | fortgeschritten | 38 | 67 | 45 | 20 | 100 | 28 | 33/13 | 79 | 30.1 | 1.8 | 69 | 6.4 | – | Soldat, Kämpfer, Wunschmagier, Willensmagier |
 | Eidritter | fortgeschritten | 38 | 63 | 45 | 26 | 100 | 34 | 29/16 | 79 | 30.1 | 1.4 | 63 | 4.0 | – | Soldat, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
 | Kriegsherr | fortgeschritten | 38 | 69 | 56 | 23 | 90 | 31 | 24/11 | 69 | 44.5 | 1.1 | 66 | 4.0 | – | Soldat, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
@@ -57,7 +57,7 @@
 | Ungesehene | meister | 45 | 66 | 48 | 45 | 113 | 60 | 23/12 | 88 | 29.8 | 1.4 | 40 | 3.1 | – | Soldat, Söldner, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
 | Unbeugsamer | meister | 45 | 80 | 51 | 27 | 104 | 36 | 40/16 | 79 | 34.4 | 1.4 | 64 | 22.4 | – | Soldat, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
 | Erster Ritter | meister | 45 | 75 | 51 | 32 | 104 | 41 | 36/22 | 79 | 34.4 | 1.4 | 59 | 6.5 | – | Soldat, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
-| Sternenschütze | meister | 45 | 65 | 55 | 34 | 118 | 45 | 23/12 | 93 | 44.9 | 1.0 | 55 | 3.1 | – | Soldat, Söldner, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
+| Sternenschütze | meister | 45 | 65 | 55 | 34 | 118 | 45 | 23/12 | 93 | 47.5 | 1.0 | 55 | 3.1 | – | Soldat, Söldner, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
 | Himmelswacht | meister | 45 | 67 | 55 | 40 | 104 | 49 | 28/20 | 94 | 38.4 | 1.3 | 51 | 3.9 | – | Soldat, Söldner, Kämpfer, Bogenschütze, Ritter, Flieger, Wunschmagier, Willensmagier |
 | Weltenweber | meister | 45 | 57 | 64 | 17 | 107 | 31 | 14/41 | 82 | 50.6 | 1.8 | 69 | 4.9 | – | Wunschmagier, Willensmagier |
 | Flammenherz | meister | 45 | 60 | 64 | 17 | 98 | 29 | 26/33 | 73 | 55.6 | 1.5 | 71 | 3.0 | – | Wunschmagier, Willensmagier |
@@ -68,9 +68,9 @@
 - **Erste Stimme** (Lv 38) fällt im Schnitt nach 2.3 Tauschen (Ziel 3–5).
 - **Sternenleser** (Lv 38) fällt im Schnitt nach 2.4 Tauschen (Ziel 3–5).
 
-## Erben (One-Shot) gegen Geschriebene
+## Erben (One-Shot) gegen die Gegner des One-Shots
 
-Vorgefertigte Figuren (`packages/content/src/data/erben.ts`) mit allen Fähigkeiten, gegen die Geschriebenen des One-Shots auf Stufe 38. Erben sind nicht vorhersehbar (sonst wirkt „Das Drehbuch kennt dich“: +30 Treffer).
+Vorgefertigte Figuren (`packages/content/src/data/erben.ts`) mit allen Fähigkeiten, gegen die Gegner des One-Shots auf ihrer Begegnungsstufe. Erben sind nicht vorhersehbar (sonst wirkt „Das Drehbuch kennt dich“: +30 Treffer).
 
 | Erbe | Klasse | HP | Str | Mag | Spd | Dex | Def | Res | Lck | Cha | AT | Ausw. | Wissen | Weisheit | Wille | Wunsch |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -81,18 +81,26 @@ Vorgefertigte Figuren (`packages/content/src/data/erben.ts`) mit allen Fähigkei
 
 | Erbe | Waffe | Gegner | Treffer % | Schaden | ×2 | Tausche bis Sieg | Gegner-Treffer % | Tausche bis Niederlage |
 |---|---|---|---|---|---|---|---|---|
-| Ysolde | Morgenlicht | Geschriebener Soldat Lv 38 | 94 | 42 | ja | 1.0 | 87 | 3.0 |
-| Ysolde | Morgenlicht | Vollstrecker Lv 38 | 96 | 39 | ja | 1.0 | 73 | 2.0 |
-| Ysolde | Morgenlicht | Gewissheitswächter Lv 38 | 100 | 35 | ja | 2.0 | 68 | 2.0 |
-| Bram | Jorins Großschwert | Geschriebener Soldat Lv 38 | 85 | 31 | – | 2.0 | 100 | ∞ |
-| Bram | Jorins Großschwert | Vollstrecker Lv 38 | 87 | 28 | – | 3.0 | 93 | ∞ |
-| Bram | Jorins Großschwert | Gewissheitswächter Lv 38 | 95 | 16 | – | 5.0 | 88 | ∞ |
-| Nima | Seelenklinge | Geschriebener Soldat Lv 38 | 100 | 21 | ja | 2.0 | 64 | 3.0 |
-| Nima | Seelenklinge | Vollstrecker Lv 38 | 100 | 18 | ja | 2.0 | 50 | 2.0 |
-| Nima | Seelenklinge | Gewissheitswächter Lv 38 | 100 | 14 | ja | 3.0 | 45 | 2.0 |
-| Tavi | Morgenlicht | Geschriebener Soldat Lv 38 | 100 | 54 | – | 1.0 | 70 | 2.0 |
-| Tavi | Morgenlicht | Vollstrecker Lv 38 | 100 | 51 | – | 2.0 | 56 | 2.0 |
-| Tavi | Morgenlicht | Gewissheitswächter Lv 38 | 100 | 47 | ja | 1.0 | 51 | 2.0 |
+| Ysolde | Morgenlicht | Geschriebener Soldat Lv 35 | 95 | 42 | ja | 1.0 | 85 | 3.0 |
+| Ysolde | Morgenlicht | Geschriebener Brecher Lv 36 | 98 | 42 | ja | 1.0 | 58 | 2.0 |
+| Ysolde | Morgenlicht | Vollstrecker Lv 40 | 91 | 39 | – | 2.0 | 84 | 2.0 |
+| Ysolde | Morgenlicht | Gewissheitswächter Lv 41 | 100 | 34 | ja | 2.0 | 70 | 2.0 |
+| Ysolde | Morgenlicht | Der Herold der Stille Lv 43 | 78 | 6 | – | 15.0 | 83 | 3.0 |
+| Bram | Jorins Großschwert | Geschriebener Soldat Lv 35 | 86 | 32 | – | 2.0 | 100 | ∞ |
+| Bram | Jorins Großschwert | Geschriebener Brecher Lv 36 | 89 | 31 | – | 2.0 | 78 | 3.0 |
+| Bram | Jorins Großschwert | Vollstrecker Lv 40 | 82 | 27 | – | 3.0 | 100 | ∞ |
+| Bram | Jorins Großschwert | Gewissheitswächter Lv 41 | 92 | 14 | – | 6.0 | 90 | 8.0 |
+| Bram | Jorins Großschwert | Der Herold der Stille Lv 43 | 69 | 22 | – | 5.0 | 100 | 2.0 |
+| Nima | Seelenklinge | Geschriebener Soldat Lv 35 | 100 | 21 | ja | 2.0 | 62 | 3.0 |
+| Nima | Seelenklinge | Geschriebener Brecher Lv 36 | 100 | 21 | ja | 2.0 | 35 | 2.0 |
+| Nima | Seelenklinge | Vollstrecker Lv 40 | 100 | 18 | ja | 2.0 | 61 | 2.0 |
+| Nima | Seelenklinge | Gewissheitswächter Lv 41 | 100 | 13 | ja | 4.0 | 47 | 2.0 |
+| Nima | Seelenklinge | Der Herold der Stille Lv 43 | 100 | 2 | ja | 23.0 | 60 | 2.0 |
+| Tavi | Morgenlicht | Geschriebener Soldat Lv 35 | 100 | 54 | – | 1.0 | 68 | 2.0 |
+| Tavi | Morgenlicht | Geschriebener Brecher Lv 36 | 100 | 54 | – | 1.0 | 41 | 2.0 |
+| Tavi | Morgenlicht | Vollstrecker Lv 40 | 97 | 51 | – | 2.0 | 67 | 1.0 |
+| Tavi | Morgenlicht | Gewissheitswächter Lv 41 | 100 | 46 | – | 2.0 | 53 | 2.0 |
+| Tavi | Morgenlicht | Der Herold der Stille Lv 43 | 84 | 18 | – | 5.0 | 66 | 2.0 |
 
 ## Gegner je Stufe
 
@@ -201,18 +209,28 @@ Vorgefertigte Figuren (`packages/content/src/data/erben.ts`) mit allen Fähigkei
 | Geschriebener Soldat | 25 | Geschriebener | Drehbuchklinge | 40 | 17 | 0 | 13 | 21 | 13 | 5 | 0 | 11 | 111 | 10 |
 | Geschriebener Soldat | 38 | Geschriebener | Drehbuchklinge | 49 | 23 | 0 | 17 | 28 | 17 | 7 | 0 | 16 | 118 | 14 |
 | Geschriebener Soldat | 45 | Geschriebener | Drehbuchklinge | 55 | 26 | 0 | 20 | 32 | 20 | 8 | 0 | 20 | 122 | 16 |
-| Vollstrecker | 1 | Geschriebener | Stahllanze | 26 | 9 | 0 | 6 | 9 | 6 | 3 | 0 | 0 | 84 | 4 |
-| Vollstrecker | 10 | Geschriebener | Stahllanze | 34 | 13 | 0 | 9 | 13 | 9 | 4 | 0 | 1 | 88 | 6 |
-| Vollstrecker | 25 | Geschriebener | Stahllanze | 47 | 22 | 0 | 14 | 22 | 15 | 7 | 0 | 8 | 97 | 11 |
-| Vollstrecker | 38 | Geschriebener | Silberlanze | 59 | 29 | 0 | 18 | 29 | 20 | 10 | 0 | 14 | 104 | 14 |
-| Vollstrecker | 45 | Geschriebener | Silberlanze | 65 | 33 | 0 | 21 | 33 | 23 | 11 | 0 | 18 | 108 | 16 |
-| Gewissheitswächter | 1 | Gepanzerter Geschriebener | Stahllanze | 34 | 9 | 0 | 3 | 8 | 10 | 5 | 0 | 0 | 83 | 4 |
-| Gewissheitswächter | 10 | Gepanzerter Geschriebener | Stahllanze | 44 | 13 | 0 | 4 | 12 | 15 | 7 | 0 | 0 | 87 | 6 |
-| Gewissheitswächter | 25 | Gepanzerter Geschriebener | Stahllanze | 62 | 22 | 0 | 6 | 18 | 24 | 11 | 0 | 2 | 93 | 9 |
-| Gewissheitswächter | 38 | Gepanzerter Geschriebener | Silberlanze | 78 | 29 | 0 | 8 | 24 | 32 | 14 | 0 | 6 | 99 | 12 |
-| Gewissheitswächter | 45 | Gepanzerter Geschriebener | Silberlanze | 86 | 33 | 0 | 9 | 27 | 36 | 16 | 0 | 8 | 102 | 13 |
+| Vollstrecker | 1 | Geschriebener | Vollstreckerklinge | 26 | 9 | 0 | 6 | 9 | 6 | 3 | 0 | 6 | 94 | 4 |
+| Vollstrecker | 10 | Geschriebener | Vollstreckerklinge | 34 | 13 | 0 | 9 | 13 | 9 | 4 | 0 | 9 | 98 | 6 |
+| Vollstrecker | 25 | Geschriebener | Vollstreckerklinge | 47 | 22 | 0 | 14 | 22 | 15 | 7 | 0 | 14 | 107 | 11 |
+| Vollstrecker | 38 | Geschriebener | Vollstreckerklinge | 59 | 29 | 0 | 18 | 29 | 20 | 10 | 0 | 18 | 114 | 14 |
+| Vollstrecker | 45 | Geschriebener | Vollstreckerklinge | 65 | 33 | 0 | 21 | 33 | 23 | 11 | 0 | 21 | 118 | 16 |
+| Gewissheitswächter | 1 | Gepanzerter Geschriebener | Kristallhieb | 34 | 9 | 0 | 3 | 8 | 10 | 5 | 0 | 3 | 83 | 4 |
+| Gewissheitswächter | 10 | Gepanzerter Geschriebener | Kristallhieb | 44 | 13 | 0 | 4 | 12 | 15 | 7 | 0 | 4 | 87 | 6 |
+| Gewissheitswächter | 25 | Gepanzerter Geschriebener | Kristallhieb | 62 | 22 | 0 | 6 | 18 | 24 | 11 | 0 | 6 | 93 | 9 |
+| Gewissheitswächter | 38 | Gepanzerter Geschriebener | Kristallhieb | 78 | 29 | 0 | 8 | 24 | 32 | 14 | 0 | 8 | 99 | 12 |
+| Gewissheitswächter | 45 | Gepanzerter Geschriebener | Kristallhieb | 86 | 33 | 0 | 9 | 27 | 36 | 16 | 0 | 9 | 102 | 13 |
 | Traumfresser | 1 | Traumfresser | Sog | 16 | 0 | 6 | 7 | 6 | 1 | 6 | 2 | 7 | 84 | 4 |
 | Traumfresser | 10 | Traumfresser | Sog | 20 | 0 | 10 | 10 | 9 | 1 | 10 | 3 | 10 | 86 | 6 |
 | Traumfresser | 25 | Traumfresser | Sog | 29 | 0 | 16 | 16 | 15 | 2 | 16 | 6 | 16 | 90 | 10 |
 | Traumfresser | 38 | Traumfresser | Sog | 36 | 0 | 22 | 21 | 20 | 2 | 22 | 9 | 21 | 94 | 14 |
 | Traumfresser | 45 | Traumfresser | Sog | 40 | 0 | 25 | 24 | 23 | 3 | 25 | 10 | 24 | 96 | 16 |
+| Geschriebener Brecher | 1 | Geschriebener | Hammer | 24 | 8 | 0 | 4 | 7 | 5 | 2 | 0 | 0 | 67 | 3 |
+| Geschriebener Brecher | 10 | Geschriebener | Hammer | 31 | 13 | 0 | 6 | 11 | 8 | 3 | 0 | 0 | 71 | 5 |
+| Geschriebener Brecher | 25 | Geschriebener | Hammer | 43 | 23 | 0 | 10 | 19 | 13 | 5 | 0 | 1 | 79 | 9 |
+| Geschriebener Brecher | 38 | Geschriebener | Kristallhammer | 53 | 32 | 0 | 13 | 25 | 17 | 7 | 0 | 13 | 90 | 12 |
+| Geschriebener Brecher | 45 | Geschriebener | Kristallhammer | 59 | 36 | 0 | 15 | 29 | 20 | 8 | 0 | 15 | 94 | 14 |
+| Der Herold der Stille | 1 | Herold | Berührung der Stille | 25 | 2 | 8 | 6 | 6 | 4 | 6 | 6 | 6 | 96 | 6 |
+| Der Herold der Stille | 10 | Herold | Berührung der Stille | 38 | 2 | 13 | 9 | 10 | 6 | 9 | 10 | 9 | 100 | 10 |
+| Der Herold der Stille | 25 | Herold | Berührung der Stille | 62 | 4 | 23 | 14 | 16 | 11 | 15 | 16 | 14 | 106 | 16 |
+| Der Herold der Stille | 38 | Herold | Berührung der Stille | 82 | 5 | 32 | 18 | 22 | 15 | 20 | 22 | 18 | 112 | 22 |
+| Der Herold der Stille | 45 | Herold | Berührung der Stille | 93 | 6 | 36 | 21 | 25 | 17 | 23 | 25 | 21 | 115 | 25 |

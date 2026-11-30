@@ -1,0 +1,325 @@
+/**
+ * Befehle: Wer darf was, und was folgt daraus? Ergebnis sind Ereignisse (mit allen Würfen) oder ein Fehler.
+ * Der Server ruft das auf; der Browser darf es für Vorschauen nutzen, verbindlich ist der Server.
+ */
+import type { Rng } from '@faden/shared'
+import {
+  downed,
+  forecast,
+  healAmount,
+  healingBonus,
+  manhattan,
+  probeChance,
+  resolveCombat,
+  rollProbe,
+  tickCountdown,
+  type Difficulty,
+  type DownedState,
+  type Forecast,
+} from '@faden/rules'
+import { enemyUnit, figurEinheit, toArt, toWeapon, type Content } from '@faden/content'
+import type { Ereignis, KampfFolge } from './events.ts'
+import { bewegungsbereich, kampfEinheit, KEIN_GEGENANGRIFF, kuensteVon, reichweite, waffenVon } from './einheiten.ts'
+import { kannHandeln, type EinheitState, type Seite, type Spielstand } from './state.ts'
+
+export type Akteur = { rolle: 'sl'; name: string } | { rolle: 'spieler'; id: string; name: string }
+
+export type Befehl =
+  | { typ: 'begegnung_starten'; begegnung: string; startzone?: string }
+  | { typ: 'begegnung_beenden' }
+  | { typ: 'zuteilen'; figur: string; spieler: string | null; spielerName?: string }
+  | { typ: 'bewegen'; id: string; x: number; y: number }
+  | { typ: 'waffe_wechseln'; id: string; waffe: string }
+  | { typ: 'angreifen'; id: string; ziel: string; waffe?: string; kunst?: string }
+  | { typ: 'heilen'; id: string; ziel: string; stab: string }
+  | { typ: 'wachruetteln'; id: string; ziel: string }
+  | { typ: 'warten'; id: string }
+  | { typ: 'phase_beenden' }
+  | { typ: 'sl_einheit'; id: string; patch: Extract<Ereignis, { typ: 'sl/einheit' }>['patch'] }
+  | { typ: 'probe'; wer: string; wert: string; zahl: number; schwierigkeit: Difficulty; fertigkeit?: number; helfer?: number; bonus?: number; notiz?: string }
+  | { typ: 'chat'; text: string; nurSl?: boolean }
+
+export type Ergebnis = { ok: true; ereignisse: Ereignis[] } | { ok: false; fehler: string }
+
+const ok = (...ereignisse: Ereignis[]): Ergebnis => ({ ok: true, ereignisse })
+const fehler = (f: string): Ergebnis => ({ ok: false, fehler: f })
+
+const KUERZEL: Record<string, string> = {
+  geschriebener_soldat: 'GS',
+  geschriebener_brecher: 'GB',
+  vollstrecker: 'GV',
+  gewissheitswaechter: 'GW',
+  herold_der_stille: 'HS',
+}
+
+// ── Begegnung aufbauen ───────────────────────────────────────────────────────
+export function begegnungEinheiten(c: Content, stand: Spielstand, begegnungId: string, startzone?: string): EinheitState[] | string {
+  const b = c.begegnungen.get(begegnungId)
+  if (!b) return `Begegnung ${begegnungId} gibt es nicht.`
+  const karte = c.karten.get(b.karte)!
+  const zoneId = startzone ?? b.startzonen[0]!
+  const zone = karte.zonen.find((z) => z.id === zoneId)
+  if (!zone || !b.startzonen.includes(zoneId)) return `Startzone ${zoneId} passt nicht zu dieser Begegnung.`
+
+  const basis = (id: string, name: string, kuerzel: string, seite: Seite, x: number, y: number, hp: number, waffe: string, quelle: EinheitState['quelle']): EinheitState => {
+    const haltbarkeit: Record<string, number> = {}
+    return {
+      id, name, kuerzel, quelle, seite, aktiv: true, x, y, hp, maxHp: hp, waffe, haltbarkeit,
+      erstarrung: 0, amBoden: null, aufgestandenGenutzt: false, hatBewegt: false, hatGehandelt: false, bewegt: 0,
+      aktionen: [], spielerId: null, status: 'kampfbereit',
+    }
+  }
+  const einheiten: EinheitState[] = []
+  // Erben in die Startzone
+  const figuren = [...c.figuren.values()]
+  figuren.forEach((f, i) => {
+    const feld = zone.felder[i % zone.felder.length]!
+    const u = figurEinheit(c, f.id)
+    const e = basis(`figur:${f.id}`, f.name.split(' ')[0]!, f.name[0]!, 'spieler', feld[0], feld[1], u.stats.hp, f.inventar[0]!, { kind: 'figur', id: f.id })
+    for (const wid of f.inventar) e.haltbarkeit[wid] = c.waffen.get(wid)?.hb ?? 0
+    e.spielerId = stand.zuteilung[f.id] ?? null
+    einheiten.push(e)
+  })
+  // Gegner
+  const zaehler: Record<string, number> = {}
+  const gegnerEinheit = (vorlage: string, stufe: number, x: number, y: number, name: string | undefined, aktiv: boolean, idx: number) => {
+    const g = c.gegner.get(vorlage)!
+    zaehler[vorlage] = (zaehler[vorlage] ?? 0) + 1
+    const step = [...g.linie].reverse().find((l) => l.abStufe <= stufe) ?? g.linie[0]!
+    const hp = enemyUnit(c, vorlage, stufe).stats.hp
+    const e = basis(`g${idx}`, name ?? `${g.name} ${zaehler[vorlage]}`, KUERZEL[vorlage] ?? vorlage.slice(0, 2).toUpperCase(), 'gegner', x, y, hp, step.waffe, { kind: 'gegner', vorlage, stufe })
+    for (const wid of new Set(g.linie.map((l) => l.waffe))) e.haltbarkeit[wid] = c.waffen.get(wid)?.hb ?? 0
+    if (!aktiv) {
+      e.aktiv = false
+      e.status = 'wartet_auf_einsatz'
+    }
+    einheiten.push(e)
+  }
+  let idx = 1
+  for (const g of b.gegner) gegnerEinheit(g.vorlage, g.stufe, g.feld[0], g.feld[1], g.name, true, idx++)
+  for (const v of b.verstaerkung) {
+    for (let n = 0; n < v.anzahl; n++) {
+      const feld = v.felder[n] ?? v.felder[0] ?? karte.zonen.find((z) => z.id === v.zone)?.felder[n] ?? [0, 0]
+      gegnerEinheit(v.vorlage, v.stufe, feld[0], feld[1], undefined, false, idx++)
+    }
+  }
+  return einheiten
+}
+
+// ── Prüfungen ────────────────────────────────────────────────────────────────
+function darfSteuern(stand: Spielstand, akteur: Akteur, e: EinheitState): string | null {
+  if (akteur.rolle === 'sl') return null
+  if (e.seite !== 'spieler' || e.spielerId !== akteur.id) return `${e.name} wird nicht von dir gesteuert.`
+  if (stand.phase !== 'spieler') return 'Es ist Gegnerphase.'
+  return null
+}
+
+function handelnPruefen(stand: Spielstand, akteur: Akteur, id: string): EinheitState | string {
+  const e = stand.einheiten[id]
+  if (!e) return 'Diese Einheit gibt es nicht.'
+  const d = darfSteuern(stand, akteur, e)
+  if (d) return d
+  if (!kannHandeln(e)) return `${e.name} kann nicht handeln.`
+  if (e.hatGehandelt) return `${e.name} hat in dieser Phase schon gehandelt.`
+  return e
+}
+
+// ── Befehl ausführen ─────────────────────────────────────────────────────────
+export function befehlAusfuehren(c: Content, stand: Spielstand, akteur: Akteur, b: Befehl, rng: Rng): Ergebnis {
+  const nurSl = () => (akteur.rolle === 'sl' ? null : fehler('Das darf nur die Spielleitung.'))
+  switch (b.typ) {
+    case 'begegnung_starten': {
+      const nein = nurSl()
+      if (nein) return nein
+      const einheiten = begegnungEinheiten(c, stand, b.begegnung, b.startzone)
+      if (typeof einheiten === 'string') return fehler(einheiten)
+      const beg = c.begegnungen.get(b.begegnung)!
+      return ok({ typ: 'begegnung/gestartet', begegnung: b.begegnung, karte: beg.karte, einheiten, keinRueckzug: b.begegnung.startsWith('oneshot') })
+    }
+    case 'begegnung_beenden':
+      return nurSl() ?? ok({ typ: 'begegnung/beendet' })
+    case 'zuteilen': {
+      const nein = nurSl()
+      if (nein) return nein
+      if (!c.figuren.has(b.figur)) return fehler(`Figur ${b.figur} gibt es nicht.`)
+      return ok({ typ: 'zuteilung/gesetzt', figur: b.figur, spieler: b.spieler, ...(b.spielerName ? { spielerName: b.spielerName } : {}) })
+    }
+    case 'bewegen': {
+      const e = handelnPruefen(stand, akteur, b.id)
+      if (typeof e === 'string') return fehler(e)
+      if (e.hatBewegt) return fehler(`${e.name} hat sich schon bewegt.`)
+      const kosten = bewegungsbereich(c, stand, e.id).get(`${b.x},${b.y}`)
+      if (kosten === undefined) return fehler('Dieses Feld ist nicht erreichbar.')
+      return ok({ typ: 'einheit/bewegt', id: e.id, x: b.x, y: b.y, kosten })
+    }
+    case 'waffe_wechseln': {
+      const e = stand.einheiten[b.id]
+      if (!e) return fehler('Diese Einheit gibt es nicht.')
+      const d = darfSteuern(stand, akteur, e)
+      if (d) return fehler(d)
+      if (!waffenVon(c, e).includes(b.waffe)) return fehler('Diese Waffe hat die Einheit nicht.')
+      return ok({ typ: 'einheit/waffe', id: e.id, waffe: b.waffe })
+    }
+    case 'angreifen':
+      return angreifen(c, stand, akteur, b, rng)
+    case 'heilen': {
+      const e = handelnPruefen(stand, akteur, b.id)
+      if (typeof e === 'string') return fehler(e)
+      const ziel = stand.einheiten[b.ziel]
+      if (!ziel || ziel.seite !== e.seite || !ziel.aktiv) return fehler('Nur verbündete Einheiten auf der Karte können geheilt werden.')
+      const stab = c.waffen.get(b.stab)
+      if (!stab || stab.art !== 'stab' || !waffenVon(c, e).includes(stab.id)) return fehler('Dafür braucht es einen Stab aus dem eigenen Inventar.')
+      const [min, max] = reichweite(c, stand, e.id, stab.id)
+      const d = manhattan(e, ziel)
+      if (d < min || d > max) return fehler(`${ziel.name} ist außer Reichweite des Stabs (${min}–${max}).`)
+      if (ziel.amBoden && ziel.erstarrung >= 4) return fehler(`${ziel.name} ist ganz erstarrt. Erst Wachrütteln oder Benennen, dann heilen.`)
+      if (ziel.amBoden && ziel.aufgestandenGenutzt) return fehler(`${ziel.name} ist in diesem Kampf schon einmal durch Heilen aufgestanden.`)
+      if (!ziel.amBoden && ziel.hp >= ziel.maxHp) return fehler(`${ziel.name} hat volle HP.`)
+      const heiler = kampfEinheit(c, stand, e.id, stab.id)
+      const menge = healAmount(heiler, toWeapon(stab)) + healingBonus(heiler.effects ?? [])
+      const hpDanach = Math.min(ziel.maxHp, ziel.hp + menge)
+      return ok({ typ: 'heilung', von: e.id, ziel: ziel.id, stab: stab.id, menge: hpDanach - ziel.hp, hpDanach, stehtAuf: ziel.amBoden !== null })
+    }
+    case 'wachruetteln': {
+      const e = handelnPruefen(stand, akteur, b.id)
+      if (typeof e === 'string') return fehler(e)
+      const ziel = stand.einheiten[b.ziel]
+      if (!ziel || ziel.seite !== e.seite || !ziel.aktiv) return fehler('Nur Verbündete lassen sich wachrütteln.')
+      if (manhattan(e, ziel) !== 1) return fehler('Wachrütteln geht nur bei benachbarten Einheiten.')
+      if (ziel.erstarrung <= 0) return fehler(`${ziel.name} ist nicht erstarrt.`)
+      return ok({ typ: 'wachgeruettelt', von: e.id, ziel: ziel.id, erstarrungDanach: ziel.erstarrung - 1 })
+    }
+    case 'warten': {
+      const e = handelnPruefen(stand, akteur, b.id)
+      if (typeof e === 'string') return fehler(e)
+      return ok({ typ: 'gewartet', id: e.id })
+    }
+    case 'phase_beenden': {
+      if (!stand.begegnung) return fehler('Es läuft keine Begegnung.')
+      if (akteur.rolle !== 'sl' && stand.phase !== 'spieler') return fehler('Die Gegnerphase beendet die Spielleitung.')
+      return ok(...phaseWechseln(stand))
+    }
+    case 'sl_einheit': {
+      const nein = nurSl()
+      if (nein) return nein
+      if (!stand.einheiten[b.id]) return fehler('Diese Einheit gibt es nicht.')
+      return ok({ typ: 'sl/einheit', id: b.id, patch: b.patch })
+    }
+    case 'probe': {
+      const chance = probeChance({
+        value: b.zahl,
+        difficulty: b.schwierigkeit,
+        skill: b.fertigkeit ?? 0,
+        helpers: b.helfer ?? 0,
+        bonus: b.bonus ?? 0,
+      })
+      const r = rollProbe(chance, rng)
+      return ok({
+        typ: 'probe', von: akteur.name, wer: b.wer, wert: b.wert, chance, wurf: r.roll, erfolg: r.success, gross: r.great, patzer: r.fumble,
+        ...(b.notiz ? { notiz: b.notiz } : {}),
+      })
+    }
+    case 'chat': {
+      const text = b.text.trim().slice(0, 1000)
+      if (!text) return fehler('Leere Nachricht.')
+      if (b.nurSl && akteur.rolle !== 'sl') return fehler('Nur die SL kann verdeckt schreiben.')
+      return ok({ typ: 'chat', von: akteur.name, text, ...(b.nurSl ? { nurSl: true } : {}) })
+    }
+  }
+}
+
+/** Vorhersage für einen geplanten Angriff (für die Anzeige im Browser und die Prüfung im Server). */
+export function angriffVorhersage(c: Content, stand: Spielstand, id: string, ziel: string, waffe?: string, kunst?: string): Forecast | string {
+  const e = stand.einheiten[id]
+  const z = stand.einheiten[ziel]
+  if (!e || !z) return 'Einheit nicht gefunden.'
+  if (!z.aktiv) return `${z.name} ist nicht auf der Karte.`
+  if (z.seite === e.seite) return 'Verbündete kann man nicht angreifen.'
+  if (z.amBoden && e.seite === 'gegner') return `${z.name} liegt am Boden; Gegner greifen niemanden am Boden an.`
+  const wid = waffe ?? e.waffe
+  if (!waffenVon(c, e).includes(wid)) return 'Diese Waffe hat die Einheit nicht.'
+  const w = c.waffen.get(wid)!
+  if (w.art === 'stab') return 'Mit einem Stab kann man nicht angreifen.'
+  let art
+  if (kunst) {
+    if (!kuensteVon(c, e).includes(kunst)) return 'Diese Kampfkunst kennt die Einheit nicht.'
+    const k = c.kampfkuenste.get(kunst)!
+    if (k.art !== w.art) return `${k.name} braucht eine Waffe der Art ${k.art}.`
+    if ((e.haltbarkeit[wid] ?? 0) <= 0) return `${w.name} ist abgenutzt (Haltbarkeit 0) – keine Kampfkünste.`
+    art = toArt(k)
+  }
+  const a = kampfEinheit(c, stand, id, wid)
+  const d = kampfEinheit(c, stand, ziel)
+  const angreifer = z.erstarrung >= 3 ? { ...a, effects: [...(a.effects ?? []), KEIN_GEGENANGRIFF] } : a
+  try {
+    return forecast(angreifer, d, manhattan(e, z), art ? { art } : {})
+  } catch (err) {
+    return (err as Error).message
+  }
+}
+
+function angreifen(c: Content, stand: Spielstand, akteur: Akteur, b: Extract<Befehl, { typ: 'angreifen' }>, rng: Rng): Ergebnis {
+  const e = handelnPruefen(stand, akteur, b.id)
+  if (typeof e === 'string') return fehler(e)
+  const z = stand.einheiten[b.ziel]
+  if (!z) return fehler('Ziel nicht gefunden.')
+  const fc = angriffVorhersage(c, stand, b.id, b.ziel, b.waffe, b.kunst)
+  if (typeof fc === 'string') return fehler(fc)
+  const wid = b.waffe ?? e.waffe
+  const art = b.kunst ? toArt(c.kampfkuenste.get(b.kunst)!) : undefined
+  const a = kampfEinheit(c, stand, e.id, wid)
+  const d = kampfEinheit(c, stand, z.id)
+  const angreifer = z.erstarrung >= 3 ? { ...a, effects: [...(a.effects ?? []), KEIN_GEGENANGRIFF] } : a
+  const r = resolveCombat(angreifer, d, manhattan(e, z), rng, art ? { art } : {})
+  const folge = (u: EinheitState, hp: number): KampfFolge => {
+    if (hp > 0) return { id: u.id, hp, amBoden: null, gefallen: false }
+    if (u.seite === 'gegner') return { id: u.id, hp: 0, amBoden: null, gefallen: true }
+    return { id: u.id, hp: 0, amBoden: u.amBoden ?? downed(false), gefallen: false }
+  }
+  return ok({
+    typ: 'kampf',
+    angreifer: e.id,
+    verteidiger: z.id,
+    distanz: manhattan(e, z),
+    kunst: b.kunst ?? null,
+    waffe: wid,
+    schlaege: r.strikes,
+    folgen: [folge(e, r.attackerHp), folge(z, r.defenderHp)],
+    haltbarkeit: art?.hb ?? 0,
+  })
+}
+
+/**
+ * Phasenwechsel: Spielerphase → Gegnerphase → (Runde + 1) Spielerphase.
+ * Zu Beginn der neuen Phase läuft der Rettungs-Countdown der Einheiten dieser Seite (01 §5.1).
+ */
+export function phaseWechseln(stand: Spielstand): Ereignis[] {
+  const phase: Seite = stand.phase === 'spieler' ? 'gegner' : 'spieler'
+  const runde = phase === 'spieler' ? stand.runde + 1 : stand.runde
+  const amBoden: Extract<Ereignis, { typ: 'phase/gewechselt' }>['amBoden'] = []
+  for (const e of Object.values(stand.einheiten)) {
+    if (e.seite !== phase || !e.aktiv || !e.amBoden) continue
+    let zustand: DownedState | null = e.amBoden
+    let erstarrung = e.erstarrung
+    let aktiv = true
+    let status: EinheitState['status'] = e.status
+    if (zustand.kind === 'countdown') {
+      if (zustand.remaining <= 0) continue // liegt schon (One-Shot, Erstarrung 4)
+      const t = tickCountdown(zustand)
+      zustand = t.state
+      if (t.outcome === 'retreat') {
+        if (stand.regeln.keinRueckzug) {
+          erstarrung = 4 // One-Shot: kein Rückzug, die Stille nimmt den Erben (04 §11)
+        } else {
+          aktiv = false
+          status = 'zurueckgezogen'
+        }
+      }
+    } else {
+      // Todesproben (Todespunkt) würfelt im Meilenstein 1 die SL von Hand (Probe-Befehl) und setzt das Ergebnis.
+      continue
+    }
+    amBoden.push({ id: e.id, zustand, erstarrung, aktiv, status })
+  }
+  return [{ typ: 'phase/gewechselt', phase, runde, amBoden }]
+}

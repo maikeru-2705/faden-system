@@ -1,0 +1,91 @@
+/**
+ * Spielzustand einer laufenden Begegnung – Phase 4, Meilenstein 1.
+ * Reine Daten (JSON-serialisierbar); verändert wird er nur über Ereignisse (events.ts).
+ */
+import type { DownedState } from '@faden/rules'
+
+export type Seite = 'spieler' | 'gegner'
+
+export type Quelle = { kind: 'figur'; id: string } | { kind: 'gegner'; vorlage: string; stufe: number }
+
+export interface EinheitState {
+  id: string
+  name: string
+  /** Kurzzeichen für die Marke auf der Karte (wie in Kampfkarten.md). */
+  kuerzel: string
+  quelle: Quelle
+  seite: Seite
+  /** Auf der Karte? (false: Verstärkung noch nicht da, gefallen oder zurückgezogen) */
+  aktiv: boolean
+  x: number
+  y: number
+  hp: number
+  maxHp: number
+  /** Ausgerüstete Waffe (ID). */
+  waffe: string
+  /** Haltbarkeit je Waffe (nur für Kampfkünste, E-13). */
+  haltbarkeit: Record<string, number>
+  erstarrung: number
+  amBoden: DownedState | null
+  /** Durch Heilen am Boden schon einmal aufgestanden (1× pro Kampf, 01 §5.1). */
+  aufgestandenGenutzt: boolean
+  hatBewegt: boolean
+  hatGehandelt: boolean
+  /** In diesem Zug verbrauchte Bewegung. */
+  bewegt: number
+  /** Schlüssel der letzten Aktionen („waffe:…“, „kunst:…“, „keine“) – für „vorhersehbar“ (04 §3). */
+  aktionen: string[]
+  /** Spieler, der die Einheit steuert (null = SL). */
+  spielerId: string | null
+  /** Was mit der Einheit zuletzt passiert ist, für die Anzeige (gefallen, zurückgezogen …). */
+  status: 'kampfbereit' | 'gefallen' | 'zurueckgezogen' | 'wartet_auf_einsatz'
+}
+
+export interface Spielstand {
+  /** Zähler der angewendeten Ereignisse. */
+  seq: number
+  begegnung: string | null
+  karte: string | null
+  runde: number
+  phase: Seite
+  einheiten: Record<string, EinheitState>
+  /** Erbe (Figur-ID) → Spieler-ID. Gilt auch zwischen Begegnungen. */
+  zuteilung: Record<string, string | null>
+  regeln: {
+    /** One-Shot: kein Rückzug, stattdessen Erstarrung 4 (04 §11). */
+    keinRueckzug: boolean
+  }
+}
+
+export const leererStand = (): Spielstand => ({
+  seq: 0,
+  begegnung: null,
+  karte: null,
+  runde: 0,
+  phase: 'spieler',
+  einheiten: {},
+  zuteilung: {},
+  regeln: { keinRueckzug: false },
+})
+
+/** Eine Einheit ist auf der Karte und kann handeln (nicht am Boden, nicht handlungsunfähig). */
+export const kannHandeln = (e: EinheitState): boolean => e.aktiv && e.amBoden === null && e.erstarrung < 4
+
+/** Vorhersehbar: die letzten beiden Aktionen nutzten dieselbe Waffe bzw. Kunst (04 §3). */
+export function istVorhersehbar(e: EinheitState): boolean {
+  const n = e.aktionen.length
+  if (n < 2) return false
+  const a = e.aktionen[n - 1]!
+  return a !== 'keine' && a === e.aktionen[n - 2]
+}
+
+/** Felder, die von Einheiten belegt sind (auch am Boden: der Körper blockiert das Feld). */
+export function belegung(stand: Spielstand, ausser?: string) {
+  const spieler = new Set<string>()
+  const gegner = new Set<string>()
+  for (const e of Object.values(stand.einheiten)) {
+    if (!e.aktiv || e.id === ausser) continue
+    ;(e.seite === 'spieler' ? spieler : gegner).add(`${e.x},${e.y}`)
+  }
+  return { spieler, gegner }
+}

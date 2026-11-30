@@ -2,7 +2,7 @@
 
 Ein taktisches Rollenspiel nach dem Vorbild moderner Fire-Emblem-Spiele (Referenz: *Fire Emblem: Fortune's Weave*) für eine Gruppe am Tisch oder online – und die selbst gehostete Plattform, auf der man es spielt. Entstanden für die Kampagne **„Wunsch und Wille“** und ihren One-Shot **„Die letzte Seite“** (Obsidian-Vault: `C:\Repos\Obsidian\campaign-wish-and-will`).
 
-> **Stand 2026-11-30:** Nur Spezifikationen, noch kein Code. Einstieg: [`docs/specs/00-vision-und-entscheidungen.md`](docs/specs/00-vision-und-entscheidungen.md).
+> **Stand 2026-11-30:** Spezifikationen + Regelkern mit Spieldaten (Phase 2a). Noch keine Plattform. Einstieg: [`docs/specs/00-vision-und-entscheidungen.md`](docs/specs/00-vision-und-entscheidungen.md).
 
 ## Spezifikationen
 
@@ -24,11 +24,33 @@ Ein taktisches Rollenspiel nach dem Vorbild moderner Fire-Emblem-Spiele (Referen
 | Phase | Inhalt | Stand |
 |---|---|---|
 | 1 | Spezifikationen | ✅ Entwurf fertig |
-| 2 | Regeln ausarbeiten: Klassen, Waffen, Gegnervorlagen als Daten; Balance | offen |
+| 2a | Regelkern + Daten: Klassen, Waffen, Gelände, Gegnervorlagen; Balance-Bericht, generiertes Regelwerk | ✅ erster Stand |
+| 2b | Fähigkeiten und Kampfkünste (eigene Kampfmanöver), Feinschliff Balance | offen |
 | 3 | One-Shot umbauen (Erben, Gegner, Omnis-Kampf, Karten); Papier-Playtest | offen |
 | 4 | Plattform-MVP ([06](docs/specs/06-plattform-mvp.md)) | offen |
 | 5 | Plattform-Playtest mit dem One-Shot | offen |
 | 6 | Kampagne umbauen, Arc 1 → 3 | offen |
+
+## Code
+
+npm-Workspaces (E-39), TypeScript strict, Node 22+.
+
+| Paket | Inhalt |
+|---|---|
+| `packages/shared` | Zufall (seedbar, aus Aldgrove), Hilfsfunktionen |
+| `packages/rules` | Regelkern: Kampfwerte, Vorhersage, Schlagabtausch, Proben, Stufenaufstieg, EP, Bewegung, Am Boden / Todesproben |
+| `packages/content` | Spieldaten (Zod-geprüft): Klassen, Waffen, Gelände, Gegnervorlagen |
+
+```sh
+npm install
+npm run check      # Typprüfung + Tests
+npm run balance    # schreibt docs/balance/bericht.md
+npm run regelwerk  # schreibt docs/regelwerk/*.md aus den Daten
+```
+
+- **Regelwerk lesen:** [Klassen](docs/regelwerk/klassen.md) · [Waffen](docs/regelwerk/waffen.md) · [Gelände](docs/regelwerk/gelaende.md) · [Gegner](docs/regelwerk/gegner.md)
+- **Balance:** [Bericht](docs/balance/bericht.md)
+- Zahlen ändert man in `packages/content/src/data/*.ts`, danach `npm run regelwerk` und `npm run balance` neu laufen lassen.
 
 ## Arbeitsweise
 - Sprache: Deutsch (Regeln, UI, Doku).

@@ -104,3 +104,4 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 | 2026-11-30 | Erstfassung: Entscheidungen E-01 bis E-30 aus dem Planungsgespräch. |
 | 2026-11-30 | E-31 bis E-35: Maßstab 3 m (O-06), Bewegungsarten ausgebaut, Kapitel/Lager (O-03), ungeplanter Eingriff vorläufig (O-04), Startwerte bestätigt. Neu: O-18 (Todesmechanik überarbeiten). |
 | 2026-11-30 | E-36 bis E-39: Todesmechanik überarbeitet (O-18: Am Boden + Countdown, Todesproben am Todespunkt, Wunden), ungeplanter Eingriff entschieden (O-04), Phase 2 als Code mit npm-Workspaces. |
+| 2026-11-30 | Phase 2a: Regelkern (`packages/rules`), Spieldaten (`packages/content`: 53 Klassen, Waffen, 13 Gelände, 23 Gegnervorlagen), Balance-Bericht und generiertes Regelwerk. Gepanzerte Klassen nach Balance-Bericht abgeschwächt. Neu: O-19 bis O-21. |

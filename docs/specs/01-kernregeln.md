@@ -75,6 +75,8 @@ Abgeleitet aus **Anlage** (bei der Erschaffung gewählt, fest) + **Klassenbonus*
 
 - **Echter Treffer (E-04):** Die Engine zieht eine Zufallszahl 1–100; Treffer, wenn ≤ Trefferchance. Bei Treffer zweiter Wurf 1–100 für Krit, Krit wenn ≤ Krit-Chance. Keine Kurve.
 - **Effektivität:** Mt wird ×2 genommen (×3 bei „super-effektiv“). Nicht stapelbar, der höchste gilt. Siehe [03](03-waffen-gegenstaende-faehigkeiten.md).
+- **Schadensmultiplikatoren werden addiert** und auf den Schaden nach Abzug der Verteidigung angewendet, dann abgerundet: Krit +2 (also ×3), Schwert-Nachsetzen +0,2. Ein kritisches Schwert-Nachsetzen macht also ×3,2.
+- **Mindestschaden:** Äxte machen bei Treffer mindestens 5 Schaden (vor Multiplikatoren).
 - **Grenzen:** Boni durch Verbündete auf einen Basiswert höchstens +10 (positive und negative Boni werden vorher verrechnet). Direkte Boni auf Kampfwerte (z. B. „+20 Ausweichen im Wald“) sind davon nicht betroffen.
 
 > Entscheidung zu einem Quellenwiderspruch: Für FW werden +4 und +5 als Nachsetz-Schwelle genannt. **Wir nehmen +4.**
@@ -106,7 +108,9 @@ Fällt eine Seite auf 0 HP, endet der Schlagabtausch sofort.
 | Krit | 12 − 6 = **6 %** | 7 − 10 → **0 %** |
 | Angriffe | 13 − 4 = 9 ≥ 4 → **×2** | ×1 |
 
-Ablauf: A trifft (17, Soldat 13 HP) → Soldat kontert (11) → A setzt nach (17 → Soldat besiegt). Erwartung bei zwei Treffern: tot; Wahrscheinlichkeit dafür 81 % × 81 % ≈ 66 %.
+Ablauf: A trifft (17, Soldat 13 HP) → Soldat kontert (11) → A setzt nach (Schwert: 17 × 1,2 = **20** → Soldat besiegt). Erwartung bei zwei Treffern: tot; Wahrscheinlichkeit dafür 81 % × 81 % ≈ 66 %.
+
+> Dieses Beispiel ist als Test hinterlegt: `packages/rules/src/combat.test.ts`.
 
 ## 3. Runden, Phasen, Züge
 

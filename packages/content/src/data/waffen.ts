@@ -1,0 +1,98 @@
+/**
+ * Waffen – docs/specs/03-waffen-gegenstaende-faehigkeiten.md (eigene Startwerte).
+ * Stufen je Art: Bronze (E) → Eisen (E) → Stahl (D) → Silber (B) → Meister (A), dazu Sonderwaffen.
+ * Haltbarkeit (hb) zählt nur für Kampfkünste (E-13).
+ */
+import type { z } from 'zod'
+import type { WaffeSchema } from '../schemas.ts'
+
+type In = z.input<typeof WaffeSchema>
+type Zeile = [id: string, name: string, mt: number, hit: number, krit: number, wt: number, hb: number, rang: In['rang']]
+
+const reihe = (art: In['art'], basis: Omit<In, 'id' | 'name' | 'art' | 'mt' | 'hit' | 'krit' | 'wt' | 'hb' | 'rang'>, zeilen: Zeile[]): In[] =>
+  zeilen.map(([id, name, mt, hit, krit, wt, hb, rang]) => ({ id, name, art, mt, hit, krit, wt, hb, rang, ...basis }))
+
+const phys1 = { rw: [1, 1] as [number, number], schadensart: 'physisch' as const }
+const mag12 = { rw: [1, 2] as [number, number], schadensart: 'magisch' as const }
+
+export const waffen: In[] = [
+  // ── Schwert: genau, leicht; Nachsetzen ×1,2 ──────────────────────────────
+  ...reihe('schwert', phys1, [
+    ['bronzeschwert', 'Bronzeschwert', 3, 100, 0, 3, 30, 'E'],
+    ['eisenschwert', 'Eisenschwert', 5, 90, 0, 5, 25, 'E'],
+    ['stahlschwert', 'Stahlschwert', 8, 85, 0, 8, 20, 'D'],
+    ['silberschwert', 'Silberschwert', 12, 80, 0, 7, 15, 'B'],
+    ['meisterschwert', 'Meisterschwert', 14, 85, 10, 8, 15, 'A'],
+    ['killerschwert', 'Killerschwert', 7, 80, 30, 6, 15, 'C'],
+  ]),
+  { id: 'panzerbrecher', name: 'Panzerbrecher', art: 'schwert', mt: 7, hit: 75, krit: 0, wt: 9, hb: 15, rang: 'D', ...phys1, effektivGegen: ['gepanzert'] },
+
+  // ── Lanze: ausgewogen; effektiv gegen Beritten ───────────────────────────
+  ...reihe('lanze', { ...phys1, effektivGegen: ['beritten'] }, [
+    ['bronzelanze', 'Bronzelanze', 4, 90, 0, 5, 30, 'E'],
+    ['eisenlanze', 'Eisenlanze', 6, 80, 0, 7, 25, 'E'],
+    ['stahllanze', 'Stahllanze', 9, 75, 0, 10, 20, 'D'],
+    ['silberlanze', 'Silberlanze', 13, 75, 0, 9, 15, 'B'],
+    ['meisterlanze', 'Meisterlanze', 15, 80, 10, 10, 15, 'A'],
+    ['killerlanze', 'Killerlanze', 8, 75, 30, 8, 15, 'C'],
+  ]),
+  { id: 'wurfspeer', name: 'Wurfspeer', art: 'lanze', mt: 5, hit: 70, krit: 0, wt: 9, hb: 15, rang: 'D', rw: [1, 2], schadensart: 'physisch', effektivGegen: ['beritten'] },
+
+  // ── Axt: schwer, wuchtig; Treffer macht mindestens 5 Schaden ────────────
+  ...reihe('axt', phys1, [
+    ['bronzeaxt', 'Bronzeaxt', 6, 75, 0, 7, 30, 'E'],
+    ['eisenaxt', 'Eisenaxt', 8, 70, 0, 10, 25, 'E'],
+    ['stahlaxt', 'Stahlaxt', 11, 65, 0, 13, 20, 'D'],
+    ['silberaxt', 'Silberaxt', 15, 65, 0, 12, 15, 'B'],
+    ['meisteraxt', 'Meisteraxt', 17, 70, 10, 13, 15, 'A'],
+  ]),
+  { id: 'handaxt', name: 'Handaxt', art: 'axt', mt: 7, hit: 60, krit: 0, wt: 11, hb: 15, rang: 'D', rw: [1, 2], schadensart: 'physisch' },
+  { id: 'hammer', name: 'Hammer', art: 'axt', mt: 10, hit: 60, krit: 0, wt: 13, hb: 15, rang: 'D', ...phys1, effektivGegen: ['gepanzert'] },
+
+  // ── Bogen: Fernkampf; super-effektiv (×3) gegen Flieger ─────────────────
+  ...reihe('bogen', { rw: [2, 2], schadensart: 'physisch', superEffektivGegen: ['flieger'] }, [
+    ['bronzebogen', 'Bronzebogen', 4, 90, 0, 3, 30, 'E'],
+    ['eisenbogen', 'Eisenbogen', 6, 85, 0, 5, 25, 'E'],
+    ['stahlbogen', 'Stahlbogen', 9, 80, 0, 7, 20, 'D'],
+    ['silberbogen', 'Silberbogen', 13, 75, 0, 6, 15, 'B'],
+    ['meisterbogen', 'Meisterbogen', 15, 80, 10, 7, 15, 'A'],
+    ['killerbogen', 'Killerbogen', 8, 80, 30, 6, 15, 'C'],
+  ]),
+  { id: 'langbogen', name: 'Langbogen', art: 'bogen', mt: 8, hit: 65, krit: 0, wt: 9, hb: 15, rang: 'C', rw: [2, 3], schadensart: 'physisch', superEffektivGegen: ['flieger'] },
+
+  // ── Faust: schnell, leicht, hohe Krit ────────────────────────────────────
+  ...reihe('faust', phys1, [
+    ['bronzefaust', 'Bronzefaust', 2, 100, 5, 1, 30, 'E'],
+    ['eisenfaust', 'Eisenfaust', 3, 95, 10, 2, 25, 'E'],
+    ['stahlfaust', 'Stahlfaust', 6, 90, 10, 4, 20, 'D'],
+    ['silberfaust', 'Silberfaust', 9, 85, 15, 4, 15, 'B'],
+    ['meisterfaust', 'Meisterfaust', 11, 90, 20, 4, 15, 'A'],
+  ]),
+
+  // ── Wunschmagie: Licht, Bilder, Möglichkeit; effektiv gegen Geschriebene ─
+  ...reihe('wunschmagie', { ...mag12, effektivGegen: ['geschrieben'] }, [
+    ['funke', 'Funke', 4, 90, 0, 3, 25, 'E'],
+    ['lichtstrahl', 'Lichtstrahl', 7, 85, 5, 5, 20, 'D'],
+    ['morgenlicht', 'Morgenlicht', 11, 80, 5, 7, 15, 'B'],
+    ['erstes_licht', 'Erstes Licht', 14, 85, 10, 8, 15, 'A'],
+  ]),
+
+  // ── Willensmagie: Feuer, Bann, Kraft; effektiv gegen Leere ───────────────
+  ...reihe('willensmagie', { ...mag12, effektivGegen: ['leer'] }, [
+    ['glut', 'Glut', 5, 85, 0, 4, 25, 'E'],
+    ['flamme', 'Flamme', 8, 80, 0, 6, 20, 'D'],
+    ['lohe', 'Lohe', 12, 75, 5, 8, 15, 'B'],
+    ['ewige_flamme', 'Ewige Flamme', 15, 80, 10, 9, 15, 'A'],
+  ]),
+
+  // ── Stab: Heilung = Stab-Basis (mt) + ⌊Mag / 3⌋ ──────────────────────────
+  { id: 'heilstab', name: 'Heilstab', art: 'stab', mt: 10, hit: 0, krit: 0, wt: 2, hb: 0, rang: 'E', rw: [1, 1], schadensart: 'magisch' },
+  { id: 'genesungsstab', name: 'Genesungsstab', art: 'stab', mt: 20, hit: 0, krit: 0, wt: 3, hb: 0, rang: 'C', rw: [1, 1], schadensart: 'magisch' },
+  { id: 'fernheilstab', name: 'Fernheilstab', art: 'stab', mt: 10, hit: 0, krit: 0, wt: 3, hb: 0, rang: 'B', rw: [1, 3], schadensart: 'magisch' },
+
+  // ── Natürliche Waffen der Lore-Gegner ────────────────────────────────────
+  { id: 'leere_haende', name: 'Leere Hände', art: 'faust', mt: 3, hit: 80, krit: 0, wt: 0, hb: 0, rang: 'E', ...phys1, natuerlich: true, beschreibung: 'Wunschlose greifen nach dem, was sie verloren haben.' },
+  { id: 'sog', name: 'Sog', art: 'willensmagie', mt: 6, hit: 80, krit: 0, wt: 0, hb: 0, rang: 'E', ...mag12, natuerlich: true, beschreibung: 'Wunschbrunnen und Traumfresser ziehen Wünsche heraus.' },
+  { id: 'stiller_dolch', name: 'Stiller Dolch', art: 'schwert', mt: 4, hit: 95, krit: 10, wt: 2, hb: 20, rang: 'E', rw: [1, 2], schadensart: 'physisch', natuerlich: true, beschreibung: 'Waffe der Stillen Hände, auch zum Werfen.' },
+  { id: 'drehbuchklinge', name: 'Drehbuchklinge', art: 'schwert', mt: 7, hit: 90, krit: 0, wt: 5, hb: 0, rang: 'E', ...phys1, natuerlich: true, beschreibung: 'Die Geschriebenen schlagen im Gleichtakt.' },
+]

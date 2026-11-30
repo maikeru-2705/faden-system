@@ -238,7 +238,7 @@ Vollstreckt, was geschrieben steht. *Alt (5e): Vollstrecker (CR 7).*
   - **Vorbestimmter Schlag** – Aktion, 1× alle zwei Runden: zeigt auf ein Ziel im Umkreis von 6 Feldern. Hat es sich bis zu seiner nächsten Phase höchstens 1 Feld bewegt, nimmt es zu Beginn dieser Phase 30 % seiner max HP als Schaden. (Das Drehbuch hat erwartet, dass du stehen bleibst.) *(Plattform)*
   - **Kristallzerfall** – Bei 0 HP erstarrt der Geschriebene zu weißem Kristall und zerspringt. *(Plattform)*
 
-### Gewissheitswächter (boss)
+### Gewissheitswächter (elite)
 
 Bewacht die eine wahre Geschichte. *Alt (5e): Gewissheitswächter (CR 8).*
 

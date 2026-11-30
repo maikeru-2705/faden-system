@@ -20,6 +20,7 @@ export const gelaende: In[] = [
   { id: 'ebene', name: 'Ebene', kategorie: 'boden', kosten: k(1, 1, 1, 1), bonus: kein, hinweis: 'Auch Straße, Boden, Brücke.' },
   { id: 'wald', name: 'Wald', kategorie: 'deckung', kosten: k(2, 2, 3, 1), bonus: { ausweichen: 20, def: 0, res: 0 } },
   { id: 'truemmer', name: 'Trümmer', kategorie: 'deckung', kosten: k(2, 2, 3, 1), bonus: { ausweichen: 10, def: 0, res: 0 }, hinweis: 'Auch Ruine.' },
+  { id: 'beet', name: 'Beet', kategorie: 'boden', kosten: k(2, 2, 3, 1), bonus: kein, hinweis: 'Auch Gestrüpp, Schutt ohne Deckung. Schwieriges Gelände.' },
   { id: 'sand', name: 'Sand', kategorie: 'boden', kosten: k(2, 3, 3, 1), bonus: kein, hinweis: 'Auch Geröll, Schnee.' },
   {
     id: 'festung',

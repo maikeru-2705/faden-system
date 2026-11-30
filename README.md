@@ -27,7 +27,7 @@ Ein taktisches Rollenspiel nach dem Vorbild moderner Fire-Emblem-Spiele (Referen
 | 1 | Spezifikationen | ✅ Entwurf fertig |
 | 2a | Regelkern + Daten: Klassen, Waffen, Gelände, Gegnervorlagen; Balance-Bericht, generiertes Regelwerk | ✅ erster Stand |
 | 2b | Einklang (Erbe + Schützling), Fähigkeiten und Kampfkünste | ✅ erster Stand |
-| 3 | One-Shot umbauen (Erben, Gegner, Omnis-Kampf, Karten); Papier-Playtest | offen |
+| 3 | One-Shot umbauen: Erben ✅, Gegner ✅, Karten ✅, Begegnungen ✅, Vault-Texte, Vorhersage-Rechner; Papier-Playtest | in Arbeit |
 | 4 | Plattform-MVP ([06](docs/specs/06-plattform-mvp.md)) | offen |
 | 5 | Plattform-Playtest mit dem One-Shot | offen |
 | 6 | Kampagne umbauen, Arc 1 → 3 | offen |

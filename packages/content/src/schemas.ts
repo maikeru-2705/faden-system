@@ -261,3 +261,113 @@ export const FigurSchema = z.object({
   tierform: z.string().optional(),
 })
 export type Figur = z.infer<typeof FigurSchema>
+
+// ── Karten (07, E-24, E-31) ─────────────────────────────────────────────────
+
+/** Ein Feld als [x, y], 0-basiert, x nach rechts, y nach unten. */
+const feld = z.tuple([z.number().int().min(0), z.number().int().min(0)])
+
+export const KarteSchema = z
+  .object({
+    id,
+    name: z.string(),
+    /** Maßstab: Meter pro Feld (Standard 3, E-31). */
+    feldMeter: z.union([z.literal(3), z.literal(1.5)]).default(3),
+    /** Bezug zur alten SVG-Karte im Vault (Vorlage). */
+    vorlage: z.string().optional(),
+    /** Zeichen → Gelände-ID. */
+    legende: z.record(z.string().length(1), id),
+    /** Kachelzeilen, alle gleich lang. */
+    zeilen: z.array(z.string()).min(1),
+    objekte: z
+      .array(z.object({ name: z.string(), feld, art: z.enum(['tuer', 'treppe', 'luke', 'markierung', 'gegenstand', 'linie']), hinweis: z.string().optional() }))
+      .default([]),
+    zonen: z
+      .array(
+        z.object({
+          id,
+          name: z.string(),
+          art: z.enum(['start', 'verstaerkung', 'ausloeser', 'stille', 'kristallwolke', 'riss', 'ziel', 'notiz']),
+          felder: z.array(feld).min(1),
+          hinweis: z.string().optional(),
+        }),
+      )
+      .default([]),
+    beschreibung: z.string(),
+  })
+  .superRefine((k, ctx) => {
+    const breite = k.zeilen[0]!.length
+    k.zeilen.forEach((z, y) => {
+      if (z.length !== breite) ctx.addIssue({ code: 'custom', message: `Zeile ${y} hat ${z.length} statt ${breite} Zeichen` })
+      for (const ch of z) if (!(ch in k.legende)) ctx.addIssue({ code: 'custom', message: `Zeichen „${ch}“ in Zeile ${y} fehlt in der Legende` })
+    })
+    const inside = ([x, y]: [number, number]) => x < breite && y < k.zeilen.length
+    for (const o of k.objekte) if (!inside(o.feld)) ctx.addIssue({ code: 'custom', message: `Objekt ${o.name} liegt außerhalb` })
+    for (const zn of k.zonen) for (const f of zn.felder) if (!inside(f)) ctx.addIssue({ code: 'custom', message: `Zone ${zn.id}: Feld ${f} liegt außerhalb` })
+  })
+export type Karte = z.infer<typeof KarteSchema>
+
+/** Gemeinsame Legende aller Karten (07 §1). Einzelne Karten dürfen ergänzen. */
+export const STANDARD_LEGENDE: Record<string, string> = {
+  '.': 'ebene',
+  ',': 'beet',
+  ':': 'truemmer',
+  's': 'sand',
+  'W': 'wald',
+  'S': 'saeule',
+  'F': 'festung',
+  'T': 'treppe',
+  '-': 'haengesteg',
+  '~': 'abgrund',
+  '#': 'mauer',
+  'x': 'stillstaub',
+  'r': 'riss_rand',
+  'w': 'flachwasser',
+}
+
+// ── Begegnungen (06 M4, 08 §5) ──────────────────────────────────────────────
+
+export const VERHALTEN = ['angreifen', 'halten', 'bereich_bewachen', 'ignoriert'] as const
+
+export const BegegnungSchema = z.object({
+  id,
+  name: z.string(),
+  /** Wo im Abenteuer, z. B. „One-Shot, Akt 1, Szene 2“. */
+  ort: z.string(),
+  karte: id,
+  /** Ziel-Schwierigkeit nach 08 §5. */
+  schwierigkeit: z.enum(['leicht', 'mittel', 'schwer', 'boss', 'besonders']),
+  /** Zone(n) der Karte, in denen die Helden starten (eine davon wählen). */
+  startzonen: z.array(id).min(1),
+  gegner: z
+    .array(
+      z.object({
+        vorlage: id,
+        stufe: z.number().int().min(1),
+        feld,
+        name: z.string().optional(),
+        verhalten: z.enum(VERHALTEN).default('angreifen'),
+        notiz: z.string().optional(),
+      }),
+    )
+    .default([]),
+  verstaerkung: z
+    .array(
+      z.object({
+        runde: z.number().int().min(1),
+        vorlage: id,
+        stufe: z.number().int().min(1),
+        anzahl: z.number().int().min(1).default(1),
+        felder: z.array(feld).default([]),
+        zone: id.optional(),
+        bedingung: z.string().optional(),
+      }),
+    )
+    .default([]),
+  siegbedingung: z.string(),
+  /** Sonderregeln dieser Begegnung (Text für die SL). */
+  regeln: z.array(z.string()).default([]),
+  /** Bezug zur alten 5e-Fassung. */
+  alt5e: z.string().optional(),
+})
+export type Begegnung = z.infer<typeof BegegnungSchema>

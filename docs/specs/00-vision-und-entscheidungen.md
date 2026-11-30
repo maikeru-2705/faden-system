@@ -77,6 +77,8 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 | E-53 | Magie-Effektivität | Nur die starken Zauber (ab Rang B: Morgenlicht, Erstes Licht bzw. Lohe, Ewige Flamme) sind effektiv gegen Geschriebene bzw. die Leere. | [03](03-waffen-gegenstaende-faehigkeiten.md) §2 |
 | E-54 | Gedankenklinge & Co. | Die Regel „gegen Abwehr“ trifft gegen den **niedrigeren** Wert von Schutz und Abwehr (statt immer gegen Res). | [03](03-waffen-gegenstaende-faehigkeiten.md) §6.1 |
 | E-55 | One-Shot-Gegner | Geschriebene Soldaten (Fußvolk), Brecher (Hammer, Gegenstück zu Bram), Vollstrecker, Gewissheitswächter und der Herold der Stille (Boss, 2 Aktionen pro Phase, magisch) als Gegnervorlagen. Der Herold ist schwer zu verletzen, solange man nicht mit ihm spricht („Ich vergebe dir“). | [08](08-umbau-kampagne.md), `data/gegner.ts` |
+| E-56 | Kartenformat | Karten sind **Textraster** mit Legende (Zeichen → Gelände) plus Objekte und Zonen, 3 m pro Feld. Lesbar und editierbar in jedem Editor; der Kachel-Editor (07) liest und schreibt dasselbe Format. | [07](07-karten-tile-editor.md), `packages/content/src/data/karten.ts` |
+| E-57 | Begegnungen als Daten | Begegnungen nennen Karte, Startzonen, Gegner mit Stufe, Feld und Verhalten, Verstärkungen, Siegbedingung und Sonderregeln. Das Budget (08 §5) wird daraus berechnet und getestet. | [08](08-umbau-kampagne.md) §5, `packages/content/src/data/begegnungen.ts` |
 
 ## 3. Was wir von Fortune's Weave übernehmen und was nicht
 
@@ -128,3 +130,4 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 | 2026-11-30 | E-49 (Glück zählt halb zum Ausweichen, O-21), E-50 (Magier etwas robuster, O-19). |
 | 2026-11-30 | Phase 3 begonnen: E-51 (Wachstum 350 %), E-52 (Erben als Daten), U-01 entschieden (Bram = Bastion, Bastion-Linie darf Schwerter führen). Neue Bedingung „selbst vorhersehbar“ für Fähigkeiten. |
 | 2026-11-30 | E-53 bis E-55: Magie-Effektivität nur ab Rang B, „gegen Abwehr“ = niedrigerer Wert, One-Shot-Gegner. Neu: O-25 (Nimas Schaden). |
+| 2026-11-30 | E-56, E-57: Karten als Textraster (Träumergärten, Mittelbogen, Kammer, Momentinseln), One-Shot-Begegnungen mit Budget. Gelände „Beet“ ergänzt. Gewissheitswächter ist Elite. |

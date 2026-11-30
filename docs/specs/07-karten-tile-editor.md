@@ -74,6 +74,24 @@ Fire-Emblem-Karten sind meist **etwa 15 × 10 bis 30 × 20 Felder** bei Mov 4–
 - **Bewegungsarten bewusst einsetzen:** Jede Karte soll Gelände bieten, das die Bewegungsarten unterscheidet ([01](01-kernregeln.md) §4.2): Wald/Geröll bremst Reiter, Abgründe/Wasser lassen Flieger glänzen, Engstellen sind für Gepanzerte gemacht.
 - Der Editor kann pro Karte auch 1,5 m einstellen, für Sonderfälle (enge Innenräume). Standard ist 3 m.
 
+## 5b. Textformat (E-56)
+
+Bis der Editor existiert, sind Karten **Textraster** in `packages/content/src/data/karten.ts`: eine Zeile pro Kartenzeile, ein Zeichen pro Feld, dazu eine Legende (Zeichen → Gelände-ID), Objekte und Zonen mit Koordinaten `[x, y]` (x = Spalte, y = Zeile, ab 0). Die Standard-Legende:
+
+| Zeichen | Gelände | Zeichen | Gelände |
+|---|---|---|---|
+| `.` | Ebene | `F` | Festung, Tor |
+| `,` | Beet, Gestrüpp | `T` | Treppe |
+| `:` | Trümmer | `-` | Hängesteg |
+| `s` | Sand | `~` | Abgrund, Leere |
+| `W` | Wald | `#` | Mauer, Fels |
+| `S` | Deckung (Säule, Statue, Kisten) | `x` | Stillstaub |
+| `w` | Flaches Wasser | `r` | Riss-Rand, Klippe |
+
+Beim Laden wird geprüft: gleiche Zeilenlänge, jedes Zeichen in der Legende, Objekte und Zonen innerhalb der Karte, Gegner der Begegnungen auf betretbaren, freien Feldern.
+
+**Fertig (Phase 3):** Träumergärten (21 × 16), Mittelbogen One-Shot (27 × 13), Kammer in der Unterbrücke (17 × 13), Momentinseln (20 × 15). Die Unterbrücke (Schleichweg, kein Kampf im One-Shot) folgt bei Bedarf.
+
 ## 6. Umbau der 23 Kampfkarten
 
 Reihenfolge nach Bedarf (One-Shot zuerst, siehe [08](08-umbau-kampagne.md)):

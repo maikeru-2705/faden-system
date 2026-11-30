@@ -230,7 +230,7 @@ export const gegner: In[] = [
     alt5e: 'Vollstrecker (CR 7)', beschreibung: 'Vollstreckt, was geschrieben steht.',
   },
   {
-    id: 'gewissheitswaechter', name: 'Gewissheitswächter', familie: 'geschriebene', rolle: 'boss',
+    id: 'gewissheitswaechter', name: 'Gewissheitswächter', familie: 'geschriebene', rolle: 'elite',
     basis: st(34, 9, 0, 3, 8, 10, 5, 0, 0), wachstum: st(120, 55, 0, 15, 45, 60, 25, 0, 0),
     linie: [
       { abStufe: 1, klasse: 'lore_geschrieben_gepanzert', waffe: 'kristallhieb' },

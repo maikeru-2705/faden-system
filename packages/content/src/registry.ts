@@ -2,7 +2,9 @@
  * Lädt und prüft die Spieldaten: Zod-Schemas + Referenzprüfung (Muster aus ttrpg-aldgrove, src/content/).
  * Fehler werden gesammelt und gemeinsam geworfen, damit man alle auf einmal sieht.
  */
+import { begegnungen as begegnungenDaten } from './data/begegnungen.ts'
 import { erben as erbenDaten } from './data/erben.ts'
+import { karten as kartenDaten } from './data/karten.ts'
 import { faehigkeiten as faehigkeitenDaten } from './data/faehigkeiten.ts'
 import { gegner as gegnerDaten } from './data/gegner.ts'
 import { kampfkuenste as kampfkuensteDaten } from './data/kampfkuenste.ts'
@@ -10,7 +12,9 @@ import { gelaende as gelaendeDaten } from './data/gelaende.ts'
 import { klassen as klassenDaten } from './data/klassen.ts'
 import { waffen as waffenDaten } from './data/waffen.ts'
 import {
+  BegegnungSchema,
   ERSCHAFFUNG,
+  KarteSchema,
   FaehigkeitSchema,
   FigurSchema,
   STUFE_AB,
@@ -20,8 +24,10 @@ import {
   KLASSENSTUFEN,
   KlasseSchema,
   WaffeSchema,
+  type Begegnung,
   type Faehigkeit,
   type Figur,
+  type Karte,
   type Kampfkunst,
   type Gegner,
   type Gelaende,
@@ -39,6 +45,8 @@ export interface Content {
   faehigkeiten: ReadonlyMap<string, Faehigkeit>
   kampfkuenste: ReadonlyMap<string, Kampfkunst>
   figuren: ReadonlyMap<string, Figur>
+  karten: ReadonlyMap<string, Karte>
+  begegnungen: ReadonlyMap<string, Begegnung>
 }
 
 export interface RawContent {
@@ -49,6 +57,8 @@ export interface RawContent {
   faehigkeiten: unknown[]
   kampfkuenste: unknown[]
   figuren?: unknown[]
+  karten?: unknown[]
+  begegnungen?: unknown[]
 }
 
 export class ContentError extends Error {
@@ -88,6 +98,8 @@ export function loadContent(raw: RawContent): Content {
   const faehigkeiten = parseAll('Fähigkeit', FaehigkeitSchema, raw.faehigkeiten, problems)
   const kampfkuenste = parseAll('Kampfkunst', KampfkunstSchema, raw.kampfkuenste, problems)
   const figuren = parseAll('Figur', FigurSchema, raw.figuren ?? [], problems)
+  const karten = parseAll('Karte', KarteSchema, raw.karten ?? [], problems)
+  const begegnungen = parseAll('Begegnung', BegegnungSchema, raw.begegnungen ?? [], problems)
 
   // Fähigkeiten der Klassen
   for (const k of klassen.values()) {
@@ -197,8 +209,42 @@ export function loadContent(raw: RawContent): Content {
     }
   }
 
+  // Karten: Legende verweist auf bekannte Gelände
+  for (const k of karten.values()) {
+    for (const [ch, gid] of Object.entries(k.legende)) if (!gelaende.has(gid)) problems.push(`Karte ${k.id}: Zeichen „${ch}“ → unbekanntes Gelände ${gid}`)
+  }
+  // Begegnungen: Karte, Zonen, Gegner auf betretbaren, freien Feldern
+  for (const b of begegnungen.values()) {
+    const p = (msg: string) => problems.push(`Begegnung ${b.id}: ${msg}`)
+    const k = karten.get(b.karte)
+    if (!k) { p(`unbekannte Karte ${b.karte}`); continue }
+    const zonen = new Set(k.zonen.map((z) => z.id))
+    for (const z of b.startzonen) if (!zonen.has(z)) p(`Startzone ${z} gibt es auf ${k.id} nicht`)
+    const belegt = new Set<string>()
+    const pruefeFeld = (vorlage: string, [x, y]: [number, number]) => {
+      const g = gegner.get(vorlage)
+      if (!g) return p(`unbekannte Gegnervorlage ${vorlage}`)
+      const zeile = k.zeilen[y]
+      const ch = zeile?.[x]
+      if (ch === undefined) return p(`${vorlage} auf [${x}, ${y}] liegt außerhalb der Karte`)
+      const gel = gelaende.get(k.legende[ch]!)
+      const art = klassen.get(g.linie[0]!.klasse)?.bewegungsart ?? 'infanterie'
+      if (gel && gel.kosten[art] === null) p(`${vorlage} steht auf [${x}, ${y}] (${gel.name}), das für ${art} nicht betretbar ist`)
+      const key = `${x},${y}`
+      if (belegt.has(key)) p(`zwei Einheiten auf [${x}, ${y}]`)
+      belegt.add(key)
+    }
+    for (const e of b.gegner) pruefeFeld(e.vorlage, e.feld)
+    for (const v of b.verstaerkung) {
+      if (v.zone && !zonen.has(v.zone)) p(`Verstärkung: unbekannte Zone ${v.zone}`)
+      if (!v.zone && v.felder.length === 0) p(`Verstärkung in Runde ${v.runde} ohne Felder oder Zone`)
+      for (const f of v.felder) pruefeFeld(v.vorlage, f)
+      if (!gegner.has(v.vorlage)) p(`unbekannte Gegnervorlage ${v.vorlage}`)
+    }
+  }
+
   if (problems.length > 0) throw new ContentError(problems)
-  return { klassen, waffen, gelaende, gegner, faehigkeiten, kampfkuenste, figuren }
+  return { klassen, waffen, gelaende, gegner, faehigkeiten, kampfkuenste, figuren, karten, begegnungen }
 }
 
 /** Die mitgelieferten Kerndaten. */
@@ -211,5 +257,7 @@ export function loadCoreContent(): Content {
     faehigkeiten: faehigkeitenDaten,
     kampfkuenste: kampfkuensteDaten,
     figuren: erbenDaten,
+    karten: kartenDaten,
+    begegnungen: begegnungenDaten,
   })
 }

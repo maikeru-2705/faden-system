@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { forecast } from '@faden/rules'
+import { forecast, reachableCells } from '@faden/rules'
+import { begegnungen } from './data/begegnungen.ts'
 import { erben } from './data/erben.ts'
+import { karten } from './data/karten.ts'
 import { faehigkeiten } from './data/faehigkeiten.ts'
 import { gegner } from './data/gegner.ts'
 import { kampfkuenste } from './data/kampfkuenste.ts'
 import { gelaende } from './data/gelaende.ts'
 import { klassen } from './data/klassen.ts'
 import { waffen } from './data/waffen.ts'
+import { begegnungsBudget, movementGrid } from './encounters.ts'
 import { ContentError, loadContent, loadCoreContent } from './registry.ts'
 import { enemyUnit, figurEinheit, figurFaehigkeiten, toArt, unitFromClass } from './units.ts'
 
@@ -16,7 +19,7 @@ describe('Kerndaten', () => {
   it('laden ohne Fehler', () => {
     expect(c.klassen.size).toBeGreaterThanOrEqual(45)
     expect(c.waffen.size).toBeGreaterThan(30)
-    expect(c.gelaende.size).toBe(13)
+    expect(c.gelaende.size).toBe(14)
     expect(c.gegner.size).toBeGreaterThan(15)
   })
 
@@ -151,5 +154,51 @@ describe('Erben (One-Shot, E-52)', () => {
   it('meldet Verstöße gegen die Erschaffungsregeln', () => {
     const kaputt = { ...erben[0]!, id: 'kaputt', wachstum: { ...erben[0]!.wachstum, cha: 95 } }
     expect(() => loadContent({ klassen, waffen, gelaende, gegner, faehigkeiten, kampfkuenste, figuren: [kaputt] })).toThrow(/Wachstum/)
+  })
+})
+
+describe('Karten und Begegnungen (One-Shot)', () => {
+  const c = loadCoreContent()
+  const erbenStufen = [38, 38, 38, 38]
+
+  it('laden vier Karten und vier Begegnungen', () => {
+    expect([...c.karten.keys()]).toEqual(['traeumergaerten', 'mittelbogen_oneshot', 'kammer_unterbruecke', 'momentinseln'])
+    expect(c.begegnungen.size).toBe(4)
+  })
+
+  it('Budgets liegen im Ziel (08 §5): Akt 1 mittel, Akt 2 Boss', () => {
+    const a1 = begegnungsBudget(c, 'oneshot_akt1_geschriebene', erbenStufen).verhaeltnis
+    const a2 = begegnungsBudget(c, 'oneshot_akt2_herold', erbenStufen).verhaeltnis
+    const a2b = begegnungsBudget(c, 'oneshot_akt2_unterbruecke', erbenStufen).verhaeltnis
+    expect(a1).toBeGreaterThan(1.1)
+    expect(a1).toBeLessThan(1.45)
+    expect(a2).toBeGreaterThan(1.8)
+    expect(a2).toBeLessThan(2.1)
+    expect(a2b).toBeCloseTo(a2, 1)
+  })
+
+  it('Träumergärten: Infanterie (Mov 5) braucht ~5 Runden quer über die Karte, Erstkontakt nach ~3 (07 §5)', () => {
+    const grid = movementGrid(c, 'traeumergaerten')
+    const kosten = reachableCells(grid, { x: 0, y: 9 }, 99, 'infanterie')
+    expect(kosten.get('10,0')).toBeGreaterThan(20) // Turmtor
+    expect(kosten.get('10,0')).toBeLessThanOrEqual(30)
+    expect(kosten.get('10,4')).toBeLessThanOrEqual(16) // Treppenfuß (Vollstrecker)
+  })
+
+  it('Kammer: Hängestege tragen keine Reiter, Infanterie kommt von B nach C', () => {
+    const grid = movementGrid(c, 'kammer_unterbruecke')
+    expect(reachableCells(grid, { x: 13, y: 2 }, 20, 'infanterie').has('12,10')).toBe(true)
+    expect(reachableCells(grid, { x: 13, y: 2 }, 20, 'beritten').has('12,10')).toBe(false)
+  })
+
+  it('Momentinseln: zu Fuß kommt niemand von Insel 2 zu Insel 5 (nur springen), Flieger schon', () => {
+    const grid = movementGrid(c, 'momentinseln')
+    expect(reachableCells(grid, { x: 6, y: 11 }, 30, 'infanterie').has('9,1')).toBe(false)
+    expect(reachableCells(grid, { x: 6, y: 11 }, 30, 'flieger').has('9,1')).toBe(true)
+  })
+
+  it('meldet Gegner auf unbetretbaren Feldern', () => {
+    const kaputt = { ...begegnungen[0]!, id: 'kaputt', gegner: [{ vorlage: 'geschriebener_soldat', stufe: 35, feld: [0, 0] as [number, number] }] }
+    expect(() => loadContent({ klassen, waffen, gelaende, gegner, faehigkeiten, kampfkuenste, karten, begegnungen: [kaputt] })).toThrow(/nicht betretbar/)
   })
 })

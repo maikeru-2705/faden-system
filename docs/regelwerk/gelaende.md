@@ -10,6 +10,7 @@
 | Ebene | 1 | 1 | 1 | 1 | 1 | 0 | 0 | 0 | – | Auch Straße, Boden, Brücke. |
 | Wald | 2 | 2 | 3 | 1 | 2 | +20 | 0 | 0 | – |  |
 | Trümmer | 2 | 2 | 3 | 1 | 2 | +10 | 0 | 0 | – | Auch Ruine. |
+| Beet | 2 | 2 | 3 | 1 | 2 | 0 | 0 | 0 | – | Auch Gestrüpp, Schutt ohne Deckung. Schwieriges Gelände. |
 | Sand | 2 | 3 | 3 | 1 | 2 | 0 | 0 | 0 | – | Auch Geröll, Schnee. |
 | Festung | 2 | 2 | 2 | 1 | 2 | +20 | +3 | +3 | 20 % | Auch Tor, Thron. Heilt zu Beginn der eigenen Phase. |
 | Säule | 2 | 2 | 3 | 1 | 2 | +20 | +2 | 0 | – | Auch Deckung, Statue. |

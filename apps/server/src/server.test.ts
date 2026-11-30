@@ -231,3 +231,31 @@ describe('Live-Spiel über WebSocket', () => {
     spWs.terminate()
   })
 })
+
+describe('Web-App ausliefern', () => {
+  it('SPA-Routen → index.html, fehlende Assets → 404, neue Builds ohne Neustart', async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    const root = mkdtempSync(join(tmpdir(), 'faden-web-'))
+    mkdirSync(join(root, 'assets'))
+    writeFileSync(join(root, 'index.html'), '<!doctype html><title>t</title>')
+    writeFileSync(join(root, 'assets', 'alt.js'), 'console.log(1)')
+    const webApp = await baueApp({ db, content, webRoot: root })
+    try {
+      const seite = await webApp.inject({ url: '/einladung/abcdefghijklmnopqrstuvwxyz' })
+      expect(seite.statusCode).toBe(200)
+      expect(seite.headers['content-type']).toContain('text/html')
+      expect((await webApp.inject({ url: '/assets/alt.js' })).statusCode).toBe(200)
+      expect((await webApp.inject({ url: '/assets/fehlt.js' })).statusCode).toBe(404)
+      expect((await webApp.inject({ url: '/api/gibtsnicht' })).statusCode).toBe(404)
+      // Datei erst nach dem Start angelegt (neuer Build) → wird trotzdem ausgeliefert
+      writeFileSync(join(root, 'assets', 'neu.js'), 'console.log(2)')
+      const neu = await webApp.inject({ url: '/assets/neu.js' })
+      expect(neu.statusCode).toBe(200)
+      expect(neu.headers['content-type']).toContain('javascript')
+    } finally {
+      await webApp.close()
+    }
+  })
+})

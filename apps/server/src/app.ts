@@ -281,9 +281,13 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
 
   // ── Web-App ────────────────────────────────────────────────────────────────
   if (opt.webRoot && existsSync(opt.webRoot)) {
-    await app.register(fastifyStatic, { root: opt.webRoot, wildcard: false })
+    // wildcard: Dateien werden pro Anfrage gesucht, ein neuer Build braucht also keinen Neustart
+    await app.register(fastifyStatic, { root: opt.webRoot, wildcard: true })
     app.setNotFoundHandler((req, reply) => {
-      if (req.method === 'GET' && !req.url.startsWith('/api') && !req.url.startsWith('/ws')) return reply.sendFile('index.html')
+      const pfad = req.url.split('?')[0]!
+      // Fehlende Assets nie als HTML ausliefern (sonst lädt ein veralteter Tab eine leere Seite)
+      const spaRoute = !pfad.startsWith('/api') && !pfad.startsWith('/ws') && !pfad.startsWith('/assets/') && !/\.[a-z0-9]+$/i.test(pfad)
+      if (req.method === 'GET' && spaRoute) return reply.sendFile('index.html')
       return reply.code(404).send({ fehler: 'Nicht gefunden.' })
     })
   }

@@ -36,6 +36,8 @@ export interface Optionen {
   webRoot?: string
   /** Cookies immer mit „Secure“ (hinter HTTPS, z. B. Tailscale Funnel). */
   secureCookies?: boolean
+  /** Öffentliche Adresse(n), z. B. https://pc.tailnet.ts.net – zusätzlich zum Host-Header als Ursprung erlaubt. */
+  urspruenge?: string[]
   logger?: boolean
 }
 
@@ -68,11 +70,13 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
       "default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
     )
   })
+  const erlaubt = new Set((opt.urspruenge ?? []).map((u) => new URL(u).host))
   const fremderUrsprung = (req: FastifyRequest) => {
     const origin = req.headers.origin
     if (!origin) return false
     try {
-      return new URL(origin).host !== req.headers.host
+      const host = new URL(origin).host
+      return host !== req.headers.host && !erlaubt.has(host)
     } catch {
       return true
     }

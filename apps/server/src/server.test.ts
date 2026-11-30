@@ -103,6 +103,18 @@ describe('Anmeldung der Spielleitung', () => {
     expect(res.statusCode).toBe(403)
   })
 
+  it('hinter einem Proxy: die eingetragene öffentliche Adresse gilt als eigener Ursprung', async () => {
+    const proxyApp = await baueApp({ db, content, urspruenge: ['https://pc.beispiel.ts.net'] })
+    try {
+      const anfrage = (origin: string) =>
+        proxyApp.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORT }, headers: { origin, host: '127.0.0.1:8080' } })
+      expect((await anfrage('https://pc.beispiel.ts.net')).statusCode).toBe(200)
+      expect((await anfrage('https://boese.example')).statusCode).toBe(403)
+    } finally {
+      await proxyApp.close()
+    }
+  })
+
   it('Sicherheits-Header sind gesetzt', async () => {
     const res = await app.inject({ method: 'GET', url: '/api/status' })
     expect(res.headers['referrer-policy']).toBe('no-referrer')

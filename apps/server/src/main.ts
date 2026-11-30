@@ -4,6 +4,7 @@
  *   FADEN_HOST        Adresse (Standard 127.0.0.1 – nur lokal; Tailscale Funnel leitet dorthin weiter)
  *   FADEN_DATEN       Pfad der Datenbank (Standard ./daten/faden.db)
  *   FADEN_SECURE=1    Cookies immer mit „Secure“ (hinter HTTPS)
+ *   FADEN_URSPRUNG    öffentliche Adresse(n), kommagetrennt, z. B. https://pc.tailnet.ts.net
  */
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -21,6 +22,10 @@ const app = await baueApp({
   content: loadCoreContent(),
   webRoot: resolve(root, 'apps/web/dist'),
   secureCookies: process.env.FADEN_SECURE === '1',
+  urspruenge: (process.env.FADEN_URSPRUNG ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean),
   logger: true,
 })
 

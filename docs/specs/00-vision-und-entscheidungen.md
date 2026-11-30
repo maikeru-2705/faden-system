@@ -117,4 +117,4 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 | 2026-11-30 | E-40 bis E-44: Einklang zwischen Erbe und Schützling (neue Spezifikation 10). O-01 für die Erben entschieden; neu: O-22 bis O-24. |
 | 2026-11-30 | E-45: 4 Spieler. O-22 entfällt, O-24 gestrichen (Sessionvorbereitung, keine Regelfrage). |
 | 2026-11-30 | E-46: Einklang-Fortschritt nur über das Verhalten des Tiers (O-23). |
-| 2026-11-30 | Phase 2b: E-47, E-48. Fähigkeiten und Kampfkünste als Daten mit Engine-Effekten (Regelkern: ), Gegnerfähigkeiten als IDs. „Standhaft“ nach Balance-Bericht auf +2. |
+| 2026-11-30 | Phase 2b: E-47, E-48. Fähigkeiten und Kampfkünste als Daten mit Engine-Effekten (Regelkern: `packages/rules/src/skills.ts`), Gegnerfähigkeiten als IDs. „Standhaft“ nach Balance-Bericht auf +2. |

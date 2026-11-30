@@ -87,6 +87,9 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 | E-63 | Datenbank | Eingebautes **`node:sqlite`** statt Drizzle/better-sqlite3: keine nativen Pakete, eine Datei. Gespeichert werden Ereignisse; der Stand wird beim Start daraus neu aufgebaut. | [05](05-plattform-architektur.md), `apps/server/src/db.ts` |
 | E-64 | Kartendarstellung | Karte als **SVG** in der Farbsprache der Kampfkarten statt PixiJS/Konva – für Karten bis etwa 30 × 20 Felder schnell genug und deutlich einfacher. | [07](07-karten-tile-editor.md), `apps/web/src/Karte.tsx` |
 | E-65 | Meilenstein 1 | Zuerst **gemeinsam kämpfen, remote** (Begegnungen aus den Daten, Züge, Vorhersage, Phasen, SL-Werkzeuge, Chat und Proben). Hosting auf dem PC der SL über **Tailscale Funnel**; Spieler brauchen nur den Browser. Karteneditor, Figurenerschaffung und Stufenaufstieg folgen in Meilenstein 2. | [Plan](../plaene/phase-4-meilenstein-1.md), [Anleitung](../anleitung-plattform.md) |
+| E-66 | Inhalte als Dateien | Karten und Begegnungen liegen als lesbare JSON-Dateien in `inhalte/karten/` und `inhalte/begegnungen/` (eine Datei je ID). Die Werkstatt schreibt sie über den Server; versioniert wird mit git. Klassen, Waffen, Gegnervorlagen usw. bleiben TypeScript-Daten. | [Plan 2a](../plaene/phase-4-meilenstein-2a-werkstatt.md), `inhalte/README.md` |
+| E-67 | Werkstatt, erste Fassung | Schlanker Editor: Gelände malen (Pinsel, Rechteck, Füllen, Pipette, Radierer), Zonen, einfache Objekte, Größe ändern (Begegnungen ziehen mit), Rückgängig/Wiederholen, **Vorlagebild lokal unterlegen** (verlässt den Browser nicht, gespeichert wird die Ausrichtung). Begegnungs-Editor mit Budget live. Objekt-Interaktionen, Varianten, „Als Spieler ansehen“ später. | [07](07-karten-tile-editor.md) §2, `apps/web/src/werkstatt` |
+| E-68 | SL-Notizen bleiben bei der SL | Spieler bekommen Begegnungen ohne Sonderregeln, Gegner-Notizen, Verstärkungs-Bedingungen und 5e-Bezug, Karten ohne Hinweise, Notiz-Zonen und Vorlagebild. | `apps/server/src/app.ts` |
 
 ## 3. Was wir von Fortune's Weave übernehmen und was nicht
 
@@ -142,3 +145,4 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 | 2026-11-30 | Phase 3 fertig: Vault-Texte des One-Shots umgestellt (Erben, Gegner, Leitmechaniken, Spielerinfo, Kampfkarten-Stellen), Werteblöcke aus den Daten (`npm run boegen`), Vorhersage-Rechner (E-58, E-59). |
 | 2026-11-30 | E-60: Angriffswert je Waffe, Seelenklinge = Schnitt aus Str und Dex (O-25). |
 | 2026-11-30 | Phase 4, Meilenstein 1 fertig: E-61 bis E-65. `packages/game`, `apps/server`, `apps/web`; Durchstich im Browser (SL + Spieler, Angriff, Phasenwechsel, Neustart ohne Verlust) und [Anleitung](../anleitung-plattform.md) mit Tailscale Funnel. |
+| 2026-12-01 | Meilenstein 2a (Werkstatt): E-66 bis E-68. One-Shot-Karten und -Begegnungen nach `inhalte/` umgezogen; Karten- und Begegnungs-Editor im Browser. |

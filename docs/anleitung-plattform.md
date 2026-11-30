@@ -1,6 +1,6 @@
 # Plattform einrichten und spielen
 
-> **Stand:** 2026-11-30 · Meilenstein 1 (gemeinsam kämpfen, remote) · Entscheidungen E-61 bis E-65 in [00](specs/00-vision-und-entscheidungen.md)
+> **Stand:** 2026-12-01 · Meilenstein 1 (gemeinsam kämpfen, remote) und 2a (Werkstatt) · Entscheidungen E-61 bis E-68 in [00](specs/00-vision-und-entscheidungen.md)
 
 Die Plattform läuft auf dem PC der Spielleitung. Die Spieler öffnen im Browser einen persönlichen Link – sie brauchen nichts zu installieren und kein Konto.
 
@@ -67,11 +67,45 @@ Reiter **SL** → Name eintragen → **Link erstellen** → **Kopieren** → den
 
 Neu laden oder Verbindungsabbruch ist harmlos: Der Stand kommt vollständig vom Server zurück. Auch ein Neustart des Servers verliert nichts.
 
-## 6. Sichern
+## 6. Werkstatt: Karten und Begegnungen bauen
 
-Alles liegt in `daten/` (`faden.db` plus `faden.db-wal` / `-shm`, solange der Server läuft). Nach der Session den Server mit Strg+C beenden und den Ordner `daten/` kopieren.
+Oben rechts **Werkstatt** (nur für die SL). Was du hier speicherst, landet als Datei in `inhalte/` im Repo (E-66). Danach mit git committen, dann ist es auch auf GitHub gesichert. Wer gerade spielt, sieht Änderungen sofort.
 
-## 7. Wenn etwas hakt
+**Karten**
+1. **Neue Karte …** → Name, Breite, Höhe (Felder à 3 m), Grundgelände. Die ID wird zum Dateinamen und lässt sich später nicht ändern.
+2. **Vorlagebild** (optional): das alte SVG aus dem Vault wählen (`Art/Karten/Kampfkarten/…`). Mit Versatz, Breite und Deckkraft ausrichten. Das Bild bleibt in deinem Browser; gespeichert wird nur die Ausrichtung. Beim nächsten Mal wählst du das Bild einfach noch einmal.
+3. **Malen:** Gelände in der Palette wählen, dann:
+
+   | Werkzeug | Taste | Wirkung |
+   |---|---|---|
+   | Pinsel | B | malen, auch durch Ziehen |
+   | Rechteck | R | Rechteck aufziehen |
+   | Füllen | F | zusammenhängende gleiche Fläche |
+   | Pipette | I | Gelände von der Karte aufnehmen |
+   | Radierer | E | zurück auf Ebene |
+
+   **Strg+Z** und **Strg+Y** nehmen zurück und wiederholen.
+4. **Zonen** (Taste Z): Zone anlegen (Name + Art, z. B. „Start der Helden“, „Verstärkung“, „Ziel“), dann Felder anklicken oder überstreichen. Jede Begegnung braucht mindestens eine Startzone; für 4 Erben mindestens 4 Felder.
+5. **Objekte** (Taste O): Tür, Luke, Truhe … auf ein Feld setzen; erneuter Klick entfernt.
+6. **Größe ändern:** Reihen und Spalten an jedem Rand anfügen (positiv) oder abschneiden (negativ). Gegner der Begegnungen auf dieser Karte wandern mit; wer danach außerhalb liegt, wird entfernt und gemeldet.
+7. **Speichern.** Der Server prüft alles (Zeilenlängen, Legende, ob Gegner auf betretbaren Feldern stehen …) und zeigt Fehler als Liste.
+
+**Begegnungen**
+1. **Neue Begegnung …** → Name, Karte.
+2. **Gegner:** Vorlage, Stufe und Verhalten wählen, dann freie Felder anklicken. Einen Gegner anklicken wählt ihn aus: Dann versetzt ein Klick auf ein freies Feld ihn, **Entf** löscht ihn, **Esc** wählt ab. Eigener Name und Notiz (nur SL) im Seitenfeld.
+3. **Startzonen** ankreuzen, **Verstärkung** als Wellen (Runde, Vorlage, Stufe, Anzahl, Zone).
+4. **Budget:** Stufen der Helden eintragen (Standard: 4 × 38 für den One-Shot). Angezeigt wird Gegnerkraft ÷ Gruppenkraft gegen das Ziel der Schwierigkeit (leicht 0,8 · mittel 1,2 · schwer 1,6 · Boss 2,0).
+5. **Sonderregeln**, Siegbedingung, dann **Speichern** und **Im Spiel starten**.
+
+Spieler sehen weder Sonderregeln noch Notizen (E-68).
+
+Von Hand bearbeiten geht auch: `inhalte/*.json` ändern, Server neu starten. `npm run check` prüft die Dateien.
+
+## 7. Sichern
+
+Alles liegt in `daten/` (`faden.db` plus `faden.db-wal` / `-shm`, solange der Server läuft). Nach der Session den Server mit Strg+C beenden und den Ordner `daten/` kopieren. Karten und Begegnungen (`inhalte/`) sichert git.
+
+## 8. Wenn etwas hakt
 
 | Problem | Lösung |
 |---|---|

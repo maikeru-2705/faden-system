@@ -1,6 +1,6 @@
 # Phase 4, Meilenstein 2a – Werkstatt: Karten- und Begegnungs-Editor
 
-> **Stand:** 2026-12-01 · Entscheidungen E-66 bis E-68 in [00](../specs/00-vision-und-entscheidungen.md) · Grundlage: [07](../specs/07-karten-tile-editor.md) §2, [06](../specs/06-plattform-mvp.md) M4
+> **Stand:** 2026-12-01 · **fertig** · Entscheidungen E-66 bis E-68 in [00](../specs/00-vision-und-entscheidungen.md) · Grundlage: [07](../specs/07-karten-tile-editor.md) §2, [06](../specs/06-plattform-mvp.md) M4
 
 ## Ziel
 Die SL baut Karten und Begegnungen **im Browser**, ohne Code anzufassen, und startet sie direkt im Spiel. Damit werden später die 23 Kampfkarten der Kampagne umgebaut (Phase 6).
@@ -43,11 +43,11 @@ Die SL baut Karten und Begegnungen **im Browser**, ohne Code anzufassen, und sta
 ## Schritte
 | # | Schritt | Fertig, wenn | Stand |
 |---|---|---|---|
-| A | Inhalte als Dateien | One-Shot-Daten in `inhalte/`, alle Skripte/Tests laufen unverändert, Tests für Laden/Schreiben | offen |
-| B | Server-API + Live-Inhalte | Tests: SL speichert, Spieler 403, ungültige ID/Karte 400 mit Meldung, Löschen in Benutzung 409, Broadcast, Spieler ohne Notizen | offen |
-| C | Karten-Editor | Werkzeuge als reine Funktionen getestet (Füllen, Rechteck, Größe ändern); im Browser eine Karte gebaut und gespeichert | offen |
-| D | Begegnungs-Editor | im Browser eine Begegnung gebaut, Budget angezeigt, gestartet und gespielt | offen |
-| E | Doku | Anleitung „Werkstatt“, Spezifikation 07 abgehakt, README | offen |
+| A | Inhalte als Dateien | One-Shot-Daten in `inhalte/`, alle Skripte/Tests laufen unverändert, Tests für Laden/Schreiben | ✅ |
+| B | Server-API + Live-Inhalte | Tests: SL speichert, Spieler 403, ungültige ID/Karte 400 mit Meldung, Löschen in Benutzung 409, Broadcast, Spieler ohne Notizen | ✅ (dazu `POST /api/sl/inhalte` für mehrere Änderungen auf einmal) |
+| C | Karten-Editor | Werkzeuge als reine Funktionen getestet (Füllen, Rechteck, Größe ändern); im Browser eine Karte gebaut und gespeichert | ✅ |
+| D | Begegnungs-Editor | im Browser eine Begegnung gebaut, Budget angezeigt, gestartet und gespielt | ✅ |
+| E | Doku | Anleitung „Werkstatt“, Spezifikation 07 abgehakt, README | ✅ |
 
 ## Später (Meilenstein 2b+)
 Objekt-Interaktionen (Tür, Truhe, Hebel), Kartenvarianten, „Als Spieler ansehen“, Kristallwolke mit Wachstum, Einheiten-Editor (Werte überschreiben), Figurenerschaffung und Stufenaufstieg, Gegner-Vorschläge, Auren.

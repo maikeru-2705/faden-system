@@ -30,15 +30,15 @@ Zone    { id, name, felder, art: 'start'|'verstaerkung'|'ausloeser'|'stille'|'kr
 ## 2. Editor (SL-Werkstatt)
 
 **MVP**
-- [ ] Neue Karte mit Breite/Höhe/Maßstab; Größe nachträglich ändern (Rand hinzufügen/abschneiden).
-- [ ] **Pinsel:** Gelände malen (Einzelfeld, Rechteck, Füllen, Linie); Radierer; Pipette.
-- [ ] **Kachelpalette** nach Kategorie (Boden, Wand, Wasser/Abgrund, Deckung, Lore: Stillstaub, Kristall, Riss).
-- [ ] **Objekte** setzen/drehen/löschen; Interaktion festlegen (Tür öffnet Feld, Truhe gibt Gegenstand, Hebel schaltet Zone).
-- [ ] **Zonen** zeichnen und benennen (Startzonen, Verstärkung, Auslöser, Ziel, Kristallwolke mit Zentrum/Wachstum).
-- [ ] **Vorlagebild:** bestehendes SVG/PNG unterlegen, verschieben/skalieren, Deckkraft regeln → Karte „abpausen“. Das Vorlagebild ist im Spiel nicht sichtbar.
-- [ ] **Varianten** anlegen (Kopie mit Änderungen), z. B. „Session 1“, „ab Session 11“, „One-Shot“.
-- [ ] Rückgängig/Wiederholen; automatisches Speichern.
-- [ ] Vorschau „Als Spieler ansehen“ (blendet SL-Objekte/Beschriftungen aus).
+- [x] Neue Karte mit Breite/Höhe/Maßstab; Größe nachträglich ändern (Rand hinzufügen/abschneiden).
+- [x] **Pinsel:** Gelände malen (Einzelfeld, Rechteck, Füllen); Radierer; Pipette. *(Linie fehlt noch.)*
+- [x] **Kachelpalette** nach Kategorie (Boden, Wand, Wasser/Abgrund, Deckung, Lore: Stillstaub, Kristall, Riss).
+- [ ] **Objekte** setzen/löschen *(erledigt)*; drehen und Interaktion festlegen *(später)* (Tür öffnet Feld, Truhe gibt Gegenstand, Hebel schaltet Zone).
+- [x] **Zonen** zeichnen und benennen (Startzonen, Verstärkung, Auslöser, Ziel, Kristallwolke mit Zentrum/Wachstum).
+- [x] **Vorlagebild** (E-67: lokal gewählt, verlässt den Browser nicht): bestehendes SVG/PNG unterlegen, verschieben/skalieren, Deckkraft regeln → Karte „abpausen“. Das Vorlagebild ist im Spiel nicht sichtbar.
+- [ ] *(später)* **Varianten** anlegen (Kopie mit Änderungen), z. B. „Session 1“, „ab Session 11“, „One-Shot“.
+- [x] Rückgängig/Wiederholen. *(Automatisches Speichern: bewusst nicht. Gespeichert wird per Knopf, damit nur geprüfte Stände in die Dateien kommen.)*
+- [ ] *(später)* Vorschau „Als Spieler ansehen“ (blendet SL-Objekte/Beschriftungen aus).
 
 **Später**
 - Automatische Kachelübergänge (Autotiling), Licht/Sichtlinien, Nebel des Krieges, Höhenstufen mit Regeln, Import einfacher Bauanleitungen, eigene Kachelgrafiken hochladen.

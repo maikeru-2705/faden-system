@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { scriptedRng, seededRng } from '@faden/shared'
-import { loadCoreContent } from '@faden/content'
+import { loadCoreContent } from '@faden/content/dateien'
 import { anwenden, aufbauen, type Ereignis } from './events.ts'
 import { befehlAusfuehren, angriffVorhersage, type Akteur, type Befehl } from './befehle.ts'
 import { angriffsbereich, bewegungsbereich } from './einheiten.ts'

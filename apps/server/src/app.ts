@@ -11,7 +11,8 @@ import fastifyStatic from '@fastify/static'
 import fastifyWebsocket from '@fastify/websocket'
 import type { WebSocket } from 'ws'
 import { seededRng } from '@faden/shared'
-import type { Content } from '@faden/content'
+import { ContentError, kernDaten, loadContent, type Begegnung, type Content, type Karte } from '@faden/content'
+import { ID_MUSTER, inhaltLoeschen, inhaltSchreiben, type InhaltArt, type Inhalte } from '@faden/content/dateien'
 import {
   anwenden,
   aufbauen,
@@ -32,6 +33,11 @@ const PROTOKOLL_LAENGE = 300
 export interface Optionen {
   db: Datenbank
   content: Content
+  /**
+   * Ordner für Karten und Begegnungen (E-66, `inhalte/`). Ohne ihn kann die Werkstatt nicht speichern.
+   * `content` muss dann aus genau diesem Ordner geladen sein.
+   */
+  inhalteOrdner?: string
   /** Ordner der gebauten Web-App (apps/web/dist); fehlt er, liefert der Server nur die API. */
   webRoot?: string
   /** Cookies immer mit „Secure“ (hinter HTTPS, z. B. Tailscale Funnel). */
@@ -53,7 +59,8 @@ interface Verbindung {
 }
 
 export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
-  const { db, content } = opt
+  const { db } = opt
+  let content = opt.content
   const app = Fastify({ logger: opt.logger ?? false, bodyLimit: 16 * 1024 })
 
   await app.register(fastifyCookie)
@@ -141,6 +148,57 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     }
   }
 
+  // ── Inhalte: Karten und Begegnungen (E-66, E-68) ───────────────────────────
+  const rohInhalte = (): Inhalte => ({ karten: [...content.karten.values()], begegnungen: [...content.begegnungen.values()] })
+  /** Spieler sehen keine SL-Notizen (E-68). */
+  const inhaltFuer = (ich: Ich): { karten: Karte[]; begegnungen: Begegnung[] } => {
+    const karten = [...content.karten.values()]
+    const begegnungen = [...content.begegnungen.values()]
+    if (ich.rolle === 'sl') return { karten, begegnungen }
+    return {
+      karten: karten.map((k) => ({
+        ...k,
+        vorlage: undefined,
+        vorlageAusrichtung: undefined,
+        objekte: k.objekte.map(({ hinweis: _h, ...o }) => o),
+        zonen: k.zonen.filter((z) => z.art !== 'notiz').map(({ hinweis: _h, ...z }) => z),
+      })),
+      begegnungen: begegnungen.map((b) => ({
+        ...b,
+        regeln: [],
+        alt5e: undefined,
+        gegner: b.gegner.map(({ notiz: _n, ...g }) => g),
+        verstaerkung: b.verstaerkung.map(({ bedingung: _b, ...v }) => v),
+      })),
+    }
+  }
+  const inhaltSenden = () => {
+    for (const v of verbindungen) senden(v, { typ: 'inhalt', inhalt: inhaltFuer(v.ich) })
+  }
+  /** Prüft alle Inhalte mit der Änderung; bei Erfolg wird die Datei geschrieben und alle bekommen den neuen Stand. */
+  const inhaltAendern = (art: InhaltArt, id: string, daten: unknown | null): { ok: true } | { ok: false; code: number; fehler: string; probleme?: string[] } => {
+    if (!opt.inhalteOrdner) return { ok: false, code: 503, fehler: 'Die Werkstatt ist nicht eingerichtet (kein Inhalte-Ordner).' }
+    if (!ID_MUSTER.test(id)) return { ok: false, code: 400, fehler: 'Ungültige ID: nur a–z, 0–9 und _ (höchstens 60 Zeichen).' }
+    const roh = rohInhalte()
+    const liste = (roh[art] as Array<{ id: string }>).filter((x) => x.id !== id)
+    if (daten !== null) {
+      if (typeof daten !== 'object' || Array.isArray(daten)) return { ok: false, code: 400, fehler: 'Ungültige Daten.' }
+      liste.push({ ...(daten as object), id })
+    }
+    let neu: Content
+    try {
+      neu = loadContent({ ...kernDaten(), ...roh, [art]: liste })
+    } catch (err) {
+      if (err instanceof ContentError) return { ok: false, code: 400, fehler: 'Die Prüfung hat Fehler gefunden.', probleme: err.problems }
+      throw err
+    }
+    if (daten === null) inhaltLoeschen(opt.inhalteOrdner, art, id)
+    else inhaltSchreiben(opt.inhalteOrdner, art, id, (neu[art] as ReadonlyMap<string, unknown>).get(id))
+    content = neu
+    inhaltSenden()
+    return { ok: true }
+  }
+
   // ── API ────────────────────────────────────────────────────────────────────
   app.get('/api/ich', async (req, reply) => {
     const ich = ichAus(req)
@@ -210,6 +268,34 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     return { id, name: sp.name, pfad: `/einladung/${token}` }
   })
 
+  // ── Werkstatt (nur SL) ─────────────────────────────────────────────────────
+  const GROSS = { bodyLimit: 512 * 1024 }
+  const antwort = (reply: FastifyReply, e: ReturnType<typeof inhaltAendern>) =>
+    e.ok ? { ok: true } : reply.code(e.code).send({ fehler: e.fehler, ...(e.probleme ? { probleme: e.probleme } : {}) })
+
+  app.put('/api/sl/karten/:id', { ...GROSS, preHandler: nurSl }, async (req, reply) => {
+    const { id } = req.params as { id: string }
+    return antwort(reply, inhaltAendern('karten', id, req.body ?? null))
+  })
+  app.delete('/api/sl/karten/:id', { preHandler: nurSl }, async (req, reply) => {
+    const { id } = req.params as { id: string }
+    if (!content.karten.has(id)) return reply.code(404).send({ fehler: 'Karte nicht gefunden.' })
+    if (stand.karte === id) return reply.code(409).send({ fehler: 'Auf dieser Karte läuft gerade eine Begegnung.' })
+    const nutzer = [...content.begegnungen.values()].filter((b) => b.karte === id).map((b) => b.name)
+    if (nutzer.length > 0) return reply.code(409).send({ fehler: `Diese Karte nutzen noch: ${nutzer.join(', ')}.` })
+    return antwort(reply, inhaltAendern('karten', id, null))
+  })
+  app.put('/api/sl/begegnungen/:id', { ...GROSS, preHandler: nurSl }, async (req, reply) => {
+    const { id } = req.params as { id: string }
+    return antwort(reply, inhaltAendern('begegnungen', id, req.body ?? null))
+  })
+  app.delete('/api/sl/begegnungen/:id', { preHandler: nurSl }, async (req, reply) => {
+    const { id } = req.params as { id: string }
+    if (!content.begegnungen.has(id)) return reply.code(404).send({ fehler: 'Begegnung nicht gefunden.' })
+    if (stand.begegnung === id) return reply.code(409).send({ fehler: 'Diese Begegnung läuft gerade.' })
+    return antwort(reply, inhaltAendern('begegnungen', id, null))
+  })
+
   // ── WebSocket: das Live-Spiel ──────────────────────────────────────────────
   app.get('/ws', { websocket: true }, (socket, req) => {
     const ich = fremderUrsprung(req) ? null : ichAus(req)
@@ -224,6 +310,7 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
       ich,
       stand,
       ereignisse: ereignisse.filter((e) => sichtbar(ich, e)).slice(-PROTOKOLL_LAENGE),
+      inhalt: inhaltFuer(ich),
     })
     anwesenheitSenden()
 

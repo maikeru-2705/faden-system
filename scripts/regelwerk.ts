@@ -10,13 +10,13 @@ import {
   classCap,
   FAEHIGKEIT_QUELLEN,
   KLASSENSTUFEN,
-  loadCoreContent,
   RANG_ZUM_FREISCHALTEN,
   STUFE_AB,
   toEffect,
   type Faehigkeit,
   type Klasse,
 } from '@faden/content'
+import { loadCoreContent } from '@faden/content/dateien'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const dir = resolve(root, 'docs/regelwerk')

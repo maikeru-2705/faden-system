@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import { WebSocket } from 'ws'
-import { loadCoreContent } from '@faden/content'
+import { loadCoreContent } from '@faden/content/dateien'
 import { baueApp, COOKIE, slPasswortSetzen } from './app.ts'
 import { Datenbank } from './db.ts'
 
@@ -269,5 +269,132 @@ describe('Web-App ausliefern', () => {
     } finally {
       await webApp.close()
     }
+  })
+})
+
+describe('Werkstatt: Karten und Begegnungen speichern (E-66, E-68)', () => {
+  let ordner: string
+  let werkstatt: FastifyInstance
+  let werkstattBasis: string
+
+  beforeEach(async () => {
+    const { cpSync, mkdtempSync } = await import('node:fs')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    const { INHALTE_ORDNER } = await import('@faden/content/dateien')
+    ordner = mkdtempSync(join(tmpdir(), 'faden-werkstatt-'))
+    cpSync(INHALTE_ORDNER, ordner, { recursive: true })
+    werkstatt = await baueApp({ db, content: loadCoreContent(ordner), inhalteOrdner: ordner })
+    werkstattBasis = await werkstatt.listen({ port: 0, host: '127.0.0.1' })
+  })
+  afterEach(async () => {
+    await werkstatt.close()
+  })
+
+  const ws = (cookie: string) =>
+    new Promise<WebSocket>((resolve, reject) => {
+      const s = new WebSocket(werkstattBasis.replace('http', 'ws') + '/ws', { headers: { cookie } })
+      beobachten(s)
+      s.once('open', () => resolve(s))
+      s.once('error', reject)
+    })
+  const anmelden = async () => {
+    const res = await werkstatt.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORT } })
+    return cookieAus(res)
+  }
+  const neueKarte = {
+    name: 'Testwiese',
+    legende: { '.': 'ebene', '#': 'mauer' },
+    zeilen: ['....', '.##.', '....'],
+    zonen: [{ id: 'start', name: 'Start', art: 'start', felder: [[0, 0], [0, 1]] }],
+    beschreibung: 'Eine kleine Wiese.',
+  }
+
+  it('SL speichert eine neue Karte: Datei geschrieben, alle Verbindungen bekommen den neuen Stand', async () => {
+    const sl = await anmelden()
+    const s = await ws(sl)
+    await naechste(s, 'willkommen')
+    const res = await werkstatt.inject({ method: 'PUT', url: '/api/sl/karten/testwiese', payload: neueKarte, headers: { cookie: sl } })
+    expect(res.statusCode).toBe(200)
+    const { readFileSync } = await import('node:fs')
+    const { join } = await import('node:path')
+    const datei = JSON.parse(readFileSync(join(ordner, 'karten', 'testwiese.json'), 'utf8'))
+    expect(datei).toMatchObject({ id: 'testwiese', feldMeter: 3, objekte: [], zeilen: neueKarte.zeilen })
+    const inhalt = (await naechste(s, 'inhalt')).inhalt as { karten: Array<{ id: string }> }
+    expect(inhalt.karten.map((k) => k.id)).toContain('testwiese')
+    s.close()
+  })
+
+  it('ungültige Karte → 400 mit allen Problemen; ungültige ID → 400; Spieler → 401', async () => {
+    const sl = await anmelden()
+    const kaputt = { ...neueKarte, zeilen: ['....', '.?#'] }
+    const res = await werkstatt.inject({ method: 'PUT', url: '/api/sl/karten/kaputt', payload: kaputt, headers: { cookie: sl } })
+    expect(res.statusCode).toBe(400)
+    const probleme = (res.json() as { probleme: string[] }).probleme.join('\n')
+    expect(probleme).toMatch(/Zeile 1 hat 3 statt 4/)
+    expect(probleme).toMatch(/„\?“/)
+    expect((await werkstatt.inject({ method: 'PUT', url: '/api/sl/karten/Böse..', payload: neueKarte, headers: { cookie: sl } })).statusCode).toBe(400)
+    expect((await werkstatt.inject({ method: 'PUT', url: '/api/sl/karten/testwiese', payload: neueKarte })).statusCode).toBe(401)
+    const { existsSync } = await import('node:fs')
+    const { join } = await import('node:path')
+    expect(existsSync(join(ordner, 'karten', 'kaputt.json'))).toBe(false)
+  })
+
+  it('eine Karte, die eine Begegnung nutzt, lässt sich nicht löschen; eine ungenutzte schon', async () => {
+    const sl = await anmelden()
+    expect((await werkstatt.inject({ method: 'DELETE', url: '/api/sl/karten/traeumergaerten', headers: { cookie: sl } })).statusCode).toBe(409)
+    await werkstatt.inject({ method: 'PUT', url: '/api/sl/karten/testwiese', payload: neueKarte, headers: { cookie: sl } })
+    expect((await werkstatt.inject({ method: 'DELETE', url: '/api/sl/karten/testwiese', headers: { cookie: sl } })).statusCode).toBe(200)
+  })
+
+  it('Begegnung speichern prüft Gegner gegen die Karte; die laufende Begegnung lässt sich nicht löschen', async () => {
+    const sl = await anmelden()
+    await werkstatt.inject({ method: 'PUT', url: '/api/sl/karten/testwiese', payload: neueKarte, headers: { cookie: sl } })
+    const begegnung = {
+      name: 'Probe',
+      ort: 'Test',
+      karte: 'testwiese',
+      schwierigkeit: 'leicht',
+      startzonen: ['start'],
+      gegner: [{ vorlage: 'geschriebener_soldat', stufe: 5, feld: [1, 1] }],
+      siegbedingung: 'Alle besiegt.',
+    }
+    const mauer = await werkstatt.inject({ method: 'PUT', url: '/api/sl/begegnungen/probe', payload: begegnung, headers: { cookie: sl } })
+    expect(mauer.statusCode).toBe(400)
+    expect((mauer.json() as { probleme: string[] }).probleme.join()).toMatch(/nicht betretbar/)
+    const gut = { ...begegnung, gegner: [{ vorlage: 'geschriebener_soldat', stufe: 5, feld: [3, 2] }] }
+    expect((await werkstatt.inject({ method: 'PUT', url: '/api/sl/begegnungen/probe', payload: gut, headers: { cookie: sl } })).statusCode).toBe(200)
+
+    const s = await ws(sl)
+    await naechste(s, 'willkommen')
+    s.send(JSON.stringify({ typ: 'befehl', befehl: { typ: 'begegnung_starten', begegnung: 'probe' } }))
+    await naechste(s, 'ereignisse')
+    expect((await werkstatt.inject({ method: 'DELETE', url: '/api/sl/begegnungen/probe', headers: { cookie: sl } })).statusCode).toBe(409)
+    s.close()
+  })
+
+  it('Spieler bekommen Begegnungen ohne Sonderregeln und Notizen, die SL mit', async () => {
+    const sl = await anmelden()
+    const einladung = await werkstatt.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name: 'Bea' }, headers: { cookie: sl } })
+    const token = (einladung.json() as { pfad: string }).pfad.split('/').pop()!
+    const spieler = cookieAus(await werkstatt.inject({ method: 'POST', url: '/api/einladung', payload: { token } }))
+    type B = { id: string; regeln: string[]; gegner: Array<{ notiz?: string }> }
+    const akt1 = async (cookie: string) => {
+      const s = await ws(cookie)
+      const w = (await naechste(s, 'willkommen')).inhalt as { begegnungen: B[] }
+      s.close()
+      return w.begegnungen.find((b) => b.id === 'oneshot_akt1_geschriebene')!
+    }
+    const furSl = await akt1(sl)
+    const furSpieler = await akt1(spieler)
+    expect(furSl.regeln.length).toBeGreaterThan(0)
+    expect(furSl.gegner.some((g) => g.notiz)).toBe(true)
+    expect(furSpieler.regeln).toEqual([])
+    expect(furSpieler.gegner.some((g) => g.notiz)).toBe(false)
+  })
+
+  it('ohne Inhalte-Ordner kann die Werkstatt nicht speichern', async () => {
+    const sl = await slAnmelden()
+    expect((await app.inject({ method: 'PUT', url: '/api/sl/karten/testwiese', payload: neueKarte, headers: { cookie: sl } })).statusCode).toBe(503)
   })
 })

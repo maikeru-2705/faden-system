@@ -1,8 +1,17 @@
 /** Spieldaten im Browser (dieselben wie auf dem Server) und kleine Anzeige-Helfer. */
-import { loadCoreContent } from '@faden/content'
+import { kernDaten, loadContent, type Content } from '@faden/content'
 import type { EinheitState, Ereignis, GespeichertesEreignis, Spielstand } from '@faden/game'
 
-export const content = loadCoreContent()
+/**
+ * Klassen, Waffen usw. sind eingebaut; Karten und Begegnungen kommen live vom Server (E-66),
+ * denn die SL kann sie in der Werkstatt ändern. `content` ist eine Live-Bindung: nach
+ * `inhaltSetzen` sehen alle Module den neuen Stand.
+ */
+const KERN = kernDaten()
+export let content: Content = loadContent({ ...KERN, karten: [], begegnungen: [] })
+export function inhaltSetzen(inhalt: { karten: unknown[]; begegnungen: unknown[] }) {
+  content = loadContent({ ...KERN, ...inhalt })
+}
 
 export const waffeName = (id: string) => content.waffen.get(id)?.name ?? id
 export const kunstName = (id: string) => content.kampfkuenste.get(id)?.name ?? id

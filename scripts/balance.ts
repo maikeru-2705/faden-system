@@ -20,7 +20,8 @@ import {
   type Stats,
   type WeaponType,
 } from '@faden/rules'
-import { classCap, enemyUnit, figurEinheit, figurMental, loadCoreContent, unitFromClass, type Klasse } from '@faden/content'
+import { classCap, enemyUnit, figurEinheit, figurMental, unitFromClass, type Klasse } from '@faden/content'
+import { loadCoreContent } from '@faden/content/dateien'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const c = loadCoreContent()

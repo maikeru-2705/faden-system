@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { forecast, reachableCells } from '@faden/rules'
-import { begegnungen } from './data/begegnungen.ts'
 import { erben } from './data/erben.ts'
-import { karten } from './data/karten.ts'
 import { faehigkeiten } from './data/faehigkeiten.ts'
 import { gegner } from './data/gegner.ts'
 import { kampfkuenste } from './data/kampfkuenste.ts'
@@ -10,7 +8,8 @@ import { gelaende } from './data/gelaende.ts'
 import { klassen } from './data/klassen.ts'
 import { waffen } from './data/waffen.ts'
 import { begegnungsBudget, movementGrid } from './encounters.ts'
-import { ContentError, loadContent, loadCoreContent } from './registry.ts'
+import { ContentError, loadContent } from './registry.ts'
+import { ladeInhalte, loadCoreContent } from './dateien.ts'
 import { enemyUnit, figurEinheit, figurFaehigkeiten, toArt, unitFromClass } from './units.ts'
 
 describe('Kerndaten', () => {
@@ -162,7 +161,7 @@ describe('Karten und Begegnungen (One-Shot)', () => {
   const erbenStufen = [38, 38, 38, 38]
 
   it('laden vier Karten und vier Begegnungen', () => {
-    expect([...c.karten.keys()]).toEqual(['traeumergaerten', 'mittelbogen_oneshot', 'kammer_unterbruecke', 'momentinseln'])
+    expect([...c.karten.keys()].sort()).toEqual(['kammer_unterbruecke', 'mittelbogen_oneshot', 'momentinseln', 'traeumergaerten'])
     expect(c.begegnungen.size).toBe(4)
   })
 
@@ -198,7 +197,50 @@ describe('Karten und Begegnungen (One-Shot)', () => {
   })
 
   it('meldet Gegner auf unbetretbaren Feldern', () => {
-    const kaputt = { ...begegnungen[0]!, id: 'kaputt', gegner: [{ vorlage: 'geschriebener_soldat', stufe: 35, feld: [0, 0] as [number, number] }] }
+    const { karten, begegnungen } = ladeInhalte()
+    const kaputt = { ...(begegnungen[0] as object), id: 'kaputt', gegner: [{ vorlage: 'geschriebener_soldat', stufe: 35, feld: [0, 0] as [number, number] }] }
     expect(() => loadContent({ klassen, waffen, gelaende, gegner, faehigkeiten, kampfkuenste, karten, begegnungen: [kaputt] })).toThrow(/nicht betretbar/)
+  })
+})
+
+describe('Inhalte als Dateien (E-66)', () => {
+  const neuerOrdner = async () => {
+    const { mkdtempSync } = await import('node:fs')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    return mkdtempSync(join(tmpdir(), 'faden-inhalte-'))
+  }
+
+  it('schreiben → lesen ergibt dasselbe; Koordinaten und Kartenzeilen bleiben einzeilig', async () => {
+    const { inhaltSchreiben, ladeInhalte: lade } = await import('./dateien.ts')
+    const { readFileSync } = await import('node:fs')
+    const { join } = await import('node:path')
+    const ordner = await neuerOrdner()
+    const karte = (ladeInhalte().karten as Array<{ id: string }>).find((k) => k.id === 'traeumergaerten')!
+    inhaltSchreiben(ordner, 'karten', karte.id, karte)
+    expect(lade(ordner).karten).toEqual([karte])
+    const text = readFileSync(join(ordner, 'karten', 'traeumergaerten.json'), 'utf8')
+    expect(text).toContain('"~~~~~~~~~FFF~~~~~~~~~",')
+    expect(text).toContain('[10, 0]')
+  })
+
+  it('lehnt IDs mit Pfadzeichen ab und löscht nur vorhandene Dateien', async () => {
+    const { inhaltSchreiben, inhaltLoeschen } = await import('./dateien.ts')
+    const ordner = await neuerOrdner()
+    expect(() => inhaltSchreiben(ordner, 'karten', '../boese', {})).toThrow(/Ungültige ID/)
+    expect(() => inhaltSchreiben(ordner, 'karten', 'Gross', {})).toThrow(/Ungültige ID/)
+    expect(inhaltLoeschen(ordner, 'karten', 'gibtsnicht')).toBe(false)
+    inhaltSchreiben(ordner, 'karten', 'weg', { id: 'weg' })
+    expect(inhaltLoeschen(ordner, 'karten', 'weg')).toBe(true)
+  })
+
+  it('meldet eine Datei, deren ID nicht zum Dateinamen passt', async () => {
+    const { ladeInhalte: lade } = await import('./dateien.ts')
+    const { mkdirSync, writeFileSync } = await import('node:fs')
+    const { join } = await import('node:path')
+    const ordner = await neuerOrdner()
+    mkdirSync(join(ordner, 'karten'))
+    writeFileSync(join(ordner, 'karten', 'a.json'), '{"id":"b"}')
+    expect(() => lade(ordner)).toThrow(/passt nicht/)
   })
 })

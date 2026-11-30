@@ -2,9 +2,7 @@
  * Lädt und prüft die Spieldaten: Zod-Schemas + Referenzprüfung (Muster aus ttrpg-aldgrove, src/content/).
  * Fehler werden gesammelt und gemeinsam geworfen, damit man alle auf einmal sieht.
  */
-import { begegnungen as begegnungenDaten } from './data/begegnungen.ts'
 import { erben as erbenDaten } from './data/erben.ts'
-import { karten as kartenDaten } from './data/karten.ts'
 import { faehigkeiten as faehigkeitenDaten } from './data/faehigkeiten.ts'
 import { gegner as gegnerDaten } from './data/gegner.ts'
 import { kampfkuenste as kampfkuensteDaten } from './data/kampfkuenste.ts'
@@ -247,9 +245,12 @@ export function loadContent(raw: RawContent): Content {
   return { klassen, waffen, gelaende, gegner, faehigkeiten, kampfkuenste, figuren, karten, begegnungen }
 }
 
-/** Die mitgelieferten Kerndaten. */
-export function loadCoreContent(): Content {
-  return loadContent({
+/**
+ * Die mitgelieferten Kerndaten ohne Karten und Begegnungen (die liegen als Dateien in `inhalte/`, E-66).
+ * Browser-tauglich; in Node lädt `loadCoreContent` aus `@faden/content/dateien` alles zusammen.
+ */
+export function kernDaten(): RawContent {
+  return {
     klassen: klassenDaten,
     waffen: waffenDaten,
     gelaende: gelaendeDaten,
@@ -257,7 +258,5 @@ export function loadCoreContent(): Content {
     faehigkeiten: faehigkeitenDaten,
     kampfkuenste: kampfkuensteDaten,
     figuren: erbenDaten,
-    karten: kartenDaten,
-    begegnungen: begegnungenDaten,
-  })
+  }
 }

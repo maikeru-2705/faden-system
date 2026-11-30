@@ -8,7 +8,7 @@
  */
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { loadCoreContent } from '@faden/content'
+import { INHALTE_ORDNER, loadCoreContent } from '@faden/content/dateien'
 import { baueApp } from './app.ts'
 import { Datenbank } from './db.ts'
 
@@ -19,7 +19,8 @@ const db = new Datenbank(process.env.FADEN_DATEN ?? resolve(root, 'daten/faden.d
 
 const app = await baueApp({
   db,
-  content: loadCoreContent(),
+  content: loadCoreContent(INHALTE_ORDNER),
+  inhalteOrdner: INHALTE_ORDNER,
   webRoot: resolve(root, 'apps/web/dist'),
   secureCookies: process.env.FADEN_SECURE === '1',
   urspruenge: (process.env.FADEN_URSPRUNG ?? '')

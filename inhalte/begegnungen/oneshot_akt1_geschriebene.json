@@ -1,0 +1,56 @@
+{
+  "id": "oneshot_akt1_geschriebene",
+  "name": "Die Geschriebenen",
+  "ort": "One-Shot, Akt 1, Szene 2",
+  "karte": "traeumergaerten",
+  "schwierigkeit": "mittel",
+  "startzonen": [
+    "brueckenkopf_west",
+    "brueckenkopf_ost",
+    "luke_sued"
+  ],
+  "gegner": [
+    {
+      "vorlage": "vollstrecker",
+      "stufe": 40,
+      "feld": [10, 3],
+      "verhalten": "halten",
+      "notiz": "Auf der gläsernen Treppe. Verlässt sie erst, wenn jemand am Treppenfuß steht."
+    },
+    {
+      "vorlage": "geschriebener_brecher",
+      "stufe": 36,
+      "feld": [10, 6],
+      "verhalten": "angreifen"
+    },
+    {
+      "vorlage": "geschriebener_soldat",
+      "stufe": 35,
+      "feld": [9, 4],
+      "verhalten": "angreifen"
+    },
+    {
+      "vorlage": "geschriebener_soldat",
+      "stufe": 35,
+      "feld": [11, 4],
+      "verhalten": "angreifen"
+    },
+    {
+      "vorlage": "geschriebener_soldat",
+      "stufe": 35,
+      "feld": [6, 9],
+      "name": "Osric",
+      "verhalten": "angreifen",
+      "notiz": "Wächter aus Korth, diente unter Jorin."
+    }
+  ],
+  "verstaerkung": [],
+  "siegbedingung": "Alle Geschriebenen sind besiegt oder erstarrt (Osric zählt, wenn er stehen bleibt).",
+  "regeln": [
+    "Wege: Glasbrücken → Lichtbrücke West, Wandelviertel → Lichtbrücke Ost, Schächte → Luke im Süden (die Gegner bemerken die Erben dann erst in Runde 2).",
+    "Osric: Nennt Bram ihn beim Namen (Aktion „Reden“, benachbart oder bis 3 Felder), verliert Osric seinen nächsten Zug. Greift Bram ihn bis zuletzt nicht an, bleibt Osric am Ende stehen, die Hand am Gürtel, und erstarrt.",
+    "„Das Drehbuch kennt dich“ gilt für alle Geschriebenen. Sag es den Spielern in Runde 1.",
+    "Der Brecher ist das Gegenstück zu Bram: Sein Kristallhammer ist effektiv gegen Gepanzerte."
+  ],
+  "alt5e": "6 Geschriebene Soldaten + 1 Vollstrecker (≈ 7.100 EP, Moderate)"
+}

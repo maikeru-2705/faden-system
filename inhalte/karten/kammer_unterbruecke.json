@@ -1,0 +1,107 @@
+{
+  "id": "kammer_unterbruecke",
+  "name": "Die Kammer in der Unterbrücke (One-Shot, Weg 2)",
+  "feldMeter": 3,
+  "vorlage": "Art/Karten/Kampfkarten/Kammer in der Unterbrücke.svg",
+  "legende": {
+    ".": "ebene",
+    ",": "beet",
+    ":": "truemmer",
+    "s": "sand",
+    "W": "wald",
+    "S": "saeule",
+    "F": "festung",
+    "T": "treppe",
+    "-": "haengesteg",
+    "~": "abgrund",
+    "#": "mauer",
+    "x": "stillstaub",
+    "r": "riss_rand",
+    "w": "flachwasser"
+  },
+  "zeilen": [
+    "##T########~~~~~~",
+    "##T########~~..~~",
+    "##.########~~..~~",
+    "##.########~~-~~~",
+    "#.S....#..#..-~~~",
+    "#....S.......~~~~",
+    "#......####-~~~~~",
+    "#rrrrrr####-~~~~~",
+    "#~~~~~~####-~~~~~",
+    "###########..~~~~",
+    "###########..~~~~",
+    "###########~~~~~~",
+    "###########~~~~~~"
+  ],
+  "objekte": [
+    {
+      "name": "Schacht nach oben",
+      "feld": [2, 0],
+      "art": "treppe",
+      "hinweis": "Zur Pfeilerhalle West der Unterbrücke."
+    },
+    {
+      "name": "Pult mit Hauptbuch",
+      "feld": [9, 4],
+      "art": "gegenstand",
+      "hinweis": "Selms Kammer."
+    },
+    {
+      "name": "Abstieg zu Kael",
+      "feld": [12, 10],
+      "art": "markierung",
+      "hinweis": "Seile und Ketten hinab zum Riss (Szene 7)."
+    }
+  ],
+  "zonen": [
+    {
+      "id": "plattform_b",
+      "name": "Plattform B (Kettenleiter von oben)",
+      "art": "start",
+      "felder": [
+        [13, 1],
+        [14, 1],
+        [13, 2],
+        [14, 2]
+      ]
+    },
+    {
+      "id": "plattform_a",
+      "name": "Plattform A",
+      "art": "notiz",
+      "felder": [
+        [11, 4],
+        [12, 4],
+        [11, 5],
+        [12, 5]
+      ]
+    },
+    {
+      "id": "plattform_c",
+      "name": "Plattform C – Abstieg zu Kael",
+      "art": "ziel",
+      "felder": [
+        [11, 9],
+        [12, 9],
+        [11, 10],
+        [12, 10]
+      ]
+    },
+    {
+      "id": "sims",
+      "name": "Sims über der Bruchkante",
+      "art": "riss",
+      "felder": [
+        [1, 7],
+        [2, 7],
+        [3, 7],
+        [4, 7],
+        [5, 7],
+        [6, 7]
+      ],
+      "hinweis": "Wer verschoben wird: Spd-Probe, sonst Sturz (zeitverloren)."
+    }
+  ],
+  "beschreibung": "Weg „Unter der Brücke an den Hängestegen“: Lagerkammer mit Kisten (Deckung) und Sims, Selms Kammer, drei Hängeplattformen über dem Abgrund, verbunden durch schmale Hängestege (Beritten nicht passierbar). Von Plattform C geht es hinab zu Kael."
+}

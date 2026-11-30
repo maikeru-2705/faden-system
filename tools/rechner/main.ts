@@ -18,12 +18,15 @@ import {
   enemyUnit,
   figurEinheit,
   figurMental,
-  loadCoreContent,
+  kernDaten,
+  loadContent,
   toArt,
   type Content,
 } from '@faden/content'
 
-const c: Content = loadCoreContent()
+/** Beim Bauen eingesetzt (scripts/rechner.ts). */
+declare const __INHALTE__: { karten: unknown[]; begegnungen: unknown[] }
+const c: Content = loadContent({ ...kernDaten(), ...__INHALTE__ })
 
 // ── Helfer ───────────────────────────────────────────────────────────────────
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T

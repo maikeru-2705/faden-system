@@ -1,0 +1,31 @@
+{
+  "id": "oneshot_akt3_omnis",
+  "name": "Die letzte Seite",
+  "ort": "One-Shot, Akt 3",
+  "karte": "momentinseln",
+  "schwierigkeit": "besonders",
+  "startzonen": [
+    "insel_2"
+  ],
+  "gegner": [],
+  "verstaerkung": [
+    {
+      "runde": 1,
+      "vorlage": "geschriebener_soldat",
+      "stufe": 35,
+      "anzahl": 2,
+      "felder": [],
+      "zone": "insel_3",
+      "bedingung": "Omnis’ Seite „Die Geschriebenen kommen“: auf einer Insel nach Wahl der SL (nach der Wende zwischen den Erben und Insel 5). Höchstens 4 gleichzeitig."
+    }
+  ],
+  "siegbedingung": "Alle Erben stehen bis zum Ende von Runde 6 auf Insel 5. Wer es nicht schafft, den trägt sein Echo (beginnt die Kampagne mit 2 Fäden). Omnis kann nicht besiegt werden.",
+  "regeln": [
+    "Omnis ist keine Einheit mit HP: Er steht an der Naht und überall zugleich. Angriffe auf ihn werden vorhergesagt und gewürfelt, bewirken aber nichts (Schaden zerfällt zu goldenen Buchstaben).",
+    "Omnis blättert zweimal pro Runde eine Seite um (zu Beginn der Spielerphase und zu Beginn der Gegnerphase), siehe One-Shot-Text.",
+    "Springen zur Nachbarinsel: kostet die ganze Bewegung, Spd- oder Str-Probe (Normal; je Drift-Stufe eine Stufe schwerer). Misserfolg: Sturz → zeitverloren (taucht auf Insel 1–4 wieder auf, nie auf Insel 5). Flieger und Tiergestalten werden vom Sog gezogen: Wille-Probe (Normal).",
+    "Drift: Am Ende jeder Runde wächst eine Lücke (W10 wie im One-Shot-Text); höchstens zwei Stufen.",
+    "Die Wende, die Echos, die Sätze, Kaels Atemzüge, Tavis Erkenntnis: siehe One-Shot-Text."
+  ],
+  "alt5e": "Omnis (unbesiegbar) + Geschriebene über „Die Geschriebenen kommen“"
+}

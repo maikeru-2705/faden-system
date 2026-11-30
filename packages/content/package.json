@@ -3,6 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "dependencies": { "@faden/shared": "*", "@faden/rules": "*", "zod": "^3.23.8" },
-  "exports": { ".": "./src/index.ts" }
+  "dependencies": {
+    "@faden/shared": "*",
+    "@faden/rules": "*",
+    "zod": "^3.23.8"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./dateien": "./src/dateien.ts"
+  }
 }

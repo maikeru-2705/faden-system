@@ -46,7 +46,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
     }
     return leer
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stand, gewaehlt, bedrohungZeigen])
+  }, [stand, gewaehlt, bedrohungZeigen, spiel.inhaltVersion])
 
   const onEinheit = (id: string) => {
     const u = stand.einheiten[id]

@@ -24,10 +24,10 @@ import {
   figurEinheit,
   figurFaehigkeiten,
   figurMental,
-  loadCoreContent,
   toWeapon,
   type Gegner,
 } from '@faden/content'
+import { loadCoreContent } from '@faden/content/dateien'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const dir = resolve(root, 'docs/boegen')

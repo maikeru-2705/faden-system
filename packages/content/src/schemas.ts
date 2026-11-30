@@ -277,6 +277,10 @@ export const KarteSchema = z
     feldMeter: z.union([z.literal(3), z.literal(1.5)]).default(3),
     /** Bezug zur alten SVG-Karte im Vault (Vorlage). */
     vorlage: z.string().optional(),
+    /** Wie die Werkstatt das Vorlagebild unterlegt (E-67): Versatz und Breite in Feldern, Deckkraft 0–1. */
+    vorlageAusrichtung: z
+      .object({ x: z.number(), y: z.number(), breite: z.number().positive(), deckkraft: z.number().min(0).max(1) })
+      .optional(),
     /** Zeichen → Gelände-ID. */
     legende: z.record(z.string().length(1), id),
     /** Kachelzeilen, alle gleich lang. */

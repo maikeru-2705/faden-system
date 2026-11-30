@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { anwenden, leererStand, type Befehl, type GespeichertesEreignis, type Spielstand } from '@faden/game'
 import type { Ich } from './api.ts'
+import { inhaltSetzen } from './inhalt.ts'
 
 export interface Anwesenheit {
   online: Array<{ id: string; name: string }>
@@ -17,6 +18,8 @@ export interface Spiel {
   protokoll: GespeichertesEreignis[]
   anwesenheit: Anwesenheit
   fehler: string | null
+  /** Zählt hoch, sobald neue Karten/Begegnungen vom Server da sind. */
+  inhaltVersion: number
   /** Schickt einen Befehl; löst mit dem Fehlertext auf oder mit null bei Erfolg. */
   befehl: (b: Befehl) => Promise<string | null>
   rueckgaengig: () => void
@@ -32,6 +35,8 @@ export function useSpiel(): Spiel {
   const [protokoll, setProtokoll] = useState<GespeichertesEreignis[]>([])
   const [anwesenheit, setAnwesenheit] = useState<Anwesenheit>({ online: [], spieler: [] })
   const [fehler, setFehler] = useState<string | null>(null)
+  /** Zählt hoch, wenn Karten/Begegnungen neu vom Server kommen (für Neuberechnungen). */
+  const [inhaltVersion, setInhaltVersion] = useState(0)
   const ws = useRef<WebSocket | null>(null)
   const warter = useRef(new Map<string, Warter>())
   const zaehler = useRef(0)
@@ -52,6 +57,8 @@ export function useSpiel(): Spiel {
         const m = JSON.parse(String(msg.data)) as Record<string, unknown>
         switch (m.typ) {
           case 'willkommen':
+            inhaltSetzen(m.inhalt as Parameters<typeof inhaltSetzen>[0])
+            setInhaltVersion((n) => n + 1)
             setIch(m.ich as Ich)
             setStand(m.stand as Spielstand)
             setProtokoll(m.ereignisse as GespeichertesEreignis[])
@@ -68,6 +75,10 @@ export function useSpiel(): Spiel {
             if (id) warter.current.get(id)?.(null), warter.current.delete(id)
             break
           }
+          case 'inhalt':
+            inhaltSetzen(m.inhalt as Parameters<typeof inhaltSetzen>[0])
+            setInhaltVersion((n) => n + 1)
+            break
           case 'anwesenheit':
             setAnwesenheit({ online: m.online as Anwesenheit['online'], spieler: m.spieler as Anwesenheit['spieler'] })
             break
@@ -118,5 +129,5 @@ export function useSpiel(): Spiel {
     ws.current?.send(JSON.stringify({ typ: 'rueckgaengig' }))
   }, [])
 
-  return { verbunden, ich, stand, protokoll, anwesenheit, fehler, befehl, rueckgaengig, fehlerLoeschen: () => setFehler(null) }
+  return { verbunden, ich, stand, protokoll, anwesenheit, fehler, inhaltVersion, befehl, rueckgaengig, fehlerLoeschen: () => setFehler(null) }
 }

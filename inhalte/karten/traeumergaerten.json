@@ -1,0 +1,105 @@
+{
+  "id": "traeumergaerten",
+  "name": "Die Träumergärten am Fuß des Herzlichts",
+  "feldMeter": 3,
+  "vorlage": "Art/Karten/Kampfkarten/Träumergärten am Fuß des Herzlichts.svg",
+  "legende": {
+    ".": "ebene",
+    ",": "beet",
+    ":": "truemmer",
+    "s": "sand",
+    "W": "wald",
+    "S": "saeule",
+    "F": "festung",
+    "T": "treppe",
+    "-": "haengesteg",
+    "~": "abgrund",
+    "#": "mauer",
+    "x": "stillstaub",
+    "r": "riss_rand",
+    "w": "flachwasser"
+  },
+  "zeilen": [
+    "~~~~~~~~~FFF~~~~~~~~~",
+    "~~~~~~~~~~T~~~~~~~~~~",
+    "~~~~~~~~~~T~~~~~~~~~~",
+    "~~~~~~~~~~T~~~~~~~~~~",
+    "~~~~~~~~~...~~~~~~~~~",
+    "~~~~~~~.,,.,,.~~~~~~~",
+    "~~~~~~.,,...,,.~~~~~~",
+    "~~~~~~,,.SSS.,,~~~~~~",
+    "~~~~~.,.S...S.,.~~~~~",
+    ".....................",
+    "~~~~~.,.S...S.,.~~~~~",
+    "~~~~~~,,.S.S.,,~~~~~~",
+    "~~~~~~.,,.S.,,.~~~~~~",
+    "~~~~~~~.,,.,,.~~~~~~~",
+    "~~~~~~~~~...~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~"
+  ],
+  "objekte": [
+    {
+      "name": "Turmtor",
+      "feld": [10, 0],
+      "art": "tuer",
+      "hinweis": "Weg zur Spitze des Herzlichts (Szene 3)."
+    },
+    {
+      "name": "Luke (Kanalweg)",
+      "feld": [10, 14],
+      "art": "luke",
+      "hinweis": "Weg 3 aus den Schächten."
+    },
+    {
+      "name": "Traumkreis",
+      "feld": [10, 9],
+      "art": "markierung"
+    }
+  ],
+  "zonen": [
+    {
+      "id": "brueckenkopf_west",
+      "name": "Lichtbrücke West (Weg 1: Glasbrücken)",
+      "art": "start",
+      "felder": [
+        [0, 9],
+        [1, 9],
+        [2, 9],
+        [3, 9]
+      ]
+    },
+    {
+      "id": "brueckenkopf_ost",
+      "name": "Lichtbrücke Ost (Weg 2: Wandelviertel)",
+      "art": "start",
+      "felder": [
+        [17, 9],
+        [18, 9],
+        [19, 9],
+        [20, 9]
+      ]
+    },
+    {
+      "id": "luke_sued",
+      "name": "Luke im Süden (Weg 3: Schächte)",
+      "art": "start",
+      "felder": [
+        [9, 14],
+        [10, 14],
+        [11, 14],
+        [10, 13]
+      ]
+    },
+    {
+      "id": "turmtor",
+      "name": "Turmtor",
+      "art": "ziel",
+      "felder": [
+        [9, 0],
+        [10, 0],
+        [11, 0]
+      ]
+    }
+  ],
+  "beschreibung": "Runde Platzinsel im Himmel (Ø 30 m). Zwei gläserne Lichtbrücken (Engstellen, 1 Feld breit), die gläserne Treppe nach Norden zum Turmtor, graue Beete (schwieriges Gelände) im äußeren Ring, erstarrte Schläfer (Deckung) im inneren Ring."
+}

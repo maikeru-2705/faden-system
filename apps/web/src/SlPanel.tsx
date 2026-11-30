@@ -1,0 +1,263 @@
+/** Werkzeuge der Spielleitung: Einladungen, Zuteilung, Begegnungen, Phasen, Eingriffe. */
+import { useState } from 'react'
+import type { Befehl, EinheitState, Spielstand } from '@faden/game'
+import { api } from './api.ts'
+import { content } from './inhalt.ts'
+import type { Anwesenheit } from './verbindung.ts'
+
+interface Props {
+  stand: Spielstand
+  anwesenheit: Anwesenheit
+  auswahl: EinheitState | null
+  befehl: (b: Befehl) => Promise<string | null>
+  rueckgaengig: () => void
+  meldung: (t: string | null) => void
+  versetzen: boolean
+  setVersetzen: (v: boolean) => void
+}
+
+export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, meldung, versetzen, setVersetzen }: Props) {
+  const [name, setName] = useState('')
+  const [links, setLinks] = useState<Record<string, string>>({})
+  const [begegnung, setBegegnung] = useState([...content.begegnungen.keys()][0] ?? '')
+  const b = content.begegnungen.get(begegnung)
+  const [startzone, setStartzone] = useState('')
+  const zonen = b ? b.startzonen : []
+  const zone = zonen.includes(startzone) ? startzone : zonen[0] ?? ''
+
+  const ausfuehren = async (x: Befehl) => meldung(await befehl(x))
+  const linkZeigen = (id: string, pfad: string) => setLinks((l) => ({ ...l, [id]: `${location.origin}${pfad}` }))
+
+  return (
+    <div className="sl-panel">
+      <section className="panel">
+        <h2>Spieler einladen</h2>
+        <form
+          className="zeile"
+          onSubmit={async (ev) => {
+            ev.preventDefault()
+            if (!name.trim()) return
+            try {
+              const r = await api.spielerEinladen(name.trim())
+              linkZeigen(r.id, r.pfad)
+              setName('')
+              meldung(null)
+            } catch (err) {
+              meldung((err as Error).message)
+            }
+          }}
+        >
+          <input id="sl-einladen-name" placeholder="Name des Spielers" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
+          <button type="submit">Link erstellen</button>
+        </form>
+        <ul className="liste">
+          {anwesenheit.spieler.map((s) => {
+            const online = anwesenheit.online.some((o) => o.id === s.id)
+            return (
+              <li key={s.id}>
+                <div className="zeile">
+                  <span className={online ? 'punkt online' : 'punkt'} aria-label={online ? 'online' : 'offline'} />
+                  <strong>{s.name}</strong>
+                  {s.widerrufen && <span className="warn">widerrufen</span>}
+                  <span className="wachsen" />
+                  <button
+                    className="leise"
+                    onClick={async () => {
+                      try {
+                        const r = await api.neuerLink(s.id)
+                        linkZeigen(s.id, r.pfad)
+                      } catch (err) {
+                        meldung((err as Error).message)
+                      }
+                    }}
+                  >
+                    Neuer Link
+                  </button>
+                  {!s.widerrufen && (
+                    <button className="leise" onClick={() => api.spielerWiderrufen(s.id).catch((e: Error) => meldung(e.message))}>
+                      Sperren
+                    </button>
+                  )}
+                </div>
+                {links[s.id] && <LinkKasten url={links[s.id]!} />}
+              </li>
+            )
+          })}
+        </ul>
+        <p className="hinweis">Jeder Link ist ein Schlüssel. Nur an die richtige Person schicken. „Neuer Link“ macht den alten ungültig.</p>
+      </section>
+
+      <section className="panel">
+        <h2>Erben zuteilen</h2>
+        <div className="raster-2">
+          {[...content.figuren.values()].map((f) => (
+            <label key={f.id}>
+              {f.name.split(' ')[0]}
+              <select
+                value={stand.zuteilung[f.id] ?? ''}
+                onChange={(ev) => {
+                  const sp = anwesenheit.spieler.find((s) => s.id === ev.target.value)
+                  ausfuehren({ typ: 'zuteilen', figur: f.id, spieler: ev.target.value || null, ...(sp ? { spielerName: sp.name } : {}) })
+                }}
+              >
+                <option value="">Spielleitung</option>
+                {anwesenheit.spieler
+                  .filter((s) => !s.widerrufen)
+                  .map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          ))}
+        </div>
+      </section>
+
+      <section className="panel">
+        <h2>Begegnung</h2>
+        <label>
+          Begegnung
+          <select id="sl-begegnung" value={begegnung} onChange={(e) => setBegegnung(e.target.value)}>
+            {[...content.begegnungen.values()].map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.ort} – {x.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {zonen.length > 1 && (
+          <label>
+            Startzone der Erben
+            <select id="sl-startzone" value={zone} onChange={(e) => setStartzone(e.target.value)}>
+              {zonen.map((z) => (
+                <option key={z} value={z}>
+                  {content.karten.get(b!.karte)!.zonen.find((x) => x.id === z)?.name ?? z}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {b && (
+          <details>
+            <summary>Sonderregeln ({b.regeln.length})</summary>
+            <ul className="regeln">
+              {b.regeln.map((r, i) => (
+                <li key={i}>{r}</li>
+              ))}
+              <li>
+                <strong>Sieg:</strong> {b.siegbedingung}
+              </li>
+            </ul>
+          </details>
+        )}
+        <div className="knopf-reihe">
+          <button className="primaer" onClick={() => ausfuehren({ typ: 'begegnung_starten', begegnung, startzone: zone })}>
+            {stand.begegnung ? 'Neu starten' : 'Starten'}
+          </button>
+          {stand.begegnung && <button onClick={() => ausfuehren({ typ: 'begegnung_beenden' })}>Beenden</button>}
+        </div>
+      </section>
+
+      {stand.begegnung && (
+        <section className="panel">
+          <h2>Ablauf</h2>
+          <div className="knopf-reihe">
+            <button className="primaer" onClick={() => ausfuehren({ typ: 'phase_beenden' })}>
+              {stand.phase === 'spieler' ? 'Spielerphase beenden' : 'Gegnerphase beenden'}
+            </button>
+            <button onClick={rueckgaengig}>Letzten Schritt zurücknehmen</button>
+          </div>
+          <Verstaerkung stand={stand} ausfuehren={ausfuehren} />
+        </section>
+      )}
+
+      {auswahl && (
+        <section className="panel">
+          <h2>Eingreifen: {auswahl.name}</h2>
+          <div className="raster-2">
+            <label>
+              HP
+              <input
+                id="sl-hp"
+                type="number"
+                min={0}
+                max={auswahl.maxHp}
+                defaultValue={auswahl.hp}
+                key={`${auswahl.id}-${auswahl.hp}`}
+                onBlur={(e) => ausfuehren({ typ: 'sl_einheit', id: auswahl.id, patch: { hp: Math.max(0, Math.min(auswahl.maxHp, Number(e.target.value))) } })}
+              />
+            </label>
+            <label>
+              Erstarrung
+              <select id="sl-erstarrung" value={auswahl.erstarrung} onChange={(e) => ausfuehren({ typ: 'sl_einheit', id: auswahl.id, patch: { erstarrung: Number(e.target.value) } })}>
+                {[0, 1, 2, 3, 4].map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="knopf-reihe">
+            <button className={versetzen ? 'primaer' : ''} onClick={() => setVersetzen(!versetzen)}>
+              {versetzen ? 'Feld anklicken …' : 'Versetzen'}
+            </button>
+            <button onClick={() => ausfuehren({ typ: 'sl_einheit', id: auswahl.id, patch: { hatBewegt: false, hatGehandelt: false } })}>Zug zurückgeben</button>
+            {auswahl.amBoden ? (
+              <button onClick={() => ausfuehren({ typ: 'sl_einheit', id: auswahl.id, patch: { amBoden: null, hp: Math.max(1, auswahl.hp) } })}>Aufstehen lassen</button>
+            ) : (
+              auswahl.seite === 'spieler' && (
+                <button onClick={() => ausfuehren({ typ: 'sl_einheit', id: auswahl.id, patch: { hp: 0, amBoden: { kind: 'countdown', remaining: 2, carried: false } } })}>
+                  Zu Boden
+                </button>
+              )
+            )}
+            <button onClick={() => ausfuehren({ typ: 'sl_einheit', id: auswahl.id, patch: { aktiv: !auswahl.aktiv, status: auswahl.aktiv ? 'zurueckgezogen' : 'kampfbereit' } })}>
+              {auswahl.aktiv ? 'Vom Feld nehmen' : 'Aufs Feld'}
+            </button>
+          </div>
+        </section>
+      )}
+    </div>
+  )
+}
+
+function Verstaerkung({ stand, ausfuehren }: { stand: Spielstand; ausfuehren: (b: Befehl) => void }) {
+  const wartend = Object.values(stand.einheiten).filter((e) => !e.aktiv && e.status === 'wartet_auf_einsatz')
+  if (wartend.length === 0) return null
+  return (
+    <div>
+      <p className="hinweis">Verstärkung (erscheint auf ihrem vorgesehenen Feld):</p>
+      <div className="knopf-reihe">
+        {wartend.map((e) => (
+          <button key={e.id} onClick={() => ausfuehren({ typ: 'sl_einheit', id: e.id, patch: { aktiv: true, status: 'kampfbereit' } })}>
+            {e.name} erscheinen lassen
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function LinkKasten({ url }: { url: string }) {
+  const [kopiert, setKopiert] = useState(false)
+  return (
+    <div className="link-kasten">
+      <input readOnly value={url} onFocus={(e) => e.target.select()} aria-label="Einladungslink" />
+      <button
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(url)
+            setKopiert(true)
+            setTimeout(() => setKopiert(false), 1500)
+          } catch {
+            /* Feld ist markierbar */
+          }
+        }}
+      >
+        {kopiert ? 'Kopiert' : 'Kopieren'}
+      </button>
+    </div>
+  )
+}

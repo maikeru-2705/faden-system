@@ -1,0 +1,183 @@
+/** Seitenleiste: gewählte Einheit, ihre Aktionen und die Vorhersage. */
+import { useState } from 'react'
+import { manhattan, type Forecast } from '@faden/rules'
+import {
+  angriffVorhersage,
+  istVorhersehbar,
+  kannHandeln,
+  kuensteVon,
+  reichweite,
+  waffenVon,
+  type Befehl,
+  type EinheitState,
+  type Spielstand,
+} from '@faden/game'
+import { content, kunstName, kurzStatus, waffeName } from './inhalt.ts'
+
+interface Props {
+  stand: Spielstand
+  einheit: EinheitState
+  ziel: string | null
+  setZiel: (id: string | null) => void
+  steuerbar: boolean
+  befehl: (b: Befehl) => Promise<string | null>
+  meldung: (t: string | null) => void
+}
+
+export function EinheitPanel({ stand, einheit: e, ziel, setZiel, steuerbar, befehl, meldung }: Props) {
+  const [kunst, setKunst] = useState('')
+  const waffe = content.waffen.get(e.waffe)
+  const kuenste = kuensteVon(content, e)
+    .map((k) => content.kampfkuenste.get(k)!)
+    .filter((k) => k.art === waffe?.art)
+  const zielEinheit = ziel ? stand.einheiten[ziel] : undefined
+  const fc: Forecast | string | null =
+    zielEinheit && zielEinheit.seite !== e.seite ? angriffVorhersage(content, stand, e.id, zielEinheit.id, e.waffe, kunst || undefined) : null
+  const darf = steuerbar && kannHandeln(e) && !e.hatGehandelt
+
+  const ausfuehren = async (b: Befehl) => {
+    const f = await befehl(b)
+    meldung(f)
+    if (!f) setKunst('')
+  }
+
+  // Heilen und Wachrütteln: mögliche Ziele
+  const verbuendete = Object.values(stand.einheiten).filter((u) => u.aktiv && u.seite === e.seite && u.id !== e.id)
+  const staebe = waffenVon(content, e).filter((w) => content.waffen.get(w)?.art === 'stab')
+  const heilziele = staebe.flatMap((s) => {
+    const [min, max] = reichweite(content, stand, e.id, s)
+    return verbuendete
+      .filter((u) => {
+        const d = manhattan(e, u)
+        return d >= min && d <= max && (u.hp < u.maxHp || u.amBoden)
+      })
+      .map((u) => ({ stab: s, ziel: u }))
+  })
+  const wachZiele = verbuendete.filter((u) => u.erstarrung > 0 && manhattan(e, u) === 1)
+
+  return (
+    <section className="panel" aria-label={`Einheit ${e.name}`}>
+      <header className="panel-kopf">
+        <h2 className={`einheit-name ${e.seite}`}>{e.name}</h2>
+        <span className="status">{kurzStatus(e)}</span>
+      </header>
+      <dl className="werte-zeile">
+        <div>
+          <dt>HP</dt>
+          <dd>
+            {e.hp}/{e.maxHp}
+          </dd>
+        </div>
+        <div>
+          <dt>Erstarrung</dt>
+          <dd>{e.erstarrung}</dd>
+        </div>
+        <div>
+          <dt>Waffe</dt>
+          <dd>{waffeName(e.waffe)}</dd>
+        </div>
+        {istVorhersehbar(e) && (
+          <div>
+            <dt>Achtung</dt>
+            <dd className="warn">vorhersehbar</dd>
+          </div>
+        )}
+      </dl>
+
+      {steuerbar && (
+        <div className="aktionen">
+          <label>
+            Waffe
+            <select value={e.waffe} onChange={(ev) => ausfuehren({ typ: 'waffe_wechseln', id: e.id, waffe: ev.target.value })}>
+              {waffenVon(content, e).map((w) => (
+                <option key={w} value={w}>
+                  {waffeName(w)}
+                  {(content.waffen.get(w)?.hb ?? 0) > 0 ? ` (Hb ${e.haltbarkeit[w] ?? 0})` : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          {kuenste.length > 0 && (
+            <label>
+              Kampfkunst
+              <select value={kunst} onChange={(ev) => setKunst(ev.target.value)}>
+                <option value="">Normaler Angriff</option>
+                {kuenste.map((k) => (
+                  <option key={k.id} value={k.id}>
+                    {k.name} (Hb {k.hb})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          {!e.hatGehandelt && kannHandeln(e) && (
+            <p className="hinweis">
+              {e.hatBewegt ? 'Bewegt. Jetzt eine Aktion wählen oder warten.' : 'Blaues Feld anklicken zum Bewegen, rot markierten Gegner anklicken zum Angreifen.'}
+            </p>
+          )}
+
+          {fc && typeof fc === 'string' && <p className="warn">{fc}</p>}
+          {fc && typeof fc !== 'string' && zielEinheit && (
+            <Vorhersage fc={fc} a={e} d={zielEinheit} kunst={kunst || null} />
+          )}
+          {fc && typeof fc !== 'string' && zielEinheit && (
+            <div className="knopf-reihe">
+              <button className="primaer" disabled={!darf} onClick={() => ausfuehren({ typ: 'angreifen', id: e.id, ziel: zielEinheit.id, ...(kunst ? { kunst } : {}) }).then(() => setZiel(null))}>
+                {kunst ? `${kunstName(kunst)} einsetzen` : 'Angreifen'}
+              </button>
+              <button className="leise" onClick={() => setZiel(null)}>
+                Abbrechen
+              </button>
+            </div>
+          )}
+
+          <div className="knopf-reihe">
+            {heilziele.map((h) => (
+              <button key={`${h.stab}${h.ziel.id}`} disabled={!darf} onClick={() => ausfuehren({ typ: 'heilen', id: e.id, ziel: h.ziel.id, stab: h.stab })}>
+                {waffeName(h.stab)}: {h.ziel.name} heilen
+              </button>
+            ))}
+            {wachZiele.map((u) => (
+              <button key={`w${u.id}`} disabled={!darf} onClick={() => ausfuehren({ typ: 'wachruetteln', id: e.id, ziel: u.id })}>
+                {u.name} wachrütteln
+              </button>
+            ))}
+            <button disabled={!darf} onClick={() => ausfuehren({ typ: 'warten', id: e.id })}>
+              Warten
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
+
+function Vorhersage({ fc, a, d, kunst }: { fc: Forecast; a: EinheitState; d: EinheitState; kunst: string | null }) {
+  const zeile = (label: string, l: string, r: string) => (
+    <div className="fc-zeile">
+      <span className="fc-l">{l}</span>
+      <span className="fc-label">{label}</span>
+      <span className="fc-r">{r}</span>
+    </div>
+  )
+  const df = fc.defender
+  const schaden = (s: typeof fc.attacker) => `${s.damage}${s.strikes === 2 ? ' ×2' : ''}${s.attacks === 2 ? ' (+)' : ''}`
+  return (
+    <div className="vorhersage" aria-label="Vorhersage">
+      <div className="fc-kopf">
+        <span className="spieler-farbe">{a.name}</span>
+        <span className="gegner-farbe">{d.name}</span>
+      </div>
+      {zeile('HP', String(a.hp), String(d.hp))}
+      {zeile('Schaden', schaden(fc.attacker), df ? schaden(df) : '–')}
+      {zeile('Treffer', `${fc.attacker.hit} %`, df ? `${df.hit} %` : '–')}
+      {zeile('Krit', `${fc.attacker.crit} %`, df ? `${df.crit} %` : '–')}
+      <p className="fc-fuss">
+        {kunst ? `${kunstName(kunst)} · ` : ''}
+        {fc.attacker.effectiveness > 1 ? 'effektiv · ' : ''}
+        {!df ? 'kein Gegenangriff · ' : ''}(+) = setzt nach
+      </p>
+    </div>
+  )
+}

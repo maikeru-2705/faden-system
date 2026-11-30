@@ -1,0 +1,102 @@
+/** Spieldaten im Browser (dieselben wie auf dem Server) und kleine Anzeige-Helfer. */
+import { loadCoreContent } from '@faden/content'
+import type { EinheitState, Ereignis, GespeichertesEreignis, Spielstand } from '@faden/game'
+
+export const content = loadCoreContent()
+
+export const waffeName = (id: string) => content.waffen.get(id)?.name ?? id
+export const kunstName = (id: string) => content.kampfkuenste.get(id)?.name ?? id
+
+const name = (s: Spielstand, id: string) => s.einheiten[id]?.name ?? id
+
+/** Ein Protokolleintrag als deutscher Satz. */
+export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
+  const ev: Ereignis = e.ereignis
+  switch (ev.typ) {
+    case 'begegnung/gestartet':
+      return `Begegnung „${content.begegnungen.get(ev.begegnung)?.name ?? ev.begegnung}“ beginnt.`
+    case 'begegnung/beendet':
+      return 'Die Begegnung ist beendet.'
+    case 'zuteilung/gesetzt':
+      return `${content.figuren.get(ev.figur)?.name.split(' ')[0] ?? ev.figur} wird gespielt von ${ev.spielerName ?? (ev.spieler ? 'einem Spieler' : 'der SL')}.`
+    case 'einheit/bewegt':
+      return `${name(s, ev.id)} bewegt sich (${ev.kosten} Bewegung).`
+    case 'einheit/waffe':
+      return `${name(s, ev.id)} nimmt ${waffeName(ev.waffe)}.`
+    case 'kampf': {
+      const a = name(s, ev.angreifer)
+      const d = name(s, ev.verteidiger)
+      const teile = ev.schlaege.map((st) => {
+        const wer = st.by === 'attacker' ? a : d
+        const art = st.followUp ? 'setzt nach' : st.by === 'attacker' ? 'greift an' : 'kontert'
+        if (!st.hit) return `${wer} ${art} und verfehlt (${st.hitRoll})`
+        return `${wer} ${art}: ${st.crit ? 'KRIT! ' : ''}${st.damage} Schaden (${st.hitRoll})`
+      })
+      const fall = ev.folgen
+        .filter((f) => f.hp === 0)
+        .map((f) => `${name(s, f.id)} ${f.gefallen ? 'fällt' : 'geht zu Boden'}.`)
+      return `${a} gegen ${d}${ev.kunst ? ` (${kunstName(ev.kunst)})` : ''}: ${teile.join(' · ')}.${fall.length ? ' ' + fall.join(' ') : ''}`
+    }
+    case 'heilung':
+      return `${name(s, ev.von)} heilt ${name(s, ev.ziel)} um ${ev.menge} HP${ev.stehtAuf ? ' – steht wieder auf' : ''}.`
+    case 'wachgeruettelt':
+      return `${name(s, ev.von)} rüttelt ${name(s, ev.ziel)} wach (Erstarrung ${ev.erstarrungDanach}).`
+    case 'gewartet':
+      return `${name(s, ev.id)} wartet.`
+    case 'phase/gewechselt': {
+      const boden = ev.amBoden
+        .map((b) =>
+          b.erstarrung >= 4 && b.zustand?.kind === 'countdown' && b.zustand.remaining <= 0
+            ? `${name(s, b.id)}: die Stille nimmt sie/ihn (Erstarrung 4).`
+            : !b.aktiv
+              ? `${name(s, b.id)} zieht sich zurück.`
+              : `${name(s, b.id)}: Countdown ${b.zustand?.kind === 'countdown' ? b.zustand.remaining : '–'}.`,
+        )
+        .join(' ')
+      return `Runde ${ev.runde}, ${ev.phase === 'spieler' ? 'Spielerphase' : 'Gegnerphase'}.${boden ? ' ' + boden : ''}`
+    }
+    case 'sl/einheit':
+      return `SL ändert ${name(s, ev.id)}.`
+    case 'probe':
+      return `Probe ${ev.wer} (${ev.wert}): ${ev.wurf} gegen ${ev.chance} % – ${ev.gross ? 'großer Erfolg' : ev.erfolg ? 'Erfolg' : ev.patzer ? 'Patzer' : 'Misserfolg'}${ev.notiz ? ` (${ev.notiz})` : ''}.`
+    case 'chat':
+      return ev.text
+  }
+}
+
+/** Farbe und Muster je Gelände (Farbsprache der Kampfkarten). */
+export const GELAENDE_STIL: Record<string, { fill: string; label: string }> = {
+  ebene: { fill: 'var(--t-ebene)', label: '' },
+  beet: { fill: 'var(--t-beet)', label: '' },
+  truemmer: { fill: 'var(--t-truemmer)', label: '' },
+  sand: { fill: 'var(--t-sand)', label: '' },
+  wald: { fill: 'var(--t-wald)', label: '' },
+  saeule: { fill: 'var(--t-deckung)', label: '' },
+  festung: { fill: 'var(--t-festung)', label: '' },
+  treppe: { fill: 'var(--t-treppe)', label: '' },
+  haengesteg: { fill: 'var(--t-steg)', label: '' },
+  abgrund: { fill: 'var(--t-abgrund)', label: '' },
+  mauer: { fill: 'var(--t-mauer)', label: '' },
+  stillstaub: { fill: 'var(--t-stille)', label: '' },
+  riss_rand: { fill: 'var(--t-riss)', label: '' },
+  flachwasser: { fill: 'var(--t-wasser)', label: '' },
+}
+
+export const kurzStatus = (e: EinheitState) =>
+  !e.aktiv
+    ? e.status === 'gefallen'
+      ? 'gefallen'
+      : e.status === 'zurueckgezogen'
+        ? 'zurückgezogen'
+        : 'noch nicht im Kampf'
+    : e.amBoden
+      ? e.amBoden.kind === 'countdown'
+        ? e.amBoden.remaining > 0
+          ? `am Boden (Countdown ${e.amBoden.remaining})`
+          : 'am Boden, ganz erstarrt'
+        : 'am Boden (Todesproben)'
+      : e.hatGehandelt
+        ? 'hat gehandelt'
+        : e.hatBewegt
+          ? 'hat sich bewegt'
+          : 'bereit'

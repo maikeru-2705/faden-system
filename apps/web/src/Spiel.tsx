@@ -1,0 +1,189 @@
+/** Der Spielbildschirm: Kopfzeile, Karte, Seitenleiste. */
+import { useMemo, useState } from 'react'
+import { manhattan } from '@faden/rules'
+import { angriffsbereich, bedrohung, bewegungsbereich, reichweite, type EinheitState } from '@faden/game'
+import { api } from './api.ts'
+import { EinheitPanel } from './EinheitPanel.tsx'
+import { content } from './inhalt.ts'
+import { Karte, type Bereiche } from './Karte.tsx'
+import { ProtokollPanel } from './ProtokollPanel.tsx'
+import { SlPanel } from './SlPanel.tsx'
+import type { Spiel as SpielZustand } from './verbindung.ts'
+
+type Reiter = 'einheit' | 'protokoll' | 'sl'
+
+export function Spiel({ spiel }: { spiel: SpielZustand }) {
+  const { stand, ich, befehl } = spiel
+  const [auswahl, setAuswahl] = useState<string | null>(null)
+  const [ziel, setZiel] = useState<string | null>(null)
+  const [bedrohungZeigen, setBedrohungZeigen] = useState(false)
+  const [versetzen, setVersetzen] = useState(false)
+  const [meldung, setMeldung] = useState<string | null>(null)
+  const [reiter, setReiter] = useState<Reiter>('einheit')
+  const istSl = ich?.rolle === 'sl'
+
+  const steuerbar = (e: EinheitState) => istSl || (e.seite === 'spieler' && e.spielerId === ich?.id)
+  const gewaehlt = auswahl ? stand.einheiten[auswahl] ?? null : null
+
+  const bereiche: Bereiche = useMemo(() => {
+    const leer: Bereiche = { bewegung: new Set(), angriff: new Set(), bedrohung: new Set(), ziele: new Set() }
+    if (!stand.karte) return leer
+    if (bedrohungZeigen) leer.bedrohung = bedrohung(content, stand, stand.phase === 'spieler' ? 'gegner' : 'spieler')
+    if (!gewaehlt || !gewaehlt.aktiv) return leer
+    if (steuerbar(gewaehlt) && !gewaehlt.hatGehandelt && !gewaehlt.amBoden) {
+      if (!gewaehlt.hatBewegt) {
+        leer.bewegung = new Set(bewegungsbereich(content, stand, gewaehlt.id).keys())
+        leer.bewegung.delete(`${gewaehlt.x},${gewaehlt.y}`)
+      }
+      leer.angriff = angriffsbereich(content, stand, gewaehlt.id)
+      // Ziele: Gegner in Reichweite vom aktuellen Feld
+      const [min, max] = reichweite(content, stand, gewaehlt.id)
+      for (const u of Object.values(stand.einheiten)) {
+        if (!u.aktiv || u.seite === gewaehlt.seite) continue
+        const d = manhattan(gewaehlt, u)
+        if (d >= min && d <= max) leer.ziele.add(`${u.x},${u.y}`)
+      }
+    }
+    return leer
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stand, gewaehlt, bedrohungZeigen])
+
+  const onEinheit = (id: string) => {
+    const u = stand.einheiten[id]
+    if (!u) return
+    if (gewaehlt && steuerbar(gewaehlt) && u.seite !== gewaehlt.seite) {
+      setZiel(id)
+      setReiter('einheit')
+      return
+    }
+    setAuswahl(id)
+    setZiel(null)
+    setVersetzen(false)
+    setReiter((r) => (r === 'sl' && istSl ? 'sl' : 'einheit'))
+  }
+
+  const onFeld = async (x: number, y: number) => {
+    if (versetzen && gewaehlt && istSl) {
+      setVersetzen(false)
+      setMeldung(await befehl({ typ: 'sl_einheit', id: gewaehlt.id, patch: { x, y } }))
+      return
+    }
+    const auf = Object.values(stand.einheiten).find((u) => u.aktiv && u.x === x && u.y === y)
+    if (auf) return onEinheit(auf.id)
+    if (gewaehlt && bereiche.bewegung.has(`${x},${y}`)) {
+      setMeldung(await befehl({ typ: 'bewegen', id: gewaehlt.id, x, y }))
+      return
+    }
+    setAuswahl(null)
+    setZiel(null)
+  }
+
+  const begegnung = stand.begegnung ? content.begegnungen.get(stand.begegnung) : undefined
+  const eigene = Object.values(stand.einheiten).filter((e) => e.seite === 'spieler' && e.spielerId === ich?.id)
+
+  return (
+    <div className="spiel">
+      <header className="kopf">
+        <div className="titel">
+          <strong>{begegnung ? begegnung.name : 'Faden-System'}</strong>
+          {begegnung && (
+            <span className={`phase ${stand.phase}`}>
+              Runde {stand.runde} · {stand.phase === 'spieler' ? 'Spielerphase' : 'Gegnerphase'}
+            </span>
+          )}
+        </div>
+        <div className="kopf-rechts">
+          {eigene.length > 0 && (
+            <span className="eigene">
+              {eigene.map((e) => (
+                <button key={e.id} className={`chip ${e.id === auswahl ? 'aktiv' : ''}`} onClick={() => onEinheit(e.id)}>
+                  {e.name} {e.hp}/{e.maxHp}
+                </button>
+              ))}
+            </span>
+          )}
+          {stand.karte && (
+            <label className="check">
+              <input id="bedrohung" type="checkbox" checked={bedrohungZeigen} onChange={(e) => setBedrohungZeigen(e.target.checked)} /> Bedrohung
+            </label>
+          )}
+          <span className={`verbindung ${spiel.verbunden ? 'an' : 'aus'}`}>{spiel.verbunden ? 'verbunden' : 'verbinde …'}</span>
+          <span className="ich">{ich?.name}</span>
+          <button className="leise" onClick={() => api.abmelden().finally(() => (location.href = '/'))}>
+            Abmelden
+          </button>
+        </div>
+      </header>
+
+      {(meldung || spiel.fehler) && (
+        <div className="meldung" role="alert">
+          {meldung ?? spiel.fehler}
+          <button
+            className="leise"
+            onClick={() => {
+              setMeldung(null)
+              spiel.fehlerLoeschen()
+            }}
+            aria-label="Meldung schließen"
+          >
+            ×
+          </button>
+        </div>
+      )}
+
+      <main className="buehne">
+        <Karte stand={stand} auswahl={auswahl} bereiche={bereiche} steuerbar={steuerbar} onFeld={onFeld} onEinheit={onEinheit} />
+        <aside className="seite">
+          <div role="tablist" className="reiter">
+            <button role="tab" aria-selected={reiter === 'einheit'} onClick={() => setReiter('einheit')}>
+              Einheit
+            </button>
+            <button role="tab" aria-selected={reiter === 'protokoll'} onClick={() => setReiter('protokoll')}>
+              Protokoll
+            </button>
+            {istSl && (
+              <button role="tab" aria-selected={reiter === 'sl'} onClick={() => setReiter('sl')}>
+                SL
+              </button>
+            )}
+          </div>
+          {reiter === 'einheit' &&
+            (gewaehlt ? (
+              <EinheitPanel
+                stand={stand}
+                einheit={gewaehlt}
+                ziel={ziel}
+                setZiel={setZiel}
+                steuerbar={steuerbar(gewaehlt)}
+                befehl={befehl}
+                meldung={setMeldung}
+              />
+            ) : (
+              <section className="panel">
+                <p className="hinweis">
+                  {stand.karte
+                    ? 'Eine Einheit auf der Karte anklicken. Eigene Einheiten zeigen ihre Bewegung (blau) und Angriffsreichweite (rot).'
+                    : istSl
+                      ? 'Im Reiter „SL“ Spieler einladen, Erben zuteilen und eine Begegnung starten.'
+                      : 'Warte, bis die Spielleitung die Begegnung startet.'}
+                </p>
+              </section>
+            ))}
+          {reiter === 'protokoll' && ich && <ProtokollPanel stand={stand} protokoll={spiel.protokoll} ich={ich} befehl={befehl} meldung={setMeldung} />}
+          {reiter === 'sl' && istSl && (
+            <SlPanel
+              stand={stand}
+              anwesenheit={spiel.anwesenheit}
+              auswahl={gewaehlt}
+              befehl={befehl}
+              rueckgaengig={spiel.rueckgaengig}
+              meldung={setMeldung}
+              versetzen={versetzen}
+              setVersetzen={setVersetzen}
+            />
+          )}
+        </aside>
+      </main>
+    </div>
+  )
+}

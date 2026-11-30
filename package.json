@@ -16,7 +16,10 @@
     "boegen": "tsx scripts/boegen.ts",
     "rechner": "tsx scripts/rechner.ts",
     "server": "tsx apps/server/src/main.ts",
-    "sl-passwort": "tsx apps/server/src/sl-passwort.ts"
+    "sl-passwort": "tsx apps/server/src/sl-passwort.ts",
+    "web:dev": "vite --config apps/web/vite.config.ts",
+    "web:build": "vite build --config apps/web/vite.config.ts",
+    "start": "npm run web:build && npm run server"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

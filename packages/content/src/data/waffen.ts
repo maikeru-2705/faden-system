@@ -98,7 +98,7 @@ export const waffen: In[] = [
 
   // ── Einzigartige Waffen (One-Shot-Erben) ─────────────────────────────────
   { id: 'jorins_grossschwert', name: 'Jorins Großschwert', art: 'schwert', mt: 13, hit: 75, krit: 5, wt: 12, hb: 20, rang: 'B', rw: [1, 1], schadensart: 'physisch', beschreibung: 'Jorins Schwert vom letzten Tor von Korth. Schwer, nur für Bram.' },
-  { id: 'seelenklinge', name: 'Seelenklinge', art: 'schwert', mt: 10, hit: 95, krit: 15, wt: 1, hb: 25, rang: 'B', rw: [1, 2], schadensart: 'physisch', beschreibung: 'Nimas Klinge aus purem Gedanken. Kann geworfen werden. Niemand schreibt vor, wohin sie fliegt.' },
+  { id: 'seelenklinge', name: 'Seelenklinge', art: 'schwert', mt: 10, hit: 95, krit: 15, wt: 1, hb: 25, rang: 'B', rw: [1, 2], schadensart: 'physisch', angriffswert: 'str_dex', beschreibung: 'Nimas Klinge aus purem Gedanken. Kann geworfen werden. Angriffswert ist der Schnitt aus Str und Dex. Niemand schreibt vor, wohin sie fliegt.' },
   { id: 'dolchpaar', name: 'Dolchpaar', art: 'schwert', mt: 5, hit: 100, krit: 10, wt: 2, hb: 25, rang: 'C', rw: [1, 2], schadensart: 'physisch', beschreibung: 'Zwei leichte Dolche, auch zum Werfen.' },
 
   // ── Natürliche Waffen der Lore-Gegner ────────────────────────────────────

@@ -16,6 +16,7 @@
 | **Rw** | Reichweite: 1, 1–2, 2, 2–3, 3–10 (Belagerung) |
 | **Hb** | Haltbarkeit (nur für Kampfkünste) |
 | **Rang** | Mindest-Waffenrang (E–S) |
+| **Angriffswert** | Welcher Wert den Angriff trägt: Standard Str (physisch) bzw. Mag (magisch); einzelne Waffen nutzen Dex oder ⌊(Str + Dex) / 2⌋ (Seelenklinge, E-60) |
 | **Schadensart** | physisch (gegen Def) oder magisch (gegen Res); Ausnahmen möglich (z. B. magische Klinge gegen Def) |
 | **Effektiv gegen** | Liste von Tags (§3) |
 | **Eigenschaften** | Sonderregeln (z. B. „Mindestschaden 5“, „kein Gegenangriff möglich“) |

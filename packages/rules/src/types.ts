@@ -50,6 +50,11 @@ export interface Weapon {
   damage: DamageKind
   effectiveAgainst: readonly string[]
   superEffectiveAgainst: readonly string[]
+  /**
+   * Welcher Wert den Angriff trägt. Standard: Str (physisch) bzw. Mag (magisch).
+   * 'str_dex' = ⌊(Str + Dex) / 2⌋, z. B. Nimas Seelenklinge (E-60).
+   */
+  attackStat?: 'str' | 'mag' | 'dex' | 'str_dex'
   /** Überschreibt die Eigenschaft der Waffenart (03 §2). */
   minDamage?: number
   followUpBonus?: number

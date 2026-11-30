@@ -5,6 +5,7 @@
 import { clamp, floor, rollD100, type Rng } from '@faden/shared'
 import {
   attackSpeed,
+  attackStatValue,
   avoid,
   canAttackWith,
   critAvoid,
@@ -12,7 +13,6 @@ import {
   effectiveness,
   followUpBonusOf,
   hitRate,
-  isMagic,
   minDamageOf,
   protection,
 } from './derive.ts'
@@ -105,7 +105,7 @@ function side(a: Prepared, d: Prepared): SideCalc {
   const kind: DamageKind = w.damage
   const targetTags = d.unit.tags.filter((t) => !d.skills.rules.effectivenessProtection.includes(t))
   const eff = effectiveness(w, targetTags)
-  const atk = (isMagic(w) ? a.unit.stats.mag : a.unit.stats.str) + w.mt * eff + (a.unit.bonus?.atk ?? 0)
+  const atk = attackStatValue(a.unit, w) + w.mt * eff + (a.unit.bonus?.atk ?? 0)
   // „gegen_abwehr“: trifft gegen den niedrigeren Wert von Schutz und Abwehr (E-54)
   const fullProt = a.skills.rules.againstResistance
     ? Math.min(protection(d.unit, 'physisch'), protection(d.unit, 'magisch'))

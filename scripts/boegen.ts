@@ -8,6 +8,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   attackSpeed,
+  attackStatValue,
   avoid,
   canAttackWith,
   critAvoid,
@@ -15,7 +16,6 @@ import {
   evaluateSkills,
   healAmount,
   hitRate,
-  isMagic,
   STAT_KEYS,
   type CombatUnit,
 } from '@faden/rules'
@@ -83,9 +83,9 @@ function weaponRows(u: CombatUnit, waffenIds: string[]) {
       rows.push(`| ${w.name} | Stab | ${rw} | Heilung ${healAmount(unit, unit.weapon!)} | – | – | – | ${w.beschreibung ?? ''} |`)
       continue
     }
-    const atk = (isMagic(unit.weapon) ? unit.stats.mag : unit.stats.str) + w.mt + (unit.bonus?.atk ?? 0)
+    const atk = attackStatValue(unit, unit.weapon!) + w.mt + (unit.bonus?.atk ?? 0)
     rows.push(
-      `| ${w.name} | ${ART[w.art]} | ${rw} | ${atk} | ${hitRate(unit)} | ${critRate(unit)} | ${w.hb || '–'} | ${[eff, w.art === 'schwert' ? 'Nachsetzen ×1,2' : '', w.art === 'axt' ? 'mind. 5 Schaden' : ''].filter(Boolean).join(', ') || '–'} |`,
+      `| ${w.name} | ${ART[w.art]} | ${rw} | ${atk} | ${hitRate(unit)} | ${critRate(unit)} | ${w.hb || '–'} | ${[eff, w.angriffswert === 'str_dex' ? 'Angriff aus ⌊(Str + Dex) / 2⌋' : '', w.art === 'schwert' ? 'Nachsetzen ×1,2' : '', w.art === 'axt' ? 'mind. 5 Schaden' : ''].filter(Boolean).join(', ') || '–'} |`,
     )
   }
   return rows.join('\n')
@@ -160,7 +160,7 @@ for (const f of c.figuren.values()) {
       out.push(statTable(u))
       out.push('')
       if (canAttackWith(u.weapon)) {
-        out.push(`**Kampf:** ${u.weapon.name} (${ART[u.weapon.type]}, Rw ${u.weapon.range[0] === u.weapon.range[1] ? u.weapon.range[0] : u.weapon.range.join('–')}) · Angriff ${(isMagic(u.weapon) ? u.stats.mag : u.stats.str) + u.weapon.mt} · Treffer ${hitRate(u)} · Krit ${critRate(u)} · Angriffstempo ${attackSpeed(u)} · Ausweichen ${avoid(u)} · Krit-Ausweichen ${critAvoid(u)}`)
+        out.push(`**Kampf:** ${u.weapon.name} (${ART[u.weapon.type]}, Rw ${u.weapon.range[0] === u.weapon.range[1] ? u.weapon.range[0] : u.weapon.range.join('–')}) · Angriff ${attackStatValue(u, u.weapon) + u.weapon.mt} · Treffer ${hitRate(u)} · Krit ${critRate(u)} · Angriffstempo ${attackSpeed(u)} · Ausweichen ${avoid(u)} · Krit-Ausweichen ${critAvoid(u)}`)
         out.push('')
       }
       if (g.faehigkeiten.length) {

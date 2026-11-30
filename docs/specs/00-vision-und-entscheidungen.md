@@ -81,6 +81,7 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 | E-57 | Begegnungen als Daten | Begegnungen nennen Karte, Startzonen, Gegner mit Stufe, Feld und Verhalten, Verstärkungen, Siegbedingung und Sonderregeln. Das Budget (08 §5) wird daraus berechnet und getestet. | [08](08-umbau-kampagne.md) §5, `packages/content/src/data/begegnungen.ts` |
 | E-58 | One-Shot-Feinheiten | Im One-Shot haben alle Erben zu Beginn jedes Akts wieder volle HP (es gibt kein Lager, zwischen den Akten vergehen Stunden oder Tage). Teleport gibt es nicht; über die Leere springt, fliegt oder wird man getragen (*Retten*). Tavi kann nach der Wende einen benachbarten Erben in ein winziges Tier verwandeln. | Vault: Die letzte Seite, Gegner der letzten Seite |
 | E-59 | Papier-Playtest | Für den Playtest vor der Plattform gibt es einen **Vorhersage-Rechner** (Webseite), gebündelt aus dem echten Regelkern und den Spieldaten. | `tools/rechner`, README |
+| E-60 | Nimas Seelenklinge | Waffen können einen eigenen **Angriffswert** haben. Die Seelenklinge nutzt ⌊(Str + Dex) / 2⌋ statt Str: Nima bleibt eine Krit- und Nachsetz-Kämpferin mit mittlerem Schaden pro Treffer, kann aber auch Bosse verletzen. | [03](03-waffen-gegenstaende-faehigkeiten.md) §1, `data/waffen.ts` |
 
 ## 3. Was wir von Fortune's Weave übernehmen und was nicht
 
@@ -134,3 +135,4 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 | 2026-11-30 | E-53 bis E-55: Magie-Effektivität nur ab Rang B, „gegen Abwehr“ = niedrigerer Wert, One-Shot-Gegner. Neu: O-25 (Nimas Schaden). |
 | 2026-11-30 | E-56, E-57: Karten als Textraster (Träumergärten, Mittelbogen, Kammer, Momentinseln), One-Shot-Begegnungen mit Budget. Gelände „Beet“ ergänzt. Gewissheitswächter ist Elite. |
 | 2026-11-30 | Phase 3 fertig: Vault-Texte des One-Shots umgestellt (Erben, Gegner, Leitmechaniken, Spielerinfo, Kampfkarten-Stellen), Werteblöcke aus den Daten (`npm run boegen`), Vorhersage-Rechner (E-58, E-59). |
+| 2026-11-30 | E-60: Angriffswert je Waffe, Seelenklinge = Schnitt aus Str und Dex (O-25). |

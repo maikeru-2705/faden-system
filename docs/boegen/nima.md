@@ -16,7 +16,7 @@
 
 | Waffe | Art | Rw | Angriff | Treffer | Krit | Hb | Besonderes |
 |---|---|---|---|---|---|---|---|
-| Seelenklinge | Schwert | 1–2 | 28 | 143 | 52 | 25 | Nachsetzen ×1,2 |
+| Seelenklinge | Schwert | 1–2 | 38 | 143 | 52 | 25 | Angriff aus ⌊(Str + Dex) / 2⌋, Nachsetzen ×1,2 |
 | Dolchpaar | Schwert | 1–2 | 23 | 148 | 47 | 25 | Nachsetzen ×1,2 |
 | Lichtstrahl | Wunschmagie | 1–2 | 27 | 127 | 37 | 20 | – |
 

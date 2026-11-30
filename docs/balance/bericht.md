@@ -91,11 +91,11 @@ Vorgefertigte Figuren (`packages/content/src/data/erben.ts`) mit allen Fähigkei
 | Bram | Jorins Großschwert | Vollstrecker Lv 40 | 82 | 27 | – | 3.0 | 100 | ∞ |
 | Bram | Jorins Großschwert | Gewissheitswächter Lv 41 | 92 | 14 | – | 6.0 | 90 | 8.0 |
 | Bram | Jorins Großschwert | Der Herold der Stille Lv 43 | 69 | 22 | – | 5.0 | 100 | 2.0 |
-| Nima | Seelenklinge | Geschriebener Soldat Lv 35 | 100 | 21 | ja | 2.0 | 62 | 3.0 |
-| Nima | Seelenklinge | Geschriebener Brecher Lv 36 | 100 | 21 | ja | 2.0 | 35 | 2.0 |
-| Nima | Seelenklinge | Vollstrecker Lv 40 | 100 | 18 | ja | 2.0 | 61 | 2.0 |
-| Nima | Seelenklinge | Gewissheitswächter Lv 41 | 100 | 13 | ja | 4.0 | 47 | 2.0 |
-| Nima | Seelenklinge | Der Herold der Stille Lv 43 | 100 | 2 | ja | 23.0 | 60 | 2.0 |
+| Nima | Seelenklinge | Geschriebener Soldat Lv 35 | 100 | 31 | ja | 1.0 | 62 | 3.0 |
+| Nima | Seelenklinge | Geschriebener Brecher Lv 36 | 100 | 31 | ja | 1.0 | 35 | 2.0 |
+| Nima | Seelenklinge | Vollstrecker Lv 40 | 100 | 28 | ja | 2.0 | 61 | 2.0 |
+| Nima | Seelenklinge | Gewissheitswächter Lv 41 | 100 | 23 | ja | 2.0 | 47 | 2.0 |
+| Nima | Seelenklinge | Der Herold der Stille Lv 43 | 100 | 12 | ja | 4.0 | 60 | 2.0 |
 | Tavi | Morgenlicht | Geschriebener Soldat Lv 35 | 100 | 54 | – | 1.0 | 68 | 2.0 |
 | Tavi | Morgenlicht | Geschriebener Brecher Lv 36 | 100 | 54 | – | 1.0 | 41 | 2.0 |
 | Tavi | Morgenlicht | Vollstrecker Lv 40 | 97 | 51 | – | 2.0 | 67 | 1.0 |

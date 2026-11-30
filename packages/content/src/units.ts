@@ -55,6 +55,7 @@ export const toWeapon = (w: Waffe): Weapon => ({
   damage: w.schadensart,
   effectiveAgainst: w.effektivGegen,
   superEffectiveAgainst: w.superEffektivGegen,
+  ...(w.angriffswert !== undefined ? { attackStat: w.angriffswert } : {}),
   ...(w.mindestschaden !== undefined ? { minDamage: w.mindestschaden } : {}),
   ...(w.nachsetzBonus !== undefined ? { followUpBonus: w.nachsetzBonus } : {}),
 })

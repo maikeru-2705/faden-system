@@ -111,8 +111,8 @@ Klassenfähigkeiten gelten, solange die Klasse aktiv ist. Meisterungen lernt man
 |---|---|---|---|
 | Schwert-Kunde | Schwert | C | Mit Schwert: Treffer +5. |
 | Schwert-Meisterschaft | Schwert | A | Mit Schwert: Krit +5. |
-| Lanze-Kunde | Lanze | C | Mit Lanze: Treffer +5. |
-| Lanze-Meisterschaft | Lanze | A | Mit Lanze: Krit +5. |
+| Lanzen-Kunde | Lanze | C | Mit Lanze: Treffer +5. |
+| Lanzen-Meisterschaft | Lanze | A | Mit Lanze: Krit +5. |
 | Axt-Kunde | Axt | C | Mit Axt: Treffer +5. |
 | Axt-Meisterschaft | Axt | A | Mit Axt: Krit +5. |
 | Bogen-Kunde | Bogen | C | Mit Bogen: Treffer +5. |

@@ -75,6 +75,8 @@ export const WaffeSchema = z.object({
   schadensart: z.enum(['physisch', 'magisch']),
   effektivGegen: z.array(z.string()).default([]),
   superEffektivGegen: z.array(z.string()).default([]),
+  /** Welcher Wert den Angriff trägt; Standard Str (physisch) bzw. Mag (magisch). */
+  angriffswert: z.enum(['str', 'mag', 'dex', 'str_dex']).optional(),
   mindestschaden: z.number().int().optional(),
   nachsetzBonus: z.number().optional(),
   /** Nur für Gegner (natürliche Waffen), nicht im Handel. */

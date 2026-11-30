@@ -107,3 +107,12 @@ describe('Sonderfälle', () => {
     expect(forecast(blind, soldatImWald, 1).attacker.hit).toBe(0)
   })
 })
+
+describe('Angriffswert der Waffe (E-60)', () => {
+  it('str_dex nimmt den Schnitt aus Str und Dex', () => {
+    const klinge = weapon({ type: 'schwert', mt: 10, hit: 95, wt: 1, attackStat: 'str_dex' })
+    const nima = { ...heldA, stats: stats({ hp: 50, str: 18, dex: 38, spd: 41, lck: 27 }), weapon: klinge }
+    const ziel = { ...soldatImWald, stats: stats({ hp: 50, def: 16 }) }
+    expect(forecast(nima, ziel, 1).attacker.damage).toBe(28 + 10 - 16)
+  })
+})

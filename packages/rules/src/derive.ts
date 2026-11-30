@@ -45,11 +45,25 @@ export function effectiveness(w: Weapon, defenderTags: readonly string[]): 1 | 2
   return 1
 }
 
-/** Angriff = Str bzw. Mag + Mt × Effektivität + Boni. */
+/** Der Wert, der den Angriff einer Waffe trägt (Str, Mag oder eine Waffen-Eigenschaft). */
+export function attackStatValue(u: CombatUnit, w: Weapon): number {
+  switch (w.attackStat ?? (isMagic(w) ? 'mag' : 'str')) {
+    case 'mag':
+      return u.stats.mag
+    case 'dex':
+      return u.stats.dex
+    case 'str_dex':
+      return floor((u.stats.str + u.stats.dex) / 2)
+    default:
+      return u.stats.str
+  }
+}
+
+/** Angriff = Angriffswert (meist Str bzw. Mag) + Mt × Effektivität + Boni. */
 export function attackPower(u: CombatUnit, defender?: CombatUnit): number {
   const w = u.weapon
   if (!canAttackWith(w)) return 0
-  const base = isMagic(w) ? u.stats.mag : u.stats.str
+  const base = attackStatValue(u, w)
   const eff = defender ? effectiveness(w, defender.tags) : 1
   return base + w.mt * eff + bonus(u, 'atk')
 }

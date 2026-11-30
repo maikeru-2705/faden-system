@@ -70,6 +70,8 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 | E-46 | Einklang sichtbar? | Spieler sehen ihren Einklang-Fortschritt **nur am Verhalten ihres Tiers**. Die Zahl (0–5) sieht nur die SL. | [10](10-einklang.md) §4 |
 | E-47 | Kampfkünste | Je Waffenart (ohne Stab) eine Kunst pro Rang D/C/B/A, automatisch gelernt. Eine Kunst **ersetzt den Angriff**, kostet Haltbarkeit, **kein Nachsetzen des Angreifers**. 3 Slots. | [03](03-waffen-gegenstaende-faehigkeiten.md) §5 |
 | E-48 | Fähigkeiten als Effekte | Fähigkeiten sind Daten aus Effekttypen. Der Regelkern wertet alles aus, was im Schlagabtausch entschieden wird. Auren, Phasenbeginn, Bewegung und Aktionen setzt die Plattform um (Phase 4). Je Klasse 1 Klassenfähigkeit + 1 Meisterung; Waffenrang-Fähigkeiten bei C und A; persönliche Fähigkeiten aus einem Pool. | [03](03-waffen-gegenstaende-faehigkeiten.md) §6 |
+| E-49 | Ausweichen mit Glück | **Ausweichen = AT + ⌊Lck / 2⌋** + Gelände + Boni. Glück zählt damit zum Krit-Ausweichen (ganz) und zum Ausweichen (halb). Trefferraten sinken je nach Figur um 3–10 Prozentpunkte. | [01](01-kernregeln.md) §2 |
+| E-50 | Magier etwas robuster | Magie- und Stimme-Klassen ab Spezialist: HP +3/+4/+5 und Def +1/+2/+2 (Spezialist/Fortgeschritten/Meister). Bleiben die zerbrechlichsten Einheiten; Gefühl im Playtest prüfen. | [02](02-klassen-und-progression.md), Daten |
 
 ## 3. Was wir von Fortune's Weave übernehmen und was nicht
 
@@ -118,3 +120,4 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 | 2026-11-30 | E-45: 4 Spieler. O-22 entfällt, O-24 gestrichen (Sessionvorbereitung, keine Regelfrage). |
 | 2026-11-30 | E-46: Einklang-Fortschritt nur über das Verhalten des Tiers (O-23). |
 | 2026-11-30 | Phase 2b: E-47, E-48. Fähigkeiten und Kampfkünste als Daten mit Engine-Effekten (Regelkern: `packages/rules/src/skills.ts`), Gegnerfähigkeiten als IDs. „Standhaft“ nach Balance-Bericht auf +2. |
+| 2026-11-30 | E-49 (Glück zählt halb zum Ausweichen, O-21), E-50 (Magier etwas robuster, O-19). |

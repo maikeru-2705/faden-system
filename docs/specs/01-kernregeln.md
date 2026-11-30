@@ -17,7 +17,7 @@
 | **Dex** | Geschick | Physischer Treffer; mit Lck: magischer Treffer, Krit. |
 | **Def** | Verteidigung | Schutz gegen physischen Schaden. |
 | **Res** | Widerstand | Schutz gegen magischen Schaden. |
-| **Lck** | Glück | Krit-Ausweichen; mit Dex: magischer Treffer, Krit. |
+| **Lck** | Glück | Krit-Ausweichen; die Hälfte zählt zum Ausweichen; mit Dex: magischer Treffer, Krit. |
 | **Cha** | Charisma | Soziale Proben, Überzeugen, Führen; Grundlage für Wunsch. |
 
 ### 1.2 Feste Werte (Klasse, Ausrüstung)
@@ -58,7 +58,7 @@ Abgeleitet aus **Anlage** (bei der Erschaffung gewählt, fest) + **Klassenbonus*
 | **Abwehr** (mag.) | `Res + Boni` |
 | **Treffer** (phys.) | `Waffen-Hit + Dex + Boni` |
 | **Treffer** (mag.) | `Zauber-Hit + ⌊(Dex + Lck) / 2⌋ + Boni` |
-| **Ausweichen** | `AT + Geländebonus + Boni` (gilt gegen physisch und magisch) |
+| **Ausweichen** | `AT + ⌊Lck / 2⌋ + Geländebonus + Boni` (gilt gegen physisch und magisch; E-49) |
 | **Krit** | `Waffen-Krit + ⌊(Dex + Lck) / 2⌋ + Boni` |
 | **Krit-Ausweichen** | `Lck + Boni` |
 | **Heilung** | `Stab-Basis + ⌊Mag / 3⌋ + Boni` |
@@ -97,18 +97,18 @@ Fällt eine Seite auf 0 HP, endet der Schlagabtausch sofort.
 
 **Verteidiger – Soldat im Wald (+20 Ausweichen):** HP 30, Str 12, Dex 8, Spd 9, Def 8, Lck 6. Eisenlanze: Mt 6, Hit 80, Krit 0, Wt 7, Rw 1.
 - Bld = ⌊12/5⌋ = 2 → Überschuss = 7 − 2 = 5 → **AT 4**
-- Ausweichen = 4 + 20 = **24** · Krit-Ausweichen = **6** · Treffer = 80 + 8 = **88** · Krit = 0 + ⌊(8+6)/2⌋ = **7** · Angriff = 12 + 6 = **18**
+- Ausweichen = 4 + ⌊6/2⌋ + 20 = **27** · Krit-Ausweichen = **6** · Treffer = 80 + 8 = **88** · Krit = 0 + ⌊(8+6)/2⌋ = **7** · Angriff = 12 + 6 = **18**
 
 **Vorhersage**
 
 | | Held A | Soldat |
 |---|---|---|
 | Schaden | 25 − 8 = **17** | 18 − 7 = **11** |
-| Treffer | 105 − 24 = **81 %** | 88 − 13 (A steht auf Ebene) = **75 %** |
+| Treffer | 105 − 27 = **78 %** | 88 − 18 (A auf Ebene: AT 13 + ⌊10/2⌋) = **70 %** |
 | Krit | 12 − 6 = **6 %** | 7 − 10 → **0 %** |
 | Angriffe | 13 − 4 = 9 ≥ 4 → **×2** | ×1 |
 
-Ablauf: A trifft (17, Soldat 13 HP) → Soldat kontert (11) → A setzt nach (Schwert: 17 × 1,2 = **20** → Soldat besiegt). Erwartung bei zwei Treffern: tot; Wahrscheinlichkeit dafür 81 % × 81 % ≈ 66 %.
+Ablauf: A trifft (17, Soldat 13 HP) → Soldat kontert (11) → A setzt nach (Schwert: 17 × 1,2 = **20** → Soldat besiegt). Erwartung bei zwei Treffern: tot; Wahrscheinlichkeit dafür 78 % × 78 % ≈ 61 %.
 
 > Dieses Beispiel ist als Test hinterlegt: `packages/rules/src/combat.test.ts`.
 

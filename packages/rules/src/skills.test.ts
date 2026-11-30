@@ -37,8 +37,8 @@ describe('Kampfboni mit Bedingungen', () => {
     const g = withFx({ ...a, stats: stats({ dex: 0 }) }, fx)
     const flink = unit('D', { stats: stats({ spd: 30 }) })
     const normal = forecast(g, flink, 1).attacker.hit
-    expect(normal).toBe(60)
-    expect(forecast(g, { ...flink, predictable: true }, 1).attacker.hit).toBe(90)
+    expect(normal).toBe(58) // 90 − (AT 30 + ⌊Lck 5 / 2⌋)
+    expect(forecast(g, { ...flink, predictable: true }, 1).attacker.hit).toBe(88)
   })
 })
 

@@ -47,13 +47,13 @@ describe('Rechenbeispiel 01 §2.3', () => {
 
   it('leitet die Werte des Soldaten ab', () => {
     expect(attackSpeed(soldatImWald)).toBe(4)
-    expect(avoid(soldatImWald)).toBe(24)
+    expect(avoid(soldatImWald)).toBe(27) // AT 4 + ⌊Lck 6 / 2⌋ + Wald 20
   })
 
   it('zeigt die Vorhersage aus der Spezifikation', () => {
     const fc = forecast(heldA, soldatImWald, 1)
-    expect(fc.attacker).toEqual({ damage: 17, hit: 81, crit: 6, attacks: 2, strikes: 1, effectiveness: 1 })
-    expect(fc.defender).toEqual({ damage: 11, hit: 75, crit: 0, attacks: 1, strikes: 1, effectiveness: 1 })
+    expect(fc.attacker).toEqual({ damage: 17, hit: 78, crit: 6, attacks: 2, strikes: 1, effectiveness: 1 })
+    expect(fc.defender).toEqual({ damage: 11, hit: 70, crit: 0, attacks: 1, strikes: 1, effectiveness: 1 })
   })
 
   it('löst Angriff → Gegenangriff → Nachsetzen in dieser Reihenfolge auf', () => {
@@ -78,7 +78,7 @@ describe('Rechenbeispiel 01 §2.3', () => {
 describe('Sonderfälle', () => {
   it('Flieger bekommen keine Geländeboni', () => {
     const flieger = { ...soldatImWald, movement: 'flieger' as const }
-    expect(avoid(flieger)).toBe(4)
+    expect(avoid(flieger)).toBe(7) // AT 4 + ⌊Lck 6 / 2⌋, kein Wald
   })
 
   it('Effektivität verdoppelt Mt', () => {

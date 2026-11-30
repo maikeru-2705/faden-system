@@ -70,9 +70,9 @@ export function hitRate(u: CombatUnit): number {
   return w.hit + skill + bonus(u, 'hit')
 }
 
-/** Ausweichen = AT + Geländebonus + Boni (gegen physisch und magisch). */
+/** Ausweichen = AT + ⌊Lck / 2⌋ + Geländebonus + Boni (gegen physisch und magisch; E-49). */
 export function avoid(u: CombatUnit): number {
-  return attackSpeed(u) + terrainOf(u).avoid + bonus(u, 'avoid')
+  return attackSpeed(u) + floor(u.stats.lck / 2) + terrainOf(u).avoid + bonus(u, 'avoid')
 }
 
 /** Krit = Waffen-Krit + ⌊(Dex + Lck) / 2⌋ + Boni. */

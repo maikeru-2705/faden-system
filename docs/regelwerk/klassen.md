@@ -321,7 +321,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 
 - **Bewegung:** Infanterie, Mov 5
 - **Waffen:** **Wunschmagie**
-- **Modifikatoren:** HP +2, Mag +6, Dex +1, Res +3, Lck +2
+- **Modifikatoren:** HP +5, Mag +6, Dex +1, Def +1, Res +3, Lck +2
 - **Wachstum:** Mag +10, Lck +5
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
 - **Mentalbonus:** Wissen +2, Wunsch +1
@@ -335,7 +335,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 
 - **Bewegung:** Infanterie, Mov 5
 - **Waffen:** **Willensmagie**
-- **Modifikatoren:** HP +3, Mag +6, Dex +1, Def +3, Res +2
+- **Modifikatoren:** HP +6, Mag +6, Dex +1, Def +4, Res +2
 - **Wachstum:** Mag +10, Def +5
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
 - **Mentalbonus:** Wissen +1, Wille +2
@@ -349,7 +349,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 
 - **Bewegung:** Infanterie, Mov 5
 - **Waffen:** **Stab**, Wunschmagie
-- **Modifikatoren:** HP +2, Mag +4, Res +5, Lck +1, Cha +2
+- **Modifikatoren:** HP +5, Mag +4, Def +1, Res +5, Lck +1, Cha +2
 - **Wachstum:** Mag +5, Res +10
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
 - **Mentalbonus:** Weisheit +2
@@ -363,7 +363,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 
 - **Bewegung:** Infanterie, Mov 5
 - **Waffen:** **Wunschmagie**, Schwert
-- **Modifikatoren:** HP +3, Mag +1, Spd +3, Lck +2, Cha +6
+- **Modifikatoren:** HP +6, Mag +1, Spd +3, Def +1, Lck +2, Cha +6
 - **Wachstum:** Spd +5, Lck +5, Cha +15
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
 - **Mentalbonus:** Wunsch +3
@@ -377,7 +377,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 
 - **Bewegung:** Infanterie, Mov 5
 - **Waffen:** **Wunschmagie**, Stab
-- **Modifikatoren:** HP +2, Mag +5, Res +3, Lck +4
+- **Modifikatoren:** HP +5, Mag +5, Def +1, Res +3, Lck +4
 - **Wachstum:** Mag +5, Res +5, Lck +10
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
 - **Mentalbonus:** Weisheit +2, Wissen +1
@@ -500,7 +500,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 
 - **Bewegung:** Infanterie, Mov 5
 - **Waffen:** **Wunschmagie**, Stab
-- **Modifikatoren:** HP +4, Mag +9, Dex +2, Res +6, Lck +3
+- **Modifikatoren:** HP +8, Mag +9, Dex +2, Def +2, Res +6, Lck +3
 - **Wachstum:** Mag +15, Res +5
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
 - **Mentalbonus:** Wissen +3, Wunsch +2
@@ -514,7 +514,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 
 - **Bewegung:** Infanterie, Mov 5
 - **Waffen:** **Willensmagie**, Axt
-- **Modifikatoren:** HP +6, Str +4, Mag +8, Def +5, Res +3
+- **Modifikatoren:** HP +10, Str +4, Mag +8, Def +7, Res +3
 - **Wachstum:** Mag +10, Def +10
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
 - **Mentalbonus:** Wille +3
@@ -528,7 +528,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 
 - **Bewegung:** Infanterie, Mov 5
 - **Waffen:** **Stab**, Wunschmagie
-- **Modifikatoren:** HP +4, Mag +7, Res +8, Lck +2, Cha +3
+- **Modifikatoren:** HP +8, Mag +7, Def +2, Res +8, Lck +2, Cha +3
 - **Wachstum:** Mag +10, Res +15
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
 - **Mentalbonus:** Weisheit +3
@@ -542,7 +542,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 
 - **Bewegung:** Infanterie, Mov 5
 - **Waffen:** **Wunschmagie**, Schwert
-- **Modifikatoren:** HP +5, Mag +3, Spd +5, Lck +3, Cha +9
+- **Modifikatoren:** HP +9, Mag +3, Spd +5, Def +2, Lck +3, Cha +9
 - **Wachstum:** Spd +5, Cha +20
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
 - **Mentalbonus:** Wunsch +3, Weisheit +1
@@ -556,7 +556,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 
 - **Bewegung:** Infanterie, Mov 5
 - **Waffen:** **Wunschmagie**, Stab
-- **Modifikatoren:** HP +4, Mag +7, Dex +1, Res +5, Lck +6
+- **Modifikatoren:** HP +8, Mag +7, Dex +1, Def +2, Res +5, Lck +6
 - **Wachstum:** Mag +10, Lck +10
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
 - **Mentalbonus:** Weisheit +3, Wissen +1
@@ -653,7 +653,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 
 - **Bewegung:** Infanterie, Mov 5
 - **Waffen:** **Wunschmagie**, Stab
-- **Modifikatoren:** HP +6, Mag +12, Dex +3, Res +8, Lck +5
+- **Modifikatoren:** HP +11, Mag +12, Dex +3, Def +2, Res +8, Lck +5
 - **Wachstum:** Mag +15, Res +10
 - **Obergrenzen:** HP 110, Str 55, Mag 55, Spd 55, Dex 55, Def 55, Res 55, Lck 55, Cha 55
 - **Mentalbonus:** Wissen +3, Wunsch +3
@@ -667,7 +667,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 
 - **Bewegung:** Infanterie, Mov 5
 - **Waffen:** **Willensmagie**, Axt
-- **Modifikatoren:** HP +9, Str +5, Mag +11, Def +7, Res +4
+- **Modifikatoren:** HP +14, Str +5, Mag +11, Def +9, Res +4
 - **Wachstum:** Mag +15, Def +10
 - **Obergrenzen:** HP 110, Str 55, Mag 55, Spd 55, Dex 55, Def 55, Res 55, Lck 55, Cha 55
 - **Mentalbonus:** Wille +3

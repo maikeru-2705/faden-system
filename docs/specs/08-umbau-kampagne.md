@@ -80,7 +80,7 @@ Muster: „*Guard* → *Warrior Veteran* → *Knight*“ (Werte je Arc) → **ne
 | **Tavi** „Der Sternenleser“ | Druide (Circle of the Stars) | **Sternenleser** | Magie + Heilung, Vorahnung (Todespunkte eine Runde früher) |
 
 - Wachstum, Anlagen, Fähigkeiten und Waffen der Erben in Phase 3 festlegen.
-- Jeder Erben-Bogen bekommt im Vault einen SL-Abschnitt (in ) **Kernüberzeugung und Leitmotiv** für den Einklang ([10](10-einklang.md) §3, §5.2).
+- Jeder Erben-Bogen bekommt im Vault einen SL-Abschnitt (in `%% %%`) **Kernüberzeugung und Leitmotiv** für den Einklang ([10](10-einklang.md) §3, §5.2).
 - Tiergestalten: [04](04-lore-mechaniken.md) §7.
 - Bei 3 Spielern entfällt Nima weiterhin.
 

@@ -1,6 +1,6 @@
 # Phase 4, Meilenstein 1 – Gemeinsam kämpfen (remote)
 
-> **Stand:** 2026-11-30 · Entscheidungen E-61 bis E-65 in [00](../specs/00-vision-und-entscheidungen.md) · Grundlage: Spezifikationen [05](../specs/05-plattform-architektur.md), [06](../specs/06-plattform-mvp.md)
+> **Stand:** 2026-11-30 · **fertig** · Entscheidungen E-61 bis E-65 in [00](../specs/00-vision-und-entscheidungen.md) · Grundlage: Spezifikationen [05](../specs/05-plattform-architektur.md), [06](../specs/06-plattform-mvp.md)
 
 ## Ziel
 Die Gruppe spielt die Kämpfe des One-Shots **gemeinsam im Browser**, jeder von zu Hause. Die SL leitet, die Spieler steuern ihre Erben. Alles, was gewürfelt wird, würfelt der Server; alle sehen dasselbe.
@@ -24,15 +24,15 @@ Die Gruppe spielt die Kämpfe des One-Shots **gemeinsam im Browser**, jeder von 
 - `packages/game` – **Spielzustand** (Einheiten auf der Karte, Phase, Runde), **Ereignisse** und ein reiner Reducer, **Befehle** mit Regelprüfung (Bewegung, Reichweite, Phase, Kontrolle). Nutzt `rules` und `content`. Voll getestet.
 - `apps/server` – Fastify, WebSocket, `node:sqlite` (eingebaut, keine nativen Pakete), Sitzungs-Cookies, scrypt, Rate-Limit. Speichert Ereignisse und Stand; spielt beim Verbinden den Stand aus.
 - `apps/web` – React + Vite, Karte als SVG (für Karten bis ~30 × 20 Felder schnell genug und einfacher als PixiJS).
-- Ein Befehl `npm run dev` startet beides; `npm start` liefert die gebaute Seite über den Server aus.
+- Entwicklung: `npm run server` + `npm run web:dev` (Vite leitet `/api` und `/ws` weiter); `npm start` baut die Seite und liefert sie über den Server aus.
 
 ## Schritte
-| # | Schritt | Fertig, wenn |
-|---|---|---|
-| A | `packages/game` | Tests: Bewegung, Angriff, Phasen, Countdown, Rückgängig |
-| B | `apps/server` | Tests: Login, Einladung, Widerruf, WebSocket-Befehl → Ereignis |
-| C | `apps/web` | SL kann einladen, Begegnung starten; Spieler sieht Karte, bewegt, greift an |
-| D | Durchstich | lokaler Test mit zwei Browserfenstern (SL + Spieler), Anleitung Tailscale Funnel |
+| # | Schritt | Fertig, wenn | Stand |
+|---|---|---|---|
+| A | `packages/game` | Tests: Bewegung, Angriff, Phasen, Countdown, Rückgängig | ✅ |
+| B | `apps/server` | Tests: Login, Einladung, Widerruf, WebSocket-Befehl → Ereignis | ✅ |
+| C | `apps/web` | SL kann einladen, Begegnung starten; Spieler sieht Karte, bewegt, greift an | ✅ |
+| D | Durchstich | lokaler Test mit zwei Browserfenstern (SL + Spieler), Anleitung Tailscale Funnel | ✅ ([Anleitung](../anleitung-plattform.md)) |
 
 ## Sicherheit (E-61)
 - SL-Passwort als scrypt-Hash; Einladungs-Token 32 Byte Zufall, nur als SHA-256-Hash gespeichert; Sitzungs-ID ebenso.

@@ -2,7 +2,7 @@
 
 Ein taktisches Rollenspiel nach dem Vorbild moderner Fire-Emblem-Spiele (Referenz: *Fire Emblem: Fortune's Weave*) für eine Gruppe am Tisch oder online – und die selbst gehostete Plattform, auf der man es spielt. Entstanden für die Kampagne **„Wunsch und Wille“** und ihren One-Shot **„Die letzte Seite“** (Obsidian-Vault: `C:\Repos\Obsidian\campaign-wish-and-will`).
 
-> **Stand 2026-11-30:** Spezifikationen + Regelkern mit Spieldaten, Fähigkeiten und Kampfkünsten (Phase 2). Noch keine Plattform. Einstieg: [`docs/specs/00-vision-und-entscheidungen.md`](docs/specs/00-vision-und-entscheidungen.md).
+> **Stand 2026-11-30:** Regelkern mit Spieldaten, One-Shot umgebaut, **Plattform Meilenstein 1**: Kämpfe gemeinsam im Browser, jeder von zu Hause. Einstieg: [`docs/specs/00-vision-und-entscheidungen.md`](docs/specs/00-vision-und-entscheidungen.md) · Einrichten und spielen: [`docs/anleitung-plattform.md`](docs/anleitung-plattform.md).
 
 ## Spezifikationen
 
@@ -28,7 +28,7 @@ Ein taktisches Rollenspiel nach dem Vorbild moderner Fire-Emblem-Spiele (Referen
 | 2a | Regelkern + Daten: Klassen, Waffen, Gelände, Gegnervorlagen; Balance-Bericht, generiertes Regelwerk | ✅ erster Stand |
 | 2b | Einklang (Erbe + Schützling), Fähigkeiten und Kampfkünste | ✅ erster Stand |
 | 3 | One-Shot umbauen: Erben, Gegner, Karten, Begegnungen, Vault-Texte, Vorhersage-Rechner | ✅ fertig – Papier-Playtest steht aus |
-| 4 | Plattform-MVP ([06](docs/specs/06-plattform-mvp.md)) | offen |
+| 4 | Plattform-MVP ([06](docs/specs/06-plattform-mvp.md)); Meilenstein 1 = gemeinsam kämpfen ([Plan](docs/plaene/phase-4-meilenstein-1.md), [Anleitung](docs/anleitung-plattform.md)) | 🟡 Meilenstein 1 fertig, Meilenstein 2 offen |
 | 5 | Plattform-Playtest mit dem One-Shot | offen |
 | 6 | Kampagne umbauen, Arc 1 → 3 | offen |
 
@@ -40,7 +40,10 @@ npm-Workspaces (E-39), TypeScript strict, Node 22+.
 |---|---|
 | `packages/shared` | Zufall (seedbar, aus Aldgrove), Hilfsfunktionen |
 | `packages/rules` | Regelkern: Kampfwerte, Vorhersage, Schlagabtausch, Fähigkeiten-Effekte, Kampfkünste, Proben, Stufenaufstieg, EP, Bewegung, Am Boden / Todesproben |
-| `packages/content` | Spieldaten (Zod-geprüft): Klassen, Waffen, Gelände, Gegnervorlagen, Fähigkeiten, Kampfkünste |
+| `packages/content` | Spieldaten (Zod-geprüft): Klassen, Waffen, Gelände, Gegnervorlagen, Fähigkeiten, Kampfkünste, Erben, Karten, Begegnungen |
+| `packages/game` | Live-Spiel: Spielstand, Ereignisse + Reducer, Befehle mit Regelprüfung (Bewegung, Angriff, Heilen, Phasen, SL-Eingriffe) |
+| `apps/server` | Fastify + WebSocket, `node:sqlite`; Einladungslinks, SL-Passwort, Ereignisspeicher, liefert die Web-App aus |
+| `apps/web` | React + Vite: SVG-Karte, Einheiten-Panel mit Vorhersage, Protokoll/Chat/Proben, SL-Reiter |
 
 ```sh
 npm install
@@ -49,7 +52,13 @@ npm run balance    # schreibt docs/balance/bericht.md
 npm run regelwerk  # schreibt docs/regelwerk/*.md aus den Daten
 npm run boegen     # schreibt docs/boegen/*.md (Werteblöcke für den Vault)
 npm run rechner    # baut docs/rechner/vorhersage.html (Vorhersage-Rechner)
+
+npm run sl-passwort -- "…"  # SL-Passwort setzen (einmalig)
+npm start          # Web-App bauen + Server auf http://127.0.0.1:8080
+npm run web:dev    # Entwicklung: Vite mit Hot Reload (Server separat: npm run server)
 ```
+
+Hosting über Tailscale Funnel, Einladen und Spielablauf: [`docs/anleitung-plattform.md`](docs/anleitung-plattform.md).
 
 - **Regelwerk lesen:** [Klassen](docs/regelwerk/klassen.md) · [Waffen](docs/regelwerk/waffen.md) · [Gelände](docs/regelwerk/gelaende.md) · [Gegner](docs/regelwerk/gegner.md) · [Fähigkeiten](docs/regelwerk/faehigkeiten.md) · [Kampfkünste](docs/regelwerk/kampfkuenste.md)
 - **Balance:** [Bericht](docs/balance/bericht.md)

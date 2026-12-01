@@ -7,6 +7,7 @@ import type { Erschaffung, FigurState } from './figuren.ts'
 import type { EinheitState, Seite, Spielstand } from './state.ts'
 import { leererStand } from './state.ts'
 import { nachPhasenende, type ZustandEintrag } from './zustaende.ts'
+import type { Wolke } from './flaeche.ts'
 
 export interface KampfFolge {
   id: string
@@ -74,10 +75,20 @@ export type Ereignis =
         hatGehandelt?: boolean
         bewegt?: number
         rest?: number
+        amBoden?: DownedState
+        aktiv?: boolean
+        status?: EinheitState['status']
       }>
       wurf?: { wurf: number; chance: number; erfolg: boolean }
       text: string
+      /** Gambit (E-96): getroffene Felder und je Ziel Wurf, Treffer, Schaden, Zustand. */
+      felder?: string[]
+      treffer?: Array<{ id: string; wurf: number; chance: number; getroffen: boolean; schaden: number; zustand?: string }>
+      /** Neue Kristallwolke. */
+      wolke?: Wolke
     }
+  /** Herbeigerufene Einheit (Ruf der Leere, E-98). */
+  | { typ: 'einheit/erschienen'; einheit: EinheitState; quelle: string }
   | { typ: 'verstaerkung/eingetroffen'; einheiten: Array<{ id: string; x: number; y: number }> }
   // ── Aktionen (2c-3a) ──
   | { typ: 'gegenstand/benutzt'; von: string; ziel: string; gegenstand: string; rest: number; hpDanach: number; erstarrungDanach: number; stehtAuf: boolean }
@@ -146,6 +157,7 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
         regeln: { keinRueckzug: ev.keinRueckzug },
         begegnungEp: {},
         geoeffnet: [],
+        wolken: [],
       }
     case 'begegnung/beendet': {
       // Inventar und Ladungen der Spielerfiguren aus der Begegnung übernehmen
@@ -155,7 +167,7 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
         const f = figuren[e.quelle.id]
         if (f && f.status === 'freigegeben') figuren[f.id] = { ...f, inventar: e.inventar.length ? e.inventar : f.inventar, ladungen: { ...(e.ladungen ?? {}) } }
       }
-      return { ...s, figuren, begegnung: null, karte: null, runde: 0, einheiten: {}, geoeffnet: [] }
+      return { ...s, figuren, begegnung: null, karte: null, runde: 0, einheiten: {}, geoeffnet: [], wolken: [] }
     }
     case 'zuteilung/gesetzt': {
       const einheiten = { ...s.einheiten }
@@ -223,7 +235,12 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
         const e = einheiten[b.id]
         if (e) einheiten[b.id] = { ...e, amBoden: b.zustand, erstarrung: b.erstarrung, aktiv: b.aktiv, status: b.status }
       }
-      return { ...s, phase: ev.phase, runde: ev.runde, einheiten }
+      // Kristallwolken lösen sich nach ihrer letzten Runde auf
+      const wolken = s.wolken?.filter((w) => w.bisRunde >= ev.runde)
+      return { ...s, phase: ev.phase, runde: ev.runde, einheiten, ...(s.wolken ? { wolken } : {}) }
+    }
+    case 'einheit/erschienen': {
+      return { ...s, einheiten: { ...s.einheiten, [ev.einheit.id]: ev.einheit } }
     }
     case 'sl/einheit':
       return mitEinheit(s, ev.id, (e) => ({ ...e, ...ev.patch }))
@@ -251,7 +268,7 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
         const { id, ...rest } = a
         next = mitEinheit(next, id, (e) => ({ ...e, ...rest }))
       }
-      return next
+      return ev.wolke ? { ...next, wolken: [...(next.wolken ?? []), ev.wolke] } : next
     }
     case 'verstaerkung/eingetroffen': {
       let next = s

@@ -5,6 +5,7 @@
 import type { DownedState } from '@faden/rules'
 import type { FigurState } from './figuren.ts'
 import { hatZustand, type ZustandEintrag } from './zustaende.ts'
+import type { Wolke } from './flaeche.ts'
 
 export type Seite = 'spieler' | 'gegner'
 
@@ -88,6 +89,8 @@ export interface Spielstand {
   begegnungEp: Record<string, number>
   /** Geöffnete Türen, Truhen, umgelegte Hebel dieser Begegnung ("x,y"). */
   geoeffnet: string[]
+  /** Kristallwolken dieser Begegnung (E-98). Fehlt: keine. */
+  wolken?: Wolke[]
 }
 
 export const leererStand = (): Spielstand => ({
@@ -103,6 +106,7 @@ export const leererStand = (): Spielstand => ({
   konvoi: [],
   begegnungEp: {},
   geoeffnet: [],
+  wolken: [],
 })
 
 /** Eine Einheit ist auf der Karte und kann handeln (nicht am Boden, nicht handlungsunfähig). */

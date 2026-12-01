@@ -84,7 +84,33 @@ export type SkillEffect =
       selbst?: boolean
     }
   | { typ: 'bewegung'; mov?: number; restbewegung?: number; klettern?: boolean }
-  | { typ: 'phase'; heilenProzent?: number; erstarrungMinus?: number; radius?: number }
+  | {
+      typ: 'phase'
+      heilenProzent?: number
+      erstarrungMinus?: number
+      radius?: number
+      /** Zu Beginn der eigenen (Standard) oder der gegnerischen Phase (E-98). */
+      wann?: 'eigene' | 'gegnerische'
+      /** Zustand für Einheiten im Radius (Sog, Gewicht der Gewissheit), mit Chance (E-95). */
+      zustand?: { zustand: Zustand; basis: number; stufen?: number }
+      ziel?: 'verbuendete' | 'gegner'
+      /** Ruft Einheiten herbei (Ruf der Leere): `anzahl`, in geraden Runden `anzahlGerade`. */
+      beschwoeren?: { vorlage: string; anzahl: number; anzahlGerade?: number }
+    }
+  /** Flächenangriff (E-96): Form und Größe auf dem Raster; Schaden/Zustand je Ziel; `wolke` hinterlässt eine Kristallwolke. */
+  | {
+      typ: 'gambit'
+      form: 'linie' | 'kegel' | 'kreis' | 'quadrat'
+      groesse: number
+      um?: 'selbst' | 'ziel'
+      reichweite?: number
+      mt?: number
+      hit: number
+      schadensart: 'physisch' | 'magisch'
+      zustand?: { zustand: Zustand; basis: number; stufen?: number }
+      ziele?: 'gegner' | 'alle'
+      wolke?: { runden: number; basis: number }
+    }
   | { typ: 'nach_kampf'; heilenProzent?: number }
   | { typ: 'aktion'; aktion: string }
   | { typ: 'ep'; prozent: number }
@@ -93,7 +119,7 @@ export type SkillEffect =
 export const COMBAT_EVALUATED: ReadonlySet<SkillEffect['typ']> = new Set(['kampf', 'regel', 'ausloeser', 'reichweite', 'beim_treffer', 'zustandsschutz'])
 /** Effekttypen, die die Plattform (Phase 4) oder andere Teile des Regelkerns auswerten. */
 export const isBoardEffect = (e: SkillEffect): boolean =>
-  ['aura', 'bewegung', 'phase', 'nach_kampf', 'aktion', 'ep', 'lied'].includes(e.typ)
+  ['aura', 'bewegung', 'phase', 'nach_kampf', 'aktion', 'ep', 'lied', 'gambit'].includes(e.typ)
 
 // ── Kampfkünste ──────────────────────────────────────────────────────────────
 export interface CombatArt {

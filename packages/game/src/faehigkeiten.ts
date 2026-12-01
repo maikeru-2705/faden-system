@@ -5,12 +5,14 @@
  * Nutzungen und Abklingzeiten (E-97) prüft `faehigkeitFrei`.
  */
 import { rollD100, type Rng } from '@faden/shared'
-import { manhattan, statusChance } from '@faden/rules'
+import { downed, gambitVorhersage, manhattan } from '@faden/rules'
 import type { Content } from '@faden/content'
 import { kampfEinheit } from './einheiten.ts'
 import type { Ereignis } from './events.ts'
 import { kannHandeln, type EinheitState, type Spielstand } from './state.ts'
 import { diesesPhasenende, hatZustand, mitZustand, naechstesPhasenende } from './zustaende.ts'
+import { gambitFelder, gambitOptionen, gambitZiele, RICHTUNG_NAME, zustandsChance, type GambitEffekt } from './flaeche.ts'
+import { trefferZustand } from './texte.ts'
 
 export type WirkungsEreignis = Extract<Ereignis, { typ: 'aktion/wirkung' }>
 export type Aenderung = WirkungsEreignis['aenderungen'][number]
@@ -19,6 +21,9 @@ export interface FaehigkeitsZiel {
   id: string
   /** Für die Auswahlliste, z. B. „Bram (34/71)“ oder „Nima – Erstarrung +1: 64 %“. */
   text: string
+  /** Gambit (E-96): betroffene Felder und Vorhersage je Ziel. */
+  felder?: string[]
+  vorschau?: Array<{ id: string; name: string; hit: number; schaden: number | null; zustand: string | null }>
 }
 
 interface Handler {
@@ -35,22 +40,6 @@ const hp = (u: EinheitState) => `${u.hp}/${u.maxHp}`
 /** Effekte eines bestimmten Typs aus den Fähigkeiten der Einheit. */
 const effekte = <T extends string>(c: Content, stand: Spielstand, id: string, typ: T) =>
   (kampfEinheit(c, stand, id).effects ?? []).filter((x): x is Extract<typeof x, { typ: T }> => x.typ === typ)
-
-/** Chance eines Zustands von `von` gegen `ziel` (E-95, mit Schutz aus Fähigkeiten und Auren). */
-export function zustandsChance(c: Content, stand: Spielstand, von: string, ziel: string, zustand: 'erstarrung' | 'festgesetzt' | 'handlungsunfaehig' | 'beschwert', basis: number): number | null {
-  const a = kampfEinheit(c, stand, von)
-  const z = kampfEinheit(c, stand, ziel)
-  const schutz = { minus: z.statusSchutz?.minus ?? 0, immun: [...(z.statusSchutz?.immun ?? [])] }
-  let unverrueckbar = false
-  for (const fx of z.effects ?? []) {
-    if (fx.typ === 'zustandsschutz') {
-      schutz.minus += fx.minus ?? 0
-      schutz.immun.push(...(fx.immun ?? []))
-    }
-    if (fx.typ === 'regel' && fx.regel === 'unverrueckbar') unverrueckbar = true
-  }
-  return statusChance(a, z, { zustand, basis, fest: false }, schutz, unverrueckbar)
-}
 
 /** Heilt eine Einheit (nicht über max HP); mit Fürsorge heilt der Heiler sich um `selbstProzent` mit. */
 function heilen(c: Content, stand: Spielstand, e: EinheitState, ziel: EinheitState, menge: number): Aenderung[] {
@@ -163,8 +152,87 @@ function hatAktion(c: Content, stand: Spielstand, id: string, aktion: string): b
 /** Aktionen, die nicht in den Kampf gehören oder schon anders eingebaut sind. */
 const NICHT_IM_KAMPF = new Set(['herdfeuer', 'schloss_oeffnen'])
 
-/** Hat die Aktion einer Fähigkeit eine echte Wirkung in der Engine? */
-export const hatWirkung = (aktion: string) => aktion in HANDLER
+/** Gambit-Effekt einer Fähigkeit (E-96). */
+export function gambitVon(c: Content, faehigkeit: string): GambitEffekt | undefined {
+  return c.faehigkeiten.get(faehigkeit)?.effekte.find((x) => x.typ === 'gambit') as GambitEffekt | undefined
+}
+
+/** Hat eine Fähigkeit eine echte Wirkung in der Engine (eigene Wirkung oder Gambit)? */
+export function hatWirkung(c: Content, faehigkeit: string): boolean {
+  const aktion = aktionVon(c, faehigkeit)
+  return (!!aktion && aktion in HANDLER) || !!gambitVon(c, faehigkeit)
+}
+
+/** Optionen eines Gambits mit Vorschau (nur solche mit Zielen; Wolken auch ohne). */
+function gambitListe(c: Content, stand: Spielstand, e: EinheitState, g: GambitEffekt): FaehigkeitsZiel[] {
+  const karte = stand.karte ? c.karten.get(stand.karte) : undefined
+  if (!karte) return []
+  const breite = karte.zeilen[0]!.length
+  const hoehe = karte.zeilen.length
+  const a = kampfEinheit(c, stand, e.id)
+  const out: FaehigkeitsZiel[] = []
+  for (const option of gambitOptionen(stand, e, g)) {
+    const felder = gambitFelder(g, e, option, breite, hoehe)
+    const ziele = gambitZiele(stand, e, g, felder)
+    if (ziele.length === 0 && !g.wolke) continue
+    const vorschau = (g.mt !== undefined || g.zustand ? ziele : []).map((z) => {
+      const v = gambitVorhersage(a, kampfEinheit(c, stand, z.id), g)
+      return { id: z.id, name: z.name, hit: v.hit, schaden: v.damage, zustand: v.status ? `${trefferZustand(v.status)} ${v.status.chance} %` : null }
+    })
+    const wo =
+      option in RICHTUNG_NAME
+        ? `Richtung ${RICHTUNG_NAME[option as keyof typeof RICHTUNG_NAME]}`
+        : option === 'hier'
+          ? 'um sich'
+          : `um ${Object.values(stand.einheiten).find((u) => u.aktiv && `${u.x},${u.y}` === option)?.name ?? option}`
+    out.push({ id: option, text: `${wo}: ${ziele.length} ${ziele.length === 1 ? 'Ziel' : 'Ziele'}`, felder, vorschau })
+  }
+  return out
+}
+
+/** Gambit ausführen: je Ziel ein Treffer-Wurf, Schaden, dann ggf. ein Zustands-Wurf (E-96). */
+function gambitWirkung(c: Content, stand: Spielstand, e: EinheitState, g: GambitEffekt, option: string, rng: Rng): Omit<WirkungsEreignis, 'typ' | 'von' | 'faehigkeit'> {
+  const karte = c.karten.get(stand.karte!)!
+  const felder = gambitFelder(g, e, option, karte.zeilen[0]!.length, karte.zeilen.length)
+  const a = kampfEinheit(c, stand, e.id)
+  const aenderungen: Aenderung[] = []
+  const treffer: NonNullable<WirkungsEreignis['treffer']> = []
+  const wirktSofort = g.mt !== undefined || !!g.zustand
+  for (const z of wirktSofort ? gambitZiele(stand, e, g, felder) : []) {
+    const v = gambitVorhersage(a, kampfEinheit(c, stand, z.id), g)
+    const wurf = rollD100(rng)
+    const getroffen = wurf <= v.hit
+    const schaden = getroffen ? (v.damage ?? 0) : 0
+    const hpNeu = Math.max(0, z.hp - schaden)
+    const aend: Aenderung = { id: z.id }
+    if (schaden > 0) aend.hp = hpNeu
+    if (hpNeu === 0 && schaden > 0) {
+      if (z.seite === 'gegner') Object.assign(aend, { aktiv: false, status: 'gefallen' })
+      else aend.amBoden = z.amBoden ?? downed(false)
+    }
+    let zustand: string | undefined
+    if (getroffen && hpNeu > 0 && v.status && rollD100(rng) <= v.status.chance) {
+      zustand = trefferZustand(v.status)
+      if (v.status.zustand === 'erstarrung') aend.erstarrung = Math.min(4, z.erstarrung + v.status.stufen)
+      else aend.zustaende = mitZustand(z.zustaende, { art: v.status.zustand as 'festgesetzt', bis: naechstesPhasenende(stand, z.seite), quelle: e.name })
+    }
+    if (Object.keys(aend).length > 1) aenderungen.push(aend)
+    treffer.push({ id: z.id, wurf, chance: v.hit, getroffen, schaden, ...(zustand ? { zustand } : {}) })
+  }
+  const getroffene = treffer.filter((t) => t.getroffen).length
+  const wolke = g.wolke
+    ? { id: `w${stand.seq}`, felder, bisRunde: stand.runde + g.wolke.runden - 1, basis: g.wolke.basis, quelleMag: a.stats.mag, quelle: e.name }
+    : undefined
+  return {
+    aenderungen,
+    felder,
+    treffer,
+    ...(wolke ? { wolke } : {}),
+    text: wolke
+      ? `eine Kristallwolke liegt auf ${felder.length} Feldern (bis Ende Runde ${wolke.bisRunde})`
+      : `${getroffene} von ${treffer.length} getroffen`,
+  }
+}
 
 /** Aktion (Schlüssel) einer Fähigkeit. */
 export function aktionVon(c: Content, faehigkeit: string): string | undefined {
@@ -204,7 +272,15 @@ export function aktiveFaehigkeiten(c: Content, stand: Spielstand, id: string): A
     const aktion = aktionVon(c, f.id)
     if (!aktion || !eigene.has(aktion) || NICHT_IM_KAMPF.has(aktion)) continue
     const h = HANDLER[aktion]
-    out.push({ id: f.id, name: f.name, aktion, automatisch: !!h, gesperrt: faehigkeitFrei(c, stand, e, f.id), ziele: h ? h.ziele(c, stand, e) : [] })
+    const g = gambitVon(c, f.id)
+    out.push({
+      id: f.id,
+      name: f.name,
+      aktion,
+      automatisch: !!h || !!g,
+      gesperrt: faehigkeitFrei(c, stand, e, f.id),
+      ziele: h ? h.ziele(c, stand, e) : g ? gambitListe(c, stand, e, g) : [],
+    })
   }
   return out
 }
@@ -213,9 +289,16 @@ export function aktiveFaehigkeiten(c: Content, stand: Spielstand, id: string): A
 export function faehigkeitWirken(c: Content, stand: Spielstand, e: EinheitState, faehigkeit: string, zielId: string | undefined, rng: Rng): WirkungsEreignis | string {
   const aktion = aktionVon(c, faehigkeit)
   const h = aktion ? HANDLER[aktion] : undefined
-  if (!h) return 'Diese Fähigkeit hat keine automatische Wirkung.'
+  const g = gambitVon(c, faehigkeit)
+  if (!h && !g) return 'Diese Fähigkeit hat keine automatische Wirkung.'
   const gesperrt = faehigkeitFrei(c, stand, e, faehigkeit)
   if (gesperrt) return `${c.faehigkeiten.get(faehigkeit)!.name}: ${gesperrt}.`
+  if (g) {
+    if (!zielId) return 'Bitte Richtung oder Ziel wählen.'
+    if (!gambitListe(c, stand, e, g).some((o) => o.id === zielId)) return 'Diese Richtung bzw. dieses Ziel ist nicht möglich.'
+    return { typ: 'aktion/wirkung', von: e.id, faehigkeit, ...gambitWirkung(c, stand, e, g, zielId, rng) }
+  }
+  if (!h) return 'Diese Fähigkeit hat keine automatische Wirkung.'
   const ziele = h.ziele(c, stand, e)
   let ziel: EinheitState | null = null
   if (ziele !== 'selbst') {

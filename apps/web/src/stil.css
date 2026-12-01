@@ -547,3 +547,13 @@ details.klappe > summary:hover { color: var(--ink); }
 .zustand-pop { display: block; margin-top: 4px; font-size: 0.6em; color: #d8ccff; letter-spacing: 0.04em; }
 .zustaende-wahl { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r2); }
 .zustaende-wahl legend { padding: 0 4px; font-size: 0.8rem; color: var(--muted); }
+
+/* Gambits und Wolken (E-96, E-98) */
+.bereich-gambit { fill: rgba(255, 140, 60, 0.38); stroke: #ffb070; stroke-width: 1.5; pointer-events: none; }
+.wolke { fill: rgba(220, 235, 255, 0.28); stroke: rgba(235, 245, 255, 0.55); stroke-dasharray: 3 3; }
+@media (prefers-reduced-motion: no-preference) { .wolke { animation: wolke-wabern 3s ease-in-out infinite; } }
+@keyframes wolke-wabern { 50% { fill: rgba(220, 235, 255, 0.4); } }
+.gambit-tabelle { width: 100%; border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.gambit-tabelle th { text-align: left; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); padding: 2px 4px; border-bottom: 1px solid var(--line); }
+.gambit-tabelle td { padding: 3px 4px; border-bottom: 1px dashed var(--line); white-space: nowrap; }
+.vorhersage-fenster:has(.gambit-tabelle) { width: auto; min-width: 300px; max-width: 420px; }

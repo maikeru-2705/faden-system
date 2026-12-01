@@ -1,6 +1,6 @@
 /** Spieldaten im Browser (dieselben wie auf dem Server) und kleine Anzeige-Helfer. */
 import { kernDaten, loadContent, type Content } from '@faden/content'
-import { mitFiguren, ZUSTAND_NAME, type EinheitState, type Ereignis, type GespeichertesEreignis, type Spielstand, type ZustandArt } from '@faden/game'
+import { mitFiguren, trefferZustand, ZUSTAND_NAME, type EinheitState, type Ereignis, type GespeichertesEreignis, type Spielstand } from '@faden/game'
 
 /**
  * Klassen, Waffen usw. sind eingebaut; Karten und Begegnungen kommen live vom Server (E-66),
@@ -26,9 +26,7 @@ export const kunstName = (id: string) => content.kampfkuenste.get(id)?.name ?? i
 
 const name = (s: Spielstand, id: string) => s.einheiten[id]?.name ?? id
 
-/** Zustand aus einem Treffer, kurz (E-95). */
-export const trefferZustand = (z: { zustand: string; stufen: number }) =>
-  z.zustand === 'erstarrung' ? `Erstarrung +${z.stufen}` : z.zustand === 'zurueckstossen' ? 'zurückgestoßen' : (ZUSTAND_NAME[z.zustand as ZustandArt] ?? z.zustand)
+export { trefferZustand }
 
 /** Ein Protokolleintrag als deutscher Satz. */
 export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
@@ -79,6 +77,8 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
     }
     case 'sl/einheit':
       return `SL ändert ${name(s, ev.id)}.`
+    case 'einheit/erschienen':
+      return `${ev.quelle} ruft: ${ev.einheit.name} erscheint.`
     case 'einheit/rest':
       return `${name(s, ev.id)} kann noch ${ev.rest} Felder weiterziehen.`
     case 'einheit/zustand': {

@@ -134,7 +134,8 @@ export function kampfEinheit(c: Content, stand: Spielstand, id: string, waffeId?
   const w = c.waffen.get(waffe)
   const weapon = u.weapon && w ? abgenutzt(u.weapon, e.haltbarkeit[waffe], w.hb) : u.weapon
   const tags = e.erstarrung >= 1 ? [...u.tags, 'erstarrt'] : u.tags
-  const bonus: Partial<CombatBonus> = { ...u.bonus, hit: (u.bonus?.hit ?? 0) + (e.erstarrung >= 1 ? -10 : 0) }
+  const inWolke = stand.wolken?.some((w) => w.felder.includes(`${e.x},${e.y}`)) ?? false
+  const bonus: Partial<CombatBonus> = { ...u.bonus, hit: (u.bonus?.hit ?? 0) + (e.erstarrung >= 1 ? -10 : 0) + (inWolke ? -10 : 0) }
   const auren = aurenWirkung(c, stand, id, tags)
   for (const [k, v] of Object.entries(auren.bonus) as [keyof CombatBonus, number][]) bonus[k] = (bonus[k] ?? 0) + v
   // Gestärkt (Erstes Lied): Angriff +3, AT +3

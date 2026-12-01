@@ -34,6 +34,8 @@ const c = loadContent({
         { vorlage: 'erfahrene_stille_hand', stufe: 34, feld: [8, 4] }, // g5
         { vorlage: 'herold_der_stille', stufe: 40, feld: [8, 3] }, // g6
         { vorlage: 'vollstrecker', stufe: 38, feld: [8, 2] }, // g7
+        { vorlage: 'verhuellter_mund', stufe: 38, feld: [7, 4] }, // g8
+        { vorlage: 'wunschbrunnen', stufe: 38, feld: [7, 3] }, // g9
       ],
     },
   ],
@@ -214,5 +216,66 @@ describe('Aktive Fähigkeiten mit Wirkung und Nutzungen (E-97, E-98)', () => {
     expect(r.stand.einheiten['figur:bram']!.hp).toBe(vorher - Math.floor((r.stand.einheiten['figur:bram']!.maxHp * 30) / 100))
     expect(hatZustand(r.stand.einheiten['figur:bram']!, 'markiert')).toBe(false)
     expect(aktiveFaehigkeiten(c, r.stand, 'g7').find((f) => f.id === 'vorbestimmter_schlag')?.gesperrt).toBe('wieder ab Runde 3')
+  })
+})
+
+describe('Gambits, Wolken und Phasen-Wirkungen (E-96, E-98)', () => {
+  const gegnerphase = (s: Spielstand) => anwenden(s, { typ: 'phase/gewechselt', phase: 'gegner', runde: s.runde, amBoden: [] })
+
+  it('Strahl der Gewissheit: Linie mit Vorschau je Ziel; Treffer machen Schaden und setzen fest; Abklingzeit', () => {
+    let s = gegnerphase(setze(setze(setze(start(), 'g2', 5, 2), 'figur:bram', 5, 1), 'figur:nima', 5, 0))
+    const strahl = aktiveFaehigkeiten(c, s, 'g2').find((f) => f.id === 'strahl_der_gewissheit')!
+    expect(strahl.automatisch).toBe(true)
+    const nord = (strahl.ziele as Array<{ id: string; vorschau?: Array<{ id: string; schaden: number | null }> }>).find((o) => o.id === 'n')!
+    expect(nord.vorschau?.map((v) => v.id).sort()).toEqual(['figur:bram', 'figur:nima'])
+    const hp = { b: s.einheiten['figur:bram']!.hp, n: s.einheiten['figur:nima']!.hp }
+    s = spiel([{ typ: 'faehigkeit_einsetzen', id: 'g2', faehigkeit: 'strahl_der_gewissheit', ziel: 'n' }], s, IMMER).stand
+    expect(s.einheiten['figur:nima']!.hp).toBe(hp.n - nord.vorschau!.find((v) => v.id === 'figur:nima')!.schaden!)
+    expect(hatZustand(s.einheiten['figur:nima']!, 'festgesetzt')).toBe(true)
+    expect(s.einheiten['figur:bram']!.hp).toBeLessThanOrEqual(hp.b)
+    expect(aktiveFaehigkeiten(c, s, 'g2').find((f) => f.id === 'strahl_der_gewissheit')!.gesperrt).toBe('wieder ab Runde 3')
+  })
+
+  it('Predigt der Erlösung (Kegel): handlungsunfähig – außer unter Brams Laterne', () => {
+    let s = gegnerphase(start())
+    s = setze(setze(setze(setze(s, 'g6', 5, 3), 'figur:nima', 5, 1), 'figur:bram', 5, 0), 'figur:tavi', 7, 1)
+    s = setze(s, 'figur:ysolde', 4, 1)
+    s = spiel([{ typ: 'faehigkeit_einsetzen', id: 'g6', faehigkeit: 'predigt_der_erloesung', ziel: 'n' }], s, IMMER).stand
+    expect(hatZustand(s.einheiten['figur:ysolde']!, 'handlungsunfaehig') || s.einheiten['figur:ysolde']!.hp === 0).toBe(true)
+    expect(hatZustand(s.einheiten['figur:nima']!, 'handlungsunfaehig')).toBe(false) // Nachbar von Bram
+    expect(hatZustand(s.einheiten['figur:bram']!, 'handlungsunfaehig')).toBe(false) // Bram selbst
+  })
+
+  it('Kristallwolke: liegt 3 Runden; wer sie betritt oder darin eine Phase beginnt, würfelt auf Erstarrung; Treffer −10', () => {
+    let s = gegnerphase(setze(setze(setze(start(), 'g5', 6, 3), 'figur:ysolde', 6, 1), 'figur:nima', 4, 1))
+    const treffer = kampfEinheit(c, s, 'figur:ysolde').bonus?.hit ?? 0
+    s = spiel([{ typ: 'faehigkeit_einsetzen', id: 'g5', faehigkeit: 'kristallwolke_zuenden', ziel: '6,1' }], s).stand
+    expect(s.wolken).toHaveLength(1)
+    expect(s.wolken![0]!.felder).toHaveLength(9)
+    expect(kampfEinheit(c, s, 'figur:ysolde').bonus?.hit).toBe(treffer - 10)
+    // Spielerphase Runde 2: Ysolde beginnt in der Wolke
+    let r = spiel([{ typ: 'phase_beenden' }], s, IMMER)
+    expect(r.alle).toContainEqual(expect.objectContaining({ typ: 'einheit/zustand', id: 'figur:ysolde', erstarrung: 1 }))
+    // Nima betritt die Wolke
+    r = spiel([{ typ: 'bewegen', id: 'figur:nima', x: 5, y: 1 }], r.stand, IMMER)
+    expect(r.stand.einheiten['figur:nima']!.erstarrung).toBe(1)
+    // nach Runde 3 löst sie sich auf
+    s = spiel([{ typ: 'phase_beenden' }, { typ: 'phase_beenden' }, { typ: 'phase_beenden' }], r.stand).stand // Runde 3 Spieler
+    expect(s.wolken).toHaveLength(1)
+    s = spiel([{ typ: 'phase_beenden' }, { typ: 'phase_beenden' }], s).stand // Runde 4
+    expect(s.wolken).toHaveLength(0)
+  })
+
+  it('Sog und Ruf der Leere zu Beginn der Gegnerphase; Gewicht der Gewissheit zu Beginn der Spielerphase', () => {
+    let s = setze(setze(start(), 'g9', 7, 0), 'figur:tavi', 7, 2)
+    s = setze(setze(s, 'g6', 3, 3), 'figur:nima', 3, 2)
+    let r = spiel([{ typ: 'phase_beenden' }], s, IMMER) // Gegnerphase Runde 1
+    expect(r.alle).toContainEqual(expect.objectContaining({ typ: 'einheit/zustand', id: 'figur:tavi', grund: expect.stringMatching(/Sog/) }))
+    expect(r.alle.filter((e) => e.typ === 'einheit/erschienen')).toHaveLength(1)
+    expect(r.stand.einheiten['figur:tavi']!.erstarrung).toBe(1)
+    r = spiel([{ typ: 'phase_beenden' }], r.stand, IMMER) // Spielerphase Runde 2
+    expect(hatZustand(r.stand.einheiten['figur:nima']!, 'beschwert')).toBe(true)
+    const ende = spiel([{ typ: 'phase_beenden' }], r.stand).stand
+    expect(hatZustand(ende.einheiten['figur:nima']!, 'beschwert')).toBe(false)
   })
 })

@@ -33,6 +33,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
   const [ansicht, setAnsicht] = useState<Ansicht>('spiel')
   const [menueOffen, setMenueOffen] = useState(false)
   const [modus, setModus] = useState<MenueModus>('menue')
+  const [vorschau, setVorschau] = useState<string[] | null>(null)
   const istSl = ich?.rolle === 'sl'
 
   const steuerbar = (e: EinheitState) => istSl || (e.seite === 'spieler' && e.spielerId === ich?.id)
@@ -240,6 +241,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
             setBedrohungZeigen={setBedrohungZeigen}
             eigene={eigene}
             treffer={treffer}
+            vorschau={menueOffen ? vorschau : null}
             leerText={istSl ? 'Noch keine Begegnung. Starte sie im Reiter „SL“ oder in der Werkstatt.' : 'Noch keine Begegnung. Die Spielleitung startet sie gleich.'}
             menue={
               menueOffen && gewaehlt && kannJetzt
@@ -265,6 +267,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
                           setMenueOffen(false)
                           setReiter('einheit')
                         }}
+                        setVorschau={setVorschau}
                       />
                     ),
                   }
@@ -379,6 +382,18 @@ function useTreffer(protokoll: GespeichertesEreignis[]) {
     if (gesehen.current === null) {
       gesehen.current = letzte
       return
+    }
+    // Gambits (E-96) zeigen ihre Treffer sofort auf der Karte
+    const gambits = protokoll.filter((e) => e.seq > gesehen.current! && e.ereignis.typ === 'aktion/wirkung' && !!e.ereignis.treffer?.length)
+    if (gambits.length) {
+      const x: Record<string, { text: string; krit: boolean; n: number }> = {}
+      for (const e of gambits) {
+        const w = e.ereignis as Extract<typeof e.ereignis, { typ: 'aktion/wirkung' }>
+        for (const t of w.treffer ?? []) x[t.id] = { text: t.getroffen ? (t.schaden > 0 ? `−${t.schaden}` : (t.zustand ?? 'Treffer')) : 'Verfehlt', krit: false, n: e.seq }
+      }
+      setTreffer(x)
+      sfx(Object.values(x).some((t) => t.text !== 'Verfehlt') ? 'treffer' : 'verfehlt')
+      setTimeout(() => setTreffer({}), 1300)
     }
     const neu = protokoll.filter((e) => e.seq > gesehen.current! && e.ereignis.typ === 'kampf')
     gesehen.current = Math.max(gesehen.current, letzte)

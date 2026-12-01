@@ -7,7 +7,7 @@ import { movementGrid, type Content } from '@faden/content'
 import type { Ereignis } from './events.ts'
 import { kampfEinheit, restNachAktion } from './einheiten.ts'
 import type { Rng } from '@faden/shared'
-import { aktionVon, faehigkeitFrei, faehigkeitWirken, hatWirkung } from './faehigkeiten.ts'
+import { faehigkeitFrei, faehigkeitWirken, hatWirkung } from './faehigkeiten.ts'
 import { kannHandeln, type EinheitState, type Spielstand } from './state.ts'
 import { MAX_INVENTAR } from './figurBefehle.ts'
 
@@ -249,8 +249,7 @@ export function aktionsBefehl(c: Content, stand: Spielstand, akteur: Akteur, b: 
       }
       if (!aktionsFaehigkeiten(c, stand, e.id).includes(b.faehigkeit)) return fehler(`${e.name} hat diese Fähigkeit nicht.`)
       // Mit echter Wirkung (E-98): immer die Aktion der Einheit
-      const aktion = aktionVon(c, b.faehigkeit)
-      if (aktion && hatWirkung(aktion)) {
+      if (hatWirkung(c, b.faehigkeit)) {
         const h = handeln(b.id)
         if (typeof h === 'string') return fehler(h)
         const w = faehigkeitWirken(c, stand, h, b.faehigkeit, b.ziel, rng)

@@ -328,3 +328,54 @@ export function resolveCombat(
     defenderHp: hp.defender,
   }
 }
+
+// ── Gambits: Flächenangriffe (E-96) ──────────────────────────────────────────
+export interface GambitDef {
+  /** Macht (fehlt: kein Schaden, nur Zustand). */
+  mt?: number
+  /** Grund-Treffer. */
+  hit: number
+  schadensart: DamageKind
+  zustand?: { zustand: Zustand; basis: number; stufen?: number }
+}
+
+export interface GambitVorhersage {
+  hit: number
+  /** null = kein Schaden. */
+  damage: number | null
+  status: StatusChance | null
+}
+
+/**
+ * Vorhersage eines Gambits gegen ein Ziel (E-96): kein Gegenangriff, kein Nachsetzen, keine Krits.
+ * Treffer = Grund + Dex − Ausweichen des Ziels (wie ein magischer Angriff ohne Waffe);
+ * Schaden = Mt + Str bzw. Mag − Def bzw. Res (Körperlos halbiert physischen Schaden).
+ */
+export function gambitVorhersage(a: CombatUnit, d: CombatUnit, g: GambitDef): GambitVorhersage {
+  const skills = evaluateSkills(d.effects ?? [], d.stats, {
+    initiated: false,
+    distance: 1,
+    moved: 0,
+    ownHp: d.stats.hp,
+    ownMaxHp: d.maxHp ?? d.stats.hp,
+    ownWeapon: d.weapon?.type ?? null,
+    enemyWeapon: null,
+    enemyTags: a.tags,
+    enemyPredictable: false,
+    ownPredictable: d.predictable ?? false,
+  })
+  const hit = clamp(g.hit + a.stats.dex + (a.bonus?.hit ?? 0) - avoid(d), 0, 100)
+  let damage: number | null = null
+  if (g.mt !== undefined) {
+    const stat = g.schadensart === 'magisch' ? a.stats.mag : a.stats.str
+    const roh = Math.max(0, g.mt + stat + (a.bonus?.atk ?? 0) - protection(d, g.schadensart))
+    damage = skills.rules.koerperlos && g.schadensart === 'physisch' ? floor(roh / 2) : roh
+  }
+  let status: StatusChance | null = null
+  if (g.zustand) {
+    const schutz = { minus: skills.schutz.minus + (d.statusSchutz?.minus ?? 0), immun: [...skills.schutz.immun, ...(d.statusSchutz?.immun ?? [])] }
+    const chance = statusChance(a, d, { zustand: g.zustand.zustand, basis: g.zustand.basis, fest: false }, schutz, skills.rules.unverrueckbar)
+    if (chance !== null) status = { zustand: g.zustand.zustand, stufen: g.zustand.stufen ?? 1, chance }
+  }
+  return { hit, damage, status }
+}

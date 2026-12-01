@@ -22,6 +22,7 @@ import { enemyUnit, figurEinheit, movementGrid, terrainAt, toArt, toWeapon, type
 import { anwenden, type Ereignis, type KampfFolge } from './events.ts'
 import { bewegungsbereich, geschlosseneTueren, restNachAktion, kampfEinheit, KEIN_GEGENANGRIFF, kuensteVon, ohneGegenangriff, reichweite, waffenVon } from './einheiten.ts'
 import { hatZustand, mitZustand, naechstesPhasenende, type ZustandArt } from './zustaende.ts'
+import { phasenBeginn, wolkeAuf, wolkenWurf } from './flaeche.ts'
 import { kannHandeln, type EinheitState, type Seite, type Spielstand } from './state.ts'
 import { FIGUR_BEFEHLE, figurBefehl, heilFortschritt, kampfFortschritt, nichtEingesetztFortschritt, type FigurBefehl } from './figurBefehle.ts'
 import { mitFiguren } from './figuren.ts'
@@ -203,7 +204,10 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
       } else if (e.hatBewegt) return fehler(`${e.name} hat sich schon bewegt.`)
       const kosten = bewegungsbereich(c, stand, e.id).get(`${b.x},${b.y}`)
       if (kosten === undefined) return fehler('Dieses Feld ist nicht erreichbar.')
-      return ok({ typ: 'einheit/bewegt', id: e.id, x: b.x, y: b.y, kosten })
+      const bewegt: Ereignis = { typ: 'einheit/bewegt', id: e.id, x: b.x, y: b.y, kosten }
+      const wolke = wolkeAuf(stand, b.x, b.y)
+      const betritt = wolke && wolkeAuf(stand, e.x, e.y)?.id !== wolke.id
+      return ok(bewegt, ...(betritt ? wolkenWurf(c, anwenden(stand, bewegt), wolke, { ...e, x: b.x, y: b.y }, rng, 'betreten') : []))
     }
     case 'waffe_wechseln': {
       const e = stand.einheiten[b.id]
@@ -263,7 +267,7 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
     case 'phase_beenden': {
       if (!stand.begegnung) return fehler('Es läuft keine Begegnung.')
       if (akteur.rolle !== 'sl' && stand.phase !== 'spieler') return fehler('Die Gegnerphase beendet die Spielleitung.')
-      return ok(...phaseWechseln(c, stand))
+      return ok(...phaseWechseln(c, stand, rng))
     }
     case 'sl_einheit': {
       const nein = nurSl()
@@ -442,7 +446,7 @@ export function trefferZustaende(c: Content, stand: Spielstand, ziel: EinheitSta
  * Phasenwechsel: Spielerphase → Gegnerphase → (Runde + 1) Spielerphase.
  * Zu Beginn der neuen Phase läuft der Rettungs-Countdown der Einheiten dieser Seite (01 §5.1).
  */
-export function phaseWechseln(c: Content, stand: Spielstand): Ereignis[] {
+export function phaseWechseln(c: Content, stand: Spielstand, rng: Rng): Ereignis[] {
   // Vorbestimmter Schlag (E-98): Wer markiert ist und sich in dieser Phase höchstens 1 Feld bewegt hat, nimmt 30 % seiner max HP
   const getroffen = Object.values(stand.einheiten)
     .filter((e) => e.aktiv && e.seite === stand.phase && !e.amBoden && hatZustand(e, 'markiert') && e.bewegt <= 1)
@@ -458,7 +462,10 @@ export function phaseWechseln(c: Content, stand: Spielstand): Ereignis[] {
     })
   const vorher: Ereignis[] = getroffen.length ? [{ typ: 'phase/effekte', aenderungen: getroffen }] : []
   const nach = vorher.length ? anwenden(stand, vorher[0]!) : stand
-  return [...vorher, ...phaseWechselnOhneMarke(c, nach)]
+  const wechsel = phaseWechselnOhneMarke(c, nach)
+  // Danach: Wolken, Phasen-Wirkungen mit Zustand, Beschwörungen (E-98)
+  const danach = wechsel.reduce((s, ev) => anwenden(s, ev), nach)
+  return [...vorher, ...wechsel, ...phasenBeginn(c, danach, danach.phase, rng)]
 }
 
 function phaseWechselnOhneMarke(c: Content, stand: Spielstand): Ereignis[] {

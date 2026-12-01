@@ -33,6 +33,8 @@ interface Props {
   /** Befehlsmenü oder Vorhersage neben einem Feld (E-90). */
   menue?: { x: number; y: number; inhalt: ReactNode } | null
   leerText: string
+  /** Gambit-Vorschau: betroffene Felder (E-96). */
+  vorschau?: string[] | null
   /** Kurz eingeblendete Treffer (Blitz + Zahl) je Einheit (E-90). */
   treffer?: Record<string, { text: string; krit: boolean; n: number }>
 }
@@ -51,7 +53,7 @@ export function Karte(p: Props) {
   return <KartenFlaeche {...p} karte={karte} />
 }
 
-function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit, bilder, bedrohungZeigen, setBedrohungZeigen, eigene, menue, treffer, karte }: Props & { karte: NonNullable<ReturnType<typeof content.karten.get>> }) {
+function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit, bilder, bedrohungZeigen, setBedrohungZeigen, eigene, menue, treffer, vorschau, karte }: Props & { karte: NonNullable<ReturnType<typeof content.karten.get>> }) {
   const breite = karte.zeilen[0]!.length
   const hoehe = karte.zeilen.length
   const ansicht = useKartenAnsicht(breite * Z, hoehe * Z, { minBreite: 6 * Z })
@@ -105,6 +107,18 @@ function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit,
           z.felder.map(([x, y]) => <rect key={`z${z.id}${x},${y}`} className="zone-ziel" x={x * Z + 2} y={y * Z + 2} width={Z - 4} height={Z - 4} pointerEvents="none" />),
         )}
 
+        {/* Kristallwolken (E-98) */}
+        {(stand.wolken ?? []).flatMap((w) =>
+          w.felder.map((k) => {
+            const [x, y] = k.split(',').map(Number) as [number, number]
+            return (
+              <rect key={`w${w.id}${k}`} className="wolke" x={x * Z} y={y * Z} width={Z} height={Z} pointerEvents="none">
+                <title>{`Kristallwolke (${w.quelle}) bis Ende Runde ${w.bisRunde}: Erstarrung beim Betreten und zu Phasenbeginn, Treffer −10`}</title>
+              </rect>
+            )
+          }),
+        )}
+
         {/* Türen, Truhen, Hebel (E-86) */}
         {karte.objekte
           .filter((o) => ['tuer', 'truhe', 'hebel'].includes(o.art))
@@ -127,6 +141,7 @@ function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit,
         {[...bereiche.angriff].filter((k) => !bereiche.bewegung.has(k)).map((k) => overlay(k, 'bereich-angriff', onFeld))}
         {[...bereiche.bewegung].map((k) => overlay(k, 'bereich-bewegung', onFeld))}
         {[...bereiche.ziele].map((k) => overlay(k, 'bereich-ziel', onFeld))}
+        {(vorschau ?? []).map((k) => overlay(k, 'bereich-gambit', onFeld))}
 
         {einheiten.map((e) => (
           <Marke key={e.id} e={e} gewaehlt={e.id === auswahl} steuerbar={steuerbar(e)} bild={bilder[bildSchluessel(e)]} treffer={treffer?.[e.id]} onClick={() => onEinheit(e.id)} />
@@ -180,6 +195,7 @@ function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit,
           <div className="hinweis-gelaende">
             <span className="farbprobe" style={{ background: GELAENDE_STIL[hoverGelaende?.id ?? 'ebene']?.fill }} />
             {hoverGelaende?.name ?? '?'} <span className="hinweis">[{hover.x}, {hover.y}]</span>
+            {stand.wolken?.some((w) => w.felder.includes(`${hover.x},${hover.y}`)) && <span className="hinweis-zustand"> · Kristallwolke</span>}
           </div>
           {hoverGelaende && (hoverGelaende.bonus.ausweichen || hoverGelaende.bonus.def || hoverGelaende.bonus.res) ? (
             <div className="hinweis">

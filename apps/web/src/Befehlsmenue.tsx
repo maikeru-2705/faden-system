@@ -35,6 +35,8 @@ interface Props {
   schliessen: () => void
   /** Seitenleiste mit allen Aktionen öffnen (Tauschen, Fähigkeiten …). */
   mehr: () => void
+  /** Gambit-Felder auf der Karte zeigen (null = keine). */
+  setVorschau?: (felder: string[] | null) => void
 }
 
 /** Gegner, die die Einheit vom aktuellen Feld mit irgendeiner Waffe erreicht. */
@@ -51,10 +53,16 @@ export function angreifbar(stand: Spielstand, e: EinheitState): EinheitState[] {
   })
 }
 
-export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl, meldung, schliessen, mehr }: Props) {
+export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl, meldung, schliessen, mehr, setVorschau }: Props) {
   const c = inhaltFuer(stand)
   const [waffe, setWaffe] = useState(e.waffe)
   const [kunst, setKunst] = useState('')
+  const [option, setOption] = useState<string | null>(null)
+  useEffect(() => {
+    setOption(null)
+    setVorschau?.(null)
+  }, [modus, setVorschau])
+  useEffect(() => () => setVorschau?.(null), [setVorschau])
   useEffect(() => setWaffe(e.waffe), [e.waffe, e.id])
   useEffect(() => sfx('menue'), [e.id])
   useEffect(() => {
@@ -163,16 +171,66 @@ export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl,
 
   if (modus.startsWith('faehigkeit:')) {
     const a = faehig.find((x) => x.id === modus.slice('faehigkeit:'.length))
+    const ziele = a && a.ziele !== 'selbst' ? a.ziele : []
+    const gewaehlt = ziele.find((z) => z.id === option)
+    // Gambit: erst Richtung/Ziel wählen (Felder leuchten auf), dann Vorhersage je Ziel bestätigen (E-96)
+    if (gewaehlt?.felder)
+      return (
+        <div className="befehlsmenue vorhersage-fenster" role="dialog" aria-label={`${a!.name}: Vorhersage`}>
+          <p className="befehl-titel">
+            {a!.name} · {gewaehlt.text}
+          </p>
+          {gewaehlt.vorschau?.length ? (
+            <table className="gambit-tabelle">
+              <thead>
+                <tr>
+                  <th>Ziel</th>
+                  <th>Treffer</th>
+                  <th>Schaden</th>
+                  <th>Zustand</th>
+                </tr>
+              </thead>
+              <tbody>
+                {gewaehlt.vorschau.map((v) => (
+                  <tr key={v.id}>
+                    <td>{v.name}</td>
+                    <td>{v.hit} %</td>
+                    <td>{v.schaden ?? '–'}</td>
+                    <td>{v.zustand ?? '–'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="hinweis">Trifft niemanden sofort.</p>
+          )}
+          <p className="hinweis">Kein Gegenangriff.</p>
+          <div className="knopf-reihe">
+            <button className="primaer" onClick={() => ausfuehren({ typ: 'faehigkeit_einsetzen', id: e.id, faehigkeit: a!.id, ziel: gewaehlt.id })}>
+              <Symbol name="angriff" /> Ausführen
+            </button>
+            <button className="leise befehl-zurueck" onClick={() => (setOption(null), setVorschau?.(null))}>
+              <Symbol name="links" /> Zurück
+            </button>
+          </div>
+        </div>
+      )
     return (
       <div className="befehlsmenue" role="menu" aria-label={a?.name}>
         <p className="befehl-titel">{a?.name}</p>
-        {a && a.ziele !== 'selbst' &&
-          a.ziele.map((z) => (
-            <button key={z.id} className="befehl" onClick={() => ausfuehren({ typ: 'faehigkeit_einsetzen', id: e.id, faehigkeit: a.id, ziel: z.id })}>
-              <Symbol name="pfeil" />
-              <span>{z.text}</span>
-            </button>
-          ))}
+        {ziele.map((z) => (
+          <button
+            key={z.id}
+            className="befehl"
+            onMouseEnter={() => z.felder && setVorschau?.(z.felder)}
+            onFocus={() => z.felder && setVorschau?.(z.felder)}
+            onMouseLeave={() => z.felder && !option && setVorschau?.(null)}
+            onClick={() => (z.felder ? (setOption(z.id), setVorschau?.(z.felder)) : ausfuehren({ typ: 'faehigkeit_einsetzen', id: e.id, faehigkeit: a!.id, ziel: z.id }))}
+          >
+            <Symbol name="pfeil" />
+            <span>{z.text}</span>
+          </button>
+        ))}
         {zurueck}
       </div>
     )

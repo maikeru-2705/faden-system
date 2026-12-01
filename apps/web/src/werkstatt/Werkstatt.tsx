@@ -2,9 +2,11 @@
 import { useState } from 'react'
 import { BegegnungsEditor } from './BegegnungsEditor.tsx'
 import { KartenEditor } from './KartenEditor.tsx'
+import { BilderEditor } from './BilderEditor.tsx'
+import type { Spielstand } from '@faden/game'
 
-export function Werkstatt({ inhaltVersion, imSpielStarten }: { inhaltVersion: number; imSpielStarten: (begegnung: string) => void }) {
-  const [bereich, setBereich] = useState<'karten' | 'begegnungen'>('karten')
+export function Werkstatt({ inhaltVersion, imSpielStarten, stand, bilder }: { inhaltVersion: number; imSpielStarten: (begegnung: string) => void; stand: Spielstand; bilder: Record<string, number> }) {
+  const [bereich, setBereich] = useState<'karten' | 'begegnungen' | 'bilder'>('karten')
   return (
     <div className="werkstatt">
       <div role="tablist" className="reiter werkstatt-reiter">
@@ -14,8 +16,17 @@ export function Werkstatt({ inhaltVersion, imSpielStarten }: { inhaltVersion: nu
         <button role="tab" aria-selected={bereich === 'begegnungen'} onClick={() => setBereich('begegnungen')}>
           Begegnungen
         </button>
+        <button role="tab" aria-selected={bereich === 'bilder'} onClick={() => setBereich('bilder')}>
+          Bilder
+        </button>
       </div>
-      {bereich === 'karten' ? <KartenEditor inhaltVersion={inhaltVersion} /> : <BegegnungsEditor inhaltVersion={inhaltVersion} imSpielStarten={imSpielStarten} />}
+      {bereich === 'karten' ? (
+        <KartenEditor inhaltVersion={inhaltVersion} />
+      ) : bereich === 'begegnungen' ? (
+        <BegegnungsEditor inhaltVersion={inhaltVersion} imSpielStarten={imSpielStarten} />
+      ) : (
+        <BilderEditor stand={stand} bilder={bilder} />
+      )}
     </div>
   )
 }

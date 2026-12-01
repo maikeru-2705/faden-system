@@ -30,6 +30,8 @@ export interface Spiel {
   /** Serverzeit minus eigene Uhr in ms (für den Gleichlauf der Musik). */
   uhrVersatz: number
   musikBefehl: (a: MusikAktion) => Promise<string | null>
+  /** Bilder der Kampfszene: Schlüssel → Version (E-81). */
+  bilder: Record<string, number>
   /** Schickt einen Befehl; löst mit dem Fehlertext auf oder mit null bei Erfolg. */
   befehl: (b: Befehl) => Promise<string | null>
   rueckgaengig: () => void
@@ -49,6 +51,7 @@ export function useSpiel(): Spiel {
   const [inhaltVersion, setInhaltVersion] = useState(0)
   const [musik, setMusik] = useState<MusikDaten | null>(null)
   const [uhrVersatz, setUhrVersatz] = useState(0)
+  const [bilder, setBilder] = useState<Record<string, number>>({})
   const ws = useRef<WebSocket | null>(null)
   const warter = useRef(new Map<string, Warter>())
   const zaehler = useRef(0)
@@ -78,6 +81,7 @@ export function useSpiel(): Spiel {
             inhaltSetzen(m.inhalt as Parameters<typeof inhaltSetzen>[0])
             setInhaltVersion((n) => n + 1)
             musikUebernehmen(m.musik)
+            setBilder((m.bilder as Record<string, number>) ?? {})
             setIch(m.ich as Ich)
             setStand(m.stand as Spielstand)
             setProtokoll(m.ereignisse as GespeichertesEreignis[])
@@ -97,6 +101,9 @@ export function useSpiel(): Spiel {
           case 'inhalt':
             inhaltSetzen(m.inhalt as Parameters<typeof inhaltSetzen>[0])
             setInhaltVersion((n) => n + 1)
+            break
+          case 'bilder':
+            setBilder((m.bilder as Record<string, number>) ?? {})
             break
           case 'musik':
             musikUebernehmen(m.musik)
@@ -166,5 +173,5 @@ export function useSpiel(): Spiel {
     ws.current?.send(JSON.stringify({ typ: 'rueckgaengig' }))
   }, [])
 
-  return { verbunden, ich, stand, protokoll, anwesenheit, fehler, inhaltVersion, musik, uhrVersatz, musikBefehl, befehl, rueckgaengig, fehlerLoeschen: () => setFehler(null) }
+  return { verbunden, ich, stand, protokoll, anwesenheit, fehler, inhaltVersion, musik, uhrVersatz, musikBefehl, bilder, befehl, rueckgaengig, fehlerLoeschen: () => setFehler(null) }
 }

@@ -24,6 +24,7 @@ import {
 } from '@faden/game'
 import { Datenbank } from './db.ts'
 import { MusikDienst } from './musik.ts'
+import { BilderDienst } from './bilder.ts'
 import type { Readable } from 'node:stream'
 import type { MusikAktion } from '@faden/game'
 import { geheimnis, geheimnisHash, kurzeId, passwortHash, passwortPruefen } from './sicherheit.ts'
@@ -43,6 +44,8 @@ export interface Optionen {
   inhalteOrdner?: string
   /** Ordner für hochgeladene Musik (E-75). Ohne ihn gibt es keine Musik. */
   musikOrdner?: string
+  /** Ordner für Bilder der Kampfszene (E-81). */
+  bilderOrdner?: string
   /** Ordner der gebauten Web-App (apps/web/dist); fehlt er, liefert der Server nur die API. */
   webRoot?: string
   /** Cookies immer mit „Secure“ (hinter HTTPS, z. B. Tailscale Funnel). */
@@ -159,6 +162,13 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     for (const v of verbindungen) senden(v, { typ: 'musik', musik: musikDaten() })
   }) : null
   app.addHook('onClose', async () => musik?.beenden())
+
+  // ── Bilder für die Kampfszene (E-81) ───────────────────────────────────────
+  const bilder = opt.bilderOrdner
+    ? new BilderDienst(opt.bilderOrdner, () => {
+        for (const v of verbindungen) senden(v, { typ: 'bilder', bilder: bilder!.liste() })
+      })
+    : null
 
   // ── Inhalte: Karten und Begegnungen (E-66, E-68) ───────────────────────────
   const rohInhalte = (): Inhalte => ({ karten: [...content.karten.values()], begegnungen: [...content.begegnungen.values()] })
@@ -336,6 +346,26 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     return reply.send(musik!.strom(d.pfad))
   })
 
+  // ── Bilder: Hochladen, Löschen, Abrufen (E-81) ─────────────────────────────
+  app.addContentTypeParser(/^image\//, (_req, payload, done) => done(null, payload))
+  app.put('/api/sl/bilder/:schluessel', { preHandler: nurSl, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
+    if (!bilder) return reply.code(503).send({ fehler: 'Bilder sind nicht eingerichtet.' })
+    if (!String(req.headers['content-type'] ?? '').startsWith('image/')) return reply.code(415).send({ fehler: 'Bitte als Bild senden.' })
+    const f = await bilder.speichern((req.params as { schluessel: string }).schluessel, req.body as Readable)
+    return f ? reply.code(400).send({ fehler: f }) : { ok: true }
+  })
+  app.delete('/api/sl/bilder/:schluessel', { preHandler: nurSl }, async (req, reply) => {
+    if (!bilder) return reply.code(503).send({ fehler: 'Bilder sind nicht eingerichtet.' })
+    return bilder.loeschen((req.params as { schluessel: string }).schluessel) ? { ok: true } : reply.code(404).send({ fehler: 'Kein Bild.' })
+  })
+  app.get('/api/bilder/:schluessel', async (req, reply) => {
+    if (!ichAus(req)) return reply.code(401).send({ fehler: 'Nicht angemeldet.' })
+    const d = bilder?.datei((req.params as { schluessel: string }).schluessel)
+    if (!d) return reply.code(404).send({ fehler: 'Kein Bild.' })
+    reply.header('Content-Type', d.mime).header('Content-Length', d.groesse).header('Cache-Control', 'private, max-age=31536000, immutable')
+    return reply.send(bilder!.strom(d.pfad))
+  })
+
   // ── Werkstatt (nur SL) ─────────────────────────────────────────────────────
   const GROSS = { bodyLimit: 512 * 1024 }
   const antwort = (reply: FastifyReply, e: Ergebnis) =>
@@ -386,6 +416,7 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
       ereignisse: ereignisse.filter((e) => sichtbar(ich, e)).slice(-PROTOKOLL_LAENGE),
       inhalt: inhaltFuer(ich),
       musik: musikDaten(),
+      bilder: bilder?.liste() ?? {},
     })
     anwesenheitSenden()
 

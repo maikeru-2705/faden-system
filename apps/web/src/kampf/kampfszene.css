@@ -1,0 +1,138 @@
+/* ── Kampfszene (2c-2) ──────────────────────────────────────────────────────── */
+.szene-hintergrund { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(5, 6, 10, 0.72); cursor: pointer; }
+.szene {
+  position: relative; width: min(980px, 96vw); aspect-ratio: 16 / 9; max-height: 86vh; overflow: hidden; border-radius: 10px;
+  border: 2px solid var(--gold); box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+  background: radial-gradient(ellipse at 50% 30%, #3a4a6a 0%, #1d2436 55%, #11141d 100%);
+  color: #f2efe6; user-select: none;
+}
+.szene-boden { position: absolute; left: 0; right: 0; bottom: 0; height: 34%; background: linear-gradient(180deg, #4b4436 0%, #2b271f 60%, #1a1813 100%); border-top: 1px solid rgba(255, 255, 255, 0.12); }
+
+/* Kämpfer */
+.kaempfer { position: absolute; bottom: 24%; width: 34%; height: 62%; display: flex; align-items: flex-end; justify-content: center; transition: transform 260ms cubic-bezier(0.3, 0.7, 0.2, 1), opacity 600ms, filter 600ms; }
+.kaempfer.links { left: 7%; }
+.kaempfer.rechts { right: 7%; }
+.kaempfer img {
+  max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none;
+  /* Aquarell auf weißem Grund: Ränder weich ausblenden statt eines hellen Rechtecks */
+  -webkit-mask-image: radial-gradient(ellipse 58% 66% at 50% 50%, #000 42%, transparent 88%);
+  mask-image: radial-gradient(ellipse 58% 66% at 50% 50%, #000 42%, transparent 88%);
+}
+.silhouette { width: 62%; aspect-ratio: 1; margin-bottom: 6%; border-radius: 50%; display: grid; place-items: center; font: 800 clamp(1.6rem, 5vw, 3.2rem) var(--font); color: #fff; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5), inset 0 -10px 24px rgba(0, 0, 0, 0.35); }
+.kaempfer.spieler .silhouette { background: radial-gradient(circle at 35% 30%, #6fe0d4, #1e7a73 70%); }
+.kaempfer.gegner .silhouette { background: radial-gradient(circle at 35% 30%, #f29ab0, #a5364f 70%); }
+.kaempfer.links.anlauf { transform: translateX(40%); }
+.kaempfer.rechts.anlauf { transform: translateX(-40%); }
+.kaempfer.links.ausweichen { transform: translateX(-16%); opacity: 0.75; }
+.kaempfer.rechts.ausweichen { transform: translateX(16%); opacity: 0.75; }
+.kaempfer.getroffen { animation: szene-getroffen 320ms ease-out; }
+.kaempfer.krit-getroffen { animation: szene-getroffen 420ms ease-out, szene-krit-rot 420ms ease-out; }
+.kaempfer.faellt { opacity: 0.22; filter: grayscale(1); transform: translateY(5%); }
+@keyframes szene-getroffen {
+  0%, 100% { translate: 0; }
+  20% { translate: -14px 0; filter: brightness(2.2) saturate(0.2); }
+  45% { translate: 12px 0; }
+  70% { translate: -6px 0; }
+}
+@keyframes szene-krit-rot { 30% { filter: brightness(1.6) sepia(1) hue-rotate(-30deg) saturate(4); } }
+.krit-blitz { animation: szene-wackeln 360ms ease-out; }
+.krit-blitz::after { content: ""; position: absolute; inset: 0; background: #fff; opacity: 0; animation: szene-blitz 360ms ease-out; pointer-events: none; }
+@keyframes szene-blitz { 0% { opacity: 0.85; } 100% { opacity: 0; } }
+@keyframes szene-wackeln {
+  0%, 100% { transform: none; }
+  25% { transform: translate(-8px, 4px); }
+  50% { transform: translate(7px, -5px); }
+  75% { transform: translate(-4px, 2px); }
+}
+
+/* Waffeneffekte am Ziel */
+.effekt { position: absolute; top: 30%; width: 24%; aspect-ratio: 1; pointer-events: none; }
+.effekt.nach-rechts { right: 12%; }
+.effekt.nach-links { left: 12%; }
+.effekt.daneben { opacity: 0.45; translate: 0 -18%; }
+.effekt::before, .effekt::after { content: ""; position: absolute; inset: 0; margin: auto; }
+
+.art-schwert::before, .art-schwert::after {
+  height: 4px; width: 110%; left: -5%; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #fff 30%, #fff 70%, transparent); box-shadow: 0 0 12px #bfe6ff;
+  rotate: -35deg; scale: 0 1; animation: szene-hieb 300ms ease-out forwards;
+}
+.art-schwert::after { rotate: 35deg; animation-delay: 90ms; }
+.art-axt::before {
+  height: 10px; width: 120%; left: -10%; border-radius: 6px;
+  background: linear-gradient(90deg, transparent, #ffd9a0 30%, #fff 60%, transparent); box-shadow: 0 0 18px #ff9a3c;
+  rotate: 25deg; scale: 0 1; animation: szene-hieb 260ms ease-in forwards;
+}
+.art-lanze::before {
+  height: 6px; width: 190%; top: 0; bottom: 0; left: auto; right: 0;
+  background: linear-gradient(90deg, transparent, #e8f2ff 40%, #fff); box-shadow: 0 0 10px #9cc8ff;
+  transform-origin: right; animation: szene-stoss 240ms ease-out forwards;
+}
+.nach-links.art-lanze::before { right: auto; left: 0; transform-origin: left; background: linear-gradient(270deg, transparent, #e8f2ff 40%, #fff); }
+.art-bogen::before { height: 3px; width: 40%; background: linear-gradient(90deg, #c8a96a, #fff); box-shadow: 0 0 6px #fff; animation: szene-pfeil-rechts 260ms linear forwards; }
+.nach-links.art-bogen::before { background: linear-gradient(270deg, #c8a96a, #fff); animation-name: szene-pfeil-links; }
+.art-faust::before, .art-faust::after { width: 50%; height: 50%; border-radius: 50%; border: 4px solid #fff; animation: szene-einschlag 260ms ease-out forwards; }
+.art-faust::after { width: 35%; height: 35%; animation-delay: 130ms; opacity: 0; }
+.art-wunschmagie::before { width: 80%; height: 80%; border-radius: 50%; background: radial-gradient(circle, #fff 0%, #ffe9a6 30%, rgba(255, 200, 80, 0.4) 60%, transparent 70%); animation: szene-zauber 420ms ease-out forwards; }
+.art-wunschmagie::after { width: 100%; height: 100%; border-radius: 50%; border: 2px dashed #ffe08a; animation: szene-ring 420ms ease-out forwards; }
+.art-willensmagie::before { width: 85%; height: 85%; border-radius: 50% 50% 40% 40%; background: radial-gradient(circle at 50% 65%, #fff 0%, #ffd27a 20%, #ff6a2a 45%, rgba(180, 30, 10, 0.5) 65%, transparent 72%); animation: szene-flamme 420ms ease-out forwards; }
+.art-stab::before { width: 70%; height: 70%; border-radius: 50%; background: radial-gradient(circle, #e9fff0, #6fe0a0 50%, transparent 70%); animation: szene-zauber 420ms ease-out forwards; }
+
+@keyframes szene-hieb { 0% { opacity: 0; scale: 0 1; } 30% { opacity: 1; } 70% { opacity: 1; scale: 1 1; } 100% { opacity: 0; scale: 1 1; } }
+@keyframes szene-stoss { 0% { transform: scaleX(0); opacity: 1; } 70% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+@keyframes szene-pfeil-rechts { 0% { translate: -260% 0; opacity: 1; } 90% { translate: 0 0; opacity: 1; } 100% { opacity: 0; } }
+@keyframes szene-pfeil-links { 0% { translate: 260% 0; opacity: 1; } 90% { translate: 0 0; opacity: 1; } 100% { opacity: 0; } }
+@keyframes szene-einschlag { 0% { scale: 0.2; opacity: 1; } 100% { scale: 1.8; opacity: 0; } }
+@keyframes szene-zauber { 0% { scale: 0.1; opacity: 0; } 40% { scale: 1; opacity: 1; } 100% { scale: 1.3; opacity: 0; } }
+@keyframes szene-ring { 0% { scale: 0.3; opacity: 1; rotate: 0deg; } 100% { scale: 1.4; opacity: 0; rotate: 90deg; } }
+@keyframes szene-flamme { 0% { scale: 0.2 0.1; opacity: 0; } 35% { scale: 1 1.1; opacity: 1; } 100% { scale: 1.2 1.5; opacity: 0; translate: 0 -12%; } }
+
+/* Zahlen und Ansagen */
+.zahl-pop {
+  position: absolute; top: 16%; white-space: nowrap; pointer-events: none;
+  font: 800 clamp(1.4rem, 3.4vw, 2.4rem) var(--mono);
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.6), 0 0 18px rgba(0, 0, 0, 0.6);
+  animation: szene-zahl 700ms ease-out forwards;
+}
+.zahl-pop.links { left: 18%; }
+.zahl-pop.rechts { right: 18%; }
+.zahl-pop.krit { color: #ffd34d; font-size: clamp(1.6rem, 4vw, 2.9rem); }
+.zahl-pop.verfehlt { color: #b9c2d6; font-size: clamp(1.1rem, 2.6vw, 1.8rem); }
+@keyframes szene-zahl {
+  0% { opacity: 0; translate: 0 18px; scale: 0.7; }
+  25% { opacity: 1; translate: 0 0; scale: 1.15; }
+  70% { opacity: 1; scale: 1; }
+  100% { opacity: 0; translate: 0 -16px; }
+}
+.ansage { position: absolute; top: 9%; padding: 3px 12px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); color: var(--gold); font: 700 0.95rem var(--font); letter-spacing: 0.06em; text-transform: uppercase; animation: szene-zahl 900ms ease-out forwards; }
+.ansage.links { left: 10%; }
+.ansage.rechts { right: 10%; }
+
+/* Leisten unten */
+.szene-leisten { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; background: rgba(8, 9, 14, 0.82); border-top: 1px solid rgba(255, 255, 255, 0.15); }
+.leiste { padding: 10px 16px 12px; display: grid; gap: 6px; }
+.leiste.spieler { box-shadow: inset 0 3px 0 #4fc0b5; }
+.leiste.gegner { box-shadow: inset 0 3px 0 #e2768f; }
+.leiste-kopf { display: flex; justify-content: space-between; gap: 10px; font-size: 0.95rem; }
+.leiste-kopf span { color: #b9c2d6; font-size: 0.85rem; }
+.hp-zeile { display: grid; grid-template-columns: 3ch 1fr; align-items: center; gap: 10px; }
+.hp-zahl { font: 700 1.2rem var(--mono); text-align: right; }
+.hp-balken { height: 12px; border-radius: 6px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.hp-balken > div { height: 100%; background: linear-gradient(90deg, #4cc36a, #8ce08e); transition: width 450ms ease-out; }
+.leiste.gegner .hp-balken > div { background: linear-gradient(90deg, #d84a64, #f08a9c); }
+
+.szene-fuss { position: absolute; top: 8px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.78rem; color: #b9c2d6; cursor: default; }
+.szene-fuss label { display: inline-flex; align-items: center; gap: 6px; color: #b9c2d6; }
+.szene-fuss select { width: auto; padding: 2px 6px; font-size: 0.8rem; background: rgba(0, 0, 0, 0.5); color: #f2efe6; border-color: rgba(255, 255, 255, 0.2); }
+
+/* Bewegung reduziert: keine Stöße und Blitze, nur Zahlen und Leisten */
+.ruhig .kaempfer, .ruhig .effekt, .ruhig .krit-blitz, .ruhig .krit-blitz::after { animation: none !important; transform: none !important; }
+.ruhig .kaempfer { transition: opacity 300ms !important; }
+@media (prefers-reduced-motion: reduce) { .zahl-pop, .ansage { animation-duration: 1ms; } }
+
+/* Werkstatt: Bilder */
+.bilder-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.bild-karte { border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: grid; gap: 6px; background: var(--panel); }
+.bild-vorschau { aspect-ratio: 3 / 4; border-radius: 6px; background: var(--bg); display: grid; place-items: center; overflow: hidden; color: var(--muted); font: 700 1.6rem var(--font); }
+.bild-vorschau img { width: 100%; height: 100%; object-fit: contain; }
+.bild-karte input[type=file] { font-size: 0.75rem; }

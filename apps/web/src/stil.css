@@ -168,7 +168,7 @@ label.check > input { margin-top: 0.22em; }
 .fc-fuss { margin: 0; padding: 6px 10px; color: var(--muted); font-size: 0.8rem; }
 
 /* Protokoll */
-.protokoll-panel { display: grid; grid-template-rows: 1fr auto auto; gap: 8px; padding: 10px 16px 14px; min-height: 0; flex: 1; }
+.protokoll-panel { display: grid; grid-template-rows: 1fr auto auto auto; gap: 8px; padding: 10px 16px 14px; min-height: 0; flex: 1; }
 .protokoll { list-style: none; margin: 0; padding: 0; overflow-y: auto; display: grid; gap: 4px; align-content: start; font-size: 0.88rem; max-height: 60vh; }
 .protokoll li.system { color: var(--muted); }
 .protokoll li.wurf { font-variant-numeric: tabular-nums; }
@@ -335,3 +335,4 @@ input.lautstaerke { width: 90px; padding: 0; accent-color: var(--gold); border: 
 .gegnerzug-zeile { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .sieg { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--gold); border-radius: 6px; background: color-mix(in srgb, var(--gold) 10%, transparent); }
 .sieg p { margin: 0; }
+.szenen-wahl { display: flex; align-items: center; gap: 8px; } .szenen-wahl select { width: auto; }

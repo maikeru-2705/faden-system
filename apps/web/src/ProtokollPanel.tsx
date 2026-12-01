@@ -5,6 +5,7 @@ import type { Difficulty } from '@faden/rules'
 import { fertigkeitenVon, type Befehl, type GespeichertesEreignis, type Spielstand } from '@faden/game'
 import type { Ich } from './api.ts'
 import { beschreibe, inhaltFuer } from './inhalt.ts'
+import { leseSzenenEinstellung, schreibSzenenEinstellung, type SzenenEinstellung } from './kampf/Kampfszene.tsx'
 
 interface Props {
   stand: Spielstand
@@ -57,6 +58,7 @@ export function ProtokollPanel({ stand, protokoll, ich, befehl, meldung }: Props
         <button type="submit">Senden</button>
       </form>
       <ProbeForm stand={stand} ich={ich} befehl={befehl} meldung={meldung} />
+      <SzenenWahl />
     </div>
   )
 }
@@ -159,5 +161,27 @@ function ProbeForm({ stand, ich, befehl, meldung }: Omit<Props, 'protokoll'>) {
         W100 würfeln
       </button>
     </details>
+  )
+}
+
+/** Kampfszene an/aus – gilt nur für diesen Browser (E-82). */
+function SzenenWahl() {
+  const [wert, setWert] = useState<SzenenEinstellung>(leseSzenenEinstellung)
+  return (
+    <label className="szenen-wahl">
+      Kampfszenen
+      <select
+        value={wert}
+        onChange={(e) => {
+          const v = e.target.value as SzenenEinstellung
+          schreibSzenenEinstellung(v)
+          setWert(v)
+        }}
+      >
+        <option value="an">immer zeigen</option>
+        <option value="bosse">nur bei Bossen</option>
+        <option value="aus">nicht zeigen</option>
+      </select>
+    </label>
   )
 }

@@ -13,6 +13,7 @@ import { Werkstatt } from './werkstatt/Werkstatt.tsx'
 import { Figuren } from './figuren/Figuren.tsx'
 import { Aufstieg } from './figuren/Aufstieg.tsx'
 import { MusikLeiste } from './musik/Musik.tsx'
+import { Kampfszene } from './kampf/Kampfszene.tsx'
 
 type Reiter = 'einheit' | 'protokoll' | 'sl'
 
@@ -152,11 +153,14 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
       )}
 
       <Aufstieg protokoll={spiel.protokoll} stand={stand} />
+      <Kampfszene protokoll={spiel.protokoll} stand={stand} bilder={spiel.bilder} />
       {ansicht === 'figuren' && ich ? (
         <Figuren stand={stand} ich={ich} befehl={befehl} />
       ) : ansicht === 'werkstatt' && istSl ? (
         <Werkstatt
           inhaltVersion={spiel.inhaltVersion}
+          stand={stand}
+          bilder={spiel.bilder}
           imSpielStarten={async (id) => {
             setAnsicht('spiel')
             setAuswahl(null)

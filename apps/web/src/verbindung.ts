@@ -2,13 +2,18 @@
  * Live-Verbindung zum Server: hält den Spielstand aktuell, schickt Befehle, verbindet neu.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { anwenden, leererStand, type Befehl, type GespeichertesEreignis, type Spielstand } from '@faden/game'
+import { anwenden, leererStand, type Befehl, type GespeichertesEreignis, type MusikAktion, type MusikTitel, type MusikZustand, type Spielstand } from '@faden/game'
 import type { Ich } from './api.ts'
 import { inhaltSetzen } from './inhalt.ts'
 
 export interface Anwesenheit {
   online: Array<{ id: string; name: string }>
   spieler: Array<{ id: string; name: string; widerrufen: boolean }>
+}
+
+export interface MusikDaten {
+  zustand: MusikZustand
+  titel: MusikTitel[]
 }
 
 export interface Spiel {
@@ -20,6 +25,11 @@ export interface Spiel {
   fehler: string | null
   /** Zählt hoch, sobald neue Karten/Begegnungen vom Server da sind. */
   inhaltVersion: number
+  /** Musik am Tisch (null = auf dem Server nicht eingerichtet). */
+  musik: MusikDaten | null
+  /** Serverzeit minus eigene Uhr in ms (für den Gleichlauf der Musik). */
+  uhrVersatz: number
+  musikBefehl: (a: MusikAktion) => Promise<string | null>
   /** Schickt einen Befehl; löst mit dem Fehlertext auf oder mit null bei Erfolg. */
   befehl: (b: Befehl) => Promise<string | null>
   rueckgaengig: () => void
@@ -37,6 +47,8 @@ export function useSpiel(): Spiel {
   const [fehler, setFehler] = useState<string | null>(null)
   /** Zählt hoch, wenn Karten/Begegnungen neu vom Server kommen (für Neuberechnungen). */
   const [inhaltVersion, setInhaltVersion] = useState(0)
+  const [musik, setMusik] = useState<MusikDaten | null>(null)
+  const [uhrVersatz, setUhrVersatz] = useState(0)
   const ws = useRef<WebSocket | null>(null)
   const warter = useRef(new Map<string, Warter>())
   const zaehler = useRef(0)
@@ -45,6 +57,12 @@ export function useSpiel(): Spiel {
     let aktiv = true
     let versuch = 0
     let timer: ReturnType<typeof setTimeout> | undefined
+    const musikUebernehmen = (x: unknown) => {
+      const d = x as (MusikDaten & { jetzt: number }) | null
+      if (!d) return setMusik(null)
+      setUhrVersatz(d.jetzt - Date.now())
+      setMusik({ zustand: d.zustand, titel: d.titel })
+    }
     const verbinden = () => {
       const url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`
       const sock = new WebSocket(url)
@@ -59,6 +77,7 @@ export function useSpiel(): Spiel {
           case 'willkommen':
             inhaltSetzen(m.inhalt as Parameters<typeof inhaltSetzen>[0])
             setInhaltVersion((n) => n + 1)
+            musikUebernehmen(m.musik)
             setIch(m.ich as Ich)
             setStand(m.stand as Spielstand)
             setProtokoll(m.ereignisse as GespeichertesEreignis[])
@@ -79,6 +98,14 @@ export function useSpiel(): Spiel {
             inhaltSetzen(m.inhalt as Parameters<typeof inhaltSetzen>[0])
             setInhaltVersion((n) => n + 1)
             break
+          case 'musik':
+            musikUebernehmen(m.musik)
+            break
+          case 'ok': {
+            const id = m.anfrage as string | undefined
+            if (id) warter.current.get(id)?.(null), warter.current.delete(id)
+            break
+          }
           case 'anwesenheit':
             setAnwesenheit({ online: m.online as Anwesenheit['online'], spieler: m.spieler as Anwesenheit['spieler'] })
             break
@@ -125,9 +152,19 @@ export function useSpiel(): Spiel {
     })
   }, [])
 
+  const musikBefehl = useCallback((aktion: MusikAktion) => {
+    const sock = ws.current
+    if (!sock || sock.readyState !== WebSocket.OPEN) return Promise.resolve('Keine Verbindung zum Server.')
+    const anfrage = `m${++zaehler.current}`
+    return new Promise<string | null>((resolve) => {
+      warter.current.set(anfrage, resolve)
+      sock.send(JSON.stringify({ typ: 'musik', aktion, anfrage }))
+    })
+  }, [])
+
   const rueckgaengig = useCallback(() => {
     ws.current?.send(JSON.stringify({ typ: 'rueckgaengig' }))
   }, [])
 
-  return { verbunden, ich, stand, protokoll, anwesenheit, fehler, inhaltVersion, befehl, rueckgaengig, fehlerLoeschen: () => setFehler(null) }
+  return { verbunden, ich, stand, protokoll, anwesenheit, fehler, inhaltVersion, musik, uhrVersatz, musikBefehl, befehl, rueckgaengig, fehlerLoeschen: () => setFehler(null) }
 }

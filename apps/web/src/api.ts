@@ -46,5 +46,20 @@ export const api = {
     anfrage<{ ok: true }>('POST', '/api/sl/inhalte', { aenderungen }),
   karteLoeschen: (id: string) => anfrage<{ ok: true }>('DELETE', `/api/sl/karten/${encodeURIComponent(id)}`),
   begegnungLoeschen: (id: string) => anfrage<{ ok: true }>('DELETE', `/api/sl/begegnungen/${encodeURIComponent(id)}`),
+  /** Musik hochladen (Rohdaten, E-75). Der Server prüft das Format selbst. */
+  musikHochladen: async (datei: File, name: string, liste: string, dauer: number) => {
+    const q = new URLSearchParams({ name, liste, dauer: String(Math.round(dauer * 10) / 10) })
+    const res = await fetch(`/api/sl/musik?${q}`, {
+      method: 'PUT',
+      credentials: 'same-origin',
+      headers: { 'content-type': datei.type.startsWith('audio/') ? datei.type : 'audio/x-unbekannt' },
+      body: datei,
+    })
+    const json = (await res.json().catch(() => ({}))) as { fehler?: string }
+    if (!res.ok) throw new ApiFehler(res.status, json.fehler ?? `Fehler ${res.status}`)
+    return json
+  },
+  musikAendern: (id: string, p: { name?: string; liste?: string; pos?: number }) => anfrage<{ ok: true }>('POST', `/api/sl/musik/${encodeURIComponent(id)}`, p),
+  musikLoeschen: (id: string) => anfrage<{ ok: true }>('DELETE', `/api/sl/musik/${encodeURIComponent(id)}`),
   neuerLink: (id: string) => anfrage<{ id: string; name: string; pfad: string }>('POST', `/api/sl/spieler/${encodeURIComponent(id)}/neuer-link`, {}),
 }

@@ -12,6 +12,7 @@ import type { Spiel as SpielZustand } from './verbindung.ts'
 import { Werkstatt } from './werkstatt/Werkstatt.tsx'
 import { Figuren } from './figuren/Figuren.tsx'
 import { Aufstieg } from './figuren/Aufstieg.tsx'
+import { MusikLeiste } from './musik/Musik.tsx'
 
 type Reiter = 'einheit' | 'protokoll' | 'sl'
 
@@ -125,6 +126,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
               <input id="bedrohung" type="checkbox" checked={bedrohungZeigen} onChange={(e) => setBedrohungZeigen(e.target.checked)} /> Bedrohung
             </label>
           )}
+          <MusikLeiste musik={spiel.musik} uhrVersatz={spiel.uhrVersatz} istSl={istSl} musikBefehl={spiel.musikBefehl} meldung={setMeldung} />
           <span className={`verbindung ${spiel.verbunden ? 'an' : 'aus'}`}>{spiel.verbunden ? 'verbunden' : 'verbinde …'}</span>
           <span className="ich">{ich?.name}</span>
           <button className="leise" onClick={() => api.abmelden().finally(() => (location.href = '/'))}>

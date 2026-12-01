@@ -17,12 +17,13 @@ import {
   type DownedState,
   type Forecast,
 } from '@faden/rules'
-import { enemyUnit, figurEinheit, toArt, toWeapon, type Content } from '@faden/content'
-import type { Ereignis, KampfFolge } from './events.ts'
+import { enemyUnit, figurEinheit, movementGrid, toArt, toWeapon, type Content } from '@faden/content'
+import { anwenden, type Ereignis, type KampfFolge } from './events.ts'
 import { bewegungsbereich, kampfEinheit, KEIN_GEGENANGRIFF, kuensteVon, reichweite, waffenVon } from './einheiten.ts'
 import { kannHandeln, type EinheitState, type Seite, type Spielstand } from './state.ts'
 import { FIGUR_BEFEHLE, figurBefehl, heilFortschritt, kampfFortschritt, nichtEingesetztFortschritt, type FigurBefehl } from './figurBefehle.ts'
 import { mitFiguren } from './figuren.ts'
+import { gegnerVorschlag, offeneGegner } from './gegnerKi.ts'
 
 export type Akteur = { rolle: 'sl'; name: string } | { rolle: 'spieler'; id: string; name: string }
 
@@ -40,6 +41,7 @@ export type Befehl =
   | { typ: 'sl_einheit'; id: string; patch: Extract<Ereignis, { typ: 'sl/einheit' }>['patch'] }
   | { typ: 'probe'; wer: string; wert: string; zahl: number; schwierigkeit: Difficulty; fertigkeit?: number; helfer?: number; bonus?: number; notiz?: string }
   | { typ: 'chat'; text: string; nurSl?: boolean }
+  | { typ: 'gegner_zug'; id?: string }
   | FigurBefehl
 
 export type Ergebnis = { ok: true; ereignisse: Ereignis[] } | { ok: false; fehler: string }
@@ -112,13 +114,20 @@ export function begegnungEinheiten(c: Content, stand: Spielstand, begegnungId: s
       e.status = 'wartet_auf_einsatz'
     }
     einheiten.push(e)
+    return e
   }
   let idx = 1
-  for (const g of b.gegner) gegnerEinheit(g.vorlage, g.stufe, g.feld[0], g.feld[1], g.name, true, idx++)
+  for (const g of b.gegner) {
+    const e = gegnerEinheit(g.vorlage, g.stufe, g.feld[0], g.feld[1], g.name, true, idx++)
+    e.verhalten = g.verhalten
+    e.start = [g.feld[0], g.feld[1]]
+  }
   for (const v of b.verstaerkung) {
     for (let n = 0; n < v.anzahl; n++) {
       const feld = v.felder[n] ?? v.felder[0] ?? karte.zonen.find((z) => z.id === v.zone)?.felder[n] ?? [0, 0]
-      gegnerEinheit(v.vorlage, v.stufe, feld[0], feld[1], undefined, false, idx++)
+      const e = gegnerEinheit(v.vorlage, v.stufe, feld[0], feld[1], undefined, false, idx++)
+      e.start = [feld[0], feld[1]]
+      e.einsatz = { runde: v.runde, ...(v.bedingung ? { bedingung: v.bedingung } : {}) }
     }
   }
   return einheiten
@@ -218,7 +227,7 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
     case 'phase_beenden': {
       if (!stand.begegnung) return fehler('Es läuft keine Begegnung.')
       if (akteur.rolle !== 'sl' && stand.phase !== 'spieler') return fehler('Die Gegnerphase beendet die Spielleitung.')
-      return ok(...phaseWechseln(stand))
+      return ok(...phaseWechseln(c, stand))
     }
     case 'sl_einheit': {
       const nein = nurSl()
@@ -245,6 +254,35 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
       if (!text) return fehler('Leere Nachricht.')
       if (b.nurSl && akteur.rolle !== 'sl') return fehler('Nur die SL kann verdeckt schreiben.')
       return ok({ typ: 'chat', von: akteur.name, text, ...(b.nurSl ? { nurSl: true } : {}) })
+    }
+    case 'gegner_zug': {
+      const nein = nurSl()
+      if (nein) return nein
+      if (!stand.begegnung) return fehler('Es läuft keine Begegnung.')
+      if (stand.phase !== 'gegner') return fehler('Gegner ziehen in der Gegnerphase.')
+      const ids = b.id ? [b.id] : offeneGegner(stand).map((e) => e.id)
+      let s = stand
+      const out: Ereignis[] = []
+      for (const id of ids) {
+        const v = gegnerVorschlag(c, s, id)
+        if (!v) {
+          if (b.id) return fehler('Dieser Gegner kann nicht mehr handeln.')
+          continue
+        }
+        const e = s.einheiten[id]!
+        const schritte: Befehl[] = []
+        if (v.feld[0] !== e.x || v.feld[1] !== e.y) schritte.push({ typ: 'bewegen', id, x: v.feld[0], y: v.feld[1] })
+        schritte.push(v.angriff ? { typ: 'angreifen', id, ziel: v.angriff.ziel, waffe: v.angriff.waffe } : { typ: 'warten', id })
+        for (const schritt of schritte) {
+          const r = befehlAusfuehren(inhalt, s, akteur, schritt, rng)
+          if (!r.ok) return fehler(`${e.name}: ${r.fehler}`)
+          for (const ev of r.ereignisse) {
+            s = anwenden(s, ev)
+            out.push(ev)
+          }
+        }
+      }
+      return out.length ? ok(...out) : fehler('Kein Gegner kann in dieser Phase noch handeln.')
     }
     default:
       if (FIGUR_BEFEHLE.has(b.typ)) return figurBefehl(c, stand, akteur, b, rng)
@@ -318,7 +356,7 @@ function angreifen(c: Content, stand: Spielstand, akteur: Akteur, b: Extract<Bef
  * Phasenwechsel: Spielerphase → Gegnerphase → (Runde + 1) Spielerphase.
  * Zu Beginn der neuen Phase läuft der Rettungs-Countdown der Einheiten dieser Seite (01 §5.1).
  */
-export function phaseWechseln(stand: Spielstand): Ereignis[] {
+export function phaseWechseln(c: Content, stand: Spielstand): Ereignis[] {
   const phase: Seite = stand.phase === 'spieler' ? 'gegner' : 'spieler'
   const runde = phase === 'spieler' ? stand.runde + 1 : stand.runde
   const amBoden: Extract<Ereignis, { typ: 'phase/gewechselt' }>['amBoden'] = []
@@ -346,5 +384,86 @@ export function phaseWechseln(stand: Spielstand): Ereignis[] {
     }
     amBoden.push({ id: e.id, zustand, erstarrung, aktiv, status })
   }
-  return [{ typ: 'phase/gewechselt', phase, runde, amBoden }]
+  const out: Ereignis[] = [{ typ: 'phase/gewechselt', phase, runde, amBoden }]
+  const nachWechsel = anwenden(stand, out[0]!)
+  const effekte = phasenEffekte(c, nachWechsel, phase)
+  if (effekte.length) out.push({ typ: 'phase/effekte', aenderungen: effekte })
+  if (phase === 'gegner') {
+    const neu = effekte.length ? anwenden(nachWechsel, out[1]!) : nachWechsel
+    const ankunft = verstaerkungAnkunft(c, neu, runde)
+    if (ankunft.length) out.push({ typ: 'verstaerkung/eingetroffen', einheiten: ankunft })
+  }
+  return out
+}
+
+/**
+ * Phasen-Effekte zu Beginn der Phase einer Seite (E-83): Heilen in % (ohne Radius: sich selbst; mit Radius:
+ * Verbündete darin) und Erstarrung −1 für Verbündete im Radius. Einheiten am Boden wirken nicht und werden nicht geheilt.
+ */
+export function phasenEffekte(c: Content, stand: Spielstand, seite: Seite): Array<{ id: string; hp: number; erstarrung: number; grund: string }> {
+  const hp = new Map<string, number>()
+  const erst = new Map<string, number>()
+  const grund = new Map<string, string[]>()
+  const merke = (id: string, g: string) => grund.set(id, [...(grund.get(id) ?? []), g])
+  const einheiten = Object.values(stand.einheiten).filter((e) => e.aktiv && e.seite === seite && !e.amBoden)
+  for (const q of einheiten) {
+    const u = kampfEinheit(c, stand, q.id)
+    const quelle = (fx: { typ: string }) => [...c.faehigkeiten.values()].find((f) => f.effekte.some((x) => JSON.stringify(x) === JSON.stringify(fx)))?.name
+    for (const fx of u.effects ?? []) {
+      if (fx.typ !== 'phase') continue
+      const ziele = fx.radius ? einheiten.filter((z) => z.id !== q.id && manhattan(z, q) <= fx.radius!) : [q]
+      const name = quelle(fx) ?? 'Phasen-Effekt'
+      for (const z of ziele) {
+        if (fx.heilenProzent) {
+          const alt = hp.get(z.id) ?? z.hp
+          const neu = Math.min(z.maxHp, alt + Math.max(1, Math.floor((z.maxHp * fx.heilenProzent) / 100)))
+          if (neu > alt) {
+            hp.set(z.id, neu)
+            merke(z.id, `${name} (${q.name})`)
+          }
+        }
+        if (fx.erstarrungMinus) {
+          const alt = erst.get(z.id) ?? z.erstarrung
+          if (alt > 0) {
+            erst.set(z.id, Math.max(0, alt - fx.erstarrungMinus))
+            merke(z.id, `${name} (${q.name})`)
+          }
+        }
+      }
+    }
+  }
+  return [...grund.keys()].map((id) => ({
+    id,
+    hp: hp.get(id) ?? stand.einheiten[id]!.hp,
+    erstarrung: erst.get(id) ?? stand.einheiten[id]!.erstarrung,
+    grund: [...new Set(grund.get(id))].join(', '),
+  }))
+}
+
+/**
+ * Verstärkung ohne Bedingung erscheint zu Beginn der Gegnerphase ihrer Runde (E-80) – auf ihrem Feld,
+ * sonst auf dem nächsten freien, für sie betretbaren Feld.
+ */
+export function verstaerkungAnkunft(c: Content, stand: Spielstand, runde: number): Array<{ id: string; x: number; y: number }> {
+  if (!stand.karte) return []
+  const grid = movementGrid(c, stand.karte)
+  const belegt = new Set(Object.values(stand.einheiten).filter((e) => e.aktiv).map((e) => `${e.x},${e.y}`))
+  const out: Array<{ id: string; x: number; y: number }> = []
+  for (const e of Object.values(stand.einheiten)) {
+    if (e.aktiv || e.status !== 'wartet_auf_einsatz' || !e.einsatz || e.einsatz.bedingung || e.einsatz.runde > runde) continue
+    const art = kampfEinheit(c, stand, e.id).movement
+    const frei = (x: number, y: number) =>
+      x >= 0 && y >= 0 && x < grid.width && y < grid.height && !belegt.has(`${x},${y}`) && grid.costAt(x, y, art) !== null
+    let ziel: [number, number] | null = frei(e.x, e.y) ? [e.x, e.y] : null
+    for (let r = 1; !ziel && r <= 6; r++) {
+      for (let dx = -r; dx <= r && !ziel; dx++) {
+        const dy = r - Math.abs(dx)
+        for (const [x, y] of [[e.x + dx, e.y + dy], [e.x + dx, e.y - dy]] as const) if (!ziel && frei(x, y)) ziel = [x, y]
+      }
+    }
+    if (!ziel) continue // kein Platz: bleibt bei der SL
+    belegt.add(`${ziel[0]},${ziel[1]}`)
+    out.push({ id: e.id, x: ziel[0], y: ziel[1] })
+  }
+  return out
 }

@@ -40,6 +40,12 @@ export interface EinheitState {
   spielerId: string | null
   /** Was mit der Einheit zuletzt passiert ist, für die Anzeige (gefallen, zurückgezogen …). */
   status: 'kampfbereit' | 'gefallen' | 'zurueckgezogen' | 'wartet_auf_einsatz'
+  /** Verhalten aus der Begegnung (Gegner, E-79). Fehlt es: angreifen. */
+  verhalten?: 'angreifen' | 'halten' | 'bereich_bewachen' | 'ignoriert'
+  /** Startfeld (für „bereich_bewachen“). */
+  start?: [number, number]
+  /** Verstärkung: ab welcher Runde, ggf. mit Bedingung (E-80). */
+  einsatz?: { runde: number; bedingung?: string }
 }
 
 export interface Spielstand {

@@ -46,6 +46,8 @@ export type Ereignis =
   | { typ: 'sl/einheit'; id: string; patch: Partial<Pick<EinheitState, 'x' | 'y' | 'hp' | 'erstarrung' | 'aktiv' | 'hatGehandelt' | 'hatBewegt' | 'amBoden' | 'status' | 'waffe'>> }
   | { typ: 'probe'; von: string; wer: string; wert: string; chance: number; wurf: number; erfolg: boolean; gross: boolean; patzer: boolean; notiz?: string }
   | { typ: 'chat'; von: string; text: string; nurSl?: boolean }
+  | { typ: 'phase/effekte'; aenderungen: Array<{ id: string; hp: number; erstarrung: number; grund: string }> }
+  | { typ: 'verstaerkung/eingetroffen'; einheiten: Array<{ id: string; x: number; y: number }> }
   // ── Spielerfiguren (Meilenstein 2b) ──
   | { typ: 'figur/eingereicht'; figur: string; besitzer: string | null; besitzerName: string; erschaffung: Erschaffung }
   | { typ: 'figur/zurueckgegeben'; figur: string; kommentar: string }
@@ -146,6 +148,16 @@ export function anwenden(stand: Spielstand, ev: Ereignis): Spielstand {
     }
     case 'sl/einheit':
       return mitEinheit(s, ev.id, (e) => ({ ...e, ...ev.patch }))
+    case 'phase/effekte': {
+      let next = s
+      for (const a of ev.aenderungen) next = mitEinheit(next, a.id, (e) => ({ ...e, hp: a.hp, erstarrung: a.erstarrung }))
+      return next
+    }
+    case 'verstaerkung/eingetroffen': {
+      let next = s
+      for (const a of ev.einheiten) next = mitEinheit(next, a.id, (e) => ({ ...e, aktiv: true, status: 'kampfbereit', x: a.x, y: a.y, hatBewegt: false, hatGehandelt: false, bewegt: 0 }))
+      return next
+    }
     case 'probe':
     case 'chat':
       return s

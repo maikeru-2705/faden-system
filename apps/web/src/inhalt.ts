@@ -78,6 +78,10 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
       return `Probe ${ev.wer} (${ev.wert}): ${ev.wurf} gegen ${ev.chance} % – ${ev.gross ? 'großer Erfolg' : ev.erfolg ? 'Erfolg' : ev.patzer ? 'Patzer' : 'Misserfolg'}${ev.notiz ? ` (${ev.notiz})` : ''}.`
     case 'chat':
       return ev.text
+    case 'phase/effekte':
+      return ev.aenderungen.map((x) => `${name(s, x.id)}: ${x.grund} → ${x.hp} HP${x.erstarrung !== (s.einheiten[x.id]?.erstarrung ?? x.erstarrung) ? `, Erstarrung ${x.erstarrung}` : ''}`).join(' · ')
+    case 'verstaerkung/eingetroffen':
+      return `Verstärkung trifft ein: ${ev.einheiten.map((x) => name(s, x.id)).join(', ')}.`
     case 'figur/eingereicht':
       return `${ev.besitzerName} reicht die Figur „${ev.erschaffung.name}“ ein.`
     case 'figur/zurueckgegeben':

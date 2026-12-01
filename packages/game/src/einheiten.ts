@@ -5,6 +5,7 @@ import {
   attackCells,
   manhattan,
   reachableCells,
+  type CombatBonus,
   type CombatUnit,
   type SkillEffect,
   type Weapon,
@@ -58,6 +59,38 @@ function abgenutzt(w: Weapon, rest: number | undefined, hbMax: number): Weapon {
   return w
 }
 
+/** Grund-Einheit (Daten, ohne Spielzustand) – zwischengespeichert, weil Auren sie für jeden Nachbarn brauchen. */
+const grundCache = new WeakMap<Content, Map<string, CombatUnit>>()
+function grundEinheit(c: Content, e: EinheitState): CombatUnit {
+  let m = grundCache.get(c)
+  if (!m) grundCache.set(c, (m = new Map()))
+  const key = e.quelle.kind === 'figur' ? `f:${e.quelle.id}` : `g:${e.quelle.vorlage}:${e.quelle.stufe}`
+  let u = m.get(key)
+  if (!u) m.set(key, (u = e.quelle.kind === 'figur' ? figurEinheit(c, e.quelle.id) : enemyUnit(c, e.quelle.vorlage, e.quelle.stufe)))
+  return u
+}
+
+/**
+ * Auren anderer Einheiten auf dieser Einheit (E-83): Verbündete bzw. Gegner im Radius, nie auf sich selbst,
+ * nicht von Einheiten am Boden; mit `zielTags` nur auf Einheiten mit einem dieser Tags.
+ */
+export function aurenBonus(c: Content, stand: Spielstand, id: string, tags: readonly string[]): Partial<CombatBonus> {
+  const e = stand.einheiten[id]!
+  const out: Partial<CombatBonus> = {}
+  for (const q of Object.values(stand.einheiten)) {
+    if (q.id === id || !q.aktiv || q.amBoden) continue
+    const d = manhattan(q, e)
+    for (const fx of grundEinheit(c, q).effects ?? []) {
+      if (fx.typ !== 'aura' || d > fx.radius) continue
+      const passt = fx.ziel === 'verbuendete' ? q.seite === e.seite : q.seite !== e.seite
+      if (!passt) continue
+      if (fx.zielTags && !fx.zielTags.some((t) => tags.includes(t))) continue
+      for (const [k, v] of Object.entries(fx.bonus) as [keyof CombatBonus, number][]) out[k] = (out[k] ?? 0) + v
+    }
+  }
+  return out
+}
+
 /**
  * Kampfeinheit für den Regelkern aus dem Spielzustand:
  * Werte aus den Daten, dazu aktuelle HP, Gelände unter der Einheit, Erstarrung, „vorhersehbar“, Bewegung.
@@ -73,6 +106,9 @@ export function kampfEinheit(c: Content, stand: Spielstand, id: string, waffeId?
   const u = e.quelle.kind === 'figur' ? figurEinheit(c, e.quelle.id, opts) : enemyUnit(c, e.quelle.vorlage, e.quelle.stufe, opts)
   const w = c.waffen.get(waffe)
   const weapon = u.weapon && w ? abgenutzt(u.weapon, e.haltbarkeit[waffe], w.hb) : u.weapon
+  const tags = e.erstarrung >= 1 ? [...u.tags, 'erstarrt'] : u.tags
+  const bonus: Partial<CombatBonus> = { ...u.bonus, hit: (u.bonus?.hit ?? 0) + (e.erstarrung >= 1 ? -10 : 0) }
+  for (const [k, v] of Object.entries(aurenBonus(c, stand, id, tags)) as [keyof CombatBonus, number][]) bonus[k] = (bonus[k] ?? 0) + v
   return {
     ...u,
     name: e.name,
@@ -81,8 +117,8 @@ export function kampfEinheit(c: Content, stand: Spielstand, id: string, waffeId?
     stats: { ...u.stats, hp: e.hp },
     moved: e.bewegt,
     predictable: istVorhersehbar(e),
-    tags: e.erstarrung >= 1 ? [...u.tags, 'erstarrt'] : u.tags,
-    bonus: { ...u.bonus, hit: (u.bonus?.hit ?? 0) + (e.erstarrung >= 1 ? -10 : 0) },
+    tags,
+    bonus,
   }
 }
 

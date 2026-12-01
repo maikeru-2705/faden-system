@@ -36,6 +36,14 @@ const PFADE = {
   protokoll: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
   schild: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z',
   pfeil: 'M5 12h14M13 6l6 6-6 6',
+  pinsel: 'M18.4 2.6a2 2 0 0 1 2.9 2.9L11 15.8 8.2 13 18.4 2.6zM7 14c-2 0-3 1.5-3 3.5S3 21 3 21s4.5 0 6-1.5 1.5-3.5 0-5',
+  rechteck: 'M4 5h16v14H4z',
+  fuellen: 'M5 11 12 4l7 7-7 7-7-7zM5 11h14M20 16s1.5 2 1.5 3a1.5 1.5 0 0 1-3 0c0-1 1.5-3 1.5-3z',
+  pipette: 'M19 3a2.1 2.1 0 0 1 3 3l-3 3 1 1-2 2-6-6 2-2 1 1 3-3zM12 8l-8 8v4h4l8-8',
+  radierer: 'M7 21h13M5.5 15.5 14 7l5 5-8.5 8.5H8l-2.5-2.5a1.4 1.4 0 0 1 0-2z',
+  zone: 'M4 4h6v6H4zM14 14h6v6h-6zM14 4h6v6h-6',
+  objekt: 'M12 2 3 7v10l9 5 9-5V7l-9-5zM3 7l9 5 9-5M12 12v10',
+  vor: 'M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3',
 } as const
 
 export type SymbolName = keyof typeof PFADE

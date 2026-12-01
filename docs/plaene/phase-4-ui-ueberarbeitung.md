@@ -26,14 +26,19 @@ Die Oberfläche wirkt bisher „zusammengesetzt und chaotisch“ (Autor). Ziel i
     - Treffer, die auf der Marke aufblitzen.
   - Alles respektiert „Bewegung reduzieren“ des Systems.
 
+## Abweichungen und Ergebnis
+- Das Befehlsmenü erscheint nicht direkt neben der Einheit, sondern auf der gegenüberliegenden Kartenseite auf ihrer Höhe: Direkt daneben verdeckte es im Test den Gegner, den man angreifen wollte.
+- Der Charakterbogen behält das Layout aus 2b; er bekommt die neuen Bausteine über die gemeinsamen Stile mit. Die Erschaffung hat eine Fortschrittsleiste mit erledigten Schritten.
+- Geprüft im Browser (Edge headless, SL und Spielerin getrennt): Banner, Zoom, Hinweiskarte, Befehlsmenü nach dem Ziehen, Zielwahl, Vorhersagefenster, Treffer auf der Karte, Esc, Nutzermenü, Gegnerphase, SL-Unterreiter, Werkstatt-Leiste mit Zoom und Tasten, heller Modus, 1024 × 768.
+
 ## Schritte
 | # | Schritt | Inhalt | Stand |
 |---|---|---|---|
-| A | Grundlagen | Farb- und Abstandsstufen, Knopfarten (primär, normal, leise, Gefahr, Symbol), eigener Symbolsatz (SVG), Abschnitts- und Kartenbausteine, Fokus und Tastatur | offen |
-| B | Kopfzeile | links Titel und Phase; Mitte Ansicht; rechts Musik (kompakt, Lautstärke im Aufklapper), Verbindung als Punkt, Nutzermenü (Abmelden darin); Einheiten-Chips und „Bedrohung“ wandern zur Karte | offen |
-| C | Karte | Werkzeugleiste auf der Karte: Zoomen, Einpassen, Bedrohung; Mausrad-Zoom und Ziehen zum Verschieben (auch Touch); Hinweiskarte beim Überfahren (Gelände, Boni, Einheit); gleitende Bewegung der Marken; Porträts in den Marken, wenn ein Bild hinterlegt ist | offen |
-| D | Spielablauf | Befehlsmenü neben der Einheit (Angreifen, Heilen, Gegenstand, Tauschen, Tragen, Öffnen, Fähigkeit, Warten); Ziele hervorheben; Vorhersagefenster gleitet ein; Seitenleiste nur noch Einheitenkarte, Protokoll, SL; SL-Reiter gegliedert (Runde · Begegnung · Spieler · Eingreifen) | offen |
-| E | Rückmeldung | Phasenbanner, Randhinweise für Handlungen anderer, Treffer-Blitz auf Marken, Schadenszahl auf der Karte bei abgeschalteter Szene | offen |
-| F | Werkstatt | Werkzeugleiste auf der Karte, aufklappbare Abschnitte, kompaktere Listen | offen |
-| G | Figuren | Erschaffung mit Fortschrittsleiste und klareren Schritten, Bogen mit einheitlichen Karten | offen |
-| H | Feinschliff | heller Modus (Abgrund u. a.), Anmelde- und Einladungsseite, Tablet-Prüfung (1024 × 768, Touch) | offen |
+| A | Grundlagen | Farb- und Abstandsstufen, Knopfarten (primär, normal, leise, Gefahr, Symbol), eigener Symbolsatz (SVG), Abschnitts- und Kartenbausteine, Fokus und Tastatur | erledigt |
+| B | Kopfzeile | links Titel und Phase; Mitte Ansicht; rechts Musik (kompakt, Lautstärke im Aufklapper), Verbindung als Punkt, Nutzermenü (Abmelden darin); Einheiten-Chips und „Bedrohung“ wandern zur Karte | erledigt |
+| C | Karte | Werkzeugleiste auf der Karte: Zoomen, Einpassen, Bedrohung; Mausrad-Zoom und Ziehen zum Verschieben (auch Touch); Hinweiskarte beim Überfahren (Gelände, Boni, Einheit); gleitende Bewegung der Marken; Porträts in den Marken, wenn ein Bild hinterlegt ist | erledigt |
+| D | Spielablauf | Befehlsmenü neben der Einheit (Angreifen, Heilen, Gegenstand, Tauschen, Tragen, Öffnen, Fähigkeit, Warten); Ziele hervorheben; Vorhersagefenster gleitet ein; Seitenleiste nur noch Einheitenkarte, Protokoll, SL; SL-Reiter gegliedert (Runde · Begegnung · Spieler · Eingreifen) | erledigt |
+| E | Rückmeldung | Phasenbanner, Randhinweise für Handlungen anderer, Treffer-Blitz auf Marken, Schadenszahl auf der Karte bei abgeschalteter Szene | erledigt |
+| F | Werkstatt | Werkzeugleiste auf der Karte, aufklappbare Abschnitte, kompaktere Listen | erledigt |
+| G | Figuren | Erschaffung mit Fortschrittsleiste und klareren Schritten, Bogen mit einheitlichen Karten | erledigt |
+| H | Feinschliff | heller Modus (Abgrund u. a.), Anmelde- und Einladungsseite, Tablet-Prüfung (1024 × 768, Touch) | erledigt |

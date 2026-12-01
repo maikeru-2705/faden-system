@@ -14,6 +14,7 @@ import {
   type FigurState,
 } from '@faden/game'
 import { content } from '../inhalt.ts'
+import { Symbol } from '../Symbol.tsx'
 import { erwartet, WAFFENART_NAME, WERT_NAME } from './bogen.ts'
 
 const SCHRITTE = ['Herkunft', 'Klasse', 'Werte', 'Wachstum', 'Anlagen', 'Fähigkeit', 'Übersicht'] as const
@@ -56,8 +57,9 @@ export function Erschaffung({ entwurf, befehl, fertig }: { entwurf?: FigurState;
         <ol className="schritte" aria-label="Schritte">
           {SCHRITTE.map((s, i) => (
             <li key={s}>
-              <button className={i === schritt ? 'gewaehlt' : ''} aria-current={i === schritt ? 'step' : undefined} onClick={() => setSchritt(i)}>
-                {i + 1}. {s}
+              <button className={`schritt-knopf ${i < schritt ? 'erledigt' : ''} ${i === schritt ? 'aktiv' : ''}`} aria-current={i === schritt ? 'step' : undefined} onClick={() => setSchritt(i)}>
+                <span className="schritt-nr">{i < schritt ? <Symbol name="haken" groesse={14} /> : i + 1}</span>
+                <span className="schritt-name">{s}</span>
               </button>
             </li>
           ))}

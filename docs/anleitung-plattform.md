@@ -59,16 +59,18 @@ Reiter **SL** → Name eintragen → **Link erstellen** → **Kopieren** → den
 
 1. **Erben zuteilen** (One-Shot): jedem Erben einen Spieler zuordnen (oder bei der Spielleitung lassen). Spielerfiguren steuert automatisch, wer sie erschaffen hat.
 2. **Begegnung** und **Startzone** wählen, unter **Es kämpfen mit** die Teilnehmer ankreuzen (vorausgewählt: alle freigegebenen Spielerfiguren, sonst die Erben) → **Starten**. Die Sonderregeln der Begegnung stehen aufklappbar darunter.
-3. **Spielerphase:** Jeder wählt seinen Erben (Karte oder Namens-Chip oben). Blau = Bewegung, rot = Angriffsreichweite. Feld anklicken → bewegen. Gegner anklicken → Vorhersage → **Angreifen**. Alternativ heilen, wachrütteln oder **Warten**.
-4. **Bedrohung** (oben) zeigt, wohin die Gegner kommen.
-5. SL: **Spielerphase beenden** → Gegnerphase.
-   - Oben im SL-Reiter steht der **Gegnerzug**: für jeden Gegner ein Vorschlag (wohin, wen er angreift, mit Schaden und Trefferchance), passend zu seinem Verhalten aus der Begegnung.
+3. **Spielerphase:** Jeder wählt seine Einheit (auf der Karte oder über die Namens-Chips oben links auf der Karte). Blau = Bewegung, rot = Angriffsreichweite. Feld anklicken → die Einheit gleitet hin, und das **Befehlsmenü** öffnet sich am Kartenrand: **Angreifen** (rot umrandete Ziele, Gegner anklicken → Vorhersage → **Angreifen**), **Heilen**, **Gegenstand**, **Öffnen**, **Tragen**/**Absetzen**, **Wachrütteln**, **Warten**. **Mehr …** führt in die Seitenleiste (Tauschen, Fähigkeiten). Ohne zu ziehen: die gewählte Einheit noch einmal anklicken öffnet das Menü an Ort und Stelle. **Esc** geht einen Schritt zurück.
+4. **Karte:** Mausrad oder **+**/**−** zoomt, Ziehen verschiebt (Tablet: zwei Finger), das Rahmensymbol zeigt wieder alles. Das **Auge** zeigt die Bedrohung: wohin die Gegner kommen. Beim Überfahren zeigt ein Kärtchen Gelände, Boni und Einheit.
+   - Beim Wechsel von Runde oder Phase fegt ein **Banner** über den Bildschirm; was andere tun (heilen, Truhen öffnen, Verstärkung …), erscheint kurz **oben rechts**. Treffer blitzen auf der Marke mit der Schadenszahl auf.
+   - Oben rechts: Musik, ein **Punkt** für die Verbindung (grün = verbunden) und dein **Name** mit **Abmelden**.
+5. SL: Der SL-Reiter hat vier Unterreiter: **Runde** (Phase beenden, Gegnerzug, Verstärkung, Sieg, zurücknehmen), **Eingreifen** (gewählte Einheit), **Begegnung** (wählen und starten) und **Spieler** (einladen, Erben zuteilen). **Spielerphase beenden** → Gegnerphase.
+   - Unter „Runde“ steht der **Gegnerzug**: für jeden Gegner ein Vorschlag (wohin, wen er angreift, mit Schaden und Trefferchance), passend zu seinem Verhalten aus der Begegnung.
    - **Ausführen** zieht einen Gegner, **Alle ausführen** alle. Du kannst Gegner auch selbst anklicken und wie eigene Einheiten ziehen.
    - Danach **Gegnerphase beenden**. Der Countdown am Boden läuft dabei automatisch; am Todespunkt entscheidest du über die Todesproben.
-   - **Verstärkung** ohne Bedingung erscheint von selbst zu Beginn der Gegnerphase ihrer Runde. Wellen mit Bedingung stehen unter „Ablauf“ mit **Jetzt**.
+   - **Verstärkung** ohne Bedingung erscheint von selbst zu Beginn der Gegnerphase ihrer Runde. Wellen mit Bedingung stehen unter „Runde“ mit **Jetzt**.
    - **Auren** (z. B. „Gleichtakt“ der Geschriebenen) zählen automatisch in Vorhersage und Kampf. Phasen-Effekte (z. B. „Erneuerung“) wirken zu Beginn der Phase und stehen im Protokoll.
    - **Ziel:** Über der Karte sehen alle das Ziel der Begegnung mit Fortschritt (z. B. „Alle Gegner besiegen (3/5 besiegt)“ oder „Alle Figuren: Insel 5 erreichen bis zum Ende von Runde 6“). Ist es erfüllt, erscheint bei dir **„Sieg?“** mit deinem Siegtext und dem Knopf zum Beenden.
-6. **Weitere Aktionen** im Einheiten-Reiter unter „Warten“:
+6. **Alle Aktionen** stehen auch im Einheiten-Reiter (über **Mehr …** oder direkt), unter „Warten“:
    - **Gegenstände:** Heiltrank & Co. **benutzen** (für sich oder einen Nachbarn; wer am Boden liegt, steht damit auf, einmal pro Kampf). Ladungen stehen dahinter.
    - **Interagieren:** Türen und Truhen öffnen, Hebel umlegen (benachbart). Verschlossenes braucht Schlüssel, Dietrich oder „Schlösser öffnen“.
    - **Mit Nachbarn:** **tragen** bzw. **aufnehmen** (retten; der Countdown stoppt, Tragende haben halbe Spd/Dex) und **tauschen** (frei, vor der Aktion: Pfeile geben oder nehmen).
@@ -76,7 +78,7 @@ Reiter **SL** → Name eintragen → **Link erstellen** → **Kopieren** → den
    - **Fähigkeiten** wie Lied werden mit Ziel angesagt und protokolliert; die Wirkung handhabt die SL.
    - SL: im SL-Reiter unter „Eingreifen“ kann jede Einheit einen Gegenstand bekommen (z. B. die Erben im One-Shot).
 7. **Protokoll:** jeder Wurf, Chat (SL auch verdeckt), **Probe würfeln** mit angezeigter Chance.
-8. SL-Werkzeuge bei gewählter Einheit: HP und Erstarrung setzen, versetzen, Zug zurückgeben, zu Boden schicken / aufstehen lassen, vom Feld nehmen, Verstärkung aufs Feld. **Letzten Schritt zurücknehmen** macht das letzte Ereignis rückgängig.
+8. SL-Werkzeuge bei gewählter Einheit (Unterreiter „Eingreifen“): HP und Erstarrung setzen, versetzen, Zug zurückgeben, zu Boden schicken / aufstehen lassen, vom Feld nehmen, Verstärkung aufs Feld. **Letzten Schritt zurücknehmen** macht das letzte Ereignis rückgängig.
 
 Neu laden oder Verbindungsabbruch ist harmlos: Der Stand kommt vollständig vom Server zurück. Auch ein Neustart des Servers verliert nichts.
 
@@ -158,7 +160,7 @@ Oben rechts **Werkstatt** (nur für die SL). Was du hier speicherst, landet als 
 **Karten**
 1. **Neue Karte …** → Name, Breite, Höhe (Felder à 3 m), Grundgelände. Die ID wird zum Dateinamen und lässt sich später nicht ändern.
 2. **Vorlagebild** (optional): das alte SVG aus dem Vault wählen (`Art/Karten/Kampfkarten/…`). Mit Versatz, Breite und Deckkraft ausrichten. Das Bild bleibt in deinem Browser; gespeichert wird nur die Ausrichtung. Beim nächsten Mal wählst du das Bild einfach noch einmal.
-3. **Malen:** Gelände in der Palette wählen, dann:
+3. **Malen:** Werkzeug in der Leiste links auf der Karte wählen, Gelände in der Palette rechts, dann:
 
    | Werkzeug | Taste | Wirkung |
    |---|---|---|
@@ -168,7 +170,7 @@ Oben rechts **Werkstatt** (nur für die SL). Was du hier speicherst, landet als 
    | Pipette | I | Gelände von der Karte aufnehmen |
    | Radierer | E | zurück auf Ebene |
 
-   **Strg+Z** und **Strg+Y** nehmen zurück und wiederholen.
+   **Strg+Z** und **Strg+Y** (oder die Pfeile in der Leiste) nehmen zurück und wiederholen. **Zoomen:** Mausrad, **+**/**−**, **0** zeigt alles; **verschieben** mit der mittleren Maustaste (Tablet: zwei Finger; ein Finger malt). Größe, Vorlagebild und Beschreibung sind aufklappbar.
 4. **Zonen** (Taste Z): Zone anlegen (Name + Art, z. B. „Start der Helden“, „Verstärkung“, „Ziel“), dann Felder anklicken oder überstreichen. Jede Begegnung braucht mindestens eine Startzone; für 4 Erben mindestens 4 Felder.
 5. **Objekte** (Taste O): Tür, Truhe, Hebel, Luke … auf ein Feld setzen; erneuter Klick entfernt. Türen können **geschlossen** sein (sperren das Feld, bis jemand sie öffnet) und **verschlossen**; Truhen bekommen einen **Inhalt**.
 6. **Größe ändern:** Reihen und Spalten an jedem Rand anfügen (positiv) oder abschneiden (negativ). Gegner der Begegnungen auf dieser Karte wandern mit; wer danach außerhalb liegt, wird entfernt und gemeldet.

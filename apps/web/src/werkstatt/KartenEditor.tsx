@@ -5,6 +5,8 @@ import { api, ApiFehler } from '../api.ts'
 import { content, GELAENDE_STIL } from '../inhalt.ts'
 import { GelaendeFelder, MusterDefs, Raster, Z } from '../KartenGrafik.tsx'
 import { useVerlauf } from './verlauf.ts'
+import { useKartenAnsicht } from '../kartenAnsicht.ts'
+import { Symbol, type SymbolName } from '../Symbol.tsx'
 import {
   begegnungVerschieben,
   breiteVon,
@@ -25,14 +27,14 @@ import {
 } from './werkzeuge.ts'
 
 type Werkzeug = 'pinsel' | 'rechteck' | 'fuellen' | 'pipette' | 'radierer' | 'zone' | 'objekt'
-const WERKZEUGE: Array<[Werkzeug, string, string]> = [
-  ['pinsel', 'Pinsel', 'B'],
-  ['rechteck', 'Rechteck', 'R'],
-  ['fuellen', 'Füllen', 'F'],
-  ['pipette', 'Pipette', 'I'],
-  ['radierer', 'Radierer', 'E'],
-  ['zone', 'Zone', 'Z'],
-  ['objekt', 'Objekt', 'O'],
+const WERKZEUGE: Array<[Werkzeug, string, string, SymbolName]> = [
+  ['pinsel', 'Pinsel', 'B', 'pinsel'],
+  ['rechteck', 'Rechteck', 'R', 'rechteck'],
+  ['fuellen', 'Füllen', 'F', 'fuellen'],
+  ['pipette', 'Pipette', 'I', 'pipette'],
+  ['radierer', 'Radierer', 'E', 'radierer'],
+  ['zone', 'Zone', 'Z', 'zone'],
+  ['objekt', 'Objekt', 'O', 'objekt'],
 ]
 const ZONEN_ARTEN: Array<[Zone['art'], string]> = [
   ['start', 'Start der Helden'],
@@ -93,6 +95,8 @@ export function KartenEditor({ inhaltVersion }: { inhaltVersion: number }) {
   const [seitenverhaeltnis, setSeitenverhaeltnis] = useState(1)
   const [hover, setHover] = useState<Feld | null>(null)
   const ziehen = useRef<{ start: Feld; zoneRein?: boolean } | null>(null)
+  // Zoomen: Mausrad, mittlere Maustaste verschiebt, zwei Finger zoomen/verschieben (links malt)
+  const ansicht = useKartenAnsicht(karte ? breiteVon(karte) * Z : Z, karte ? hoeheVon(karte) * Z : Z, { ziehenMit: 'mitte', einFingerZiehen: false, minBreite: 6 * Z })
 
   // Karte laden, wenn die Auswahl wechselt
   useEffect(() => {
@@ -119,7 +123,7 @@ export function KartenEditor({ inhaltVersion }: { inhaltVersion: number }) {
   useEffect(() => {
     const taste = (ev: KeyboardEvent) => {
       const ziel = ev.target as HTMLElement
-      if (ziel.closest('input, textarea, select')) return
+      if (ziel?.closest?.('input, textarea, select')) return
       if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') {
         ev.preventDefault()
         if (ev.shiftKey) verlauf.wiederholen()
@@ -132,11 +136,15 @@ export function KartenEditor({ inhaltVersion }: { inhaltVersion: number }) {
         return
       }
       if (ev.ctrlKey || ev.metaKey || ev.altKey) return
+      if (ev.key === '+' || ev.key === '=') return ansicht.zoomRein()
+      if (ev.key === '-') return ansicht.zoomRaus()
+      if (ev.key === '0') return ansicht.einpassen()
       const w = WERKZEUGE.find(([, , k]) => k.toLowerCase() === ev.key.toLowerCase())
       if (w) setWerkzeug(w[0])
     }
     window.addEventListener('keydown', taste)
     return () => window.removeEventListener('keydown', taste)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [verlauf.rueckgaengig, verlauf.wiederholen])
 
   const aendern = (f: (k: Karte) => Karte, schritt = true) => {
@@ -166,6 +174,12 @@ export function KartenEditor({ inhaltVersion }: { inhaltVersion: number }) {
   }
 
   const runter = (ev: RPointerEvent<SVGSVGElement>) => {
+    ansicht.handler.onPointerDown(ev)
+    // Zweiter Finger: Zoomen statt Malen
+    if (ansicht.zeigerAnzahl() > 1) {
+      ziehen.current = null
+      return
+    }
     if (!karte || ev.button !== 0) return
     const f = feldAus(ev)
     if (!imFeld(karte, f)) return
@@ -210,7 +224,8 @@ export function KartenEditor({ inhaltVersion }: { inhaltVersion: number }) {
     }
   }
   const bewegen = (ev: RPointerEvent<SVGSVGElement>) => {
-    if (!karte) return
+    ansicht.handler.onPointerMove(ev)
+    if (!karte || ansicht.zeigerAnzahl() > 1) return
     const f = feldAus(ev)
     setHover(imFeld(karte, f) ? f : null)
     const z = ziehen.current
@@ -219,6 +234,7 @@ export function KartenEditor({ inhaltVersion }: { inhaltVersion: number }) {
     if (werkzeug === 'zone' && z.zoneRein !== undefined) aendern((k) => zoneSetzen(k, f, z.zoneRein!), false)
   }
   const hoch = (ev: RPointerEvent<SVGSVGElement>) => {
+    ansicht.handler.onPointerUp(ev)
     const z = ziehen.current
     ziehen.current = null
     if (!karte || !z || werkzeug !== 'rechteck') return
@@ -272,13 +288,49 @@ export function KartenEditor({ inhaltVersion }: { inhaltVersion: number }) {
   return (
     <main className="buehne">
       <div className="karte-rahmen">
+        {karte && (
+          <div className="werkstatt-werkzeuge" role="toolbar" aria-label="Werkzeuge">
+            <div role="radiogroup" aria-label="Werkzeug" className="werkzeug-gruppe">
+              {WERKZEUGE.map(([w, name, k, sym]) => (
+                <button key={w} role="radio" aria-checked={werkzeug === w} aria-label={name} className={`symbol ${werkzeug === w ? 'aktiv' : ''}`} onClick={() => setWerkzeug(w)} title={`${name} (Taste ${k})`}>
+                  <Symbol name={sym} />
+                </button>
+              ))}
+            </div>
+            <span className="werkzeug-trenner" />
+            <button className="symbol" onClick={verlauf.rueckgaengig} disabled={!verlauf.kannZurueck} title="Rückgängig (Strg+Z)" aria-label="Rückgängig">
+              <Symbol name="zurueck" />
+            </button>
+            <button className="symbol" onClick={verlauf.wiederholen} disabled={!verlauf.kannVor} title="Wiederholen (Strg+Y)" aria-label="Wiederholen">
+              <Symbol name="vor" />
+            </button>
+            <span className="werkzeug-trenner" />
+            <button className="symbol" onClick={ansicht.zoomRein} title="Hineinzoomen (+, Mausrad)" aria-label="Hineinzoomen">
+              <Symbol name="plus" />
+            </button>
+            <button className="symbol" onClick={ansicht.zoomRaus} title="Herauszoomen (−, Mausrad)" aria-label="Herauszoomen">
+              <Symbol name="minus" />
+            </button>
+            <button className="symbol" onClick={ansicht.einpassen} disabled={!ansicht.gezoomt} title="Ganze Karte (0); mittlere Maustaste verschiebt" aria-label="Ganze Karte zeigen">
+              <Symbol name="einpassen" />
+            </button>
+          </div>
+        )}
+        {karte && hover && (
+          <div className="werkstatt-feldinfo" role="status">
+            [{hover[0]}, {hover[1]}] {content.gelaende.get(gelaendeAuf(karte, hover) ?? '')?.name ?? ''}
+          </div>
+        )}
         {karte ? (
           <svg
+            ref={ansicht.svgRef}
             className={`karte werkstatt-flaeche werkzeug-${werkzeug}`}
-            viewBox={`0 0 ${breiteVon(karte) * Z} ${hoeheVon(karte) * Z}`}
+            viewBox={ansicht.viewBox}
             onPointerDown={runter}
             onPointerMove={bewegen}
             onPointerUp={hoch}
+            onPointerCancel={ansicht.handler.onPointerCancel}
+            onAuxClick={(e) => e.preventDefault()}
             onPointerLeave={() => setHover(null)}
             role="application"
             aria-label={`Karte ${karte.name} bearbeiten, ${breiteVon(karte)} mal ${hoeheVon(karte)} Felder`}
@@ -351,12 +403,7 @@ export function KartenEditor({ inhaltVersion }: { inhaltVersion: number }) {
                 <button onClick={verwerfen} disabled={!geaendert}>
                   Verwerfen
                 </button>
-                <button onClick={verlauf.rueckgaengig} disabled={!verlauf.kannZurueck} title="Strg+Z" aria-label="Rückgängig">
-                  ↶
-                </button>
-                <button onClick={verlauf.wiederholen} disabled={!verlauf.kannVor} title="Strg+Y" aria-label="Wiederholen">
-                  ↷
-                </button>
+                {geaendert && <span className="abzeichen gold">ungespeichert</span>}
               </div>
               {meldung && (
                 <div className={meldung.gut ? 'hinweis' : 'warn'} role="status">
@@ -376,19 +423,13 @@ export function KartenEditor({ inhaltVersion }: { inhaltVersion: number }) {
               </label>
               <p className="hinweis">
                 ID <code>{karte.id}</code> · {breiteVon(karte)} × {hoeheVon(karte)} Felder ({breiteVon(karte) * 3} × {hoeheVon(karte) * 3} m)
-                {hover && ` · Feld [${hover[0]}, ${hover[1]}] ${content.gelaende.get(gelaendeAuf(karte, hover) ?? '')?.name ?? ''}`}
               </p>
             </section>
 
             <section className="panel">
-              <h2>Werkzeug</h2>
-              <div className="knopf-reihe" role="radiogroup" aria-label="Werkzeug">
-                {WERKZEUGE.map(([w, name, k]) => (
-                  <button key={w} role="radio" aria-checked={werkzeug === w} className={werkzeug === w ? 'gewaehlt' : ''} onClick={() => setWerkzeug(w)} title={`Taste ${k}`}>
-                    {name}
-                  </button>
-                ))}
-              </div>
+              <h2 className="werkzeug-titel">
+                <Symbol name={WERKZEUGE.find(([w]) => w === werkzeug)![3]} /> {WERKZEUGE.find(([w]) => w === werkzeug)![1]}
+              </h2>
               {(werkzeug === 'pinsel' || werkzeug === 'rechteck' || werkzeug === 'fuellen' || werkzeug === 'pipette') && (
                 <div className="palette" role="radiogroup" aria-label="Gelände">
                   {[...content.gelaende.values()].map((g) => (
@@ -485,8 +526,8 @@ export function KartenEditor({ inhaltVersion }: { inhaltVersion: number }) {
               }}
             />
 
-            <section className="panel">
-              <h2>Vorlagebild</h2>
+            <details className="panel klappe" open={!!vorlageUrl || undefined}>
+              <summary>Vorlagebild</summary>
               <p className="hinweis">
                 Ein Bild zum Abpausen, z. B. das SVG aus dem Vault{karte.vorlage ? ` (${karte.vorlage})` : ''}. Es bleibt in deinem Browser; gespeichert wird nur die Ausrichtung.
               </p>
@@ -515,15 +556,16 @@ export function KartenEditor({ inhaltVersion }: { inhaltVersion: number }) {
                   einpassen={() => aendern((k) => ({ ...k, vorlageAusrichtung: { ...k.vorlageAusrichtung!, x: 0, y: 0, breite: breiteVon(k) } }))}
                 />
               )}
-            </section>
+            </details>
 
-            <section className="panel">
+            <details className="panel klappe">
+              <summary>Beschreibung und Löschen</summary>
               <label>
                 Beschreibung (für die SL)
                 <textarea rows={3} value={karte.beschreibung} onChange={(e) => aendern((k) => ({ ...k, beschreibung: e.target.value }), false)} />
               </label>
               {!neu && <KarteLoeschen id={karte.id} onGeloescht={() => setId(ids.find((x) => x !== karte.id) ?? null)} setMeldung={setMeldung} />}
-            </section>
+            </details>
           </>
         )}
       </aside>
@@ -686,8 +728,7 @@ function GroesseAendern({ onAnwenden }: { onAnwenden: (r: Raender, fuell: string
     </label>
   )
   return (
-    <section className="panel">
-      <details>
+    <details className="panel klappe">
         <summary>Größe ändern</summary>
         <div className="aktionen">
           <p className="hinweis">Positiv = Reihen/Spalten anfügen, negativ = abschneiden. Zonen, Objekte und die Gegner der Begegnungen auf dieser Karte wandern mit.</p>
@@ -717,8 +758,7 @@ function GroesseAendern({ onAnwenden }: { onAnwenden: (r: Raender, fuell: string
             Anwenden
           </button>
         </div>
-      </details>
-    </section>
+    </details>
   )
 }
 

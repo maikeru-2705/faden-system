@@ -7,6 +7,8 @@ import { content } from '../inhalt.ts'
 import { GelaendeFelder, MusterDefs, Raster, Z } from '../KartenGrafik.tsx'
 import { ZONEN_FARBE } from './KartenEditor.tsx'
 import { useVerlauf } from './verlauf.ts'
+import { useKartenAnsicht } from '../kartenAnsicht.ts'
+import { Symbol } from '../Symbol.tsx'
 import { breiteVon, hoeheVon, idAusName, imFeld, type Feld } from './werkzeuge.ts'
 
 type Gegner = Begegnung['gegner'][number]
@@ -67,7 +69,7 @@ export function BegegnungsEditor({ inhaltVersion, imSpielStarten }: { inhaltVers
 
   useEffect(() => {
     const taste = (ev: KeyboardEvent) => {
-      if ((ev.target as HTMLElement).closest('input, textarea, select')) return
+      if ((ev.target as HTMLElement | null)?.closest?.('input, textarea, select')) return
       if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') {
         ev.preventDefault()
         if (ev.shiftKey) verlauf.wiederholen()
@@ -97,7 +99,10 @@ export function BegegnungsEditor({ inhaltVersion, imSpielStarten }: { inhaltVers
   const budget = b ? budgetVon(content, b, heldenStufen) : null
   const ziel = b && b.schwierigkeit !== 'besonders' ? SCHWIERIGKEIT_ZIEL[b.schwierigkeit] : null
 
+  const ansicht = useKartenAnsicht(karte ? breiteVon(karte) * Z : Z, karte ? hoeheVon(karte) * Z : Z, { ziehenMit: 'mitte', einFingerZiehen: false, minBreite: 6 * Z })
   const klick = (ev: RPointerEvent<SVGSVGElement>) => {
+    ansicht.handler.onPointerDown(ev)
+    if (ansicht.zeigerAnzahl() > 1) return
     if (!b || !karte || ev.button !== 0) return
     const svg = ev.currentTarget
     const pt = svg.createSVGPoint()
@@ -150,12 +155,37 @@ export function BegegnungsEditor({ inhaltVersion, imSpielStarten }: { inhaltVers
   return (
     <main className="buehne">
       <div className="karte-rahmen">
+        {b && karte && (
+          <div className="werkstatt-werkzeuge" role="toolbar" aria-label="Werkzeuge">
+            <button className="symbol" onClick={verlauf.rueckgaengig} disabled={!verlauf.kannZurueck} title="Rückgängig (Strg+Z)" aria-label="Rückgängig">
+              <Symbol name="zurueck" />
+            </button>
+            <button className="symbol" onClick={verlauf.wiederholen} disabled={!verlauf.kannVor} title="Wiederholen (Strg+Y)" aria-label="Wiederholen">
+              <Symbol name="vor" />
+            </button>
+            <span className="werkzeug-trenner" />
+            <button className="symbol" onClick={ansicht.zoomRein} title="Hineinzoomen (Mausrad)" aria-label="Hineinzoomen">
+              <Symbol name="plus" />
+            </button>
+            <button className="symbol" onClick={ansicht.zoomRaus} title="Herauszoomen (Mausrad)" aria-label="Herauszoomen">
+              <Symbol name="minus" />
+            </button>
+            <button className="symbol" onClick={ansicht.einpassen} disabled={!ansicht.gezoomt} title="Ganze Karte; mittlere Maustaste verschiebt" aria-label="Ganze Karte zeigen">
+              <Symbol name="einpassen" />
+            </button>
+          </div>
+        )}
         {b && karte ? (
           <svg
+            ref={ansicht.svgRef}
             className="karte werkstatt-flaeche"
-            viewBox={`0 0 ${breiteVon(karte) * Z} ${hoeheVon(karte) * Z}`}
+            viewBox={ansicht.viewBox}
             onPointerDown={klick}
+            onPointerUp={ansicht.handler.onPointerUp}
+            onPointerCancel={ansicht.handler.onPointerCancel}
+            onAuxClick={(e) => e.preventDefault()}
             onPointerMove={(ev) => {
+              ansicht.handler.onPointerMove(ev)
               const svg = ev.currentTarget
               const pt = svg.createSVGPoint()
               pt.x = ev.clientX
@@ -255,12 +285,7 @@ export function BegegnungsEditor({ inhaltVersion, imSpielStarten }: { inhaltVers
                 <button onClick={verwerfen} disabled={!geaendert}>
                   Verwerfen
                 </button>
-                <button onClick={verlauf.rueckgaengig} disabled={!verlauf.kannZurueck} title="Strg+Z" aria-label="Rückgängig">
-                  ↶
-                </button>
-                <button onClick={verlauf.wiederholen} disabled={!verlauf.kannVor} title="Strg+Y" aria-label="Wiederholen">
-                  ↷
-                </button>
+                {geaendert && <span className="abzeichen gold">ungespeichert</span>}
                 <button onClick={() => imSpielStarten(b.id)} disabled={geaendert || neu} title={geaendert ? 'Erst speichern' : undefined}>
                   Im Spiel starten
                 </button>
@@ -499,8 +524,8 @@ function VerstaerkungListe({ b, aendern }: { b: Begegnung; aendern: (f: (b: Bege
   const zonen = karte?.zonen ?? []
   const setzen = (i: number, v: Verstaerkung, schritt = false) => aendern((x) => ({ ...x, verstaerkung: x.verstaerkung.map((y, j) => (j === i ? v : y)) }), schritt)
   return (
-    <section className="panel">
-      <h2>Verstärkung</h2>
+    <details className="panel klappe" open={b.verstaerkung.length > 0 || undefined}>
+      <summary>Verstärkung ({b.verstaerkung.length})</summary>
       {b.verstaerkung.map((v, i) => (
         <div key={i} className="verstaerkung-zeile">
           <div className="raster-2">
@@ -561,7 +586,7 @@ function VerstaerkungListe({ b, aendern }: { b: Begegnung; aendern: (f: (b: Bege
         Welle hinzufügen
       </button>
       {b.verstaerkung.some((v) => !v.zone && v.felder.length === 0) && <p className="warn">Jede Welle braucht eine Zone (oder Felder).</p>}
-    </section>
+    </details>
   )
 }
 

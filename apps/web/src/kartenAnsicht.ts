@@ -17,6 +17,8 @@ export interface AnsichtOptionen {
   ziehenMit?: 'links' | 'mitte'
   /** Kleinste sichtbare Breite in SVG-Einheiten (stärkster Zoom). */
   minBreite?: number
+  /** Verschiebt ein einzelner Finger die Karte? Im Editor malt er stattdessen; dann verschieben nur zwei Finger. */
+  einFingerZiehen?: boolean
 }
 
 export function useKartenAnsicht(breite: number, hoehe: number, opt: AnsichtOptionen = {}) {
@@ -109,6 +111,7 @@ export function useKartenAnsicht(breite: number, hoehe: number, opt: AnsichtOpti
         setBox(begrenzen({ x: m.x - (m.x - s.box.x) * faktor, y: m.y - (m.y - s.box.y) * faktor, w: s.box.w * faktor, h: s.box.h * faktor }))
         return
       }
+      if (e.pointerType === 'touch' && opt.einFingerZiehen === false) return
       const dx = e.clientX - s.x
       const dy = e.clientY - s.y
       if (!gezogen.current && Math.hypot(dx, dy) < 6) return
@@ -144,5 +147,7 @@ export function useKartenAnsicht(breite: number, hoehe: number, opt: AnsichtOpti
     einpassen: () => setBox({ x: 0, y: 0, w: breite, h: hoehe }),
     svgPunkt,
     handler,
+    /** Wie viele Zeiger gerade drücken (zwei Finger = Zoomen, nicht malen). */
+    zeigerAnzahl: () => zeiger.current.size,
   }
 }

@@ -64,7 +64,6 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
       )}
       {bereich === 'runde' && stand.begegnung && stand.phase === 'gegner' && (
         <section className="panel">
-          <h2>Gegnerphase</h2>
           <Gegnerzug stand={stand} ausfuehren={ausfuehren} />
         </section>
       )}

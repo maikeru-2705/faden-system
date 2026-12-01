@@ -367,7 +367,7 @@ describe('Werkstatt: Karten und Begegnungen speichern (E-66, E-68)', () => {
 
     const s = await ws(sl)
     await naechste(s, 'willkommen')
-    s.send(JSON.stringify({ typ: 'befehl', befehl: { typ: 'begegnung_starten', begegnung: 'probe' } }))
+    s.send(JSON.stringify({ typ: 'befehl', befehl: { typ: 'begegnung_starten', begegnung: 'probe', teilnehmer: ['ysolde'] } }))
     await naechste(s, 'ereignisse')
     expect((await werkstatt.inject({ method: 'DELETE', url: '/api/sl/begegnungen/probe', headers: { cookie: sl } })).statusCode).toBe(409)
     s.close()

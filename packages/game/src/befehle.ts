@@ -21,11 +21,13 @@ import { enemyUnit, figurEinheit, toArt, toWeapon, type Content } from '@faden/c
 import type { Ereignis, KampfFolge } from './events.ts'
 import { bewegungsbereich, kampfEinheit, KEIN_GEGENANGRIFF, kuensteVon, reichweite, waffenVon } from './einheiten.ts'
 import { kannHandeln, type EinheitState, type Seite, type Spielstand } from './state.ts'
+import { FIGUR_BEFEHLE, figurBefehl, heilFortschritt, kampfFortschritt, nichtEingesetztFortschritt, type FigurBefehl } from './figurBefehle.ts'
+import { mitFiguren } from './figuren.ts'
 
 export type Akteur = { rolle: 'sl'; name: string } | { rolle: 'spieler'; id: string; name: string }
 
 export type Befehl =
-  | { typ: 'begegnung_starten'; begegnung: string; startzone?: string }
+  | { typ: 'begegnung_starten'; begegnung: string; startzone?: string; teilnehmer?: string[] }
   | { typ: 'begegnung_beenden' }
   | { typ: 'zuteilen'; figur: string; spieler: string | null; spielerName?: string }
   | { typ: 'bewegen'; id: string; x: number; y: number }
@@ -38,6 +40,7 @@ export type Befehl =
   | { typ: 'sl_einheit'; id: string; patch: Extract<Ereignis, { typ: 'sl/einheit' }>['patch'] }
   | { typ: 'probe'; wer: string; wert: string; zahl: number; schwierigkeit: Difficulty; fertigkeit?: number; helfer?: number; bonus?: number; notiz?: string }
   | { typ: 'chat'; text: string; nurSl?: boolean }
+  | FigurBefehl
 
 export type Ergebnis = { ok: true; ereignisse: Ereignis[] } | { ok: false; fehler: string }
 
@@ -55,7 +58,16 @@ const KUERZEL: Record<string, string> = {
 export const kuerzelVon = (vorlage: string) => KUERZEL[vorlage] ?? vorlage.slice(0, 2).toUpperCase()
 
 // ── Begegnung aufbauen ───────────────────────────────────────────────────────
-export function begegnungEinheiten(c: Content, stand: Spielstand, begegnungId: string, startzone?: string): EinheitState[] | string {
+/**
+ * Wer kämpft mit (E-74)? Ohne Angabe: alle freigegebenen Spielerfiguren; gibt es keine, die vorgefertigten Figuren (Erben).
+ */
+export function standardTeilnehmer(c: Content, stand: Spielstand): string[] {
+  const pcs = Object.values(stand.figuren).filter((f) => f.status === 'freigegeben').map((f) => f.id)
+  if (pcs.length) return pcs
+  return [...c.figuren.keys()].filter((id) => !stand.figuren[id])
+}
+
+export function begegnungEinheiten(c: Content, stand: Spielstand, begegnungId: string, startzone?: string, teilnehmer?: string[]): EinheitState[] | string {
   const b = c.begegnungen.get(begegnungId)
   if (!b) return `Begegnung ${begegnungId} gibt es nicht.`
   const karte = c.karten.get(b.karte)!
@@ -72,9 +84,13 @@ export function begegnungEinheiten(c: Content, stand: Spielstand, begegnungId: s
     }
   }
   const einheiten: EinheitState[] = []
-  // Erben in die Startzone
-  const figuren = [...c.figuren.values()]
-  figuren.forEach((f, i) => {
+  // Teilnehmer in die Startzone
+  const ids = teilnehmer ?? standardTeilnehmer(c, stand)
+  if (ids.length === 0) return 'Niemand kämpft mit: erst eine Figur freigeben oder Teilnehmer wählen.'
+  if (ids.length > zone.felder.length) return `Die Startzone hat nur ${zone.felder.length} Felder für ${ids.length} Figuren.`
+  const figuren = ids.map((id) => c.figuren.get(id))
+  if (figuren.some((f) => !f)) return 'Unbekannte Figur unter den Teilnehmern.'
+  ;(figuren as NonNullable<(typeof figuren)[number]>[]).forEach((f, i) => {
     const feld = zone.felder[i % zone.felder.length]!
     const u = figurEinheit(c, f.id)
     const e = basis(`figur:${f.id}`, f.name.split(' ')[0]!, f.name[0]!, 'spieler', feld[0], feld[1], u.stats.hp, f.inventar[0]!, { kind: 'figur', id: f.id })
@@ -127,19 +143,22 @@ function handelnPruefen(stand: Spielstand, akteur: Akteur, id: string): EinheitS
 }
 
 // ── Befehl ausführen ─────────────────────────────────────────────────────────
-export function befehlAusfuehren(c: Content, stand: Spielstand, akteur: Akteur, b: Befehl, rng: Rng): Ergebnis {
+export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akteur, b: Befehl, rng: Rng): Ergebnis {
+  // Freigegebene Spielerfiguren gehören ab hier zu den Spieldaten (E-70)
+  const c = mitFiguren(inhalt, stand.figuren)
   const nurSl = () => (akteur.rolle === 'sl' ? null : fehler('Das darf nur die Spielleitung.'))
   switch (b.typ) {
     case 'begegnung_starten': {
       const nein = nurSl()
       if (nein) return nein
-      const einheiten = begegnungEinheiten(c, stand, b.begegnung, b.startzone)
+      if (stand.begegnung) return fehler('Es läuft schon eine Begegnung. Erst beenden.')
+      const einheiten = begegnungEinheiten(c, stand, b.begegnung, b.startzone, b.teilnehmer)
       if (typeof einheiten === 'string') return fehler(einheiten)
       const beg = c.begegnungen.get(b.begegnung)!
       return ok({ typ: 'begegnung/gestartet', begegnung: b.begegnung, karte: beg.karte, einheiten, keinRueckzug: b.begegnung.startsWith('oneshot') })
     }
     case 'begegnung_beenden':
-      return nurSl() ?? ok({ typ: 'begegnung/beendet' })
+      return nurSl() ?? ok(...nichtEingesetztFortschritt(c, stand, rng), { typ: 'begegnung/beendet' })
     case 'zuteilen': {
       const nein = nurSl()
       if (nein) return nein
@@ -180,7 +199,8 @@ export function befehlAusfuehren(c: Content, stand: Spielstand, akteur: Akteur, 
       const heiler = kampfEinheit(c, stand, e.id, stab.id)
       const menge = healAmount(heiler, toWeapon(stab)) + healingBonus(heiler.effects ?? [])
       const hpDanach = Math.min(ziel.maxHp, ziel.hp + menge)
-      return ok({ typ: 'heilung', von: e.id, ziel: ziel.id, stab: stab.id, menge: hpDanach - ziel.hp, hpDanach, stehtAuf: ziel.amBoden !== null })
+      const heilung: Extract<Ereignis, { typ: 'heilung' }> = { typ: 'heilung', von: e.id, ziel: ziel.id, stab: stab.id, menge: hpDanach - ziel.hp, hpDanach, stehtAuf: ziel.amBoden !== null }
+      return ok(heilung, ...heilFortschritt(c, stand, heilung, rng))
     }
     case 'wachruetteln': {
       const e = handelnPruefen(stand, akteur, b.id)
@@ -227,6 +247,9 @@ export function befehlAusfuehren(c: Content, stand: Spielstand, akteur: Akteur, 
       if (b.nurSl && akteur.rolle !== 'sl') return fehler('Nur die SL kann verdeckt schreiben.')
       return ok({ typ: 'chat', von: akteur.name, text, ...(b.nurSl ? { nurSl: true } : {}) })
     }
+    default:
+      if (FIGUR_BEFEHLE.has(b.typ)) return figurBefehl(c, stand, akteur, b, rng)
+      return fehler('Unbekannter Befehl.')
   }
 }
 
@@ -278,7 +301,7 @@ function angreifen(c: Content, stand: Spielstand, akteur: Akteur, b: Extract<Bef
     if (u.seite === 'gegner') return { id: u.id, hp: 0, amBoden: null, gefallen: true }
     return { id: u.id, hp: 0, amBoden: u.amBoden ?? downed(false), gefallen: false }
   }
-  return ok({
+  const kampf: Extract<Ereignis, { typ: 'kampf' }> = {
     typ: 'kampf',
     angreifer: e.id,
     verteidiger: z.id,
@@ -288,7 +311,8 @@ function angreifen(c: Content, stand: Spielstand, akteur: Akteur, b: Extract<Bef
     schlaege: r.strikes,
     folgen: [folge(e, r.attackerHp), folge(z, r.defenderHp)],
     haltbarkeit: art?.hb ?? 0,
-  })
+  }
+  return ok(kampf, ...kampfFortschritt(c, stand, kampf, rng))
 }
 
 /**

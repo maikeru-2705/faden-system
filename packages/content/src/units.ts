@@ -148,6 +148,7 @@ function classAtLevel(c: Content, pfad: readonly string[], level: number): Klass
  */
 export function figurPersonalStats(c: Content, figurId: string): Stats {
   const f = get(c.figuren, figurId, 'Figur')
+  if (f.werte) return { ...f.werte }
   const sum = Object.fromEntries(STAT_KEYS.map((s) => [s, 0])) as Stats
   for (let lv = 2; lv <= f.stufe; lv++) {
     const k = classAtLevel(c, f.pfad, lv - 1)

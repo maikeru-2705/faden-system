@@ -151,6 +151,7 @@ const persoenlich: In[] = [
   f('gegenwehr', 'Gegenwehr', 'persoenlich', 'Beim Verteidigen: Angriff +4.', kampf({ atk: 4 }, VERTEIDIGT)),
   f('herdfeuer', 'Herdfeuer', 'persoenlich', 'Im Lager: Alle am Feuer haben im nächsten Kapitel +5 max HP.', { typ: 'aktion', aktion: 'herdfeuer' }),
   f('gelehrt', 'Gelehrt', 'persoenlich', 'Wissen +3.', { typ: 'mental', werte: { wissen: 3 } }),
+  f('eigene', 'Eigene Fähigkeit', 'persoenlich', 'Mit der SL vereinbart (Text am Bogen). Die Wirkung handhabt die SL, bis sie eine Regel dafür festlegt.'),
   // Persönliche Fähigkeiten der One-Shot-Erben (Phase 3)
   f('mamas_lied', 'Mamas Lied', 'persoenlich', 'Ysolde: Wer ihr Lied hört, verliert zusätzlich 1 Stufe Erstarrung. Lios Wiegenlied gegen die Stille.', { typ: 'aktion', aktion: 'lied_erstarrung' }),
   f('laterne_der_ewigen_flamme', 'Laterne der Ewigen Flamme', 'persoenlich', 'Bram: Benachbarte Verbündete bekommen +20 auf Proben gegen Erstarrung.'),

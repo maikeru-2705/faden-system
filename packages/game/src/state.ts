@@ -3,6 +3,7 @@
  * Reine Daten (JSON-serialisierbar); verändert wird er nur über Ereignisse (events.ts).
  */
 import type { DownedState } from '@faden/rules'
+import type { FigurState } from './figuren.ts'
 
 export type Seite = 'spieler' | 'gegner'
 
@@ -55,6 +56,12 @@ export interface Spielstand {
     /** One-Shot: kein Rückzug, stattdessen Erstarrung 4 (04 §11). */
     keinRueckzug: boolean
   }
+  /** Spielerfiguren (Entwürfe und freigegebene, E-69/E-70). */
+  figuren: Record<string, FigurState>
+  /** Gemeinsamer Vorrat der Gruppe. */
+  konvoi: string[]
+  /** EP je Spielerfigur in der laufenden Begegnung (für nicht eingesetzte Figuren, 02 §7). */
+  begegnungEp: Record<string, number>
 }
 
 export const leererStand = (): Spielstand => ({
@@ -66,6 +73,9 @@ export const leererStand = (): Spielstand => ({
   einheiten: {},
   zuteilung: {},
   regeln: { keinRueckzug: false },
+  figuren: {},
+  konvoi: [],
+  begegnungEp: {},
 })
 
 /** Eine Einheit ist auf der Karte und kann handeln (nicht am Boden, nicht handlungsunfähig). */

@@ -261,6 +261,11 @@ export const FigurSchema = z.object({
   inventar: z.array(id).min(1).max(5),
   kampfkuenste: z.array(id).max(3).default([]),
   tierform: z.string().optional(),
+  /**
+   * Tatsächliche persönliche Werte (Spielerfiguren, die ihre Aufstiege würfeln, E-70).
+   * Fehlt das Feld, gilt der Erwartungswert aus Basis, Wachstum und Stufe (Erben, NSCs).
+   */
+  werte: fullStats.optional(),
 })
 export type Figur = z.infer<typeof FigurSchema>
 

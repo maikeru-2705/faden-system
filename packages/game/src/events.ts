@@ -2,7 +2,8 @@
  * Ereignisse und Reducer. Ereignisse sind Fakten mit allen Würfelergebnissen;
  * der Reducer ist rein und deterministisch, damit Server und Browser denselben Stand haben.
  */
-import type { DownedState, Strike } from '@faden/rules'
+import type { DownedState, Stats, Strike, WeaponType } from '@faden/rules'
+import type { Erschaffung, FigurState } from './figuren.ts'
 import type { EinheitState, Seite, Spielstand } from './state.ts'
 import { leererStand } from './state.ts'
 
@@ -45,6 +46,16 @@ export type Ereignis =
   | { typ: 'sl/einheit'; id: string; patch: Partial<Pick<EinheitState, 'x' | 'y' | 'hp' | 'erstarrung' | 'aktiv' | 'hatGehandelt' | 'hatBewegt' | 'amBoden' | 'status' | 'waffe'>> }
   | { typ: 'probe'; von: string; wer: string; wert: string; chance: number; wurf: number; erfolg: boolean; gross: boolean; patzer: boolean; notiz?: string }
   | { typ: 'chat'; von: string; text: string; nurSl?: boolean }
+  // ── Spielerfiguren (Meilenstein 2b) ──
+  | { typ: 'figur/eingereicht'; figur: string; besitzer: string | null; besitzerName: string; erschaffung: Erschaffung }
+  | { typ: 'figur/zurueckgegeben'; figur: string; kommentar: string }
+  | { typ: 'figur/freigegeben'; figur: string; erschaffung: Erschaffung; start: Pick<FigurState, 'stufe' | 'ep' | 'werte' | 'klasse' | 'rangEp' | 'klassenEp' | 'inventar' | 'storyFrei'> }
+  | { typ: 'figur/geloescht'; figur: string }
+  | { typ: 'figur/fortschritt'; figur: string; ep: number; rangEp: Partial<Record<WeaponType, number>>; klassenEp: number; grund: string }
+  | { typ: 'figur/aufstieg'; figur: string; stufe: number; gewinne: Stats; versuche: number }
+  | { typ: 'figur/klasse'; figur: string; klasse: string; werte: Stats }
+  | { typ: 'figur/storyfrei'; figur: string; klasse: string }
+  | { typ: 'figur/inventar'; figur: string; inventar: string[]; konvoi: string[] }
 
 /** Ereignis mit Laufnummer und Zeitpunkt, wie es gespeichert und verschickt wird. */
 export interface GespeichertesEreignis {
@@ -74,6 +85,7 @@ export function anwenden(stand: Spielstand, ev: Ereignis): Spielstand {
         phase: 'spieler',
         einheiten: Object.fromEntries(ev.einheiten.map((e) => [e.id, e])),
         regeln: { keinRueckzug: ev.keinRueckzug },
+        begegnungEp: {},
       }
     case 'begegnung/beendet':
       return { ...s, begegnung: null, karte: null, runde: 0, einheiten: {} }
@@ -137,7 +149,61 @@ export function anwenden(stand: Spielstand, ev: Ereignis): Spielstand {
     case 'probe':
     case 'chat':
       return s
+    case 'figur/eingereicht': {
+      const alt = s.figuren[ev.figur]
+      const basis: FigurState = alt ?? {
+        id: ev.figur, besitzer: ev.besitzer, besitzerName: ev.besitzerName, status: 'eingereicht', erschaffung: ev.erschaffung,
+        stufe: 1, ep: 0, werte: { hp: 0, str: 0, mag: 0, spd: 0, dex: 0, def: 0, res: 0, lck: 0, cha: 0 }, klasse: ev.erschaffung.grundklasse,
+        rangEp: {}, klassenEp: {}, inventar: [], storyFrei: [],
+      }
+      const { kommentar: _k, ...ohne } = basis
+      return mitFigur(s, ev.figur, () => ({ ...ohne, erschaffung: ev.erschaffung, status: 'eingereicht' }), true)
+    }
+    case 'figur/zurueckgegeben':
+      return mitFigur(s, ev.figur, (f) => ({ ...f, status: 'zurueck', kommentar: ev.kommentar }))
+    case 'figur/freigegeben':
+      return mitFigur(s, ev.figur, (f) => {
+        const { kommentar: _k, ...ohne } = f
+        return { ...ohne, status: 'freigegeben', erschaffung: ev.erschaffung, ...ev.start }
+      })
+    case 'figur/geloescht': {
+      const { [ev.figur]: _weg, ...rest } = s.figuren
+      const { [ev.figur]: _z, ...zuteilung } = s.zuteilung
+      return { ...s, figuren: rest, zuteilung }
+    }
+    case 'figur/fortschritt': {
+      const next = mitFigur(s, ev.figur, (f) => {
+        const rangEp = { ...f.rangEp }
+        for (const [art, n] of Object.entries(ev.rangEp) as [WeaponType, number][]) rangEp[art] = (rangEp[art] ?? 0) + n
+        return { ...f, ep: f.ep + ev.ep, rangEp, klassenEp: { ...f.klassenEp, [f.klasse]: (f.klassenEp[f.klasse] ?? 0) + ev.klassenEp } }
+      })
+      return next.begegnung ? { ...next, begegnungEp: { ...next.begegnungEp, [ev.figur]: (next.begegnungEp[ev.figur] ?? 0) + ev.ep } } : next
+    }
+    case 'figur/aufstieg': {
+      let next = mitFigur(s, ev.figur, (f) => {
+        const werte = { ...f.werte }
+        for (const k of Object.keys(werte) as (keyof Stats)[]) werte[k] += ev.gewinne[k]
+        return { ...f, stufe: ev.stufe, ep: Math.max(0, f.ep - 100), werte }
+      })
+      // Mitten im Kampf: max. HP steigen sofort mit
+      next = mitEinheit(next, `figur:${ev.figur}`, (e) => ({ ...e, maxHp: e.maxHp + ev.gewinne.hp, hp: e.amBoden ? e.hp : e.hp + ev.gewinne.hp }))
+      return next
+    }
+    case 'figur/klasse':
+      return mitFigur(s, ev.figur, (f) => ({ ...f, klasse: ev.klasse, werte: ev.werte }))
+    case 'figur/storyfrei':
+      return mitFigur(s, ev.figur, (f) => ({ ...f, storyFrei: [...new Set([...f.storyFrei, ev.klasse])] }))
+    case 'figur/inventar': {
+      const next = mitFigur(s, ev.figur, (f) => ({ ...f, inventar: ev.inventar }))
+      return { ...next, konvoi: ev.konvoi }
+    }
   }
+}
+
+function mitFigur(s: Spielstand, id: string, f: (alt: FigurState) => FigurState, neuErlaubt = false): Spielstand {
+  const alt = s.figuren[id]
+  if (!alt && !neuErlaubt) return s
+  return { ...s, figuren: { ...s.figuren, [id]: f(alt as FigurState) } }
 }
 
 /** Stand aus einer Ereignisfolge neu aufbauen (z. B. nach „Rückgängig“). */

@@ -70,8 +70,32 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
       return `Probe ${ev.wer} (${ev.wert}): ${ev.wurf} gegen ${ev.chance} % – ${ev.gross ? 'großer Erfolg' : ev.erfolg ? 'Erfolg' : ev.patzer ? 'Patzer' : 'Misserfolg'}${ev.notiz ? ` (${ev.notiz})` : ''}.`
     case 'chat':
       return ev.text
+    case 'figur/eingereicht':
+      return `${ev.besitzerName} reicht die Figur „${ev.erschaffung.name}“ ein.`
+    case 'figur/zurueckgegeben':
+      return `Die SL gibt „${fname(s, ev.figur)}“ zur Überarbeitung zurück${ev.kommentar ? `: ${ev.kommentar}` : '.'}`
+    case 'figur/freigegeben':
+      return `„${ev.erschaffung.name}“ ist freigegeben und spielt mit.`
+    case 'figur/geloescht':
+      return `Figur „${fname(s, ev.figur)}“ gelöscht.`
+    case 'figur/fortschritt': {
+      const raenge = Object.entries(ev.rangEp).map(([a, n]) => `${a} +${n}`).join(', ')
+      return `${fname(s, ev.figur)}: +${ev.ep} EP${raenge ? ` · Rang-EP ${raenge}` : ''} (${ev.grund}).`
+    }
+    case 'figur/aufstieg': {
+      const plus = (Object.entries(ev.gewinne) as [string, number][]).filter(([, n]) => n > 0).map(([k, n]) => `${k.toUpperCase()} +${n}`).join(', ')
+      return `${fname(s, ev.figur)} steigt auf Stufe ${ev.stufe}! ${plus || 'Keine Werte gestiegen.'}`
+    }
+    case 'figur/klasse':
+      return `${fname(s, ev.figur)} wird ${content.klassen.get(ev.klasse)?.name ?? ev.klasse}.`
+    case 'figur/storyfrei':
+      return `${fname(s, ev.figur)}: Story-Bedingung für ${content.klassen.get(ev.klasse)?.name ?? ev.klasse} erfüllt.`
+    case 'figur/inventar':
+      return `${fname(s, ev.figur)} ordnet das Inventar.`
   }
 }
+
+const fname = (s: Spielstand, id: string) => s.figuren[id]?.erschaffung.name ?? id
 
 /** Farbe und Muster je Gelände (Farbsprache der Kampfkarten). */
 export const GELAENDE_STIL: Record<string, { fill: string; label: string }> = {

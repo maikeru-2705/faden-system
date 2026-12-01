@@ -1,7 +1,7 @@
 /** Der Spielbildschirm: Kopfzeile, Karte, Seitenleiste. */
 import { useMemo, useState } from 'react'
 import { manhattan } from '@faden/rules'
-import { angriffsbereich, bedrohung, bewegungsbereich, reichweite, type EinheitState } from '@faden/game'
+import { angriffsbereich, bedrohung, bewegungsbereich, reichweite, siegStand, type EinheitState } from '@faden/game'
 import { api } from './api.ts'
 import { EinheitPanel } from './EinheitPanel.tsx'
 import { content, inhaltFuer } from './inhalt.ts'
@@ -152,6 +152,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
         </div>
       )}
 
+      {ansicht === 'spiel' && stand.begegnung && <ZielLeiste stand={stand} />}
       <Aufstieg protokoll={spiel.protokoll} stand={stand} />
       <Kampfszene protokoll={spiel.protokoll} stand={stand} bilder={spiel.bilder} />
       {ansicht === 'figuren' && ich ? (
@@ -222,6 +223,29 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
           )}
         </aside>
       </main>
+      )}
+    </div>
+  )
+}
+
+/** Ziel der Begegnung für alle, mit Fortschritt (E-84). Der SL-Text mit Spoilern bleibt im SL-Reiter. */
+function ZielLeiste({ stand }: { stand: SpielZustand['stand'] }) {
+  const s = siegStand(inhaltFuer(stand), stand)
+  if (!s) return null
+  return (
+    <div className="ziel-leiste" role="status" aria-label="Ziel der Begegnung">
+      <strong>Ziel</strong>
+      {s.nurSl ? (
+        <span className="hinweis">sagt die Spielleitung an</span>
+      ) : (
+        s.zeilen.map((z, i) => (
+          <span key={i} className={`ziel ${z.erfuellt ? 'erfuellt' : ''}`}>
+            {i > 0 && <span className="oder">oder</span>}
+            {z.erfuellt ? '✓ ' : ''}
+            {z.text}
+            <span className="fortschritt">({z.fortschritt})</span>
+          </span>
+        ))
       )}
     </div>
   )

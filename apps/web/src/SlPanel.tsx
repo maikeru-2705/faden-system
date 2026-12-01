@@ -1,6 +1,6 @@
 /** Werkzeuge der Spielleitung: Einladungen, Zuteilung, Begegnungen, Phasen, Eingriffe. */
 import { useState } from 'react'
-import { gegnerVorschlag, offeneGegner, standardTeilnehmer, type Befehl, type EinheitState, type Spielstand } from '@faden/game'
+import { gegnerVorschlag, offeneGegner, siegStand, standardTeilnehmer, type Befehl, type EinheitState, type Spielstand } from '@faden/game'
 import { api } from './api.ts'
 import { content, inhaltFuer } from './inhalt.ts'
 import type { Anwesenheit } from './verbindung.ts'
@@ -298,14 +298,12 @@ function Gegnerzug({ stand, ausfuehren }: { stand: Spielstand; ausfuehren: (b: B
 
 /** Sieg-Hinweis (E-80): alle Gegner besiegt und keine bedingungslose Verstärkung mehr ausstehend. */
 function Sieg({ stand, ausfuehren }: { stand: Spielstand; ausfuehren: (b: Befehl) => void }) {
-  const gegner = Object.values(stand.einheiten).filter((e) => e.seite === 'gegner')
-  const aktiv = gegner.some((e) => e.aktiv)
-  const kommtNoch = gegner.some((e) => e.status === 'wartet_auf_einsatz' && e.einsatz && !e.einsatz.bedingung)
-  if (gegner.length === 0 || aktiv || kommtNoch) return null
+  const s = siegStand(inhaltFuer(stand), stand)
+  if (!s?.erfuellt) return null
   const b = stand.begegnung ? content.begegnungen.get(stand.begegnung) : undefined
   return (
     <div className="sieg" role="status">
-      <strong>Sieg? Alle Gegner sind besiegt.</strong>
+      <strong>Sieg? {s.zeilen.filter((z) => z.erfuellt).map((z) => z.text).join(' · ')} – erfüllt.</strong>
       {b && <p className="hinweis">Siegbedingung: {b.siegbedingung}</p>}
       <button className="primaer" onClick={() => ausfuehren({ typ: 'begegnung_beenden' })}>
         Begegnung beenden

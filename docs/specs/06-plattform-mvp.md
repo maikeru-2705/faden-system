@@ -36,7 +36,7 @@
 - [ ] 0 HP nach [01](01-kernregeln.md) §5: Am Boden mit sichtbarem Rettungs-Countdown, Rückzug + Wunden; am Todespunkt Todesproben (Gegner-KI markiert Ziele am Boden), Eingriff des Erben ([04](04-lore-mechaniken.md) §4). *(teilweise: Am Boden + Countdown, Rückzug bzw. Erstarrung 4 im One-Shot; Todesproben würfelt die SL über „Probe“)*
 - [ ] Lore-Mechaniken im MVP: Erstarrung (Stufen, Proben, Entfernen), Kristallwolke, „Das Drehbuch kennt dich“, Benennen, Fäden-Zähler, Todespunkt-Markierung, Kaels Funke, Lioras Glut, Zeitverloren. *(teilweise: Erstarrung, „Das Drehbuch kennt dich“; Rest in 2c-3)*
 - [ ] **SL-Override:** Wert ändern, Einheit versetzen, Wurf ersetzen, Zug zurücknehmen, Phase beenden, Einheit hinzufügen/entfernen – jeweils im Protokoll markiert. *(fast: alles außer „Wurf ersetzen“)*
-- [ ] Siegbedingungen: alle Gegner besiegt / Boss besiegt / Feld erreichen / Runden überleben / SL beendet. *(teilweise: „alle Gegner besiegt“ als Hinweis, E-80; andere Bedingungen beurteilt die SL)*
+- [ ] Siegbedingungen: alle Gegner besiegt / Boss besiegt / Feld erreichen / Runden überleben / SL beendet. *(erledigt bis auf „SL beendet“ als eigene Art, E-84)*
 - [x] Verbindungsabbruch: Neu laden stellt den aktuellen Stand exakt wieder her.
 
 ### M4 – SL-Vorbereitung

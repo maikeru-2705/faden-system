@@ -105,6 +105,7 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 | E-81 | Bilder für die Kampfszene | In der Werkstatt je Erbe, Spielerfigur und Gegnervorlage ein Bild (PNG, JPEG, WebP, GIF; kein SVG; bis 10 MB) in `daten/bilder/`, nur für Angemeldete. Ohne Bild: Silhouette mit Kürzel. | `apps/server/src/bilder.ts` |
 | E-82 | Kampfszene je Spieler | Bei jedem Schlagabtausch eine Szene im Fire-Emblem-Stil (Spieler rechts, Gegner links, Waffeneffekt je Waffenart, Schadenszahlen, HP-Leisten). Jeder stellt für sich „immer / nur Bosse / aus“ ein; überspringen per Klick, Leertaste oder Esc. | `apps/web/src/kampf` |
 | E-83 | Auren und Phasen-Effekte automatisch | Auren wirken auf Verbündete bzw. Gegner im Radius (nicht auf sich, nicht von Einheiten am Boden) in Vorhersage und Kampf. Phasen-Effekte zu Beginn der eigenen Phase: Heilen % (ohne Radius sich selbst, mit Radius Verbündete), Erstarrung −1 im Radius. | `einheiten.ts`, `befehle.ts` |
+| E-84 | Siegbedingungen sichtbar und geprüft | Jede Begegnung hat ein Ziel aus einer oder mehreren Bedingungen („oder“): alle Gegner besiegen (Erstarrte zählen mit), bestimmte Gegnervorlage besiegen, Zone erreichen (eine/alle Figuren, optional bis Runde n), Runden überleben. Alle sehen das Ziel mit Fortschritt über der Karte; der Siegtext mit Spoilern bleibt bei der SL. Ist eine Bedingung erfüllt, zeigt die SL-Ansicht „Sieg?“. Eingestellt wird es in der Werkstatt. | `packages/game/src/sieg.ts` |
 
 ## 3. Was wir von Fortune's Weave übernehmen und was nicht
 
@@ -164,3 +165,4 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 | 2026-12-01 | Meilenstein 2b (Figuren): E-69 bis E-74; O-05 und O-16 entschieden. E-68 korrigiert: Spieler behalten alle Zonen (sonst waren Begegnungen mit Verweis auf Notiz-Zonen für sie ungültig). |
 | 2026-12-01 | Musik am Tisch: E-75 bis E-77. Klassenwechsel zeigt Werte, Grenzen und Wachstum vorher/nachher. |
 | 2026-12-01 | Meilenstein 2c-1 und 2c-2: E-78 bis E-83 (Gegnerzug-Vorschläge, Auren, Phasen-Effekte, Verstärkung, Sieg-Hinweis, Kampfszene mit Bildern). |
+| 2026-12-01 | E-84: Siegbedingungen für alle sichtbar und automatisch geprüft; One-Shot-Begegnungen mit Zielen versehen; E-79, E-80, E-83 vom Autor bestätigt. |

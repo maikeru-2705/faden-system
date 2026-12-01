@@ -338,7 +338,20 @@ export const STANDARD_LEGENDE: Record<string, string> = {
 
 // ── Begegnungen (06 M4, 08 §5) ──────────────────────────────────────────────
 
-export const VERHALTEN = ['angreifen', 'halten', 'bereich_bewachen', 'ignoriert'] as const
+/** Siegbedingungen (E-84). */
+export const SiegSchema = z.discriminatedUnion('art', [
+  /** Alle Gegner besiegt (erstarrte zählen mit). */
+  z.object({ art: z.literal('alle_besiegen') }),
+  /** Alle Gegner dieser Vorlage besiegt (z. B. der Boss). */
+  z.object({ art: z.literal('besiegen'), vorlage: id }),
+  /** Eine bzw. alle Figuren der Spielerseite stehen in der Zone; optional bis zum Ende einer Runde. */
+  z.object({ art: z.literal('feld_erreichen'), zone: id, wer: z.enum(['einer', 'alle']).default('einer'), bisRunde: z.number().int().min(1).optional() }),
+  /** Bis zum Ende dieser Runde durchhalten. */
+  z.object({ art: z.literal('ueberleben'), runden: z.number().int().min(1) }),
+])
+export type Sieg = z.infer<typeof SiegSchema>
+
+export const VERHALTEN =['angreifen', 'halten', 'bereich_bewachen', 'ignoriert'] as const
 
 export const BegegnungSchema = z.object({
   id,
@@ -375,7 +388,13 @@ export const BegegnungSchema = z.object({
       }),
     )
     .default([]),
+  /** Siegbedingung als Text für die SL (darf Spoiler enthalten). */
   siegbedingung: z.string(),
+  /**
+   * Ziel für alle sichtbar und automatisch geprüft (E-84). Eine erfüllte Bedingung genügt („oder“).
+   * Leer = nur der Text oben, die SL sagt das Ziel an.
+   */
+  sieg: z.array(SiegSchema).default([{ art: 'alle_besiegen' }]),
   /** Sonderregeln dieser Begegnung (Text für die SL). */
   regeln: z.array(z.string()).default([]),
   /** Bezug zur alten 5e-Fassung. */

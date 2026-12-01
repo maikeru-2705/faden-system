@@ -153,3 +153,65 @@ describe('Gegnerphase: Vorschläge (E-78, E-79)', () => {
     expect(aufbauen(alle.slice(0, -r.ereignisse.length)).einheiten).toEqual(s.einheiten)
   })
 })
+
+describe('Siegbedingungen (E-84)', () => {
+  it('Standard „alle besiegen“ zählt erstarrte mit; „besiegen“ nur die Vorlage; Feld erreichen mit Frist; Überleben', async () => {
+    const { siegStand } = await import('./sieg.ts')
+    const c2 = loadContent({
+      ...kern,
+      karten: [
+        {
+          id: 'platz', name: 'Platz', legende: { '.': 'ebene' }, zeilen: ['......', '......'], beschreibung: '-',
+          zonen: [{ id: 'start', name: 'Start', art: 'start', felder: [[0, 0], [0, 1]] }, { id: 'ziel', name: 'Das Tor', art: 'ziel', felder: [[5, 0], [5, 1]] }],
+        },
+      ],
+      begegnungen: [
+        {
+          id: 's', name: 'S', ort: '-', karte: 'platz', schwierigkeit: 'leicht', startzonen: ['start'], siegbedingung: 'Text für die SL',
+          gegner: [{ vorlage: 'geschriebener_soldat', stufe: 1, feld: [3, 0] }, { vorlage: 'vollstrecker', stufe: 1, feld: [3, 1] }],
+          sieg: [{ art: 'feld_erreichen', zone: 'ziel', wer: 'alle', bisRunde: 2 }, { art: 'besiegen', vorlage: 'vollstrecker' }, { art: 'ueberleben', runden: 3 }],
+        },
+        { id: 'd', name: 'D', ort: '-', karte: 'platz', schwierigkeit: 'leicht', startzonen: ['start'], siegbedingung: '-', gegner: [{ vorlage: 'geschriebener_soldat', stufe: 1, feld: [3, 0] }] },
+      ],
+    })
+    const start = (id: string) => {
+      const r = befehlAusfuehren(c2, leererStand(), SL, { typ: 'begegnung_starten', begegnung: id, teilnehmer: ['bram', 'ysolde'] }, seededRng(1))
+      if (!r.ok) throw new Error(r.fehler)
+      return r.ereignisse.reduce(anwenden, leererStand())
+    }
+    // Standard
+    let d = start('d')
+    expect(siegStand(c2, d)!.zeilen).toEqual([{ text: 'Alle Gegner besiegen', fortschritt: '0/1 besiegt', erfuellt: false }])
+    d = anwenden(d, { typ: 'sl/einheit', id: 'g1', patch: { erstarrung: 4 } })
+    expect(siegStand(c2, d)!.erfuellt).toBe(true)
+    // Mehrere Bedingungen
+    let s = start('s')
+    let st = siegStand(c2, s)!
+    expect(st.zeilen.map((z) => z.text)).toEqual(['Alle Figuren: Das Tor erreichen bis zum Ende von Runde 2', 'Vollstrecker besiegen', 'Bis zum Ende von Runde 3 durchhalten'])
+    expect(st.erfuellt).toBe(false)
+    s = anwenden(s, { typ: 'sl/einheit', id: 'figur:bram', patch: { x: 5, y: 0 } })
+    expect(siegStand(c2, s)!.zeilen[0]).toMatchObject({ fortschritt: '1/2 dort · Runde 1/2', erfuellt: false })
+    s = anwenden(s, { typ: 'sl/einheit', id: 'figur:ysolde', patch: { x: 5, y: 1 } })
+    expect(siegStand(c2, s)!.zeilen[0]!.erfuellt).toBe(true)
+    // Frist vorbei → nicht mehr erfüllt; „besiegen“ gilt nur für die Vorlage
+    s = { ...s, runde: 3 }
+    expect(siegStand(c2, s)!.zeilen[0]!.erfuellt).toBe(false)
+    s = anwenden(s, { typ: 'sl/einheit', id: 'g1', patch: { aktiv: false, status: 'gefallen' } })
+    expect(siegStand(c2, s)!.zeilen[1]!.erfuellt).toBe(false)
+    s = anwenden(s, { typ: 'sl/einheit', id: 'g2', patch: { aktiv: false, status: 'gefallen' } })
+    expect(siegStand(c2, s)!.zeilen[1]).toMatchObject({ fortschritt: 'besiegt', erfuellt: true })
+    expect(siegStand(c2, { ...s, runde: 4 })!.zeilen[2]!.erfuellt).toBe(true)
+  })
+
+  it('ungültige Siegbedingungen meldet die Prüfung', () => {
+    expect(() =>
+      loadContent({
+        ...kern,
+        karten: [{ id: 'k', name: 'K', legende: { '.': 'ebene' }, zeilen: ['..'], beschreibung: '-', zonen: [{ id: 'a', name: 'A', art: 'start', felder: [[0, 0]] }] }],
+        begegnungen: [
+          { id: 'x', name: 'X', ort: '-', karte: 'k', schwierigkeit: 'leicht', startzonen: ['a'], siegbedingung: '-', sieg: [{ art: 'feld_erreichen', zone: 'gibtsnicht' }, { art: 'besiegen', vorlage: 'vollstrecker' }] },
+        ],
+      }),
+    ).toThrow(/unbekannte Zone gibtsnicht[\s\S]*vollstrecker kommt in dieser Begegnung nicht vor/)
+  })
+})

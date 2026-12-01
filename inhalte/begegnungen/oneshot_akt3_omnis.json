@@ -20,6 +20,14 @@
     }
   ],
   "siegbedingung": "Alle Erben stehen bis zum Ende von Runde 6 auf Insel 5. Wer es nicht schafft, den trägt sein Echo (beginnt die Kampagne mit 2 Fäden). Omnis kann nicht besiegt werden.",
+  "sieg": [
+    {
+      "art": "feld_erreichen",
+      "zone": "insel_5",
+      "wer": "alle",
+      "bisRunde": 6
+    }
+  ],
   "regeln": [
     "Omnis ist keine Einheit mit HP: Er steht an der Naht und überall zugleich. Angriffe auf ihn werden vorhergesagt und gewürfelt, bewirken aber nichts (Schaden zerfällt zu goldenen Buchstaben).",
     "Omnis blättert zweimal pro Runde eine Seite um (zu Beginn der Spielerphase und zu Beginn der Gegnerphase), siehe One-Shot-Text.",

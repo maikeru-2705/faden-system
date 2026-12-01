@@ -239,6 +239,12 @@ export function loadContent(raw: RawContent): Content {
       for (const f of v.felder) pruefeFeld(v.vorlage, f)
       if (!gegner.has(v.vorlage)) p(`unbekannte Gegnervorlage ${v.vorlage}`)
     }
+    for (const s of b.sieg) {
+      if (s.art === 'feld_erreichen' && !zonen.has(s.zone)) p(`Siegbedingung: unbekannte Zone ${s.zone}`)
+      if (s.art === 'besiegen' && ![...b.gegner, ...b.verstaerkung].some((g) => g.vorlage === s.vorlage)) {
+        p(`Siegbedingung: ${s.vorlage} kommt in dieser Begegnung nicht vor`)
+      }
+    }
   }
 
   if (problems.length > 0) throw new ContentError(problems)

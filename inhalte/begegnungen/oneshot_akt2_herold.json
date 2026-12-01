@@ -43,6 +43,12 @@
   ],
   "verstaerkung": [],
   "siegbedingung": "Der Herold fällt auf 0 HP (er stirbt nicht; die Prozession trägt ihn fort). Danach zerfallen die übrigen Geschriebenen nicht – sie folgen der Prozession.",
+  "sieg": [
+    {
+      "art": "besiegen",
+      "vorlage": "herold_der_stille"
+    }
+  ],
   "regeln": [
     "Vor dem Kampf: das Gespräch ausspielen (Nima: „Kleine. Du bist groß geworden.“).",
     "„Ich vergebe dir“: Wer in seinem Zug mit dem Herold spricht, gegen den gilt dessen Schutz +10 nicht. Sprechen kostet keine Aktion – ein echter Satz an ihn vor dem Angriff genügt.",

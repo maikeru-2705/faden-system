@@ -50,6 +50,17 @@
     }
   ],
   "siegbedingung": "Plattform C erreichen und absteigen – oder der Herold fällt auf 0 HP.",
+  "sieg": [
+    {
+      "art": "feld_erreichen",
+      "zone": "plattform_c",
+      "wer": "einer"
+    },
+    {
+      "art": "besiegen",
+      "vorlage": "herold_der_stille"
+    }
+  ],
   "regeln": [
     "Hängestege sind schmal (schwieriges Gelände, für Beritten nicht passierbar). Wer dort verschoben wird, stürzt (Spd-Probe, sonst zeitverloren).",
     "Der Sims am Südrand der Lagerkammer ist eine Bruchkante: verschoben → Sturzprobe.",

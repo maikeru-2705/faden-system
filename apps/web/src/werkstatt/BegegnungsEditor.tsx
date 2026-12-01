@@ -1,6 +1,6 @@
 /** Begegnungs-Editor der Werkstatt (06 M4): Karte, Gegner, Verstärkung, Startzonen, Budget. */
 import { useEffect, useMemo, useState, type PointerEvent as RPointerEvent } from 'react'
-import { budgetVon, SCHWIERIGKEIT_ZIEL, VERHALTEN, type Begegnung } from '@faden/content'
+import { budgetVon, SCHWIERIGKEIT_ZIEL, VERHALTEN, type Begegnung, type Sieg } from '@faden/content'
 import { kuerzelVon } from '@faden/game'
 import { api, ApiFehler } from '../api.ts'
 import { content } from '../inhalt.ts'
@@ -31,7 +31,7 @@ const gegnerName = (g: Pick<Gegner, 'vorlage' | 'name'>) => g.name || content.ge
 function leereBegegnung(id: string, name: string, karte: string): Begegnung {
   const k = content.karten.get(karte)
   const start = k?.zonen.filter((z) => z.art === 'start').map((z) => z.id) ?? []
-  return { id, name, ort: '', karte, schwierigkeit: 'mittel', startzonen: start.slice(0, 1), gegner: [], verstaerkung: [], siegbedingung: 'Alle Gegner sind besiegt.', regeln: [] }
+  return { id, name, ort: '', karte, schwierigkeit: 'mittel', startzonen: start.slice(0, 1), gegner: [], verstaerkung: [], siegbedingung: 'Alle Gegner sind besiegt.', sieg: [{ art: 'alle_besiegen' }], regeln: [] }
 }
 
 export function BegegnungsEditor({ inhaltVersion, imSpielStarten }: { inhaltVersion: number; imSpielStarten: (id: string) => void }) {
@@ -297,7 +297,7 @@ export function BegegnungsEditor({ inhaltVersion, imSpielStarten }: { inhaltVers
                     onChange={(e) => {
                       const k = e.target.value
                       const start = content.karten.get(k)?.zonen.filter((z) => z.art === 'start').map((z) => z.id) ?? []
-                      aendern((x) => ({ ...x, karte: k, startzonen: start.slice(0, 1), gegner: [], verstaerkung: [] }))
+                      aendern((x) => ({ ...x, karte: k, startzonen: start.slice(0, 1), gegner: [], verstaerkung: [], sieg: [{ art: 'alle_besiegen' }] }))
                       setGewaehlt(null)
                     }}
                   >
@@ -430,10 +430,11 @@ export function BegegnungsEditor({ inhaltVersion, imSpielStarten }: { inhaltVers
             </section>
 
             <VerstaerkungListe b={b} aendern={aendern} />
+            <SiegEditor b={b} aendern={aendern} />
 
             <section className="panel">
               <label>
-                Siegbedingung
+                Siegbedingung als Text (nur SL, darf Spoiler enthalten)
                 <input value={b.siegbedingung} onChange={(e) => aendern((x) => ({ ...x, siegbedingung: e.target.value }), false)} />
               </label>
               <label>
@@ -636,5 +637,105 @@ function BegegnungLoeschen({ id, onGeloescht, setMeldung }: { id: string; onGelo
         Abbrechen
       </button>
     </div>
+  )
+}
+
+const SIEG_ARTEN: Array<[Sieg['art'], string]> = [
+  ['alle_besiegen', 'Alle Gegner besiegen'],
+  ['besiegen', 'Bestimmte Gegner besiegen'],
+  ['feld_erreichen', 'Zone erreichen'],
+  ['ueberleben', 'Runden überleben'],
+]
+
+/** Ziel der Begegnung (E-84): für alle sichtbar, automatisch geprüft; eine erfüllte Bedingung genügt. */
+function SiegEditor({ b, aendern }: { b: Begegnung; aendern: (f: (b: Begegnung) => Begegnung, schritt?: boolean) => void }) {
+  const karte = content.karten.get(b.karte)
+  const vorlagen = [...new Set([...b.gegner, ...b.verstaerkung].map((g) => g.vorlage))]
+  const neu = (art: Sieg['art']): Sieg =>
+    art === 'besiegen'
+      ? { art, vorlage: vorlagen[0] ?? '' }
+      : art === 'feld_erreichen'
+        ? { art, zone: karte?.zonen.find((z) => z.art === 'ziel')?.id ?? karte?.zonen[0]?.id ?? '', wer: 'einer' }
+        : art === 'ueberleben'
+          ? { art, runden: 5 }
+          : { art: 'alle_besiegen' }
+  const setzen = (i: number, s: Sieg) => aendern((x) => ({ ...x, sieg: x.sieg.map((y, j) => (j === i ? s : y)) }))
+  return (
+    <section className="panel">
+      <h2>Ziel (für alle sichtbar)</h2>
+      <p className="hinweis">Die Spieler sehen das Ziel mit Fortschritt über der Karte. Eine erfüllte Bedingung genügt; ohne Bedingung sagst du das Ziel selbst an.</p>
+      {b.sieg.map((s, i) => (
+        <div key={i} className="verstaerkung-zeile">
+          {i > 0 && <span className="hinweis">oder</span>}
+          <div className="raster-2">
+            <label>
+              Bedingung
+              <select value={s.art} onChange={(e) => setzen(i, neu(e.target.value as Sieg['art']))}>
+                {SIEG_ARTEN.map(([a, n]) => (
+                  <option key={a} value={a}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {s.art === 'besiegen' && (
+              <label>
+                Gegnervorlage
+                <select value={s.vorlage} onChange={(e) => setzen(i, { ...s, vorlage: e.target.value })}>
+                  {vorlagen.map((v) => (
+                    <option key={v} value={v}>
+                      {content.gegner.get(v)?.name ?? v}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {s.art === 'feld_erreichen' && (
+              <>
+                <label>
+                  Zone
+                  <select value={s.zone} onChange={(e) => setzen(i, { ...s, zone: e.target.value })}>
+                    {(karte?.zonen ?? []).map((z) => (
+                      <option key={z.id} value={z.id}>
+                        {z.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Wer
+                  <select value={s.wer} onChange={(e) => setzen(i, { ...s, wer: e.target.value as 'einer' | 'alle' })}>
+                    <option value="einer">eine Figur</option>
+                    <option value="alle">alle Figuren</option>
+                  </select>
+                </label>
+                <label>
+                  Bis Runde (leer = ohne Frist)
+                  <input
+                    type="number"
+                    min={1}
+                    value={s.bisRunde ?? ''}
+                    onChange={(e) => {
+                      const { bisRunde: _alt, ...rest } = s
+                      setzen(i, e.target.value ? { ...rest, bisRunde: Math.max(1, Number(e.target.value)) } : rest)
+                    }}
+                  />
+                </label>
+              </>
+            )}
+            {s.art === 'ueberleben' && (
+              <label>
+                Bis zum Ende von Runde
+                <input type="number" min={1} value={s.runden} onChange={(e) => setzen(i, { ...s, runden: Math.max(1, Number(e.target.value) || 1) })} />
+              </label>
+            )}
+          </div>
+          <button className="leise" onClick={() => aendern((x) => ({ ...x, sieg: x.sieg.filter((_, j) => j !== i) }))}>
+            Bedingung entfernen
+          </button>
+        </div>
+      ))}
+      <button onClick={() => aendern((x) => ({ ...x, sieg: [...x.sieg, neu('alle_besiegen')] }))}>Bedingung hinzufügen</button>
+    </section>
   )
 }

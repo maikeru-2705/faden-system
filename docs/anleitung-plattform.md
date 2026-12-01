@@ -67,7 +67,7 @@ Reiter **SL** → Name eintragen → **Link erstellen** → **Kopieren** → den
    - Danach **Gegnerphase beenden**. Der Countdown am Boden läuft dabei automatisch; am Todespunkt entscheidest du über die Todesproben.
    - **Verstärkung** ohne Bedingung erscheint von selbst zu Beginn der Gegnerphase ihrer Runde. Wellen mit Bedingung stehen unter „Ablauf“ mit **Jetzt**.
    - **Auren** (z. B. „Gleichtakt“ der Geschriebenen) zählen automatisch in Vorhersage und Kampf. Phasen-Effekte (z. B. „Erneuerung“) wirken zu Beginn der Phase und stehen im Protokoll.
-   - Sind alle Gegner besiegt, erscheint **„Sieg?“** mit der Siegbedingung und dem Knopf zum Beenden.
+   - **Ziel:** Über der Karte sehen alle das Ziel der Begegnung mit Fortschritt (z. B. „Alle Gegner besiegen (3/5 besiegt)“ oder „Alle Figuren: Insel 5 erreichen bis zum Ende von Runde 6“). Ist es erfüllt, erscheint bei dir **„Sieg?“** mit deinem Siegtext und dem Knopf zum Beenden.
 6. **Protokoll:** jeder Wurf, Chat (SL auch verdeckt), **Probe würfeln** mit angezeigter Chance.
 7. SL-Werkzeuge bei gewählter Einheit: HP und Erstarrung setzen, versetzen, Zug zurückgeben, zu Boden schicken / aufstehen lassen, vom Feld nehmen, Verstärkung aufs Feld. **Letzten Schritt zurücknehmen** macht das letzte Ereignis rückgängig.
 
@@ -171,8 +171,9 @@ Oben rechts **Werkstatt** (nur für die SL). Was du hier speicherst, landet als 
 1. **Neue Begegnung …** → Name, Karte.
 2. **Gegner:** Vorlage, Stufe und Verhalten wählen, dann freie Felder anklicken. Einen Gegner anklicken wählt ihn aus: Dann versetzt ein Klick auf ein freies Feld ihn, **Entf** löscht ihn, **Esc** wählt ab. Eigener Name und Notiz (nur SL) im Seitenfeld.
 3. **Startzonen** ankreuzen, **Verstärkung** als Wellen (Runde, Vorlage, Stufe, Anzahl, Zone).
-4. **Budget:** Stufen der Helden eintragen (Standard: 4 × 38 für den One-Shot). Angezeigt wird Gegnerkraft ÷ Gruppenkraft gegen das Ziel der Schwierigkeit (leicht 0,8 · mittel 1,2 · schwer 1,6 · Boss 2,0).
-5. **Sonderregeln**, Siegbedingung, dann **Speichern** und **Im Spiel starten**.
+4. **Ziel (für alle sichtbar):** eine oder mehrere Bedingungen, von denen eine genügt: alle Gegner besiegen, bestimmte Gegner besiegen, eine Zone erreichen (eine oder alle Figuren, optional bis Runde n), Runden überleben. Ohne Bedingung sagst du das Ziel selbst an. Der Siegtext darunter ist nur für dich.
+5. **Budget:** Stufen der Helden eintragen (Standard: 4 × 38 für den One-Shot). Angezeigt wird Gegnerkraft ÷ Gruppenkraft gegen das Ziel der Schwierigkeit (leicht 0,8 · mittel 1,2 · schwer 1,6 · Boss 2,0).
+6. **Sonderregeln**, Siegtext, dann **Speichern** und **Im Spiel starten**.
 
 Spieler sehen weder Sonderregeln noch Notizen (E-68).
 

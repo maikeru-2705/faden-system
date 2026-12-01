@@ -46,6 +46,11 @@
   ],
   "verstaerkung": [],
   "siegbedingung": "Alle Geschriebenen sind besiegt oder erstarrt (Osric zählt, wenn er stehen bleibt).",
+  "sieg": [
+    {
+      "art": "alle_besiegen"
+    }
+  ],
   "regeln": [
     "Wege: Glasbrücken → Lichtbrücke West, Wandelviertel → Lichtbrücke Ost, Schächte → Luke im Süden (die Gegner bemerken die Erben dann erst in Runde 2).",
     "Osric: Nennt Bram ihn beim Namen (Aktion „Reden“, benachbart oder bis 3 Felder), verliert Osric seinen nächsten Zug. Greift Bram ihn bis zuletzt nicht an, bleibt Osric am Ende stehen, die Hand am Gürtel, und erstarrt.",

@@ -391,6 +391,12 @@ describe('Werkstatt: Karten und Begegnungen speichern (E-66, E-68)', () => {
     expect(furSl.gegner.some((g) => g.notiz)).toBe(true)
     expect(furSpieler.regeln).toEqual([])
     expect(furSpieler.gegner.some((g) => g.notiz)).toBe(false)
+    // Die gefilterten Inhalte müssen für Spieler gültig bleiben (sonst stürzt der Browser ab)
+    const s = await ws(spieler)
+    const roh = (await naechste(s, 'willkommen')).inhalt as { karten: unknown[]; begegnungen: unknown[] }
+    s.close()
+    const { kernDaten, loadContent } = await import('@faden/content')
+    expect(() => loadContent({ ...kernDaten(), ...roh })).not.toThrow()
   })
 
   it('ohne Inhalte-Ordner kann die Werkstatt nicht speichern', async () => {
@@ -436,5 +442,37 @@ describe('Werkstatt: mehrere Änderungen auf einmal', () => {
     } finally {
       await w.close()
     }
+  })
+})
+
+describe('Spielerfiguren über WebSocket (2b)', () => {
+  it('Spieler reicht ein, SL gibt frei, beide sehen die Figur; Neuverbinden stellt sie wieder her', async () => {
+    const { leereErschaffung } = await import('@faden/game')
+    const sl = await slAnmelden()
+    const { pfad } = await spielerEinladen(sl, 'Cara')
+    const spieler = cookieAus(await einladungAnnehmen(pfad))
+    const slWs = await verbinden(sl)
+    await naechste(slWs, 'willkommen')
+    const spWs = await verbinden(spieler)
+    await naechste(spWs, 'willkommen')
+    const erschaffung = {
+      ...leereErschaffung(),
+      name: 'Cara Wend',
+      punkte: { hp: 2, str: 3, mag: 0, spd: 3, dex: 2, def: 2, res: 0, lck: 0, cha: 0 },
+      persoenlich: 'ruhige_hand',
+      talente: ['schwert', 'bogen'],
+    }
+    spWs.send(JSON.stringify({ typ: 'befehl', befehl: { typ: 'figur_einreichen', erschaffung }, anfrage: 'e1' }))
+    expect(await naechste(spWs, 'ereignisse')).toMatchObject({ anfrage: 'e1' })
+    await naechste(slWs, 'ereignisse')
+    slWs.send(JSON.stringify({ typ: 'befehl', befehl: { typ: 'figur_freigeben', figur: 'sf_cara_wend' } }))
+    const frei = (await naechste(spWs, 'ereignisse')).liste as Array<{ ereignis: { typ: string } }>
+    expect(frei.map((e) => e.ereignis.typ)).toEqual(['figur/freigegeben', 'zuteilung/gesetzt'])
+    spWs.close()
+    const wieder = await verbinden(spieler)
+    const w = await naechste(wieder, 'willkommen')
+    expect((w.stand as { figuren: Record<string, { status: string }> }).figuren.sf_cara_wend!.status).toBe('freigegeben')
+    wieder.close()
+    slWs.close()
   })
 })

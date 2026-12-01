@@ -161,7 +161,8 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
         vorlage: undefined,
         vorlageAusrichtung: undefined,
         objekte: k.objekte.map(({ hinweis: _h, ...o }) => o),
-        zonen: k.zonen.filter((z) => z.art !== 'notiz').map(({ hinweis: _h, ...z }) => z),
+        // Zonen bleiben (Begegnungen verweisen darauf), nur die SL-Hinweise fallen weg
+        zonen: k.zonen.map(({ hinweis: _h, ...z }) => z),
       })),
       begegnungen: begegnungen.map((b) => ({
         ...b,

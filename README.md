@@ -61,6 +61,11 @@ npm run web:dev    # Entwicklung: Vite mit Hot Reload (Server separat: npm run s
 
 Hosting über Tailscale Funnel, Einladen und Spielablauf: [`docs/anleitung-plattform.md`](docs/anleitung-plattform.md).
 
+**Eigene Daten neben dem Code** (alles in `daten/`, nicht im Repo, beim Sichern mitkopieren):
+- `daten/musik/`: Musik, hochgeladen im Spiel über „Musik …“ (SL).
+- `daten/bilder/`: Bilder für Kampfszene und Marken, hochgeladen in **Werkstatt → Bilder** (SL).
+- `daten/klaenge/`: **eigene Klangeffekte**. Dateien einfach hineinlegen, z. B. `treffer.ogg`, `krit-2.mp3`, `phase_gegner.wav`, dann Seite neu laden. Alle Namen und Tipps: [`docs/eigene-klaenge.md`](docs/eigene-klaenge.md).
+
 - **Regelwerk lesen:** [Klassen](docs/regelwerk/klassen.md) · [Waffen](docs/regelwerk/waffen.md) · [Gelände](docs/regelwerk/gelaende.md) · [Gegner](docs/regelwerk/gegner.md) · [Fähigkeiten](docs/regelwerk/faehigkeiten.md) · [Kampfkünste](docs/regelwerk/kampfkuenste.md)
 - **Balance:** [Bericht](docs/balance/bericht.md)
 - **Vorhersage-Rechner** für den Papier-Playtest: `tools/rechner/` → `docs/rechner/vorhersage.html`, veröffentlicht als Artifact (privat): https://claude.ai/artifact/MmYrTpGfpsnu66NFs9eE3r

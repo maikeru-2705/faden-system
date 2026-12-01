@@ -121,6 +121,7 @@ export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl,
             {waffen.map((w) => (
               <option key={w} value={w}>
                 {waffeName(w)}
+                {(content.waffen.get(w)?.hb ?? 0) > 0 ? ` (Hb ${e.haltbarkeit[w] ?? 0}/${content.waffen.get(w)!.hb})` : ''}
               </option>
             ))}
           </select>
@@ -128,8 +129,8 @@ export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl,
             <select value={kunst} onChange={(ev) => setKunst(ev.target.value)} aria-label="Kampfkunst">
               <option value="">Normaler Angriff</option>
               {kuenste.map((k) => (
-                <option key={k.id} value={k.id}>
-                  {k.name}
+                <option key={k.id} value={k.id} disabled={(e.haltbarkeit[waffe] ?? 0) <= 0}>
+                  {k.name} (−{k.hb} Hb)
                 </option>
               ))}
             </select>

@@ -94,7 +94,7 @@ export function EinheitPanel({ stand, einheit: e, ziel, setZiel, steuerbar, befe
               {waffenVon(c, e).map((w) => (
                 <option key={w} value={w}>
                   {waffeName(w)}
-                  {(content.waffen.get(w)?.hb ?? 0) > 0 ? ` (Hb ${e.haltbarkeit[w] ?? 0})` : ''}
+                  {(content.waffen.get(w)?.hb ?? 0) > 0 ? ` (Hb ${e.haltbarkeit[w] ?? 0}/${content.waffen.get(w)!.hb})` : ''}
                 </option>
               ))}
             </select>
@@ -105,8 +105,8 @@ export function EinheitPanel({ stand, einheit: e, ziel, setZiel, steuerbar, befe
               <select value={kunst} onChange={(ev) => setKunst(ev.target.value)}>
                 <option value="">Normaler Angriff</option>
                 {kuenste.map((k) => (
-                  <option key={k.id} value={k.id}>
-                    {k.name} (Hb {k.hb})
+                  <option key={k.id} value={k.id} disabled={(e.haltbarkeit[e.waffe] ?? 0) <= 0}>
+                    {k.name} (−{k.hb} Hb)
                   </option>
                 ))}
               </select>

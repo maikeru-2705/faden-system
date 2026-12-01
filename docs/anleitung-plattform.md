@@ -134,7 +134,7 @@ Bei jedem Angriff erscheint für alle eine kurze Szene im Fire-Emblem-Stil: link
 
 ### Eigene Klangeffekte
 
-Die Klangeffekte erzeugt der Browser selbst. Wer lieber eigene Aufnahmen will, legt Dateien in `daten/klaenge/` (der Ordner entsteht beim ersten Serverstart) und lädt die Seite neu. Der Dateiname bestimmt, wann die Datei klingt; was fehlt, bleibt synthetisch. Mehrere Varianten: `treffer-2.ogg`, `treffer-3.ogg` … (zufällig abwechselnd). Formate: OGG, MP3, WAV, M4A, FLAC. Kurze Dateien (unter 2 s, Kampfbeginn und Phasen bis etwa 3 s) und gleich laut gemischt wirken am besten.
+Ausführlich mit Tipps: [Eigene Klangeffekte](eigene-klaenge.md). Die Klangeffekte erzeugt der Browser selbst. Wer lieber eigene Aufnahmen will, legt Dateien in `daten/klaenge/` (der Ordner entsteht beim ersten Serverstart) und lädt die Seite neu. Der Dateiname bestimmt, wann die Datei klingt; was fehlt, bleibt synthetisch. Mehrere Varianten: `treffer-2.ogg`, `treffer-3.ogg` … (zufällig abwechselnd). Formate: OGG, MP3, WAV, M4A, FLAC. Kurze Dateien (unter 2 s, Kampfbeginn und Phasen bis etwa 3 s) und gleich laut gemischt wirken am besten.
 
 | Dateiname | Wann |
 |---|---|

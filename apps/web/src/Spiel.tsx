@@ -4,12 +4,14 @@ import { manhattan } from '@faden/rules'
 import { angriffsbereich, bedrohung, bewegungsbereich, reichweite, type EinheitState } from '@faden/game'
 import { api } from './api.ts'
 import { EinheitPanel } from './EinheitPanel.tsx'
-import { content } from './inhalt.ts'
+import { content, inhaltFuer } from './inhalt.ts'
 import { Karte, type Bereiche } from './Karte.tsx'
 import { ProtokollPanel } from './ProtokollPanel.tsx'
 import { SlPanel } from './SlPanel.tsx'
 import type { Spiel as SpielZustand } from './verbindung.ts'
 import { Werkstatt } from './werkstatt/Werkstatt.tsx'
+import { Figuren } from './figuren/Figuren.tsx'
+import { Aufstieg } from './figuren/Aufstieg.tsx'
 
 type Reiter = 'einheit' | 'protokoll' | 'sl'
 
@@ -21,7 +23,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
   const [versetzen, setVersetzen] = useState(false)
   const [meldung, setMeldung] = useState<string | null>(null)
   const [reiter, setReiter] = useState<Reiter>('einheit')
-  const [ansicht, setAnsicht] = useState<'spiel' | 'werkstatt'>('spiel')
+  const [ansicht, setAnsicht] = useState<'spiel' | 'figuren' | 'werkstatt'>('spiel')
   const istSl = ich?.rolle === 'sl'
 
   const steuerbar = (e: EinheitState) => istSl || (e.seite === 'spieler' && e.spielerId === ich?.id)
@@ -30,16 +32,17 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
   const bereiche: Bereiche = useMemo(() => {
     const leer: Bereiche = { bewegung: new Set(), angriff: new Set(), bedrohung: new Set(), ziele: new Set() }
     if (!stand.karte) return leer
-    if (bedrohungZeigen) leer.bedrohung = bedrohung(content, stand, stand.phase === 'spieler' ? 'gegner' : 'spieler')
+    const c = inhaltFuer(stand)
+    if (bedrohungZeigen) leer.bedrohung = bedrohung(c, stand, stand.phase === 'spieler' ? 'gegner' : 'spieler')
     if (!gewaehlt || !gewaehlt.aktiv) return leer
     if (steuerbar(gewaehlt) && !gewaehlt.hatGehandelt && !gewaehlt.amBoden) {
       if (!gewaehlt.hatBewegt) {
-        leer.bewegung = new Set(bewegungsbereich(content, stand, gewaehlt.id).keys())
+        leer.bewegung = new Set(bewegungsbereich(c, stand, gewaehlt.id).keys())
         leer.bewegung.delete(`${gewaehlt.x},${gewaehlt.y}`)
       }
-      leer.angriff = angriffsbereich(content, stand, gewaehlt.id)
+      leer.angriff = angriffsbereich(c, stand, gewaehlt.id)
       // Ziele: Gegner in Reichweite vom aktuellen Feld
-      const [min, max] = reichweite(content, stand, gewaehlt.id)
+      const [min, max] = reichweite(c, stand, gewaehlt.id)
       for (const u of Object.values(stand.einheiten)) {
         if (!u.aktiv || u.seite === gewaehlt.seite) continue
         const d = manhattan(gewaehlt, u)
@@ -87,7 +90,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
     <div className="spiel">
       <header className="kopf">
         <div className="titel">
-          <strong>{ansicht === 'werkstatt' ? 'Werkstatt' : begegnung ? begegnung.name : 'Faden-System'}</strong>
+          <strong>{ansicht === 'werkstatt' ? 'Werkstatt' : ansicht === 'figuren' ? 'Figuren' : begegnung ? begegnung.name : 'Faden-System'}</strong>
           {ansicht === 'spiel' && begegnung && (
             <span className={`phase ${stand.phase}`}>
               Runde {stand.runde} · {stand.phase === 'spieler' ? 'Spielerphase' : 'Gegnerphase'}
@@ -95,16 +98,19 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
           )}
         </div>
         <div className="kopf-rechts">
-          {istSl && (
-            <div className="umschalter" role="group" aria-label="Ansicht">
-              <button aria-pressed={ansicht === 'spiel'} onClick={() => setAnsicht('spiel')}>
-                Spiel
-              </button>
+          <div className="umschalter" role="group" aria-label="Ansicht">
+            <button aria-pressed={ansicht === 'spiel'} onClick={() => setAnsicht('spiel')}>
+              Spiel
+            </button>
+            <button aria-pressed={ansicht === 'figuren'} onClick={() => setAnsicht('figuren')}>
+              Figuren
+            </button>
+            {istSl && (
               <button aria-pressed={ansicht === 'werkstatt'} onClick={() => setAnsicht('werkstatt')}>
                 Werkstatt
               </button>
-            </div>
-          )}
+            )}
+          </div>
           {ansicht === 'spiel' && eigene.length > 0 && (
             <span className="eigene">
               {eigene.map((e) => (
@@ -143,7 +149,10 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
         </div>
       )}
 
-      {ansicht === 'werkstatt' && istSl ? (
+      <Aufstieg protokoll={spiel.protokoll} stand={stand} />
+      {ansicht === 'figuren' && ich ? (
+        <Figuren stand={stand} ich={ich} befehl={befehl} />
+      ) : ansicht === 'werkstatt' && istSl ? (
         <Werkstatt
           inhaltVersion={spiel.inhaltVersion}
           imSpielStarten={async (id) => {

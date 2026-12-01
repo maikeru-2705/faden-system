@@ -151,7 +151,6 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
     case 'begegnung_starten': {
       const nein = nurSl()
       if (nein) return nein
-      if (stand.begegnung) return fehler('Es läuft schon eine Begegnung. Erst beenden.')
       const einheiten = begegnungEinheiten(c, stand, b.begegnung, b.startzone, b.teilnehmer)
       if (typeof einheiten === 'string') return fehler(einheiten)
       const beg = c.begegnungen.get(b.begegnung)!

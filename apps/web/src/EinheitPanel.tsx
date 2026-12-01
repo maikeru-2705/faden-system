@@ -12,7 +12,7 @@ import {
   type EinheitState,
   type Spielstand,
 } from '@faden/game'
-import { content, kunstName, kurzStatus, waffeName } from './inhalt.ts'
+import { content, inhaltFuer, kunstName, kurzStatus, waffeName } from './inhalt.ts'
 
 interface Props {
   stand: Spielstand
@@ -26,13 +26,14 @@ interface Props {
 
 export function EinheitPanel({ stand, einheit: e, ziel, setZiel, steuerbar, befehl, meldung }: Props) {
   const [kunst, setKunst] = useState('')
+  const c = inhaltFuer(stand)
   const waffe = content.waffen.get(e.waffe)
-  const kuenste = kuensteVon(content, e)
+  const kuenste = kuensteVon(c, e)
     .map((k) => content.kampfkuenste.get(k)!)
     .filter((k) => k.art === waffe?.art)
   const zielEinheit = ziel ? stand.einheiten[ziel] : undefined
   const fc: Forecast | string | null =
-    zielEinheit && zielEinheit.seite !== e.seite ? angriffVorhersage(content, stand, e.id, zielEinheit.id, e.waffe, kunst || undefined) : null
+    zielEinheit && zielEinheit.seite !== e.seite ? angriffVorhersage(c, stand, e.id, zielEinheit.id, e.waffe, kunst || undefined) : null
   const darf = steuerbar && kannHandeln(e) && !e.hatGehandelt
 
   const ausfuehren = async (b: Befehl) => {
@@ -43,9 +44,9 @@ export function EinheitPanel({ stand, einheit: e, ziel, setZiel, steuerbar, befe
 
   // Heilen und Wachrütteln: mögliche Ziele
   const verbuendete = Object.values(stand.einheiten).filter((u) => u.aktiv && u.seite === e.seite && u.id !== e.id)
-  const staebe = waffenVon(content, e).filter((w) => content.waffen.get(w)?.art === 'stab')
+  const staebe = waffenVon(c, e).filter((w) => content.waffen.get(w)?.art === 'stab')
   const heilziele = staebe.flatMap((s) => {
-    const [min, max] = reichweite(content, stand, e.id, s)
+    const [min, max] = reichweite(c, stand, e.id, s)
     return verbuendete
       .filter((u) => {
         const d = manhattan(e, u)
@@ -89,7 +90,7 @@ export function EinheitPanel({ stand, einheit: e, ziel, setZiel, steuerbar, befe
           <label>
             Waffe
             <select value={e.waffe} onChange={(ev) => ausfuehren({ typ: 'waffe_wechseln', id: e.id, waffe: ev.target.value })}>
-              {waffenVon(content, e).map((w) => (
+              {waffenVon(c, e).map((w) => (
                 <option key={w} value={w}>
                   {waffeName(w)}
                   {(content.waffen.get(w)?.hb ?? 0) > 0 ? ` (Hb ${e.haltbarkeit[w] ?? 0})` : ''}

@@ -1,0 +1,170 @@
+/** Ansicht „Figuren“: eigene Figuren (Spieler) bzw. alle (SL), Erschaffung, Freigabe, Bogen. */
+import { useEffect, useState } from 'react'
+import { pruefeErschaffung, type Befehl, type FigurState, type Spielstand } from '@faden/game'
+import type { Ich } from '../api.ts'
+import { content, inhaltFuer } from '../inhalt.ts'
+import { Bogen } from './Bogen.tsx'
+import { Erschaffung, Uebersicht } from './Erschaffung.tsx'
+
+const STATUS: Record<FigurState['status'], string> = { eingereicht: 'wartet auf Freigabe', zurueck: 'zur Überarbeitung', freigegeben: 'spielt mit' }
+
+export function Figuren({ stand, ich, befehl }: { stand: Spielstand; ich: Ich; befehl: (b: Befehl) => Promise<string | null> }) {
+  const istSl = ich.rolle === 'sl'
+  const alle = Object.values(stand.figuren)
+  const sichtbar = istSl ? alle : [...alle.filter((f) => f.besitzer === ich.id), ...alle.filter((f) => f.besitzer !== ich.id && f.status === 'freigegeben')]
+  const [auswahl, setAuswahl] = useState<string | null>(sichtbar[0]?.id ?? null)
+  const [neu, setNeu] = useState(false)
+  const [bearbeiten, setBearbeiten] = useState(false)
+  /** IDs vor dem Einreichen einer neuen Figur – die neue wird gewählt, sobald sie vom Server kommt. */
+  const [warteAufNeue, setWarteAufNeue] = useState<Set<string> | null>(null)
+  useEffect(() => {
+    if (!warteAufNeue) return
+    const neue = Object.values(stand.figuren).find((x) => !warteAufNeue.has(x.id) && (istSl || x.besitzer === ich.id))
+    if (neue) {
+      setAuswahl(neue.id)
+      setWarteAufNeue(null)
+    }
+  }, [stand.figuren, warteAufNeue, istSl, ich.id])
+  // Ohne (gültige) Auswahl: die erste eigene bzw. sichtbare Figur zeigen
+  const gewaehlt = auswahl && stand.figuren[auswahl] ? auswahl : (sichtbar[0]?.id ?? null)
+  const f = gewaehlt ? stand.figuren[gewaehlt] : undefined
+  const c = inhaltFuer(stand)
+
+  let inhalt
+  if (neu) {
+    inhalt = (
+      <Erschaffung
+        befehl={befehl}
+        fertig={(id, eingereicht) => {
+          setNeu(false)
+          if (id) setAuswahl(id)
+          else if (eingereicht) setWarteAufNeue(new Set(Object.keys(stand.figuren)))
+        }}
+      />
+    )
+  } else if (!f) {
+    inhalt = (
+      <section className="panel figuren-leer">
+        <h1>Figuren</h1>
+        <p>{istSl ? 'Noch keine Spielerfiguren. Die Spieler erschaffen ihre Figuren hier und reichen sie ein; du gibst sie frei.' : 'Du hast noch keine Figur. Leg los mit „Neue Figur“.'}</p>
+        {!istSl && (
+          <button className="primaer" onClick={() => setNeu(true)}>
+            Neue Figur erschaffen
+          </button>
+        )}
+      </section>
+    )
+  } else if (f.status !== 'freigegeben' && (bearbeiten || (f.status === 'zurueck' && f.besitzer === ich.id))) {
+    inhalt = <Erschaffung key={f.id} entwurf={f} befehl={befehl} fertig={() => setBearbeiten(false)} />
+  } else if (f.status !== 'freigegeben') {
+    inhalt = <Pruefen f={f} istSl={istSl} istBesitzer={f.besitzer === ich.id} befehl={befehl} bearbeiten={() => setBearbeiten(true)} />
+  } else {
+    inhalt = <Bogen key={f.id} c={c} stand={stand} f={f} istSl={istSl} istBesitzer={f.besitzer === ich.id} befehl={befehl} />
+  }
+
+  return (
+    <main className="figuren-ansicht">
+      <nav className="seite figuren-liste" aria-label="Figuren">
+        <section className="panel">
+          <h2>{istSl ? 'Alle Spielerfiguren' : 'Figuren'}</h2>
+          <ul className="liste">
+            {sichtbar.map((x) => (
+              <li key={x.id}>
+                <button
+                  className={`figur-knopf ${x.id === gewaehlt && !neu ? 'gewaehlt' : ''}`}
+                  onClick={() => {
+                    setAuswahl(x.id)
+                    setNeu(false)
+                    setBearbeiten(false)
+                  }}
+                >
+                  <strong>{x.erschaffung.name}</strong>
+                  <span className={`status-marke ${x.status}`}>{STATUS[x.status]}</span>
+                  <span className="hinweis">
+                    {x.status === 'freigegeben' ? `${content.klassen.get(x.klasse)?.name} · Stufe ${x.stufe}` : ''} {istSl || x.besitzer !== ich.id ? `· ${x.besitzerName}` : ''}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button onClick={() => setNeu(true)}>Neue Figur …</button>
+        </section>
+      </nav>
+      <div className="figuren-inhalt">{inhalt}</div>
+    </main>
+  )
+}
+
+function Pruefen({ f, istSl, istBesitzer, befehl, bearbeiten }: { f: FigurState; istSl: boolean; istBesitzer: boolean; befehl: (b: Befehl) => Promise<string | null>; bearbeiten: () => void }) {
+  const [kommentar, setKommentar] = useState('')
+  const [persoenlich, setPersoenlich] = useState('')
+  const [meldung, setMeldung] = useState<string | null>(null)
+  const probleme = pruefeErschaffung(content, f.erschaffung)
+  const freitext = f.erschaffung.persoenlich === null
+  const persoenlicheListe = [...content.faehigkeiten.values()].filter((x) => x.quelle === 'persoenlich')
+  return (
+    <section className="panel pruefen">
+      <h1>{f.erschaffung.name}</h1>
+      <p className="hinweis">
+        Von {f.besitzerName} · {f.status === 'eingereicht' ? 'wartet auf Freigabe' : 'zur Überarbeitung zurückgegeben'}
+      </p>
+      {f.kommentar && (
+        <p className="kommentar">
+          <strong>Anmerkung der SL:</strong> {f.kommentar}
+        </p>
+      )}
+      <Uebersicht e={f.erschaffung} />
+      {probleme.length > 0 && (
+        <ul className="regeln warn">
+          {probleme.map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ul>
+      )}
+      {meldung && <p className="warn">{meldung}</p>}
+      {istSl && f.status === 'eingereicht' && (
+        <div className="aktionen">
+          {freitext && (
+            <label>
+              Eigene Fähigkeit als Regel (optional)
+              <select value={persoenlich} onChange={(e) => setPersoenlich(e.target.value)}>
+                <option value="">ohne Regelwirkung lassen („Eigene Fähigkeit“)</option>
+                {persoenlicheListe.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name} – {x.beschreibung}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <div className="knopf-reihe">
+            <button className="primaer" disabled={probleme.length > 0} onClick={async () => setMeldung(await befehl({ typ: 'figur_freigeben', figur: f.id, ...(persoenlich ? { persoenlich } : {}) }))}>
+              Freigeben
+            </button>
+          </div>
+          <form
+            className="zeile"
+            onSubmit={async (e) => {
+              e.preventDefault()
+              setMeldung(await befehl({ typ: 'figur_zurueckgeben', figur: f.id, kommentar }))
+              setKommentar('')
+            }}
+          >
+            <input value={kommentar} onChange={(e) => setKommentar(e.target.value)} placeholder="Was soll sich ändern?" aria-label="Anmerkung" />
+            <button type="submit" disabled={!kommentar.trim()}>
+              Zurückgeben
+            </button>
+          </form>
+        </div>
+      )}
+      {(istBesitzer || istSl) && (
+        <div className="knopf-reihe">
+          <button onClick={bearbeiten}>Bearbeiten</button>
+          <button className="leise" onClick={async () => setMeldung(await befehl({ typ: 'figur_loeschen', figur: f.id }))}>
+            Entwurf löschen
+          </button>
+        </div>
+      )}
+    </section>
+  )
+}

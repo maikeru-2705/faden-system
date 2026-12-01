@@ -1,10 +1,10 @@
 /** Protokoll aller Ereignisse und Chat; darunter Proben würfeln. */
 import { useEffect, useRef, useState } from 'react'
-import { figurEinheit, figurMental } from '@faden/content'
+import { FERTIGKEIT_BONUS, FERTIGKEITEN, figurEinheit, figurMental } from '@faden/content'
 import type { Difficulty } from '@faden/rules'
-import type { Befehl, GespeichertesEreignis, Spielstand } from '@faden/game'
+import { fertigkeitenVon, type Befehl, type GespeichertesEreignis, type Spielstand } from '@faden/game'
 import type { Ich } from './api.ts'
-import { beschreibe, content } from './inhalt.ts'
+import { beschreibe, inhaltFuer } from './inhalt.ts'
 
 interface Props {
   stand: Spielstand
@@ -73,15 +73,19 @@ const WERTE: Array<[string, string]> = [
 ]
 
 function ProbeForm({ stand, ich, befehl, meldung }: Omit<Props, 'protokoll'>) {
-  const eigene = [...content.figuren.values()].filter((f) => ich.rolle === 'sl' || stand.zuteilung[f.id] === ich.id)
+  const c = inhaltFuer(stand)
+  const eigene = [...c.figuren.values()].filter((f) => ich.rolle === 'sl' || stand.zuteilung[f.id] === ich.id)
   const [figur, setFigur] = useState(eigene[0]?.id ?? '')
   const [wert, setWert] = useState('weisheit')
   const [schwierigkeit, setSchwierigkeit] = useState<Difficulty>('normal')
   const [bonus, setBonus] = useState(0)
+  const [fertigkeit, setFertigkeit] = useState('')
+  const sf = stand.figuren[figur]
+  const geuebt = !!fertigkeit && !!sf && fertigkeitenVon(sf.erschaffung).includes(fertigkeit)
   const zahl = (() => {
     if (!figur) return 0
-    const m = figurMental(content, figur) as unknown as Record<string, number>
-    const s = figurEinheit(content, figur).stats as unknown as Record<string, number>
+    const m = figurMental(c, figur) as unknown as Record<string, number>
+    const s = figurEinheit(c, figur).stats as unknown as Record<string, number>
     return m[wert] ?? s[wert] ?? 0
   })()
   if (eigene.length === 0) return null
@@ -120,6 +124,17 @@ function ProbeForm({ stand, ich, befehl, meldung }: Omit<Props, 'protokoll'>) {
           </select>
         </label>
         <label>
+          Fertigkeit{fertigkeit ? (geuebt ? ` (geübt, +${FERTIGKEIT_BONUS})` : ' (nicht geübt)') : ''}
+          <select id="probe-fertigkeit" value={fertigkeit} onChange={(e) => setFertigkeit(e.target.value)}>
+            <option value="">(keine)</option>
+            {FERTIGKEITEN.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
           Sonstiges (±)
           <input id="probe-bonus" type="number" value={bonus} onChange={(e) => setBonus(Number(e.target.value) || 0)} />
         </label>
@@ -130,11 +145,13 @@ function ProbeForm({ stand, ich, befehl, meldung }: Omit<Props, 'protokoll'>) {
           meldung(
             await befehl({
               typ: 'probe',
-              wer: content.figuren.get(figur)!.name.split(' ')[0]!,
+              wer: c.figuren.get(figur)!.name.split(' ')[0]!,
               wert: WERTE.find(([k]) => k === wert)![1],
               zahl,
               schwierigkeit,
               bonus,
+              ...(geuebt ? { fertigkeit: FERTIGKEIT_BONUS } : {}),
+              ...(fertigkeit ? { notiz: FERTIGKEITEN.find((f) => f.id === fertigkeit)!.name } : {}),
             }),
           )
         }

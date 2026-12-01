@@ -1,6 +1,6 @@
 /** Spieldaten im Browser (dieselben wie auf dem Server) und kleine Anzeige-Helfer. */
 import { kernDaten, loadContent, type Content } from '@faden/content'
-import type { EinheitState, Ereignis, GespeichertesEreignis, Spielstand } from '@faden/game'
+import { mitFiguren, type EinheitState, type Ereignis, type GespeichertesEreignis, type Spielstand } from '@faden/game'
 
 /**
  * Klassen, Waffen usw. sind eingebaut; Karten und Begegnungen kommen live vom Server (E-66),
@@ -9,8 +9,16 @@ import type { EinheitState, Ereignis, GespeichertesEreignis, Spielstand } from '
  */
 const KERN = kernDaten()
 export let content: Content = loadContent({ ...KERN, karten: [], begegnungen: [] })
+/** Spieldaten inkl. freigegebener Spielerfiguren dieses Stands (für alle Regel-Aufrufe mit Spielstand). */
+export const inhaltFuer = (s: Spielstand): Content => mitFiguren(content, s.figuren)
+
 export function inhaltSetzen(inhalt: { karten: unknown[]; begegnungen: unknown[] }) {
-  content = loadContent({ ...KERN, ...inhalt })
+  try {
+    content = loadContent({ ...KERN, ...inhalt })
+  } catch (err) {
+    // Lieber mit dem alten Stand weiterspielen als die Seite abstürzen lassen
+    console.error('Karten/Begegnungen vom Server sind fehlerhaft, alter Stand bleibt:', err)
+  }
 }
 
 export const waffeName = (id: string) => content.waffen.get(id)?.name ?? id

@@ -1,0 +1,376 @@
+/** Figurenbogen (06 M2): Werte, Kampfwerte, Ränge, Fähigkeiten, Inventar, Klassenwechsel, SL-Werkzeuge. */
+import { useState } from 'react'
+import { classCap, KLASSENSTUFEN, STUFE_AB, type Content } from '@faden/content'
+import { STAT_KEYS, WEAPON_TYPES, type WeaponType } from '@faden/rules'
+import { klasseFrei, mitKlassenboden, type Befehl, type FigurState, type Spielstand } from '@faden/game'
+import { bogenDaten, bogenMarkdown, WAFFENART_NAME, WERT_NAME } from './bogen.ts'
+
+interface Props {
+  c: Content
+  stand: Spielstand
+  f: FigurState
+  istSl: boolean
+  istBesitzer: boolean
+  befehl: (b: Befehl) => Promise<string | null>
+}
+
+const STUFE_NAME: Record<string, string> = { grund: 'Grund', anfaenger: 'Anfänger', spezialist: 'Spezialist', fortgeschritten: 'Fortgeschritten', meister: 'Meister' }
+
+export function Bogen({ c, stand, f, istSl, istBesitzer, befehl }: Props) {
+  const d = bogenDaten(c, f)
+  const [meldung, setMeldung] = useState<string | null>(null)
+  const darf = istSl || istBesitzer
+  const lager = !stand.begegnung
+  const aus = async (b: Befehl) => setMeldung(await befehl(b))
+
+  const herunterladen = () => {
+    const blob = new Blob([bogenMarkdown(c, f)], { type: 'text/markdown;charset=utf-8' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = `${f.erschaffung.name}.md`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  }
+
+  return (
+    <div className="bogen">
+      <header className="bogen-kopf">
+        <div>
+          <h1>{d.name}</h1>
+          <p className="hinweis">
+            {d.klasse} · Stufe {d.stufe} · {d.hintergrund} · {d.herkunft} · gespielt von {f.besitzerName}
+          </p>
+        </div>
+        <div className="ep-leiste" role="meter" aria-label="Erfahrung" aria-valuemin={0} aria-valuemax={100} aria-valuenow={d.ep}>
+          <span>EP {d.ep}/100</span>
+          <div className="ep-balken">
+            <div style={{ width: `${Math.min(100, d.ep)}%` }} />
+          </div>
+        </div>
+        <button onClick={herunterladen}>Als Markdown herunterladen</button>
+      </header>
+      {meldung && (
+        <p className="warn" role="alert">
+          {meldung}
+        </p>
+      )}
+      {f.erschaffung.beschreibung && <p className="bogen-beschreibung">{f.erschaffung.beschreibung}</p>}
+
+      <div className="bogen-raster">
+        <section className="panel">
+          <h2>Werte</h2>
+          <table className="werte-tabelle">
+            <thead>
+              <tr>
+                <th />
+                <th>Wert</th>
+                <th title="persönlicher Wert + Klassenmodifikator">Zusammensetzung</th>
+                <th>Grenze</th>
+                {darf && <th>Wachstum</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {d.werte.map((w) => (
+                <tr key={w.k}>
+                  <th>{WERT_NAME[w.k]}</th>
+                  <td className={`zahl gross ${w.gezeigt >= w.grenze ? 'am-limit' : ''}`}>{w.gezeigt}</td>
+                  <td className="zahl hinweis">
+                    {w.persoenlich}
+                    {w.mod ? ` ${w.mod > 0 ? '+' : '−'} ${Math.abs(w.mod)}` : ''}
+                  </td>
+                  <td className="zahl hinweis">{w.grenze}</td>
+                  {darf && <td className="zahl hinweis">{w.wachstum} %</td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <section className="panel">
+          <h2>Kampf</h2>
+          <dl className="werte-liste">
+            {d.kampf.map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <h2>Mentale Werte</h2>
+          <dl className="werte-liste">
+            {d.mental.map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="hinweis">Fertigkeiten: {d.fertigkeiten.join(', ') || '–'}</p>
+        </section>
+
+        <section className="panel">
+          <h2>Ränge</h2>
+          <ul className="liste klein">
+            {d.raenge.map((r) => (
+              <li key={r.art} className="rang-zeile">
+                <span>
+                  {WAFFENART_NAME[r.art]}
+                  {r.talent ? ' ★' : ''}
+                </span>
+                <strong>{r.rang}</strong>
+                <span className="rang-balken" title={r.naechste ? `${r.ep}/${r.naechste} Rang-EP` : `${r.ep} Rang-EP (höchster Rang)`}>
+                  <span style={{ width: `${r.naechste ? Math.min(100, (r.ep / r.naechste) * 100) : 100}%` }} />
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="hinweis">★ = Talent</p>
+        </section>
+
+        <section className="panel">
+          <h2>Fähigkeiten</h2>
+          <ul className="liste">
+            {d.faehigkeiten.map((x) => (
+              <li key={x.name}>
+                <strong>{x.name}</strong>
+                <br />
+                <span className="hinweis">{x.beschreibung}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <Inventar c={c} stand={stand} f={f} darf={darf} lager={lager} aus={aus} />
+        <Klassenwechsel c={c} f={f} darf={darf} lager={lager} istSl={istSl} aus={aus} />
+        {istSl && <SlWerkzeuge c={c} f={f} lager={lager} aus={aus} />}
+      </div>
+    </div>
+  )
+}
+
+function Inventar({ c, stand, f, darf, lager, aus }: { c: Content; stand: Spielstand; f: FigurState; darf: boolean; lager: boolean; aus: (b: Befehl) => void }) {
+  const d = bogenDaten(c, f)
+  return (
+    <section className="panel">
+      <h2>Inventar ({f.inventar.length}/5)</h2>
+      <ul className="liste">
+        {d.inventar.map((x, i) => (
+          <li key={`${x.id}${i}`} className="gegenstand">
+            <span>
+              <strong>{x.name}</strong>
+              {i === 0 && ' (ausgerüstet)'}
+              <br />
+              <span className="hinweis">{x.info}</span>
+            </span>
+            {darf && lager && (
+              <span className="knopf-reihe">
+                {i > 0 && <button onClick={() => aus({ typ: 'inventar', figur: f.id, aktion: 'ausruesten', index: i })}>Ausrüsten</button>}
+                {f.inventar.length > 1 && <button onClick={() => aus({ typ: 'inventar', figur: f.id, aktion: 'ablegen', index: i })}>In den Konvoi</button>}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+      <h2>Konvoi der Gruppe ({stand.konvoi.length})</h2>
+      {stand.konvoi.length === 0 ? (
+        <p className="hinweis">Leer.</p>
+      ) : (
+        <ul className="liste klein">
+          {stand.konvoi.map((id, i) => (
+            <li key={`${id}${i}`} className="gegenstand">
+              <span>{c.waffen.get(id)?.name ?? id}</span>
+              {darf && lager && f.inventar.length < 5 && <button onClick={() => aus({ typ: 'inventar', figur: f.id, aktion: 'nehmen', index: i })}>Nehmen</button>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {!lager && <p className="hinweis">Tauschen geht im Lager (wenn keine Begegnung läuft).</p>}
+    </section>
+  )
+}
+
+function Klassenwechsel({ c, f, darf, lager, istSl, aus }: { c: Content; f: FigurState; darf: boolean; lager: boolean; istSl: boolean; aus: (b: Befehl) => void }) {
+  const [vorschau, setVorschau] = useState<string | null>(null)
+  const klassen = [...c.klassen.values()].filter((k) => k.stufe !== 'lore')
+  const aktuell = c.klassen.get(f.klasse)!
+  const ziel = vorschau ? c.klassen.get(vorschau) : undefined
+  return (
+    <section className="panel klassen-panel">
+      <h2>Klasse</h2>
+      <p>
+        Aktuell: <strong>{aktuell.name}</strong> ({STUFE_NAME[aktuell.stufe]}) · Klassen-EP {f.klassenEp[f.klasse] ?? 0}
+      </p>
+      {ziel && (
+        <div className="vorschau-klasse">
+          <h3>
+            {aktuell.name} → {ziel.name}
+          </h3>
+          <table className="werte-tabelle klein">
+            <thead>
+              <tr>
+                <th />
+                {STAT_KEYS.map((s) => (
+                  <th key={s}>{WERT_NAME[s]}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {[aktuell, ziel].map((k, i) => {
+                const werte = i === 0 ? f.werte : mitKlassenboden(f.werte, k)
+                return (
+                  <tr key={k.id}>
+                    <th>{i === 0 ? 'jetzt' : 'danach'}</th>
+                    {STAT_KEYS.map((s) => (
+                      <td key={s} className="zahl">
+                        {Math.min(werte[s] + (k.modifikatoren[s] ?? 0), classCap(k, s))}
+                      </td>
+                    ))}
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+          <p className="hinweis">
+            Mov {aktuell.mov} → {ziel.mov} · Waffen: {[...ziel.waffen.haupt, ...ziel.waffen.neben].map((a: WeaponType) => WAFFENART_NAME[a]).join(', ')} · {ziel.bewegungsart}
+          </p>
+          <div className="knopf-reihe">
+            <button
+              className="primaer"
+              disabled={!lager || !darf}
+              onClick={() => {
+                aus({ typ: 'klasse_wechseln', figur: f.id, klasse: ziel.id })
+                setVorschau(null)
+              }}
+            >
+              {ziel.name} werden
+            </button>
+            <button className="leise" onClick={() => setVorschau(null)}>
+              Abbrechen
+            </button>
+          </div>
+        </div>
+      )}
+      {KLASSENSTUFEN.filter((s) => s !== 'lore').map((stufe) => {
+        const liste = klassen.filter((k) => k.stufe === stufe)
+        return (
+          <details key={stufe} open={STUFE_AB[stufe] <= f.stufe}>
+            <summary>
+              {STUFE_NAME[stufe]} (ab Stufe {STUFE_AB[stufe]})
+            </summary>
+            <ul className="liste klein">
+              {liste.map((k) => {
+                const frei = klasseFrei(c, f, k.id)
+                return (
+                  <li key={k.id} className="klassen-zeile">
+                    <button className={`zonen-knopf ${k.id === f.klasse ? 'gewaehlt' : ''}`} disabled={k.id === f.klasse || (!frei.frei && !istSl)} onClick={() => setVorschau(k.id)}>
+                      {k.name}
+                    </button>
+                    <span className="hinweis">{k.id === f.klasse ? 'aktuell' : frei.frei ? 'frei' : frei.grund}</span>
+                  </li>
+                )
+              })}
+            </ul>
+          </details>
+        )
+      })}
+      {!lager && <p className="hinweis">Klassen wechseln geht im Lager.</p>}
+    </section>
+  )
+}
+
+function SlWerkzeuge({ c, f, lager, aus }: { c: Content; f: FigurState; lager: boolean; aus: (b: Befehl) => void }) {
+  const [ep, setEp] = useState(20)
+  const [grund, setGrund] = useState('Meilenstein')
+  const [art, setArt] = useState<WeaponType>(f.erschaffung.talente[0] ?? 'schwert')
+  const [menge, setMenge] = useState(5)
+  const [meister, setMeister] = useState('')
+  const [loeschen, setLoeschen] = useState(false)
+  const waffen = [...c.waffen.values()].filter((w) => !w.natuerlich)
+  const [gegenstand, setGegenstand] = useState(waffen[0]?.id ?? '')
+  const meisterKlassen = [...c.klassen.values()].filter((k) => k.stufe === 'meister' && !f.storyFrei.includes(k.id))
+  return (
+    <section className="panel">
+      <h2>Spielleitung</h2>
+      <form
+        className="zeile"
+        onSubmit={(e) => {
+          e.preventDefault()
+          aus({ typ: 'ep_vergeben', figuren: [f.id], menge: ep, grund })
+        }}
+      >
+        <input type="number" min={1} max={1000} value={ep} onChange={(e) => setEp(Number(e.target.value) || 0)} aria-label="EP" className="schmal" />
+        <input value={grund} onChange={(e) => setGrund(e.target.value)} aria-label="Grund" />
+        <button type="submit">EP geben</button>
+      </form>
+      <form
+        className="zeile"
+        onSubmit={(e) => {
+          e.preventDefault()
+          aus({ typ: 'training', figur: f.id, art, menge })
+        }}
+      >
+        <select value={art} onChange={(e) => setArt(e.target.value as WeaponType)} aria-label="Waffenart">
+          {WEAPON_TYPES.map((a) => (
+            <option key={a} value={a}>
+              {WAFFENART_NAME[a]}
+            </option>
+          ))}
+        </select>
+        <input type="number" min={1} max={20} value={menge} onChange={(e) => setMenge(Number(e.target.value) || 0)} aria-label="Rang-EP" className="schmal" />
+        <button type="submit" disabled={!lager}>
+          Training
+        </button>
+      </form>
+      <form
+        className="zeile"
+        onSubmit={(e) => {
+          e.preventDefault()
+          aus({ typ: 'gegenstand_geben', figur: f.id, gegenstand })
+        }}
+      >
+        <select value={gegenstand} onChange={(e) => setGegenstand(e.target.value)} aria-label="Gegenstand">
+          {waffen.map((w) => (
+            <option key={w.id} value={w.id}>
+              {w.name} ({WAFFENART_NAME[w.art]} {w.rang})
+            </option>
+          ))}
+        </select>
+        <button type="submit">Geben</button>
+      </form>
+      {meisterKlassen.length > 0 && (
+        <form
+          className="zeile"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (meister) aus({ typ: 'story_freigeben', figur: f.id, klasse: meister })
+          }}
+        >
+          <select value={meister} onChange={(e) => setMeister(e.target.value)} aria-label="Meisterklasse">
+            <option value="">Story-Bedingung für Meisterklasse …</option>
+            {meisterKlassen.map((k) => (
+              <option key={k.id} value={k.id}>
+                {k.name}
+              </option>
+            ))}
+          </select>
+          <button type="submit" disabled={!meister}>
+            Erfüllt
+          </button>
+        </form>
+      )}
+      {!loeschen ? (
+        <button className="leise" onClick={() => setLoeschen(true)}>
+          Figur löschen …
+        </button>
+      ) : (
+        <div className="knopf-reihe">
+          <span className="warn">„{f.erschaffung.name}“ löschen? Rückgängig nur über „Letzten Schritt zurücknehmen“.</span>
+          <button onClick={() => aus({ typ: 'figur_loeschen', figur: f.id })}>Ja, löschen</button>
+          <button className="leise" onClick={() => setLoeschen(false)}>
+            Abbrechen
+          </button>
+        </div>
+      )}
+    </section>
+  )
+}

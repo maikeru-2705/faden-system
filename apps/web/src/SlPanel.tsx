@@ -1,8 +1,8 @@
 /** Werkzeuge der Spielleitung: Einladungen, Zuteilung, Begegnungen, Phasen, Eingriffe. */
 import { useState } from 'react'
-import type { Befehl, EinheitState, Spielstand } from '@faden/game'
+import { standardTeilnehmer, type Befehl, type EinheitState, type Spielstand } from '@faden/game'
 import { api } from './api.ts'
-import { content } from './inhalt.ts'
+import { content, inhaltFuer } from './inhalt.ts'
 import type { Anwesenheit } from './verbindung.ts'
 
 interface Props {
@@ -24,6 +24,10 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
   const [startzone, setStartzone] = useState('')
   const zonen = b ? b.startzonen : []
   const zone = zonen.includes(startzone) ? startzone : zonen[0] ?? ''
+  const c = inhaltFuer(stand)
+  const [teilnehmerWahl, setTeilnehmer] = useState<string[] | null>(null)
+  const teilnehmer = (teilnehmerWahl ?? standardTeilnehmer(c, stand)).filter((id) => c.figuren.has(id))
+  const zonenFelder = b ? (content.karten.get(b.karte)?.zonen.find((z) => z.id === zone)?.felder.length ?? 0) : 0
 
   const ausfuehren = async (x: Befehl) => meldung(await befehl(x))
   const linkZeigen = (id: string, pfad: string) => setLinks((l) => ({ ...l, [id]: `${location.origin}${pfad}` }))
@@ -89,6 +93,7 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
 
       <section className="panel">
         <h2>Erben zuteilen</h2>
+        <p className="hinweis">Spielerfiguren steuert automatisch, wer sie erschaffen hat.</p>
         <div className="raster-2">
           {[...content.figuren.values()].map((f) => (
             <label key={f.id}>
@@ -151,8 +156,24 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
             </ul>
           </details>
         )}
+        <fieldset className="teilnehmer">
+          <legend>
+            Es kämpfen mit ({teilnehmer.length}/{zonenFelder} Startfelder)
+          </legend>
+          {[...c.figuren.values()].map((f) => (
+            <label key={f.id} className="check">
+              <input
+                type="checkbox"
+                checked={teilnehmer.includes(f.id)}
+                onChange={(e) => setTeilnehmer(e.target.checked ? [...teilnehmer, f.id] : teilnehmer.filter((x) => x !== f.id))}
+              />
+              {f.name.split(' ')[0]}
+              {stand.figuren[f.id] ? ' (Spielerfigur)' : ''}
+            </label>
+          ))}
+        </fieldset>
         <div className="knopf-reihe">
-          <button className="primaer" onClick={() => ausfuehren({ typ: 'begegnung_starten', begegnung, startzone: zone })}>
+          <button className="primaer" onClick={() => ausfuehren({ typ: 'begegnung_starten', begegnung, startzone: zone, teilnehmer })}>
             {stand.begegnung ? 'Neu starten' : 'Starten'}
           </button>
           {stand.begegnung && <button onClick={() => ausfuehren({ typ: 'begegnung_beenden' })}>Beenden</button>}

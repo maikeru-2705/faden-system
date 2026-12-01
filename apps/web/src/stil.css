@@ -346,3 +346,20 @@ input.lautstaerke { width: 90px; padding: 0; accent-color: var(--gold); border: 
 .ziel-leiste .ziel { display: inline-flex; gap: 6px; align-items: baseline; }
 .ziel-leiste .ziel.erfuellt { color: var(--ok); }
 .ziel-leiste .fortschritt { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Aktionen (2c-3a) */
+.aktionen-weitere { display: grid; gap: 10px; border-top: 1px dashed var(--line); padding-top: 10px; }
+.aktion-gruppe { display: grid; gap: 6px; }
+.aktion-gruppe h3 { margin: 0; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.tausch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; }
+.tausch > button { grid-column: 1 / -1; justify-self: start; }
+.faehigkeit-knopf { display: grid; gap: 4px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.objekt.tuer rect { fill: #8a5a2b; stroke: #3d2610; stroke-width: 1.5; }
+.objekt.tuer.offen rect { fill: #6b4a2a; opacity: 0.7; }
+.objekt.truhe rect { fill: #c8962c; stroke: #5b3d0c; stroke-width: 1.5; }
+.objekt.truhe.offen rect { fill: #7d6a4a; opacity: 0.6; }
+.objekt.hebel line { stroke: #d9d4c7; stroke-width: 4; stroke-linecap: round; }
+.objekt.hebel.offen line { stroke: var(--gold); }
+.objekt .schloss { font-size: 10px; text-anchor: middle; }
+.traegt-marke circle { fill: var(--gold); stroke: rgba(0, 0, 0, 0.4); }
+.traegt-marke text { fill: #1b1405; font: 800 11px var(--font); text-anchor: middle; dominant-baseline: middle; }

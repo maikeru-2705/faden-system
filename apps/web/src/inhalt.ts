@@ -82,6 +82,27 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
       return ev.aenderungen.map((x) => `${name(s, x.id)}: ${x.grund} → ${x.hp} HP${x.erstarrung !== (s.einheiten[x.id]?.erstarrung ?? x.erstarrung) ? `, Erstarrung ${x.erstarrung}` : ''}`).join(' · ')
     case 'verstaerkung/eingetroffen':
       return `Verstärkung trifft ein: ${ev.einheiten.map((x) => name(s, x.id)).join(', ')}.`
+    case 'gegenstand/benutzt': {
+      const g = content.gegenstaende.get(ev.gegenstand)?.name ?? ev.gegenstand
+      const wem = ev.ziel === ev.von ? '' : ` für ${name(s, ev.ziel)}`
+      return `${name(s, ev.von)} benutzt ${g}${wem}${ev.stehtAuf ? ` – ${name(s, ev.ziel)} steht auf` : ''} (noch ${ev.rest}).`
+    }
+    case 'einheit/getauscht':
+      return `${name(s, ev.a)} und ${name(s, ev.b)} tauschen.`
+    case 'einheit/gerettet':
+      return `${name(s, ev.von)} nimmt ${name(s, ev.ziel)} auf.`
+    case 'einheit/abgesetzt':
+      return ev.aktion ? `${name(s, ev.von)} setzt ${name(s, ev.ziel)} ab.` : `${name(s, ev.von)} fällt – ${name(s, ev.ziel)} landet auf dem Boden.`
+    case 'objekt/geoeffnet': {
+      const was = ev.art === 'hebel' ? 'legt einen Hebel um' : ev.art === 'truhe' ? 'öffnet eine Truhe' : 'öffnet eine Tür'
+      const mit = ev.verbraucht ? ` (mit ${content.gegenstaende.get(ev.verbraucht.gegenstand)?.name ?? ev.verbraucht.gegenstand})` : ''
+      const fund = ev.gegenstand ? `: ${content.gegenstaende.get(ev.gegenstand)?.name ?? content.waffen.get(ev.gegenstand)?.name ?? ev.gegenstand}${ev.ins === 'konvoi' ? ' (in den Konvoi)' : ''}` : ''
+      return `${name(s, ev.von)} ${was}${mit}${fund}.`
+    }
+    case 'einheit/gegenstand':
+      return `SL gibt ${name(s, ev.id)}: ${content.gegenstaende.get(ev.gegenstand)?.name ?? content.waffen.get(ev.gegenstand)?.name ?? ev.gegenstand}.`
+    case 'aktion/eingesetzt':
+      return `${name(s, ev.von)} setzt „${content.faehigkeiten.get(ev.faehigkeit)?.name ?? ev.faehigkeit}“ ein${ev.ziel ? ` (Ziel: ${name(s, ev.ziel)})` : ''}. Die SL handhabt die Wirkung.`
     case 'figur/eingereicht':
       return `${ev.besitzerName} reicht die Figur „${ev.erschaffung.name}“ ein.`
     case 'figur/zurueckgegeben':

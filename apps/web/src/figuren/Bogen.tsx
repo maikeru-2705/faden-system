@@ -178,7 +178,7 @@ function Inventar({ c, stand, f, darf, lager, aus }: { c: Content; stand: Spiels
         <ul className="liste klein">
           {stand.konvoi.map((id, i) => (
             <li key={`${id}${i}`} className="gegenstand">
-              <span>{c.waffen.get(id)?.name ?? id}</span>
+              <span>{c.waffen.get(id)?.name ?? c.gegenstaende.get(id)?.name ?? id}</span>
               {darf && lager && f.inventar.length < 5 && <button onClick={() => aus({ typ: 'inventar', figur: f.id, aktion: 'nehmen', index: i })}>Nehmen</button>}
             </li>
           ))}
@@ -303,11 +303,20 @@ function SlWerkzeuge({ c, f, lager, aus }: { c: Content; f: FigurState; lager: b
         }}
       >
         <select value={gegenstand} onChange={(e) => setGegenstand(e.target.value)} aria-label="Gegenstand">
-          {waffen.map((w) => (
-            <option key={w.id} value={w.id}>
-              {w.name} ({WAFFENART_NAME[w.art]} {w.rang})
-            </option>
-          ))}
+          <optgroup label="Gegenstände">
+            {[...c.gegenstaende.values()].map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label="Waffen">
+            {waffen.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.name} ({WAFFENART_NAME[w.art]} {w.rang})
+              </option>
+            ))}
+          </optgroup>
         </select>
         <button type="submit">Geben</button>
       </form>

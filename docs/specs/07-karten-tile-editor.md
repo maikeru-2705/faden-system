@@ -33,7 +33,7 @@ Zone    { id, name, felder, art: 'start'|'verstaerkung'|'ausloeser'|'stille'|'kr
 - [x] Neue Karte mit Breite/Höhe/Maßstab; Größe nachträglich ändern (Rand hinzufügen/abschneiden).
 - [x] **Pinsel:** Gelände malen (Einzelfeld, Rechteck, Füllen); Radierer; Pipette. *(Linie fehlt noch.)*
 - [x] **Kachelpalette** nach Kategorie (Boden, Wand, Wasser/Abgrund, Deckung, Lore: Stillstaub, Kristall, Riss).
-- [ ] **Objekte** setzen/löschen *(erledigt)*; drehen und Interaktion festlegen *(später)* (Tür öffnet Feld, Truhe gibt Gegenstand, Hebel schaltet Zone).
+- [x] **Objekte** setzen/löschen; Interaktion: Tür geschlossen/verschlossen, Truhe mit Inhalt, Hebel (E-86). *(Drehen fehlt.)* (Tür öffnet Feld, Truhe gibt Gegenstand, Hebel schaltet Zone).
 - [x] **Zonen** zeichnen und benennen (Startzonen, Verstärkung, Auslöser, Ziel, Kristallwolke mit Zentrum/Wachstum).
 - [x] **Vorlagebild** (E-67: lokal gewählt, verlässt den Browser nicht): bestehendes SVG/PNG unterlegen, verschieben/skalieren, Deckkraft regeln → Karte „abpausen“. Das Vorlagebild ist im Spiel nicht sichtbar.
 - [ ] *(später)* **Varianten** anlegen (Kopie mit Änderungen), z. B. „Session 1“, „ab Session 11“, „One-Shot“.

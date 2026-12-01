@@ -68,8 +68,15 @@ Reiter **SL** → Name eintragen → **Link erstellen** → **Kopieren** → den
    - **Verstärkung** ohne Bedingung erscheint von selbst zu Beginn der Gegnerphase ihrer Runde. Wellen mit Bedingung stehen unter „Ablauf“ mit **Jetzt**.
    - **Auren** (z. B. „Gleichtakt“ der Geschriebenen) zählen automatisch in Vorhersage und Kampf. Phasen-Effekte (z. B. „Erneuerung“) wirken zu Beginn der Phase und stehen im Protokoll.
    - **Ziel:** Über der Karte sehen alle das Ziel der Begegnung mit Fortschritt (z. B. „Alle Gegner besiegen (3/5 besiegt)“ oder „Alle Figuren: Insel 5 erreichen bis zum Ende von Runde 6“). Ist es erfüllt, erscheint bei dir **„Sieg?“** mit deinem Siegtext und dem Knopf zum Beenden.
-6. **Protokoll:** jeder Wurf, Chat (SL auch verdeckt), **Probe würfeln** mit angezeigter Chance.
-7. SL-Werkzeuge bei gewählter Einheit: HP und Erstarrung setzen, versetzen, Zug zurückgeben, zu Boden schicken / aufstehen lassen, vom Feld nehmen, Verstärkung aufs Feld. **Letzten Schritt zurücknehmen** macht das letzte Ereignis rückgängig.
+6. **Weitere Aktionen** im Einheiten-Reiter unter „Warten“:
+   - **Gegenstände:** Heiltrank & Co. **benutzen** (für sich oder einen Nachbarn; wer am Boden liegt, steht damit auf, einmal pro Kampf). Ladungen stehen dahinter.
+   - **Interagieren:** Türen und Truhen öffnen, Hebel umlegen (benachbart). Verschlossenes braucht Schlüssel, Dietrich oder „Schlösser öffnen“.
+   - **Mit Nachbarn:** **tragen** bzw. **aufnehmen** (retten; der Countdown stoppt, Tragende haben halbe Spd/Dex) und **tauschen** (frei, vor der Aktion: Pfeile geben oder nehmen).
+   - **Absetzen** erscheint, solange jemand getragen wird.
+   - **Fähigkeiten** wie Lied werden mit Ziel angesagt und protokolliert; die Wirkung handhabt die SL.
+   - SL: im SL-Reiter unter „Eingreifen“ kann jede Einheit einen Gegenstand bekommen (z. B. die Erben im One-Shot).
+7. **Protokoll:** jeder Wurf, Chat (SL auch verdeckt), **Probe würfeln** mit angezeigter Chance.
+8. SL-Werkzeuge bei gewählter Einheit: HP und Erstarrung setzen, versetzen, Zug zurückgeben, zu Boden schicken / aufstehen lassen, vom Feld nehmen, Verstärkung aufs Feld. **Letzten Schritt zurücknehmen** macht das letzte Ereignis rückgängig.
 
 Neu laden oder Verbindungsabbruch ist harmlos: Der Stand kommt vollständig vom Server zurück. Auch ein Neustart des Servers verliert nichts.
 
@@ -163,7 +170,7 @@ Oben rechts **Werkstatt** (nur für die SL). Was du hier speicherst, landet als 
 
    **Strg+Z** und **Strg+Y** nehmen zurück und wiederholen.
 4. **Zonen** (Taste Z): Zone anlegen (Name + Art, z. B. „Start der Helden“, „Verstärkung“, „Ziel“), dann Felder anklicken oder überstreichen. Jede Begegnung braucht mindestens eine Startzone; für 4 Erben mindestens 4 Felder.
-5. **Objekte** (Taste O): Tür, Luke, Truhe … auf ein Feld setzen; erneuter Klick entfernt.
+5. **Objekte** (Taste O): Tür, Truhe, Hebel, Luke … auf ein Feld setzen; erneuter Klick entfernt. Türen können **geschlossen** sein (sperren das Feld, bis jemand sie öffnet) und **verschlossen**; Truhen bekommen einen **Inhalt**.
 6. **Größe ändern:** Reihen und Spalten an jedem Rand anfügen (positiv) oder abschneiden (negativ). Gegner der Begegnungen auf dieser Karte wandern mit; wer danach außerhalb liegt, wird entfernt und gemeldet.
 7. **Speichern.** Der Server prüft alles (Zeilenlängen, Legende, ob Gegner auf betretbaren Feldern stehen …) und zeigt Fehler als Liste.
 

@@ -1,0 +1,177 @@
+import { describe, expect, it } from 'vitest'
+import { seededRng } from '@faden/shared'
+import { kernDaten, loadContent } from '@faden/content'
+import { anwenden, type Ereignis } from './events.ts'
+import { befehlAusfuehren, type Akteur, type Befehl } from './befehle.ts'
+import { aktionsFaehigkeiten, getrageneFallenLassen } from './aktionen.ts'
+import { bewegungsbereich, kampfEinheit } from './einheiten.ts'
+import { leereErschaffung } from './figuren.ts'
+import { leererStand, type EinheitState, type Spielstand } from './state.ts'
+
+// Halle: Spalte 3 ist Mauer bis auf eine geschlossene Tür bei [3,1]; Truhe (verschlossen, Elixier) bei [1,3]
+const c = loadContent({
+  ...kernDaten(),
+  karten: [
+    {
+      id: 'halle', name: 'Halle', legende: { '.': 'ebene', '#': 'mauer' }, beschreibung: '-',
+      zeilen: ['...#....', '........', '...#....', '...#....'],
+      zonen: [{ id: 'start', name: 'Start', art: 'start', felder: [[0, 0], [0, 1], [1, 1], [0, 2]] }],
+      objekte: [
+        { name: 'Tor', feld: [3, 1], art: 'tuer', geschlossen: true },
+        { name: 'Truhe', feld: [1, 3], art: 'truhe', verschlossen: true, inhalt: 'elixier' },
+        { name: 'Hebel', feld: [0, 3], art: 'hebel' },
+      ],
+    },
+  ],
+  begegnungen: [
+    { id: 'halle', name: 'Halle', ort: '-', karte: 'halle', schwierigkeit: 'leicht', startzonen: ['start'], siegbedingung: '-', gegner: [{ vorlage: 'geschriebener_soldat', stufe: 1, feld: [7, 3] }] },
+  ],
+})
+const SL: Akteur = { rolle: 'sl', name: 'SL' }
+
+function spiel(befehle: Befehl[], start: Spielstand = leererStand()) {
+  let stand = start
+  const alle: Ereignis[] = []
+  for (const b of befehle) {
+    const r = befehlAusfuehren(c, stand, SL, b, seededRng(3))
+    if (!r.ok) throw new Error(`${b.typ}: ${r.fehler}`)
+    for (const e of r.ereignisse) stand = anwenden(stand, e)
+    alle.push(...r.ereignisse)
+  }
+  return { stand, alle }
+}
+const versuch = (s: Spielstand, b: Befehl) => befehlAusfuehren(c, s, SL, b, seededRng(1))
+const aendern = (s: Spielstand, id: string, p: Partial<EinheitState>): Spielstand => ({ ...s, einheiten: { ...s.einheiten, [id]: { ...s.einheiten[id]!, ...p } } })
+const start = () => spiel([{ typ: 'begegnung_starten', begegnung: 'halle', teilnehmer: ['bram', 'ysolde', 'nima'] }]).stand
+// Bram [0,0], Ysolde [0,1], Nima [1,1]
+const B = 'figur:bram'
+const Y = 'figur:ysolde'
+const N = 'figur:nima'
+
+describe('Gegenstände (E-85)', () => {
+  it('Heiltrank: +10 HP, eine Ladung weniger, verbraucht die Aktion; bei einer Einheit am Boden steht sie auf – einmal pro Kampf', () => {
+    let s = aendern(start(), B, { hp: 20, inventar: ['eisenschwert', 'heiltrank'], ladungen: { heiltrank: 3 } })
+    s = spiel([{ typ: 'gegenstand_benutzen', id: B, gegenstand: 'heiltrank' }], s).stand
+    expect(s.einheiten[B]).toMatchObject({ hp: 30, ladungen: { heiltrank: 2 }, hatGehandelt: true })
+    // Ysolde am Boden, Bram ist neben ihr
+    s = aendern(s, B, { hatGehandelt: false })
+    s = aendern(s, Y, { hp: 0, amBoden: { kind: 'countdown', remaining: 2, carried: false } })
+    s = spiel([{ typ: 'gegenstand_benutzen', id: B, gegenstand: 'heiltrank', ziel: Y }], s).stand
+    expect(s.einheiten[Y]).toMatchObject({ hp: 10, amBoden: null, aufgestandenGenutzt: true })
+    s = aendern(aendern(s, B, { hatGehandelt: false }), Y, { hp: 0, amBoden: { kind: 'countdown', remaining: 2, carried: false } })
+    expect(versuch(s, { typ: 'gegenstand_benutzen', id: B, gegenstand: 'heiltrank', ziel: Y })).toMatchObject({ ok: false, fehler: expect.stringMatching(/schon einmal/) })
+    // letzte Ladung: Gegenstand verschwindet
+    s = aendern(s, B, { hp: 20 })
+    s = spiel([{ typ: 'gegenstand_benutzen', id: B, gegenstand: 'heiltrank' }], s).stand
+    expect(s.einheiten[B]!.inventar).toEqual(['eisenschwert'])
+  })
+
+  it('Glutwasser senkt Erstarrung; ohne Erstarrung gibt es nichts zu tun', () => {
+    let s = aendern(start(), N, { inventar: ['glutwasser'], ladungen: { glutwasser: 2 } })
+    expect(versuch(s, { typ: 'gegenstand_benutzen', id: N, gegenstand: 'glutwasser' })).toMatchObject({ ok: false })
+    s = aendern(s, N, { erstarrung: 2 })
+    s = spiel([{ typ: 'gegenstand_benutzen', id: N, gegenstand: 'glutwasser' }], s).stand
+    expect(s.einheiten[N]!.erstarrung).toBe(1)
+  })
+})
+
+describe('Tauschen (frei, 01 §3.2)', () => {
+  it('geben und nehmen mit dem Nachbarn, Ladungen wandern mit, kostet keine Aktion; ausgerüstete Waffe folgt', () => {
+    let s = aendern(start(), B, { inventar: [...(start().einheiten[B]!.inventar ?? []), 'heiltrank'], ladungen: { heiltrank: 1 } })
+    const brams = s.einheiten[B]!.inventar!
+    s = spiel([{ typ: 'tauschen', id: B, mit: Y, gib: brams.indexOf('heiltrank') }], s).stand
+    expect(s.einheiten[Y]!.inventar).toContain('heiltrank')
+    expect(s.einheiten[Y]!.ladungen).toMatchObject({ heiltrank: 1 })
+    expect(s.einheiten[B]!.hatGehandelt).toBe(false)
+    // Bram gibt seine (einzige) ausgerüstete Waffe weg → Waffe wechselt auf die nächste, die er hat (oder bleibt)
+    const waffe = s.einheiten[B]!.waffe
+    s = spiel([{ typ: 'tauschen', id: B, mit: Y, gib: s.einheiten[B]!.inventar!.indexOf(waffe) }], s).stand
+    expect(s.einheiten[Y]!.inventar).toContain(waffe)
+    // Nicht benachbart
+    expect(versuch(s, { typ: 'tauschen', id: B, mit: N, gib: 0 })).toMatchObject({ ok: false, fehler: expect.stringMatching(/nicht neben/) })
+  })
+})
+
+describe('Retten und Absetzen', () => {
+  it('Tragen: Getragene verschwindet von der Karte, Retter hat halbe Spd/Dex; Absetzen auf ein freies Nachbarfeld', () => {
+    let s = start()
+    const spd = kampfEinheit(c, s, B).stats.spd
+    s = spiel([{ typ: 'retten', id: B, ziel: Y }], s).stand
+    expect(s.einheiten[Y]).toMatchObject({ aktiv: false, getragenVon: B })
+    expect(s.einheiten[B]!.traegt).toBe(Y)
+    expect(kampfEinheit(c, s, B).stats.spd).toBe(Math.floor(spd / 2))
+    s = aendern(s, B, { hatGehandelt: false })
+    expect(versuch(s, { typ: 'absetzen', id: B, x: 3, y: 0 })).toMatchObject({ ok: false })
+    s = spiel([{ typ: 'absetzen', id: B, x: 0, y: 1 }], s).stand
+    expect(s.einheiten[Y]).toMatchObject({ aktiv: true, x: 0, y: 1, getragenVon: null })
+    expect(s.einheiten[B]!.traegt).toBeNull()
+  })
+
+  it('fällt die Trägerin, landet die getragene Einheit auf dem nächsten freien Feld', () => {
+    let s = spiel([{ typ: 'retten', id: B, ziel: Y }], start()).stand
+    s = aendern(s, B, { hp: 0, amBoden: { kind: 'countdown', remaining: 2, carried: false } })
+    const ev = getrageneFallenLassen(c, s, [B])
+    expect(ev).toHaveLength(1)
+    s = anwenden(s, ev[0]!)
+    expect(s.einheiten[Y]).toMatchObject({ aktiv: true, getragenVon: null })
+  })
+})
+
+describe('Türen, Truhen, Hebel (E-86)', () => {
+  it('eine geschlossene Tür sperrt den Weg, bis sie jemand öffnet', () => {
+    let s = aendern(start(), N, { x: 2, y: 1 })
+    expect(bewegungsbereich(c, s, N).has('4,1')).toBe(false)
+    s = spiel([{ typ: 'interagieren', id: N, x: 3, y: 1 }], s).stand
+    expect(s.geoeffnet).toEqual(['3,1'])
+    s = aendern(s, N, { hatGehandelt: false, hatBewegt: false })
+    expect(bewegungsbereich(c, s, N).has('4,1')).toBe(true)
+  })
+
+  it('verschlossene Truhe: ohne Schlüssel nein, mit Dietrich ja (eine Ladung), Inhalt ins Inventar', () => {
+    let s = aendern(start(), N, { x: 1, y: 2 })
+    expect(versuch(s, { typ: 'interagieren', id: N, x: 1, y: 3 })).toMatchObject({ ok: false, fehler: expect.stringMatching(/verschlossen/) })
+    s = aendern(s, N, { inventar: [...s.einheiten[N]!.inventar!, 'dietrich'], ladungen: { dietrich: 3 } })
+    s = spiel([{ typ: 'interagieren', id: N, x: 1, y: 3 }], s).stand
+    expect(s.einheiten[N]!.inventar).toContain('elixier')
+    expect(s.einheiten[N]!.ladungen).toMatchObject({ dietrich: 2 })
+    expect(versuch(aendern(s, N, { hatGehandelt: false }), { typ: 'interagieren', id: N, x: 1, y: 3 })).toMatchObject({ ok: false, fehler: expect.stringMatching(/schon offen/) })
+  })
+
+  it('Hebel: wird umgelegt und steht im Protokoll (die Wirkung bestimmt die SL)', () => {
+    const s = aendern(start(), B, { x: 0, y: 2 })
+    const r = spiel([{ typ: 'interagieren', id: B, x: 0, y: 3 }], s)
+    expect(r.alle[0]).toMatchObject({ typ: 'objekt/geoeffnet', art: 'hebel' })
+  })
+})
+
+describe('Fähigkeiten mit Typ „Aktion“ als allgemeiner Knopf (E-87)', () => {
+  it('nur Fähigkeiten, die die Einheit hat; wird protokolliert und verbraucht die Aktion', () => {
+    const s = start()
+    const yf = aktionsFaehigkeiten(c, s, Y)
+    expect(yf.length).toBeGreaterThan(0)
+    const r = spiel([{ typ: 'faehigkeit_einsetzen', id: Y, faehigkeit: yf[0]!, ziel: B }], s)
+    expect(r.alle[0]).toMatchObject({ typ: 'aktion/eingesetzt', von: Y, faehigkeit: yf[0], ziel: B, verbraucht: true })
+    expect(r.stand.einheiten[Y]!.hatGehandelt).toBe(true)
+    expect(versuch(s, { typ: 'faehigkeit_einsetzen', id: B, faehigkeit: 'kristallwolke_zuenden' })).toMatchObject({ ok: false })
+  })
+})
+
+describe('Inventar der Spielerfiguren übersteht die Begegnung', () => {
+  it('verbrauchte Ladungen gelten danach weiter', () => {
+    const PIA: Akteur = { rolle: 'spieler', id: 'p1', name: 'Pia' }
+    let stand = leererStand()
+    const lauf = (a: Akteur, b: Befehl) => {
+      const r = befehlAusfuehren(c, stand, a, b, seededRng(2))
+      if (!r.ok) throw new Error(r.fehler)
+      for (const e of r.ereignisse) stand = anwenden(stand, e)
+    }
+    lauf(PIA, { typ: 'figur_einreichen', erschaffung: { ...leereErschaffung(), name: 'Pia', punkte: { hp: 2, str: 3, mag: 0, spd: 3, dex: 2, def: 2, res: 0, lck: 0, cha: 0 }, persoenlich: 'ruhige_hand', talente: ['schwert', 'bogen'] } })
+    lauf(SL, { typ: 'figur_freigeben', figur: 'sf_pia' })
+    lauf(SL, { typ: 'gegenstand_geben', figur: 'sf_pia', gegenstand: 'heiltrank' })
+    lauf(SL, { typ: 'begegnung_starten', begegnung: 'halle' })
+    stand = aendern(stand, 'figur:sf_pia', { hp: 5 })
+    lauf(PIA, { typ: 'gegenstand_benutzen', id: 'figur:sf_pia', gegenstand: 'heiltrank' })
+    lauf(SL, { typ: 'begegnung_beenden' })
+    expect(stand.figuren.sf_pia).toMatchObject({ inventar: ['eisenschwert', 'heiltrank'], ladungen: { heiltrank: 2 } })
+  })
+})

@@ -272,7 +272,7 @@ export function figurBefehl(c: Content, stand: Spielstand, akteur: Akteur, b: Fi
     case 'gegenstand_geben': {
       const nein = nurSl()
       if (nein) return nein
-      if (!c.waffen.has(b.gegenstand)) return fehler('Unbekannter Gegenstand.')
+      if (!c.waffen.has(b.gegenstand) && !c.gegenstaende.has(b.gegenstand)) return fehler('Unbekannter Gegenstand.')
       if (b.figur === null) {
         const f = Object.values(stand.figuren).find((x) => x.status === 'freigegeben')
         if (!f) return fehler('Der Konvoi gehört zur Gruppe; erst muss eine Figur freigegeben sein.')

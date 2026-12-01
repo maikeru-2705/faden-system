@@ -46,6 +46,8 @@ const ZONEN_ARTEN: Array<[Zone['art'], string]> = [
 ]
 const OBJEKT_ARTEN: Array<[Karte['objekte'][number]['art'], string]> = [
   ['tuer', 'Tür/Tor'],
+  ['truhe', 'Truhe'],
+  ['hebel', 'Hebel'],
   ['treppe', 'Treppe'],
   ['luke', 'Luke'],
   ['gegenstand', 'Gegenstand'],
@@ -85,7 +87,7 @@ export function KartenEditor({ inhaltVersion }: { inhaltVersion: number }) {
   const [werkzeug, setWerkzeug] = useState<Werkzeug>('pinsel')
   const [gelaende, setGelaende] = useState('mauer')
   const [zoneAktiv, setZoneAktiv] = useState<string | null>(null)
-  const [objektVorlage, setObjektVorlage] = useState<{ name: string; art: Karte['objekte'][number]['art'] }>({ name: 'Tür', art: 'tuer' })
+  const [objektVorlage, setObjektVorlage] = useState<{ name: string; art: Karte['objekte'][number]['art']; geschlossen: boolean; verschlossen: boolean; inhalt: string }>({ name: 'Tür', art: 'tuer', geschlossen: true, verschlossen: false, inhalt: '' })
   const [meldung, setMeldung] = useState<{ text: string; probleme?: string[]; gut?: boolean } | null>(null)
   const [vorlageUrl, setVorlageUrl] = useState<string | null>(null)
   const [seitenverhaeltnis, setSeitenverhaeltnis] = useState(1)
@@ -195,7 +197,15 @@ export function KartenEditor({ inhaltVersion }: { inhaltVersion: number }) {
         break
       }
       case 'objekt':
-        aendern((k) => objektUmschalten(k, f, { name: objektVorlage.name.trim() || 'Objekt', art: objektVorlage.art }))
+        aendern((k) =>
+          objektUmschalten(k, f, {
+            name: objektVorlage.name.trim() || 'Objekt',
+            art: objektVorlage.art,
+            ...(objektVorlage.art === 'tuer' && objektVorlage.geschlossen ? { geschlossen: true } : {}),
+            ...((objektVorlage.art === 'tuer' || objektVorlage.art === 'truhe') && objektVorlage.verschlossen ? { verschlossen: true } : {}),
+            ...(objektVorlage.art === 'truhe' && objektVorlage.inhalt ? { inhalt: objektVorlage.inhalt } : {}),
+          }),
+        )
         break
     }
   }
@@ -411,12 +421,48 @@ export function KartenEditor({ inhaltVersion }: { inhaltVersion: number }) {
                       </select>
                     </label>
                   </div>
+                  {objektVorlage.art === 'tuer' && (
+                    <label className="check">
+                      <input type="checkbox" checked={objektVorlage.geschlossen} onChange={(e) => setObjektVorlage({ ...objektVorlage, geschlossen: e.target.checked })} /> geschlossen (sperrt das Feld, bis jemand sie öffnet)
+                    </label>
+                  )}
+                  {(objektVorlage.art === 'tuer' || objektVorlage.art === 'truhe') && (
+                    <label className="check">
+                      <input type="checkbox" checked={objektVorlage.verschlossen} onChange={(e) => setObjektVorlage({ ...objektVorlage, verschlossen: e.target.checked })} /> verschlossen (Schlüssel, Dietrich oder „Schlösser öffnen“)
+                    </label>
+                  )}
+                  {objektVorlage.art === 'truhe' && (
+                    <label>
+                      Inhalt
+                      <select value={objektVorlage.inhalt} onChange={(e) => setObjektVorlage({ ...objektVorlage, inhalt: e.target.value })}>
+                        <option value="">leer</option>
+                        <optgroup label="Gegenstände">
+                          {[...content.gegenstaende.values()].map((g) => (
+                            <option key={g.id} value={g.id}>
+                              {g.name}
+                            </option>
+                          ))}
+                        </optgroup>
+                        <optgroup label="Waffen">
+                          {[...content.waffen.values()].filter((w) => !w.natuerlich).map((w) => (
+                            <option key={w.id} value={w.id}>
+                              {w.name}
+                            </option>
+                          ))}
+                        </optgroup>
+                      </select>
+                    </label>
+                  )}
+                  {objektVorlage.art === 'hebel' && <p className="hinweis">Spieler können den Hebel umlegen; was er bewirkt, bestimmst du am Tisch.</p>}
                   <p className="hinweis">Feld anklicken setzt das Objekt; ein Klick auf ein vorhandenes Objekt entfernt es.</p>
                   {karte.objekte.length > 0 && (
                     <ul className="liste klein">
                       {karte.objekte.map((o) => (
                         <li key={`${o.feld}`}>
                           {o.name} [{o.feld[0]}, {o.feld[1]}]
+                          {o.geschlossen ? ' · geschlossen' : ''}
+                          {o.verschlossen ? ' · verschlossen' : ''}
+                          {o.inhalt ? ` · enthält ${content.gegenstaende.get(o.inhalt)?.name ?? content.waffen.get(o.inhalt)?.name ?? o.inhalt}` : ''}
                         </li>
                       ))}
                     </ul>

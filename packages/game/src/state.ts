@@ -46,6 +46,14 @@ export interface EinheitState {
   start?: [number, number]
   /** Verstärkung: ab welcher Runde, ggf. mit Bedingung (E-80). */
   einsatz?: { runde: number; bedingung?: string }
+  /** Inventar während der Begegnung (Waffen und Gegenstände; Tauschen ändert es). Fehlt es: aus den Daten. */
+  inventar?: string[]
+  /** Verbleibende Ladungen der Gegenstände im Inventar. */
+  ladungen?: Record<string, number>
+  /** Trägt diese Einheit gerade (Retten, 01 §3.2)? */
+  traegt?: string | null
+  /** Wird diese Einheit getragen? (Sie ist dann nicht auf der Karte.) */
+  getragenVon?: string | null
 }
 
 export interface Spielstand {
@@ -68,6 +76,8 @@ export interface Spielstand {
   konvoi: string[]
   /** EP je Spielerfigur in der laufenden Begegnung (für nicht eingesetzte Figuren, 02 §7). */
   begegnungEp: Record<string, number>
+  /** Geöffnete Türen, Truhen, umgelegte Hebel dieser Begegnung ("x,y"). */
+  geoeffnet: string[]
 }
 
 export const leererStand = (): Spielstand => ({
@@ -82,6 +92,7 @@ export const leererStand = (): Spielstand => ({
   figuren: {},
   konvoi: [],
   begegnungEp: {},
+  geoeffnet: [],
 })
 
 /** Eine Einheit ist auf der Karte und kann handeln (nicht am Boden, nicht handlungsunfähig). */

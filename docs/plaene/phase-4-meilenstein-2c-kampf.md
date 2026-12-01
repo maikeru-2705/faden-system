@@ -45,3 +45,5 @@
 | B | Oberfläche 2c-1 | im Browser: Gegnerphase mit Vorschlägen durchgespielt, Sieg-Hinweis | ✅ |
 | C | Kampfszene 2c-2 | Bilder in der Werkstatt, Szene für alle, Einstellung je Spieler, Überspringen | ✅ |
 | D | Doku | Anleitung, Spezifikation 06 M3 abgehakt | ✅ |
+| E | 2c-3a FE-Grundlagen | Gegenstände, Tauschen, Retten/Absetzen, Türen/Truhen/Hebel, Fähigkeiten als Knopf; Tests und Browser | ✅ |
+| F | 2c-3b Fähigkeiten | nach der Überarbeitung der Heldinnen- und Gegnerfähigkeiten: Wirkungen, Flächen, Proben, KI-Vorschläge; Omnis’ Seiten, Benennen, Fäden | offen |

@@ -13,6 +13,7 @@ import {
   type Spielstand,
 } from '@faden/game'
 import { content, inhaltFuer, kunstName, kurzStatus, waffeName } from './inhalt.ts'
+import { AktionenPanel } from './AktionenPanel.tsx'
 
 interface Props {
   stand: Spielstand
@@ -148,6 +149,7 @@ export function EinheitPanel({ stand, einheit: e, ziel, setZiel, steuerbar, befe
               Warten
             </button>
           </div>
+          <AktionenPanel stand={stand} e={e} darf={darf} ausfuehren={ausfuehren} />
         </div>
       )}
     </section>

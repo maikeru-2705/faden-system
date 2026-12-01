@@ -3,6 +3,7 @@
  * Fehler werden gesammelt und gemeinsam geworfen, damit man alle auf einmal sieht.
  */
 import { erben as erbenDaten } from './data/erben.ts'
+import { gegenstaende as gegenstaendeDaten } from './data/gegenstaende.ts'
 import { faehigkeiten as faehigkeitenDaten } from './data/faehigkeiten.ts'
 import { gegner as gegnerDaten } from './data/gegner.ts'
 import { kampfkuenste as kampfkuensteDaten } from './data/kampfkuenste.ts'
@@ -15,6 +16,7 @@ import {
   KarteSchema,
   FaehigkeitSchema,
   FigurSchema,
+  GegenstandSchema,
   STUFE_AB,
   KampfkunstSchema,
   GegnerSchema,
@@ -25,6 +27,7 @@ import {
   type Begegnung,
   type Faehigkeit,
   type Figur,
+  type Gegenstand,
   type Karte,
   type Kampfkunst,
   type Gegner,
@@ -38,6 +41,8 @@ import { RANKS, STAT_KEYS, type Rank } from '@faden/rules'
 export interface Content {
   klassen: ReadonlyMap<string, Klasse>
   waffen: ReadonlyMap<string, Waffe>
+  /** Gegenstände ohne Waffe (Verbrauch, Schlüssel, Dietrich). */
+  gegenstaende: ReadonlyMap<string, Gegenstand>
   gelaende: ReadonlyMap<string, Gelaende>
   gegner: ReadonlyMap<string, Gegner>
   faehigkeiten: ReadonlyMap<string, Faehigkeit>
@@ -50,6 +55,7 @@ export interface Content {
 export interface RawContent {
   klassen: unknown[]
   waffen: unknown[]
+  gegenstaende?: unknown[]
   gelaende: unknown[]
   gegner: unknown[]
   faehigkeiten: unknown[]
@@ -91,6 +97,8 @@ export function loadContent(raw: RawContent): Content {
   const problems: string[] = []
   const klassen = parseAll('Klasse', KlasseSchema, raw.klassen, problems)
   const waffen = parseAll('Waffe', WaffeSchema, raw.waffen, problems)
+  const gegenstaende = parseAll('Gegenstand', GegenstandSchema, raw.gegenstaende ?? [], problems)
+  for (const id of gegenstaende.keys()) if (waffen.has(id)) problems.push(`Gegenstand ${id}: ID ist schon eine Waffe`)
   const gelaende = parseAll('Gelände', GelaendeSchema, raw.gelaende, problems)
   const gegner = parseAll('Gegner', GegnerSchema, raw.gegner, problems)
   const faehigkeiten = parseAll('Fähigkeit', FaehigkeitSchema, raw.faehigkeiten, problems)
@@ -189,8 +197,9 @@ export function loadContent(raw: RawContent): Content {
     // Fähigkeiten, Waffen, Künste
     for (const fid of [f.persoenlich, ...f.zusatzFaehigkeiten]) if (!faehigkeiten.has(fid)) p(`unbekannte Fähigkeit ${fid}`)
     for (const wid of f.inventar) {
+      if (gegenstaende.has(wid)) continue
       const w = waffen.get(wid)
-      if (!w) { p(`unbekannte Waffe ${wid}`); continue }
+      if (!w) { p(`unbekannte Waffe oder unbekannter Gegenstand ${wid}`); continue }
       if (aktiv && ![...aktiv.waffen.haupt, ...aktiv.waffen.neben].includes(w.art)) p(`${aktiv.name} kann ${w.name} nicht führen`)
       if (!rankOk(f.raenge[w.art], w.rang)) p(`${w.name} braucht Rang ${w.rang} in ${w.art}`)
     }
@@ -210,6 +219,7 @@ export function loadContent(raw: RawContent): Content {
   // Karten: Legende verweist auf bekannte Gelände
   for (const k of karten.values()) {
     for (const [ch, gid] of Object.entries(k.legende)) if (!gelaende.has(gid)) problems.push(`Karte ${k.id}: Zeichen „${ch}“ → unbekanntes Gelände ${gid}`)
+    for (const o of k.objekte) if (o.inhalt && !gegenstaende.has(o.inhalt) && !waffen.has(o.inhalt)) problems.push(`Karte ${k.id}: ${o.name} enthält Unbekanntes (${o.inhalt})`)
   }
   // Begegnungen: Karte, Zonen, Gegner auf betretbaren, freien Feldern
   for (const b of begegnungen.values()) {
@@ -248,7 +258,7 @@ export function loadContent(raw: RawContent): Content {
   }
 
   if (problems.length > 0) throw new ContentError(problems)
-  return { klassen, waffen, gelaende, gegner, faehigkeiten, kampfkuenste, figuren, karten, begegnungen }
+  return { klassen, waffen, gegenstaende, gelaende, gegner, faehigkeiten, kampfkuenste, figuren, karten, begegnungen }
 }
 
 /**
@@ -259,6 +269,7 @@ export function kernDaten(): RawContent {
   return {
     klassen: klassenDaten,
     waffen: waffenDaten,
+    gegenstaende: gegenstaendeDaten,
     gelaende: gelaendeDaten,
     gegner: gegnerDaten,
     faehigkeiten: faehigkeitenDaten,

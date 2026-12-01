@@ -291,7 +291,20 @@ export const KarteSchema = z
     /** Kachelzeilen, alle gleich lang. */
     zeilen: z.array(z.string()).min(1),
     objekte: z
-      .array(z.object({ name: z.string(), feld, art: z.enum(['tuer', 'treppe', 'luke', 'markierung', 'gegenstand', 'linie']), hinweis: z.string().optional() }))
+      .array(
+        z.object({
+          name: z.string(),
+          feld,
+          art: z.enum(['tuer', 'truhe', 'hebel', 'treppe', 'luke', 'markierung', 'gegenstand', 'linie']),
+          hinweis: z.string().optional(),
+          /** Tür: geschlossen blockiert das Feld, bis jemand sie öffnet (Interagieren). */
+          geschlossen: z.boolean().optional(),
+          /** Tür/Truhe: braucht Schlüssel, Dietrich oder „Schlösser öffnen“. */
+          verschlossen: z.boolean().optional(),
+          /** Truhe: Gegenstand oder Waffe darin. */
+          inhalt: id.optional(),
+        }),
+      )
       .default([]),
     zonen: z
       .array(
@@ -337,6 +350,20 @@ export const STANDARD_LEGENDE: Record<string, string> = {
 }
 
 // ── Begegnungen (06 M4, 08 §5) ──────────────────────────────────────────────
+
+/** Gegenstände ohne Waffe (03 §7, E-85). */
+export const GegenstandSchema = z.object({
+  id,
+  name: z.string(),
+  art: z.enum(['verbrauch', 'schluessel', 'dietrich']),
+  /** Anzahl Anwendungen, bis der Gegenstand verbraucht ist. */
+  ladungen: z.number().int().min(1),
+  wirkung: z.object({ heilen: z.union([z.number().int().min(1), z.literal('voll')]).optional(), erstarrung: z.number().int().min(1).optional() }).default({}),
+  /** Schlüssel: für Türen, Truhen oder beides. */
+  schluessel: z.enum(['tuer', 'truhe', 'alle']).optional(),
+  beschreibung: z.string(),
+})
+export type Gegenstand = z.infer<typeof GegenstandSchema>
 
 /** Siegbedingungen (E-84). */
 export const SiegSchema = z.discriminatedUnion('art', [

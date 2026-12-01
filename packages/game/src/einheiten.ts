@@ -28,7 +28,7 @@ const get = <T>(m: ReadonlyMap<string, T>, id: string, kind: string): T => {
 
 /** Waffen, die die Einheit führen kann (Inventar der Figur bzw. Waffen der Gegnerlinie). */
 export function waffenVon(c: Content, e: EinheitState): string[] {
-  if (e.quelle.kind === 'figur') return [...get(c.figuren, e.quelle.id, 'Figur').inventar]
+  if (e.quelle.kind === 'figur') return (e.inventar ?? get(c.figuren, e.quelle.id, 'Figur').inventar).filter((id) => c.waffen.has(id))
   const g = get(c.gegner, e.quelle.vorlage, 'Gegner')
   return [...new Set(g.linie.map((l) => l.waffe))]
 }
@@ -109,12 +109,14 @@ export function kampfEinheit(c: Content, stand: Spielstand, id: string, waffeId?
   const tags = e.erstarrung >= 1 ? [...u.tags, 'erstarrt'] : u.tags
   const bonus: Partial<CombatBonus> = { ...u.bonus, hit: (u.bonus?.hit ?? 0) + (e.erstarrung >= 1 ? -10 : 0) }
   for (const [k, v] of Object.entries(aurenBonus(c, stand, id, tags)) as [keyof CombatBonus, number][]) bonus[k] = (bonus[k] ?? 0) + v
+  // Wer jemanden trägt, hat halbe Spd und Dex (01 §3.2)
+  const traegt = e.traegt ? { spd: Math.floor(u.stats.spd / 2), dex: Math.floor(u.stats.dex / 2) } : {}
   return {
     ...u,
     name: e.name,
     weapon,
     maxHp: e.maxHp,
-    stats: { ...u.stats, hp: e.hp },
+    stats: { ...u.stats, hp: e.hp, ...traegt },
     moved: e.bewegt,
     predictable: istVorhersehbar(e),
     tags,
@@ -130,9 +132,20 @@ export function bewegungsbereich(c: Content, stand: Spielstand, id: string): Map
   const e = stand.einheiten[id]
   if (!e || !stand.karte || e.hatBewegt || e.hatGehandelt) return new Map(e ? [[`${e.x},${e.y}`, 0]] : [])
   const bes = belegung(stand, id)
-  const occ = e.seite === 'spieler' ? { enemies: bes.gegner, allies: bes.spieler } : { enemies: bes.spieler, allies: bes.gegner }
+  // Geschlossene Türen sperren das Feld für alle
+  const tueren = geschlosseneTueren(c, stand)
+  const occ = e.seite === 'spieler' ? { enemies: new Set([...bes.gegner, ...tueren]), allies: bes.spieler } : { enemies: new Set([...bes.spieler, ...tueren]), allies: bes.gegner }
   const art = kampfEinheit(c, stand, id).movement
   return reachableCells(movementGrid(c, stand.karte), { x: e.x, y: e.y }, movVon(c, e), art, occ)
+}
+
+/** Felder mit geschlossenen, noch nicht geöffneten Türen ("x,y"). */
+export function geschlosseneTueren(c: Content, stand: Spielstand): Set<string> {
+  const k = stand.karte ? c.karten.get(stand.karte) : undefined
+  const out = new Set<string>()
+  for (const o of k?.objekte ?? []) if (o.art === 'tuer' && o.geschlossen) out.add(`${o.feld[0]},${o.feld[1]}`)
+  for (const f of stand.geoeffnet ?? []) out.delete(f)
+  return out
 }
 
 /** Reichweite [min, max] einer Waffe inkl. Reichweiten-Fähigkeiten der Einheit. */

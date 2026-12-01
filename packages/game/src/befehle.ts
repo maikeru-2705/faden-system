@@ -24,6 +24,7 @@ import { kannHandeln, type EinheitState, type Seite, type Spielstand } from './s
 import { FIGUR_BEFEHLE, figurBefehl, heilFortschritt, kampfFortschritt, nichtEingesetztFortschritt, type FigurBefehl } from './figurBefehle.ts'
 import { mitFiguren } from './figuren.ts'
 import { gegnerVorschlag, offeneGegner } from './gegnerKi.ts'
+import { AKTIONS_BEFEHLE, aktionsBefehl, getrageneFallenLassen, type AktionsBefehl } from './aktionen.ts'
 
 export type Akteur = { rolle: 'sl'; name: string } | { rolle: 'spieler'; id: string; name: string }
 
@@ -43,6 +44,7 @@ export type Befehl =
   | { typ: 'chat'; text: string; nurSl?: boolean }
   | { typ: 'gegner_zug'; id?: string }
   | FigurBefehl
+  | AktionsBefehl
 
 export type Ergebnis = { ok: true; ereignisse: Ereignis[] } | { ok: false; fehler: string }
 
@@ -95,8 +97,19 @@ export function begegnungEinheiten(c: Content, stand: Spielstand, begegnungId: s
   ;(figuren as NonNullable<(typeof figuren)[number]>[]).forEach((f, i) => {
     const feld = zone.felder[i % zone.felder.length]!
     const u = figurEinheit(c, f.id)
-    const e = basis(`figur:${f.id}`, f.name.split(' ')[0]!, f.name[0]!, 'spieler', feld[0], feld[1], u.stats.hp, f.inventar[0]!, { kind: 'figur', id: f.id })
-    for (const wid of f.inventar) e.haltbarkeit[wid] = c.waffen.get(wid)?.hb ?? 0
+    const ersteWaffe = f.inventar.find((id) => c.waffen.has(id)) ?? f.inventar[0]!
+    const e = basis(`figur:${f.id}`, f.name.split(' ')[0]!, f.name[0]!, 'spieler', feld[0], feld[1], u.stats.hp, ersteWaffe, { kind: 'figur', id: f.id })
+    for (const wid of f.inventar) if (c.waffen.has(wid)) e.haltbarkeit[wid] = c.waffen.get(wid)?.hb ?? 0
+    // Inventar und Ladungen leben während der Begegnung an der Einheit (Tauschen, Verbrauch)
+    e.inventar = [...f.inventar]
+    const pc = stand.figuren[f.id]
+    e.ladungen = {}
+    for (const id of f.inventar) {
+      const g = c.gegenstaende.get(id)
+      if (g) e.ladungen[id] = pc?.ladungen?.[id] ?? g.ladungen
+    }
+    e.traegt = null
+    e.getragenVon = null
     e.spielerId = stand.zuteilung[f.id] ?? null
     einheiten.push(e)
   })
@@ -285,7 +298,8 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
       return out.length ? ok(...out) : fehler('Kein Gegner kann in dieser Phase noch handeln.')
     }
     default:
-      if (FIGUR_BEFEHLE.has(b.typ)) return figurBefehl(c, stand, akteur, b, rng)
+      if (AKTIONS_BEFEHLE.has(b.typ)) return aktionsBefehl(c, stand, akteur, b as AktionsBefehl)
+      if (FIGUR_BEFEHLE.has(b.typ)) return figurBefehl(c, stand, akteur, b as FigurBefehl, rng)
       return fehler('Unbekannter Befehl.')
   }
 }
@@ -349,7 +363,9 @@ function angreifen(c: Content, stand: Spielstand, akteur: Akteur, b: Extract<Bef
     folgen: [folge(e, r.attackerHp), folge(z, r.defenderHp)],
     haltbarkeit: art?.hb ?? 0,
   }
-  return ok(kampf, ...kampfFortschritt(c, stand, kampf, rng))
+  // Fällt jemand, der eine Einheit trägt, landet die getragene auf dem nächsten freien Feld
+  const fallen = getrageneFallenLassen(c, anwenden(stand, kampf), [e.id, z.id])
+  return ok(kampf, ...fallen, ...kampfFortschritt(c, stand, kampf, rng))
 }
 
 /**

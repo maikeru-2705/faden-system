@@ -206,6 +206,7 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
       {auswahl && (
         <section className="panel">
           <h2>Eingreifen: {auswahl.name}</h2>
+          <GegenstandGeben id={auswahl.id} ausfuehren={ausfuehren} />
           <div className="raster-2">
             <label>
               HP
@@ -354,5 +355,28 @@ function LinkKasten({ url }: { url: string }) {
         {kopiert ? 'Kopiert' : 'Kopieren'}
       </button>
     </div>
+  )
+}
+
+/** SL: einer Einheit in der Begegnung einen Gegenstand geben (z. B. den Erben im One-Shot). */
+function GegenstandGeben({ id, ausfuehren }: { id: string; ausfuehren: (b: Befehl) => void }) {
+  const [g, setG] = useState('heiltrank')
+  return (
+    <form
+      className="zeile"
+      onSubmit={(e) => {
+        e.preventDefault()
+        ausfuehren({ typ: 'einheit_gegenstand', id, gegenstand: g })
+      }}
+    >
+      <select value={g} onChange={(e) => setG(e.target.value)} aria-label="Gegenstand geben">
+        {[...content.gegenstaende.values()].map((x) => (
+          <option key={x.id} value={x.id}>
+            {x.name}
+          </option>
+        ))}
+      </select>
+      <button type="submit">Geben</button>
+    </form>
   )
 }

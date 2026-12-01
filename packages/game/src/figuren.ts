@@ -72,6 +72,8 @@ export interface FigurState {
   klassenEp: Record<string, number>
   /** Gegenstände; die erste Waffe ist ausgerüstet. */
   inventar: string[]
+  /** Verbleibende Ladungen der Gegenstände (Heiltrank, Dietrich …). */
+  ladungen?: Record<string, number>
   /** Meisterklassen, die die SL per Story-Bedingung freigegeben hat (02 §3). */
   storyFrei: string[]
 }

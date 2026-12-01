@@ -48,6 +48,14 @@ export type Ereignis =
   | { typ: 'chat'; von: string; text: string; nurSl?: boolean }
   | { typ: 'phase/effekte'; aenderungen: Array<{ id: string; hp: number; erstarrung: number; grund: string }> }
   | { typ: 'verstaerkung/eingetroffen'; einheiten: Array<{ id: string; x: number; y: number }> }
+  // ── Aktionen (2c-3a) ──
+  | { typ: 'gegenstand/benutzt'; von: string; ziel: string; gegenstand: string; rest: number; hpDanach: number; erstarrungDanach: number; stehtAuf: boolean }
+  | { typ: 'einheit/getauscht'; a: string; b: string; inventarA: string[]; inventarB: string[]; ladungenA: Record<string, number>; ladungenB: Record<string, number>; waffeA: string; waffeB: string }
+  | { typ: 'einheit/gerettet'; von: string; ziel: string }
+  | { typ: 'einheit/abgesetzt'; von: string; ziel: string; x: number; y: number; aktion: boolean }
+  | { typ: 'objekt/geoeffnet'; von: string; x: number; y: number; art: string; gegenstand?: string; ins?: 'inventar' | 'konvoi'; verbraucht?: { gegenstand: string; rest: number } }
+  | { typ: 'aktion/eingesetzt'; von: string; faehigkeit: string; ziel?: string; verbraucht: boolean }
+  | { typ: 'einheit/gegenstand'; id: string; gegenstand: string; ladungen: number }
   // ── Spielerfiguren (Meilenstein 2b) ──
   | { typ: 'figur/eingereicht'; figur: string; besitzer: string | null; besitzerName: string; erschaffung: Erschaffung }
   | { typ: 'figur/zurueckgegeben'; figur: string; kommentar: string }
@@ -88,9 +96,18 @@ export function anwenden(stand: Spielstand, ev: Ereignis): Spielstand {
         einheiten: Object.fromEntries(ev.einheiten.map((e) => [e.id, e])),
         regeln: { keinRueckzug: ev.keinRueckzug },
         begegnungEp: {},
+        geoeffnet: [],
       }
-    case 'begegnung/beendet':
-      return { ...s, begegnung: null, karte: null, runde: 0, einheiten: {} }
+    case 'begegnung/beendet': {
+      // Inventar und Ladungen der Spielerfiguren aus der Begegnung übernehmen
+      const figuren = { ...s.figuren }
+      for (const e of Object.values(s.einheiten)) {
+        if (e.quelle.kind !== 'figur' || !e.inventar) continue
+        const f = figuren[e.quelle.id]
+        if (f && f.status === 'freigegeben') figuren[f.id] = { ...f, inventar: e.inventar.length ? e.inventar : f.inventar, ladungen: { ...(e.ladungen ?? {}) } }
+      }
+      return { ...s, figuren, begegnung: null, karte: null, runde: 0, einheiten: {}, geoeffnet: [] }
+    }
     case 'zuteilung/gesetzt': {
       const einheiten = { ...s.einheiten }
       const id = `figur:${ev.figur}`
@@ -158,6 +175,65 @@ export function anwenden(stand: Spielstand, ev: Ereignis): Spielstand {
       for (const a of ev.einheiten) next = mitEinheit(next, a.id, (e) => ({ ...e, aktiv: true, status: 'kampfbereit', x: a.x, y: a.y, hatBewegt: false, hatGehandelt: false, bewegt: 0 }))
       return next
     }
+    case 'gegenstand/benutzt': {
+      let next = mitEinheit(s, ev.von, (e) => {
+        const ladungen = { ...(e.ladungen ?? {}), [ev.gegenstand]: ev.rest }
+        let inventar = e.inventar ?? []
+        if (ev.rest <= 0) {
+          const i = inventar.indexOf(ev.gegenstand)
+          inventar = inventar.filter((_, j) => j !== i)
+          delete ladungen[ev.gegenstand]
+        }
+        return { ...e, inventar, ladungen, hatGehandelt: true, aktionen: merkeAktion(e, 'keine') }
+      })
+      next = mitEinheit(next, ev.ziel, (e) => ({
+        ...e,
+        hp: ev.hpDanach,
+        erstarrung: ev.erstarrungDanach,
+        ...(ev.stehtAuf ? { amBoden: null, aufgestandenGenutzt: true, hatGehandelt: true } : {}),
+      }))
+      return next
+    }
+    case 'einheit/getauscht': {
+      const next = mitEinheit(s, ev.a, (e) => ({ ...e, inventar: ev.inventarA, ladungen: ev.ladungenA, waffe: ev.waffeA }))
+      return mitEinheit(next, ev.b, (e) => ({ ...e, inventar: ev.inventarB, ladungen: ev.ladungenB, waffe: ev.waffeB }))
+    }
+    case 'einheit/gerettet': {
+      const next = mitEinheit(s, ev.von, (e) => ({ ...e, traegt: ev.ziel, hatGehandelt: true, aktionen: merkeAktion(e, 'keine') }))
+      return mitEinheit(next, ev.ziel, (e) => ({ ...e, aktiv: false, getragenVon: ev.von }))
+    }
+    case 'einheit/abgesetzt': {
+      const next = mitEinheit(s, ev.von, (e) => ({ ...e, traegt: null, ...(ev.aktion ? { hatGehandelt: true, aktionen: merkeAktion(e, 'keine') } : {}) }))
+      return mitEinheit(next, ev.ziel, (e) => ({ ...e, aktiv: true, getragenVon: null, x: ev.x, y: ev.y }))
+    }
+    case 'objekt/geoeffnet': {
+      let next: Spielstand = { ...s, geoeffnet: [...s.geoeffnet, `${ev.x},${ev.y}`] }
+      next = mitEinheit(next, ev.von, (e) => {
+        let inventar = e.inventar ?? []
+        const ladungen = { ...(e.ladungen ?? {}) }
+        if (ev.verbraucht) {
+          ladungen[ev.verbraucht.gegenstand] = ev.verbraucht.rest
+          if (ev.verbraucht.rest <= 0) {
+            const i = inventar.indexOf(ev.verbraucht.gegenstand)
+            inventar = inventar.filter((_, j) => j !== i)
+            delete ladungen[ev.verbraucht.gegenstand]
+          }
+        }
+        if (ev.gegenstand && ev.ins === 'inventar') inventar = [...inventar, ev.gegenstand]
+        return { ...e, inventar, ladungen, hatGehandelt: true, aktionen: merkeAktion(e, 'keine') }
+      })
+      if (ev.gegenstand && ev.ins === 'konvoi') next = { ...next, konvoi: [...next.konvoi, ev.gegenstand] }
+      return next
+    }
+    case 'einheit/gegenstand':
+      return mitEinheit(s, ev.id, (e) => ({
+        ...e,
+        inventar: [...(e.inventar ?? []), ev.gegenstand],
+        ladungen: ev.ladungen ? { ...(e.ladungen ?? {}), [ev.gegenstand]: ev.ladungen } : e.ladungen,
+        haltbarkeit: ev.ladungen ? e.haltbarkeit : { ...e.haltbarkeit, [ev.gegenstand]: e.haltbarkeit[ev.gegenstand] ?? 0 },
+      }))
+    case 'aktion/eingesetzt':
+      return ev.verbraucht ? mitEinheit(s, ev.von, (e) => ({ ...e, hatGehandelt: true, aktionen: merkeAktion(e, `aktion:${ev.faehigkeit}`) })) : s
     case 'probe':
     case 'chat':
       return s

@@ -80,6 +80,8 @@ export function bogenDaten(c: Content, f: FigurState): BogenDaten {
     if (x) faehigkeiten.push({ name: `${x.name} (Klasse)`, beschreibung: x.beschreibung })
   }
   const inventar = f.inventar.map((id) => {
+    const g = c.gegenstaende.get(id)
+    if (g) return { id, name: g.name, info: `${f.ladungen?.[id] ?? g.ladungen}/${g.ladungen} Ladungen · ${g.beschreibung}` }
     const x = c.waffen.get(id)
     return { id, name: x?.name ?? id, info: x ? `${WAFFENART_NAME[x.art]} ${x.rang} · Mt ${x.mt} · Tr ${x.hit} · Kr ${x.krit} · Gw ${x.wt} · Rw ${x.rw.join('–')}` : '' }
   })

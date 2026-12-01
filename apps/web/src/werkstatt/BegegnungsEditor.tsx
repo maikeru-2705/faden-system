@@ -181,7 +181,7 @@ export function BegegnungsEditor({ inhaltVersion, imSpielStarten }: { inhaltVers
                     ))}
                     {z.felder[0] && (
                       <text x={z.felder[0][0] * Z + 4} y={z.felder[0][1] * Z + 13} className="zone-text">
-                        {z.name.slice(0, 14)}
+                        {z.name.length > 15 ? `${z.name.slice(0, 14)}…` : z.name}
                       </text>
                     )}
                   </g>

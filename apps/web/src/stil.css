@@ -62,9 +62,13 @@ button.primaer { background: var(--ink); color: var(--bg); border-color: var(--i
 button.leise { background: transparent; border-color: transparent; color: var(--muted); }
 button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 input, select { background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; min-width: 0; width: 100%; }
-input[type=checkbox] { width: auto; }
+/* Auswahlfelder nie auf volle Breite ziehen (sonst rutscht der Text nach rechts) */
+input[type=checkbox], input[type=radio] { width: auto; flex: none; margin: 0; accent-color: var(--gold); }
 label { display: grid; gap: 3px; font-size: 0.85rem; color: var(--muted); min-width: 0; }
-label.check { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); }
+label.check { display: flex; align-items: flex-start; gap: 8px; color: var(--ink); text-align: left; }
+label.check > input { margin-top: 0.22em; }
+.kopf label.check, .zeile label.check { align-items: center; }
+.kopf label.check > input, .zeile label.check > input { margin-top: 0; }
 .hinweis { color: var(--muted); font-size: 0.85rem; margin: 0; }
 .warn { color: var(--warn); }
 
@@ -96,8 +100,9 @@ label.check { display: inline-flex; align-items: center; gap: 6px; color: var(--
 }
 .buehne { display: grid; grid-template-columns: minmax(0, 1fr) 380px; min-height: 0; }
 @media (max-width: 960px) { .buehne { grid-template-columns: 1fr; } }
-.karte-rahmen { overflow: auto; padding: 16px; min-width: 0; }
-.karte { display: block; width: 100%; max-width: 1400px; height: auto; margin: 0 auto; }
+/* Karte füllt den Platz und passt sich in Breite und Höhe ein (viewBox, „meet“) */
+.karte-rahmen { overflow: auto; padding: 16px; min-width: 0; min-height: 0; display: flex; }
+.karte { display: block; width: 100%; height: 100%; min-height: 240px; margin: auto; }
 .karte-leer { display: grid; place-items: center; padding: 32px; color: var(--muted); }
 .feld { cursor: pointer; }
 .raster line { stroke: var(--raster); stroke-width: 1; }
@@ -139,8 +144,9 @@ label.check { display: inline-flex; align-items: center; gap: 6px; color: var(--
 .werte-zeile dd { margin: 0; font: 600 1rem var(--mono); font-variant-numeric: tabular-nums; }
 .aktionen { display: grid; gap: 10px; }
 .knopf-reihe { display: flex; flex-wrap: wrap; gap: 6px; }
-.zeile { display: flex; gap: 8px; align-items: center; }
-.zeile input { flex: 1; }
+.zeile { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.zeile > input:not([type=checkbox]):not([type=radio]):not(.schmal) { flex: 1 1 8rem; }
+.zeile > select { width: auto; flex: 0 1 auto; min-width: 0; }
 .wachsen { flex: 1; }
 .raster-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
 .liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -191,7 +197,9 @@ button.gewaehlt, button[aria-checked=true] { border-color: var(--gold); box-shad
 .farbfeld { display: flex; align-items: center; gap: 8px; text-align: left; padding: 4px 8px; font-size: 0.85rem; }
 .farbprobe { width: 18px; height: 18px; border-radius: 3px; border: 1px solid var(--line); flex: none; display: inline-block; }
 .liste.klein { gap: 2px; font-size: 0.85rem; }
-.zonen-knopf { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 4px 8px; }
+.zonen-knopf { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; width: 100%; text-align: left; padding: 4px 8px; }
+.zonen-knopf .hinweis { white-space: nowrap; }
+.raster-2 > button { grid-column: 1 / -1; justify-self: start; }
 .raster-2 .ganz { grid-column: 1 / -1; }
 .zone { color: var(--muted); }
 .zone-feld { fill: currentColor; fill-opacity: 0.28; stroke: currentColor; stroke-width: 2; }
@@ -239,8 +247,9 @@ label.check > span { color: var(--ink); }
 .zahl-eingabe { display: inline-flex; align-items: center; gap: 4px; }
 .zahl-eingabe button { width: 30px; padding: 4px 0; }
 .zahl-eingabe input { width: 64px; text-align: center; font-variant-numeric: tabular-nums; }
-.werte-tabelle { border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.werte-tabelle th, .werte-tabelle td { padding: 3px 10px 3px 0; text-align: left; }
+.werte-tabelle { border-collapse: collapse; font-variant-numeric: tabular-nums; width: auto; justify-self: start; }
+.werte-tabelle th, .werte-tabelle td { padding: 3px 0 3px 14px; text-align: right; }
+.werte-tabelle th:first-child, .werte-tabelle td:first-child { padding-left: 0; text-align: left; }
 .werte-tabelle thead th { color: var(--muted); font-size: 0.78rem; font-weight: 500; }
 .werte-tabelle.klein { font-size: 0.85rem; }
 .werte-tabelle caption { text-align: left; color: var(--muted); font-size: 0.8rem; padding-bottom: 4px; }

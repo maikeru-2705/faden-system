@@ -81,7 +81,7 @@ export function Figuren({ stand, ich, befehl }: { stand: Spielstand; ich: Ich; b
                   <strong>{x.erschaffung.name}</strong>
                   <span className={`status-marke ${x.status}`}>{STATUS[x.status]}</span>
                   <span className="hinweis">
-                    {x.status === 'freigegeben' ? `${content.klassen.get(x.klasse)?.name} · Stufe ${x.stufe}` : ''} {istSl || x.besitzer !== ich.id ? `· ${x.besitzerName}` : ''}
+                    {[x.status === 'freigegeben' ? `${content.klassen.get(x.klasse)?.name} · Stufe ${x.stufe}` : null, istSl || x.besitzer !== ich.id ? x.besitzerName : null].filter(Boolean).join(' · ')}
                   </span>
                 </button>
               </li>

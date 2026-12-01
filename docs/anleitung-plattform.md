@@ -75,7 +75,11 @@ Reiter **SL** → Name eintragen → **Link erstellen** → **Kopieren** → den
    - **Interagieren:** Türen und Truhen öffnen, Hebel umlegen (benachbart). Verschlossenes braucht Schlüssel, Dietrich oder „Schlösser öffnen“.
    - **Mit Nachbarn:** **tragen** bzw. **aufnehmen** (retten; der Countdown stoppt, Tragende haben halbe Spd/Dex) und **tauschen** (frei, vor der Aktion: Pfeile geben oder nehmen).
    - **Absetzen** erscheint, solange jemand getragen wird.
-   - **Fähigkeiten** wie Lied werden mit Ziel angesagt und protokolliert; die Wirkung handhabt die SL.
+   - **Fähigkeiten** stehen im Befehlsmenü und wirken selbst (E-98): **Lied** (ein Nachbar, der schon gehandelt hat, darf noch einmal; mit Mamas Lied −1 Erstarrung), **Heilende Hand**, **Kein Drehbuch für Katzen** (Katzengestalt an/aus) … Was gerade nicht geht, ist grau mit Grund („wieder ab Runde 3“, „verbraucht“).
+   - **Zustände** (festgesetzt, handlungsunfähig, beschwert, markiert, gestärkt, Katze) stehen als kleine Marken an der Einheit und in der Hinweiskarte; die SL setzt sie unter „Eingreifen“.
+   - **Vorhersage:** Kann ein Treffer einen Zustand auslösen (z. B. „Erstarrung +1“), steht die Chance mit in der Vorhersage.
+   - **Gambits der Gegner** (Strahl, Predigt …): Die SL wählt im Menü des Gegners Richtung oder Ziel, die Felder leuchten orange, eine Tabelle zeigt je Ziel Treffer, Schaden und Zustand; dann **Ausführen**. Kristallwolken liegen hell auf der Karte.
+   - Die **Gegnerphase** schlägt Fähigkeiten und Gambits vor, wenn sie mehr bringen als ein Angriff; Bosse mit zwei Zügen handeln bei „Alle ausführen“ zweimal.
    - SL: im SL-Reiter unter „Eingreifen“ kann jede Einheit einen Gegenstand bekommen (z. B. die Erben im One-Shot).
 7. **Protokoll:** jeder Wurf, Chat (SL auch verdeckt), **Probe würfeln** mit angezeigter Chance.
 8. SL-Werkzeuge bei gewählter Einheit (Unterreiter „Eingreifen“): HP und Erstarrung setzen, versetzen, Zug zurückgeben, zu Boden schicken / aufstehen lassen, vom Feld nehmen, Verstärkung aufs Feld. **Letzten Schritt zurücknehmen** macht das letzte Ereignis rückgängig.

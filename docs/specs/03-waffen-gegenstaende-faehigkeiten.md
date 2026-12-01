@@ -113,8 +113,19 @@ Fähigkeiten sind **Daten aus Effekten**. Der Regelkern (`packages/rules/src/ski
 | `kampf` | Boni auf Angriff, Schutz, Treffer, Ausweichen, Krit, Krit-Ausweichen, AT – **mit Bedingung** | Regelkern (Schlagabtausch) |
 | `regel` | Nachsetzen garantiert, Nachsetz-Schwelle, kein Gegenangriff, gegen den niedrigeren von Schutz und Abwehr, unverwüstlich, Effektivitätsschutz | Regelkern |
 | `ausloeser` | Chance (Wert × Faktor oder fest): zweiter Schlag, Schaden halbieren, Verteidigung halbieren, Schaden +50 %, Krit garantiert, heilen um den Schaden | Regelkern |
-| `heilung`, `reichweite`, `probe` | Heilungsbonus, Reichweite +n, Probenbonus gegen etwas | Regelkern |
-| `aura`, `bewegung`, `phase`, `nach_kampf`, `aktion`, `ep` | Spielfeld, Phasenbeginn, Aktionen | **Plattform (Phase 4)**; bis dahin die SL |
+| `heilung`, `reichweite`, `probe` | Heilungsbonus (mit `selbstProzent`: der Heiler heilt sich mit), Reichweite +n, Probenbonus gegen etwas | Regelkern |
+| `beim_treffer` | Zustand beim Treffer mit Chance Basis + ⌊(Mag − Res)/2⌋ (E-95); `fest`: Chance = Basis | Regelkern (Vorhersage und Schlagabtausch) |
+| `zustandsschutz` | Zustandschancen gegen die Einheit − n, Immunität gegen bestimmte Zustände | Regelkern |
+| `regel` (neu) | `koerperlos` (physischer Schaden halbiert), `unverrueckbar` (kein Festsetzen, kein Zurückstoßen) | Regelkern |
+| `aura` | Kampfboni, Mov (`mov`), Zustandsschutz (`schutz`) im Radius; `selbst` wirkt auch auf die Quelle | Plattform (E-83, E-99) |
+| `bewegung` | Mov +n, Restbewegung nach der Aktion (Canto) | Plattform (E-99) |
+| `phase` | Heilen %, Erstarrung −n; mit `zustand` Zustand mit Chance zu Beginn der eigenen oder gegnerischen Phase; `beschwoeren` ruft Einheiten | Plattform (E-83, E-98) |
+| `aktion` | Befehl mit eigener Wirkung (Singen, Heilende Hand, Verwandeln, Wort der Ruhe, Tröstende Hand, Vorbestimmter Schlag) oder angesagt (die SL handhabt sie) | Plattform (E-98) |
+| `gambit` | Flächenangriff: Linie/Kegel/Kreis/Quadrat, Mt, Treffer, Schadensart, Zustand, Kristallwolke | Plattform (E-96) |
+| `lied` | Zusatz zum Singen: Erstarrung −n, gestärkt | Plattform (E-98) |
+| `nach_kampf`, `ep` | Heilen nach dem Kampf, EP-Bonus | Plattform |
+
+**Nutzung** (E-97): Fähigkeiten mit `nutzung` haben „X× pro Begegnung“ (`proBegegnung`) und/oder „Abklingzeit“ (`abklingen`, in Runden).
 
 **Bedingungen** für `kampf`, `regel`, `ausloeser`: angreifend/verteidigend, eigene Waffenart, Waffenart des Gegners, HP unter x %, volle HP, Entfernung mindestens, Ziel-Tags, mindestens n Felder bewegt, Ziel ist vorhersehbar.
 

@@ -99,6 +99,12 @@ Spalte „neu“ = Wirkung in der Engine. Zahlen sind ein erster Wurf und werden
 | **Wir sehen uns am Anfang**, **Die Maske** | Text | bleiben Erzählung. |
 | **Zurückholbar**, **Gehorsam**, **Befehligbar**, **Fallender Befehl** | SL | gehören zu „Benennen/Zurückholen“ → 2c-3b-Lore. |
 
+## Ergebnis und Abweichungen
+- **Kristallwolke** vorerst vereinfacht (3×3, 3 Runden, Erstarrung +1) statt der wachsenden Wolke aus 04 §2 mit Festsetzen und Kristalltod – offen für den Autor.
+- **Strahl der Gewissheit** ist physisch (Mt 10 + Str): Der Gewissheitswächter hat Mag 0, als magischer Strahl hätte er gegen die Erben keinen Schaden gemacht.
+- **Zustandschance** mit halber Differenz (siehe E-95).
+- Die Gegner-KI bewertet Fähigkeiten von jedem erreichbaren Feld aus; der Vorschlag für den Wächter mit drei Erben in einer Linie dauert im Test rund 30 ms.
+
 ## Schritte
 | # | Schritt | Inhalt | Stand |
 |---|---|---|---|
@@ -106,4 +112,4 @@ Spalte „neu“ = Wirkung in der Engine. Zahlen sind ein erster Wurf und werden
 | 2 | Aktive Fähigkeiten | Nutzungen/Abklingzeit (E-97); Singen (+ Mamas Lied, Erstes Lied), Heilende Hand, Fürsorge, Verwandeln, Wort der Ruhe, Tröstende Hand, Vorbestimmter Schlag; im Befehlsmenü mit Zielwahl | erledigt |
 | 3 | Gambits und Wolken | Linie/Kegel/Kreis mit Vorschau und Vorhersage je Ziel; Strahl, Predigt, Stille Predigt; Kristallwolke als Kartenzone mit Dauer; Phasen-Wirkungen Sog, Gewicht, Ruf der Leere | erledigt |
 | 4 | Gegner-KI | Vorschläge für Fähigkeiten und Gambits (beste Zielmenge), Doppelzug | erledigt |
-| 5 | Daten und Doku | Texte in `faehigkeiten.ts`, Regelwerk neu erzeugen, Spezifikation 03/04, Anleitung, Vault (Erben, Gegner, Leitmechaniken) | offen |
+| 5 | Daten und Doku | Texte in `faehigkeiten.ts`, Regelwerk neu erzeugen, Spezifikation 03/04, Anleitung, Vault (Erben, Gegner, Leitmechaniken) | erledigt (Vault folgt nach Rückmeldung) |

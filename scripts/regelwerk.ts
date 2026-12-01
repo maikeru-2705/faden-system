@@ -176,7 +176,7 @@ const weaponsOf = (k: Klasse) =>
   out.push(
     'Klassenfähigkeiten gelten, solange die Klasse aktiv ist. Meisterungen lernt man mit Klassen-EP; sie bleiben nach einem Klassenwechsel. Slots: 1 persönlich, 1 Klasse, 5 frei (02 §8).\n',
   )
-  out.push('*(Plattform)* = wirkt auf dem Spielfeld oder außerhalb des Schlagabtauschs; setzt die Plattform in Phase 4 um. Bis dahin handhabt es die SL.\n')
+  out.push('*(Plattform)* = wirkt auf dem Spielfeld oder außerhalb des Schlagabtauschs (Auren, Phasenbeginn, Bewegung, Befehle, Gambits); die Plattform rechnet es selbst (E-95 bis E-99). Lager-Fähigkeiten wie Herdfeuer kommen mit dem Kampagnenrahmen.\n')
   const userOf = new Map<string, string[]>()
   for (const k of c.klassen.values()) {
     for (const fid of [k.faehigkeit, k.meisterung]) if (fid) userOf.set(fid, [...(userOf.get(fid) ?? []), k.name])

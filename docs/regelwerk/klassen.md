@@ -190,7 +190,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Obergrenzen:** HP 50, Str 25, Mag 25, Spd 25, Dex 25, Def 25, Res 25, Lck 25, Cha 25
 - **Mentalbonus:** Weisheit +1
 - **Klassenfähigkeit:** **Heilkunst** – Heilung +5.
-- **Meisterung:** **Fürsorge** – Wer heilt, heilt sich selbst um die Hälfte mit. *(Plattform)*
+- **Meisterung:** **Fürsorge** – Wer mit Stab oder Heilender Hand heilt, heilt sich um die Hälfte der Heilung mit.
 - **Aufstieg aus:** Novize
 
 #### Sänger
@@ -203,7 +203,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Spd +5, Cha +15
 - **Obergrenzen:** HP 50, Str 25, Mag 25, Spd 25, Dex 25, Def 25, Res 25, Lck 25, Cha 25
 - **Mentalbonus:** Wunsch +2
-- **Klassenfähigkeit:** **Lied** – Aktion: Eine benachbarte verbündete Einheit, die schon gehandelt hat, darf noch einmal handeln. *(Plattform)*
+- **Klassenfähigkeit:** **Lied** – Befehl „Singen“: Eine benachbarte verbündete Einheit, die schon gehandelt hat, darf noch einmal ziehen und handeln (nicht auf andere Singende). *(Plattform)*
 - **Meisterung:** **Ermutigen** – Benachbarte Verbündete: Treffer +5. *(Plattform)*
 - **Aufstieg aus:** Novize oder Rekrut
 
@@ -367,7 +367,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Spd +5, Lck +5, Cha +15
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
 - **Mentalbonus:** Wunsch +3
-- **Klassenfähigkeit:** **Lied** – Aktion: Eine benachbarte verbündete Einheit, die schon gehandelt hat, darf noch einmal handeln. *(Plattform)*
+- **Klassenfähigkeit:** **Lied** – Befehl „Singen“: Eine benachbarte verbündete Einheit, die schon gehandelt hat, darf noch einmal ziehen und handeln (nicht auf andere Singende). *(Plattform)*
 - **Meisterung:** **Leitstern** – Verbündete im Umkreis von 2 Feldern: Treffer +5, Ausweichen +5. *(Plattform)*
 - **Aufstieg aus:** Sänger
 
@@ -438,7 +438,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
 - **Mentalbonus:** Wille +2
 - **Klassenfähigkeit:** **Schutzeid** – Benachbarte Verbündete: Schutz/Abwehr +2. *(Plattform)*
-- **Meisterung:** **Heilende Hand** – Aktion: heilt eine benachbarte Einheit um 10 + ⌊Mag/3⌋, ohne Stab. 1× pro Kampf. *(Plattform)*
+- **Meisterung:** **Heilende Hand** – Aktion: heilt eine benachbarte Einheit um 10 + ⌊Mag/3⌋, ohne Stab. 1× pro Begegnung. *(Plattform)*
 - **Aufstieg aus:** Reiter oder Wächter
 
 #### Kriegsherr
@@ -546,8 +546,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Spd +5, Cha +20
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
 - **Mentalbonus:** Wunsch +3, Weisheit +1
-- **Klassenfähigkeit:** **Lied** – Aktion: Eine benachbarte verbündete Einheit, die schon gehandelt hat, darf noch einmal handeln. *(Plattform)*
-- **Meisterung:** **Erstes Lied** – Wer das Lied hört, bekommt bis zum Ende der Phase Angriff +3 und AT +3. *(Plattform)*
+- **Klassenfähigkeit:** **Lied** – Befehl „Singen“: Eine benachbarte verbündete Einheit, die schon gehandelt hat, darf noch einmal ziehen und handeln (nicht auf andere Singende). *(Plattform)*
+- **Meisterung:** **Erstes Lied** – Zusatz zum Singen: Wer das Lied hört, ist bis zum Ende der Phase gestärkt (Angriff +3, AT +3). *(Plattform)*
 - **Aufstieg aus:** Stimme
 
 #### Sternenleser

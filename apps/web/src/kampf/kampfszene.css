@@ -21,8 +21,29 @@
 .silhouette { width: 62%; aspect-ratio: 1; margin-bottom: 6%; border-radius: 50%; display: grid; place-items: center; font: 800 clamp(1.6rem, 5vw, 3.2rem) var(--font); color: #fff; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5), inset 0 -10px 24px rgba(0, 0, 0, 0.35); }
 .kaempfer.spieler .silhouette { background: radial-gradient(circle at 35% 30%, #6fe0d4, #1e7a73 70%); }
 .kaempfer.gegner .silhouette { background: radial-gradient(circle at 35% 30%, #f29ab0, #a5364f 70%); }
-.kaempfer.links.anlauf { transform: translateX(40%); }
-.kaempfer.rechts.anlauf { transform: translateX(-40%); }
+/* Angriff (E-93): ausholen (kurz zurück), vorstürmen, beim Einschlag stehen bleiben, zurückgehen.
+   Nahkampf stürmt weit vor, Fernkampf und Magie machen nur einen Schritt. Zwei gleiche Keyframes (a/b),
+   damit ein zweiter Schlag derselben Seite (Nachsetzen) die Bewegung neu startet. */
+.kaempfer.links { --r: 1; }
+.kaempfer.rechts { --r: -1; }
+.kaempfer.nah { --weit: 45%; --aus: -10%; }
+.kaempfer.fern { --weit: 10%; --aus: -6%; }
+.kaempfer.angreift-a { animation: szene-angriff-a 900ms cubic-bezier(0.4, 0, 0.2, 1) both; z-index: 2; }
+.kaempfer.angreift-b { animation: szene-angriff-b 900ms cubic-bezier(0.4, 0, 0.2, 1) both; z-index: 2; }
+@keyframes szene-angriff-a {
+  0% { translate: 0 0; }
+  22% { translate: calc(var(--r) * var(--aus)) 0; }
+  36% { translate: calc(var(--r) * var(--weit)) 0; }
+  62% { translate: calc(var(--r) * var(--weit)) 0; }
+  100% { translate: 0 0; }
+}
+@keyframes szene-angriff-b {
+  0% { translate: 0 0; }
+  22% { translate: calc(var(--r) * var(--aus)) 0; }
+  36% { translate: calc(var(--r) * var(--weit)) 0; }
+  62% { translate: calc(var(--r) * var(--weit)) 0; }
+  100% { translate: 0 0; }
+}
 .kaempfer.links.ausweichen { transform: translateX(-16%); opacity: 0.75; }
 .kaempfer.rechts.ausweichen { transform: translateX(16%); opacity: 0.75; }
 .kaempfer.getroffen { animation: szene-getroffen 320ms ease-out; }

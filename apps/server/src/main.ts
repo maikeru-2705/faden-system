@@ -27,6 +27,7 @@ const app = await baueApp({
   // Musik liegt neben der Datenbank (E-75), nicht im Repo
   musikOrdner: resolve(dirname(dbPfad), 'musik'),
   bilderOrdner: resolve(dirname(dbPfad), 'bilder'),
+  klaengeOrdner: resolve(dirname(dbPfad), 'klaenge'),
   webRoot: resolve(root, 'apps/web/dist'),
   secureCookies: process.env.FADEN_SECURE === '1',
   urspruenge: (process.env.FADEN_URSPRUNG ?? '')

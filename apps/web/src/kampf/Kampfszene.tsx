@@ -118,6 +118,8 @@ export function szeneAus(ev: Extract<GespeichertesEreignis['ereignis'], { typ: '
 }
 
 const SCHLAG_MS = 1150
+/** Waffen, mit denen man bis zum Gegner vorstürmt; Bogen, Magie und Stab bleiben auf Abstand. */
+const NAH = new Set(['schwert', 'lanze', 'axt', 'faust'])
 const ENDE_MS = 900
 
 export function Kampfszene({ protokoll, stand, bilder }: { protokoll: GespeichertesEreignis[]; stand: Spielstand; bilder: Record<string, number> }) {
@@ -160,7 +162,7 @@ export function Kampfszene({ protokoll, stand, bilder }: { protokoll: Gespeicher
   )
 }
 
-type Phase = { i: number; teil: 'anlauf' | 'treffer' } | { i: number; teil: 'ende' }
+type Phase = { i: number; teil: 'start' | 'anlauf' | 'treffer' | 'ende' }
 
 function Buehne({
   szene,
@@ -175,7 +177,7 @@ function Buehne({
   einstellung: SzenenEinstellung
   setEinstellung: (v: SzenenEinstellung) => void
 }) {
-  const [phase, setPhase] = useState<Phase>({ i: 0, teil: 'anlauf' })
+  const [phase, setPhase] = useState<Phase>({ i: 0, teil: 'start' })
   const ruhig = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
   // Ablauf: je Schlag Anlauf → Treffer, am Ende kurz stehen bleiben
@@ -194,11 +196,13 @@ function Buehne({
   // Klänge: Auftakt, je Schlag Waffe + Einschlag, am Ende Fallen
   useEffect(() => sfx('kampf_start'), [szene])
   useEffect(() => {
-    if (phase.teil === 'treffer') {
+    if (phase.teil === 'anlauf') {
       const s = szene.schlaege[phase.i]
-      if (!s) return
-      sfx(`schlag_${szene[s.von].art}` as Parameters<typeof sfx>[0])
-      sfx(s.treffer ? (s.krit ? 'krit' : 'treffer') : 'verfehlt', 0.09)
+      // Schwung setzt ein, wenn die Figur nach dem Ausholen losstürmt
+      if (s) sfx(`schlag_${szene[s.von].art}` as Parameters<typeof sfx>[0], 0.18)
+    } else if (phase.teil === 'treffer') {
+      const s = szene.schlaege[phase.i]
+      if (s) sfx(s.treffer ? (s.krit ? 'krit' : 'treffer') : 'verfehlt')
     } else if (phase.teil === 'ende') {
       const letzte = szene.schlaege.at(-1)
       if (letzte && letzte.hpDanach <= 0) sfx('faellt')
@@ -220,16 +224,16 @@ function Buehne({
   // HP nach allen bisher aufgelösten Schlägen
   const hp = { links: szene.links.hpStart, rechts: szene.rechts.hpStart }
   szene.schlaege.forEach((s, i) => {
-    const aufgeloest = i < phase.i || (i === phase.i && phase.teil !== 'anlauf')
+    const aufgeloest = i < phase.i || (i === phase.i && (phase.teil === 'treffer' || phase.teil === 'ende'))
     if (aufgeloest) hp[s.von === 'links' ? 'rechts' : 'links'] = s.hpDanach
   })
-  const aktuell = phase.teil !== 'ende' ? szene.schlaege[phase.i] : undefined
+  const aktuell = phase.teil === 'anlauf' || phase.teil === 'treffer' ? szene.schlaege[phase.i] : undefined
   const ziel = aktuell ? (aktuell.von === 'links' ? 'rechts' : 'links') : null
   const krit = aktuell?.krit && aktuell.treffer && phase.teil === 'treffer'
 
   const zustand = (s: 'links' | 'rechts') => {
     if (!aktuell) return phase.teil === 'ende' && hp[s] <= 0 ? 'faellt' : ''
-    if (aktuell.von === s && phase.teil === 'anlauf') return 'anlauf'
+    if (aktuell.von === s) return `angreift-${phase.i % 2 ? 'b' : 'a'}`
     if (ziel === s && phase.teil === 'treffer') return aktuell.treffer ? (aktuell.krit ? 'krit-getroffen' : 'getroffen') : 'ausweichen'
     return ''
   }
@@ -241,7 +245,7 @@ function Buehne({
         {(['links', 'rechts'] as const).map((s) => {
           const k = szene[s]
           return (
-            <div key={s} className={`kaempfer ${s} ${k.seite} ${zustand(s)}`}>
+            <div key={s} className={`kaempfer ${s} ${k.seite} ${NAH.has(k.art) ? 'nah' : 'fern'} ${zustand(s)}`}>
               {k.bild ? <img src={k.bild} alt="" draggable={false} /> : <div className="silhouette">{k.kuerzel}</div>}
             </div>
           )

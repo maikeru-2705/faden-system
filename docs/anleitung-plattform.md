@@ -132,6 +132,29 @@ Bei jedem Angriff erscheint für alle eine kurze Szene im Fire-Emblem-Stil: link
   - Am schönsten wirken Bilder mit durchsichtigem Hintergrund. Aquarelle auf Weiß werden zu den Rändern hin weich ausgeblendet.
   - Die Bilder liegen in `daten/bilder/` (beim Sichern mitkopieren).
 
+### Eigene Klangeffekte
+
+Die Klangeffekte erzeugt der Browser selbst. Wer lieber eigene Aufnahmen will, legt Dateien in `daten/klaenge/` (der Ordner entsteht beim ersten Serverstart) und lädt die Seite neu. Der Dateiname bestimmt, wann die Datei klingt; was fehlt, bleibt synthetisch. Mehrere Varianten: `treffer-2.ogg`, `treffer-3.ogg` … (zufällig abwechselnd). Formate: OGG, MP3, WAV, M4A, FLAC. Kurze Dateien (unter 2 s, Kampfbeginn und Phasen bis etwa 3 s) und gleich laut gemischt wirken am besten.
+
+| Dateiname | Wann |
+|---|---|
+| `kampf_start` | Kampfszene beginnt |
+| `schlag` | Schwung jeder Waffe ohne eigene Datei |
+| `schlag_schwert`, `schlag_lanze`, `schlag_axt`, `schlag_bogen`, `schlag_faust`, `schlag_wunschmagie`, `schlag_willensmagie`, `schlag_stab` | Schwung je Waffenart |
+| `treffer`, `krit`, `verfehlt` | Einschlag, kritischer Treffer, daneben |
+| `faellt` | eine Einheit fällt |
+| `phase_spieler`, `phase_gegner` | Phasenwechsel (mit dem Banner) |
+| `menue`, `waehlen`, `zurueck` | Befehlsmenü öffnen, Eintrag wählen, zurück |
+| `schritt` | Einheit zieht |
+| `heilen` | Heilen, Gegenstand, Wachrütteln |
+| `tuer` | Tür, Truhe, Hebel |
+| `verstaerkung` | Verstärkung trifft ein |
+| `hinweis` | Chat, Probe, Fähigkeit |
+| `aufstieg` | Stufenaufstieg |
+| `sieg` | Begegnung beendet |
+
+Freie Klänge gibt es z. B. auf freesound.org oder opengameart.org (Lizenz beachten, CC0 ist am einfachsten). Die Dateien gehören nicht ins Repo (`daten/` ist ausgenommen); beim Sichern den Ordner mitnehmen.
+
 ## 8. Musik
 
 Oben in der Kopfzeile sieht jeder den laufenden Titel und hat einen eigenen **Lautstärkeregler** und **Stumm**. Das gilt nur für ihn selbst und wird im Browser gemerkt.
@@ -190,7 +213,7 @@ Von Hand bearbeiten geht auch: `inhalte/*.json` ändern, Server neu starten. `np
 
 ## 10. Sichern
 
-Alles liegt in `daten/` (`faden.db` plus `faden.db-wal` / `-shm`, solange der Server läuft). Nach der Session den Server mit Strg+C beenden und den Ordner `daten/` kopieren (darin liegen auch Musik und Bilder). Karten und Begegnungen (`inhalte/`) sichert git.
+Alles liegt in `daten/` (`faden.db` plus `faden.db-wal` / `-shm`, solange der Server läuft). Nach der Session den Server mit Strg+C beenden und den Ordner `daten/` kopieren (darin liegen auch Musik, Bilder und eigene Klänge). Karten und Begegnungen (`inhalte/`) sichert git.
 
 ## 11. Wenn etwas hakt
 

@@ -16,7 +16,7 @@ import { MusikLeiste } from './musik/Musik.tsx'
 import { Kampfszene, leseSzenenEinstellung } from './kampf/Kampfszene.tsx'
 import { Befehlsmenue, angreifbar, type MenueModus } from './Befehlsmenue.tsx'
 import { PhasenBanner, Randhinweise, useEreignisKlaenge } from './Rueckmeldung.tsx'
-import { sfx, setzeSfx, useSfxEinstellung } from './klang/sfx.ts'
+import { ladeKlaenge, sfx, setzeSfx, useSfxEinstellung } from './klang/sfx.ts'
 import { Symbol, type SymbolName } from './Symbol.tsx'
 
 type Reiter = 'einheit' | 'protokoll' | 'sl'
@@ -150,6 +150,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
   const eigene = Object.values(stand.einheiten).filter((e) => e.aktiv && e.seite === 'spieler' && e.spielerId === ich?.id)
   const treffer = useTreffer(spiel.protokoll)
   useEreignisKlaenge(spiel.protokoll)
+  useEffect(() => void ladeKlaenge(), [])
 
   const ansichten: Array<[Ansicht, string, SymbolName]> = [
     ['spiel', 'Spiel', 'karte'],

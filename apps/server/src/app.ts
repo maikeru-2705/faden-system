@@ -25,6 +25,7 @@ import {
 import { Datenbank } from './db.ts'
 import { MusikDienst } from './musik.ts'
 import { BilderDienst } from './bilder.ts'
+import { KlaengeDienst } from './klaenge.ts'
 import type { Readable } from 'node:stream'
 import type { MusikAktion } from '@faden/game'
 import { geheimnis, geheimnisHash, kurzeId, passwortHash, passwortPruefen } from './sicherheit.ts'
@@ -46,6 +47,8 @@ export interface Optionen {
   musikOrdner?: string
   /** Ordner für Bilder der Kampfszene (E-81). */
   bilderOrdner?: string
+  /** Eigene Klangdateien (E-92), z. B. daten/klaenge. */
+  klaengeOrdner?: string
   /** Ordner der gebauten Web-App (apps/web/dist); fehlt er, liefert der Server nur die API. */
   webRoot?: string
   /** Cookies immer mit „Secure“ (hinter HTTPS, z. B. Tailscale Funnel). */
@@ -364,6 +367,19 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     if (!d) return reply.code(404).send({ fehler: 'Kein Bild.' })
     reply.header('Content-Type', d.mime).header('Content-Length', d.groesse).header('Cache-Control', 'private, max-age=31536000, immutable')
     return reply.send(bilder!.strom(d.pfad))
+  })
+
+  const klaenge = opt.klaengeOrdner ? new KlaengeDienst(opt.klaengeOrdner) : null
+  app.get('/api/klaenge', async (req, reply) => {
+    if (!ichAus(req)) return reply.code(401).send({ fehler: 'Nicht angemeldet.' })
+    return klaenge?.liste() ?? []
+  })
+  app.get('/api/klaenge/:datei', async (req, reply) => {
+    if (!ichAus(req)) return reply.code(401).send({ fehler: 'Nicht angemeldet.' })
+    const d = klaenge?.datei((req.params as { datei: string }).datei)
+    if (!d) return reply.code(404).send({ fehler: 'Kein Klang.' })
+    reply.header('Content-Type', d.mime).header('Content-Length', d.groesse).header('Cache-Control', 'private, max-age=31536000, immutable')
+    return reply.send(klaenge!.strom(d.pfad))
   })
 
   // ── Werkstatt (nur SL) ─────────────────────────────────────────────────────

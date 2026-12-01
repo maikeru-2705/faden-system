@@ -1,6 +1,6 @@
 /** Figurenbogen (06 M2): Werte, Kampfwerte, Ränge, Fähigkeiten, Inventar, Klassenwechsel, SL-Werkzeuge. */
 import { useState } from 'react'
-import { classCap, KLASSENSTUFEN, STUFE_AB, type Content } from '@faden/content'
+import { classCap, KLASSENSTUFEN, STUFE_AB, type Content, type Klasse } from '@faden/content'
 import { STAT_KEYS, WEAPON_TYPES, type WeaponType } from '@faden/rules'
 import { klasseFrei, mitKlassenboden, type Befehl, type FigurState, type Spielstand } from '@faden/game'
 import { bogenDaten, bogenMarkdown, WAFFENART_NAME, WERT_NAME } from './bogen.ts'
@@ -205,34 +205,7 @@ function Klassenwechsel({ c, f, darf, lager, istSl, aus }: { c: Content; f: Figu
           <h3>
             {aktuell.name} → {ziel.name}
           </h3>
-          <table className="werte-tabelle klein">
-            <thead>
-              <tr>
-                <th />
-                {STAT_KEYS.map((s) => (
-                  <th key={s}>{WERT_NAME[s]}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {[aktuell, ziel].map((k, i) => {
-                const werte = i === 0 ? f.werte : mitKlassenboden(f.werte, k)
-                return (
-                  <tr key={k.id}>
-                    <th>{i === 0 ? 'jetzt' : 'danach'}</th>
-                    {STAT_KEYS.map((s) => (
-                      <td key={s} className="zahl">
-                        {Math.min(werte[s] + (k.modifikatoren[s] ?? 0), classCap(k, s))}
-                      </td>
-                    ))}
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-          <p className="hinweis">
-            Mov {aktuell.mov} → {ziel.mov} · Waffen: {[...ziel.waffen.haupt, ...ziel.waffen.neben].map((a: WeaponType) => WAFFENART_NAME[a]).join(', ')} · {ziel.bewegungsart}
-          </p>
+          <KlassenVergleich f={f} aktuell={aktuell} ziel={ziel} />
           <div className="knopf-reihe">
             <button
               className="primaer"
@@ -373,5 +346,88 @@ function SlWerkzeuge({ c, f, lager, aus }: { c: Content; f: FigurState; lager: b
         </div>
       )}
     </section>
+  )
+}
+
+/** Unterschied als farbige Marke: grün = steigt, rot = sinkt. */
+function Delta({ d, einheit = '' }: { d: number; einheit?: string }) {
+  if (d === 0) return <span className="delta gleich">–</span>
+  return (
+    <span className={`delta ${d > 0 ? 'plus' : 'minus'}`}>
+      {d > 0 ? '▲ +' : '▼ −'}
+      {Math.abs(d)}
+      {einheit}
+    </span>
+  )
+}
+
+/** Vorher/Nachher beim Klassenwechsel: Werte (mit Klassenboden), Grenzen und Wachstum (persönlich + Klasse). */
+function KlassenVergleich({ f, aktuell, ziel }: { f: FigurState; aktuell: Klasse; ziel: Klasse }) {
+  const nachher = mitKlassenboden(f.werte, ziel)
+  const gezeigt = (werte: typeof f.werte, k: Klasse, st: (typeof STAT_KEYS)[number]) => Math.min(werte[st] + (k.modifikatoren[st] ?? 0), classCap(k, st))
+  const wachstum = (k: Klasse, st: (typeof STAT_KEYS)[number]) => Math.max(0, f.erschaffung.wachstum[st] + (k.wachstum[st] ?? 0))
+  return (
+    <>
+      <table className="werte-tabelle klein vergleich">
+        <thead>
+          <tr>
+            <th />
+            <th>Wert</th>
+            <th />
+            <th>Grenze</th>
+            <th />
+            <th>Wachstum</th>
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {STAT_KEYS.map((st) => {
+            const w0 = gezeigt(f.werte, aktuell, st)
+            const w1 = gezeigt(nachher, ziel, st)
+            const g0 = classCap(aktuell, st)
+            const g1 = classCap(ziel, st)
+            const p0 = wachstum(aktuell, st)
+            const p1 = wachstum(ziel, st)
+            return (
+              <tr key={st}>
+                <th>{WERT_NAME[st]}</th>
+                <td className="zahl">
+                  {w0} → <strong>{w1}</strong>
+                </td>
+                <td>
+                  <Delta d={w1 - w0} />
+                </td>
+                <td className="zahl hinweis">
+                  {g0} → {g1}
+                </td>
+                <td>
+                  <Delta d={g1 - g0} />
+                </td>
+                <td className="zahl">
+                  {p0} → <strong>{p1}</strong> %
+                </td>
+                <td>
+                  <Delta d={p1 - p0} einheit=" %" />
+                </td>
+              </tr>
+            )
+          })}
+          <tr>
+            <th>Mov</th>
+            <td className="zahl">
+              {aktuell.mov} → <strong>{ziel.mov}</strong>
+            </td>
+            <td>
+              <Delta d={ziel.mov - aktuell.mov} />
+            </td>
+            <td colSpan={4} />
+          </tr>
+        </tbody>
+      </table>
+      <p className="hinweis">
+        Wachstum = persönlich + Klasse. Waffen: {[...ziel.waffen.haupt, ...ziel.waffen.neben].map((a: WeaponType) => WAFFENART_NAME[a]).join(', ')} · {ziel.bewegungsart}
+        {STAT_KEYS.some((st) => nachher[st] > f.werte[st]) ? ' · Klassenboden hebt Werte an' : ''}
+      </p>
+    </>
   )
 }

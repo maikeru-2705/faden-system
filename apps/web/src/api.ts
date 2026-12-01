@@ -63,7 +63,7 @@ export const api = {
   musikLoeschen: (id: string) => anfrage<{ ok: true }>('DELETE', `/api/sl/musik/${encodeURIComponent(id)}`),
   /** Bild für die Kampfszene (E-81). Schlüssel „figur_<id>“ oder „gegner_<vorlage>“. */
   bildHochladen: async (schluessel: string, datei: File) => {
-    const res = await fetch(`/api/sl/bilder/${encodeURIComponent(schluessel)}`, {
+    const res = await fetch(`/api/bilder/${encodeURIComponent(schluessel)}`, {
       method: 'PUT',
       credentials: 'same-origin',
       headers: { 'content-type': datei.type.startsWith('image/') ? datei.type : 'image/x-unbekannt' },
@@ -72,6 +72,6 @@ export const api = {
     const json = (await res.json().catch(() => ({}))) as { fehler?: string }
     if (!res.ok) throw new ApiFehler(res.status, json.fehler ?? `Fehler ${res.status}`)
   },
-  bildLoeschen: (schluessel: string) => anfrage<{ ok: true }>('DELETE', `/api/sl/bilder/${encodeURIComponent(schluessel)}`),
+  bildLoeschen: (schluessel: string) => anfrage<{ ok: true }>('DELETE', `/api/bilder/${encodeURIComponent(schluessel)}`),
   neuerLink: (id: string) => anfrage<{ id: string; name: string; pfad: string }>('POST', `/api/sl/spieler/${encodeURIComponent(id)}/neuer-link`, {}),
 }

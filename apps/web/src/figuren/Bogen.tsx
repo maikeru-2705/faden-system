@@ -1,5 +1,6 @@
 /** Figurenbogen (06 M2): Werte, Kampfwerte, Ränge, Fähigkeiten, Inventar, Klassenwechsel, SL-Werkzeuge. */
 import { useState } from 'react'
+import { api } from '../api.ts'
 import { classCap, KLASSENSTUFEN, STUFE_AB, type Content, type Klasse } from '@faden/content'
 import { STAT_KEYS, WEAPON_TYPES, type WeaponType } from '@faden/rules'
 import { klasseFrei, mitKlassenboden, type Befehl, type FigurState, type Spielstand } from '@faden/game'
@@ -16,7 +17,7 @@ interface Props {
 
 const STUFE_NAME: Record<string, string> = { grund: 'Grund', anfaenger: 'Anfänger', spezialist: 'Spezialist', fortgeschritten: 'Fortgeschritten', meister: 'Meister' }
 
-export function Bogen({ c, stand, f, istSl, istBesitzer, befehl }: Props) {
+export function Bogen({ c, stand, f, istSl, istBesitzer, befehl, bild }: Props & { bild?: number }) {
   const d = bogenDaten(c, f)
   const [meldung, setMeldung] = useState<string | null>(null)
   const darf = istSl || istBesitzer
@@ -35,7 +36,8 @@ export function Bogen({ c, stand, f, istSl, istBesitzer, befehl }: Props) {
   return (
     <div className="bogen">
       <header className="bogen-kopf">
-        <div>
+        <Portraet f={f} bild={bild} darf={darf && f.status === 'freigegeben'} meldung={setMeldung} />
+        <div className="wachsen">
           <h1>{d.name}</h1>
           <p className="hinweis">
             {d.klasse} · Stufe {d.stufe} · {d.hintergrund} · {d.herkunft} · gespielt von {f.besitzerName}
@@ -438,5 +440,42 @@ function KlassenVergleich({ f, aktuell, ziel }: { f: FigurState; aktuell: Klasse
         {STAT_KEYS.some((st) => nachher[st] > f.werte[st]) ? ' · Klassenboden hebt Werte an' : ''}
       </p>
     </>
+  )
+}
+
+/** Porträt der Figur: für Kampfszene und Marke (E-81); Besitzer und SL können es selbst setzen (E-94). */
+function Portraet({ f, bild, darf, meldung }: { f: Props['f']; bild?: number; darf: boolean; meldung: (t: string | null) => void }) {
+  const schluessel = `figur_${f.id}`
+  return (
+    <div className="portraet">
+      <div className="portraet-bild">{bild ? <img src={`/api/bilder/${schluessel}?v=${bild}`} alt={`Bild von ${f.erschaffung.name}`} /> : <span>{f.erschaffung.name[0] ?? '?'}</span>}</div>
+      {darf && (
+        <div className="portraet-knoepfe">
+          <label className="knopf-datei">
+            {bild ? 'Bild ändern' : 'Bild wählen'}
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              onChange={async (ev) => {
+                const datei = ev.target.files?.[0]
+                ev.target.value = ''
+                if (!datei) return
+                try {
+                  await api.bildHochladen(schluessel, datei)
+                  meldung(null)
+                } catch (err) {
+                  meldung((err as Error).message)
+                }
+              }}
+            />
+          </label>
+          {bild ? (
+            <button className="leise" onClick={() => api.bildLoeschen(schluessel).catch((err: Error) => meldung(err.message))}>
+              Entfernen
+            </button>
+          ) : null}
+        </div>
+      )}
+    </div>
   )
 }

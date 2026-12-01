@@ -351,6 +351,28 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
 
   // ── Bilder: Hochladen, Löschen, Abrufen (E-81) ─────────────────────────────
   app.addContentTypeParser(/^image\//, (_req, payload, done) => done(null, payload))
+  /** SL darf jedes Bild setzen, Spieler nur das Porträt ihrer eigenen Figur (E-94). */
+  const darfBild = (req: FastifyRequest, schluessel: string) => {
+    const ich = ichAus(req)
+    if (!ich) return false
+    if (ich.rolle === 'sl') return true
+    const m = /^figur_(.+)$/.exec(schluessel)
+    return !!m && stand.figuren[m[1]!]?.besitzer === ich.id
+  }
+  const nurBildBerechtigte = async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!ichAus(req)) return reply.code(401).send({ fehler: 'Nicht angemeldet.' })
+    if (!darfBild(req, (req.params as { schluessel: string }).schluessel)) return reply.code(403).send({ fehler: 'Nur das Bild deiner eigenen Figur.' })
+  }
+  app.put('/api/bilder/:schluessel', { preHandler: nurBildBerechtigte, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
+    if (!bilder) return reply.code(503).send({ fehler: 'Bilder sind nicht eingerichtet.' })
+    if (!String(req.headers['content-type'] ?? '').startsWith('image/')) return reply.code(415).send({ fehler: 'Bitte als Bild senden.' })
+    const f = await bilder.speichern((req.params as { schluessel: string }).schluessel, req.body as Readable)
+    return f ? reply.code(400).send({ fehler: f }) : { ok: true }
+  })
+  app.delete('/api/bilder/:schluessel', { preHandler: nurBildBerechtigte }, async (req, reply) => {
+    if (!bilder) return reply.code(503).send({ fehler: 'Bilder sind nicht eingerichtet.' })
+    return bilder.loeschen((req.params as { schluessel: string }).schluessel) ? { ok: true } : reply.code(404).send({ fehler: 'Kein Bild.' })
+  })
   app.put('/api/sl/bilder/:schluessel', { preHandler: nurSl, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
     if (!bilder) return reply.code(503).send({ fehler: 'Bilder sind nicht eingerichtet.' })
     if (!String(req.headers['content-type'] ?? '').startsWith('image/')) return reply.code(415).send({ fehler: 'Bitte als Bild senden.' })

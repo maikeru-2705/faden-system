@@ -8,7 +8,7 @@ import { Erschaffung, Uebersicht } from './Erschaffung.tsx'
 
 const STATUS: Record<FigurState['status'], string> = { eingereicht: 'wartet auf Freigabe', zurueck: 'zur Überarbeitung', freigegeben: 'spielt mit' }
 
-export function Figuren({ stand, ich, befehl }: { stand: Spielstand; ich: Ich; befehl: (b: Befehl) => Promise<string | null> }) {
+export function Figuren({ stand, ich, befehl, bilder }: { stand: Spielstand; ich: Ich; befehl: (b: Befehl) => Promise<string | null>; bilder: Record<string, number> }) {
   const istSl = ich.rolle === 'sl'
   const alle = Object.values(stand.figuren)
   const sichtbar = istSl ? alle : [...alle.filter((f) => f.besitzer === ich.id), ...alle.filter((f) => f.besitzer !== ich.id && f.status === 'freigegeben')]
@@ -59,7 +59,7 @@ export function Figuren({ stand, ich, befehl }: { stand: Spielstand; ich: Ich; b
   } else if (f.status !== 'freigegeben') {
     inhalt = <Pruefen f={f} istSl={istSl} istBesitzer={f.besitzer === ich.id} befehl={befehl} bearbeiten={() => setBearbeiten(true)} />
   } else {
-    inhalt = <Bogen key={f.id} c={c} stand={stand} f={f} istSl={istSl} istBesitzer={f.besitzer === ich.id} befehl={befehl} />
+    inhalt = <Bogen key={f.id} c={c} stand={stand} f={f} istSl={istSl} istBesitzer={f.besitzer === ich.id} befehl={befehl} bild={bilder[`figur_${f.id}`]} />
   }
 
   return (

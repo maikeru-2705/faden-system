@@ -207,7 +207,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
       {ansicht === 'spiel' && <PhasenBanner stand={stand} />}
       <Randhinweise protokoll={spiel.protokoll} stand={stand} ichName={ich?.name} />
       {ansicht === 'figuren' && ich ? (
-        <Figuren stand={stand} ich={ich} befehl={befehl} />
+        <Figuren stand={stand} ich={ich} befehl={befehl} bilder={spiel.bilder} />
       ) : ansicht === 'werkstatt' && istSl ? (
         <Werkstatt
           inhaltVersion={spiel.inhaltVersion}

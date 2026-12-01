@@ -5,7 +5,7 @@
  */
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { terrainAt } from '@faden/content'
-import type { EinheitState, Spielstand } from '@faden/game'
+import { ZUSTAND_NAME, ZUSTAND_TEXT, type EinheitState, type Spielstand, type ZustandArt } from '@faden/game'
 import { content, GELAENDE_STIL } from './inhalt.ts'
 import { GelaendeFelder, MusterDefs, Raster, Z } from './KartenGrafik.tsx'
 import { useKartenAnsicht } from './kartenAnsicht.ts'
@@ -168,6 +168,13 @@ function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit,
               <strong>{hoverEinheit.name}</strong> {hoverEinheit.hp}/{hoverEinheit.maxHp} HP
               {hoverEinheit.erstarrung > 0 && ` · Erstarrung ${hoverEinheit.erstarrung}`}
               {hoverEinheit.amBoden && ' · am Boden'}
+              {(hoverEinheit.zustaende ?? []).map((z) => (
+                <div key={z.art} className={`hinweis-zustand z-${z.art}`}>
+                  {ZUSTAND_NAME[z.art]}: {ZUSTAND_TEXT[z.art]}
+                  {z.bis ? ` (bis Ende ${z.bis.phase === 'spieler' ? 'Spieler' : 'Gegner'}phase R${z.bis.runde})` : ''}
+                </div>
+              ))}
+              {(hoverEinheit.rest ?? 0) > 0 && hoverEinheit.hatGehandelt && <div className="hinweis">kann noch {hoverEinheit.rest} Felder ziehen</div>}
             </div>
           )}
           <div className="hinweis-gelaende">
@@ -191,6 +198,7 @@ function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit,
 }
 
 const plus = (n: number) => (n > 0 ? `+${n}` : `${n}`)
+const ZUSTAND_KUERZEL: Record<ZustandArt, string> = { festgesetzt: 'F', handlungsunfaehig: 'H', beschwert: 'B', markiert: '!', gestaerkt: '+', katze: 'K' }
 
 function overlay(k: string, klasse: string, onFeld: (x: number, y: number) => void) {
   const [x, y] = k.split(',').map(Number) as [number, number]
@@ -241,6 +249,13 @@ function Marke({ e, gewaehlt, steuerbar, bild, treffer, onClick }: { e: EinheitS
           </text>
         </g>
       )}
+      {(e.zustaende ?? []).slice(0, 3).map((z, i) => (
+        <g key={z.art} className={`zustand-marke z-${z.art}`} transform={`translate(${Z - 8 - i * 11}, 8)`}>
+          <title>{ZUSTAND_NAME[z.art]}</title>
+          <circle r={5.5} />
+          <text y={0.5}>{ZUSTAND_KUERZEL[z.art]}</text>
+        </g>
+      ))}
       {e.amBoden?.kind === 'countdown' && (
         <text x={Z - 7} y={12} className="countdown">
           {e.amBoden.remaining}

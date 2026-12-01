@@ -162,7 +162,11 @@ export const BedingungSchema = z
   .partial()
 
 export const PROC_WIRKUNGEN = ['zweiter_schlag', 'schaden_halbieren', 'verteidigung_halbieren', 'schaden_plus_50', 'krit_garantiert', 'heilen_schaden'] as const
-export const REGELN = ['nachsetzen_garantiert', 'nachsetz_schwelle', 'kein_gegenangriff_gegner', 'gegen_abwehr', 'unverwuestlich', 'effektivitaetsschutz'] as const
+export const REGELN = ['nachsetzen_garantiert', 'nachsetz_schwelle', 'kein_gegenangriff_gegner', 'gegen_abwehr', 'unverwuestlich', 'effektivitaetsschutz', 'koerperlos', 'unverrueckbar'] as const
+/** Zustände, die Treffer und Fähigkeiten auslösen können (E-95). */
+export const ZUSTAENDE = ['erstarrung', 'festgesetzt', 'handlungsunfaehig', 'beschwert', 'zurueckstossen'] as const
+const zustandSchema = z.enum(ZUSTAENDE)
+const schutzSchema = z.object({ minus: z.number().int().min(0).optional(), immun: z.array(zustandSchema).optional() })
 
 const bedingung = BedingungSchema.optional()
 export const EffektSchema = z.discriminatedUnion('typ', [
@@ -174,7 +178,18 @@ export const EffektSchema = z.discriminatedUnion('typ', [
   z.object({ typ: z.literal('heilung'), plus: z.number().int() }),
   z.object({ typ: z.literal('reichweite'), waffenart: z.array(weaponType).min(1), plus: z.number().int() }),
   z.object({ typ: z.literal('probe'), bonus: z.number().int(), gegen: z.string() }),
-  z.object({ typ: z.literal('aura'), radius: z.number().int().min(1), ziel: z.enum(['verbuendete', 'gegner']), bonus: combatBonus, zielTags: z.array(z.string()).optional() }),
+  z.object({
+    typ: z.literal('aura'),
+    radius: z.number().int().min(1),
+    ziel: z.enum(['verbuendete', 'gegner']),
+    bonus: combatBonus.default({}),
+    zielTags: z.array(z.string()).optional(),
+    mov: z.number().int().optional(),
+    schutz: schutzSchema.optional(),
+    selbst: z.boolean().optional(),
+  }),
+  z.object({ typ: z.literal('beim_treffer'), zustand: zustandSchema, stufen: z.number().int().min(1).max(4).optional(), basis: z.number().int().min(0).max(100), fest: z.boolean().optional(), bedingung }),
+  z.object({ typ: z.literal('zustandsschutz'), minus: z.number().int().min(0).optional(), immun: z.array(zustandSchema).optional() }),
   z.object({ typ: z.literal('bewegung'), mov: z.number().int().optional(), restbewegung: z.number().int().optional(), klettern: z.boolean().optional() }),
   z.object({ typ: z.literal('phase'), heilenProzent: z.number().int().optional(), erstarrungMinus: z.number().int().optional(), radius: z.number().int().optional() }),
   z.object({ typ: z.literal('nach_kampf'), heilenProzent: z.number().int().optional() }),
@@ -198,6 +213,8 @@ export const FaehigkeitSchema = z.object({
   effekte: z.array(EffektSchema).default([]),
   /** Nur für quelle 'waffenrang'. */
   waffenrang: z.object({ art: weaponType, rang: rank }).optional(),
+  /** Grenzen für aktive Fähigkeiten (E-97): X× pro Begegnung, Abklingzeit in Runden. */
+  nutzung: z.object({ proBegegnung: z.number().int().min(1).optional(), abklingen: z.number().int().min(1).optional() }).optional(),
 })
 export type Faehigkeit = z.infer<typeof FaehigkeitSchema>
 

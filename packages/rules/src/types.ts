@@ -96,4 +96,6 @@ export interface CombatUnit {
   moved?: number
   /** Hat zweimal hintereinander dieselbe Waffe/Kunst genutzt (04 §3). */
   predictable?: boolean
+  /** Zustandsschutz aus Auren anderer Einheiten (E-95, Laterne). */
+  statusSchutz?: { minus: number; immun: readonly string[] }
 }

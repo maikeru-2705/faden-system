@@ -535,3 +535,15 @@ details.klappe > summary:hover { color: var(--ink); }
 .knopf-datei:hover { border-color: var(--gold); }
 .knopf-datei input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .knopf-datei:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* Zustände (E-95, E-99) */
+.fc-zustand .fc-label { color: #b9a8e8; }
+.zustand-marke circle { fill: #2b2440; stroke: #b9a8e8; stroke-width: 1.2; }
+.zustand-marke text { fill: #e8e0ff; font: 800 7px var(--font); text-anchor: middle; dominant-baseline: middle; }
+.zustand-marke.z-gestaerkt circle { fill: #4a3a10; stroke: var(--gold); }
+.zustand-marke.z-markiert circle { fill: #5a1220; stroke: #ff7a90; }
+.zustand-marke.z-katze circle { fill: #1f3a2a; stroke: #7ad6a0; }
+.hinweis-zustand { color: #b9a8e8; font-size: 0.78rem; }
+.zustand-pop { display: block; margin-top: 4px; font-size: 0.6em; color: #d8ccff; letter-spacing: 0.04em; }
+.zustaende-wahl { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r2); }
+.zustaende-wahl legend { padding: 0 4px; font-size: 0.8rem; color: var(--muted); }

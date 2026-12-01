@@ -41,6 +41,9 @@ export type ProcEffect =
   | 'krit_garantiert'
   | 'heilen_schaden' // Anwender heilt um den verursachten Schaden
 
+/** Zustände, die ein Treffer auslösen kann (E-95); „zurueckstossen“ wirkt sofort. */
+export type Zustand = 'erstarrung' | 'festgesetzt' | 'handlungsunfaehig' | 'beschwert' | 'zurueckstossen'
+
 export type RuleEffect =
   | { regel: 'nachsetzen_garantiert' }
   | { regel: 'nachsetz_schwelle'; wert: number }
@@ -48,6 +51,8 @@ export type RuleEffect =
   | { regel: 'gegen_abwehr' } // trifft gegen den niedrigeren Wert von Schutz und Abwehr
   | { regel: 'unverwuestlich' } // bei vollen HP überlebt die Einheit einen tödlichen Schlag mit 1 HP (1× pro Kampf)
   | { regel: 'effektivitaetsschutz'; tags: readonly string[] }
+  | { regel: 'koerperlos' } // physischer Schaden halbiert (E-99)
+  | { regel: 'unverrueckbar' } // immun gegen festgesetzt und Zurückstoßen (E-99)
 
 export type SkillEffect =
   | { typ: 'werte'; werte: Partial<Stats> }
@@ -58,8 +63,23 @@ export type SkillEffect =
   | { typ: 'heilung'; plus: number }
   | { typ: 'reichweite'; waffenart: readonly WeaponType[]; plus: number }
   | { typ: 'probe'; bonus: number; gegen: string }
+  /** Beim Treffer: Zustand mit Chance = Basis + ⌊(Mag − Res des Ziels) / 2⌋ (E-95); `fest`: Basis gilt unverändert. */
+  | { typ: 'beim_treffer'; zustand: Zustand; stufen?: number; basis: number; fest?: boolean; bedingung?: Condition }
+  /** Zustandschancen gegen diese Einheit − minus; gegen `immun` gar nicht (Ungeschrieben, Laterne). */
+  | { typ: 'zustandsschutz'; minus?: number; immun?: readonly Zustand[] }
   // ── Spielfeld-Effekte: Plattform, Phase 4 ──
-  | { typ: 'aura'; radius: number; ziel: 'verbuendete' | 'gegner'; bonus: Partial<CombatBonus>; zielTags?: readonly string[] }
+  | {
+      typ: 'aura'
+      radius: number
+      ziel: 'verbuendete' | 'gegner'
+      bonus: Partial<CombatBonus>
+      zielTags?: readonly string[]
+      /** Mov-Änderung im Radius (Gewissheit, Hohl). */
+      mov?: number
+      /** Zustandsschutz im Radius (Laterne); `selbst`: wirkt auch auf die Quelle. */
+      schutz?: { minus?: number; immun?: readonly Zustand[] }
+      selbst?: boolean
+    }
   | { typ: 'bewegung'; mov?: number; restbewegung?: number; klettern?: boolean }
   | { typ: 'phase'; heilenProzent?: number; erstarrungMinus?: number; radius?: number }
   | { typ: 'nach_kampf'; heilenProzent?: number }
@@ -67,7 +87,7 @@ export type SkillEffect =
   | { typ: 'ep'; prozent: number }
 
 /** Effekttypen, die der Regelkern im Schlagabtausch selbst auswertet. */
-export const COMBAT_EVALUATED: ReadonlySet<SkillEffect['typ']> = new Set(['kampf', 'regel', 'ausloeser', 'reichweite'])
+export const COMBAT_EVALUATED: ReadonlySet<SkillEffect['typ']> = new Set(['kampf', 'regel', 'ausloeser', 'reichweite', 'beim_treffer', 'zustandsschutz'])
 /** Effekttypen, die die Plattform (Phase 4) oder andere Teile des Regelkerns auswerten. */
 export const isBoardEffect = (e: SkillEffect): boolean =>
   ['aura', 'bewegung', 'phase', 'nach_kampf', 'aktion', 'ep'].includes(e.typ)
@@ -130,6 +150,15 @@ export interface ActiveRules {
   againstResistance: boolean
   sturdy: boolean
   effectivenessProtection: string[]
+  koerperlos: boolean
+  unverrueckbar: boolean
+}
+
+export interface OnHitStatus {
+  zustand: Zustand
+  stufen: number
+  basis: number
+  fest: boolean
 }
 
 export interface ActiveProc {
@@ -143,6 +172,10 @@ export interface EvaluatedSkills {
   rules: ActiveRules
   procs: ActiveProc[]
   rangePlus: number
+  /** Zustände, die Treffer dieser Einheit auslösen können. */
+  onHit: OnHitStatus[]
+  /** Schutz dieser Einheit gegen Zustände. */
+  schutz: { minus: number; immun: Zustand[] }
 }
 
 const addInto = <K extends string>(target: Partial<Record<K, number>>, add: Partial<Record<K, number>>) => {
@@ -163,9 +196,13 @@ export function evaluateSkills(effects: readonly SkillEffect[], baseStats: Stats
       againstResistance: false,
       sturdy: false,
       effectivenessProtection: [],
+      koerperlos: false,
+      unverrueckbar: false,
     },
     procs: [],
     rangePlus: 0,
+    onHit: [],
+    schutz: { minus: 0, immun: [] },
   }
   for (const e of effects) {
     switch (e.typ) {
@@ -185,6 +222,15 @@ export function evaluateSkills(effects: readonly SkillEffect[], baseStats: Stats
         if (e.regel === 'gegen_abwehr') out.rules.againstResistance = true
         if (e.regel === 'unverwuestlich') out.rules.sturdy = true
         if (e.regel === 'effektivitaetsschutz') out.rules.effectivenessProtection.push(...e.tags)
+        if (e.regel === 'koerperlos') out.rules.koerperlos = true
+        if (e.regel === 'unverrueckbar') out.rules.unverrueckbar = true
+        break
+      case 'beim_treffer':
+        if (conditionHolds(e.bedingung, x)) out.onHit.push({ zustand: e.zustand, stufen: e.stufen ?? 1, basis: e.basis, fest: e.fest ?? false })
+        break
+      case 'zustandsschutz':
+        out.schutz.minus += e.minus ?? 0
+        out.schutz.immun.push(...(e.immun ?? []))
         break
       case 'ausloeser':
         if (conditionHolds(e.bedingung, x)) {

@@ -19,6 +19,7 @@ import {
   type Content,
 } from '@faden/content'
 import { belegung, istVorhersehbar, type EinheitState, type Spielstand } from './state.ts'
+import { hatZustand } from './zustaende.ts'
 
 const get = <T>(m: ReadonlyMap<string, T>, id: string, kind: string): T => {
   const v = m.get(id)
@@ -38,8 +39,11 @@ export function kuensteVon(c: Content, e: EinheitState): string[] {
   return e.quelle.kind === 'figur' ? [...get(c.figuren, e.quelle.id, 'Figur').kampfkuenste] : []
 }
 
-/** Bewegung der Einheit unter Erstarrung (01 §4.1, 04 §1). */
-export function movVon(c: Content, e: EinheitState): number {
+/**
+ * Bewegung der Einheit (01 §4.1): Klasse + Mov-Fähigkeiten + Mov-Auren, dann Zustände:
+ * Erstarrung 2+ und beschwert halbieren, festgesetzt/handlungsunfähig/Erstarrung 4 → 0, Katzengestalt +2 (04 §1, E-99).
+ */
+export function movVon(c: Content, e: EinheitState, stand?: Spielstand): number {
   const klasse =
     e.quelle.kind === 'figur'
       ? get(c.klassen, get(c.figuren, e.quelle.id, 'Figur').pfad.at(-1)!, 'Klasse')
@@ -48,10 +52,23 @@ export function movVon(c: Content, e: EinheitState): number {
           const step = [...g.linie].reverse().find((l) => l.abStufe <= (e.quelle as { stufe: number }).stufe) ?? g.linie[0]!
           return get(c.klassen, step.klasse, 'Klasse')
         })()
-  if (e.amBoden || e.erstarrung >= 4) return 0
-  const mov = klasse.mov
-  return e.erstarrung >= 2 ? Math.floor(mov / 2) : mov
+  if (e.amBoden || e.erstarrung >= 4 || hatZustand(e, 'festgesetzt') || hatZustand(e, 'handlungsunfaehig')) return 0
+  let mov = klasse.mov + (hatZustand(e, 'katze') ? 2 : 0)
+  for (const fx of grundEinheit(c, e).effects ?? []) if (fx.typ === 'bewegung' && fx.mov) mov += fx.mov
+  if (stand) mov += aurenWirkung(c, stand, e.id, grundEinheit(c, e).tags).mov
+  mov = Math.max(0, mov)
+  return e.erstarrung >= 2 || hatZustand(e, 'beschwert') ? Math.floor(mov / 2) : mov
 }
+
+/** Restbewegung nach einer Aktion (Canto, E-99): größte `restbewegung` der Fähigkeiten, sonst 0. */
+export function restbewegungVon(c: Content, e: EinheitState): number {
+  let rest = 0
+  for (const fx of grundEinheit(c, e).effects ?? []) if (fx.typ === 'bewegung' && fx.restbewegung) rest = Math.max(rest, fx.restbewegung)
+  return rest
+}
+
+/** Kann diese Einheit als Verteidiger nicht kontern? (Erstarrung 3+, beschwert, handlungsunfähig – 04 §1, E-99) */
+export const ohneGegenangriff = (z: EinheitState): boolean => z.erstarrung >= 3 || hatZustand(z, 'beschwert') || hatZustand(z, 'handlungsunfaehig')
 
 /** Waffe mit Haltbarkeit 0: Mt und Hit halbiert (E-13). */
 function abgenutzt(w: Weapon, rest: number | undefined, hbMax: number): Weapon {
@@ -75,17 +92,26 @@ function grundEinheit(c: Content, e: EinheitState): CombatUnit {
  * nicht von Einheiten am Boden; mit `zielTags` nur auf Einheiten mit einem dieser Tags.
  */
 export function aurenBonus(c: Content, stand: Spielstand, id: string, tags: readonly string[]): Partial<CombatBonus> {
+  return aurenWirkung(c, stand, id, tags).bonus
+}
+
+/** Alles, was Auren auf eine Einheit bewirken: Kampfboni, Mov, Zustandsschutz (E-83, E-99). `selbst`: wirkt auch auf die Quelle. */
+export function aurenWirkung(c: Content, stand: Spielstand, id: string, tags: readonly string[]) {
   const e = stand.einheiten[id]!
-  const out: Partial<CombatBonus> = {}
+  const out = { bonus: {} as Partial<CombatBonus>, mov: 0, schutz: { minus: 0, immun: [] as string[] } }
   for (const q of Object.values(stand.einheiten)) {
-    if (q.id === id || !q.aktiv || q.amBoden) continue
+    if (!q.aktiv || q.amBoden) continue
     const d = manhattan(q, e)
     for (const fx of grundEinheit(c, q).effects ?? []) {
       if (fx.typ !== 'aura' || d > fx.radius) continue
+      if (q.id === id && !fx.selbst) continue
       const passt = fx.ziel === 'verbuendete' ? q.seite === e.seite : q.seite !== e.seite
       if (!passt) continue
       if (fx.zielTags && !fx.zielTags.some((t) => tags.includes(t))) continue
-      for (const [k, v] of Object.entries(fx.bonus) as [keyof CombatBonus, number][]) out[k] = (out[k] ?? 0) + v
+      for (const [k, v] of Object.entries(fx.bonus) as [keyof CombatBonus, number][]) out.bonus[k] = (out.bonus[k] ?? 0) + v
+      out.mov += fx.mov ?? 0
+      out.schutz.minus += fx.schutz?.minus ?? 0
+      out.schutz.immun.push(...(fx.schutz?.immun ?? []))
     }
   }
   return out
@@ -108,7 +134,13 @@ export function kampfEinheit(c: Content, stand: Spielstand, id: string, waffeId?
   const weapon = u.weapon && w ? abgenutzt(u.weapon, e.haltbarkeit[waffe], w.hb) : u.weapon
   const tags = e.erstarrung >= 1 ? [...u.tags, 'erstarrt'] : u.tags
   const bonus: Partial<CombatBonus> = { ...u.bonus, hit: (u.bonus?.hit ?? 0) + (e.erstarrung >= 1 ? -10 : 0) }
-  for (const [k, v] of Object.entries(aurenBonus(c, stand, id, tags)) as [keyof CombatBonus, number][]) bonus[k] = (bonus[k] ?? 0) + v
+  const auren = aurenWirkung(c, stand, id, tags)
+  for (const [k, v] of Object.entries(auren.bonus) as [keyof CombatBonus, number][]) bonus[k] = (bonus[k] ?? 0) + v
+  // Gestärkt (Erstes Lied): Angriff +3, AT +3
+  if (hatZustand(e, 'gestaerkt')) {
+    bonus.atk = (bonus.atk ?? 0) + 3
+    bonus.as = (bonus.as ?? 0) + 3
+  }
   // Wer jemanden trägt, hat halbe Spd und Dex (01 §3.2)
   const traegt = e.traegt ? { spd: Math.floor(u.stats.spd / 2), dex: Math.floor(u.stats.dex / 2) } : {}
   return {
@@ -121,6 +153,7 @@ export function kampfEinheit(c: Content, stand: Spielstand, id: string, waffeId?
     predictable: istVorhersehbar(e),
     tags,
     bonus,
+    ...(auren.schutz.minus || auren.schutz.immun.length ? { statusSchutz: auren.schutz } : {}),
   }
 }
 
@@ -130,13 +163,16 @@ export const KEIN_GEGENANGRIFF: SkillEffect = { typ: 'regel', regel: 'kein_gegen
 /** Felder, auf denen die Einheit ihren Zug beenden kann, mit Kosten. */
 export function bewegungsbereich(c: Content, stand: Spielstand, id: string): Map<string, number> {
   const e = stand.einheiten[id]
-  if (!e || !stand.karte || e.hatBewegt || e.hatGehandelt) return new Map(e ? [[`${e.x},${e.y}`, 0]] : [])
+  // Nach der Aktion nur noch die Restbewegung (Canto, E-99)
+  const canto = !!e && e.hatGehandelt && (e.rest ?? 0) > 0
+  if (!e || !stand.karte || (!canto && (e.hatBewegt || e.hatGehandelt))) return new Map(e ? [[`${e.x},${e.y}`, 0]] : [])
   const bes = belegung(stand, id)
   // Geschlossene Türen sperren das Feld für alle
   const tueren = geschlosseneTueren(c, stand)
   const occ = e.seite === 'spieler' ? { enemies: new Set([...bes.gegner, ...tueren]), allies: bes.spieler } : { enemies: new Set([...bes.spieler, ...tueren]), allies: bes.gegner }
   const art = kampfEinheit(c, stand, id).movement
-  return reachableCells(movementGrid(c, stand.karte), { x: e.x, y: e.y }, movVon(c, e), art, occ)
+  const mov = canto ? Math.min(e.rest ?? 0, movVon(c, e, stand)) : movVon(c, e, stand)
+  return reachableCells(movementGrid(c, stand.karte), { x: e.x, y: e.y }, mov, art, occ)
 }
 
 /** Felder mit geschlossenen, noch nicht geöffneten Türen ("x,y"). */

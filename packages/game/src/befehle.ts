@@ -16,10 +16,12 @@ import {
   type Difficulty,
   type DownedState,
   type Forecast,
+  type Strike,
 } from '@faden/rules'
-import { enemyUnit, figurEinheit, movementGrid, toArt, toWeapon, type Content } from '@faden/content'
+import { enemyUnit, figurEinheit, movementGrid, terrainAt, toArt, toWeapon, type Content } from '@faden/content'
 import { anwenden, type Ereignis, type KampfFolge } from './events.ts'
-import { bewegungsbereich, kampfEinheit, KEIN_GEGENANGRIFF, kuensteVon, reichweite, waffenVon } from './einheiten.ts'
+import { bewegungsbereich, geschlosseneTueren, kampfEinheit, KEIN_GEGENANGRIFF, kuensteVon, ohneGegenangriff, reichweite, restbewegungVon, waffenVon } from './einheiten.ts'
+import { hatZustand, mitZustand, naechstesPhasenende, type ZustandArt } from './zustaende.ts'
 import { kannHandeln, type EinheitState, type Seite, type Spielstand } from './state.ts'
 import { FIGUR_BEFEHLE, figurBefehl, heilFortschritt, kampfFortschritt, nichtEingesetztFortschritt, type FigurBefehl } from './figurBefehle.ts'
 import { mitFiguren } from './figuren.ts'
@@ -134,6 +136,11 @@ export function begegnungEinheiten(c: Content, stand: Spielstand, begegnungId: s
     const e = gegnerEinheit(g.vorlage, g.stufe, g.feld[0], g.feld[1], g.name, true, idx++)
     e.verhalten = g.verhalten
     e.start = [g.feld[0], g.feld[1]]
+    const zuege = c.gegner.get(g.vorlage)?.aktionenProPhase ?? 1
+    if (zuege > 1) {
+      e.zuegeProPhase = zuege
+      e.zuegeUebrig = zuege - 1
+    }
   }
   for (const v of b.verstaerkung) {
     for (let n = 0; n < v.anzahl; n++) {
@@ -187,9 +194,13 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
       return ok({ typ: 'zuteilung/gesetzt', figur: b.figur, spieler: b.spieler, ...(b.spielerName ? { spielerName: b.spielerName } : {}) })
     }
     case 'bewegen': {
-      const e = handelnPruefen(stand, akteur, b.id)
+      const canto = stand.einheiten[b.id]
+      const e = canto?.hatGehandelt && (canto.rest ?? 0) > 0 && kannHandeln(canto) ? canto : handelnPruefen(stand, akteur, b.id)
       if (typeof e === 'string') return fehler(e)
-      if (e.hatBewegt) return fehler(`${e.name} hat sich schon bewegt.`)
+      if (e === canto && e.hatGehandelt) {
+        const d = darfSteuern(stand, akteur, e)
+        if (d) return fehler(d)
+      } else if (e.hatBewegt) return fehler(`${e.name} hat sich schon bewegt.`)
       const kosten = bewegungsbereich(c, stand, e.id).get(`${b.x},${b.y}`)
       if (kosten === undefined) return fehler('Dieses Feld ist nicht erreichbar.')
       return ok({ typ: 'einheit/bewegt', id: e.id, x: b.x, y: b.y, kosten })
@@ -221,7 +232,7 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
       const menge = healAmount(heiler, toWeapon(stab)) + healingBonus(heiler.effects ?? [])
       const hpDanach = Math.min(ziel.maxHp, ziel.hp + menge)
       const heilung: Extract<Ereignis, { typ: 'heilung' }> = { typ: 'heilung', von: e.id, ziel: ziel.id, stab: stab.id, menge: hpDanach - ziel.hp, hpDanach, stehtAuf: ziel.amBoden !== null }
-      return ok(heilung, ...heilFortschritt(c, stand, heilung, rng))
+      return ok(heilung, ...restNachAktion(c, e), ...heilFortschritt(c, stand, heilung, rng))
     }
     case 'wachruetteln': {
       const e = handelnPruefen(stand, akteur, b.id)
@@ -312,6 +323,8 @@ export function angriffVorhersage(c: Content, stand: Spielstand, id: string, zie
   if (!z.aktiv) return `${z.name} ist nicht auf der Karte.`
   if (z.seite === e.seite) return 'Verbündete kann man nicht angreifen.'
   if (z.amBoden && e.seite === 'gegner') return `${z.name} liegt am Boden; Gegner greifen niemanden am Boden an.`
+  if (hatZustand(e, 'katze')) return `${e.name} ist in Katzengestalt und greift nicht an.`
+  if (hatZustand(z, 'katze') && e.seite === 'gegner') return `${z.name} ist eine Streunerkatze – die Gegner beachten sie nicht.`
   const wid = waffe ?? e.waffe
   if (!waffenVon(c, e).includes(wid)) return 'Diese Waffe hat die Einheit nicht.'
   const w = c.waffen.get(wid)!
@@ -326,7 +339,7 @@ export function angriffVorhersage(c: Content, stand: Spielstand, id: string, zie
   }
   const a = kampfEinheit(c, stand, id, wid)
   const d = kampfEinheit(c, stand, ziel)
-  const angreifer = z.erstarrung >= 3 ? { ...a, effects: [...(a.effects ?? []), KEIN_GEGENANGRIFF] } : a
+  const angreifer = ohneGegenangriff(z) ? { ...a, effects: [...(a.effects ?? []), KEIN_GEGENANGRIFF] } : a
   try {
     return forecast(angreifer, d, manhattan(e, z), art ? { art } : {})
   } catch (err) {
@@ -345,12 +358,16 @@ function angreifen(c: Content, stand: Spielstand, akteur: Akteur, b: Extract<Bef
   const art = b.kunst ? toArt(c.kampfkuenste.get(b.kunst)!) : undefined
   const a = kampfEinheit(c, stand, e.id, wid)
   const d = kampfEinheit(c, stand, z.id)
-  const angreifer = z.erstarrung >= 3 ? { ...a, effects: [...(a.effects ?? []), KEIN_GEGENANGRIFF] } : a
+  const angreifer = ohneGegenangriff(z) ? { ...a, effects: [...(a.effects ?? []), KEIN_GEGENANGRIFF] } : a
   const r = resolveCombat(angreifer, d, manhattan(e, z), rng, art ? { art } : {})
   const folge = (u: EinheitState, hp: number): KampfFolge => {
-    if (hp > 0) return { id: u.id, hp, amBoden: null, gefallen: false }
-    if (u.seite === 'gegner') return { id: u.id, hp: 0, amBoden: null, gefallen: true }
-    return { id: u.id, hp: 0, amBoden: u.amBoden ?? downed(false), gefallen: false }
+    const basis: KampfFolge =
+      hp > 0
+        ? { id: u.id, hp, amBoden: null, gefallen: false }
+        : u.seite === 'gegner'
+          ? { id: u.id, hp: 0, amBoden: null, gefallen: true }
+          : { id: u.id, hp: 0, amBoden: u.amBoden ?? downed(false), gefallen: false }
+    return hp > 0 ? { ...basis, ...trefferZustaende(c, stand, u, u.id === e.id ? z : e, r.strikes.filter((s) => (s.by === 'attacker') === (u.id === z.id))) } : basis
   }
   const kampf: Extract<Ereignis, { typ: 'kampf' }> = {
     typ: 'kampf',
@@ -365,7 +382,53 @@ function angreifen(c: Content, stand: Spielstand, akteur: Akteur, b: Extract<Bef
   }
   // Fällt jemand, der eine Einheit trägt, landet die getragene auf dem nächsten freien Feld
   const fallen = getrageneFallenLassen(c, anwenden(stand, kampf), [e.id, z.id])
-  return ok(kampf, ...fallen, ...kampfFortschritt(c, stand, kampf, rng))
+  const rest = r.attackerHp > 0 ? restNachAktion(c, e) : []
+  return ok(kampf, ...fallen, ...rest, ...kampfFortschritt(c, stand, kampf, rng))
+}
+
+/** Canto (E-99): Wer `restbewegung` hat, darf nach der Aktion noch so viele Felder ziehen. */
+export function restNachAktion(c: Content, e: EinheitState): Ereignis[] {
+  const rest = restbewegungVon(c, e)
+  return rest > 0 ? [{ typ: 'einheit/rest', id: e.id, rest }] : []
+}
+
+/**
+ * Was die Treffer eines Schlagabtauschs bei einem Ziel auslösen (E-95): Erstarrung, Zustände bis zum Ende seiner
+ * nächsten Phase, Zurückstoßen (1 Feld vom Schlagenden weg, wenn frei und betretbar; Abgrund → Sturz, 04 §10).
+ */
+export function trefferZustaende(c: Content, stand: Spielstand, ziel: EinheitState, von: EinheitState, schlaege: Strike[]): Partial<KampfFolge> {
+  const out: Partial<KampfFolge> = {}
+  let erstarrung = ziel.erstarrung
+  let zustaende = ziel.zustaende
+  let gestossen = false
+  for (const s of schlaege) {
+    for (const z of s.status ?? []) {
+      if (z.zustand === 'erstarrung') erstarrung = Math.min(4, erstarrung + z.stufen)
+      else if (z.zustand === 'zurueckstossen') gestossen = true
+      else zustaende = mitZustand(zustaende, { art: z.zustand as ZustandArt, bis: naechstesPhasenende(stand, ziel.seite), quelle: von.name })
+    }
+  }
+  if (erstarrung !== ziel.erstarrung) out.erstarrung = erstarrung
+  if (zustaende !== ziel.zustaende) out.zustaende = zustaende
+  if (gestossen && stand.karte) {
+    const dx = Math.sign(ziel.x - von.x)
+    const dy = Math.sign(ziel.y - von.y)
+    const [sx, sy] = Math.abs(ziel.x - von.x) >= Math.abs(ziel.y - von.y) ? [dx, 0] : [0, dy]
+    const x = ziel.x + sx
+    const y = ziel.y + sy
+    const grid = movementGrid(c, stand.karte)
+    const belegt = Object.values(stand.einheiten).some((u) => u.aktiv && u.id !== ziel.id && u.x === x && u.y === y) || geschlosseneTueren(c, stand).has(`${x},${y}`)
+    const imFeld = x >= 0 && y >= 0 && x < grid.width && y < grid.height
+    if (imFeld && !belegt) {
+      const art = kampfEinheit(c, stand, ziel.id).movement
+      if (grid.costAt(x, y, art) !== null) Object.assign(out, { x, y })
+      else if (terrainAt(c, c.karten.get(stand.karte)!, x, y)?.id === 'abgrund') {
+        // Sturz in den Abgrund: Spielerseite geht zu Boden, Gegner fallen
+        Object.assign(out, { x, y, hp: 0, ...(ziel.seite === 'gegner' ? { gefallen: true } : { amBoden: ziel.amBoden ?? downed(false) }) })
+      }
+    }
+  }
+  return out
 }
 
 /**

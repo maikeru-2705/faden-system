@@ -1,0 +1,171 @@
+import { describe, expect, it } from 'vitest'
+import { seededRng, type Rng } from '@faden/shared'
+import { forecast } from '@faden/rules'
+import { kernDaten, loadContent } from '@faden/content'
+import { anwenden, type Ereignis } from './events.ts'
+import { angriffVorhersage, befehlAusfuehren, type Akteur, type Befehl } from './befehle.ts'
+import { bewegungsbereich, kampfEinheit, movVon } from './einheiten.ts'
+import { gegnerVorschlag } from './gegnerKi.ts'
+import { leererStand, type Spielstand } from './state.ts'
+import { hatZustand, naechstesPhasenende } from './zustaende.ts'
+
+const kern = kernDaten()
+const c = loadContent({
+  ...kern,
+  karten: [
+    {
+      id: 'feld',
+      name: 'Feld',
+      legende: { '.': 'ebene', A: 'abgrund' },
+      zeilen: ['..........', '..........', 'A.........', '..........', '..........'],
+      zonen: [{ id: 'start', name: 'Start', art: 'start', felder: [[0, 0], [1, 0], [2, 0], [3, 0]] }],
+      beschreibung: 'Test',
+    },
+  ],
+  begegnungen: [
+    {
+      id: 'test', name: 'Test', ort: 'Test', karte: 'feld', schwierigkeit: 'leicht', startzonen: ['start'], siegbedingung: '-',
+      gegner: [
+        { vorlage: 'treibender', stufe: 30, feld: [9, 4] }, // g1
+        { vorlage: 'gewissheitswaechter', stufe: 38, feld: [9, 3] }, // g2
+        { vorlage: 'hohlgaenger', stufe: 36, feld: [9, 2] }, // g3
+        { vorlage: 'traumfresser', stufe: 34, feld: [9, 1] }, // g4
+        { vorlage: 'erfahrene_stille_hand', stufe: 34, feld: [8, 4] }, // g5
+        { vorlage: 'herold_der_stille', stufe: 40, feld: [8, 3] }, // g6
+      ],
+    },
+  ],
+})
+const SL: Akteur = { rolle: 'sl', name: 'SL' }
+const IMMER: Rng = () => 0 // jeder Wurf eine 1: trifft, krit, löst aus
+
+function spiel(befehle: Befehl[], start: Spielstand = leererStand(), rng: Rng = seededRng(3)) {
+  let stand = start
+  const alle: Ereignis[] = []
+  for (const b of befehle) {
+    const r = befehlAusfuehren(c, stand, SL, b, rng)
+    if (!r.ok) throw new Error(`${b.typ}: ${r.fehler}`)
+    for (const e of r.ereignisse) stand = anwenden(stand, e)
+    alle.push(...r.ereignisse)
+  }
+  return { stand, alle }
+}
+const start = () => spiel([{ typ: 'begegnung_starten', begegnung: 'test', teilnehmer: ['ysolde', 'bram', 'nima', 'tavi'] }]).stand
+const setze = (s: Spielstand, id: string, x: number, y: number) => anwenden(s, { typ: 'sl/einheit', id, patch: { x, y } })
+const chance = (s: Spielstand, a: string, d: string) => {
+  const fc = angriffVorhersage(c, s, a, d)
+  if (typeof fc === 'string') throw new Error(fc)
+  return fc.attacker.status?.find((z) => z.zustand === 'erstarrung')?.chance
+}
+
+describe('Zustände per Treffer (E-95)', () => {
+  it('Erstarrender Griff: Chance = 30 + ⌊(Mag − Res)/2⌋ steht in der Vorhersage; Brams Laterne senkt sie für ihn und Nachbarn um 20', () => {
+    let s = setze(setze(setze(start(), 'g1', 5, 2), 'figur:ysolde', 5, 1), 'figur:bram', 8, 0)
+    const t = kampfEinheit(c, s, 'g1')
+    const y = kampfEinheit(c, s, 'figur:ysolde')
+    const roh = 30 + Math.floor((t.stats.mag - y.stats.res) / 2)
+    expect(chance(s, 'g1', 'figur:ysolde')).toBe(roh)
+    // Bram neben Ysolde: Laterne
+    s = setze(s, 'figur:bram', 4, 1)
+    expect(chance(s, 'g1', 'figur:ysolde')).toBe(Math.max(0, roh - 20))
+    // auch für Bram selbst
+    const b = kampfEinheit(c, s, 'figur:bram')
+    s = setze(s, 'g1', 4, 2)
+    expect(chance(s, 'g1', 'figur:bram')).toBe(Math.max(0, 30 + Math.floor((t.stats.mag - b.stats.res) / 2) - 20))
+  })
+
+  it('ein Treffer, der auslöst, erhöht die Erstarrung des Ziels', () => {
+    const s = setze(setze(start(), 'g1', 5, 2), 'figur:ysolde', 5, 1)
+    const r = spiel([{ typ: 'angreifen', id: 'g1', ziel: 'figur:ysolde' }], anwenden(s, { typ: 'phase/gewechselt', phase: 'gegner', runde: 1, amBoden: [] }), IMMER)
+    const kampf = r.alle.find((e) => e.typ === 'kampf') as Extract<Ereignis, { typ: 'kampf' }>
+    expect(kampf.schlaege[0]!.status).toEqual([{ zustand: 'erstarrung', stufen: 1 }])
+    expect(r.stand.einheiten['figur:ysolde']!.erstarrung).toBe(1)
+  })
+
+  it('Wegstoßen: 1 Feld zurück; steht dahinter der Abgrund, stürzt das Ziel', () => {
+    let s = anwenden(start(), { typ: 'phase/gewechselt', phase: 'gegner', runde: 1, amBoden: [] })
+    s = setze(setze(s, 'g2', 3, 3), 'figur:nima', 2, 3)
+    let r = spiel([{ typ: 'angreifen', id: 'g2', ziel: 'figur:nima' }], s, IMMER)
+    const nima = r.stand.einheiten['figur:nima']!
+    if (nima.hp > 0) expect([nima.x, nima.y]).toEqual([1, 3])
+    // Bram vor dem Abgrund (0,2) – Nima aus dem Weg
+    s = setze(setze(setze(s, 'figur:nima', 6, 0), 'g2', 2, 2), 'figur:bram', 1, 2)
+    r = spiel([{ typ: 'angreifen', id: 'g2', ziel: 'figur:bram' }], s, IMMER)
+    const bram = r.stand.einheiten['figur:bram']!
+    expect([bram.x, bram.y]).toEqual([0, 2])
+    expect(bram.hp).toBe(0)
+    expect(bram.amBoden).not.toBeNull()
+  })
+})
+
+describe('Zustände mit Dauer, Mov und Auren (E-99)', () => {
+  it('festgesetzt bis zum Ende der nächsten eigenen Phase: Mov 0, danach wieder frei', () => {
+    let s = start()
+    s = anwenden(s, { typ: 'phase/gewechselt', phase: 'gegner', runde: 1, amBoden: [] })
+    const bis = naechstesPhasenende(s, 'spieler')
+    expect(bis).toEqual({ runde: 2, phase: 'spieler' })
+    s = anwenden(s, { typ: 'einheit/zustand', id: 'figur:nima', zustaende: [{ art: 'festgesetzt', bis }] })
+    expect(movVon(c, s.einheiten['figur:nima']!, s)).toBe(0)
+    s = spiel([{ typ: 'phase_beenden' }], s).stand // → Runde 2, Spielerphase
+    expect(hatZustand(s.einheiten['figur:nima']!, 'festgesetzt')).toBe(true)
+    expect([...bewegungsbereich(c, s, 'figur:nima').keys()]).toEqual([`${s.einheiten['figur:nima']!.x},${s.einheiten['figur:nima']!.y}`])
+    s = spiel([{ typ: 'phase_beenden' }], s).stand // Ende der Spielerphase
+    expect(hatZustand(s.einheiten['figur:nima']!, 'festgesetzt')).toBe(false)
+    expect(movVon(c, s.einheiten['figur:nima']!, s)).toBeGreaterThan(0)
+  })
+
+  it('Mov-Auren: Hohlgänger (Nachbarn −2) und Gewissheit (2 Felder −2) wirken auf Gegner', () => {
+    let s = setze(start(), 'figur:nima', 5, 0)
+    const frei = movVon(c, s.einheiten['figur:nima']!, s)
+    s = setze(s, 'g3', 5, 1)
+    expect(movVon(c, s.einheiten['figur:nima']!, s)).toBe(frei - 2)
+    s = setze(s, 'g2', 7, 0)
+    expect(movVon(c, s.einheiten['figur:nima']!, s)).toBe(frei - 4)
+  })
+
+  it('Körperlos: physischer Schaden halbiert', () => {
+    const s = setze(setze(start(), 'g4', 5, 2), 'figur:bram', 5, 1)
+    const fc = angriffVorhersage(c, s, 'figur:bram', 'g4')
+    if (typeof fc === 'string') throw new Error(fc)
+    const ohne = { ...kampfEinheit(c, s, 'g4'), effects: kampfEinheit(c, s, 'g4').effects!.filter((e) => !(e.typ === 'regel' && e.regel === 'koerperlos')) }
+    const voll = forecast(kampfEinheit(c, s, 'figur:bram'), ohne, 1)
+    expect(fc.attacker.damage).toBe(Math.floor(voll.attacker.damage / 2))
+  })
+
+  it('Katzengestalt: Gegner greifen nicht an und zielen nicht darauf; sie selbst greift nicht an', () => {
+    let s = setze(setze(start(), 'g1', 5, 2), 'figur:tavi', 5, 1)
+    s = anwenden(s, { typ: 'einheit/zustand', id: 'figur:tavi', zustaende: [{ art: 'katze' }] })
+    expect(angriffVorhersage(c, s, 'g1', 'figur:tavi')).toMatch(/Streunerkatze/)
+    expect(angriffVorhersage(c, s, 'figur:tavi', 'g1')).toMatch(/Katzengestalt/)
+    s = anwenden(s, { typ: 'phase/gewechselt', phase: 'gegner', runde: 1, amBoden: [] })
+    expect(gegnerVorschlag(c, s, 'g1')?.angriff?.ziel).not.toBe('figur:tavi')
+  })
+})
+
+describe('Canto und Doppelzug (E-99)', () => {
+  it('Verschwinden: nach dem Angriff 2 Felder Restbewegung, dann ist Schluss', () => {
+    let s = anwenden(start(), { typ: 'phase/gewechselt', phase: 'gegner', runde: 1, amBoden: [] })
+    s = setze(setze(s, 'g5', 5, 2), 'figur:bram', 5, 1)
+    const r = spiel([{ typ: 'angreifen', id: 'g5', ziel: 'figur:bram' }], s)
+    expect(r.alle).toContainEqual({ typ: 'einheit/rest', id: 'g5', rest: 2 })
+    const bereich = bewegungsbereich(c, r.stand, 'g5')
+    expect(bereich.size).toBeGreaterThan(1)
+    expect(Math.max(...bereich.values())).toBeLessThanOrEqual(2)
+    const r2 = spiel([{ typ: 'bewegen', id: 'g5', x: 7, y: 2 }], r.stand)
+    expect(r2.stand.einheiten.g5!.rest).toBe(0)
+    expect(bewegungsbereich(c, r2.stand, 'g5').size).toBe(1)
+  })
+
+  it('Der Herold handelt zweimal je Gegnerphase', () => {
+    let s = spiel([{ typ: 'phase_beenden' }], start()).stand
+    expect(s.einheiten.g6!.zuegeUebrig).toBe(1)
+    s = spiel([{ typ: 'warten', id: 'g6' }], s).stand
+    expect(s.einheiten.g6!.hatGehandelt).toBe(false)
+    s = spiel([{ typ: 'warten', id: 'g6' }], s).stand
+    expect(s.einheiten.g6!.hatGehandelt).toBe(true)
+    expect(() => spiel([{ typ: 'warten', id: 'g6' }], s)).toThrow(/schon gehandelt/)
+    // nächste Gegnerphase: wieder zwei
+    s = spiel([{ typ: 'phase_beenden' }, { typ: 'phase_beenden' }], s).stand
+    expect(s.einheiten.g6!.zuegeUebrig).toBe(1)
+  })
+})

@@ -12,7 +12,7 @@ import {
   type EinheitState,
   type Spielstand,
 } from '@faden/game'
-import { content, inhaltFuer, kunstName, kurzStatus, waffeName } from './inhalt.ts'
+import { content, inhaltFuer, kunstName, kurzStatus, waffeName, trefferZustand } from './inhalt.ts'
 import { AktionenPanel } from './AktionenPanel.tsx'
 
 interface Props {
@@ -176,6 +176,11 @@ export function Vorhersage({ fc, a, d, kunst }: { fc: Forecast; a: EinheitState;
       {zeile('Schaden', schaden(fc.attacker), df ? schaden(df) : '–')}
       {zeile('Treffer', `${fc.attacker.hit} %`, df ? `${df.hit} %` : '–')}
       {zeile('Krit', `${fc.attacker.crit} %`, df ? `${df.crit} %` : '–')}
+      {[...new Set([...(fc.attacker.status ?? []), ...(df?.status ?? [])].map((z) => trefferZustand(z)))].map((name) => {
+        const l = fc.attacker.status?.find((z) => trefferZustand(z) === name)
+        const r = df?.status?.find((z) => trefferZustand(z) === name)
+        return <div key={name} className="fc-zustand">{zeile(name, l ? `${l.chance} %` : '–', r ? `${r.chance} %` : '–')}</div>
+      })}
       <p className="fc-fuss">
         {kunst ? `${kunstName(kunst)} · ` : ''}
         {fc.attacker.effectiveness > 1 ? 'effektiv · ' : ''}

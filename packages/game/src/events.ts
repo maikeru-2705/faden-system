@@ -6,6 +6,7 @@ import type { DownedState, Stats, Strike, WeaponType } from '@faden/rules'
 import type { Erschaffung, FigurState } from './figuren.ts'
 import type { EinheitState, Seite, Spielstand } from './state.ts'
 import { leererStand } from './state.ts'
+import { nachPhasenende, type ZustandEintrag } from './zustaende.ts'
 
 export interface KampfFolge {
   id: string
@@ -13,6 +14,13 @@ export interface KampfFolge {
   /** Auf 0 HP gefallen: Spielerseite → am Boden, Gegner → gefallen. */
   amBoden: DownedState | null
   gefallen: boolean
+  /** Neue Erstarrung durch Treffer (E-95). */
+  erstarrung?: number
+  /** Neue Zustände durch Treffer (E-95). */
+  zustaende?: ZustandEintrag[]
+  /** Zurückgestoßen auf dieses Feld. */
+  x?: number
+  y?: number
 }
 
 export type Ereignis =
@@ -43,7 +51,11 @@ export type Ereignis =
       /** Countdown-Ergebnisse zu Beginn der neuen Phase (01 §5.1). */
       amBoden: Array<{ id: string; zustand: DownedState | null; erstarrung: number; aktiv: boolean; status: EinheitState['status'] }>
     }
-  | { typ: 'sl/einheit'; id: string; patch: Partial<Pick<EinheitState, 'x' | 'y' | 'hp' | 'erstarrung' | 'aktiv' | 'hatGehandelt' | 'hatBewegt' | 'amBoden' | 'status' | 'waffe'>> }
+  | { typ: 'sl/einheit'; id: string; patch: Partial<Pick<EinheitState, 'x' | 'y' | 'hp' | 'erstarrung' | 'aktiv' | 'hatGehandelt' | 'hatBewegt' | 'amBoden' | 'status' | 'waffe' | 'zustaende'>> }
+  /** Restbewegung nach der Aktion (Canto, E-99). */
+  | { typ: 'einheit/rest'; id: string; rest: number }
+  /** Zustände und Erstarrung einer Einheit ändern sich (Fähigkeiten, Phasen-Wirkungen). */
+  | { typ: 'einheit/zustand'; id: string; zustaende: ZustandEintrag[]; erstarrung?: number; grund?: string }
   | { typ: 'probe'; von: string; wer: string; wert: string; chance: number; wurf: number; erfolg: boolean; gross: boolean; patzer: boolean; notiz?: string }
   | { typ: 'chat'; von: string; text: string; nurSl?: boolean }
   | { typ: 'phase/effekte'; aenderungen: Array<{ id: string; hp: number; erstarrung: number; grund: string }> }
@@ -84,6 +96,24 @@ const mitEinheit = (s: Spielstand, id: string, f: (e: EinheitState) => EinheitSt
 const merkeAktion = (e: EinheitState, schluessel: string): string[] => [...e.aktionen, schluessel].slice(-2)
 
 export function anwenden(stand: Spielstand, ev: Ereignis): Spielstand {
+  return weitereZuege(stand, anwendenRoh(stand, ev))
+}
+
+/**
+ * Bosse mit mehreren Handlungen je Phase (E-99): Wer gerade gehandelt hat und noch einen Zug übrig hat,
+ * darf noch einmal handeln (Bewegung zählt für alle Züge zusammen).
+ */
+function weitereZuege(vorher: Spielstand, nachher: Spielstand): Spielstand {
+  let out = nachher
+  for (const e of Object.values(nachher.einheiten)) {
+    const alt = vorher.einheiten[e.id]
+    if (!alt || alt.hatGehandelt || !e.hatGehandelt || !e.zuegeUebrig || !e.aktiv) continue
+    out = { ...out, einheiten: { ...out.einheiten, [e.id]: { ...e, hatGehandelt: false, zuegeUebrig: e.zuegeUebrig - 1 } } }
+  }
+  return out
+}
+
+function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
   const s = { ...stand, seq: stand.seq + 1 }
   switch (ev.typ) {
     case 'begegnung/gestartet':
@@ -115,7 +145,12 @@ export function anwenden(stand: Spielstand, ev: Ereignis): Spielstand {
       return { ...s, zuteilung: { ...s.zuteilung, [ev.figur]: ev.spieler }, einheiten }
     }
     case 'einheit/bewegt':
-      return mitEinheit(s, ev.id, (e) => ({ ...e, x: ev.x, y: ev.y, hatBewegt: true, bewegt: e.bewegt + ev.kosten }))
+      // Nach der Aktion: Restbewegung (Canto) verbraucht
+      return mitEinheit(s, ev.id, (e) => ({ ...e, x: ev.x, y: ev.y, hatBewegt: true, bewegt: e.bewegt + ev.kosten, ...(e.hatGehandelt ? { rest: 0 } : {}) }))
+    case 'einheit/rest':
+      return mitEinheit(s, ev.id, (e) => ({ ...e, rest: ev.rest }))
+    case 'einheit/zustand':
+      return mitEinheit(s, ev.id, (e) => ({ ...e, zustaende: ev.zustaende, ...(ev.erstarrung !== undefined ? { erstarrung: ev.erstarrung } : {}) }))
     case 'einheit/waffe':
       return mitEinheit(s, ev.id, (e) => ({ ...e, waffe: ev.waffe }))
     case 'kampf': {
@@ -133,6 +168,9 @@ export function anwenden(stand: Spielstand, ev: Ereignis): Spielstand {
           hp: f.hp,
           amBoden: f.amBoden ?? e.amBoden,
           ...(f.gefallen ? { aktiv: false, status: 'gefallen' as const } : {}),
+          ...(f.erstarrung !== undefined ? { erstarrung: f.erstarrung } : {}),
+          ...(f.zustaende ? { zustaende: f.zustaende } : {}),
+          ...(f.x !== undefined && f.y !== undefined ? { x: f.x, y: f.y } : {}),
         }))
       }
       return next
@@ -154,8 +192,13 @@ export function anwenden(stand: Spielstand, ev: Ereignis): Spielstand {
     case 'phase/gewechselt': {
       const einheiten: Record<string, EinheitState> = {}
       for (const e of Object.values(s.einheiten)) {
-        const neu = e.seite === ev.phase ? { ...e, hatBewegt: false, hatGehandelt: false, bewegt: 0 } : e
-        einheiten[e.id] = neu
+        // Zustände, die mit der endenden Phase auslaufen, fallen weg; Restbewegung verfällt
+        const zustaende = nachPhasenende(e.zustaende, s.runde, s.phase)
+        const basis = { ...e, ...(zustaende !== e.zustaende ? { zustaende } : {}), ...(e.rest ? { rest: 0 } : {}) }
+        einheiten[e.id] =
+          e.seite === ev.phase
+            ? { ...basis, hatBewegt: false, hatGehandelt: false, bewegt: 0, ...(e.zuegeProPhase ? { zuegeUebrig: e.zuegeProPhase - 1 } : {}) }
+            : basis
       }
       for (const b of ev.amBoden) {
         const e = einheiten[b.id]

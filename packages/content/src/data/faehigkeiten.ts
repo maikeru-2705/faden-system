@@ -154,14 +154,14 @@ const persoenlich: In[] = [
   f('eigene', 'Eigene Fähigkeit', 'persoenlich', 'Mit der SL vereinbart (Text am Bogen). Die Wirkung handhabt die SL, bis sie eine Regel dafür festlegt.'),
   // Persönliche Fähigkeiten der One-Shot-Erben (Phase 3)
   f('mamas_lied', 'Mamas Lied', 'persoenlich', 'Ysolde: Wer ihr Lied hört, verliert zusätzlich 1 Stufe Erstarrung. Lios Wiegenlied gegen die Stille.', { typ: 'aktion', aktion: 'lied_erstarrung' }),
-  f('laterne_der_ewigen_flamme', 'Laterne der Ewigen Flamme', 'persoenlich', 'Bram: Benachbarte Verbündete bekommen +20 auf Proben gegen Erstarrung.'),
+  f('laterne_der_ewigen_flamme', 'Laterne der Ewigen Flamme', 'persoenlich', 'Bram: Er und benachbarte Verbündete: Zustandschancen gegen sie −20, nicht handlungsunfähig zu machen (E-95).', { typ: 'aura', radius: 1, ziel: 'verbuendete', bonus: {}, selbst: true, schutz: { minus: 20, immun: ['handlungsunfaehig'] } }),
   f('unberechenbar', 'Unberechenbar', 'persoenlich', 'Nima: Wenn sie selbst vorhersehbar ist, bekommt sie Ausweichen +20 und Krit-Ausweichen +10. „Das Drehbuch kennt dich“ bringt gegen sie also nur noch +10 Treffer und keinen Krit-Bonus.', kampf({ avoid: 20, critAvoid: 10 }, { selbstVorhersehbar: true })),
   f('kein_drehbuch_fuer_katzen', 'Kein Drehbuch für Katzen', 'persoenlich', 'Tavi: Aktion – er verwandelt sich in eine Streunerkatze. Bis zu seiner nächsten Phase ignorieren ihn die Gegner. Zurückverwandeln ist eine Aktion.', { typ: 'aktion', aktion: 'katzengestalt' }),
 ]
 
 // ── Lore (Spielerseite) ──────────────────────────────────────────────────────
 const lore: In[] = [
-  f('ungeschrieben', 'Ungeschrieben', 'lore', 'Alle SCs ab Session 1: +20 auf Proben gegen Erstarrung und gegen Kräfte von Omnis (04 §9).', { typ: 'probe', bonus: 20, gegen: 'erstarrung' }, { typ: 'probe', bonus: 20, gegen: 'omnis' }),
+  f('ungeschrieben', 'Ungeschrieben', 'lore', 'Alle SCs ab Session 1: Zustandschancen gegen sie −20; +20 auf Proben gegen Erstarrung und gegen Kräfte von Omnis (04 §9, E-95).', { typ: 'zustandsschutz', minus: 20 }, { typ: 'probe', bonus: 20, gegen: 'erstarrung' }, { typ: 'probe', bonus: 20, gegen: 'omnis' }),
   f('halt_der_ersten', 'Halt der Ersten', 'lore', 'Lio und Jorin: halber Schaden durch Flächeneffekte (04 §8).'),
 ]
 
@@ -170,11 +170,11 @@ const gegner: In[] = [
   f('drehbuch_kennt_dich', 'Das Drehbuch kennt dich', 'gegner', '+30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kunst oder denselben Zauber genutzt haben (04 §3).', kampf({ hit: 30, crit: 10 }, { zielVorhersehbar: true })),
   f('gleichtakt', 'Gleichtakt', 'gegner', 'Benachbarte Geschriebene: Treffer +5.', { typ: 'aura', radius: 1, ziel: 'verbuendete', bonus: { hit: 5 }, zielTags: ['geschrieben'] }),
   f('urteil', 'Urteil', 'gegner', 'Vorhersehbare Ziele können nicht kontern.', { typ: 'regel', regel: 'kein_gegenangriff_gegner', bedingung: { zielVorhersehbar: true } }),
-  f('gewissheit', 'Gewissheit', 'gegner', 'Gegner im Umkreis von 2 Feldern: Mov −2 (Plattform).'),
-  f('erstarrung_bei_treffer', 'Erstarrender Griff', 'gegner', 'Nach einem Treffer: Weisheit-Probe (Normal) des Ziels, sonst +1 Erstarrung (Plattform).'),
-  f('erstarrung_bei_treffer_schwer', 'Tiefer Griff', 'gegner', 'Nach einem Treffer: Weisheit-Probe (Schwer) des Ziels, sonst +1 Erstarrung (Plattform).'),
+  f('gewissheit', 'Gewissheit', 'gegner', 'Gegner im Umkreis von 2 Feldern: Mov −2.', { typ: 'aura', radius: 2, ziel: 'gegner', bonus: {}, mov: -2 }),
+  f('erstarrung_bei_treffer', 'Erstarrender Griff', 'gegner', 'Beim Treffer: Erstarrung +1, Chance 30 + (Mag − Res des Ziels) / 2 (E-95).', { typ: 'beim_treffer', zustand: 'erstarrung', basis: 30 }),
+  f('erstarrung_bei_treffer_schwer', 'Tiefer Griff', 'gegner', 'Beim Treffer: Erstarrung +1, Chance 50 + (Mag − Res des Ziels) / 2 (E-95).', { typ: 'beim_treffer', zustand: 'erstarrung', basis: 50 }),
   f('zehren', 'Zehren', 'gegner', 'Heilt sich um den verursachten Schaden.', { typ: 'ausloeser', chance: { fest: 100 }, wirkung: 'heilen_schaden' }),
-  f('hohl', 'Hohl', 'gegner', 'Benachbarte Gegner: Mov −2 (Plattform).'),
+  f('hohl', 'Hohl', 'gegner', 'Benachbarte Gegner: Mov −2.', { typ: 'aura', radius: 1, ziel: 'gegner', bonus: {}, mov: -2 }),
   f('sog_aura', 'Sog', 'gegner', 'Zu Beginn der Gegnerphase: Erstarrungsprobe für alle Gegner im Umkreis von 2 Feldern (Plattform).'),
   f('ruft_treibende', 'Ruf der Leere', 'gegner', 'Ruft 1–2 Treibende pro Runde (Plattform/SL).'),
   f('name_dringt_durch', 'Zurückholbar', 'gegner', '„Der Name dringt durch“ wirkt: Wer den Namen kennt, macht das Ziel mit einer Aktion bis zum Ende der nächsten Gegnerphase handlungsunfähig (04 §6).'),
@@ -188,8 +188,8 @@ const gegner: In[] = [
   f('stille_predigt', 'Stille Predigt', 'gegner', '1× pro Runde: Erstarrungsprobe (Schwer) für alle Gegner im Umkreis von 3 Feldern.', { typ: 'aktion', aktion: 'stille_predigt' }),
   f('kristallzerfall', 'Kristallzerfall', 'gegner', 'Bei 0 HP erstarrt der Geschriebene zu weißem Kristall und zerspringt.'),
   f('vorbestimmter_schlag', 'Vorbestimmter Schlag', 'gegner', 'Aktion, 1× alle zwei Runden: zeigt auf ein Ziel im Umkreis von 6 Feldern. Hat es sich bis zu seiner nächsten Phase höchstens 1 Feld bewegt, nimmt es zu Beginn dieser Phase 30 % seiner max HP als Schaden. (Das Drehbuch hat erwartet, dass du stehen bleibst.)', { typ: 'aktion', aktion: 'vorbestimmter_schlag' }),
-  f('unverrueckbar', 'Unverrückbar', 'gegner', 'Kann nicht verschoben, zurückgestoßen oder festgesetzt werden.'),
-  f('wegstossen', 'Wegstoßen', 'gegner', 'Nach einem Treffer mit dem Kristallhieb: Ziel 1 Feld zurückstoßen (auf der Brücke: zu den Löchern hin; Sturzprobe, 04 §10).'),
+  f('unverrueckbar', 'Unverrückbar', 'gegner', 'Kann nicht zurückgestoßen oder festgesetzt werden.', { typ: 'regel', regel: 'unverrueckbar' }),
+  f('wegstossen', 'Wegstoßen', 'gegner', 'Beim Treffer: Ziel 1 Feld zurückstoßen, wenn das Feld frei ist. Dahinter Abgrund: Sturz (zu Boden, 04 §10).', { typ: 'beim_treffer', zustand: 'zurueckstossen', basis: 100, fest: true }),
   f('strahl_der_gewissheit', 'Strahl der Gewissheit', 'gegner', 'Aktion, 1× alle zwei Runden: Linie von 6 Feldern. Jedes Ziel: Wille-Probe (Schwer). Misserfolg: 30 % der max HP als Schaden und festgesetzt bis zum Ende seiner nächsten Phase; Erfolg: 15 %.', { typ: 'aktion', aktion: 'strahl_der_gewissheit' }),
   f('gewicht_der_gewissheit', 'Gewicht der Gewissheit', 'gegner', 'Wer seine Phase in 1 Feld Umkreis um den Herold beginnt: Weisheit-Probe (Schwer), sonst halbe Mov und kein Gegenangriff bis zum Ende der Phase. („Setz dich doch. Du bist so müde.“)'),
   f('stille_beruehrt_erstarrte', 'Stille berührt Erstarrte', 'gegner', 'Gegen Ziele mit mindestens 1 Stufe Erstarrung: Angriff +8.', kampf({ atk: 8 }, { zielTags: ['erstarrt'] })),
@@ -199,7 +199,7 @@ const gegner: In[] = [
   f('ich_vergebe_dir', 'Ich vergebe dir', 'gegner', 'Beim Verteidigen: Schutz/Abwehr +10. Hat der Angreifer in diesem Zug mit ihm gesprochen, gilt es gegen ihn nicht (SL schaltet es ab).', kampf({ prot: 10 }, { initiiert: false })),
   f('wir_sehen_uns_am_anfang', 'Wir sehen uns am Anfang', 'gegner', 'Bei 0 HP stirbt der Herold nicht. Er sinkt auf die Knie, und die Prozession trägt ihn nach Norden.'),
   f('die_maske', 'Die Maske', 'gegner', 'Sie lässt sich durch nichts lösen. Gefragt, wer er ist, schweigt er; er lügt nie.'),
-  f('koerperlos', 'Körperlos', 'gegner', 'Nicht-magische physische Angriffe machen nur halben Schaden (Plattform).'),
+  f('koerperlos', 'Körperlos', 'gegner', 'Physischer Schaden gegen ihn ist halbiert.', { typ: 'regel', regel: 'koerperlos' }),
 ]
 
 export const faehigkeiten: In[] = [...klasse, ...waffenrang, ...persoenlich, ...lore, ...gegner]

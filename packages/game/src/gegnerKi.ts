@@ -8,6 +8,7 @@ import { anwenden } from './events.ts'
 import { bewegungsbereich, waffenVon } from './einheiten.ts'
 import { kannHandeln, type EinheitState, type Spielstand } from './state.ts'
 import { angriffVorhersage } from './befehle.ts'
+import { hatZustand } from './zustaende.ts'
 
 export interface Vorschlag {
   id: string
@@ -49,7 +50,7 @@ export function gegnerVorschlag(c: Content, stand: Spielstand, id: string): Vors
   const felder = [...bereich.entries()]
     .map(([k, kosten]) => ({ feld: k.split(',').map(Number) as [number, number], kosten }))
     .filter(({ feld }) => verhalten !== 'bereich_bewachen' || imBereich(feld))
-  const ziele = Object.values(stand.einheiten).filter((u) => u.aktiv && u.seite === 'spieler' && !u.amBoden)
+  const ziele = Object.values(stand.einheiten).filter((u) => u.aktiv && u.seite === 'spieler' && !u.amBoden && !hatZustand(u, 'katze'))
   if (ziele.length === 0) return { ...bleiben, text: 'kein Ziel' }
 
   // Alle Angriffe aus allen erreichbaren Feldern bewerten

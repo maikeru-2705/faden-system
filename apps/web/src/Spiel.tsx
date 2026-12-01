@@ -72,6 +72,12 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
     const c = inhaltFuer(stand)
     if (bedrohungZeigen) leer.bedrohung = bedrohung(c, stand, stand.phase === 'spieler' ? 'gegner' : 'spieler')
     if (!gewaehlt || !gewaehlt.aktiv) return leer
+    // Canto (E-99): nach der Aktion noch Restbewegung
+    if (steuerbar(gewaehlt) && gewaehlt.hatGehandelt && (gewaehlt.rest ?? 0) > 0) {
+      leer.bewegung = new Set(bewegungsbereich(c, stand, gewaehlt.id).keys())
+      leer.bewegung.delete(`${gewaehlt.x},${gewaehlt.y}`)
+      return leer
+    }
     if (steuerbar(gewaehlt) && !gewaehlt.hatGehandelt && !gewaehlt.amBoden) {
       if (!gewaehlt.hatBewegt && !menueOffen) {
         leer.bewegung = new Set(bewegungsbereich(c, stand, gewaehlt.id).keys())

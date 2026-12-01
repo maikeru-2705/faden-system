@@ -1,6 +1,6 @@
 /** Spieldaten im Browser (dieselben wie auf dem Server) und kleine Anzeige-Helfer. */
 import { kernDaten, loadContent, type Content } from '@faden/content'
-import { mitFiguren, type EinheitState, type Ereignis, type GespeichertesEreignis, type Spielstand } from '@faden/game'
+import { mitFiguren, ZUSTAND_NAME, type EinheitState, type Ereignis, type GespeichertesEreignis, type Spielstand, type ZustandArt } from '@faden/game'
 
 /**
  * Klassen, Waffen usw. sind eingebaut; Karten und Begegnungen kommen live vom Server (E-66),
@@ -26,6 +26,10 @@ export const kunstName = (id: string) => content.kampfkuenste.get(id)?.name ?? i
 
 const name = (s: Spielstand, id: string) => s.einheiten[id]?.name ?? id
 
+/** Zustand aus einem Treffer, kurz (E-95). */
+export const trefferZustand = (z: { zustand: string; stufen: number }) =>
+  z.zustand === 'erstarrung' ? `Erstarrung +${z.stufen}` : z.zustand === 'zurueckstossen' ? 'zurückgestoßen' : (ZUSTAND_NAME[z.zustand as ZustandArt] ?? z.zustand)
+
 /** Ein Protokolleintrag als deutscher Satz. */
 export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
   const ev: Ereignis = e.ereignis
@@ -47,7 +51,8 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
         const wer = st.by === 'attacker' ? a : d
         const art = st.followUp ? 'setzt nach' : st.by === 'attacker' ? 'greift an' : 'kontert'
         if (!st.hit) return `${wer} ${art} und verfehlt (${st.hitRoll})`
-        return `${wer} ${art}: ${st.crit ? 'KRIT! ' : ''}${st.damage} Schaden (${st.hitRoll})`
+        const zu = st.status?.length ? ` → ${st.status.map(trefferZustand).join(', ')}` : ''
+        return `${wer} ${art}: ${st.crit ? 'KRIT! ' : ''}${st.damage} Schaden (${st.hitRoll})${zu}`
       })
       const fall = ev.folgen
         .filter((f) => f.hp === 0)
@@ -74,6 +79,12 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
     }
     case 'sl/einheit':
       return `SL ändert ${name(s, ev.id)}.`
+    case 'einheit/rest':
+      return `${name(s, ev.id)} kann noch ${ev.rest} Felder weiterziehen.`
+    case 'einheit/zustand': {
+      const z = ev.zustaende.map((x) => ZUSTAND_NAME[x.art]).join(', ')
+      return `${name(s, ev.id)}: ${ev.grund ?? 'Zustand'}${ev.erstarrung !== undefined ? ` → Erstarrung ${ev.erstarrung}` : ''}${z ? ` (${z})` : ''}.`
+    }
     case 'probe':
       return `Probe ${ev.wer} (${ev.wert}): ${ev.wurf} gegen ${ev.chance} % – ${ev.gross ? 'großer Erfolg' : ev.erfolg ? 'Erfolg' : ev.patzer ? 'Patzer' : 'Misserfolg'}${ev.notiz ? ` (${ev.notiz})` : ''}.`
     case 'chat':

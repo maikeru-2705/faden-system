@@ -1,6 +1,20 @@
 /** Werkzeuge der Spielleitung: Einladungen, Zuteilung, Begegnungen, Phasen, Eingriffe. */
 import { useEffect, useState } from 'react'
-import { gegnerVorschlag, offeneGegner, siegStand, standardTeilnehmer, type Befehl, type EinheitState, type Spielstand } from '@faden/game'
+import {
+  diesesPhasenende,
+  gegnerVorschlag,
+  hatZustand,
+  mitZustand,
+  naechstesPhasenende,
+  offeneGegner,
+  siegStand,
+  standardTeilnehmer,
+  ZUSTAND_NAME,
+  type Befehl,
+  type EinheitState,
+  type Spielstand,
+  type ZustandArt,
+} from '@faden/game'
 import { api } from './api.ts'
 import { content, inhaltFuer } from './inhalt.ts'
 import type { Anwesenheit } from './verbindung.ts'
@@ -266,6 +280,33 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
               </select>
             </label>
           </div>
+          <fieldset className="zustaende-wahl">
+            <legend>Zustände</legend>
+            {(['festgesetzt', 'handlungsunfaehig', 'beschwert', 'markiert', 'gestaerkt', 'katze'] as ZustandArt[]).map((art) => (
+              <label key={art} className="check" title={art === 'katze' ? 'bis zum Zurückverwandeln' : art === 'gestaerkt' ? 'bis Ende dieser Phase' : 'bis Ende der nächsten eigenen Phase'}>
+                <input
+                  type="checkbox"
+                  checked={hatZustand(auswahl, art)}
+                  onChange={(ev) =>
+                    ausfuehren({
+                      typ: 'sl_einheit',
+                      id: auswahl.id,
+                      patch: {
+                        zustaende: ev.target.checked
+                          ? mitZustand(auswahl.zustaende, {
+                              art,
+                              quelle: 'SL',
+                              ...(art === 'katze' ? {} : { bis: art === 'gestaerkt' ? diesesPhasenende(stand) : naechstesPhasenende(stand, auswahl.seite) }),
+                            })
+                          : (auswahl.zustaende ?? []).filter((z) => z.art !== art),
+                      },
+                    })
+                  }
+                />
+                {ZUSTAND_NAME[art]}
+              </label>
+            ))}
+          </fieldset>
           <div className="knopf-reihe">
             <button className={versetzen ? 'primaer' : ''} onClick={() => setVersetzen(!versetzen)}>
               {versetzen ? 'Feld anklicken …' : 'Versetzen'}

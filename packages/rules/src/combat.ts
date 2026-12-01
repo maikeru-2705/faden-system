@@ -16,7 +16,7 @@ import {
   minDamageOf,
   protection,
 } from './derive.ts'
-import { evaluateSkills, type CombatArt, type EvaluatedSkills, type ProcEffect } from './skills.ts'
+import { evaluateSkills, type CombatArt, type EvaluatedSkills, type ProcEffect, type Zustand } from './skills.ts'
 import type { CombatBonus, CombatUnit, DamageKind, Weapon } from './types.ts'
 
 /** Nachsetzen ab diesem AT-Vorsprung (E-10, 01 §2.1). */
@@ -34,6 +34,29 @@ export interface SideForecast {
   /** Schläge pro Angriff: 2 bei „mutigen“ Kampfkünsten. */
   strikes: 1 | 2
   effectiveness: 1 | 2 | 3
+  /** Zustände, die ein Treffer dieser Seite auslösen kann, mit Chance (E-95). Fehlt: keine. */
+  status?: StatusChance[]
+}
+
+export interface StatusChance {
+  zustand: Zustand
+  stufen: number
+  /** Chance in % je Treffer. */
+  chance: number
+}
+
+/** Chance eines Zustands gegen ein Ziel (E-95): Basis + ⌊(Mag − Res) / 2⌋, minus Schutz; immun → null. */
+export function statusChance(
+  quelle: { stats: { mag: number } },
+  ziel: { stats: { res: number } },
+  s: { zustand: Zustand; basis: number; fest: boolean },
+  schutz: { minus: number; immun: readonly string[] },
+  unverrueckbar: boolean,
+): number | null {
+  if (schutz.immun.includes(s.zustand)) return null
+  if (unverrueckbar && (s.zustand === 'zurueckstossen' || s.zustand === 'festgesetzt')) return null
+  const roh = s.fest ? s.basis : s.basis + floor((quelle.stats.mag - ziel.stats.res) / 2)
+  return clamp(roh - (s.zustand === 'zurueckstossen' ? 0 : schutz.minus), 0, 100)
 }
 
 export interface Forecast {
@@ -60,6 +83,8 @@ interface SideCalc extends SideForecast {
   atk: number
   prot: number
   minDamage: number
+  /** Körperlos beim Ziel: jeder Schaden halbiert. */
+  halb: boolean
 }
 
 const mergeBonus = (a: Partial<CombatBonus> | undefined, b: Partial<CombatBonus>): Partial<CombatBonus> => {
@@ -112,10 +137,21 @@ function side(a: Prepared, d: Prepared): SideCalc {
     : protection(d.unit, kind)
   const prot = a.art?.verteidigungHalbieren ? floor(fullProt / 2) : fullProt
   const minDamage = minDamageOf(w)
+  // Körperlos: physischer Schaden halbiert (E-99)
+  const halb = d.skills.rules.koerperlos && kind === 'physisch'
   const threshold = a.skills.rules.followUpThreshold ?? FOLLOW_UP_THRESHOLD
   const doubles = a.skills.rules.guaranteedFollowUp || attackSpeed(a.unit) - attackSpeed(d.unit) >= threshold
+  const schutz = {
+    minus: d.skills.schutz.minus + (d.unit.statusSchutz?.minus ?? 0),
+    immun: [...d.skills.schutz.immun, ...(d.unit.statusSchutz?.immun ?? [])],
+  }
+  const status = a.skills.onHit
+    .map((s) => ({ zustand: s.zustand, stufen: s.stufen, chance: statusChance(a.unit, d.unit, s, schutz, d.skills.rules.unverrueckbar) }))
+    .filter((s): s is StatusChance => s.chance !== null)
+  const roh = Math.max(minDamage, atk - prot, 0)
   return {
-    damage: Math.max(minDamage, atk - prot, 0),
+    damage: halb ? floor(roh / 2) : roh,
+    ...(status.length ? { status } : {}),
     hit: clamp(hitRate(a.unit) - avoid(d.unit), 0, 100),
     crit: clamp(critRate(a.unit) - critAvoid(d.unit), 0, 100),
     attacks: !a.art && doubles ? 2 : 1,
@@ -124,16 +160,18 @@ function side(a: Prepared, d: Prepared): SideCalc {
     atk,
     prot,
     minDamage,
+    halb,
   }
 }
 
-const publicSide = ({ damage, hit, crit, attacks, strikes, effectiveness }: SideCalc): SideForecast => ({
+const publicSide = ({ damage, hit, crit, attacks, strikes, effectiveness, status }: SideCalc): SideForecast => ({
   damage,
   hit,
   crit,
   attacks,
   strikes,
   effectiveness,
+  ...(status?.length ? { status } : {}),
 })
 
 function forecastPrepared(A: Prepared, D: Prepared, distance: number) {
@@ -171,6 +209,8 @@ export interface Strike {
   /** Heilung des Schlagenden durch „heilen_schaden“. */
   healed: number
   targetHpAfter: number
+  /** Ausgelöste Zustände beim Ziel (E-95). Fehlt: keine. */
+  status?: Array<{ zustand: Zustand; stufen: number }>
 }
 
 export interface CombatResult {
@@ -246,9 +286,8 @@ export function resolveCombat(
         critRoll = rollD100(rng)
         crit = critRoll <= s.crit
       }
-      const base = procs.includes('verteidigung_halbieren')
-        ? Math.max(s.minDamage, s.atk - floor(s.prot / 2), 0)
-        : s.damage
+      const halbiert = Math.max(s.minDamage, s.atk - floor(s.prot / 2), 0)
+      const base = procs.includes('verteidigung_halbieren') ? (s.halb ? floor(halbiert / 2) : halbiert) : s.damage
       const multiplier =
         1 +
         (step.followUp ? followUpBonusOf(weapon) : 0) +
@@ -272,7 +311,10 @@ export function resolveCombat(
         hp[step.by] += healed
       }
     }
-    strikes.push({ ...step, hitRoll, hit, critRoll, crit, procs, damage, healed, targetHpAfter: hp[target] })
+    // Zustände (E-95): je Treffer ein Wurf pro möglichem Zustand, nur wenn das Ziel steht
+    const status: Array<{ zustand: Zustand; stufen: number }> = []
+    if (hit && hp[target] > 0) for (const z of s.status ?? []) if (rollD100(rng) <= z.chance) status.push({ zustand: z.zustand, stufen: z.stufen })
+    strikes.push({ ...step, hitRoll, hit, critRoll, crit, procs, damage, healed, targetHpAfter: hp[target], ...(status.length ? { status } : {}) })
   }
 
   return {

@@ -4,6 +4,7 @@
  */
 import type { DownedState } from '@faden/rules'
 import type { FigurState } from './figuren.ts'
+import { hatZustand, type ZustandEintrag } from './zustaende.ts'
 
 export type Seite = 'spieler' | 'gegner'
 
@@ -54,6 +55,15 @@ export interface EinheitState {
   traegt?: string | null
   /** Wird diese Einheit getragen? (Sie ist dann nicht auf der Karte.) */
   getragenVon?: string | null
+  /** Zeitlich begrenzte Zustände (E-98/E-99). */
+  zustaende?: ZustandEintrag[]
+  /** Restbewegung nach der Aktion (Canto, E-99). */
+  rest?: number
+  /** Handlungen je Phase (Bosse, E-99) und davon noch übrig nach der ersten. */
+  zuegeProPhase?: number
+  zuegeUebrig?: number
+  /** Genutzte aktive Fähigkeiten dieser Begegnung (E-97): Anzahl und Runde des letzten Einsatzes. */
+  nutzungen?: Record<string, { anzahl: number; runde: number }>
 }
 
 export interface Spielstand {
@@ -96,7 +106,7 @@ export const leererStand = (): Spielstand => ({
 })
 
 /** Eine Einheit ist auf der Karte und kann handeln (nicht am Boden, nicht handlungsunfähig). */
-export const kannHandeln = (e: EinheitState): boolean => e.aktiv && e.amBoden === null && e.erstarrung < 4
+export const kannHandeln = (e: EinheitState): boolean => e.aktiv && e.amBoden === null && e.erstarrung < 4 && !hatZustand(e, 'handlungsunfaehig')
 
 /** Vorhersehbar: die letzten beiden Aktionen nutzten dieselbe Waffe bzw. Kunst (04 §3). */
 export function istVorhersehbar(e: EinheitState): boolean {

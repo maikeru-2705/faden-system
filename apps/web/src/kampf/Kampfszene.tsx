@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { sfx } from '../klang/sfx.ts'
 import type { Strike } from '@faden/rules'
 import type { EinheitState, GespeichertesEreignis, Spielstand } from '@faden/game'
-import { content } from '../inhalt.ts'
+import { content, trefferZustand } from '../inhalt.ts'
 import './kampfszene.css'
 
 export type SzenenEinstellung = 'an' | 'bosse' | 'aus'
@@ -47,6 +47,7 @@ interface Schlag {
   schaden: number
   hpDanach: number
   nachsetzen: boolean
+  zustaende: string[]
   procs: string[]
 }
 interface Szene {
@@ -111,6 +112,7 @@ export function szeneAus(ev: Extract<GespeichertesEreignis['ereignis'], { typ: '
       schaden: s.damage,
       hpDanach: s.targetHpAfter,
       nachsetzen: s.followUp,
+      zustaende: (s.status ?? []).map(trefferZustand),
       procs: s.procs.map((p) => PROC_NAME[p] ?? p),
     })),
     boss: istBoss(a) || istBoss(d),
@@ -256,6 +258,7 @@ function Buehne({
         {aktuell && phase.teil === 'treffer' && (
           <div className={`zahl-pop ${ziel} ${aktuell.treffer ? (aktuell.krit ? 'krit' : 'treffer') : 'verfehlt'}`} key={`z${phase.i}`}>
             {aktuell.treffer ? (aktuell.krit ? `Kritisch! −${aktuell.schaden}` : `−${aktuell.schaden}`) : 'Verfehlt'}
+            {aktuell.zustaende.length > 0 && <span className="zustand-pop">{aktuell.zustaende.join(' · ')}</span>}
           </div>
         )}
         {aktuell && phase.teil === 'anlauf' && (aktuell.nachsetzen || aktuell.procs.length > 0) && (

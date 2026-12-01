@@ -317,10 +317,11 @@ function SlWerkzeuge({ c, f, lager, aus }: { c: Content; f: FigurState; lager: b
           ))}
         </select>
         <input type="number" min={1} max={20} value={menge} onChange={(e) => setMenge(Number(e.target.value) || 0)} aria-label="Rang-EP" className="schmal" />
-        <button type="submit" disabled={!lager}>
+        <button type="submit" disabled={!lager} title={lager ? 'Rang-EP für diese Waffenart' : 'Nur im Lager: erst die laufende Begegnung beenden'}>
           Training
         </button>
       </form>
+      {!lager && <p className="hinweis">Training (Rang-EP) geht nur im Lager. Erst die laufende Begegnung beenden (Spiel → SL → Beenden). „EP geben“ geht immer.</p>}
       <form
         className="zeile"
         onSubmit={(e) => {

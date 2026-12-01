@@ -1,9 +1,12 @@
 /** Werkzeuge der Spielleitung: Einladungen, Zuteilung, Begegnungen, Phasen, Eingriffe. */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { gegnerVorschlag, offeneGegner, siegStand, standardTeilnehmer, type Befehl, type EinheitState, type Spielstand } from '@faden/game'
 import { api } from './api.ts'
 import { content, inhaltFuer } from './inhalt.ts'
 import type { Anwesenheit } from './verbindung.ts'
+import { Symbol } from './Symbol.tsx'
+
+type Bereich = 'runde' | 'eingreifen' | 'begegnung' | 'spieler'
 
 interface Props {
   stand: Spielstand
@@ -29,20 +32,43 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
   const teilnehmer = (teilnehmerWahl ?? standardTeilnehmer(c, stand)).filter((id) => c.figuren.has(id))
   const zonenFelder = b ? (content.karten.get(b.karte)?.zonen.find((z) => z.id === zone)?.felder.length ?? 0) : 0
 
+  // Unterreiter (E-88): während der Runde zuerst „Runde“, sonst „Begegnung“ bzw. „Spieler“, solange niemand eingeladen ist
+  const [bereich, setBereich] = useState<Bereich>(() => (stand.begegnung ? 'runde' : anwesenheit.spieler.length ? 'begegnung' : 'spieler'))
+  useEffect(() => {
+    if (stand.begegnung) setBereich('runde')
+  }, [stand.begegnung])
+
   const ausfuehren = async (x: Befehl) => meldung(await befehl(x))
   const linkZeigen = (id: string, pfad: string) => setLinks((l) => ({ ...l, [id]: `${location.origin}${pfad}` }))
 
   return (
     <div className="sl-panel">
-      {stand.begegnung && stand.phase === 'gegner' && (
+      <nav className="unterreiter" aria-label="Bereiche der Spielleitung">
+        {(
+          [
+            ['runde', 'Runde'],
+            ['eingreifen', 'Eingreifen'],
+            ['begegnung', 'Begegnung'],
+            ['spieler', 'Spieler'],
+          ] as Array<[Bereich, string]>
+        ).map(([k, t]) => (
+          <button key={k} aria-pressed={bereich === k} onClick={() => setBereich(k)}>
+            {t}
+          </button>
+        ))}
+      </nav>
+      {bereich === 'runde' && !stand.begegnung && (
+        <section className="panel leer-hinweis">
+          <p className="hinweis">Keine Begegnung läuft. Unter „Begegnung“ eine starten.</p>
+        </section>
+      )}
+      {bereich === 'runde' && stand.begegnung && stand.phase === 'gegner' && (
         <section className="panel">
           <h2>Gegnerphase</h2>
           <Gegnerzug stand={stand} ausfuehren={ausfuehren} />
-          <div className="knopf-reihe">
-            <button onClick={() => ausfuehren({ typ: 'phase_beenden' })}>Gegnerphase beenden</button>
-          </div>
         </section>
       )}
+      {bereich === 'spieler' && (<>
       <section className="panel">
         <h2>Spieler einladen</h2>
         <form
@@ -127,7 +153,9 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
           ))}
         </div>
       </section>
+      </>)}
 
+      {bereich === 'begegnung' && (
       <section className="panel">
         <h2>Begegnung</h2>
         <label>
@@ -188,22 +216,30 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
           {stand.begegnung && <button onClick={() => ausfuehren({ typ: 'begegnung_beenden' })}>Beenden</button>}
         </div>
       </section>
+      )}
 
-      {stand.begegnung && (
+      {bereich === 'runde' && stand.begegnung && (
         <section className="panel">
-          <h2>Ablauf</h2>
+          <h2>Runde {stand.runde} · {stand.phase === 'spieler' ? 'Spielerphase' : 'Gegnerphase'}</h2>
           <Sieg stand={stand} ausfuehren={ausfuehren} />
           <div className="knopf-reihe">
             <button className="primaer" onClick={() => ausfuehren({ typ: 'phase_beenden' })}>
               {stand.phase === 'spieler' ? 'Spielerphase beenden' : 'Gegnerphase beenden'}
             </button>
-            <button onClick={rueckgaengig}>Letzten Schritt zurücknehmen</button>
+            <button onClick={rueckgaengig}>
+              <Symbol name="zurueck" /> Letzten Schritt zurücknehmen
+            </button>
           </div>
           <Verstaerkung stand={stand} ausfuehren={ausfuehren} />
         </section>
       )}
 
-      {auswahl && (
+      {bereich === 'eingreifen' && !auswahl && (
+        <section className="panel leer-hinweis">
+          <p className="hinweis">Eine Einheit auf der Karte anklicken: HP, Erstarrung, Versetzen, Zug zurückgeben, Gegenstände.</p>
+        </section>
+      )}
+      {bereich === 'eingreifen' && auswahl && (
         <section className="panel">
           <h2>Eingreifen: {auswahl.name}</h2>
           <GegenstandGeben id={auswahl.id} ausfuehren={ausfuehren} />

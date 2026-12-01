@@ -156,7 +156,7 @@ export function EinheitPanel({ stand, einheit: e, ziel, setZiel, steuerbar, befe
   )
 }
 
-function Vorhersage({ fc, a, d, kunst }: { fc: Forecast; a: EinheitState; d: EinheitState; kunst: string | null }) {
+export function Vorhersage({ fc, a, d, kunst }: { fc: Forecast; a: EinheitState; d: EinheitState; kunst: string | null }) {
   const zeile = (label: string, l: string, r: string) => (
     <div className="fc-zeile">
       <span className="fc-l">{l}</span>

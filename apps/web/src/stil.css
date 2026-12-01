@@ -1,15 +1,26 @@
-/* Faden-System – Spieloberfläche. Karte links, Seitenleiste rechts; Farbsprache der Kampfkarten. */
+/* Faden-System – Spieloberfläche (UI-Überarbeitung, E-88): ruhiges Dunkel mit Gold, heller Modus vollwertig. */
 :root {
-  --bg: #efede7;
+  /* Flächen und Schrift (hell) */
+  --bg: #ecebe6;
+  --bg-2: #e2e0d9;
   --panel: #fbfaf7;
+  --panel-2: #ffffff;
   --ink: #1f2430;
-  --muted: #5f6676;
-  --line: #d6d3ca;
-  --gold: #a47a12;
+  --muted: #5c6373;
+  --line: #d9d6cd;
+  --line-strong: #c3bfb3;
+  --gold: #9a700c;
+  --gold-hell: #c99a2e;
+  --auf-gold: #1b1405;
   --spieler: #1e7a73;
   --gegner: #a5364f;
   --warn: #b3362f;
   --ok: #2f7a3e;
+  --schatten: 0 1px 2px rgba(20, 24, 32, 0.06), 0 6px 18px rgba(20, 24, 32, 0.08);
+  --schatten-hoch: 0 12px 40px rgba(20, 24, 32, 0.22);
+  /* Abstände und Rundungen */
+  --a1: 4px; --a2: 8px; --a3: 12px; --a4: 16px; --a5: 24px; --a6: 32px;
+  --r1: 4px; --r2: 6px; --r3: 10px;
   /* Gelände */
   --t-ebene: #d9d4c7;
   --t-beet: #b9bcae;
@@ -20,8 +31,8 @@
   --t-festung: #a9a6b8;
   --t-treppe: #cfc6b3;
   --t-steg: #b7926a;
-  --t-abgrund: #6e6458;
-  --t-mauer: #474a52;
+  --t-abgrund: #a9adb7;
+  --t-mauer: #5a5d66;
   --t-stille: #f2e2c4;
   --t-riss: #d9b04a;
   --t-wasser: #9fc0cf;
@@ -36,10 +47,13 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #14171e; --panel: #1c2029; --ink: #e7e5df; --muted: #a1a7b5; --line: #2f3543;
-    --gold: #e0b54e; --spieler: #4fc0b5; --gegner: #e2768f; --warn: #f07a6f; --ok: #6fc07f;
+    --bg: #12151c; --bg-2: #0e1016; --panel: #1a1e27; --panel-2: #222734; --ink: #e9e6df; --muted: #a2a8b6;
+    --line: #2c3240; --line-strong: #3d4455; --gold: #e0b54e; --gold-hell: #f0cf7a; --auf-gold: #1b1405;
+    --spieler: #4fc0b5; --gegner: #e2768f; --warn: #f07a6f; --ok: #6fc07f;
+    --schatten: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+    --schatten-hoch: 0 16px 48px rgba(0, 0, 0, 0.55);
     --t-ebene: #5a5750; --t-beet: #4d5248; --t-truemmer: #5c5446; --t-sand: #6f664c; --t-wald: #3f5c3a;
-    --t-deckung: #4a5a66; --t-festung: #4f4d60; --t-treppe: #615a4c; --t-steg: #6b5238; --t-abgrund: #2a2622;
+    --t-deckung: #4a5a66; --t-festung: #4f4d60; --t-treppe: #615a4c; --t-steg: #6b5238; --t-abgrund: #24222a;
     --t-mauer: #15171b; --t-stille: #6e6450; --t-riss: #8a6d22; --t-wasser: #3c5a66;
     --t-schraffur: rgba(255, 255, 255, 0.18); --raster: rgba(255, 255, 255, 0.1);
     color-scheme: dark;
@@ -48,20 +62,34 @@
 
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--font); }
-h1, h2 { margin: 0; text-wrap: balance; }
-h1 { font-size: 1.5rem; }
-h2 { font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
-button, input, select { font: inherit; color: inherit; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--font); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { margin: 0; text-wrap: balance; }
+h1 { font-size: 1.5rem; letter-spacing: -0.01em; }
+h2 { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+h3 { font-size: 0.95rem; }
+button, input, select, textarea { font: inherit; color: inherit; }
+
+/* Knöpfe: normal · primär (Gold) · leise · Gefahr · Symbol */
 button {
-  background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 6px 12px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: var(--r2);
+  padding: 6px 12px; cursor: pointer; font-weight: 500; line-height: 1.3; text-align: center;
 }
-button:hover:not(:disabled) { border-color: var(--muted); }
+button:hover:not(:disabled) { border-color: color-mix(in srgb, var(--gold) 55%, var(--line-strong)); }
+button:active:not(:disabled) { transform: translateY(1px); }
 button:disabled { opacity: 0.45; cursor: not-allowed; }
-button.primaer { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+button.primaer { background: var(--gold); color: var(--auf-gold); border-color: var(--gold); font-weight: 600; }
+button.primaer:hover:not(:disabled) { background: var(--gold-hell); border-color: var(--gold-hell); }
 button.leise { background: transparent; border-color: transparent; color: var(--muted); }
-button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-input, select { background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; min-width: 0; width: 100%; }
+button.leise:hover:not(:disabled) { color: var(--ink); border-color: var(--line); }
+button.gefahr { background: transparent; color: var(--warn); border-color: color-mix(in srgb, var(--warn) 55%, transparent); }
+button.symbol { padding: 6px; min-width: 32px; min-height: 32px; }
+button svg, .symbol-svg { width: 18px; height: 18px; flex: none; }
+@media (pointer: coarse) { button { min-height: 40px; } button.symbol { min-width: 40px; } }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+input, select { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r2); padding: 6px 8px; min-width: 0; width: 100%; }
+input:hover, select:hover { border-color: var(--line-strong); }
 /* Auswahlfelder nie auf volle Breite ziehen (sonst rutscht der Text nach rechts) */
 input[type=checkbox], input[type=radio] { width: auto; flex: none; margin: 0; accent-color: var(--gold); }
 label { display: grid; gap: 3px; font-size: 0.85rem; color: var(--muted); min-width: 0; }
@@ -72,6 +100,14 @@ label.check > input { margin-top: 0.22em; }
 .hinweis { color: var(--muted); font-size: 0.85rem; margin: 0; }
 .warn { color: var(--warn); }
 
+/* Bausteine: Abschnitt mit Kopf, Karte, Abzeichen */
+.abschnitt-kopf { display: flex; align-items: center; justify-content: space-between; gap: var(--a2); }
+.karte-box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r3); box-shadow: var(--schatten); }
+.abzeichen { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; background: color-mix(in srgb, var(--muted) 16%, transparent); color: var(--muted); }
+.abzeichen.gold { background: color-mix(in srgb, var(--gold) 18%, transparent); color: var(--gold); }
+.abzeichen.spieler { background: color-mix(in srgb, var(--spieler) 18%, transparent); color: var(--spieler); }
+.abzeichen.gegner { background: color-mix(in srgb, var(--gegner) 18%, transparent); color: var(--gegner); }
+
 /* Einstiegsseiten */
 .mitte { min-height: 100%; display: grid; place-items: center; padding: 24px max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px)); }
 .karte-formular { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 24px; width: min(420px, 100%); display: grid; gap: 14px; }
@@ -81,30 +117,72 @@ label.check > input { margin-top: 0.22em; }
 .spiel { height: 100%; display: flex; flex-direction: column; }
 .spiel > main, .spiel > .werkstatt { flex: 1; min-height: 0; }
 .kopf {
-  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px 16px;
   padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px));
   border-bottom: 1px solid var(--line); background: var(--panel);
 }
-.titel { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.titel { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
+.titel-name { font-size: 1.05rem; letter-spacing: 0.02em; color: var(--gold-hell); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kopf .umschalter { justify-self: center; }
 .phase { font-size: 0.85rem; padding: 2px 8px; border-radius: 999px; }
 .phase.spieler { background: color-mix(in srgb, var(--spieler) 18%, transparent); color: var(--spieler); }
 .phase.gegner { background: color-mix(in srgb, var(--gegner) 18%, transparent); color: var(--gegner); }
-.kopf-rechts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.kopf-rechts { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 12px; min-width: 0; }
+@media (max-width: 900px) {
+  .kopf { grid-template-columns: 1fr auto; }
+  .kopf .umschalter { grid-column: 1 / -1; grid-row: 2; }
+  .umschalter button span { display: none; }
+}
+.verbindungs-punkt { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.verbindungs-punkt.an { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
+.verbindungs-punkt.aus { background: var(--warn); }
+@media (prefers-reduced-motion: no-preference) { .verbindungs-punkt.aus { animation: ton-puls 1s ease-in-out infinite; } }
+.nutzermenue { position: relative; }
+.nutzer-name { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aufklapp { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 190px; display: grid; gap: 4px; padding: 8px; background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r2); box-shadow: var(--schatten-hoch); }
+.aufklapp-kopf { margin: 0; padding: 4px 6px 8px; border-bottom: 1px solid var(--line); }
+.aufklapp > button { justify-content: flex-start; }
 .chip { padding: 3px 10px; border-radius: 999px; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 .chip.aktiv { border-color: var(--spieler); color: var(--spieler); }
 .verbindung { font-size: 0.8rem; }
 .verbindung.an { color: var(--ok); }
 .verbindung.aus { color: var(--warn); }
 .ich { font-weight: 600; }
+.meldung > .wachsen { color: var(--ink); }
 .meldung {
-  display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 16px;
-  background: color-mix(in srgb, var(--warn) 14%, var(--panel)); color: var(--ink); border-bottom: 1px solid var(--line);
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 4px 8px 4px 16px; color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 12%, var(--panel)); border-bottom: 1px solid var(--line);
 }
 .buehne { display: grid; grid-template-columns: minmax(0, 1fr) 380px; min-height: 0; }
-@media (max-width: 960px) { .buehne { grid-template-columns: 1fr; } }
+@media (max-width: 1200px) { .buehne { grid-template-columns: minmax(0, 1fr) 320px; } }
+@media (max-width: 760px) { .buehne { grid-template-columns: 1fr; } }
 /* Karte füllt den Platz und passt sich in Breite und Höhe ein (viewBox, „meet“) */
-.karte-rahmen { overflow: auto; padding: 16px; min-width: 0; min-height: 0; display: flex; }
-.karte { display: block; width: 100%; height: 100%; min-height: 240px; margin: auto; }
+.karte-rahmen { position: relative; overflow: hidden; padding: 12px; min-width: 0; min-height: 0; display: flex; background: radial-gradient(ellipse at center, var(--bg-2), var(--bg) 75%); }
+.karte { display: block; width: 100%; height: 100%; min-height: 240px; margin: auto; touch-action: none; user-select: none; }
+.karte-zeiger { fill: none; stroke: var(--gold-hell); stroke-width: 2; opacity: 0.8; }
+.karte-werkzeuge { position: absolute; right: 14px; top: 14px; display: flex; flex-direction: column; gap: 4px; padding: 4px; background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid var(--line); border-radius: var(--r2); box-shadow: var(--schatten); backdrop-filter: blur(4px); }
+button.symbol.aktiv { background: color-mix(in srgb, var(--gold) 22%, var(--panel-2)); border-color: var(--gold); color: var(--gold-hell); }
+.karte-eigene { position: absolute; left: 14px; top: 14px; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 90px); }
+.chip-einheit { display: grid; gap: 3px; min-width: 92px; padding: 4px 10px 6px; background: color-mix(in srgb, var(--panel) 90%, transparent); border-radius: var(--r2); box-shadow: var(--schatten); }
+.chip-einheit.gewaehlt { border-color: var(--gold); }
+.chip-einheit.fertig { opacity: 0.55; }
+.chip-name { font-size: 0.82rem; font-weight: 600; white-space: nowrap; }
+.chip-hp { display: block; height: 4px; border-radius: 2px; background: rgba(0, 0, 0, 0.35); overflow: hidden; }
+.chip-hp > span { display: block; height: 100%; background: #4cc36a; }
+.karte-hinweis { position: absolute; z-index: 5; pointer-events: none; display: grid; gap: 3px; padding: 6px 10px; max-width: 260px; font-size: 0.82rem; background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r2); box-shadow: var(--schatten-hoch); }
+.hinweis-einheit.spieler strong { color: var(--spieler); }
+.hinweis-einheit.gegner strong { color: var(--gegner); }
+.hinweis-gelaende { display: flex; align-items: center; gap: 6px; }
+.farbprobe { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--line-strong); flex: none; }
+.karte-menue { position: absolute; z-index: 10; }
+.karte-menue.rechts { right: 64px; }
+.karte-menue.links { left: 14px; }
+@media (prefers-reduced-motion: no-preference) {
+  .karte-menue.rechts > * { animation: rein-links 180ms ease-out; }
+  .karte-menue.links > * { animation: rein-rechts 180ms ease-out; }
+}
+@keyframes rein-rechts { from { opacity: 0; transform: translateX(-10px); } }
+@keyframes rein-links { from { opacity: 0; transform: translateX(10px); } }
 .karte-leer { display: grid; place-items: center; padding: 32px; color: var(--muted); }
 .feld { cursor: pointer; }
 .raster line { stroke: var(--raster); stroke-width: 1; }
@@ -115,6 +193,20 @@ label.check > input { margin-top: 0.22em; }
 .bereich-ziel { fill: none; stroke: var(--gegner); stroke-width: 3; pointer-events: none; }
 
 .marke { cursor: pointer; }
+@media (prefers-reduced-motion: no-preference) { .marke { transition: transform 320ms cubic-bezier(0.3, 0.7, 0.3, 1), opacity 200ms; } }
+.marke.steuerbar:not(.fertig):hover .marke-kreis { stroke: var(--gold-hell); stroke-width: 3; }
+.schloss-punkt { fill: var(--gold); stroke: rgba(0, 0, 0, 0.5); stroke-width: 1; }
+.treffer-blitz { fill: #fff; opacity: 0; }
+.treffer-zahl { fill: #fff; font: 800 15px var(--font); text-anchor: middle; paint-order: stroke; stroke: #000; stroke-width: 3px; opacity: 0; }
+.treffer.krit .treffer-zahl { fill: var(--gold-hell); font-size: 18px; }
+.treffer.verfehlt .treffer-zahl { fill: #cfd3dc; font-size: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  .treffer:not(.verfehlt) .treffer-blitz { animation: blitz 420ms ease-out; }
+  .treffer .treffer-zahl { animation: zahl-steigt 1200ms ease-out; }
+}
+@media (prefers-reduced-motion: reduce) { .treffer .treffer-zahl { opacity: 1; } }
+@keyframes blitz { 0% { opacity: 0.85; } 100% { opacity: 0; } }
+@keyframes zahl-steigt { 0% { opacity: 0; transform: translateY(6px); } 15% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
 .marke-kreis { stroke: rgba(0, 0, 0, 0.35); stroke-width: 1.5; }
 .marke.spieler .marke-kreis { fill: var(--spieler); }
 .marke.gegner .marke-kreis { fill: var(--gegner); }
@@ -130,11 +222,12 @@ label.check > input { margin-top: 0.22em; }
 
 /* Seitenleiste */
 .seite { border-left: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-@media (max-width: 960px) { .seite { border-left: 0; border-top: 1px solid var(--line); } }
+@media (max-width: 760px) { .seite { border-left: 0; border-top: 1px solid var(--line); } }
 .reiter { display: flex; border-bottom: 1px solid var(--line); }
 .reiter [role=tab] { flex: 1; background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 10px; color: var(--muted); }
 .reiter [role=tab][aria-selected=true] { color: var(--ink); border-bottom-color: var(--gold); }
 .seite > section, .sl-panel, .protokoll-panel { overflow-y: auto; }
+.leer-hinweis { justify-items: center; text-align: center; padding: 28px 20px; color: var(--muted); }
 .panel { padding: 14px 16px; display: grid; gap: 10px; border-bottom: 1px solid var(--line); }
 .panel-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .einheit-name { font-size: 1.2rem; text-transform: none; letter-spacing: 0; color: var(--ink); }
@@ -180,9 +273,10 @@ label.check > input { margin-top: 0.22em; }
 @media (prefers-reduced-motion: no-preference) { button { transition: border-color 120ms ease; } }
 
 /* Werkstatt (Meilenstein 2a) */
-.umschalter { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-.umschalter button { border: 0; border-radius: 0; padding: 4px 12px; }
-.umschalter button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
+.umschalter { display: inline-flex; gap: 2px; padding: 3px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 999px; }
+.umschalter button { border: 0; border-radius: 999px; padding: 4px 14px; background: transparent; color: var(--muted); }
+.umschalter button:hover:not(:disabled) { color: var(--ink); background: var(--panel-2); }
+.umschalter button[aria-pressed=true] { background: var(--gold); color: var(--auf-gold); }
 .werkstatt { display: grid; grid-template-rows: auto 1fr; min-height: 0; }
 .werkstatt-reiter { background: var(--panel); }
 .werkstatt-reiter [role=tab] { flex: 0 0 auto; padding: 8px 18px; }
@@ -363,3 +457,44 @@ input.lautstaerke { width: 90px; padding: 0; accent-color: var(--gold); border: 
 .objekt .schloss { font-size: 10px; text-anchor: middle; }
 .traegt-marke circle { fill: var(--gold); stroke: rgba(0, 0, 0, 0.4); }
 .traegt-marke text { fill: #1b1405; font: 800 11px var(--font); text-anchor: middle; dominant-baseline: middle; }
+
+/* Befehlsmenü neben der Einheit (E-90) */
+.befehlsmenue { display: grid; gap: 2px; min-width: 190px; max-width: 320px; padding: 6px; background: color-mix(in srgb, var(--panel) 96%, transparent); border: 1px solid var(--gold); border-radius: var(--r2); box-shadow: var(--schatten-hoch); backdrop-filter: blur(6px); }
+.befehl-titel { margin: 2px 6px 4px; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold); }
+.befehlsmenue > .hinweis { margin: 0 6px 4px; font-size: 0.8rem; }
+.befehl { justify-content: flex-start; gap: 10px; width: 100%; padding: 7px 10px; border-color: transparent; background: transparent; text-align: left; }
+.befehl:hover:not(:disabled), .befehl:focus-visible { background: color-mix(in srgb, var(--gold) 16%, transparent); border-color: color-mix(in srgb, var(--gold) 50%, transparent); }
+.befehl > svg { color: var(--gold); flex: none; }
+.befehl-zurueck { justify-content: flex-start; margin-top: 2px; font-size: 0.85rem; color: var(--muted); }
+.vorhersage-fenster { width: 300px; max-width: 320px; gap: 8px; padding: 10px; }
+.vorhersage-fenster .zeile > select { flex: 1 1 0; }
+@media (pointer: coarse) { .befehl { padding: 11px 12px; } }
+
+/* Phasenbanner (E-90) */
+.phasen-banner { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; pointer-events: none; }
+.phasen-band { display: grid; justify-items: center; gap: 2px; width: 100%; padding: 18px 0; color: #fff; background: linear-gradient(90deg, transparent, var(--band) 18%, var(--band) 82%, transparent); border-block: 2px solid color-mix(in srgb, var(--gold) 70%, transparent); }
+.phasen-banner.spieler { --band: color-mix(in srgb, var(--spieler) 78%, #000); }
+.phasen-banner.gegner { --band: color-mix(in srgb, var(--gegner) 78%, #000); }
+.phasen-titel { font-size: clamp(1.6rem, 4vw, 2.6rem); font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5); }
+.phasen-runde { font-size: 0.95rem; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.85; }
+@media (prefers-reduced-motion: no-preference) {
+  .phasen-band { animation: band 1700ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .phasen-titel { animation: titel 1700ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+}
+@keyframes band { 0% { opacity: 0; transform: scaleY(0.2); } 15% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes titel { 0% { transform: translateX(-40vw); opacity: 0; } 20% { transform: none; opacity: 1; } 78% { transform: none; opacity: 1; } 100% { transform: translateX(40vw); opacity: 0; } }
+
+/* Randhinweise (E-90) */
+.randhinweise { position: fixed; right: 16px; top: 64px; z-index: 50; display: grid; gap: 8px; width: min(340px, calc(100vw - 32px)); }
+.randhinweis { padding: 10px 14px; font-size: 0.88rem; background: var(--panel); border: 1px solid var(--line-strong); border-left: 4px solid var(--gold); border-radius: var(--r2); box-shadow: var(--schatten-hoch); cursor: pointer; }
+.randhinweis.art-heilung, .randhinweis.art-wachgeruettelt { border-left-color: var(--ok); }
+.randhinweis.art-verstaerkung, .randhinweis.art-begegnung { border-left-color: var(--gegner); }
+.randhinweis.art-chat { border-left-color: var(--spieler); }
+@media (prefers-reduced-motion: no-preference) { .randhinweis { animation: rein-seite 260ms cubic-bezier(0.2, 0.8, 0.2, 1); } }
+@keyframes rein-seite { from { opacity: 0; transform: translateX(40px); } }
+
+/* Unterreiter der Spielleitung (E-88) */
+.unterreiter { display: flex; flex-wrap: wrap; gap: 2px; margin: 10px 12px 0; padding: 3px; background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--r2); }
+.unterreiter button { flex: 1; border: 0; padding: 5px 8px; font-size: 0.85rem; background: transparent; color: var(--muted); }
+.unterreiter button:hover:not(:disabled) { color: var(--ink); background: var(--panel-2); }
+.unterreiter button[aria-pressed=true] { background: var(--panel-2); color: var(--gold-hell); box-shadow: inset 0 -2px 0 var(--gold); }

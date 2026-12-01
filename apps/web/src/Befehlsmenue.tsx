@@ -1,0 +1,201 @@
+/**
+ * Befehlsmenü neben der Einheit (E-90), wie in Fire Emblem: nach dem Ziehen (oder bei erneutem Klick auf die
+ * Einheit) erscheinen die möglichen Befehle. „Angreifen“ hebt die Ziele hervor; mit Ziel gleitet die Vorhersage ein.
+ */
+import { useEffect, useState } from 'react'
+import { manhattan } from '@faden/rules'
+import {
+  angriffVorhersage,
+  freieFelderNahe,
+  inventarVon,
+  kuensteVon,
+  reichweite,
+  waffenVon,
+  type Befehl,
+  type EinheitState,
+  type Spielstand,
+} from '@faden/game'
+import { content, inhaltFuer, kunstName, waffeName } from './inhalt.ts'
+import { Vorhersage } from './EinheitPanel.tsx'
+import { Symbol, type SymbolName } from './Symbol.tsx'
+
+export type MenueModus = 'menue' | 'angriff' | 'heilen' | 'gegenstand' | 'oeffnen' | 'tragen' | 'absetzen' | 'wachruetteln'
+
+interface Props {
+  stand: Spielstand
+  e: EinheitState
+  modus: MenueModus
+  setModus: (m: MenueModus) => void
+  ziel: string | null
+  setZiel: (id: string | null) => void
+  befehl: (b: Befehl) => Promise<string | null>
+  meldung: (t: string | null) => void
+  schliessen: () => void
+  /** Seitenleiste mit allen Aktionen öffnen (Tauschen, Fähigkeiten …). */
+  mehr: () => void
+}
+
+/** Gegner, die die Einheit vom aktuellen Feld mit irgendeiner Waffe erreicht. */
+export function angreifbar(stand: Spielstand, e: EinheitState): EinheitState[] {
+  const c = inhaltFuer(stand)
+  const waffen = waffenVon(c, e).filter((w) => content.waffen.get(w)?.art !== 'stab')
+  return Object.values(stand.einheiten).filter((u) => {
+    if (!u.aktiv || u.seite === e.seite || (u.amBoden && e.seite === 'gegner')) return false
+    const d = manhattan(e, u)
+    return waffen.some((w) => {
+      const [min, max] = reichweite(c, stand, e.id, w)
+      return d >= min && d <= max
+    })
+  })
+}
+
+export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl, meldung, schliessen, mehr }: Props) {
+  const c = inhaltFuer(stand)
+  const [waffe, setWaffe] = useState(e.waffe)
+  const [kunst, setKunst] = useState('')
+  useEffect(() => setWaffe(e.waffe), [e.waffe, e.id])
+
+  const ausfuehren = async (b: Befehl) => {
+    const f = await befehl(b)
+    meldung(f)
+    if (!f) schliessen()
+  }
+
+  // Was geht von hier aus?
+  const ziele = angreifbar(stand, e)
+  const verbuendete = Object.values(stand.einheiten).filter((u) => u.aktiv && u.seite === e.seite && u.id !== e.id)
+  const staebe = waffenVon(c, e).filter((w) => content.waffen.get(w)?.art === 'stab')
+  const heilziele = staebe.flatMap((s) => {
+    const [min, max] = reichweite(c, stand, e.id, s)
+    return verbuendete.filter((u) => manhattan(e, u) >= min && manhattan(e, u) <= max && (u.hp < u.maxHp || u.amBoden)).map((u) => ({ stab: s, u }))
+  })
+  const nachbarn = verbuendete.filter((u) => manhattan(e, u) === 1)
+  const items = inventarVon(c, e).filter((id) => c.gegenstaende.get(id)?.art === 'verbrauch')
+  const karte = stand.karte ? c.karten.get(stand.karte) : undefined
+  const objekte = (karte?.objekte ?? []).filter(
+    (o) => ['tuer', 'truhe', 'hebel'].includes(o.art) && manhattan(e, { x: o.feld[0], y: o.feld[1] }) <= 1 && !stand.geoeffnet.includes(`${o.feld[0]},${o.feld[1]}`) && (o.art !== 'tuer' || o.geschlossen),
+  )
+  const getragen = e.traegt ? stand.einheiten[e.traegt] : undefined
+  const wach = nachbarn.filter((u) => u.erstarrung > 0)
+
+  const eintrag = (name: SymbolName, text: string, onClick: () => void, aus = false) => (
+    <button key={text} className="befehl" onClick={onClick} disabled={aus}>
+      <Symbol name={name} />
+      <span>{text}</span>
+    </button>
+  )
+  const zurueck = (
+    <button className="leise befehl-zurueck" onClick={() => (setZiel(null), setModus('menue'))}>
+      <Symbol name="links" /> Zurück
+    </button>
+  )
+
+  if (modus === 'angriff') {
+    const zielE = ziel ? stand.einheiten[ziel] : undefined
+    if (!zielE)
+      return (
+        <div className="befehlsmenue" role="menu" aria-label="Ziel wählen">
+          <p className="befehl-titel">Ziel wählen</p>
+          <p className="hinweis">Rot umrandete Gegner anklicken.</p>
+          {ziele.map((u) => eintrag('angriff', u.name, () => setZiel(u.id)))}
+          {zurueck}
+        </div>
+      )
+    const kuenste = kuensteVon(c, e)
+      .map((k) => content.kampfkuenste.get(k)!)
+      .filter((k) => k.art === content.waffen.get(waffe)?.art)
+    const fc = angriffVorhersage(c, stand, e.id, zielE.id, waffe, kunst || undefined)
+    const waffen = waffenVon(c, e).filter((w) => content.waffen.get(w)?.art !== 'stab')
+    return (
+      <div className="befehlsmenue vorhersage-fenster" role="dialog" aria-label={`Vorhersage gegen ${zielE.name}`}>
+        <div className="zeile">
+          <select value={waffe} onChange={(ev) => (setWaffe(ev.target.value), setKunst(''))} aria-label="Waffe">
+            {waffen.map((w) => (
+              <option key={w} value={w}>
+                {waffeName(w)}
+              </option>
+            ))}
+          </select>
+          {kuenste.length > 0 && (
+            <select value={kunst} onChange={(ev) => setKunst(ev.target.value)} aria-label="Kampfkunst">
+              <option value="">Normaler Angriff</option>
+              {kuenste.map((k) => (
+                <option key={k.id} value={k.id}>
+                  {k.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+        {typeof fc === 'string' ? <p className="warn">{fc}</p> : <Vorhersage fc={fc} a={e} d={zielE} kunst={kunst || null} />}
+        <div className="knopf-reihe">
+          <button
+            className="primaer"
+            disabled={typeof fc === 'string'}
+            onClick={async () => {
+              if (waffe !== e.waffe) {
+                const f = await befehl({ typ: 'waffe_wechseln', id: e.id, waffe })
+                if (f) return meldung(f)
+              }
+              await ausfuehren({ typ: 'angreifen', id: e.id, ziel: zielE.id, waffe, ...(kunst ? { kunst } : {}) })
+              setZiel(null)
+            }}
+          >
+            <Symbol name="angriff" /> {kunst ? `${kunstName(kunst)} einsetzen` : 'Angreifen'}
+          </button>
+          {zurueck}
+        </div>
+      </div>
+    )
+  }
+
+  if (modus !== 'menue') {
+    const liste: Array<{ key: string; text: string; b: Befehl }> =
+      modus === 'heilen'
+        ? heilziele.map(({ stab, u }) => ({ key: stab + u.id, text: `${u.name} (${u.hp}/${u.maxHp}${u.amBoden ? ', am Boden' : ''}) · ${waffeName(stab)}`, b: { typ: 'heilen', id: e.id, ziel: u.id, stab } }))
+        : modus === 'gegenstand'
+          ? items.flatMap((id) => {
+              const g = c.gegenstaende.get(id)!
+              const rest = e.ladungen?.[id] ?? g.ladungen
+              return [
+                { key: id, text: `${g.name} (${rest}) für ${e.name}`, b: { typ: 'gegenstand_benutzen', id: e.id, gegenstand: id } as Befehl },
+                ...nachbarn.map((u) => ({ key: id + u.id, text: `${g.name} → ${u.name}${u.amBoden ? ' (am Boden)' : ''}`, b: { typ: 'gegenstand_benutzen', id: e.id, gegenstand: id, ziel: u.id } as Befehl })),
+              ]
+            })
+          : modus === 'oeffnen'
+            ? objekte.map((o) => ({ key: `${o.feld}`, text: `${o.name}${o.verschlossen ? ' (verschlossen)' : ''}`, b: { typ: 'interagieren', id: e.id, x: o.feld[0], y: o.feld[1] } }))
+            : modus === 'tragen'
+              ? nachbarn.filter((u) => !u.traegt).map((u) => ({ key: u.id, text: `${u.name}${u.amBoden ? ' (am Boden)' : ''}`, b: { typ: 'retten', id: e.id, ziel: u.id } }))
+              : modus === 'absetzen' && getragen
+                ? freieFelderNahe(c, stand, getragen, e.x, e.y, 1).map(([x, y]) => ({ key: `${x},${y}`, text: `Feld [${x}, ${y}]`, b: { typ: 'absetzen', id: e.id, x, y } }))
+                : wach.map((u) => ({ key: u.id, text: `${u.name} (Erstarrung ${u.erstarrung})`, b: { typ: 'wachruetteln', id: e.id, ziel: u.id } }))
+    return (
+      <div className="befehlsmenue" role="menu">
+        {liste.map((x) => (
+          <button key={x.key} className="befehl" onClick={() => ausfuehren(x.b)}>
+            <Symbol name="pfeil" />
+            <span>{x.text}</span>
+          </button>
+        ))}
+        {zurueck}
+      </div>
+    )
+  }
+
+  return (
+    <div className="befehlsmenue" role="menu" aria-label={`Befehle für ${e.name}`}>
+      <p className="befehl-titel">{e.name}</p>
+      {ziele.length > 0 && eintrag('angriff', 'Angreifen', () => setModus('angriff'))}
+      {heilziele.length > 0 && eintrag('heilen', 'Heilen', () => setModus('heilen'))}
+      {items.length > 0 && eintrag('beutel', 'Gegenstand', () => setModus('gegenstand'))}
+      {objekte.length > 0 && eintrag('tuer', 'Öffnen', () => setModus('oeffnen'))}
+      {wach.length > 0 && eintrag('haken', 'Wachrütteln', () => setModus('wachruetteln'))}
+      {getragen ? eintrag('tragen', 'Absetzen', () => setModus('absetzen')) : nachbarn.some((u) => !u.traegt) && eintrag('tragen', 'Tragen', () => setModus('tragen'))}
+      {eintrag('stern', 'Mehr …', mehr)}
+      {eintrag('warten', 'Warten', () => ausfuehren({ typ: 'warten', id: e.id }))}
+      <button className="leise befehl-zurueck" onClick={schliessen}>
+        <Symbol name="schliessen" /> Schließen
+      </button>
+    </div>
+  )
+}

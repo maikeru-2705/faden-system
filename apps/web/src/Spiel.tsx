@@ -1,7 +1,7 @@
-/** Der Spielbildschirm: Kopfzeile, Karte, Seitenleiste. */
-import { useMemo, useState } from 'react'
-import { manhattan } from '@faden/rules'
-import { angriffsbereich, bedrohung, bewegungsbereich, reichweite, siegStand, type EinheitState } from '@faden/game'
+/** Der Spielbildschirm: Kopfzeile, Karte mit Befehlsmenü, Seitenleiste (UI-Überarbeitung E-88 bis E-90). */
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { manhattan, type Strike } from '@faden/rules'
+import { angriffsbereich, bedrohung, bewegungsbereich, kannHandeln, reichweite, siegStand, type EinheitState, type GespeichertesEreignis } from '@faden/game'
 import { api } from './api.ts'
 import { EinheitPanel } from './EinheitPanel.tsx'
 import { content, inhaltFuer } from './inhalt.ts'
@@ -13,9 +13,13 @@ import { Werkstatt } from './werkstatt/Werkstatt.tsx'
 import { Figuren } from './figuren/Figuren.tsx'
 import { Aufstieg } from './figuren/Aufstieg.tsx'
 import { MusikLeiste } from './musik/Musik.tsx'
-import { Kampfszene } from './kampf/Kampfszene.tsx'
+import { Kampfszene, leseSzenenEinstellung } from './kampf/Kampfszene.tsx'
+import { Befehlsmenue, angreifbar, type MenueModus } from './Befehlsmenue.tsx'
+import { PhasenBanner, Randhinweise } from './Rueckmeldung.tsx'
+import { Symbol, type SymbolName } from './Symbol.tsx'
 
 type Reiter = 'einheit' | 'protokoll' | 'sl'
+type Ansicht = 'spiel' | 'figuren' | 'werkstatt'
 
 export function Spiel({ spiel }: { spiel: SpielZustand }) {
   const { stand, ich, befehl } = spiel
@@ -25,11 +29,41 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
   const [versetzen, setVersetzen] = useState(false)
   const [meldung, setMeldung] = useState<string | null>(null)
   const [reiter, setReiter] = useState<Reiter>('einheit')
-  const [ansicht, setAnsicht] = useState<'spiel' | 'figuren' | 'werkstatt'>('spiel')
+  const [ansicht, setAnsicht] = useState<Ansicht>('spiel')
+  const [menueOffen, setMenueOffen] = useState(false)
+  const [modus, setModus] = useState<MenueModus>('menue')
   const istSl = ich?.rolle === 'sl'
 
   const steuerbar = (e: EinheitState) => istSl || (e.seite === 'spieler' && e.spielerId === ich?.id)
-  const gewaehlt = auswahl ? stand.einheiten[auswahl] ?? null : null
+  const gewaehlt = auswahl ? (stand.einheiten[auswahl] ?? null) : null
+  const kannJetzt = !!gewaehlt && steuerbar(gewaehlt) && kannHandeln(gewaehlt) && !gewaehlt.hatGehandelt && (istSl || stand.phase === 'spieler')
+
+  // Menü schließen, wenn die Einheit fertig ist oder die Auswahl wechselt
+  useEffect(() => {
+    if (!kannJetzt) {
+      setMenueOffen(false)
+      setModus('menue')
+    }
+  }, [kannJetzt])
+  // Nach dem Ziehen öffnet das Menü von selbst (wie in Fire Emblem)
+  const vorherBewegt = useRef(false)
+  useEffect(() => {
+    if (gewaehlt?.hatBewegt && !vorherBewegt.current && kannJetzt) setMenueOffen(true)
+    vorherBewegt.current = !!gewaehlt?.hatBewegt
+  }, [gewaehlt?.hatBewegt, kannJetzt])
+
+  // Esc schließt Menü bzw. geht einen Schritt zurück
+  useEffect(() => {
+    const taste = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || (e.target as HTMLElement | null)?.closest?.('input, textarea, select')) return
+      if (ziel) setZiel(null)
+      else if (modus !== 'menue') setModus('menue')
+      else if (menueOffen) setMenueOffen(false)
+      else setAuswahl(null)
+    }
+    window.addEventListener('keydown', taste)
+    return () => window.removeEventListener('keydown', taste)
+  }, [ziel, modus, menueOffen])
 
   const bereiche: Bereiche = useMemo(() => {
     const leer: Bereiche = { bewegung: new Set(), angriff: new Set(), bedrohung: new Set(), ziele: new Set() }
@@ -38,34 +72,54 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
     if (bedrohungZeigen) leer.bedrohung = bedrohung(c, stand, stand.phase === 'spieler' ? 'gegner' : 'spieler')
     if (!gewaehlt || !gewaehlt.aktiv) return leer
     if (steuerbar(gewaehlt) && !gewaehlt.hatGehandelt && !gewaehlt.amBoden) {
-      if (!gewaehlt.hatBewegt) {
+      if (!gewaehlt.hatBewegt && !menueOffen) {
         leer.bewegung = new Set(bewegungsbereich(c, stand, gewaehlt.id).keys())
         leer.bewegung.delete(`${gewaehlt.x},${gewaehlt.y}`)
+        leer.angriff = angriffsbereich(c, stand, gewaehlt.id)
       }
-      leer.angriff = angriffsbereich(c, stand, gewaehlt.id)
-      // Ziele: Gegner in Reichweite vom aktuellen Feld
-      const [min, max] = reichweite(c, stand, gewaehlt.id)
-      for (const u of Object.values(stand.einheiten)) {
-        if (!u.aktiv || u.seite === gewaehlt.seite) continue
-        const d = manhattan(gewaehlt, u)
-        if (d >= min && d <= max) leer.ziele.add(`${u.x},${u.y}`)
+      if (!menueOffen || modus === 'angriff') {
+        const [min, max] = reichweite(c, stand, gewaehlt.id)
+        for (const u of Object.values(stand.einheiten)) {
+          if (!u.aktiv || u.seite === gewaehlt.seite) continue
+          const d = manhattan(gewaehlt, u)
+          if (d >= min && d <= max) leer.ziele.add(`${u.x},${u.y}`)
+        }
+        if (modus === 'angriff') for (const u of angreifbar(stand, gewaehlt)) leer.ziele.add(`${u.x},${u.y}`)
       }
     }
     return leer
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stand, gewaehlt, bedrohungZeigen, spiel.inhaltVersion])
+  }, [stand, gewaehlt, bedrohungZeigen, spiel.inhaltVersion, menueOffen, modus])
 
   const onEinheit = (id: string) => {
     const u = stand.einheiten[id]
     if (!u) return
+    // Gegner anklicken, während eine eigene Einheit gewählt ist: Ziel → Vorhersage
     if (gewaehlt && steuerbar(gewaehlt) && u.seite !== gewaehlt.seite) {
-      setZiel(id)
-      setReiter('einheit')
+      if (kannJetzt && angreifbar(stand, gewaehlt).some((x) => x.id === id)) {
+        setZiel(id)
+        setModus('angriff')
+        setMenueOffen(true)
+        return
+      }
+      if (!steuerbar(u)) {
+        setAuswahl(id)
+        setZiel(null)
+        setMenueOffen(false)
+        return
+      }
+    }
+    // Gewählte eigene Einheit noch einmal anklicken: Befehlsmenü an Ort und Stelle
+    if (id === auswahl && kannJetzt) {
+      setMenueOffen((o) => !o)
+      setModus('menue')
       return
     }
     setAuswahl(id)
     setZiel(null)
     setVersetzen(false)
+    setMenueOffen(false)
+    setModus('menue')
     setReiter((r) => (r === 'sl' && istSl ? 'sl' : 'einheit'))
   }
 
@@ -81,73 +135,65 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
       setMeldung(await befehl({ typ: 'bewegen', id: gewaehlt.id, x, y }))
       return
     }
+    if (menueOffen) {
+      setMenueOffen(false)
+      setModus('menue')
+      setZiel(null)
+      return
+    }
     setAuswahl(null)
     setZiel(null)
   }
 
   const begegnung = stand.begegnung ? content.begegnungen.get(stand.begegnung) : undefined
-  const eigene = Object.values(stand.einheiten).filter((e) => e.seite === 'spieler' && e.spielerId === ich?.id)
+  const eigene = Object.values(stand.einheiten).filter((e) => e.aktiv && e.seite === 'spieler' && e.spielerId === ich?.id)
+  const treffer = useTreffer(spiel.protokoll)
+
+  const ansichten: Array<[Ansicht, string, SymbolName]> = [
+    ['spiel', 'Spiel', 'karte'],
+    ['figuren', 'Figuren', 'figuren'],
+    ...(istSl ? ([['werkstatt', 'Werkstatt', 'werkstatt']] as Array<[Ansicht, string, SymbolName]>) : []),
+  ]
 
   return (
     <div className="spiel">
       <header className="kopf">
         <div className="titel">
-          <strong>{ansicht === 'werkstatt' ? 'Werkstatt' : ansicht === 'figuren' ? 'Figuren' : begegnung ? begegnung.name : 'Faden-System'}</strong>
+          <strong className="titel-name">{ansicht === 'werkstatt' ? 'Werkstatt' : ansicht === 'figuren' ? 'Figuren' : begegnung ? begegnung.name : 'Faden-System'}</strong>
           {ansicht === 'spiel' && begegnung && (
             <span className={`phase ${stand.phase}`}>
               Runde {stand.runde} · {stand.phase === 'spieler' ? 'Spielerphase' : 'Gegnerphase'}
             </span>
           )}
         </div>
+        <nav className="umschalter" aria-label="Ansicht">
+          {ansichten.map(([a, text, symbol]) => (
+            <button key={a} aria-pressed={ansicht === a} onClick={() => setAnsicht(a)}>
+              <Symbol name={symbol} />
+              <span>{text}</span>
+            </button>
+          ))}
+        </nav>
         <div className="kopf-rechts">
-          <div className="umschalter" role="group" aria-label="Ansicht">
-            <button aria-pressed={ansicht === 'spiel'} onClick={() => setAnsicht('spiel')}>
-              Spiel
-            </button>
-            <button aria-pressed={ansicht === 'figuren'} onClick={() => setAnsicht('figuren')}>
-              Figuren
-            </button>
-            {istSl && (
-              <button aria-pressed={ansicht === 'werkstatt'} onClick={() => setAnsicht('werkstatt')}>
-                Werkstatt
-              </button>
-            )}
-          </div>
-          {ansicht === 'spiel' && eigene.length > 0 && (
-            <span className="eigene">
-              {eigene.map((e) => (
-                <button key={e.id} className={`chip ${e.id === auswahl ? 'aktiv' : ''}`} onClick={() => onEinheit(e.id)}>
-                  {e.name} {e.hp}/{e.maxHp}
-                </button>
-              ))}
-            </span>
-          )}
-          {ansicht === 'spiel' && stand.karte && (
-            <label className="check">
-              <input id="bedrohung" type="checkbox" checked={bedrohungZeigen} onChange={(e) => setBedrohungZeigen(e.target.checked)} /> Bedrohung
-            </label>
-          )}
           <MusikLeiste musik={spiel.musik} uhrVersatz={spiel.uhrVersatz} istSl={istSl} musikBefehl={spiel.musikBefehl} meldung={setMeldung} />
-          <span className={`verbindung ${spiel.verbunden ? 'an' : 'aus'}`}>{spiel.verbunden ? 'verbunden' : 'verbinde …'}</span>
-          <span className="ich">{ich?.name}</span>
-          <button className="leise" onClick={() => api.abmelden().finally(() => (location.href = '/'))}>
-            Abmelden
-          </button>
+          <span className={`verbindungs-punkt ${spiel.verbunden ? 'an' : 'aus'}`} title={spiel.verbunden ? 'verbunden' : 'verbinde …'} aria-label={spiel.verbunden ? 'verbunden' : 'Verbindung wird aufgebaut'} role="status" />
+          <Nutzermenue name={ich?.name ?? ''} rolle={istSl ? 'Spielleitung' : 'Spieler'} />
         </div>
       </header>
 
       {(meldung || spiel.fehler) && (
         <div className="meldung" role="alert">
-          {meldung ?? spiel.fehler}
+          <Symbol name="warnung" />
+          <span className="wachsen">{meldung ?? spiel.fehler}</span>
           <button
-            className="leise"
+            className="leise symbol"
             onClick={() => {
               setMeldung(null)
               spiel.fehlerLoeschen()
             }}
             aria-label="Meldung schließen"
           >
-            ×
+            <Symbol name="schliessen" />
           </button>
         </div>
       )}
@@ -155,6 +201,8 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
       {ansicht === 'spiel' && stand.begegnung && <ZielLeiste stand={stand} />}
       <Aufstieg protokoll={spiel.protokoll} stand={stand} />
       <Kampfszene protokoll={spiel.protokoll} stand={stand} bilder={spiel.bilder} />
+      {ansicht === 'spiel' && <PhasenBanner stand={stand} />}
+      <Randhinweise protokoll={spiel.protokoll} stand={stand} ichName={ich?.name} />
       {ansicht === 'figuren' && ich ? (
         <Figuren stand={stand} ich={ich} befehl={befehl} />
       ) : ansicht === 'werkstatt' && istSl ? (
@@ -170,62 +218,154 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
           }}
         />
       ) : (
-      <main className="buehne">
-        <Karte stand={stand} auswahl={auswahl} bereiche={bereiche} steuerbar={steuerbar} onFeld={onFeld} onEinheit={onEinheit} />
-        <aside className="seite">
-          <div role="tablist" className="reiter">
-            <button role="tab" aria-selected={reiter === 'einheit'} onClick={() => setReiter('einheit')}>
-              Einheit
-            </button>
-            <button role="tab" aria-selected={reiter === 'protokoll'} onClick={() => setReiter('protokoll')}>
-              Protokoll
-            </button>
-            {istSl && (
-              <button role="tab" aria-selected={reiter === 'sl'} onClick={() => setReiter('sl')}>
-                SL
+        <main className="buehne">
+          <Karte
+            stand={stand}
+            auswahl={auswahl}
+            bereiche={bereiche}
+            steuerbar={steuerbar}
+            onFeld={onFeld}
+            onEinheit={onEinheit}
+            bilder={spiel.bilder}
+            bedrohungZeigen={bedrohungZeigen}
+            setBedrohungZeigen={setBedrohungZeigen}
+            eigene={eigene}
+            treffer={treffer}
+            leerText={istSl ? 'Noch keine Begegnung. Starte sie im Reiter „SL“ oder in der Werkstatt.' : 'Noch keine Begegnung. Die Spielleitung startet sie gleich.'}
+            menue={
+              menueOffen && gewaehlt && kannJetzt
+                ? {
+                    x: gewaehlt.x,
+                    y: gewaehlt.y,
+                    inhalt: (
+                      <Befehlsmenue
+                        stand={stand}
+                        e={gewaehlt}
+                        modus={modus}
+                        setModus={setModus}
+                        ziel={ziel}
+                        setZiel={setZiel}
+                        befehl={befehl}
+                        meldung={setMeldung}
+                        schliessen={() => {
+                          setMenueOffen(false)
+                          setModus('menue')
+                          setZiel(null)
+                        }}
+                        mehr={() => {
+                          setMenueOffen(false)
+                          setReiter('einheit')
+                        }}
+                      />
+                    ),
+                  }
+                : null
+            }
+          />
+          <aside className="seite">
+            <div role="tablist" className="reiter">
+              <button role="tab" aria-selected={reiter === 'einheit'} onClick={() => setReiter('einheit')}>
+                Einheit
               </button>
+              <button role="tab" aria-selected={reiter === 'protokoll'} onClick={() => setReiter('protokoll')}>
+                Protokoll
+              </button>
+              {istSl && (
+                <button role="tab" aria-selected={reiter === 'sl'} onClick={() => setReiter('sl')}>
+                  SL
+                </button>
+              )}
+            </div>
+            {reiter === 'einheit' &&
+              (gewaehlt ? (
+                <EinheitPanel stand={stand} einheit={gewaehlt} ziel={ziel} setZiel={setZiel} steuerbar={steuerbar(gewaehlt)} befehl={befehl} meldung={setMeldung} />
+              ) : (
+                <section className="panel leer-hinweis">
+                  <Symbol name="karte" groesse={28} />
+                  <p className="hinweis">
+                    {stand.karte
+                      ? 'Eine eigene Einheit anklicken: Blau zeigt, wohin sie kann, Rot, wen sie erreicht. Nach dem Ziehen erscheinen die Befehle neben ihr; noch einmal anklicken öffnet sie an Ort und Stelle.'
+                      : istSl
+                        ? 'Im Reiter „SL“ Spieler einladen, Erben zuteilen und eine Begegnung starten.'
+                        : 'Warte, bis die Spielleitung die Begegnung startet.'}
+                  </p>
+                </section>
+              ))}
+            {reiter === 'protokoll' && ich && <ProtokollPanel stand={stand} protokoll={spiel.protokoll} ich={ich} befehl={befehl} meldung={setMeldung} />}
+            {reiter === 'sl' && istSl && (
+              <SlPanel stand={stand} anwesenheit={spiel.anwesenheit} auswahl={gewaehlt} befehl={befehl} rueckgaengig={spiel.rueckgaengig} meldung={setMeldung} versetzen={versetzen} setVersetzen={setVersetzen} />
             )}
-          </div>
-          {reiter === 'einheit' &&
-            (gewaehlt ? (
-              <EinheitPanel
-                stand={stand}
-                einheit={gewaehlt}
-                ziel={ziel}
-                setZiel={setZiel}
-                steuerbar={steuerbar(gewaehlt)}
-                befehl={befehl}
-                meldung={setMeldung}
-              />
-            ) : (
-              <section className="panel">
-                <p className="hinweis">
-                  {stand.karte
-                    ? 'Eine Einheit auf der Karte anklicken. Eigene Einheiten zeigen ihre Bewegung (blau) und Angriffsreichweite (rot).'
-                    : istSl
-                      ? 'Im Reiter „SL“ Spieler einladen, Erben zuteilen und eine Begegnung starten.'
-                      : 'Warte, bis die Spielleitung die Begegnung startet.'}
-                </p>
-              </section>
-            ))}
-          {reiter === 'protokoll' && ich && <ProtokollPanel stand={stand} protokoll={spiel.protokoll} ich={ich} befehl={befehl} meldung={setMeldung} />}
-          {reiter === 'sl' && istSl && (
-            <SlPanel
-              stand={stand}
-              anwesenheit={spiel.anwesenheit}
-              auswahl={gewaehlt}
-              befehl={befehl}
-              rueckgaengig={spiel.rueckgaengig}
-              meldung={setMeldung}
-              versetzen={versetzen}
-              setVersetzen={setVersetzen}
-            />
-          )}
-        </aside>
-      </main>
+          </aside>
+        </main>
       )}
     </div>
   )
+}
+
+/** Nutzermenü in der Kopfzeile: Name, Rolle, Abmelden. */
+function Nutzermenue({ name, rolle }: { name: string; rolle: string }) {
+  const [offen, setOffen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!offen) return
+    const weg = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOffen(false)
+    document.addEventListener('mousedown', weg)
+    return () => document.removeEventListener('mousedown', weg)
+  }, [offen])
+  return (
+    <div className="nutzermenue" ref={ref}>
+      <button className="leise" aria-haspopup="menu" aria-expanded={offen} onClick={() => setOffen(!offen)}>
+        <Symbol name="person" />
+        <span className="nutzer-name">{name}</span>
+      </button>
+      {offen && (
+        <div className="aufklapp" role="menu">
+          <p className="aufklapp-kopf">
+            <strong>{name}</strong>
+            <br />
+            <span className="hinweis">{rolle}</span>
+          </p>
+          <button role="menuitem" className="leise" onClick={() => api.abmelden().finally(() => (location.href = '/'))}>
+            <Symbol name="abmelden" /> Abmelden
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Treffer der letzten Kämpfe kurz auf den Marken zeigen (Blitz und Zahl), wenn die Kampfszene aus ist (E-90). */
+function useTreffer(protokoll: GespeichertesEreignis[]) {
+  const gesehen = useRef<number | null>(null)
+  const [treffer, setTreffer] = useState<Record<string, { text: string; krit: boolean; n: number }>>({})
+  useEffect(() => {
+    const letzte = protokoll.at(-1)?.seq ?? 0
+    if (gesehen.current === null) {
+      gesehen.current = letzte
+      return
+    }
+    const neu = protokoll.filter((e) => e.seq > gesehen.current! && e.ereignis.typ === 'kampf')
+    gesehen.current = Math.max(gesehen.current, letzte)
+    if (neu.length === 0) return
+    // Mit Kampfszene sieht man es dort; danach trotzdem kurz auf der Karte
+    const warten = leseSzenenEinstellung() === 'aus' ? 0 : 2600
+    const t = setTimeout(() => {
+      const x: Record<string, { text: string; krit: boolean; n: number }> = {}
+      for (const e of neu) {
+        const k = e.ereignis as Extract<typeof e.ereignis, { typ: 'kampf' }>
+        for (const [wer, id] of [['attacker', k.verteidiger], ['defender', k.angreifer]] as const) {
+          const schlaege = k.schlaege.filter((s: Strike) => s.by === wer)
+          if (!schlaege.length) continue
+          const schaden = schlaege.reduce((a: number, s: Strike) => a + (s.hit ? s.damage : 0), 0)
+          x[id] = { text: schaden > 0 ? `−${schaden}` : 'Verfehlt', krit: schlaege.some((s: Strike) => s.crit && s.hit), n: e.seq }
+        }
+      }
+      setTreffer(x)
+      setTimeout(() => setTreffer({}), 1300)
+    }, warten)
+    return () => clearTimeout(t)
+  }, [protokoll])
+  return treffer
 }
 
 /** Ziel der Begegnung für alle, mit Fortschritt (E-84). Der SL-Text mit Spoilern bleibt im SL-Reiter. */
@@ -241,7 +381,7 @@ function ZielLeiste({ stand }: { stand: SpielZustand['stand'] }) {
         s.zeilen.map((z, i) => (
           <span key={i} className={`ziel ${z.erfuellt ? 'erfuellt' : ''}`}>
             {i > 0 && <span className="oder">oder</span>}
-            {z.erfuellt ? '✓ ' : ''}
+            {z.erfuellt && <Symbol name="haken" groesse={14} />}
             {z.text}
             <span className="fortschritt">({z.fortschritt})</span>
           </span>

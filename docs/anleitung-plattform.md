@@ -1,6 +1,6 @@
 # Plattform einrichten und spielen
 
-> **Stand:** 2026-12-01 · Meilensteine 1 (gemeinsam kämpfen, remote), 2a (Werkstatt) und 2b (Figuren) · Entscheidungen E-61 bis E-74 in [00](specs/00-vision-und-entscheidungen.md)
+> **Stand:** 2026-12-01 · Meilensteine 1 (gemeinsam kämpfen, remote), 2a (Werkstatt), 2b (Figuren) und Musik · Entscheidungen E-61 bis E-77 in [00](specs/00-vision-und-entscheidungen.md)
 
 Die Plattform läuft auf dem PC der Spielleitung. Die Spieler öffnen im Browser einen persönlichen Link – sie brauchen nichts zu installieren und kein Konto.
 
@@ -105,7 +105,28 @@ Oben **Figuren** (für alle).
 - **Als Markdown herunterladen** speichert den Bogen, z. B. für den Vault.
 - Proben im Protokoll: **Fertigkeit** wählen, eine geübte gibt +10.
 
-## 7. Werkstatt: Karten und Begegnungen bauen
+## 7. Musik
+
+Oben in der Kopfzeile sieht jeder den laufenden Titel und hat einen eigenen **Lautstärkeregler** und **Stumm**. Das gilt nur für ihn selbst und wird im Browser gemerkt.
+
+**Ton an:** Browser spielen Ton erst, nachdem man einmal auf die Seite geklickt hat. Erscheint der goldene Knopf **🔊 Ton an**, einmal draufklicken.
+
+**SL: Musik … (rechts in der Kopfzeile)**
+1. **Hochladen:** Liste wählen oder eintippen (z. B. Kampf, Boss, Erkundung, Lager), dann Dateien auswählen (mehrere gehen auf einmal).
+   - Formate: MP3, OGG/Opus, M4A, WAV, FLAC, je bis 60 MB.
+   - Die Dateien liegen in `daten/musik/` auf deinem PC (nicht im Repo; beim Sichern mitkopieren).
+2. **▶** neben einem Titel spielt ihn für alle ab. Wer später dazukommt, hört an derselben Stelle mit.
+3. Am Ende eines Titels geht es in derselben Liste weiter:
+   - **Liste wiederholen** fängt nach dem letzten Titel wieder vorne an.
+   - **Titel wiederholen** spielt denselben Titel noch einmal.
+   - **Nicht wiederholen** hört nach dem letzten Titel auf.
+   - **Zufall** mischt innerhalb der Liste.
+4. **Pause / Abspielen**, **Nächster** und **Stopp** gibt es oben im Fenster, ⏯ und ⏭ auch in der Kopfzeile. Mit dem Positionsregler springt die Musik beim Loslassen an die neue Stelle.
+5. Titel umbenennen (Name anklicken und ändern), in eine andere Liste schieben oder löschen (✕, dann „Löschen?“).
+
+Tipp: Für einen Kampf die Liste „Kampf“ anspielen. Beim Wechsel zu einem anderen Titel blendet die Musik weich über.
+
+## 8. Werkstatt: Karten und Begegnungen bauen
 
 Oben rechts **Werkstatt** (nur für die SL). Was du hier speicherst, landet als Datei in `inhalte/` im Repo (E-66). Danach mit git committen, dann ist es auch auf GitHub gesichert. Wer gerade spielt, sieht Änderungen sofort.
 
@@ -139,17 +160,18 @@ Spieler sehen weder Sonderregeln noch Notizen (E-68).
 
 Von Hand bearbeiten geht auch: `inhalte/*.json` ändern, Server neu starten. `npm run check` prüft die Dateien.
 
-## 8. Sichern
+## 9. Sichern
 
-Alles liegt in `daten/` (`faden.db` plus `faden.db-wal` / `-shm`, solange der Server läuft). Nach der Session den Server mit Strg+C beenden und den Ordner `daten/` kopieren. Karten und Begegnungen (`inhalte/`) sichert git.
+Alles liegt in `daten/` (`faden.db` plus `faden.db-wal` / `-shm`, solange der Server läuft). Nach der Session den Server mit Strg+C beenden und den Ordner `daten/` kopieren (darin liegt auch die Musik). Karten und Begegnungen (`inhalte/`) sichert git.
 
-## 9. Wenn etwas hakt
+## 10. Wenn etwas hakt
 
 | Problem | Lösung |
 |---|---|
 | „Fremder Ursprung.“ | `FADEN_URSPRUNG` fehlt oder stimmt nicht genau mit der Adresse in der Adresszeile überein (mit `https://`, ohne `/` am Ende). |
 | Anmeldung klappt, aber man fliegt sofort wieder raus | Über `http://…` statt `https://…` geöffnet, während `FADEN_SECURE=1` gesetzt ist. |
 | `EADDRINUSE` beim Start | Ein alter Server läuft noch. Terminal schließen oder den `node`-Prozess beenden; anderer Port: `$env:FADEN_PORT = '8081'` (dann auch `tailscale funnel 8081`). |
+| Keine Musik zu hören | Einmal auf **🔊 Ton an** klicken; Lautstärke/Stumm in der Kopfzeile prüfen. |
 | Leere Seite nach einem Update | Seite neu laden (Strg+F5). |
 | Spieler sieht „Warte, bis die Spielleitung …“ | Noch keine Begegnung gestartet, oder dem Spieler ist kein Erbe zugeteilt bzw. seine Figur kämpft nicht mit. |
 | „Die Startzone hat nur N Felder …“ | Weniger Teilnehmer ankreuzen oder die Startzone in der Werkstatt vergrößern. |

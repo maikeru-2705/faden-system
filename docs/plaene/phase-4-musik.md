@@ -1,6 +1,6 @@
 # Phase 4 – Musik am Tisch
 
-> **Stand:** 2026-12-01 · Entscheidungen E-75 bis E-77 in [00](../specs/00-vision-und-entscheidungen.md)
+> **Stand:** 2026-12-01 · **fertig** · Entscheidungen E-75 bis E-77 in [00](../specs/00-vision-und-entscheidungen.md)
 
 ## Ziel
 Die SL lädt eigene Musikdateien hoch, ordnet sie in Listen („Kampf“, „Boss“, „Erkundung“, „Lager“ …) und spielt sie ab. Alle hören dasselbe zur selben Zeit, auch wer später dazukommt. Jeder stellt seine Lautstärke selbst ein.
@@ -35,6 +35,6 @@ Die SL lädt eigene Musikdateien hoch, ordnet sie in Listen („Kampf“, „Bos
 ## Schritte
 | # | Schritt | Fertig, wenn | Stand |
 |---|---|---|---|
-| A | Server | Tests: Hochladen (nur SL, Formatprüfung, Größe), Abruf mit Range, Zustand an alle, automatischer nächster Titel, Löschen | offen |
-| B | Web | im Browser hochgeladen, abgespielt; zweiter Browser hört mit, springt richtig | offen |
-| C | Doku | Anleitung, README | offen |
+| A | Server | Tests: Hochladen (nur SL, Formatprüfung, Größe), Abruf mit Range, Zustand an alle, automatischer nächster Titel, Löschen | ✅ |
+| B | Web | im Browser hochgeladen, abgespielt; zweiter Browser hört mit, springt richtig | ✅ (±0,02 s) |
+| C | Doku | Anleitung, README | ✅ |

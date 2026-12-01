@@ -25,19 +25,19 @@
 - [x] Waffe ausrüsten, Gegenstände tauschen (Konvoi). *(Gegenstände sind bisher nur Waffen; Verbrauchsgüter fehlen noch.)*
 
 ### M3 – Kampfkern
-- [ ] Kachelkarte wird angezeigt; Einheiten mit Porträt/Token, HP-Balken, Zustandssymbolen.
-- [ ] Auswahl einer Einheit zeigt **Bewegungsbereich** (blau) und **Angriffsbereich** (rot) unter Beachtung von Geländekosten, Bewegungsart, Gegnern und Zonen.
-- [ ] Gegner-**Bedrohungsbereich** ein-/ausblendbar (alle Gegner oder einzelne).
-- [ ] Bewegen per Klick/Pfad; vor dem Angriff **Vorhersage** beider Seiten (Schaden, Treffer %, Krit %, ×2, Effektivität, „vorhersehbar“-Symbol aus [04](04-lore-mechaniken.md) §3).
-- [ ] Bestätigen → Server würfelt → Ereignisse → alle Clients zeigen denselben Ablauf (kurze Animation, Wurfprotokoll).
-- [ ] Aktionen aus [01](01-kernregeln.md) §3.2: Angriff, Kampfkunst, Stab, Gegenstand, Interagieren, Retten/Absetzen, Stabilisieren, Wachrütteln, Warten; Tauschen frei.
-- [ ] **Phasen:** Spielerphase (alle Spieler gleichzeitig, jede Einheit einmal; Einheiten nach Zug ausgegraut), Gegnerphase, optional Drittpartei; Rundenzähler.
-- [ ] **Gegnerphase (E-07):** Engine schlägt pro Gegner Zug + Ziel vor (einfache KI: angreifen, was in Reichweite ist, mit bestem erwarteten Schaden; Verhalten `angreifen` / `halten` / `bereich_bewachen` / `ignoriert`); SL bestätigt, ändert oder lässt „automatisch auflösen“.
-- [ ] 0 HP nach [01](01-kernregeln.md) §5: Am Boden mit sichtbarem Rettungs-Countdown, Rückzug + Wunden; am Todespunkt Todesproben (Gegner-KI markiert Ziele am Boden), Eingriff des Erben ([04](04-lore-mechaniken.md) §4).
-- [ ] Lore-Mechaniken im MVP: Erstarrung (Stufen, Proben, Entfernen), Kristallwolke, „Das Drehbuch kennt dich“, Benennen, Fäden-Zähler, Todespunkt-Markierung, Kaels Funke, Lioras Glut, Zeitverloren.
-- [ ] **SL-Override:** Wert ändern, Einheit versetzen, Wurf ersetzen, Zug zurücknehmen, Phase beenden, Einheit hinzufügen/entfernen – jeweils im Protokoll markiert.
-- [ ] Siegbedingungen: alle Gegner besiegt / Boss besiegt / Feld erreichen / Runden überleben / SL beendet.
-- [ ] Verbindungsabbruch: Neu laden stellt den aktuellen Stand exakt wieder her.
+- [x] Kachelkarte wird angezeigt; Einheiten mit Porträt/Token, HP-Balken, Zustandssymbolen.
+- [x] Auswahl einer Einheit zeigt **Bewegungsbereich** (blau) und **Angriffsbereich** (rot) unter Beachtung von Geländekosten, Bewegungsart, Gegnern und Zonen.
+- [x] Gegner-**Bedrohungsbereich** ein-/ausblendbar (alle Gegner oder einzelne).
+- [x] Bewegen per Klick/Pfad; vor dem Angriff **Vorhersage** beider Seiten (Schaden, Treffer %, Krit %, ×2, Effektivität, „vorhersehbar“-Symbol aus [04](04-lore-mechaniken.md) §3).
+- [x] Bestätigen → Server würfelt → Ereignisse → alle Clients zeigen denselben Ablauf (kurze Animation, Wurfprotokoll).
+- [ ] Aktionen aus [01](01-kernregeln.md) §3.2: Angriff, Kampfkunst, Stab, Gegenstand, Interagieren, Retten/Absetzen, Stabilisieren, Wachrütteln, Warten; Tauschen frei. *(teilweise: Angriff, Kampfkunst, Stab, Wachrütteln, Warten; Gegenstand, Interagieren, Retten/Absetzen, Stabilisieren, Tauschen fehlen – 2c-3)*
+- [x] **Phasen:** Spielerphase (alle Spieler gleichzeitig, jede Einheit einmal; Einheiten nach Zug ausgegraut), Gegnerphase, optional Drittpartei; Rundenzähler.
+- [x] **Gegnerphase (E-07):** Engine schlägt pro Gegner Zug + Ziel vor (einfache KI: angreifen, was in Reichweite ist, mit bestem erwarteten Schaden; Verhalten `angreifen` / `halten` / `bereich_bewachen` / `ignoriert`); SL bestätigt, ändert oder lässt „automatisch auflösen“.
+- [ ] 0 HP nach [01](01-kernregeln.md) §5: Am Boden mit sichtbarem Rettungs-Countdown, Rückzug + Wunden; am Todespunkt Todesproben (Gegner-KI markiert Ziele am Boden), Eingriff des Erben ([04](04-lore-mechaniken.md) §4). *(teilweise: Am Boden + Countdown, Rückzug bzw. Erstarrung 4 im One-Shot; Todesproben würfelt die SL über „Probe“)*
+- [ ] Lore-Mechaniken im MVP: Erstarrung (Stufen, Proben, Entfernen), Kristallwolke, „Das Drehbuch kennt dich“, Benennen, Fäden-Zähler, Todespunkt-Markierung, Kaels Funke, Lioras Glut, Zeitverloren. *(teilweise: Erstarrung, „Das Drehbuch kennt dich“; Rest in 2c-3)*
+- [ ] **SL-Override:** Wert ändern, Einheit versetzen, Wurf ersetzen, Zug zurücknehmen, Phase beenden, Einheit hinzufügen/entfernen – jeweils im Protokoll markiert. *(fast: alles außer „Wurf ersetzen“)*
+- [ ] Siegbedingungen: alle Gegner besiegt / Boss besiegt / Feld erreichen / Runden überleben / SL beendet. *(teilweise: „alle Gegner besiegt“ als Hinweis, E-80; andere Bedingungen beurteilt die SL)*
+- [x] Verbindungsabbruch: Neu laden stellt den aktuellen Stand exakt wieder her.
 
 ### M4 – SL-Vorbereitung
 - [ ] **Karteneditor** nach [07](07-karten-tile-editor.md) (MVP-Umfang dort).

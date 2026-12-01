@@ -1,6 +1,6 @@
 # Plattform einrichten und spielen
 
-> **Stand:** 2026-12-01 · Meilensteine 1 (gemeinsam kämpfen, remote), 2a (Werkstatt), 2b (Figuren) und Musik · Entscheidungen E-61 bis E-77 in [00](specs/00-vision-und-entscheidungen.md)
+> **Stand:** 2026-12-01 · Meilensteine 1 (gemeinsam kämpfen, remote), 2a (Werkstatt), 2b (Figuren), Musik und 2c (Gegnerphase, Kampfszene) · Entscheidungen E-61 bis E-83 in [00](specs/00-vision-und-entscheidungen.md)
 
 Die Plattform läuft auf dem PC der Spielleitung. Die Spieler öffnen im Browser einen persönlichen Link – sie brauchen nichts zu installieren und kein Konto.
 
@@ -61,7 +61,13 @@ Reiter **SL** → Name eintragen → **Link erstellen** → **Kopieren** → den
 2. **Begegnung** und **Startzone** wählen, unter **Es kämpfen mit** die Teilnehmer ankreuzen (vorausgewählt: alle freigegebenen Spielerfiguren, sonst die Erben) → **Starten**. Die Sonderregeln der Begegnung stehen aufklappbar darunter.
 3. **Spielerphase:** Jeder wählt seinen Erben (Karte oder Namens-Chip oben). Blau = Bewegung, rot = Angriffsreichweite. Feld anklicken → bewegen. Gegner anklicken → Vorhersage → **Angreifen**. Alternativ heilen, wachrütteln oder **Warten**.
 4. **Bedrohung** (oben) zeigt, wohin die Gegner kommen.
-5. SL: **Spielerphase beenden** → Gegnerphase. Die SL zieht die Gegner mit denselben Werkzeugen und beendet die Phase. Countdown am Boden läuft dabei automatisch; am Todespunkt entscheidet die SL über die Todesproben.
+5. SL: **Spielerphase beenden** → Gegnerphase.
+   - Oben im SL-Reiter steht der **Gegnerzug**: für jeden Gegner ein Vorschlag (wohin, wen er angreift, mit Schaden und Trefferchance), passend zu seinem Verhalten aus der Begegnung.
+   - **Ausführen** zieht einen Gegner, **Alle ausführen** alle. Du kannst Gegner auch selbst anklicken und wie eigene Einheiten ziehen.
+   - Danach **Gegnerphase beenden**. Der Countdown am Boden läuft dabei automatisch; am Todespunkt entscheidest du über die Todesproben.
+   - **Verstärkung** ohne Bedingung erscheint von selbst zu Beginn der Gegnerphase ihrer Runde. Wellen mit Bedingung stehen unter „Ablauf“ mit **Jetzt**.
+   - **Auren** (z. B. „Gleichtakt“ der Geschriebenen) zählen automatisch in Vorhersage und Kampf. Phasen-Effekte (z. B. „Erneuerung“) wirken zu Beginn der Phase und stehen im Protokoll.
+   - Sind alle Gegner besiegt, erscheint **„Sieg?“** mit der Siegbedingung und dem Knopf zum Beenden.
 6. **Protokoll:** jeder Wurf, Chat (SL auch verdeckt), **Probe würfeln** mit angezeigter Chance.
 7. SL-Werkzeuge bei gewählter Einheit: HP und Erstarrung setzen, versetzen, Zug zurückgeben, zu Boden schicken / aufstehen lassen, vom Feld nehmen, Verstärkung aufs Feld. **Letzten Schritt zurücknehmen** macht das letzte Ereignis rückgängig.
 
@@ -105,7 +111,19 @@ Oben **Figuren** (für alle).
 - **Als Markdown herunterladen** speichert den Bogen, z. B. für den Vault.
 - Proben im Protokoll: **Fertigkeit** wählen, eine geübte gibt +10.
 
-## 7. Musik
+## 7. Kampfszene
+
+Bei jedem Angriff erscheint für alle eine kurze Szene im Fire-Emblem-Stil: die Spielerseite rechts, die Gegner links, mit Anlauf, Waffeneffekt, Schadenszahlen und HP-Leisten. Kritische Treffer blitzen.
+
+- **Überspringen:** Klick, Leertaste oder Esc.
+- **Einstellen** (gilt nur für dich): oben in der Szene oder im Reiter **Protokoll** unter „Kampfszenen“: immer zeigen / nur bei Bossen / nicht zeigen.
+- **Bilder** (SL), unter **Werkstatt → Bilder**:
+  - Je Erbe, Spielerfigur und Gegnervorlage ein Bild hochladen (PNG, JPEG, WebP, GIF, bis 10 MB), z. B. die Ganzkörper-Bilder aus dem Vault (`Art/Erben`, `Art/NPCs`).
+  - Ohne Bild erscheint eine farbige Silhouette mit Kürzel.
+  - Am schönsten wirken Bilder mit durchsichtigem Hintergrund. Aquarelle auf Weiß werden zu den Rändern hin weich ausgeblendet.
+  - Die Bilder liegen in `daten/bilder/` (beim Sichern mitkopieren).
+
+## 8. Musik
 
 Oben in der Kopfzeile sieht jeder den laufenden Titel und hat einen eigenen **Lautstärkeregler** und **Stumm**. Das gilt nur für ihn selbst und wird im Browser gemerkt.
 
@@ -126,7 +144,7 @@ Oben in der Kopfzeile sieht jeder den laufenden Titel und hat einen eigenen **La
 
 Tipp: Für einen Kampf die Liste „Kampf“ anspielen. Beim Wechsel zu einem anderen Titel blendet die Musik weich über.
 
-## 8. Werkstatt: Karten und Begegnungen bauen
+## 9. Werkstatt: Karten und Begegnungen bauen
 
 Oben rechts **Werkstatt** (nur für die SL). Was du hier speicherst, landet als Datei in `inhalte/` im Repo (E-66). Danach mit git committen, dann ist es auch auf GitHub gesichert. Wer gerade spielt, sieht Änderungen sofort.
 
@@ -160,11 +178,11 @@ Spieler sehen weder Sonderregeln noch Notizen (E-68).
 
 Von Hand bearbeiten geht auch: `inhalte/*.json` ändern, Server neu starten. `npm run check` prüft die Dateien.
 
-## 9. Sichern
+## 10. Sichern
 
-Alles liegt in `daten/` (`faden.db` plus `faden.db-wal` / `-shm`, solange der Server läuft). Nach der Session den Server mit Strg+C beenden und den Ordner `daten/` kopieren (darin liegt auch die Musik). Karten und Begegnungen (`inhalte/`) sichert git.
+Alles liegt in `daten/` (`faden.db` plus `faden.db-wal` / `-shm`, solange der Server läuft). Nach der Session den Server mit Strg+C beenden und den Ordner `daten/` kopieren (darin liegen auch Musik und Bilder). Karten und Begegnungen (`inhalte/`) sichert git.
 
-## 10. Wenn etwas hakt
+## 11. Wenn etwas hakt
 
 | Problem | Lösung |
 |---|---|

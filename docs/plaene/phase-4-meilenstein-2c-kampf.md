@@ -41,7 +41,7 @@
 ## Schritte
 | # | Schritt | Fertig, wenn | Stand |
 |---|---|---|---|
-| A | Spiellogik 2c-1 | Tests: Auren in der Vorhersage, Phasen-Heilung/Erstarrung, Verstärkung pünktlich und auf freiem Feld, Vorschläge je Verhalten, „Alle ausführen“, Rückgängig | offen |
-| B | Oberfläche 2c-1 | im Browser: Gegnerphase mit Vorschlägen durchgespielt, Sieg-Hinweis | offen |
-| C | Kampfszene 2c-2 | Bilder in der Werkstatt, Szene für alle, Einstellung je Spieler, Überspringen | offen |
-| D | Doku | Anleitung, Spezifikation 06 M3 abgehakt | offen |
+| A | Spiellogik 2c-1 | Tests: Auren in der Vorhersage, Phasen-Heilung/Erstarrung, Verstärkung pünktlich und auf freiem Feld, Vorschläge je Verhalten, „Alle ausführen“, Rückgängig | ✅ |
+| B | Oberfläche 2c-1 | im Browser: Gegnerphase mit Vorschlägen durchgespielt, Sieg-Hinweis | ✅ |
+| C | Kampfszene 2c-2 | Bilder in der Werkstatt, Szene für alle, Einstellung je Spieler, Überspringen | ✅ |
+| D | Doku | Anleitung, Spezifikation 06 M3 abgehakt | ✅ |

@@ -23,8 +23,13 @@ export interface FaehigkeitsZiel {
   text: string
   /** Gambit (E-96): betroffene Felder und Vorhersage je Ziel. */
   felder?: string[]
-  vorschau?: Array<{ id: string; name: string; hit: number; schaden: number | null; zustand: string | null }>
+  vorschau?: Array<{ id: string; name: string; hit: number; schaden: number | null; zustand: string | null; art?: string; chance?: number }>
+  /** Erwarteter Nutzen für die Gegner-KI (E-98). */
+  wert?: number
 }
+
+/** Gewicht eines Zustands für die Gegner-KI (in „HP Schaden“). */
+export const ZUSTAND_WERT: Record<string, number> = { erstarrung: 10, festgesetzt: 6, handlungsunfaehig: 15, beschwert: 5, zurueckstossen: 2, markiert: 6 }
 
 interface Handler {
   /** 'selbst' = keine Zielwahl. */
@@ -103,7 +108,10 @@ const HANDLER: Record<string, Handler> = {
     ziele: (c, stand, e) =>
       gegner(stand, e)
         .filter((u) => inReichweite(e, u, 1, 6) && u.erstarrung < 4)
-        .map((u) => ({ id: u.id, text: `${u.name} – Erstarrung +1: ${zustandsChance(c, stand, e.id, u.id, 'erstarrung', 70) ?? 0} %` })),
+        .map((u) => {
+          const chance = zustandsChance(c, stand, e.id, u.id, 'erstarrung', 70) ?? 0
+          return { id: u.id, text: `${u.name} – Erstarrung +1: ${chance} %`, wert: (chance / 100) * ZUSTAND_WERT.erstarrung! }
+        }),
     wirkung: (c, stand, e, z, rng) => {
       const chance = zustandsChance(c, stand, e.id, z!.id, 'erstarrung', 70) ?? 0
       const wurf = rollD100(rng)
@@ -124,7 +132,7 @@ const HANDLER: Record<string, Handler> = {
           if (!inReichweite(e, u, 1, 3) || u.hp >= u.maxHp || u.quelle.kind !== 'gegner') return false
           return c.gegner.get(u.quelle.vorlage)?.familie === 'geschriebene' && u.quelle.vorlage !== 'gewissheitswaechter'
         })
-        .map((u) => ({ id: u.id, text: `${u.name} (${hp(u)})` })),
+        .map((u) => ({ id: u.id, text: `${u.name} (${hp(u)})`, wert: Math.min(15, u.maxHp - u.hp) })),
     wirkung: (c, stand, e, z) => {
       const aenderungen = heilen(c, stand, e, z!, 15)
       return { ziel: z!.id, aenderungen, text: `${z!.name} heilt um ${aenderungen[0]!.hp! - z!.hp} HP` }
@@ -135,7 +143,7 @@ const HANDLER: Record<string, Handler> = {
     ziele: (_c, stand, e) =>
       gegner(stand, e)
         .filter((u) => inReichweite(e, u, 1, 6) && !hatZustand(u, 'markiert'))
-        .map((u) => ({ id: u.id, text: `${u.name} (${hp(u)})` })),
+        .map((u) => ({ id: u.id, text: `${u.name} (${hp(u)})`, wert: Math.floor(u.maxHp * 0.15) + ZUSTAND_WERT.markiert! / 2 })),
     wirkung: (_c, stand, e, z) => ({
       ziel: z!.id,
       aenderungen: [{ id: z!.id, zustaende: mitZustand(z!.zustaende, { art: 'markiert', bis: naechstesPhasenende(stand, z!.seite), quelle: e.name }) }],
@@ -177,15 +185,25 @@ function gambitListe(c: Content, stand: Spielstand, e: EinheitState, g: GambitEf
     if (ziele.length === 0 && !g.wolke) continue
     const vorschau = (g.mt !== undefined || g.zustand ? ziele : []).map((z) => {
       const v = gambitVorhersage(a, kampfEinheit(c, stand, z.id), g)
-      return { id: z.id, name: z.name, hit: v.hit, schaden: v.damage, zustand: v.status ? `${trefferZustand(v.status)} ${v.status.chance} %` : null }
+      return {
+        id: z.id,
+        name: z.name,
+        hit: v.hit,
+        schaden: v.damage,
+        zustand: v.status ? `${trefferZustand(v.status)} ${v.status.chance} %` : null,
+        ...(v.status ? { art: v.status.zustand, chance: v.status.chance } : {}),
+      }
     })
+    const wert = g.wolke
+      ? ziele.filter((z) => z.seite !== e.seite).length * 8
+      : vorschau.reduce((s, v) => s + (v.hit / 100) * ((v.schaden ?? 0) + ((v.chance ?? 0) / 100) * (ZUSTAND_WERT[v.art ?? ''] ?? 0)), 0)
     const wo =
       option in RICHTUNG_NAME
         ? `Richtung ${RICHTUNG_NAME[option as keyof typeof RICHTUNG_NAME]}`
         : option === 'hier'
           ? 'um sich'
           : `um ${Object.values(stand.einheiten).find((u) => u.aktiv && `${u.x},${u.y}` === option)?.name ?? option}`
-    out.push({ id: option, text: `${wo}: ${ziele.length} ${ziele.length === 1 ? 'Ziel' : 'Ziele'}`, felder, vorschau })
+    out.push({ id: option, text: `${wo}: ${ziele.length} ${ziele.length === 1 ? 'Ziel' : 'Ziele'}`, felder, vorschau, wert })
   }
   return out
 }

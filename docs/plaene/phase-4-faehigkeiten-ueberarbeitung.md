@@ -105,5 +105,5 @@ Spalte „neu“ = Wirkung in der Engine. Zahlen sind ein erster Wurf und werden
 | 1 | Grundlagen | Zustände mit Dauer; Zustände per Treffer in Kampf und Vorhersage; Mov-Boni, Mov-Auren, Schutz-Auren, Canto; Körperlos, Unverrückbar, Wegstoßen; Doppelzug | erledigt |
 | 2 | Aktive Fähigkeiten | Nutzungen/Abklingzeit (E-97); Singen (+ Mamas Lied, Erstes Lied), Heilende Hand, Fürsorge, Verwandeln, Wort der Ruhe, Tröstende Hand, Vorbestimmter Schlag; im Befehlsmenü mit Zielwahl | erledigt |
 | 3 | Gambits und Wolken | Linie/Kegel/Kreis mit Vorschau und Vorhersage je Ziel; Strahl, Predigt, Stille Predigt; Kristallwolke als Kartenzone mit Dauer; Phasen-Wirkungen Sog, Gewicht, Ruf der Leere | erledigt |
-| 4 | Gegner-KI | Vorschläge für Fähigkeiten und Gambits (beste Zielmenge), Doppelzug | offen |
+| 4 | Gegner-KI | Vorschläge für Fähigkeiten und Gambits (beste Zielmenge), Doppelzug | erledigt |
 | 5 | Daten und Doku | Texte in `faehigkeiten.ts`, Regelwerk neu erzeugen, Spezifikation 03/04, Anleitung, Vault (Erben, Gegner, Leitmechaniken) | offen |

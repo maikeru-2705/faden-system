@@ -9,6 +9,7 @@ import { bewegungsbereich, waffenVon } from './einheiten.ts'
 import { kannHandeln, type EinheitState, type Spielstand } from './state.ts'
 import { angriffVorhersage } from './befehle.ts'
 import { hatZustand } from './zustaende.ts'
+import { aktiveFaehigkeiten } from './faehigkeiten.ts'
 
 export interface Vorschlag {
   id: string
@@ -16,6 +17,8 @@ export interface Vorschlag {
   feld: [number, number]
   kosten: number
   angriff: { ziel: string; waffe: string; fc: Forecast } | null
+  /** Statt anzugreifen: eine Fähigkeit einsetzen (E-98). */
+  faehigkeit?: { id: string; ziel?: string }
   /** Kurze Begründung für die SL. */
   text: string
 }
@@ -79,6 +82,19 @@ export function gegnerVorschlag(c: Content, stand: Spielstand, id: string): Vors
             },
           }
         }
+      }
+    }
+  }
+  // Fähigkeiten (E-98): von jedem Feld aus bewerten; besser als der beste Angriff → einsetzen
+  for (const { feld, kosten } of felder) {
+    const gezogen = feld[0] === e.x && feld[1] === e.y ? stand : anwenden(stand, { typ: 'einheit/bewegt', id, x: feld[0], y: feld[1], kosten })
+    for (const a of aktiveFaehigkeiten(c, gezogen, id)) {
+      if (!a.automatisch || a.gesperrt) continue
+      const optionen = a.ziele === 'selbst' ? [] : a.ziele
+      for (const o of optionen) {
+        const wert = (o.wert ?? 0) - kosten * 0.01
+        if (wert <= 0 || (bester && wert <= bester.wert)) continue
+        bester = { wert, v: { id, feld, kosten, angriff: null, faehigkeit: { id: a.id, ziel: o.id }, text: `${a.name}: ${o.text}` } }
       }
     }
   }

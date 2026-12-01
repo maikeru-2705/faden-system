@@ -279,3 +279,19 @@ describe('Gambits, Wolken und Phasen-Wirkungen (E-96, E-98)', () => {
     expect(hatZustand(ende.einheiten['figur:nima']!, 'beschwert')).toBe(false)
   })
 })
+
+describe('Gegner-KI mit Fähigkeiten (E-98)', () => {
+  it('Der Wächter wählt den Strahl, wenn er mehrere Erben in einer Linie trifft; „Alle ausführen“ setzt ihn ein', () => {
+    let s = setze(setze(setze(start(), 'g2', 5, 4), 'figur:bram', 5, 2), 'figur:nima', 5, 1)
+    s = setze(setze(s, 'figur:ysolde', 5, 0), 'figur:tavi', 0, 4)
+    s = anwenden(s, { typ: 'phase/gewechselt', phase: 'gegner', runde: 1, amBoden: [] })
+    const t0 = performance.now()
+    const v = gegnerVorschlag(c, s, 'g2')
+    const dauer = performance.now() - t0
+    expect(v?.faehigkeit?.id).toBe('strahl_der_gewissheit')
+    expect(v?.text).toMatch(/Strahl der Gewissheit/)
+    expect(dauer).toBeLessThan(1500)
+    const r = spiel([{ typ: 'gegner_zug', id: 'g2' }], s)
+    expect(r.alle).toContainEqual(expect.objectContaining({ typ: 'aktion/wirkung', von: 'g2', faehigkeit: 'strahl_der_gewissheit' }))
+  })
+})

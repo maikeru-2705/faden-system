@@ -304,21 +304,31 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
       let s = stand
       const out: Ereignis[] = []
       for (const id of ids) {
-        const v = gegnerVorschlag(c, s, id)
-        if (!v) {
-          if (b.id) return fehler('Dieser Gegner kann nicht mehr handeln.')
-          continue
-        }
-        const e = s.einheiten[id]!
-        const schritte: Befehl[] = []
-        if (v.feld[0] !== e.x || v.feld[1] !== e.y) schritte.push({ typ: 'bewegen', id, x: v.feld[0], y: v.feld[1] })
-        schritte.push(v.angriff ? { typ: 'angreifen', id, ziel: v.angriff.ziel, waffe: v.angriff.waffe } : { typ: 'warten', id })
-        for (const schritt of schritte) {
-          const r = befehlAusfuehren(inhalt, s, akteur, schritt, rng)
-          if (!r.ok) return fehler(`${e.name}: ${r.fehler}`)
-          for (const ev of r.ereignisse) {
-            s = anwenden(s, ev)
-            out.push(ev)
+        // Bosse mit mehreren Zügen (E-99): bei „Alle ausführen“ alle Züge, sonst einen
+        const zuege = b.id ? 1 : (s.einheiten[id]?.zuegeProPhase ?? 1)
+        for (let zug = 0; zug < zuege; zug++) {
+          const v = gegnerVorschlag(c, s, id)
+          if (!v) {
+            if (b.id && zug === 0) return fehler('Dieser Gegner kann nicht mehr handeln.')
+            break
+          }
+          const e = s.einheiten[id]!
+          const schritte: Befehl[] = []
+          if (v.feld[0] !== e.x || v.feld[1] !== e.y) schritte.push({ typ: 'bewegen', id, x: v.feld[0], y: v.feld[1] })
+          schritte.push(
+            v.faehigkeit
+              ? { typ: 'faehigkeit_einsetzen', id, faehigkeit: v.faehigkeit.id, ...(v.faehigkeit.ziel ? { ziel: v.faehigkeit.ziel } : {}) }
+              : v.angriff
+                ? { typ: 'angreifen', id, ziel: v.angriff.ziel, waffe: v.angriff.waffe }
+                : { typ: 'warten', id },
+          )
+          for (const schritt of schritte) {
+            const r = befehlAusfuehren(inhalt, s, akteur, schritt, rng)
+            if (!r.ok) return fehler(`${e.name}: ${r.fehler}`)
+            for (const ev of r.ereignisse) {
+              s = anwenden(s, ev)
+              out.push(ev)
+            }
           }
         }
       }

@@ -62,7 +62,7 @@ Reiter **SL** → Name eintragen → **Link erstellen** → **Kopieren** → den
 3. **Spielerphase:** Jeder wählt seine Einheit (auf der Karte oder über die Namens-Chips oben links auf der Karte). Blau = Bewegung, rot = Angriffsreichweite. Feld anklicken → die Einheit gleitet hin, und das **Befehlsmenü** öffnet sich am Kartenrand: **Angreifen** (rot umrandete Ziele, Gegner anklicken → Vorhersage → **Angreifen**), **Heilen**, **Gegenstand**, **Öffnen**, **Tragen**/**Absetzen**, **Wachrütteln**, **Warten**. **Mehr …** führt in die Seitenleiste (Tauschen, Fähigkeiten). Ohne zu ziehen: die gewählte Einheit noch einmal anklicken öffnet das Menü an Ort und Stelle. **Esc** geht einen Schritt zurück.
 4. **Karte:** Mausrad oder **+**/**−** zoomt, Ziehen verschiebt (Tablet: zwei Finger), das Rahmensymbol zeigt wieder alles. Das **Auge** zeigt die Bedrohung: wohin die Gegner kommen. Beim Überfahren zeigt ein Kärtchen Gelände, Boni und Einheit.
    - Beim Wechsel von Runde oder Phase fegt ein **Banner** über den Bildschirm; was andere tun (heilen, Truhen öffnen, Verstärkung …), erscheint kurz **oben rechts**. Treffer blitzen auf der Marke mit der Schadenszahl auf.
-   - Oben rechts: Musik, ein **Punkt** für die Verbindung (grün = verbunden) und dein **Name** mit **Abmelden**.
+   - Oben rechts: Musik, ein **Punkt** für die Verbindung (grün = verbunden) und dein **Name** mit **Abmelden** und dem Regler für die **Klangeffekte** (Kampf, Phasenwechsel, Menü, Schritte …; nur für dich).
 5. SL: Der SL-Reiter hat vier Unterreiter: **Runde** (Phase beenden, Gegnerzug, Verstärkung, Sieg, zurücknehmen), **Eingreifen** (gewählte Einheit), **Begegnung** (wählen und starten) und **Spieler** (einladen, Erben zuteilen). **Spielerphase beenden** → Gegnerphase.
    - Unter „Runde“ steht der **Gegnerzug**: für jeden Gegner ein Vorschlag (wohin, wen er angreift, mit Schaden und Trefferchance), passend zu seinem Verhalten aus der Begegnung.
    - **Ausführen** zieht einen Gegner, **Alle ausführen** alle. Du kannst Gegner auch selbst anklicken und wie eigene Einheiten ziehen.
@@ -122,7 +122,7 @@ Oben **Figuren** (für alle).
 
 ## 7. Kampfszene
 
-Bei jedem Angriff erscheint für alle eine kurze Szene im Fire-Emblem-Stil: die Spielerseite rechts, die Gegner links, mit Anlauf, Waffeneffekt, Schadenszahlen und HP-Leisten. Kritische Treffer blitzen.
+Bei jedem Angriff erscheint für alle eine kurze Szene im Fire-Emblem-Stil: links steht die Seite, deren Phase läuft (in der Spielerphase die Verbündeten, in der Gegnerphase die Gegner), mit Anlauf, Waffeneffekt, Schadenszahlen und HP-Leisten. Kritische Treffer blitzen.
 
 - **Überspringen:** Klick, Leertaste oder Esc.
 - **Einstellen** (gilt nur für dich): oben in der Szene oder im Reiter **Protokoll** unter „Kampfszenen“: immer zeigen / nur bei Bossen / nicht zeigen.

@@ -15,7 +15,8 @@ import { Aufstieg } from './figuren/Aufstieg.tsx'
 import { MusikLeiste } from './musik/Musik.tsx'
 import { Kampfszene, leseSzenenEinstellung } from './kampf/Kampfszene.tsx'
 import { Befehlsmenue, angreifbar, type MenueModus } from './Befehlsmenue.tsx'
-import { PhasenBanner, Randhinweise } from './Rueckmeldung.tsx'
+import { PhasenBanner, Randhinweise, useEreignisKlaenge } from './Rueckmeldung.tsx'
+import { sfx, setzeSfx, useSfxEinstellung } from './klang/sfx.ts'
 import { Symbol, type SymbolName } from './Symbol.tsx'
 
 type Reiter = 'einheit' | 'protokoll' | 'sl'
@@ -148,6 +149,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
   const begegnung = stand.begegnung ? content.begegnungen.get(stand.begegnung) : undefined
   const eigene = Object.values(stand.einheiten).filter((e) => e.aktiv && e.seite === 'spieler' && e.spielerId === ich?.id)
   const treffer = useTreffer(spiel.protokoll)
+  useEreignisKlaenge(spiel.protokoll)
 
   const ansichten: Array<[Ansicht, string, SymbolName]> = [
     ['spiel', 'Spiel', 'karte'],
@@ -325,11 +327,38 @@ function Nutzermenue({ name, rolle }: { name: string; rolle: string }) {
             <br />
             <span className="hinweis">{rolle}</span>
           </p>
+          <SfxRegler />
           <button role="menuitem" className="leise" onClick={() => api.abmelden().finally(() => (location.href = '/'))}>
             <Symbol name="abmelden" /> Abmelden
           </button>
         </div>
       )}
+    </div>
+  )
+}
+
+/** Lautstärke der Klangeffekte, nur für diesen Browser (E-91). */
+function SfxRegler() {
+  const e = useSfxEinstellung()
+  return (
+    <div className="sfx-regler">
+      <span className="hinweis">Klangeffekte</span>
+      <div className="zeile">
+        <button className="symbol leise" aria-label={e.stumm ? 'Klangeffekte an' : 'Klangeffekte aus'} title={e.stumm ? 'Klangeffekte an' : 'Klangeffekte aus'} onClick={() => setzeSfx({ stumm: !e.stumm })}>
+          <Symbol name={e.stumm ? 'stumm' : 'laut'} />
+        </button>
+        <input
+          className="lautstaerke"
+          type="range"
+          min={0}
+          max={1}
+          step={0.05}
+          value={e.laut}
+          aria-label="Lautstärke der Klangeffekte"
+          onChange={(ev) => setzeSfx({ laut: Number(ev.target.value), stumm: false })}
+          onPointerUp={() => sfx('treffer')}
+        />
+      </div>
     </div>
   )
 }
@@ -361,6 +390,11 @@ function useTreffer(protokoll: GespeichertesEreignis[]) {
         }
       }
       setTreffer(x)
+      // Ohne Kampfszene klingt der Treffer auf der Karte
+      if (warten === 0) {
+        const werte = Object.values(x)
+        sfx(werte.some((w) => w.krit) ? 'krit' : werte.some((w) => w.text !== 'Verfehlt') ? 'treffer' : 'verfehlt')
+      }
       setTimeout(() => setTreffer({}), 1300)
     }, warten)
     return () => clearTimeout(t)

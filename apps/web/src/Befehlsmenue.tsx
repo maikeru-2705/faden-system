@@ -18,6 +18,7 @@ import {
 import { content, inhaltFuer, kunstName, waffeName } from './inhalt.ts'
 import { Vorhersage } from './EinheitPanel.tsx'
 import { Symbol, type SymbolName } from './Symbol.tsx'
+import { sfx } from './klang/sfx.ts'
 
 export type MenueModus = 'menue' | 'angriff' | 'heilen' | 'gegenstand' | 'oeffnen' | 'tragen' | 'absetzen' | 'wachruetteln'
 
@@ -54,6 +55,13 @@ export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl,
   const [waffe, setWaffe] = useState(e.waffe)
   const [kunst, setKunst] = useState('')
   useEffect(() => setWaffe(e.waffe), [e.waffe, e.id])
+  useEffect(() => sfx('menue'), [e.id])
+  useEffect(() => {
+    if (modus !== 'menue') sfx('waehlen')
+  }, [modus])
+  useEffect(() => {
+    if (ziel) sfx('waehlen')
+  }, [ziel])
 
   const ausfuehren = async (b: Befehl) => {
     const f = await befehl(b)
@@ -85,7 +93,7 @@ export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl,
     </button>
   )
   const zurueck = (
-    <button className="leise befehl-zurueck" onClick={() => (setZiel(null), setModus('menue'))}>
+    <button className="leise befehl-zurueck" onClick={() => (sfx('zurueck'), setZiel(null), setModus('menue'))}>
       <Symbol name="links" /> Zurück
     </button>
   )

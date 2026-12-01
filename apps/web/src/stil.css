@@ -522,3 +522,5 @@ details.klappe > summary::-webkit-details-marker { display: none; }
 details.klappe > summary::before { content: ''; width: 6px; height: 6px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform 150ms; }
 details.klappe[open] > summary::before { transform: rotate(45deg); }
 details.klappe > summary:hover { color: var(--ink); }
+.sfx-regler { display: grid; gap: 2px; padding: 4px 6px 8px; border-bottom: 1px solid var(--line); }
+.sfx-regler .lautstaerke { flex: 1; width: auto; }

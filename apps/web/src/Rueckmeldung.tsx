@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { GespeichertesEreignis, Spielstand } from '@faden/game'
 import { beschreibe } from './inhalt.ts'
+import { sfx, type Klang } from './klang/sfx.ts'
 
 /** „Spielerphase“ / „Gegnerphase“ fegt über den Bildschirm, wenn die Phase wechselt. */
 export function PhasenBanner({ stand }: { stand: Spielstand }) {
@@ -11,7 +12,10 @@ export function PhasenBanner({ stand }: { stand: Spielstand }) {
   const [banner, setBanner] = useState<{ phase: string; runde: number; n: number } | null>(null)
   useEffect(() => {
     const jetzt = stand.begegnung ? `${stand.begegnung}:${stand.runde}:${stand.phase}` : null
-    if (vorher.current !== undefined && jetzt && jetzt !== vorher.current) setBanner((b) => ({ phase: stand.phase, runde: stand.runde, n: (b?.n ?? 0) + 1 }))
+    if (vorher.current !== undefined && jetzt && jetzt !== vorher.current) {
+      setBanner((b) => ({ phase: stand.phase, runde: stand.runde, n: (b?.n ?? 0) + 1 }))
+      sfx(stand.phase === 'spieler' ? 'phase_spieler' : 'phase_gegner')
+    }
     vorher.current = jetzt
   }, [stand.begegnung, stand.runde, stand.phase])
   useEffect(() => {
@@ -28,6 +32,41 @@ export function PhasenBanner({ stand }: { stand: Spielstand }) {
       </div>
     </div>
   )
+}
+
+/** Klang je Ereignis (Kämpfe klingen in der Szene bzw. beim Treffer auf der Karte). */
+const EREIGNIS_KLANG: Record<string, Klang> = {
+  'einheit/bewegt': 'schritt',
+  heilung: 'heilen',
+  'gegenstand/benutzt': 'heilen',
+  wachgeruettelt: 'heilen',
+  'objekt/geoeffnet': 'tuer',
+  'verstaerkung/eingetroffen': 'verstaerkung',
+  'figur/aufstieg': 'aufstieg',
+  'begegnung/beendet': 'sieg',
+  'einheit/gerettet': 'waehlen',
+  'einheit/abgesetzt': 'waehlen',
+  'aktion/eingesetzt': 'hinweis',
+  chat: 'hinweis',
+  probe: 'hinweis',
+}
+
+/** Spielt zu live eintreffenden Ereignissen einen Klang (höchstens einen je Art und Schub). */
+export function useEreignisKlaenge(protokoll: GespeichertesEreignis[]) {
+  const gesehen = useRef<number | null>(null)
+  useEffect(() => {
+    const letzte = protokoll.at(-1)?.seq ?? 0
+    if (gesehen.current === null) {
+      gesehen.current = letzte
+      return
+    }
+    const neu = protokoll.filter((e) => e.seq > gesehen.current!)
+    gesehen.current = Math.max(gesehen.current, letzte)
+    const klaenge = new Set(neu.map((e) => EREIGNIS_KLANG[e.ereignis.typ]).filter((k): k is Klang => !!k))
+    // Phasenwechsel hat seinen eigenen Klang im Banner; Schritte der Gegnerphase nicht stapeln
+    let i = 0
+    for (const k of klaenge) sfx(k, i++ * 0.12)
+  }, [protokoll])
 }
 
 /** Ereignisse, die als Randhinweis erscheinen (Kämpfe zeigt die Szene, Bewegung sieht man auf der Karte). */

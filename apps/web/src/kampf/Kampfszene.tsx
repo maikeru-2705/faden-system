@@ -1,9 +1,10 @@
 /**
  * Kampfszene im Stil von Fire Emblem (2c-2, E-81, E-82): erscheint bei jedem live eintreffenden Schlagabtausch.
- * Spielerseite rechts, Gegner links. Jeder Schlag: Anlauf, Waffeneffekt, Treffer/Ausweichen, Schaden, HP-Leiste.
+ * Links steht die Seite, deren Phase läuft (Spielerphase: Verbündete links, Gegnerphase: Gegner links), E-91. Jeder Schlag: Anlauf, Waffeneffekt, Treffer/Ausweichen, Schaden, HP-Leiste.
  * Die Würfe stehen schon im Ereignis – die Szene spielt sie nur ab. Überspringen per Klick, Leertaste oder Esc.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { sfx } from '../klang/sfx.ts'
 import type { Strike } from '@faden/rules'
 import type { EinheitState, GespeichertesEreignis, Spielstand } from '@faden/game'
 import { content } from '../inhalt.ts'
@@ -96,12 +97,13 @@ export function szeneAus(ev: Extract<GespeichertesEreignis['ereignis'], { typ: '
   }
   const ka = kaempfer(a, 'attacker', ev.waffe)
   const kd = kaempfer(d, 'defender', d.waffe)
-  const angreiferRechts = a.seite === 'spieler'
-  const seiteVon = (by: Strike['by']): 'links' | 'rechts' => ((by === 'attacker') === angreiferRechts ? 'rechts' : 'links')
+  // Wessen Phase läuft, steht links; kämpfen ausnahmsweise zwei derselben Seite, steht der Angreifer links
+  const angreiferLinks = a.seite === stand.phase || d.seite !== stand.phase
+  const seiteVon = (by: Strike['by']): 'links' | 'rechts' => ((by === 'attacker') === angreiferLinks ? 'links' : 'rechts')
   return {
     seq,
-    links: angreiferRechts ? kd : ka,
-    rechts: angreiferRechts ? ka : kd,
+    links: angreiferLinks ? ka : kd,
+    rechts: angreiferLinks ? kd : ka,
     schlaege: ev.schlaege.map((s: Strike) => ({
       von: seiteVon(s.by),
       treffer: s.hit,
@@ -188,6 +190,20 @@ function Buehne({
     timer.push(setTimeout(fertig, 350 + n * SCHLAG_MS + ENDE_MS + (n === 0 ? 600 : 0)))
     return () => timer.forEach(clearTimeout)
   }, [szene, fertig])
+
+  // Klänge: Auftakt, je Schlag Waffe + Einschlag, am Ende Fallen
+  useEffect(() => sfx('kampf_start'), [szene])
+  useEffect(() => {
+    if (phase.teil === 'treffer') {
+      const s = szene.schlaege[phase.i]
+      if (!s) return
+      sfx(`schlag_${szene[s.von].art}` as Parameters<typeof sfx>[0])
+      sfx(s.treffer ? (s.krit ? 'krit' : 'treffer') : 'verfehlt', 0.09)
+    } else if (phase.teil === 'ende') {
+      const letzte = szene.schlaege.at(-1)
+      if (letzte && letzte.hpDanach <= 0) sfx('faellt')
+    }
+  }, [phase, szene])
 
   // Überspringen
   useEffect(() => {

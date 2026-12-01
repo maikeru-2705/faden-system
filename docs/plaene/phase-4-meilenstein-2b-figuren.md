@@ -1,6 +1,6 @@
 # Phase 4, Meilenstein 2b – Figuren und Stufenaufstieg
 
-> **Stand:** 2026-12-01 · Entscheidungen E-69 bis E-74 in [00](../specs/00-vision-und-entscheidungen.md) · Grundlage: [02](../specs/02-klassen-und-progression.md) §2–8, [06](../specs/06-plattform-mvp.md) M2
+> **Stand:** 2026-12-01 · **fertig** · Entscheidungen E-69 bis E-74 in [00](../specs/00-vision-und-entscheidungen.md) · Grundlage: [02](../specs/02-klassen-und-progression.md) §2–8, [06](../specs/06-plattform-mvp.md) M2
 
 ## Ziel
 Die Spieler erschaffen ihre Kampagnenfiguren im Browser. Die SL gibt sie frei. Danach sammeln die Figuren im Kampf automatisch EP, Waffen- und Klassen-EP. Stufenaufstiege würfelt der Server; alle sehen die Aufstiegsanzeige. Im Lager wechseln sie Klassen und tauschen Gegenstände.
@@ -57,11 +57,18 @@ Die Spieler erschaffen ihre Kampagnenfiguren im Browser. Die SL gibt sie frei. D
 ## Schritte
 | # | Schritt | Fertig, wenn | Stand |
 |---|---|---|---|
-| A | Daten + Spiellogik | Tests: Erschaffung prüft alle Grenzen; Freigabe; EP/Aufstieg nach Kampf; Obergrenzen; Klassenwechsel nur freigeschaltet; Rückgängig | offen |
-| B | Server | Willkommen/Stand enthält Figuren; Befehle über WebSocket getestet | offen |
-| C | Erschaffung + Bogen + Freigabe | im Browser eine Figur erschaffen, freigeben, Bogen exportieren | offen |
-| D | Im Kampf | Figur kämpft, bekommt EP, steigt auf; Aufstiegsanzeige; Klassenwechsel im Lager | offen |
-| E | Doku | Anleitung, Spezifikation 02/06 abgehakt, O-05/O-16 geschlossen | offen |
+| A | Daten + Spiellogik | Tests: Erschaffung prüft alle Grenzen; Freigabe; EP/Aufstieg nach Kampf; Obergrenzen; Klassenwechsel nur freigeschaltet; Rückgängig | ✅ |
+| B | Server | Willkommen/Stand enthält Figuren; Befehle über WebSocket getestet | ✅ |
+| C | Erschaffung + Bogen + Freigabe | im Browser eine Figur erschaffen, freigeben, Bogen exportieren | ✅ |
+| D | Im Kampf | Figur kämpft, bekommt EP, steigt auf; Aufstiegsanzeige; Klassenwechsel im Lager | ✅ (EP im Kampf per Test, Aufstieg/Klassenwechsel im Browser) |
+| E | Doku | Anleitung, Spezifikation 02/06 abgehakt, O-05/O-16 geschlossen | ✅ |
+
+## Bekannte Lücken
+- Gegenstände sind bisher nur Waffen; Verbrauchsgüter (Tränke, Vulnerare) fehlen.
+- Bewegungsränge (Reiten, Fliegen …) werden noch nicht gezählt; Klassen verlangen vorerst nur Waffenränge.
+- Kampfkunst-Slots für Spielerfiguren fehlen noch.
+- Tiergestalt als zweite Werteleiste fehlt noch.
+- Lager ist vorläufig „keine laufende Begegnung“ (E-73), nicht der Kapitel/Lager-Ablauf aus E-33.
 
 ## Später
 Unterstützungen (O-11), Gold und Händler, Tiergestalt als zweite Werteleiste für Spielerfiguren, Begleiter (Lio/Jorin).

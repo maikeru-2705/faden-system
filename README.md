@@ -2,7 +2,7 @@
 
 Ein taktisches Rollenspiel nach dem Vorbild moderner Fire-Emblem-Spiele (Referenz: *Fire Emblem: Fortune's Weave*) für eine Gruppe am Tisch oder online – und die selbst gehostete Plattform, auf der man es spielt. Entstanden für die Kampagne **„Wunsch und Wille“** und ihren One-Shot **„Die letzte Seite“** (Obsidian-Vault: `C:\Repos\Obsidian\campaign-wish-and-will`).
 
-> **Stand 2026-12-01:** Regelkern mit Spieldaten, One-Shot umgebaut, **Plattform**: Kämpfe gemeinsam im Browser, jeder von zu Hause (Meilenstein 1); Karten und Begegnungen baut die SL in der **Werkstatt** (Meilenstein 2a). Einstieg: [`docs/specs/00-vision-und-entscheidungen.md`](docs/specs/00-vision-und-entscheidungen.md) · Einrichten und spielen: [`docs/anleitung-plattform.md`](docs/anleitung-plattform.md).
+> **Stand 2026-12-01:** Regelkern mit Spieldaten, One-Shot umgebaut, **Plattform**: Kämpfe gemeinsam im Browser, jeder von zu Hause (Meilenstein 1); Karten und Begegnungen baut die SL in der **Werkstatt** (Meilenstein 2a); Spieler erschaffen ihre **Figuren** im Browser, sammeln EP und steigen auf (2b). Einstieg: [`docs/specs/00-vision-und-entscheidungen.md`](docs/specs/00-vision-und-entscheidungen.md) · Einrichten und spielen: [`docs/anleitung-plattform.md`](docs/anleitung-plattform.md).
 
 ## Spezifikationen
 
@@ -28,7 +28,7 @@ Ein taktisches Rollenspiel nach dem Vorbild moderner Fire-Emblem-Spiele (Referen
 | 2a | Regelkern + Daten: Klassen, Waffen, Gelände, Gegnervorlagen; Balance-Bericht, generiertes Regelwerk | ✅ erster Stand |
 | 2b | Einklang (Erbe + Schützling), Fähigkeiten und Kampfkünste | ✅ erster Stand |
 | 3 | One-Shot umbauen: Erben, Gegner, Karten, Begegnungen, Vault-Texte, Vorhersage-Rechner | ✅ fertig – Papier-Playtest steht aus |
-| 4 | Plattform-MVP ([06](docs/specs/06-plattform-mvp.md)): Meilenstein 1 = gemeinsam kämpfen ([Plan](docs/plaene/phase-4-meilenstein-1.md)), 2a = Werkstatt für Karten und Begegnungen ([Plan](docs/plaene/phase-4-meilenstein-2a-werkstatt.md)); [Anleitung](docs/anleitung-plattform.md) | 🟡 1 und 2a fertig; offen: Figuren/Stufenaufstieg, Kampf vervollständigen, Kampagnenrahmen |
+| 4 | Plattform-MVP ([06](docs/specs/06-plattform-mvp.md)): Meilenstein 1 = gemeinsam kämpfen ([Plan](docs/plaene/phase-4-meilenstein-1.md)), 2a = Werkstatt für Karten und Begegnungen ([Plan](docs/plaene/phase-4-meilenstein-2a-werkstatt.md)), 2b = Figuren und Stufenaufstieg ([Plan](docs/plaene/phase-4-meilenstein-2b-figuren.md)); [Anleitung](docs/anleitung-plattform.md) | 🟡 1, 2a, 2b fertig; offen: Musik, Kampf vervollständigen + Kampfszene, UI-Überarbeitung, Kampagnenrahmen |
 | 5 | Plattform-Playtest mit dem One-Shot | offen |
 | 6 | Kampagne umbauen, Arc 1 → 3 | offen |
 
@@ -41,7 +41,7 @@ npm-Workspaces (E-39), TypeScript strict, Node 22+.
 | `packages/shared` | Zufall (seedbar, aus Aldgrove), Hilfsfunktionen |
 | `packages/rules` | Regelkern: Kampfwerte, Vorhersage, Schlagabtausch, Fähigkeiten-Effekte, Kampfkünste, Proben, Stufenaufstieg, EP, Bewegung, Am Boden / Todesproben |
 | `packages/content` | Spieldaten (Zod-geprüft): Klassen, Waffen, Gelände, Gegnervorlagen, Fähigkeiten, Kampfkünste, Erben, Karten, Begegnungen |
-| `packages/game` | Live-Spiel: Spielstand, Ereignisse + Reducer, Befehle mit Regelprüfung (Bewegung, Angriff, Heilen, Phasen, SL-Eingriffe) |
+| `packages/game` | Live-Spiel: Spielstand, Ereignisse + Reducer, Befehle mit Regelprüfung (Bewegung, Angriff, Heilen, Phasen, SL-Eingriffe), Spielerfiguren (Erschaffung, EP, Aufstieg, Klassen, Inventar) |
 | `apps/server` | Fastify + WebSocket, `node:sqlite`; Einladungslinks, SL-Passwort, Ereignisspeicher, liefert die Web-App aus |
 | `apps/web` | React + Vite: SVG-Karte, Einheiten-Panel mit Vorhersage, Protokoll/Chat/Proben, SL-Reiter, **Werkstatt** (Karten- und Begegnungs-Editor) |
 | `inhalte/` | Karten und Begegnungen als JSON (E-66), geschrieben von der Werkstatt, [Erklärung](inhalte/README.md) |

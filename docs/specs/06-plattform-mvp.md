@@ -17,12 +17,12 @@
 - [ ] SL kann ein Backup der Datenbank herunterladen.
 
 ### M2 – Charakterbögen und Stufenaufstieg
-- [ ] Figurenerschaffung führt durch die Schritte aus [02](02-klassen-und-progression.md) §2 und prüft alle Grenzen.
+- [x] Figurenerschaffung führt durch die Schritte aus [02](02-klassen-und-progression.md) §2 und prüft alle Grenzen.
 - [ ] SL kann vorgefertigte Figuren (Erben) anlegen und Spielern zuweisen.
-- [ ] Bogen zeigt: Basiswerte (persönlich + Klasse), abgeleitete Kampfwerte, mentale Werte, Wachstum (nur Spieler/SL), Ränge mit Fortschritt, EP, Fähigkeiten, Kampfkünste, Inventar, Zustände (Erstarrung), Formen.
-- [ ] EP-Vergabe nach Kampf automatisch; Stufenaufstieg würfelt serverseitig, alle sehen die Aufstiegsanzeige.
-- [ ] Klassenwechsel im Lager-Modus mit Vorschau der Werte vorher/nachher.
-- [ ] Waffe ausrüsten, Gegenstände tauschen (Konvoi).
+- [x] Bogen zeigt: Basiswerte (persönlich + Klasse), abgeleitete Kampfwerte, mentale Werte, Wachstum (nur Spieler/SL), Ränge mit Fortschritt, EP, Fähigkeiten, Kampfkünste, Inventar, Zustände (Erstarrung), Formen.
+- [x] EP-Vergabe nach Kampf automatisch; Stufenaufstieg würfelt serverseitig, alle sehen die Aufstiegsanzeige.
+- [x] Klassenwechsel im Lager-Modus mit Vorschau der Werte vorher/nachher.
+- [x] Waffe ausrüsten, Gegenstände tauschen (Konvoi). *(Gegenstände sind bisher nur Waffen; Verbrauchsgüter fehlen noch.)*
 
 ### M3 – Kampfkern
 - [ ] Kachelkarte wird angezeigt; Einheiten mit Porträt/Token, HP-Balken, Zustandssymbolen.

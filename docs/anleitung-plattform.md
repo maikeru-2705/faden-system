@@ -1,6 +1,6 @@
 # Plattform einrichten und spielen
 
-> **Stand:** 2026-12-01 · Meilenstein 1 (gemeinsam kämpfen, remote) und 2a (Werkstatt) · Entscheidungen E-61 bis E-68 in [00](specs/00-vision-und-entscheidungen.md)
+> **Stand:** 2026-12-01 · Meilensteine 1 (gemeinsam kämpfen, remote), 2a (Werkstatt) und 2b (Figuren) · Entscheidungen E-61 bis E-74 in [00](specs/00-vision-und-entscheidungen.md)
 
 Die Plattform läuft auf dem PC der Spielleitung. Die Spieler öffnen im Browser einen persönlichen Link – sie brauchen nichts zu installieren und kein Konto.
 
@@ -57,8 +57,8 @@ Reiter **SL** → Name eintragen → **Link erstellen** → **Kopieren** → den
 
 ## 5. Eine Begegnung spielen
 
-1. **Erben zuteilen:** jedem Erben einen Spieler zuordnen (oder bei der Spielleitung lassen).
-2. **Begegnung** und **Startzone** wählen → **Starten**. Die Sonderregeln der Begegnung stehen aufklappbar darunter.
+1. **Erben zuteilen** (One-Shot): jedem Erben einen Spieler zuordnen (oder bei der Spielleitung lassen). Spielerfiguren steuert automatisch, wer sie erschaffen hat.
+2. **Begegnung** und **Startzone** wählen, unter **Es kämpfen mit** die Teilnehmer ankreuzen (vorausgewählt: alle freigegebenen Spielerfiguren, sonst die Erben) → **Starten**. Die Sonderregeln der Begegnung stehen aufklappbar darunter.
 3. **Spielerphase:** Jeder wählt seinen Erben (Karte oder Namens-Chip oben). Blau = Bewegung, rot = Angriffsreichweite. Feld anklicken → bewegen. Gegner anklicken → Vorhersage → **Angreifen**. Alternativ heilen, wachrütteln oder **Warten**.
 4. **Bedrohung** (oben) zeigt, wohin die Gegner kommen.
 5. SL: **Spielerphase beenden** → Gegnerphase. Die SL zieht die Gegner mit denselben Werkzeugen und beendet die Phase. Countdown am Boden läuft dabei automatisch; am Todespunkt entscheidet die SL über die Todesproben.
@@ -67,7 +67,45 @@ Reiter **SL** → Name eintragen → **Link erstellen** → **Kopieren** → den
 
 Neu laden oder Verbindungsabbruch ist harmlos: Der Stand kommt vollständig vom Server zurück. Auch ein Neustart des Servers verliert nichts.
 
-## 6. Werkstatt: Karten und Begegnungen bauen
+## 6. Figuren: erschaffen, freigeben, aufsteigen
+
+Oben **Figuren** (für alle).
+
+**Spieler: Figur erschaffen**
+1. **Neue Figur …** führt durch sieben Schritte:
+   1. Herkunft und Hintergrund
+   2. Grundklasse und zwei Talente
+   3. 12 Punkte auf die Werte
+   4. 350 % Wachstum
+   5. 16 Anlagen-Punkte
+   6. persönliche Fähigkeit (aus der Liste oder eigene als Text)
+   7. Übersicht
+
+   Rechts zeigt die Vorschau, wohin sich die Figur bis Stufe 45 grob entwickelt. Was noch fehlt, steht in der Übersicht.
+2. **Einreichen.** Die Figur wartet dann auf die SL. Gibt die SL sie mit einer Anmerkung zurück, lässt sie sich überarbeiten und neu einreichen.
+
+**SL: prüfen und freigeben**
+- Eingereichte Figuren stehen links mit „wartet auf Freigabe“.
+- Bei einer eigenen Fähigkeit (Freitext) kannst du eine vorhandene Regel zuordnen, oder sie ohne Regelwirkung lassen und am Tisch handhaben.
+- **Freigeben** oder mit Anmerkung **Zurückgeben**.
+- Nach der Freigabe sind die Werte fest, und der Spieler steuert die Figur.
+
+**Im Spiel**
+- EP, Rang-EP und Klassen-EP kommen nach jedem Schlagabtausch mit Schaden und nach jedem Heilen automatisch (Formeln: [02](specs/02-klassen-und-progression.md) §6–7). Bei 100 EP würfelt der Server den Aufstieg, und **alle sehen die Aufstiegsanzeige**.
+- Wer bei einer Begegnung nicht mitkämpft, bekommt beim **Beenden** die Hälfte der durchschnittlichen EP.
+- **Lager** (vorläufig: solange keine Begegnung läuft):
+  - **Klasse wechseln:** Freigeschaltet ist eine Klasse ab ihrer Stufe und mit dem nötigen Waffenrang. Meisterklassen brauchen zusätzlich die Story-Bedingung der SL. Vorher/Nachher wird angezeigt.
+  - **Inventar:** ausrüsten (die erste Waffe ist ausgerüstet), in den Konvoi legen, aus dem Konvoi nehmen. Höchstens 5 Gegenstände pro Figur.
+- **SL-Werkzeuge am Bogen:**
+  - EP geben (z. B. Meilensteine)
+  - Training (Rang-EP, nur im Lager)
+  - Gegenstände geben
+  - Story-Bedingung für Meisterklassen
+  - Figur löschen
+- **Als Markdown herunterladen** speichert den Bogen, z. B. für den Vault.
+- Proben im Protokoll: **Fertigkeit** wählen, eine geübte gibt +10.
+
+## 7. Werkstatt: Karten und Begegnungen bauen
 
 Oben rechts **Werkstatt** (nur für die SL). Was du hier speicherst, landet als Datei in `inhalte/` im Repo (E-66). Danach mit git committen, dann ist es auch auf GitHub gesichert. Wer gerade spielt, sieht Änderungen sofort.
 
@@ -101,11 +139,11 @@ Spieler sehen weder Sonderregeln noch Notizen (E-68).
 
 Von Hand bearbeiten geht auch: `inhalte/*.json` ändern, Server neu starten. `npm run check` prüft die Dateien.
 
-## 7. Sichern
+## 8. Sichern
 
 Alles liegt in `daten/` (`faden.db` plus `faden.db-wal` / `-shm`, solange der Server läuft). Nach der Session den Server mit Strg+C beenden und den Ordner `daten/` kopieren. Karten und Begegnungen (`inhalte/`) sichert git.
 
-## 8. Wenn etwas hakt
+## 9. Wenn etwas hakt
 
 | Problem | Lösung |
 |---|---|
@@ -113,7 +151,8 @@ Alles liegt in `daten/` (`faden.db` plus `faden.db-wal` / `-shm`, solange der Se
 | Anmeldung klappt, aber man fliegt sofort wieder raus | Über `http://…` statt `https://…` geöffnet, während `FADEN_SECURE=1` gesetzt ist. |
 | `EADDRINUSE` beim Start | Ein alter Server läuft noch. Terminal schließen oder den `node`-Prozess beenden; anderer Port: `$env:FADEN_PORT = '8081'` (dann auch `tailscale funnel 8081`). |
 | Leere Seite nach einem Update | Seite neu laden (Strg+F5). |
-| Spieler sieht „Warte, bis die Spielleitung …“ | Noch keine Begegnung gestartet, oder dem Spieler ist kein Erbe zugeteilt. |
+| Spieler sieht „Warte, bis die Spielleitung …“ | Noch keine Begegnung gestartet, oder dem Spieler ist kein Erbe zugeteilt bzw. seine Figur kämpft nicht mit. |
+| „Die Startzone hat nur N Felder …“ | Weniger Teilnehmer ankreuzen oder die Startzone in der Werkstatt vergrößern. |
 
 ## Für die Entwicklung
 

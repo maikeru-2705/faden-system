@@ -329,3 +329,9 @@ input.lautstaerke { width: 90px; padding: 0; accent-color: var(--gold); border: 
 .musik-titelliste li { display: grid; grid-template-columns: auto minmax(0, 1fr) 110px auto auto; align-items: center; gap: 6px; padding: 2px 4px; border-radius: 6px; }
 .musik-titelliste li.aktiv { background: color-mix(in srgb, var(--gold) 14%, transparent); }
 .musik-titelliste input, .musik-titelliste select { padding: 4px 6px; }
+
+/* Gegnerzug und Sieg (2c-1) */
+.gegnerzug { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--gegner) 40%, var(--line)); border-radius: 6px; }
+.gegnerzug-zeile { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sieg { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--gold); border-radius: 6px; background: color-mix(in srgb, var(--gold) 10%, transparent); }
+.sieg p { margin: 0; }

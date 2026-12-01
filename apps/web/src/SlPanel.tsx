@@ -1,6 +1,6 @@
 /** Werkzeuge der Spielleitung: Einladungen, Zuteilung, Begegnungen, Phasen, Eingriffe. */
 import { useState } from 'react'
-import { standardTeilnehmer, type Befehl, type EinheitState, type Spielstand } from '@faden/game'
+import { gegnerVorschlag, offeneGegner, standardTeilnehmer, type Befehl, type EinheitState, type Spielstand } from '@faden/game'
 import { api } from './api.ts'
 import { content, inhaltFuer } from './inhalt.ts'
 import type { Anwesenheit } from './verbindung.ts'
@@ -34,6 +34,15 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
 
   return (
     <div className="sl-panel">
+      {stand.begegnung && stand.phase === 'gegner' && (
+        <section className="panel">
+          <h2>Gegnerphase</h2>
+          <Gegnerzug stand={stand} ausfuehren={ausfuehren} />
+          <div className="knopf-reihe">
+            <button onClick={() => ausfuehren({ typ: 'phase_beenden' })}>Gegnerphase beenden</button>
+          </div>
+        </section>
+      )}
       <section className="panel">
         <h2>Spieler einladen</h2>
         <form
@@ -183,6 +192,7 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
       {stand.begegnung && (
         <section className="panel">
           <h2>Ablauf</h2>
+          <Sieg stand={stand} ausfuehren={ausfuehren} />
           <div className="knopf-reihe">
             <button className="primaer" onClick={() => ausfuehren({ typ: 'phase_beenden' })}>
               {stand.phase === 'spieler' ? 'Spielerphase beenden' : 'Gegnerphase beenden'}
@@ -244,19 +254,85 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
   )
 }
 
+/** Gegnerphase (E-78): Vorschlag je Gegner, einzeln oder alle ausführen. Von Hand ziehen geht weiterhin. */
+function Gegnerzug({ stand, ausfuehren }: { stand: Spielstand; ausfuehren: (b: Befehl) => Promise<void> | void }) {
+  const [laeuft, setLaeuft] = useState(false)
+  const c = inhaltFuer(stand)
+  const offen = offeneGegner(stand)
+  if (offen.length === 0) return <p className="hinweis">Alle Gegner haben gehandelt. Jetzt die Gegnerphase beenden.</p>
+  const los = async (b: Befehl) => {
+    setLaeuft(true)
+    await ausfuehren(b)
+    setLaeuft(false)
+  }
+  return (
+    <div className="gegnerzug">
+      <div className="zeile">
+        <strong className="wachsen">Gegnerzug ({offen.length} offen)</strong>
+        <button className="primaer" disabled={laeuft} onClick={() => los({ typ: 'gegner_zug' })}>
+          Alle ausführen
+        </button>
+      </div>
+      <ul className="liste klein">
+        {offen.map((e) => {
+          const v = gegnerVorschlag(c, stand, e.id)
+          return (
+            <li key={e.id} className="gegnerzug-zeile">
+              <span>
+                <strong>{e.name}</strong>
+                {v && (v.feld[0] !== e.x || v.feld[1] !== e.y) ? ` → [${v.feld[0]}, ${v.feld[1]}]` : ''}
+                <br />
+                <span className="hinweis">{v?.text ?? '–'}</span>
+              </span>
+              <button disabled={laeuft || !v} onClick={() => los({ typ: 'gegner_zug', id: e.id })}>
+                Ausführen
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      <p className="hinweis">Lieber selbst ziehen? Gegner auf der Karte anklicken und wie eine eigene Einheit bewegen.</p>
+    </div>
+  )
+}
+
+/** Sieg-Hinweis (E-80): alle Gegner besiegt und keine bedingungslose Verstärkung mehr ausstehend. */
+function Sieg({ stand, ausfuehren }: { stand: Spielstand; ausfuehren: (b: Befehl) => void }) {
+  const gegner = Object.values(stand.einheiten).filter((e) => e.seite === 'gegner')
+  const aktiv = gegner.some((e) => e.aktiv)
+  const kommtNoch = gegner.some((e) => e.status === 'wartet_auf_einsatz' && e.einsatz && !e.einsatz.bedingung)
+  if (gegner.length === 0 || aktiv || kommtNoch) return null
+  const b = stand.begegnung ? content.begegnungen.get(stand.begegnung) : undefined
+  return (
+    <div className="sieg" role="status">
+      <strong>Sieg? Alle Gegner sind besiegt.</strong>
+      {b && <p className="hinweis">Siegbedingung: {b.siegbedingung}</p>}
+      <button className="primaer" onClick={() => ausfuehren({ typ: 'begegnung_beenden' })}>
+        Begegnung beenden
+      </button>
+    </div>
+  )
+}
+
 function Verstaerkung({ stand, ausfuehren }: { stand: Spielstand; ausfuehren: (b: Befehl) => void }) {
   const wartend = Object.values(stand.einheiten).filter((e) => !e.aktiv && e.status === 'wartet_auf_einsatz')
   if (wartend.length === 0) return null
   return (
     <div>
-      <p className="hinweis">Verstärkung (erscheint auf ihrem vorgesehenen Feld):</p>
-      <div className="knopf-reihe">
+      <p className="hinweis">Verstärkung: ohne Bedingung kommt sie von selbst zu Beginn der Gegnerphase ihrer Runde; mit Bedingung lässt du sie erscheinen.</p>
+      <ul className="liste klein">
         {wartend.map((e) => (
-          <button key={e.id} onClick={() => ausfuehren({ typ: 'sl_einheit', id: e.id, patch: { aktiv: true, status: 'kampfbereit' } })}>
-            {e.name} erscheinen lassen
-          </button>
+          <li key={e.id} className="gegnerzug-zeile">
+            <span>
+              {e.name}{' '}
+              <span className="hinweis">
+                {e.einsatz ? `Runde ${e.einsatz.runde}${e.einsatz.bedingung ? ` · Bedingung: ${e.einsatz.bedingung}` : ' · automatisch'}` : ''}
+              </span>
+            </span>
+            <button onClick={() => ausfuehren({ typ: 'sl_einheit', id: e.id, patch: { aktiv: true, status: 'kampfbereit' } })}>Jetzt</button>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   )
 }

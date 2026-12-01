@@ -8,7 +8,7 @@ import type { DatabaseSync as DatabaseSyncTyp } from 'node:sqlite'
 
 // node:sqlite zur Laufzeit laden: Vite (Tests) kennt das neue Modul noch nicht und würde den Import umschreiben.
 const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as typeof import('node:sqlite')
-import type { Ereignis, GespeichertesEreignis } from '@faden/game'
+import type { Ereignis, GespeichertesEreignis, MusikTitel } from '@faden/game'
 
 export interface SpielerZeile {
   id: string
@@ -42,6 +42,10 @@ export class Datenbank {
       CREATE TABLE IF NOT EXISTS ereignisse (
         seq INTEGER PRIMARY KEY AUTOINCREMENT, zeit TEXT NOT NULL, von TEXT NOT NULL, json TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS musik (
+        id TEXT PRIMARY KEY, name TEXT NOT NULL, liste TEXT NOT NULL, dauer REAL NOT NULL DEFAULT 0,
+        pos INTEGER NOT NULL DEFAULT 0, mime TEXT NOT NULL, groesse INTEGER NOT NULL, erstellt TEXT NOT NULL
+      );
     `)
   }
 
@@ -52,6 +56,26 @@ export class Datenbank {
   }
   setzeKonfig(schluessel: string, wert: string) {
     this.db.prepare('INSERT INTO konfig (schluessel, wert) VALUES (?, ?) ON CONFLICT(schluessel) DO UPDATE SET wert = excluded.wert').run(schluessel, wert)
+  }
+
+  // ── Musik (E-75) ──
+  musikListe(): MusikTitel[] {
+    return this.db.prepare('SELECT id, name, liste, dauer, pos, mime, groesse FROM musik ORDER BY liste, pos, name').all() as unknown as MusikTitel[]
+  }
+  musikAnlegen(t: MusikTitel) {
+    this.db
+      .prepare('INSERT INTO musik (id, name, liste, dauer, pos, mime, groesse, erstellt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(t.id, t.name, t.liste, t.dauer, t.pos, t.mime, t.groesse, new Date().toISOString())
+  }
+  musikAendern(id: string, p: Partial<Pick<MusikTitel, 'name' | 'liste' | 'pos'>>) {
+    const alt = this.db.prepare('SELECT name, liste, pos FROM musik WHERE id = ?').get(id) as Pick<MusikTitel, 'name' | 'liste' | 'pos'> | undefined
+    if (!alt) return false
+    const n = { ...alt, ...p }
+    this.db.prepare('UPDATE musik SET name = ?, liste = ?, pos = ? WHERE id = ?').run(n.name, n.liste, n.pos, id)
+    return true
+  }
+  musikLoeschen(id: string) {
+    return Number(this.db.prepare('DELETE FROM musik WHERE id = ?').run(id).changes) > 0
   }
 
   // ── Spieler ──

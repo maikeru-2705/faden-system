@@ -17,12 +17,15 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const port = Number(process.env.FADEN_PORT ?? 8080)
 const host = process.env.FADEN_HOST ?? '127.0.0.1'
 const inhalte = process.env.FADEN_INHALTE ? resolve(process.env.FADEN_INHALTE) : INHALTE_ORDNER
-const db = new Datenbank(process.env.FADEN_DATEN ?? resolve(root, 'daten/faden.db'))
+const dbPfad = process.env.FADEN_DATEN ?? resolve(root, 'daten/faden.db')
+const db = new Datenbank(dbPfad)
 
 const app = await baueApp({
   db,
   content: loadCoreContent(inhalte),
   inhalteOrdner: inhalte,
+  // Musik liegt neben der Datenbank (E-75), nicht im Repo
+  musikOrdner: resolve(dirname(dbPfad), 'musik'),
   webRoot: resolve(root, 'apps/web/dist'),
   secureCookies: process.env.FADEN_SECURE === '1',
   urspruenge: (process.env.FADEN_URSPRUNG ?? '')

@@ -23,6 +23,9 @@ import {
   type Spielstand,
 } from '@faden/game'
 import { Datenbank } from './db.ts'
+import { MusikDienst } from './musik.ts'
+import type { Readable } from 'node:stream'
+import type { MusikAktion } from '@faden/game'
 import { geheimnis, geheimnisHash, kurzeId, passwortHash, passwortPruefen } from './sicherheit.ts'
 
 export const COOKIE = 'faden_sitzung'
@@ -38,6 +41,8 @@ export interface Optionen {
    * `content` muss dann aus genau diesem Ordner geladen sein.
    */
   inhalteOrdner?: string
+  /** Ordner für hochgeladene Musik (E-75). Ohne ihn gibt es keine Musik. */
+  musikOrdner?: string
   /** Ordner der gebauten Web-App (apps/web/dist); fehlt er, liefert der Server nur die API. */
   webRoot?: string
   /** Cookies immer mit „Secure“ (hinter HTTPS, z. B. Tailscale Funnel). */
@@ -74,7 +79,7 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     reply.header('X-Frame-Options', 'DENY')
     reply.header(
       'Content-Security-Policy',
-      "default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+      "default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
     )
   })
   const erlaubt = new Set((opt.urspruenge ?? []).map((u) => new URL(u).host))
@@ -147,6 +152,13 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
       senden(v, { typ: 'stand', stand, ereignisse: ereignisse.filter((e) => sichtbar(v.ich, e)).slice(-PROTOKOLL_LAENGE) })
     }
   }
+
+  // ── Musik (E-75 bis E-77) ──────────────────────────────────────────────────
+  const musikDaten = () => (musik ? { zustand: musik.zustand, titel: musik.titel(), jetzt: Date.now() } : null)
+  const musik = opt.musikOrdner ? new MusikDienst(db, opt.musikOrdner, () => {
+    for (const v of verbindungen) senden(v, { typ: 'musik', musik: musikDaten() })
+  }) : null
+  app.addHook('onClose', async () => musik?.beenden())
 
   // ── Inhalte: Karten und Begegnungen (E-66, E-68) ───────────────────────────
   const rohInhalte = (): Inhalte => ({ karten: [...content.karten.values()], begegnungen: [...content.begegnungen.values()] })
@@ -284,6 +296,46 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     return { id, name: sp.name, pfad: `/einladung/${token}` }
   })
 
+  // ── Musik: Hochladen, Ändern, Abrufen ──────────────────────────────────────
+  // Rohdaten (audio/*) als Strom an den Handler; die Größe begrenzt der Musikdienst selbst.
+  app.addContentTypeParser(/^audio\//, (_req, payload, done) => done(null, payload))
+  app.put('/api/sl/musik', { preHandler: nurSl, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
+    if (!musik) return reply.code(503).send({ fehler: 'Musik ist nicht eingerichtet.' })
+    if (!String(req.headers['content-type'] ?? '').startsWith('audio/')) return reply.code(415).send({ fehler: 'Bitte als Audiodatei senden.' })
+    const q = req.query as { name?: string; liste?: string; dauer?: string }
+    const r = await musik.hochladen(req.body as Readable, { name: q.name ?? '', liste: q.liste ?? '', dauer: Number(q.dauer) })
+    if (typeof r === 'string') return reply.code(400).send({ fehler: r })
+    return r
+  })
+  app.post('/api/sl/musik/:id', { preHandler: nurSl }, async (req, reply) => {
+    if (!musik) return reply.code(503).send({ fehler: 'Musik ist nicht eingerichtet.' })
+    const f = musik.aendern((req.params as { id: string }).id, (req.body ?? {}) as Record<string, unknown>)
+    return f ? reply.code(404).send({ fehler: f }) : { ok: true }
+  })
+  app.delete('/api/sl/musik/:id', { preHandler: nurSl }, async (req, reply) => {
+    if (!musik) return reply.code(503).send({ fehler: 'Musik ist nicht eingerichtet.' })
+    return musik.loeschen((req.params as { id: string }).id) ? { ok: true } : reply.code(404).send({ fehler: 'Diesen Titel gibt es nicht.' })
+  })
+  /** Abruf für alle Angemeldeten, mit Range (Springen im Titel). */
+  app.get('/api/musik/:id', async (req, reply) => {
+    if (!ichAus(req)) return reply.code(401).send({ fehler: 'Nicht angemeldet.' })
+    const d = musik?.datei((req.params as { id: string }).id)
+    if (!d) return reply.code(404).send({ fehler: 'Titel nicht gefunden.' })
+    reply.header('Accept-Ranges', 'bytes').header('Content-Type', d.mime).header('Cache-Control', 'private, max-age=86400')
+    const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ''))
+    if (range && (range[1] || range[2])) {
+      let start = range[1] ? Number(range[1]) : d.groesse - Number(range[2])
+      let ende = range[1] && range[2] ? Number(range[2]) : d.groesse - 1
+      start = Math.max(0, start)
+      ende = Math.min(d.groesse - 1, ende)
+      if (start > ende) return reply.code(416).header('Content-Range', `bytes */${d.groesse}`).send()
+      reply.code(206).header('Content-Range', `bytes ${start}-${ende}/${d.groesse}`).header('Content-Length', ende - start + 1)
+      return reply.send(musik!.strom(d.pfad, { start, end: ende }))
+    }
+    reply.header('Content-Length', d.groesse)
+    return reply.send(musik!.strom(d.pfad))
+  })
+
   // ── Werkstatt (nur SL) ─────────────────────────────────────────────────────
   const GROSS = { bodyLimit: 512 * 1024 }
   const antwort = (reply: FastifyReply, e: Ergebnis) =>
@@ -333,6 +385,7 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
       stand,
       ereignisse: ereignisse.filter((e) => sichtbar(ich, e)).slice(-PROTOKOLL_LAENGE),
       inhalt: inhaltFuer(ich),
+      musik: musikDaten(),
     })
     anwesenheitSenden()
 
@@ -349,6 +402,12 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
       if (!aktuell) {
         socket.close(4401, 'nicht angemeldet')
         return
+      }
+      if (nachricht.typ === 'musik') {
+        if (aktuell.rolle !== 'sl') return senden(v, { typ: 'fehler', text: 'Die Musik steuert die Spielleitung.', anfrage })
+        if (!musik) return senden(v, { typ: 'fehler', text: 'Musik ist nicht eingerichtet.', anfrage })
+        const f = musik.aktion((nachricht as { aktion?: MusikAktion }).aktion as MusikAktion)
+        return senden(v, f ? { typ: 'fehler', text: f, anfrage } : { typ: 'ok', anfrage })
       }
       if (nachricht.typ === 'rueckgaengig') {
         if (aktuell.rolle !== 'sl') return senden(v, { typ: 'fehler', text: 'Nur die Spielleitung kann zurücknehmen.', anfrage })

@@ -41,7 +41,7 @@ export type Ereignis =
       /** Haltbarkeitsverbrauch durch die Kampfkunst. */
       haltbarkeit: number
     }
-  | { typ: 'heilung'; von: string; ziel: string; stab: string; menge: number; hpDanach: number; stehtAuf: boolean }
+  | { typ: 'heilung'; von: string; ziel: string; stab: string; menge: number; hpDanach: number; stehtAuf: boolean; selbstHpDanach?: number }
   | { typ: 'wachgeruettelt'; von: string; ziel: string; erstarrungDanach: number }
   | { typ: 'gewartet'; id: string }
   | {
@@ -58,7 +58,26 @@ export type Ereignis =
   | { typ: 'einheit/zustand'; id: string; zustaende: ZustandEintrag[]; erstarrung?: number; grund?: string }
   | { typ: 'probe'; von: string; wer: string; wert: string; chance: number; wurf: number; erfolg: boolean; gross: boolean; patzer: boolean; notiz?: string }
   | { typ: 'chat'; von: string; text: string; nurSl?: boolean }
-  | { typ: 'phase/effekte'; aenderungen: Array<{ id: string; hp: number; erstarrung: number; grund: string }> }
+  | { typ: 'phase/effekte'; aenderungen: Array<{ id: string; hp: number; erstarrung: number; grund: string; amBoden?: DownedState; gefallen?: boolean }> }
+  /** Aktive Fähigkeit mit Wirkung (E-98): alle Änderungen und ggf. der Wurf. */
+  | {
+      typ: 'aktion/wirkung'
+      von: string
+      faehigkeit: string
+      ziel?: string
+      aenderungen: Array<{
+        id: string
+        hp?: number
+        erstarrung?: number
+        zustaende?: ZustandEintrag[]
+        hatBewegt?: boolean
+        hatGehandelt?: boolean
+        bewegt?: number
+        rest?: number
+      }>
+      wurf?: { wurf: number; chance: number; erfolg: boolean }
+      text: string
+    }
   | { typ: 'verstaerkung/eingetroffen'; einheiten: Array<{ id: string; x: number; y: number }> }
   // ── Aktionen (2c-3a) ──
   | { typ: 'gegenstand/benutzt'; von: string; ziel: string; gegenstand: string; rest: number; hpDanach: number; erstarrungDanach: number; stehtAuf: boolean }
@@ -176,7 +195,7 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
       return next
     }
     case 'heilung': {
-      const next = mitEinheit(s, ev.von, (e) => ({ ...e, hatGehandelt: true, aktionen: merkeAktion(e, 'keine') }))
+      const next = mitEinheit(s, ev.von, (e) => ({ ...e, hatGehandelt: true, aktionen: merkeAktion(e, 'keine'), ...(ev.selbstHpDanach !== undefined ? { hp: ev.selbstHpDanach } : {}) }))
       return mitEinheit(next, ev.ziel, (e) => ({
         ...e,
         hp: ev.hpDanach,
@@ -210,7 +229,28 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
       return mitEinheit(s, ev.id, (e) => ({ ...e, ...ev.patch }))
     case 'phase/effekte': {
       let next = s
-      for (const a of ev.aenderungen) next = mitEinheit(next, a.id, (e) => ({ ...e, hp: a.hp, erstarrung: a.erstarrung }))
+      for (const a of ev.aenderungen)
+        next = mitEinheit(next, a.id, (e) => ({
+          ...e,
+          hp: a.hp,
+          erstarrung: a.erstarrung,
+          ...(a.amBoden ? { amBoden: a.amBoden } : {}),
+          ...(a.gefallen ? { aktiv: false, status: 'gefallen' as const } : {}),
+        }))
+      return next
+    }
+    case 'aktion/wirkung': {
+      // Wer wirkt, hat gehandelt; Nutzung zählen (E-97). Danach die Änderungen (auch an sich selbst).
+      let next = mitEinheit(s, ev.von, (e) => ({
+        ...e,
+        hatGehandelt: true,
+        aktionen: merkeAktion(e, 'keine'),
+        nutzungen: { ...e.nutzungen, [ev.faehigkeit]: { anzahl: (e.nutzungen?.[ev.faehigkeit]?.anzahl ?? 0) + 1, runde: s.runde } },
+      }))
+      for (const a of ev.aenderungen) {
+        const { id, ...rest } = a
+        next = mitEinheit(next, id, (e) => ({ ...e, ...rest }))
+      }
       return next
     }
     case 'verstaerkung/eingetroffen': {
@@ -276,7 +316,12 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
         haltbarkeit: ev.ladungen ? e.haltbarkeit : { ...e.haltbarkeit, [ev.gegenstand]: e.haltbarkeit[ev.gegenstand] ?? 0 },
       }))
     case 'aktion/eingesetzt':
-      return ev.verbraucht ? mitEinheit(s, ev.von, (e) => ({ ...e, hatGehandelt: true, aktionen: merkeAktion(e, `aktion:${ev.faehigkeit}`) })) : s
+      // Nutzung zählen (E-97); verbraucht = es war die Aktion der Einheit
+      return mitEinheit(s, ev.von, (e) => ({
+        ...e,
+        ...(ev.verbraucht ? { hatGehandelt: true, aktionen: merkeAktion(e, `aktion:${ev.faehigkeit}`) } : {}),
+        nutzungen: { ...e.nutzungen, [ev.faehigkeit]: { anzahl: (e.nutzungen?.[ev.faehigkeit]?.anzahl ?? 0) + 1, runde: s.runde } },
+      }))
     case 'probe':
     case 'chat':
       return s

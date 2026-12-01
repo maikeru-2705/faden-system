@@ -5,7 +5,9 @@
 import { manhattan } from '@faden/rules'
 import { movementGrid, type Content } from '@faden/content'
 import type { Ereignis } from './events.ts'
-import { kampfEinheit } from './einheiten.ts'
+import { kampfEinheit, restNachAktion } from './einheiten.ts'
+import type { Rng } from '@faden/shared'
+import { aktionVon, faehigkeitFrei, faehigkeitWirken, hatWirkung } from './faehigkeiten.ts'
 import { kannHandeln, type EinheitState, type Spielstand } from './state.ts'
 import { MAX_INVENTAR } from './figurBefehle.ts'
 
@@ -88,7 +90,7 @@ export function getrageneFallenLassen(c: Content, stand: Spielstand, ids: string
 
 // ── Befehle ──────────────────────────────────────────────────────────────────
 
-export function aktionsBefehl(c: Content, stand: Spielstand, akteur: Akteur, b: AktionsBefehl): Ergebnis {
+export function aktionsBefehl(c: Content, stand: Spielstand, akteur: Akteur, b: AktionsBefehl, rng: Rng): Ergebnis {
   const steuern = (e: EinheitState): string | null => {
     if (akteur.rolle === 'sl') return null
     if (e.seite !== 'spieler' || e.spielerId !== akteur.id) return `${e.name} wird nicht von dir gesteuert.`
@@ -246,6 +248,17 @@ export function aktionsBefehl(c: Content, stand: Spielstand, akteur: Akteur, b: 
         if (s) return fehler(s)
       }
       if (!aktionsFaehigkeiten(c, stand, e.id).includes(b.faehigkeit)) return fehler(`${e.name} hat diese Fähigkeit nicht.`)
+      // Mit echter Wirkung (E-98): immer die Aktion der Einheit
+      const aktion = aktionVon(c, b.faehigkeit)
+      if (aktion && hatWirkung(aktion)) {
+        const h = handeln(b.id)
+        if (typeof h === 'string') return fehler(h)
+        const w = faehigkeitWirken(c, stand, h, b.faehigkeit, b.ziel, rng)
+        if (typeof w === 'string') return fehler(w)
+        return ok(w, ...restNachAktion(c, h))
+      }
+      const gesperrt = faehigkeitFrei(c, stand, e, b.faehigkeit)
+      if (gesperrt) return fehler(`${c.faehigkeiten.get(b.faehigkeit)!.name}: ${gesperrt}.`)
       if (b.ziel && !stand.einheiten[b.ziel]) return fehler('Dieses Ziel gibt es nicht.')
       return ok({ typ: 'aktion/eingesetzt', von: e.id, faehigkeit: b.faehigkeit, ...(b.ziel ? { ziel: b.ziel } : {}), verbraucht })
     }

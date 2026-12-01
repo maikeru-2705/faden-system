@@ -8,6 +8,7 @@ import { bewegungsbereich, kampfEinheit, movVon } from './einheiten.ts'
 import { gegnerVorschlag } from './gegnerKi.ts'
 import { leererStand, type Spielstand } from './state.ts'
 import { hatZustand, naechstesPhasenende } from './zustaende.ts'
+import { aktiveFaehigkeiten } from './faehigkeiten.ts'
 
 const kern = kernDaten()
 const c = loadContent({
@@ -32,6 +33,7 @@ const c = loadContent({
         { vorlage: 'traumfresser', stufe: 34, feld: [9, 1] }, // g4
         { vorlage: 'erfahrene_stille_hand', stufe: 34, feld: [8, 4] }, // g5
         { vorlage: 'herold_der_stille', stufe: 40, feld: [8, 3] }, // g6
+        { vorlage: 'vollstrecker', stufe: 38, feld: [8, 2] }, // g7
       ],
     },
   ],
@@ -167,5 +169,50 @@ describe('Canto und Doppelzug (E-99)', () => {
     // nächste Gegnerphase: wieder zwei
     s = spiel([{ typ: 'phase_beenden' }, { typ: 'phase_beenden' }], s).stand
     expect(s.einheiten.g6!.zuegeUebrig).toBe(1)
+  })
+})
+
+describe('Aktive Fähigkeiten mit Wirkung und Nutzungen (E-97, E-98)', () => {
+  const gegnerphase = (s: Spielstand) => anwenden(s, { typ: 'phase/gewechselt', phase: 'gegner', runde: s.runde, amBoden: [] })
+
+  it('Katzengestalt: an und wieder aus, höchstens ein Wechsel je Runde', () => {
+    let s = start()
+    s = spiel([{ typ: 'faehigkeit_einsetzen', id: 'figur:tavi', faehigkeit: 'kein_drehbuch_fuer_katzen' }], s).stand
+    expect(hatZustand(s.einheiten['figur:tavi']!, 'katze')).toBe(true)
+    expect(aktiveFaehigkeiten(c, s, 'figur:tavi').find((f) => f.id === 'kein_drehbuch_fuer_katzen')?.gesperrt).toBe('wieder ab Runde 2')
+    s = spiel([{ typ: 'phase_beenden' }, { typ: 'phase_beenden' }], s).stand // Runde 2
+    s = spiel([{ typ: 'faehigkeit_einsetzen', id: 'figur:tavi', faehigkeit: 'kein_drehbuch_fuer_katzen' }], s).stand
+    expect(hatZustand(s.einheiten['figur:tavi']!, 'katze')).toBe(false)
+  })
+
+  it('Wort der Ruhe: Ziel mit Chance in der Auswahl; Erfolg erhöht die Erstarrung', () => {
+    let s = gegnerphase(setze(setze(start(), 'g6', 5, 3), 'figur:nima', 5, 0))
+    const wort = aktiveFaehigkeiten(c, s, 'g6').find((f) => f.id === 'wort_der_ruhe')!
+    expect(wort.ziele).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'figur:nima', text: expect.stringMatching(/Erstarrung \+1: \d+ %/) })]))
+    const r = spiel([{ typ: 'faehigkeit_einsetzen', id: 'g6', faehigkeit: 'wort_der_ruhe', ziel: 'figur:nima' }], s, IMMER)
+    expect(r.alle[0]).toMatchObject({ typ: 'aktion/wirkung', wurf: { erfolg: true } })
+    expect(r.stand.einheiten['figur:nima']!.erstarrung).toBe(1)
+    // Der Herold hat zwei Züge: danach darf er noch einmal
+    expect(r.stand.einheiten.g6!.hatGehandelt).toBe(false)
+  })
+
+  it('Tröstende Hand heilt einen Geschriebenen 15 HP', () => {
+    let s = gegnerphase(setze(start(), 'g7', 8, 1))
+    s = anwenden(s, { typ: 'sl/einheit', id: 'g7', patch: { hp: 5 } })
+    const r = spiel([{ typ: 'faehigkeit_einsetzen', id: 'g6', faehigkeit: 'troestende_hand', ziel: 'g7' }], s)
+    expect(r.stand.einheiten.g7!.hp).toBe(20)
+  })
+
+  it('Vorbestimmter Schlag: wer in seiner nächsten Phase stehen bleibt, nimmt 30 % seiner max HP; Abklingzeit 2 Runden', () => {
+    let s = gegnerphase(setze(start(), 'g7', 6, 0))
+    s = spiel([{ typ: 'faehigkeit_einsetzen', id: 'g7', faehigkeit: 'vorbestimmter_schlag', ziel: 'figur:bram' }], s).stand
+    expect(hatZustand(s.einheiten['figur:bram']!, 'markiert')).toBe(true)
+    s = spiel([{ typ: 'phase_beenden' }], s).stand // Runde 2, Spielerphase: Bram bleibt stehen
+    const vorher = s.einheiten['figur:bram']!.hp
+    const r = spiel([{ typ: 'phase_beenden' }], s)
+    expect(r.alle[0]).toMatchObject({ typ: 'phase/effekte', aenderungen: [expect.objectContaining({ id: 'figur:bram', grund: expect.stringMatching(/Vorbestimmter Schlag/) })] })
+    expect(r.stand.einheiten['figur:bram']!.hp).toBe(vorher - Math.floor((r.stand.einheiten['figur:bram']!.maxHp * 30) / 100))
+    expect(hatZustand(r.stand.einheiten['figur:bram']!, 'markiert')).toBe(false)
+    expect(aktiveFaehigkeiten(c, r.stand, 'g7').find((f) => f.id === 'vorbestimmter_schlag')?.gesperrt).toBe('wieder ab Runde 3')
   })
 })

@@ -144,13 +144,16 @@ describe('Türen, Truhen, Hebel (E-86)', () => {
   })
 })
 
-describe('Fähigkeiten mit Typ „Aktion“ als allgemeiner Knopf (E-87)', () => {
-  it('nur Fähigkeiten, die die Einheit hat; wird protokolliert und verbraucht die Aktion', () => {
-    const s = start()
-    const yf = aktionsFaehigkeiten(c, s, Y)
-    expect(yf.length).toBeGreaterThan(0)
-    const r = spiel([{ typ: 'faehigkeit_einsetzen', id: Y, faehigkeit: yf[0]!, ziel: B }], s)
-    expect(r.alle[0]).toMatchObject({ typ: 'aktion/eingesetzt', von: Y, faehigkeit: yf[0], ziel: B, verbraucht: true })
+describe('Fähigkeiten mit Wirkung (E-98)', () => {
+  it('Singen: nur auf Nachbarn, die schon gehandelt haben; sie dürfen noch einmal; Mamas Lied senkt die Erstarrung', () => {
+    let s = start()
+    expect(aktionsFaehigkeiten(c, s, Y)).toContain('lied')
+    expect(versuch(s, { typ: 'faehigkeit_einsetzen', id: Y, faehigkeit: 'lied', ziel: B })).toMatchObject({ ok: false })
+    s = spiel([{ typ: 'warten', id: B }], s).stand
+    s = anwenden(s, { typ: 'sl/einheit', id: B, patch: { erstarrung: 2 } })
+    const r = spiel([{ typ: 'faehigkeit_einsetzen', id: Y, faehigkeit: 'lied', ziel: B }], s)
+    expect(r.alle[0]).toMatchObject({ typ: 'aktion/wirkung', von: Y, faehigkeit: 'lied', ziel: B })
+    expect(r.stand.einheiten[B]).toMatchObject({ hatGehandelt: false, hatBewegt: false, erstarrung: 1 })
     expect(r.stand.einheiten[Y]!.hatGehandelt).toBe(true)
     expect(versuch(s, { typ: 'faehigkeit_einsetzen', id: B, faehigkeit: 'kristallwolke_zuenden' })).toMatchObject({ ok: false })
   })

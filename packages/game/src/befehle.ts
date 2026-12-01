@@ -20,7 +20,7 @@ import {
 } from '@faden/rules'
 import { enemyUnit, figurEinheit, movementGrid, terrainAt, toArt, toWeapon, type Content } from '@faden/content'
 import { anwenden, type Ereignis, type KampfFolge } from './events.ts'
-import { bewegungsbereich, geschlosseneTueren, kampfEinheit, KEIN_GEGENANGRIFF, kuensteVon, ohneGegenangriff, reichweite, restbewegungVon, waffenVon } from './einheiten.ts'
+import { bewegungsbereich, geschlosseneTueren, restNachAktion, kampfEinheit, KEIN_GEGENANGRIFF, kuensteVon, ohneGegenangriff, reichweite, waffenVon } from './einheiten.ts'
 import { hatZustand, mitZustand, naechstesPhasenende, type ZustandArt } from './zustaende.ts'
 import { kannHandeln, type EinheitState, type Seite, type Spielstand } from './state.ts'
 import { FIGUR_BEFEHLE, figurBefehl, heilFortschritt, kampfFortschritt, nichtEingesetztFortschritt, type FigurBefehl } from './figurBefehle.ts'
@@ -231,7 +231,19 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
       const heiler = kampfEinheit(c, stand, e.id, stab.id)
       const menge = healAmount(heiler, toWeapon(stab)) + healingBonus(heiler.effects ?? [])
       const hpDanach = Math.min(ziel.maxHp, ziel.hp + menge)
-      const heilung: Extract<Ereignis, { typ: 'heilung' }> = { typ: 'heilung', von: e.id, ziel: ziel.id, stab: stab.id, menge: hpDanach - ziel.hp, hpDanach, stehtAuf: ziel.amBoden !== null }
+      // Fürsorge: Wer heilt, heilt sich um einen Anteil mit
+      const selbst = (heiler.effects ?? []).reduce((m, fx) => (fx.typ === 'heilung' ? Math.max(m, fx.selbstProzent ?? 0) : m), 0)
+      const plus = selbst && ziel.id !== e.id ? Math.floor(((hpDanach - ziel.hp) * selbst) / 100) : 0
+      const heilung: Extract<Ereignis, { typ: 'heilung' }> = {
+        typ: 'heilung',
+        von: e.id,
+        ziel: ziel.id,
+        stab: stab.id,
+        menge: hpDanach - ziel.hp,
+        hpDanach,
+        stehtAuf: ziel.amBoden !== null,
+        ...(plus > 0 && e.hp < e.maxHp ? { selbstHpDanach: Math.min(e.maxHp, e.hp + plus) } : {}),
+      }
       return ok(heilung, ...restNachAktion(c, e), ...heilFortschritt(c, stand, heilung, rng))
     }
     case 'wachruetteln': {
@@ -309,7 +321,7 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
       return out.length ? ok(...out) : fehler('Kein Gegner kann in dieser Phase noch handeln.')
     }
     default:
-      if (AKTIONS_BEFEHLE.has(b.typ)) return aktionsBefehl(c, stand, akteur, b as AktionsBefehl)
+      if (AKTIONS_BEFEHLE.has(b.typ)) return aktionsBefehl(c, stand, akteur, b as AktionsBefehl, rng)
       if (FIGUR_BEFEHLE.has(b.typ)) return figurBefehl(c, stand, akteur, b as FigurBefehl, rng)
       return fehler('Unbekannter Befehl.')
   }
@@ -386,11 +398,6 @@ function angreifen(c: Content, stand: Spielstand, akteur: Akteur, b: Extract<Bef
   return ok(kampf, ...fallen, ...rest, ...kampfFortschritt(c, stand, kampf, rng))
 }
 
-/** Canto (E-99): Wer `restbewegung` hat, darf nach der Aktion noch so viele Felder ziehen. */
-export function restNachAktion(c: Content, e: EinheitState): Ereignis[] {
-  const rest = restbewegungVon(c, e)
-  return rest > 0 ? [{ typ: 'einheit/rest', id: e.id, rest }] : []
-}
 
 /**
  * Was die Treffer eines Schlagabtauschs bei einem Ziel auslösen (E-95): Erstarrung, Zustände bis zum Ende seiner
@@ -436,6 +443,25 @@ export function trefferZustaende(c: Content, stand: Spielstand, ziel: EinheitSta
  * Zu Beginn der neuen Phase läuft der Rettungs-Countdown der Einheiten dieser Seite (01 §5.1).
  */
 export function phaseWechseln(c: Content, stand: Spielstand): Ereignis[] {
+  // Vorbestimmter Schlag (E-98): Wer markiert ist und sich in dieser Phase höchstens 1 Feld bewegt hat, nimmt 30 % seiner max HP
+  const getroffen = Object.values(stand.einheiten)
+    .filter((e) => e.aktiv && e.seite === stand.phase && !e.amBoden && hatZustand(e, 'markiert') && e.bewegt <= 1)
+    .map((e) => {
+      const hp = Math.max(0, e.hp - Math.max(1, Math.floor((e.maxHp * 30) / 100)))
+      return {
+        id: e.id,
+        hp,
+        erstarrung: e.erstarrung,
+        grund: `Vorbestimmter Schlag (${e.zustaende!.find((z) => z.art === 'markiert')!.quelle ?? 'markiert'})`,
+        ...(hp === 0 ? (e.seite === 'gegner' ? { gefallen: true } : { amBoden: downed(false) }) : {}),
+      }
+    })
+  const vorher: Ereignis[] = getroffen.length ? [{ typ: 'phase/effekte', aenderungen: getroffen }] : []
+  const nach = vorher.length ? anwenden(stand, vorher[0]!) : stand
+  return [...vorher, ...phaseWechselnOhneMarke(c, nach)]
+}
+
+function phaseWechselnOhneMarke(c: Content, stand: Spielstand): Ereignis[] {
   const phase: Seite = stand.phase === 'spieler' ? 'gegner' : 'spieler'
   const runde = phase === 'spieler' ? stand.runde + 1 : stand.runde
   const amBoden: Extract<Ereignis, { typ: 'phase/gewechselt' }>['amBoden'] = []

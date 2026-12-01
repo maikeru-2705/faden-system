@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react'
 import { manhattan } from '@faden/rules'
 import {
+  aktiveFaehigkeiten,
   angriffVorhersage,
   freieFelderNahe,
   inventarVon,
@@ -20,7 +21,7 @@ import { Vorhersage } from './EinheitPanel.tsx'
 import { Symbol, type SymbolName } from './Symbol.tsx'
 import { sfx } from './klang/sfx.ts'
 
-export type MenueModus = 'menue' | 'angriff' | 'heilen' | 'gegenstand' | 'oeffnen' | 'tragen' | 'absetzen' | 'wachruetteln'
+export type MenueModus = 'menue' | 'angriff' | 'heilen' | 'gegenstand' | 'oeffnen' | 'tragen' | 'absetzen' | 'wachruetteln' | `faehigkeit:${string}`
 
 interface Props {
   stand: Spielstand
@@ -85,6 +86,8 @@ export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl,
   )
   const getragen = e.traegt ? stand.einheiten[e.traegt] : undefined
   const wach = nachbarn.filter((u) => u.erstarrung > 0)
+  // Aktive Fähigkeiten mit Wirkung (E-98); ohne Ziel in Reichweite erscheinen sie nicht
+  const faehig = aktiveFaehigkeiten(c, stand, e.id).filter((a) => a.automatisch && (a.ziele === 'selbst' || a.ziele.length > 0 || a.gesperrt))
 
   const eintrag = (name: SymbolName, text: string, onClick: () => void, aus = false) => (
     <button key={text} className="befehl" onClick={onClick} disabled={aus}>
@@ -158,6 +161,23 @@ export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl,
     )
   }
 
+  if (modus.startsWith('faehigkeit:')) {
+    const a = faehig.find((x) => x.id === modus.slice('faehigkeit:'.length))
+    return (
+      <div className="befehlsmenue" role="menu" aria-label={a?.name}>
+        <p className="befehl-titel">{a?.name}</p>
+        {a && a.ziele !== 'selbst' &&
+          a.ziele.map((z) => (
+            <button key={z.id} className="befehl" onClick={() => ausfuehren({ typ: 'faehigkeit_einsetzen', id: e.id, faehigkeit: a.id, ziel: z.id })}>
+              <Symbol name="pfeil" />
+              <span>{z.text}</span>
+            </button>
+          ))}
+        {zurueck}
+      </div>
+    )
+  }
+
   if (modus !== 'menue') {
     const liste: Array<{ key: string; text: string; b: Befehl }> =
       modus === 'heilen'
@@ -200,7 +220,15 @@ export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl,
       {objekte.length > 0 && eintrag('tuer', 'Öffnen', () => setModus('oeffnen'))}
       {wach.length > 0 && eintrag('haken', 'Wachrütteln', () => setModus('wachruetteln'))}
       {getragen ? eintrag('tragen', 'Absetzen', () => setModus('absetzen')) : nachbarn.some((u) => !u.traegt) && eintrag('tragen', 'Tragen', () => setModus('tragen'))}
-      {eintrag('stern', 'Mehr …', mehr)}
+      {faehig.map((a) =>
+        eintrag(
+          'stern',
+          a.gesperrt ? `${a.name} (${a.gesperrt})` : a.name,
+          () => (a.ziele === 'selbst' ? ausfuehren({ typ: 'faehigkeit_einsetzen', id: e.id, faehigkeit: a.id }) : setModus(`faehigkeit:${a.id}`)),
+          !!a.gesperrt,
+        ),
+      )}
+      {eintrag('protokoll', 'Mehr …', mehr)}
       {eintrag('warten', 'Warten', () => ausfuehren({ typ: 'warten', id: e.id }))}
       <button className="leise befehl-zurueck" onClick={schliessen}>
         <Symbol name="schliessen" /> Schließen

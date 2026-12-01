@@ -60,7 +60,10 @@ export type SkillEffect =
   | { typ: 'kampf'; bonus: Partial<CombatBonus>; bedingung?: Condition }
   | ({ typ: 'regel'; bedingung?: Condition } & RuleEffect)
   | { typ: 'ausloeser'; chance: { wert: StatKey; faktor: number } | { fest: number }; wirkung: ProcEffect; bedingung?: Condition }
-  | { typ: 'heilung'; plus: number }
+  /** Heilbonus; `selbstProzent`: der Heiler heilt sich um diesen Anteil mit (Fürsorge). */
+  | { typ: 'heilung'; plus: number; selbstProzent?: number }
+  /** Zusatz zum Singen (Mamas Lied, Erstes Lied, E-98). */
+  | { typ: 'lied'; erstarrungMinus?: number; staerken?: boolean }
   | { typ: 'reichweite'; waffenart: readonly WeaponType[]; plus: number }
   | { typ: 'probe'; bonus: number; gegen: string }
   /** Beim Treffer: Zustand mit Chance = Basis + ⌊(Mag − Res des Ziels) / 2⌋ (E-95); `fest`: Basis gilt unverändert. */
@@ -90,7 +93,7 @@ export type SkillEffect =
 export const COMBAT_EVALUATED: ReadonlySet<SkillEffect['typ']> = new Set(['kampf', 'regel', 'ausloeser', 'reichweite', 'beim_treffer', 'zustandsschutz'])
 /** Effekttypen, die die Plattform (Phase 4) oder andere Teile des Regelkerns auswerten. */
 export const isBoardEffect = (e: SkillEffect): boolean =>
-  ['aura', 'bewegung', 'phase', 'nach_kampf', 'aktion', 'ep'].includes(e.typ)
+  ['aura', 'bewegung', 'phase', 'nach_kampf', 'aktion', 'ep', 'lied'].includes(e.typ)
 
 // ── Kampfkünste ──────────────────────────────────────────────────────────────
 export interface CombatArt {

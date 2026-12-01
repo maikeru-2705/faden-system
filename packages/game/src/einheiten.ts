@@ -20,6 +20,7 @@ import {
 } from '@faden/content'
 import { belegung, istVorhersehbar, type EinheitState, type Spielstand } from './state.ts'
 import { hatZustand } from './zustaende.ts'
+import type { Ereignis } from './events.ts'
 
 const get = <T>(m: ReadonlyMap<string, T>, id: string, kind: string): T => {
   const v = m.get(id)
@@ -222,3 +223,9 @@ export function bedrohung(c: Content, stand: Spielstand, seite: EinheitState['se
 export const distanz = (a: EinheitState, b: EinheitState) => manhattan(a, b)
 
 export { toWeapon }
+
+/** Canto (E-99): Wer `restbewegung` hat, darf nach der Aktion noch so viele Felder ziehen. */
+export function restNachAktion(c: Content, e: EinheitState): Ereignis[] {
+  const rest = restbewegungVon(c, e)
+  return rest > 0 ? [{ typ: 'einheit/rest', id: e.id, rest }] : []
+}

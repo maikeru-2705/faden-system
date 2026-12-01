@@ -4,7 +4,7 @@
  */
 import { useState } from 'react'
 import { manhattan } from '@faden/rules'
-import { aktionsFaehigkeiten, freieFelderNahe, inventarVon, type Befehl, type EinheitState, type Spielstand } from '@faden/game'
+import { aktionsFaehigkeiten, aktiveFaehigkeiten, freieFelderNahe, inventarVon, type Befehl, type EinheitState, type Spielstand } from '@faden/game'
 import { content, inhaltFuer } from './inhalt.ts'
 
 interface Props {
@@ -29,7 +29,8 @@ export function AktionenPanel({ stand, e, darf, ausfuehren }: Props) {
       !stand.geoeffnet.includes(`${o.feld[0]},${o.feld[1]}`) &&
       (o.art !== 'tuer' || o.geschlossen),
   )
-  const faehigkeiten = aktionsFaehigkeiten(c, stand, e.id)
+  const aktive = aktiveFaehigkeiten(c, stand, e.id)
+  const faehigkeiten = aktionsFaehigkeiten(c, stand, e.id).filter((f) => !aktive.some((a) => a.id === f && a.automatisch))
   const getragen = e.traegt ? stand.einheiten[e.traegt] : undefined
   const absetzFelder = getragen ? freieFelderNahe(c, stand, getragen, e.x, e.y, 1) : []
 
@@ -119,9 +120,41 @@ export function AktionenPanel({ stand, e, darf, ausfuehren }: Props) {
         </div>
       )}
 
-      {faehigkeiten.length > 0 && (
+      {aktive.some((a) => a.automatisch) && (
         <div className="aktion-gruppe">
           <h3>Fähigkeiten</h3>
+          {aktive
+            .filter((a) => a.automatisch)
+            .map((a) => (
+              <div key={a.id} className="faehigkeit-knopf">
+                <div>
+                  <strong>{a.name}</strong>
+                  {a.gesperrt && <span className="abzeichen">{a.gesperrt}</span>}
+                  <br />
+                  <span className="hinweis">{content.faehigkeiten.get(a.id)?.beschreibung}</span>
+                </div>
+                {a.ziele === 'selbst' ? (
+                  <button disabled={!darf || !!a.gesperrt} onClick={() => ausfuehren({ typ: 'faehigkeit_einsetzen', id: e.id, faehigkeit: a.id })}>
+                    Einsetzen
+                  </button>
+                ) : a.ziele.length === 0 ? (
+                  <span className="hinweis">kein Ziel in Reichweite</span>
+                ) : (
+                  <div className="knopf-reihe">
+                    {a.ziele.map((z) => (
+                      <button key={z.id} disabled={!darf || !!a.gesperrt} onClick={() => ausfuehren({ typ: 'faehigkeit_einsetzen', id: e.id, faehigkeit: a.id, ziel: z.id })}>
+                        {z.text}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+        </div>
+      )}
+      {faehigkeiten.length > 0 && (
+        <div className="aktion-gruppe">
+          <h3>{aktive.some((a) => a.automatisch) ? 'Weitere Fähigkeiten' : 'Fähigkeiten'}</h3>
           <p className="hinweis">Wird angesagt und protokolliert; die Wirkung handhabt die SL.</p>
           {faehigkeiten.map((f) => (
             <FaehigkeitKnopf key={f} stand={stand} e={e} faehigkeit={f} darf={darf} ausfuehren={ausfuehren} />

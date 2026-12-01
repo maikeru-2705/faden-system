@@ -175,7 +175,8 @@ export const EffektSchema = z.discriminatedUnion('typ', [
   z.object({ typ: z.literal('kampf'), bonus: combatBonus, bedingung }),
   z.object({ typ: z.literal('regel'), regel: z.enum(REGELN), wert: z.number().int().optional(), tags: z.array(z.string()).optional(), bedingung }),
   z.object({ typ: z.literal('ausloeser'), chance: z.union([z.object({ wert: statKey, faktor: z.number().positive() }), z.object({ fest: z.number().int().min(0).max(100) })]), wirkung: z.enum(PROC_WIRKUNGEN), bedingung }),
-  z.object({ typ: z.literal('heilung'), plus: z.number().int() }),
+  z.object({ typ: z.literal('heilung'), plus: z.number().int(), selbstProzent: z.number().int().min(1).max(100).optional() }),
+  z.object({ typ: z.literal('lied'), erstarrungMinus: z.number().int().min(1).optional(), staerken: z.boolean().optional() }),
   z.object({ typ: z.literal('reichweite'), waffenart: z.array(weaponType).min(1), plus: z.number().int() }),
   z.object({ typ: z.literal('probe'), bonus: z.number().int(), gegen: z.string() }),
   z.object({

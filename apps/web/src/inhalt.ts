@@ -112,6 +112,11 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
     }
     case 'einheit/gegenstand':
       return `SL gibt ${name(s, ev.id)}: ${content.gegenstaende.get(ev.gegenstand)?.name ?? content.waffen.get(ev.gegenstand)?.name ?? ev.gegenstand}.`
+    case 'aktion/wirkung': {
+      const f = content.faehigkeiten.get(ev.faehigkeit)?.name ?? ev.faehigkeit
+      const wurf = ev.wurf ? ` (${ev.wurf.wurf} gegen ${ev.wurf.chance} %)` : ''
+      return `${name(s, ev.von)}: ${f} – ${ev.text}${wurf}.`
+    }
     case 'aktion/eingesetzt':
       return `${name(s, ev.von)} setzt „${content.faehigkeiten.get(ev.faehigkeit)?.name ?? ev.faehigkeit}“ ein${ev.ziel ? ` (Ziel: ${name(s, ev.ziel)})` : ''}. Die SL handhabt die Wirkung.`
     case 'figur/eingereicht':

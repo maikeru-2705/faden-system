@@ -4,8 +4,9 @@
  */
 import { manhattan } from '@faden/rules'
 import { movementGrid, type Content } from '@faden/content'
-import type { Ereignis } from './events.ts'
-import { kampfEinheit, restNachAktion } from './einheiten.ts'
+import { anwenden, type Ereignis, type Unterstuetzung } from './events.ts'
+import { geschlosseneTueren, kampfEinheit, restNachAktion } from './einheiten.ts'
+import { wolkeAuf, wolkenWurf } from './flaeche.ts'
 import type { Rng } from '@faden/shared'
 import { faehigkeitFrei, faehigkeitWirken, hatWirkung } from './faehigkeiten.ts'
 import { kannHandeln, type EinheitState, type Spielstand } from './state.ts'
@@ -25,8 +26,76 @@ export type AktionsBefehl =
   | { typ: 'interagieren'; id: string; x: number; y: number }
   | { typ: 'faehigkeit_einsetzen'; id: string; faehigkeit: string; ziel?: string; verbraucht?: boolean }
   | { typ: 'einheit_gegenstand'; id: string; gegenstand: string }
+  | { typ: 'unterstuetzen'; id: string; ziel: string; art: Unterstuetzung }
 
-export const AKTIONS_BEFEHLE: ReadonlySet<string> = new Set(['gegenstand_benutzen', 'tauschen', 'retten', 'absetzen', 'interagieren', 'faehigkeit_einsetzen', 'einheit_gegenstand'])
+export const AKTIONS_BEFEHLE: ReadonlySet<string> = new Set(['gegenstand_benutzen', 'tauschen', 'retten', 'absetzen', 'interagieren', 'faehigkeit_einsetzen', 'einheit_gegenstand', 'unterstuetzen'])
+
+export const UNTERSTUETZUNG_NAMEN: Record<Unterstuetzung, string> = {
+  stossen: 'Stoßen',
+  umstellen: 'Umstellen',
+  platztausch: 'Platztausch',
+  zurueckziehen: 'Zurückziehen',
+}
+
+export const UNTERSTUETZUNG_TEXTE: Record<Unterstuetzung, string> = {
+  stossen: 'Schiebt einen benachbarten Verbündeten ein Feld weiter.',
+  umstellen: 'Setzt einen benachbarten Verbündeten auf die andere Seite.',
+  platztausch: 'Tauscht den Platz mit einem benachbarten Verbündeten.',
+  zurueckziehen: 'Weicht ein Feld zurück und zieht den Verbündeten mit.',
+}
+
+/**
+ * Unterstützende Befehle (E-110), wie in Fire Emblem: Was `e` mit dem benachbarten Verbündeten `z` tun kann und
+ * wohin dann wer kommt. Ziel müssen freie, für die jeweilige Einheit betretbare Felder sein (keine Abgründe).
+ */
+export function unterstuetzungFelder(c: Content, stand: Spielstand, e: EinheitState, z: EinheitState, art: Unterstuetzung): Array<{ id: string; x: number; y: number }> | string {
+  if (!stand.karte) return 'Keine Karte.'
+  if (z.id === e.id || !z.aktiv || z.seite !== e.seite || manhattan(e, z) !== 1) return 'Nur mit einem benachbarten Verbündeten.'
+  const grid = movementGrid(c, stand.karte)
+  const tueren = geschlosseneTueren(c, stand)
+  const frei = (u: EinheitState, x: number, y: number, ausser: string[]) =>
+    x >= 0 && y >= 0 && x < grid.width && y < grid.height && !tueren.has(`${x},${y}`) &&
+    grid.costAt(x, y, kampfEinheit(c, stand, u.id).movement) !== null &&
+    !Object.values(stand.einheiten).some((o) => o.aktiv && !ausser.includes(o.id) && o.x === x && o.y === y)
+  const dx = z.x - e.x
+  const dy = z.y - e.y
+  const ziel = (u: EinheitState, x: number, y: number, ausser: string[], grund: string) => (frei(u, x, y, ausser) ? null : grund)
+  let felder: Array<{ id: string; x: number; y: number }>
+  let nein: string | null
+  switch (art) {
+    case 'stossen':
+      felder = [{ id: z.id, x: z.x + dx, y: z.y + dy }]
+      nein = ziel(z, z.x + dx, z.y + dy, [z.id], `Hinter ${z.name} ist kein freies Feld.`)
+      break
+    case 'umstellen':
+      felder = [{ id: z.id, x: e.x - dx, y: e.y - dy }]
+      nein = ziel(z, e.x - dx, e.y - dy, [z.id], `Hinter ${e.name} ist kein freies Feld.`)
+      break
+    case 'platztausch':
+      felder = [{ id: e.id, x: z.x, y: z.y }, { id: z.id, x: e.x, y: e.y }]
+      nein = ziel(e, z.x, z.y, [e.id, z.id], `${e.name} kann dort nicht stehen.`) ?? ziel(z, e.x, e.y, [e.id, z.id], `${z.name} kann dort nicht stehen.`)
+      break
+    case 'zurueckziehen':
+      felder = [{ id: e.id, x: e.x - dx, y: e.y - dy }, { id: z.id, x: e.x, y: e.y }]
+      nein = ziel(e, e.x - dx, e.y - dy, [e.id], `Hinter ${e.name} ist kein freies Feld.`) ?? ziel(z, e.x, e.y, [e.id, z.id], `${z.name} kann dort nicht stehen.`)
+      break
+  }
+  return nein ?? felder
+}
+
+/** Alle unterstützenden Befehle, die `e` gerade ausführen kann (für das Befehlsmenü). */
+export function moeglicheUnterstuetzungen(c: Content, stand: Spielstand, e: EinheitState): Array<{ art: Unterstuetzung; ziel: EinheitState; felder: Array<{ id: string; x: number; y: number }> }> {
+  const out: Array<{ art: Unterstuetzung; ziel: EinheitState; felder: Array<{ id: string; x: number; y: number }> }> = []
+  if (e.traegt) return out
+  for (const z of Object.values(stand.einheiten)) {
+    if (!z.aktiv || z.id === e.id || z.seite !== e.seite || manhattan(e, z) !== 1) continue
+    for (const art of Object.keys(UNTERSTUETZUNG_NAMEN) as Unterstuetzung[]) {
+      const f = unterstuetzungFelder(c, stand, e, z, art)
+      if (typeof f !== 'string') out.push({ art, ziel: z, felder: f })
+    }
+  }
+  return out
+}
 
 // ── Helfer ───────────────────────────────────────────────────────────────────
 
@@ -188,6 +257,29 @@ export function aktionsBefehl(c: Content, stand: Spielstand, akteur: Akteur, b: 
       if (e.traegt) return fehler(`${e.name} trägt schon jemanden.`)
       if (z.traegt) return fehler(`${z.name} trägt selbst jemanden.`)
       return ok({ typ: 'einheit/gerettet', von: e.id, ziel: z.id })
+    }
+
+    case 'unterstuetzen': {
+      const e = handeln(b.id)
+      if (typeof e === 'string') return fehler(e)
+      if (e.traegt) return fehler(`${e.name} trägt gerade jemanden.`)
+      const z = stand.einheiten[b.ziel]
+      if (!z) return fehler('Dieses Ziel gibt es nicht.')
+      const felder = unterstuetzungFelder(c, stand, e, z, b.art)
+      if (typeof felder === 'string') return fehler(`${UNTERSTUETZUNG_NAMEN[b.art]}: ${felder}`)
+      const versetzt: Ereignis = { typ: 'einheit/versetzt', von: e.id, ziel: z.id, art: b.art, felder }
+      // Wer dabei eine Wolke betritt, würfelt wie beim Ziehen
+      let nach = anwenden(stand, versetzt)
+      const wolken: Ereignis[] = []
+      for (const f of felder) {
+        const u = stand.einheiten[f.id]!
+        const w = wolkeAuf(stand, f.x, f.y)
+        if (!w || wolkeAuf(stand, u.x, u.y)?.id === w.id) continue
+        const evs = wolkenWurf(c, nach, w, nach.einheiten[f.id]!, rng, 'betreten')
+        for (const ev of evs) nach = anwenden(nach, ev)
+        wolken.push(...evs)
+      }
+      return ok(versetzt, ...wolken, ...restNachAktion(c, e))
     }
 
     case 'absetzen': {

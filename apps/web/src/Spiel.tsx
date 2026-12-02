@@ -62,12 +62,16 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
       if (e.key !== 'Escape' || (e.target as HTMLElement | null)?.closest?.('input, textarea, select')) return
       if (ziel) setZiel(null)
       else if (modus !== 'menue') setModus('menue')
-      else if (menueOffen) setMenueOffen(false)
+      else if (gewaehlt && kannJetzt && gewaehlt.hatBewegt && gewaehlt.vorher) {
+        // Wie „B“ in Fire Emblem: Zug zurücknehmen (E-109)
+        setMenueOffen(false)
+        void befehl({ typ: 'zug_zuruecknehmen', id: gewaehlt.id }).then(setMeldung)
+      } else if (menueOffen) setMenueOffen(false)
       else setAuswahl(null)
     }
     window.addEventListener('keydown', taste)
     return () => window.removeEventListener('keydown', taste)
-  }, [ziel, modus, menueOffen])
+  }, [ziel, modus, menueOffen, gewaehlt, kannJetzt, befehl])
 
   const bereiche: Bereiche = useMemo(() => {
     const leer: Bereiche = { bewegung: new Set(), angriff: new Set(), bedrohung: new Set(), ziele: new Set() }

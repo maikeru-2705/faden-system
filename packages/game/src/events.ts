@@ -41,7 +41,12 @@ export type Ereignis =
   | { typ: 'szene/gezeigt'; szene: string; an: string[] | null }
   | { typ: 'szene/beendet' }
   | { typ: 'zuteilung/gesetzt'; figur: string; spieler: string | null; spielerName?: string }
-  | { typ: 'einheit/bewegt'; id: string; x: number; y: number; kosten: number }
+  /** endgueltig: der Zug hat etwas ausgelöst (Wolke …) und lässt sich nicht zurücknehmen. */
+  | { typ: 'einheit/bewegt'; id: string; x: number; y: number; kosten: number; endgueltig?: boolean }
+  /** Zug zurückgenommen (E-109): zurück aufs alte Feld, die Einheit darf wieder ziehen. */
+  | { typ: 'einheit/zurueckgenommen'; id: string; x: number; y: number }
+  /** Unterstützende Befehle (E-110): Stoßen, Umstellen, Platztausch, Zurückziehen. */
+  | { typ: 'einheit/versetzt'; von: string; ziel: string; art: Unterstuetzung; felder: Array<{ id: string; x: number; y: number }> }
   | { typ: 'einheit/waffe'; id: string; waffe: string }
   | {
       typ: 'kampf'
@@ -139,6 +144,9 @@ const mitEinheit = (s: Spielstand, id: string, f: (e: EinheitState) => EinheitSt
 
 const merkeAktion = (e: EinheitState, schluessel: string): string[] => [...e.aktionen, schluessel].slice(-2)
 
+/** Unterstützende Befehle wie in Fire Emblem (E-110). */
+export type Unterstuetzung = 'stossen' | 'umstellen' | 'platztausch' | 'zurueckziehen'
+
 export function anwenden(stand: Spielstand, ev: Ereignis): Spielstand {
   return weitereZuege(stand, anwendenRoh(stand, ev))
 }
@@ -230,7 +238,22 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
     }
     case 'einheit/bewegt':
       // Nach der Aktion: Restbewegung (Canto) verbraucht
-      return mitEinheit(s, ev.id, (e) => ({ ...e, x: ev.x, y: ev.y, hatBewegt: true, bewegt: e.bewegt + ev.kosten, ...(e.hatGehandelt ? { rest: 0 } : {}) }))
+      return mitEinheit(s, ev.id, (e) => ({
+        ...e,
+        x: ev.x,
+        y: ev.y,
+        hatBewegt: true,
+        bewegt: e.bewegt + ev.kosten,
+        vorher: !e.hatBewegt && !e.hatGehandelt && !ev.endgueltig ? [e.x, e.y] : null,
+        ...(e.hatGehandelt ? { rest: 0 } : {}),
+      }))
+    case 'einheit/zurueckgenommen':
+      return mitEinheit(s, ev.id, (e) => ({ ...e, x: ev.x, y: ev.y, hatBewegt: false, bewegt: 0, vorher: null }))
+    case 'einheit/versetzt': {
+      let next = mitEinheit(s, ev.von, (e) => ({ ...e, hatGehandelt: true, aktionen: merkeAktion(e, 'keine'), vorher: null }))
+      for (const f of ev.felder) next = mitEinheit(next, f.id, (e) => ({ ...e, x: f.x, y: f.y, vorher: null }))
+      return next
+    }
     case 'einheit/rest':
       return mitEinheit(s, ev.id, (e) => ({ ...e, rest: ev.rest }))
     case 'einheit/zustand':
@@ -296,7 +319,7 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
       return { ...s, einheiten: { ...s.einheiten, [ev.einheit.id]: ev.einheit } }
     }
     case 'sl/einheit':
-      return mitEinheit(s, ev.id, (e) => ({ ...e, ...ev.patch }))
+      return mitEinheit(s, ev.id, (e) => ({ ...e, ...ev.patch, ...(ev.patch.x !== undefined || ev.patch.y !== undefined ? { vorher: null } : {}) }))
     case 'phase/effekte': {
       let next = s
       for (const a of ev.aenderungen)
@@ -348,8 +371,9 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
       return next
     }
     case 'einheit/getauscht': {
-      const next = mitEinheit(s, ev.a, (e) => ({ ...e, inventar: ev.inventarA, ladungen: ev.ladungenA, waffe: ev.waffeA }))
-      return mitEinheit(next, ev.b, (e) => ({ ...e, inventar: ev.inventarB, ladungen: ev.ladungenB, waffe: ev.waffeB }))
+      // Nach dem Tauschen lässt sich der Zug nicht mehr zurücknehmen
+      const next = mitEinheit(s, ev.a, (e) => ({ ...e, inventar: ev.inventarA, ladungen: ev.ladungenA, waffe: ev.waffeA, vorher: null }))
+      return mitEinheit(next, ev.b, (e) => ({ ...e, inventar: ev.inventarB, ladungen: ev.ladungenB, waffe: ev.waffeB, vorher: null }))
     }
     case 'einheit/gerettet': {
       const next = mitEinheit(s, ev.von, (e) => ({ ...e, traegt: ev.ziel, hatGehandelt: true, aktionen: merkeAktion(e, 'keine') }))

@@ -10,7 +10,10 @@ import {
   freieFelderNahe,
   inventarVon,
   kuensteVon,
+  moeglicheUnterstuetzungen,
   reichweite,
+  UNTERSTUETZUNG_NAMEN,
+  UNTERSTUETZUNG_TEXTE,
   waffenVon,
   type Befehl,
   type EinheitState,
@@ -21,7 +24,7 @@ import { Vorhersage } from './EinheitPanel.tsx'
 import { Symbol, type SymbolName } from './Symbol.tsx'
 import { sfx } from './klang/sfx.ts'
 
-export type MenueModus = 'menue' | 'angriff' | 'heilen' | 'gegenstand' | 'oeffnen' | 'tragen' | 'absetzen' | 'wachruetteln' | `faehigkeit:${string}`
+export type MenueModus = 'menue' | 'unterstuetzen' | 'angriff' | 'heilen' | 'gegenstand' | 'oeffnen' | 'tragen' | 'absetzen' | 'wachruetteln' | `faehigkeit:${string}`
 
 interface Props {
   stand: Spielstand
@@ -94,6 +97,10 @@ export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl,
   )
   const getragen = e.traegt ? stand.einheiten[e.traegt] : undefined
   const wach = nachbarn.filter((u) => u.erstarrung > 0)
+  // Stoßen, Umstellen, Platztausch, Zurückziehen (E-110)
+  const hilfen = moeglicheUnterstuetzungen(c, stand, e)
+  // Zug zurücknehmen (E-109), wie „B“ in Fire Emblem
+  const zugZurueck = e.hatBewegt && !!e.vorher
   // Aktive Fähigkeiten mit Wirkung (E-98); ohne Ziel in Reichweite erscheinen sie nicht
   const faehig = aktiveFaehigkeiten(c, stand, e.id).filter((a) => a.automatisch && (a.ziele === 'selbst' || a.ziele.length > 0 || a.gesperrt))
 
@@ -236,6 +243,30 @@ export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl,
     )
   }
 
+  if (modus === 'unterstuetzen')
+    return (
+      <div className="befehlsmenue" role="menu" aria-label="Unterstützen">
+        <p className="befehl-titel">Unterstützen</p>
+        {hilfen.map((h) => (
+          <button
+            key={h.art + h.ziel.id}
+            className="befehl"
+            title={UNTERSTUETZUNG_TEXTE[h.art]}
+            onMouseEnter={() => setVorschau?.(h.felder.map((f) => `${f.x},${f.y}`))}
+            onFocus={() => setVorschau?.(h.felder.map((f) => `${f.x},${f.y}`))}
+            onMouseLeave={() => setVorschau?.(null)}
+            onClick={() => ausfuehren({ typ: 'unterstuetzen', id: e.id, ziel: h.ziel.id, art: h.art })}
+          >
+            <Symbol name="pfeil" />
+            <span>
+              {UNTERSTUETZUNG_NAMEN[h.art]} · {h.ziel.name}
+            </span>
+          </button>
+        ))}
+        {zurueck}
+      </div>
+    )
+
   if (modus !== 'menue') {
     const liste: Array<{ key: string; text: string; b: Befehl }> =
       modus === 'heilen'
@@ -278,6 +309,7 @@ export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl,
       {objekte.length > 0 && eintrag('tuer', 'Öffnen', () => setModus('oeffnen'))}
       {wach.length > 0 && eintrag('haken', 'Wachrütteln', () => setModus('wachruetteln'))}
       {getragen ? eintrag('tragen', 'Absetzen', () => setModus('absetzen')) : nachbarn.some((u) => !u.traegt) && eintrag('tragen', 'Tragen', () => setModus('tragen'))}
+      {hilfen.length > 0 && eintrag('tauschen', 'Unterstützen', () => setModus('unterstuetzen'))}
       {faehig.map((a) =>
         eintrag(
           'stern',
@@ -288,9 +320,24 @@ export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl,
       )}
       {eintrag('protokoll', 'Mehr …', mehr)}
       {eintrag('warten', 'Warten', () => ausfuehren({ typ: 'warten', id: e.id }))}
-      <button className="leise befehl-zurueck" onClick={schliessen}>
-        <Symbol name="schliessen" /> Schließen
-      </button>
+      {zugZurueck ? (
+        <button
+          className="leise befehl-zurueck"
+          title="Zug zurücknehmen (Esc)"
+          onClick={async () => {
+            sfx('zurueck')
+            const f = await befehl({ typ: 'zug_zuruecknehmen', id: e.id })
+            meldung(f)
+            if (!f) schliessen()
+          }}
+        >
+          <Symbol name="links" /> Zug zurück
+        </button>
+      ) : (
+        <button className="leise befehl-zurueck" onClick={schliessen}>
+          <Symbol name="schliessen" /> Schließen
+        </button>
+      )}
     </div>
   )
 }

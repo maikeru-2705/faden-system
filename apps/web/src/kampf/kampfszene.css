@@ -6,7 +6,8 @@
   background: radial-gradient(ellipse at 50% 30%, #3a4a6a 0%, #1d2436 55%, #11141d 100%);
   color: #f2efe6; user-select: none;
 }
-.szene-boden { position: absolute; left: 0; right: 0; bottom: 0; height: 34%; background: linear-gradient(180deg, #4b4436 0%, #2b271f 60%, #1a1813 100%); border-top: 1px solid rgba(255, 255, 255, 0.12); }
+/* Breiter als das Bild: Zoom und Schwenk der Kamera (Krit) zeigen nie das Ende des Bodens */
+.szene-boden { position: absolute; left: -40%; right: -40%; bottom: -10%; height: 44%; background: linear-gradient(180deg, #4b4436 0%, #2b271f 60%, #1a1813 100%); border-top: 1px solid rgba(255, 255, 255, 0.12); }
 
 /* Kämpfer */
 .kaempfer { position: absolute; bottom: 24%; width: 34%; height: 62%; display: flex; align-items: flex-end; justify-content: center; transition: transform 260ms cubic-bezier(0.3, 0.7, 0.2, 1), opacity 600ms, filter 600ms; }
@@ -152,8 +153,12 @@
 @media (prefers-reduced-motion: reduce) { .zahl-pop, .ansage { animation-duration: 1ms; } }
 
 /* Werkstatt: Bilder */
-.bilder-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
-.bild-karte { border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: grid; gap: 6px; background: var(--panel); }
+.bilder-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; align-items: start; }
+.bild-karte { border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: grid; gap: 8px; align-content: start; background: var(--panel); min-width: 0; }
+.bild-karte-knoepfe { flex-wrap: wrap; gap: 6px; }
+.bild-karte .krit-verwaltung { align-items: flex-start; flex-wrap: nowrap; padding-top: 8px; border-top: 1px solid var(--line); }
+.bild-karte .krit-knoepfe { min-width: 0; }
+.bild-karte .krit-knoepfe .zeile { flex-wrap: wrap; gap: 4px; }
 .bild-vorschau { aspect-ratio: 3 / 4; border-radius: 6px; background: var(--bg); display: grid; place-items: center; overflow: hidden; color: var(--muted); font: 700 1.6rem var(--font); }
 .bild-vorschau img { width: 100%; height: 100%; object-fit: contain; }
 .bild-karte input[type=file] { font-size: 0.75rem; }
@@ -191,14 +196,15 @@
 }
 @keyframes speed-linien { 0% { opacity: 0; transform: scale(1.5); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1.05); } }
 .speed-linien { will-change: transform, opacity; }
+/* Lichtschnitt auf der Horizontlinie (Oberkante des Bodens), von der Mitte zwischen den Kämpfern nach außen */
 .intro-schnitt {
-  position: absolute; left: -20%; right: -20%; top: 47%; height: 6px; z-index: 3; pointer-events: none;
-  background: linear-gradient(90deg, transparent, #fff 30%, #ffe9a6 50%, #fff 70%, transparent);
-  box-shadow: 0 0 24px 6px rgba(255, 235, 170, 0.8);
-  transform: rotate(-12deg) scaleX(0); transform-origin: left center;
+  position: absolute; left: 0; right: 0; top: calc(66% - 2px); height: 4px; z-index: 3; pointer-events: none;
+  background: linear-gradient(90deg, transparent, #fff 25%, #ffe9a6 50%, #fff 75%, transparent);
+  box-shadow: 0 0 22px 5px rgba(255, 235, 170, 0.75);
+  transform: scaleX(0); transform-origin: 50% 50%;
   animation: intro-schnitt 520ms 300ms cubic-bezier(0.6, 0, 0.2, 1) both;
 }
-@keyframes intro-schnitt { 0% { transform: rotate(-12deg) scaleX(0); opacity: 1; } 60% { transform: rotate(-12deg) scaleX(1); opacity: 1; } 100% { transform: rotate(-12deg) scaleX(1); opacity: 0; } }
+@keyframes intro-schnitt { 0% { transform: scaleX(0) scaleY(1); opacity: 1; } 55% { transform: scaleX(1) scaleY(1); opacity: 1; } 100% { transform: scaleX(1) scaleY(0.2); opacity: 0; } }
 .kaempfer.kommt.links { animation: auftritt-links 420ms 260ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 .kaempfer.kommt.rechts { animation: auftritt-rechts 420ms 260ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 @keyframes auftritt-links { from { translate: -160% 0; opacity: 0.4; } 60% { opacity: 1; } to { translate: 0 0; } }

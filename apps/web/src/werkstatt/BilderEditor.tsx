@@ -45,27 +45,32 @@ export function BilderEditor({ stand, bilder, befehl }: { stand: Spielstand; bil
                   <div key={e.schluessel} className="bild-karte">
                     <div className="bild-vorschau">{v ? <img src={`/api/bilder/${e.schluessel}?v=${v}`} alt={e.name} /> : e.kuerzel}</div>
                     <strong>{e.name}</strong>
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp,image/gif"
-                      aria-label={`Bild für ${e.name} wählen`}
-                      onChange={async (ev) => {
-                        const datei = ev.target.files?.[0]
-                        if (!datei) return
-                        try {
-                          await api.bildHochladen(e.schluessel, datei)
-                          setMeldung(null)
-                        } catch (err) {
-                          setMeldung(`${e.name}: ${(err as Error).message}`)
-                        }
-                        ev.target.value = ''
-                      }}
-                    />
-                    {v && (
-                      <button className="leise" onClick={() => api.bildLoeschen(e.schluessel).catch((err) => setMeldung((err as Error).message))}>
-                        Bild entfernen
-                      </button>
-                    )}
+                    <div className="zeile bild-karte-knoepfe">
+                      <label className="knopf-datei">
+                        {v ? 'Bild ändern' : 'Bild wählen'}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/gif"
+                          aria-label={`Bild für ${e.name} wählen`}
+                          onChange={async (ev) => {
+                            const datei = ev.target.files?.[0]
+                            ev.target.value = ''
+                            if (!datei) return
+                            try {
+                              await api.bildHochladen(e.schluessel, datei)
+                              setMeldung(null)
+                            } catch (err) {
+                              setMeldung(`${e.name}: ${(err as Error).message}`)
+                            }
+                          }}
+                        />
+                      </label>
+                      {v && (
+                        <button className="leise" onClick={() => api.bildLoeschen(e.schluessel).catch((err) => setMeldung((err as Error).message))}>
+                          Entfernen
+                        </button>
+                      )}
+                    </div>
                     {(e.schluessel.startsWith('figur_') || e.schluessel.startsWith('gegner_')) && (
                       <KritBildVerwaltung basis={e.schluessel} bilder={bilder} stand={stand} befehl={befehl} meldung={setMeldung} />
                     )}

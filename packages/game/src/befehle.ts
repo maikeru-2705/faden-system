@@ -45,6 +45,8 @@ export type Befehl =
   | { typ: 'szene_beenden' }
   | { typ: 'zuteilen'; figur: string; spieler: string | null; spielerName?: string }
   | { typ: 'bewegen'; id: string; x: number; y: number }
+  /** Zug zurücknehmen, solange noch nicht gehandelt wurde (E-109). */
+  | { typ: 'zug_zuruecknehmen'; id: string }
   | { typ: 'waffe_wechseln'; id: string; waffe: string }
   | { typ: 'angreifen'; id: string; ziel: string; waffe?: string; kunst?: string }
   | { typ: 'heilen'; id: string; ziel: string; stab: string }
@@ -301,10 +303,20 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
       } else if (e.hatBewegt) return fehler(`${e.name} hat sich schon bewegt.`)
       const kosten = bewegungsbereich(c, stand, e.id).get(`${b.x},${b.y}`)
       if (kosten === undefined) return fehler('Dieses Feld ist nicht erreichbar.')
-      const bewegt: Ereignis = { typ: 'einheit/bewegt', id: e.id, x: b.x, y: b.y, kosten }
       const wolke = wolkeAuf(stand, b.x, b.y)
       const betritt = wolke && wolkeAuf(stand, e.x, e.y)?.id !== wolke.id
+      // Wer eine Wolke betritt, hat gewürfelt: dieser Zug lässt sich nicht zurücknehmen
+      const bewegt: Ereignis = { typ: 'einheit/bewegt', id: e.id, x: b.x, y: b.y, kosten, ...(betritt ? { endgueltig: true } : {}) }
       return ok(bewegt, ...(betritt ? wolkenWurf(c, anwenden(stand, bewegt), wolke, { ...e, x: b.x, y: b.y }, rng, 'betreten') : []))
+    }
+    case 'zug_zuruecknehmen': {
+      const e = handelnPruefen(stand, akteur, b.id)
+      if (typeof e === 'string') return fehler(e)
+      if (!e.hatBewegt) return fehler(`${e.name} hat sich noch nicht bewegt.`)
+      if (!e.vorher) return fehler(`Der Zug von ${e.name} lässt sich nicht mehr zurücknehmen.`)
+      const [x, y] = e.vorher
+      if (Object.values(stand.einheiten).some((u) => u.aktiv && u.id !== e.id && u.x === x && u.y === y)) return fehler('Das alte Feld ist inzwischen besetzt.')
+      return ok({ typ: 'einheit/zurueckgenommen', id: e.id, x, y })
     }
     case 'waffe_wechseln': {
       const e = stand.einheiten[b.id]

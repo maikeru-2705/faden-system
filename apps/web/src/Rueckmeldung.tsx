@@ -46,6 +46,8 @@ const EREIGNIS_KLANG: Record<string, Klang> = {
   'begegnung/beendet': 'sieg',
   'einheit/gerettet': 'waehlen',
   'einheit/abgesetzt': 'waehlen',
+  'einheit/versetzt': 'schritt',
+  'einheit/zurueckgenommen': 'zurueck',
   'aktion/eingesetzt': 'hinweis',
   'aktion/wirkung': 'hinweis',
   'einheit/erschienen': 'verstaerkung',

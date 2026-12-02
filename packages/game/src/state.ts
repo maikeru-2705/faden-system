@@ -60,6 +60,8 @@ export interface EinheitState {
   zustaende?: ZustandEintrag[]
   /** Restbewegung nach der Aktion (Canto, E-99). */
   rest?: number
+  /** Feld vor dem Ziehen, solange der Zug noch zurückgenommen werden darf (E-109). */
+  vorher?: [number, number] | null
   /** Handlungen je Phase (Bosse, E-99) und davon noch übrig nach der ersten. */
   zuegeProPhase?: number
   zuegeUebrig?: number

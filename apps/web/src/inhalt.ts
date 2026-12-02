@@ -1,6 +1,6 @@
 /** Spieldaten im Browser (dieselben wie auf dem Server) und kleine Anzeige-Helfer. */
 import { kernDaten, loadContent, type Content } from '@faden/content'
-import { mitFiguren, trefferZustand, WERT_NAMEN, ZUSTAND_NAME, type EinheitState, type Ereignis, type GespeichertesEreignis, type Spielstand } from '@faden/game'
+import { mitFiguren, trefferZustand, UNTERSTUETZUNG_NAMEN, WERT_NAMEN, ZUSTAND_NAME, type EinheitState, type Ereignis, type GespeichertesEreignis, type Spielstand } from '@faden/game'
 
 /**
  * Klassen, Waffen usw. sind eingebaut; Karten und Begegnungen kommen live vom Server (E-66),
@@ -58,6 +58,16 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
       return `${content.figuren.get(ev.figur)?.name.split(' ')[0] ?? ev.figur} wird gespielt von ${ev.spielerName ?? (ev.spieler ? 'einem Spieler' : 'der SL')}.`
     case 'einheit/bewegt':
       return `${name(s, ev.id)} bewegt sich (${ev.kosten} Bewegung).`
+    case 'einheit/zurueckgenommen':
+      return `${name(s, ev.id)} kehrt auf das alte Feld zurück.`
+    case 'einheit/versetzt':
+      return ev.art === 'stossen'
+        ? `${name(s, ev.von)} stößt ${name(s, ev.ziel)} ein Feld weiter.`
+        : ev.art === 'umstellen'
+          ? `${name(s, ev.von)} stellt ${name(s, ev.ziel)} auf die andere Seite.`
+          : ev.art === 'platztausch'
+            ? `${name(s, ev.von)} tauscht den Platz mit ${name(s, ev.ziel)}.`
+            : `${name(s, ev.von)} weicht zurück und zieht ${name(s, ev.ziel)} mit (${UNTERSTUETZUNG_NAMEN[ev.art]}).`
     case 'einheit/waffe':
       return `${name(s, ev.id)} nimmt ${waffeName(ev.waffe)}.`
     case 'kampf': {

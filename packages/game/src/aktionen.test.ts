@@ -281,3 +281,60 @@ describe('Krit-Ausschnitt (E-107)', () => {
     expect(s.ausschnitte?.krit_figur_ysolde).toBeUndefined()
   })
 })
+
+describe('Zug zurücknehmen (E-109)', () => {
+  const P1: Akteur = { rolle: 'spieler', id: 'p1', name: 'Anna' }
+  const als = (s: Spielstand, b: Befehl, wer: Akteur = P1) => {
+    const r = befehlAusfuehren(c, s, wer, b, seededRng(1))
+    if (!r.ok) return r.fehler
+    return r.ereignisse.reduce((x, e) => anwenden(x, e), s)
+  }
+  it('Spieler nehmen den Zug ihrer Einheit zurück und ziehen neu – nicht nach der Aktion, nicht für fremde Einheiten', () => {
+    const s0 = aendern(start(), Y, { spielerId: 'p1' })
+    const s1 = als(s0, { typ: 'bewegen', id: Y, x: 1, y: 2 }) as Spielstand
+    expect(s1.einheiten[Y]).toMatchObject({ x: 1, y: 2, hatBewegt: true, vorher: [0, 1] })
+    expect(als(s1, { typ: 'zug_zuruecknehmen', id: B })).toMatch(/nicht von dir gesteuert/)
+    const s2 = als(s1, { typ: 'zug_zuruecknehmen', id: Y }) as Spielstand
+    expect(s2.einheiten[Y]).toMatchObject({ x: 0, y: 1, hatBewegt: false, bewegt: 0, vorher: null })
+    const s3 = als(s2, { typ: 'bewegen', id: Y, x: 2, y: 1 }) as Spielstand
+    expect(s3.einheiten[Y]).toMatchObject({ x: 2, y: 1 })
+    const s4 = als(s3, { typ: 'warten', id: Y }) as Spielstand
+    expect(als(s4, { typ: 'zug_zuruecknehmen', id: Y })).toMatch(/schon gehandelt/)
+  })
+  it('besetztes altes Feld oder Tauschen danach sperren das Zurücknehmen', () => {
+    let s = spiel([{ typ: 'bewegen', id: Y, x: 1, y: 2 }], start()).stand
+    s = aendern(s, B, { x: 0, y: 1 })
+    expect(versuch(s, { typ: 'zug_zuruecknehmen', id: Y })).toMatchObject({ ok: false, fehler: 'Das alte Feld ist inzwischen besetzt.' })
+    s = aendern(s, B, { x: 0, y: 0 })
+    s = spiel([{ typ: 'tauschen', id: Y, mit: N, gib: 0 }], s).stand
+    expect(versuch(s, { typ: 'zug_zuruecknehmen', id: Y })).toMatchObject({ ok: false })
+  })
+})
+
+describe('Unterstützende Befehle (E-110)', () => {
+  // Bram [0,0], Ysolde [0,1], Nima [1,1]
+  it('Stoßen schiebt den Verbündeten ein Feld weiter; nur der Stoßende hat gehandelt', () => {
+    const s = spiel([{ typ: 'unterstuetzen', id: B, ziel: Y, art: 'stossen' }], start()).stand
+    expect(s.einheiten[Y]).toMatchObject({ x: 0, y: 2, hatGehandelt: false })
+    expect(s.einheiten[B]).toMatchObject({ x: 0, y: 0, hatGehandelt: true })
+  })
+  it('Umstellen setzt den Verbündeten auf die andere Seite', () => {
+    const s = spiel([{ typ: 'unterstuetzen', id: N, ziel: Y, art: 'umstellen' }], start()).stand
+    expect(s.einheiten[Y]).toMatchObject({ x: 2, y: 1 })
+    expect(s.einheiten[N]).toMatchObject({ x: 1, y: 1 })
+  })
+  it('Platztausch und Zurückziehen', () => {
+    let s = spiel([{ typ: 'unterstuetzen', id: B, ziel: Y, art: 'platztausch' }], start()).stand
+    expect([s.einheiten[B]!.y, s.einheiten[Y]!.y]).toEqual([1, 0])
+    s = spiel([{ typ: 'unterstuetzen', id: N, ziel: Y, art: 'zurueckziehen' }], start()).stand
+    expect(s.einheiten[N]).toMatchObject({ x: 2, y: 1 })
+    expect(s.einheiten[Y]).toMatchObject({ x: 1, y: 1 })
+  })
+  it('kein Feld frei, kein Nachbar oder ein Gegner → Fehler', () => {
+    expect(versuch(start(), { typ: 'unterstuetzen', id: N, ziel: Y, art: 'stossen' })).toMatchObject({ ok: false })
+    expect(versuch(start(), { typ: 'unterstuetzen', id: B, ziel: N, art: 'stossen' })).toMatchObject({ ok: false })
+    const g = Object.values(start().einheiten).find((u) => u.seite === 'gegner')!
+    const s = aendern(start(), g.id, { x: 1, y: 0 })
+    expect(versuch(s, { typ: 'unterstuetzen', id: B, ziel: g.id, art: 'stossen' })).toMatchObject({ ok: false })
+  })
+})

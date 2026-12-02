@@ -277,7 +277,8 @@ button.symbol.aktiv { background: color-mix(in srgb, var(--gold) 22%, var(--pane
 .umschalter button { border: 0; border-radius: 999px; padding: 4px 14px; background: transparent; color: var(--muted); }
 .umschalter button:hover:not(:disabled) { color: var(--ink); background: var(--panel-2); }
 .umschalter button[aria-pressed=true] { background: var(--gold); color: var(--auf-gold); }
-.werkstatt { display: grid; grid-template-rows: auto 1fr; min-height: 0; }
+/* minmax(0, 1fr): die Seite selbst scrollt, nicht zusätzlich das ganze Fenster (zweiter Rollbalken) */
+.werkstatt { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
 .werkstatt-reiter { background: var(--panel); }
 .werkstatt-reiter [role=tab] { flex: 0 0 auto; padding: 8px 18px; }
 .werkstatt .buehne { min-height: 0; }
@@ -531,7 +532,7 @@ details.klappe > summary:hover { color: var(--ink); }
 .portraet-bild { width: 96px; height: 120px; border-radius: var(--r2); overflow: hidden; display: grid; place-items: center; background: var(--panel-2); border: 1px solid var(--gold); box-shadow: var(--schatten); font: 800 2.2rem var(--font); color: var(--muted); }
 .portraet-bild img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .portraet-knoepfe { display: flex; gap: 4px; align-items: center; }
-.knopf-datei { display: inline-flex; align-items: center; padding: 4px 10px; font-size: 0.85rem; border: 1px solid var(--line-strong); border-radius: var(--r1); background: var(--panel-2); cursor: pointer; }
+.knopf-datei { position: relative; display: inline-flex; align-items: center; padding: 4px 10px; font-size: 0.85rem; border: 1px solid var(--line-strong); border-radius: var(--r1); background: var(--panel-2); cursor: pointer; }
 .knopf-datei:hover { border-color: var(--gold); }
 .knopf-datei input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .knopf-datei:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }

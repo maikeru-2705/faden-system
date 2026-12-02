@@ -169,12 +169,19 @@
 /* Zoom aus der Karte: die Szene wächst aus der Marke des Angreifers */
 .szene-hintergrund.intro { animation: szene-abdunkeln 520ms ease-out both; }
 @keyframes szene-abdunkeln { from { background: rgba(5, 6, 10, 0); } to { background: rgba(5, 6, 10, 0.72); } }
-.szene.intro { animation: szene-zoom 640ms cubic-bezier(0.16, 0.9, 0.2, 1) both; }
+.szene.intro { animation: szene-zoom 640ms cubic-bezier(0.16, 0.9, 0.2, 1) both; will-change: transform, clip-path; }
 @keyframes szene-zoom {
-  0% { transform: scale(0.08); clip-path: circle(0% at var(--cx, 50%) var(--cy, 50%)); filter: brightness(2.4) saturate(0.4); }
-  55% { transform: scale(1.05); clip-path: circle(80% at var(--cx, 50%) var(--cy, 50%)); filter: brightness(1.3); }
-  100% { transform: scale(1); clip-path: circle(150% at var(--cx, 50%) var(--cy, 50%)); filter: none; }
+  0% { transform: scale(0.08); clip-path: circle(0% at var(--cx, 50%) var(--cy, 50%)); }
+  55% { transform: scale(1.05); clip-path: circle(80% at var(--cx, 50%) var(--cy, 50%)); }
+  100% { transform: scale(1); clip-path: circle(150% at var(--cx, 50%) var(--cy, 50%)); }
 }
+.intro-blitz { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: radial-gradient(circle at var(--cx, 50%) var(--cy, 50%), #fff, rgba(255, 240, 200, 0.6) 40%, transparent 75%); animation: intro-blitz 520ms ease-out both; }
+@keyframes intro-blitz { 0% { opacity: 0.95; } 100% { opacity: 0; } }
+/* Abgang: zurück in die Karte */
+.szene-hintergrund.raus { animation: szene-aufhellen 340ms ease-in both; }
+@keyframes szene-aufhellen { from { background: rgba(5, 6, 10, 0.72); } to { background: rgba(5, 6, 10, 0); } }
+.szene.raus { animation: szene-weg 340ms cubic-bezier(0.5, 0, 0.75, 0) both; }
+@keyframes szene-weg { to { transform: scale(0.6); opacity: 0; } }
 .speed-linien {
   position: absolute; inset: -30%; z-index: 1; pointer-events: none;
   background: repeating-conic-gradient(from 0deg at 50% 52%, rgba(255, 255, 255, 0) 0deg 5deg, rgba(255, 255, 255, 0.55) 5deg 5.6deg, rgba(255, 255, 255, 0) 5.6deg 11deg);
@@ -182,7 +189,8 @@
   mask-image: radial-gradient(circle at 50% 52%, transparent 18%, #000 45%);
   animation: speed-linien 900ms ease-out both;
 }
-@keyframes speed-linien { 0% { opacity: 0; transform: scale(1.5) rotate(0deg); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1) rotate(10deg); } }
+@keyframes speed-linien { 0% { opacity: 0; transform: scale(1.5); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1.05); } }
+.speed-linien { will-change: transform, opacity; }
 .intro-schnitt {
   position: absolute; left: -20%; right: -20%; top: 47%; height: 6px; z-index: 3; pointer-events: none;
   background: linear-gradient(90deg, transparent, #fff 30%, #ffe9a6 50%, #fff 70%, transparent);
@@ -193,8 +201,9 @@
 @keyframes intro-schnitt { 0% { transform: rotate(-12deg) scaleX(0); opacity: 1; } 60% { transform: rotate(-12deg) scaleX(1); opacity: 1; } 100% { transform: rotate(-12deg) scaleX(1); opacity: 0; } }
 .kaempfer.kommt.links { animation: auftritt-links 420ms 260ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 .kaempfer.kommt.rechts { animation: auftritt-rechts 420ms 260ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
-@keyframes auftritt-links { from { translate: -160% 0; filter: blur(8px) brightness(1.6); } 70% { filter: blur(0) brightness(1.2); } to { translate: 0 0; filter: none; } }
-@keyframes auftritt-rechts { from { translate: 160% 0; filter: blur(8px) brightness(1.6); } 70% { filter: blur(0) brightness(1.2); } to { translate: 0 0; filter: none; } }
+@keyframes auftritt-links { from { translate: -160% 0; opacity: 0.4; } 60% { opacity: 1; } to { translate: 0 0; } }
+@keyframes auftritt-rechts { from { translate: 160% 0; opacity: 0.4; } 60% { opacity: 1; } to { translate: 0 0; } }
+.kaempfer.kommt { will-change: translate; }
 .szene.intro .szene-leisten { animation: leisten-hoch 360ms 520ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 @keyframes leisten-hoch { from { transform: translateY(105%); } }
 
@@ -212,9 +221,11 @@
 .von-rechts .cutin-band { flex-direction: row-reverse; animation: cutin-von-rechts 750ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 @keyframes cutin-von-links { 0% { transform: skewY(-5deg) translateX(-110%); } 22%, 80% { transform: skewY(-5deg) translateX(0); } 100% { transform: skewY(-5deg) translateX(110%); opacity: 0.6; } }
 @keyframes cutin-von-rechts { 0% { transform: skewY(-5deg) translateX(110%); } 22%, 80% { transform: skewY(-5deg) translateX(0); } 100% { transform: skewY(-5deg) translateX(-110%); opacity: 0.6; } }
-.cutin-band img, .cutin-band .silhouette { height: 170%; width: auto; aspect-ratio: auto; object-fit: cover; object-position: top; transform: skewY(5deg) scale(1.1); -webkit-mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent); mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent); }
+.cutin-band img, .cutin-band .silhouette { height: 170%; width: auto; aspect-ratio: auto; object-fit: cover; object-position: top; transform: skewY(5deg) scale(1.1); -webkit-mask-image: radial-gradient(ellipse 45% 50% at 50% 42%, #000 35%, transparent 80%); mask-image: radial-gradient(ellipse 45% 50% at 50% 42%, #000 35%, transparent 80%); }
+.cutin-band .silhouette { -webkit-mask-image: none; mask-image: none; }
 .cutin-band .silhouette { height: 70%; aspect-ratio: 1; }
 .cutin-text { font: italic 900 clamp(2rem, 6vw, 4.2rem) var(--font); letter-spacing: 0.06em; text-transform: uppercase; color: #ffd34d; text-shadow: 0 0 18px rgba(255, 190, 60, 0.8), 3px 3px 0 #5a3000; transform: skewY(5deg); animation: cutin-text 750ms both; }
 @keyframes cutin-text { 0% { opacity: 0; letter-spacing: 0.6em; } 30% { opacity: 1; letter-spacing: 0.06em; } 85% { opacity: 1; } 100% { opacity: 0; } }
 
 .ruhig .szene, .ruhig .szene-kamera, .ruhig .szene-leisten, .ruhig.szene-hintergrund { animation: none !important; transform: none !important; }
+.ruhig .intro-blitz { display: none; }

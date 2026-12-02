@@ -126,7 +126,9 @@ const INTRO_MS = 1000
 const CUTIN_MS = 750
 /** Waffen, mit denen man bis zum Gegner vorstürmt; Bogen, Magie und Stab bleiben auf Abstand. */
 const NAH = new Set(['schwert', 'lanze', 'axt', 'faust'])
-const ENDE_MS = 900
+/** Nach dem letzten Schlag kurz stehen lassen, dann zurück in die Karte (E-106). */
+const ENDE_MS = 520
+const RAUS_MS = 340
 
 export function Kampfszene({ protokoll, stand, bilder }: { protokoll: GespeichertesEreignis[]; stand: Spielstand; bilder: Record<string, number> }) {
   const gesehen = useRef<number | null>(null)
@@ -170,7 +172,7 @@ export function Kampfszene({ protokoll, stand, bilder }: { protokoll: Gespeicher
   )
 }
 
-type Phase = { i: number; teil: 'start' | 'cutin' | 'anlauf' | 'treffer' | 'ende' }
+type Phase = { i: number; teil: 'start' | 'cutin' | 'anlauf' | 'treffer' | 'ende' | 'raus' }
 
 function Buehne({
   szene,
@@ -204,7 +206,9 @@ function Buehne({
       t += SCHLAG_MS
     })
     timer.push(setTimeout(() => setPhase({ i: n, teil: 'ende' }), t))
-    timer.push(setTimeout(fertig, t + ENDE_MS + (n === 0 ? 600 : 0)))
+    const raus = t + ENDE_MS + (n === 0 ? 600 : 0)
+    if (!ruhig) timer.push(setTimeout(() => setPhase({ i: n, teil: 'raus' }), raus))
+    timer.push(setTimeout(fertig, raus + (ruhig ? 0 : RAUS_MS)))
     return () => timer.forEach(clearTimeout)
   }, [szene, fertig, ruhig])
 
@@ -257,7 +261,7 @@ function Buehne({
   // HP nach allen bisher aufgelösten Schlägen
   const hp = { links: szene.links.hpStart, rechts: szene.rechts.hpStart }
   szene.schlaege.forEach((s, i) => {
-    const aufgeloest = i < phase.i || (i === phase.i && (phase.teil === 'treffer' || phase.teil === 'ende'))
+    const aufgeloest = i < phase.i || (i === phase.i && (phase.teil === 'treffer' || phase.teil === 'ende' || phase.teil === 'raus'))
     if (aufgeloest) hp[s.von === 'links' ? 'rechts' : 'links'] = s.hpDanach
   })
   const aktuell = phase.teil === 'anlauf' || phase.teil === 'treffer' ? szene.schlaege[phase.i] : undefined
@@ -269,17 +273,18 @@ function Buehne({
   const cutin = phase.teil === 'cutin' ? szene.schlaege[phase.i] : undefined
 
   const zustand = (s: 'links' | 'rechts') => {
-    if (!aktuell) return phase.teil === 'ende' && hp[s] <= 0 ? 'faellt' : ''
+    if (!aktuell) return (phase.teil === 'ende' || phase.teil === 'raus') && hp[s] <= 0 ? 'faellt' : ''
     if (aktuell.von === s) return `angreift-${phase.i % 2 ? 'b' : 'a'}`
     if (ziel === s && phase.teil === 'treffer') return aktuell.treffer ? (aktuell.krit ? 'krit-getroffen' : 'getroffen') : 'ausweichen'
     return ''
   }
 
   return (
-    <div ref={huelle} className={`szene-hintergrund ${ruhig ? 'ruhig' : ''} ${intro ? 'intro' : ''}`} onClick={fertig} role="dialog" aria-modal="true" aria-label={`Kampf: ${szene.rechts.name} gegen ${szene.links.name}`}>
-      <div ref={buehne} className={`szene ${krit ? 'krit-blitz' : ''} ${intro ? 'intro' : ''}`} data-schlaege={szene.schlaege.length} data-phase={`${phase.i}:${phase.teil}`}>
+    <div ref={huelle} className={`szene-hintergrund ${ruhig ? 'ruhig' : ''} ${intro ? 'intro' : ''} ${phase.teil === 'raus' ? 'raus' : ''}`} onClick={fertig} role="dialog" aria-modal="true" aria-label={`Kampf: ${szene.rechts.name} gegen ${szene.links.name}`}>
+      <div ref={buehne} className={`szene ${krit ? 'krit-blitz' : ''} ${intro ? 'intro' : ''} ${phase.teil === 'raus' ? 'raus' : ''}`} data-schlaege={szene.schlaege.length} data-phase={`${phase.i}:${phase.teil}`}>
         {intro && !ruhig && <div className="speed-linien" />}
         {intro && !ruhig && <div className="intro-schnitt" />}
+        {intro && !ruhig && <div className="intro-blitz" />}
         <div className={`szene-kamera ${kamera}`}>
         <div className="szene-boden" />
         {(['links', 'rechts'] as const).map((s) => {

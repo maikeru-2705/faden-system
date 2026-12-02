@@ -26,6 +26,11 @@ export interface SitzungZeile {
 export class Datenbank {
   readonly db: DatabaseSyncTyp
 
+  /** Konsistente Kopie der Datenbank in eine Datei (E-101), auch während des Spiels. */
+  sichern(ziel: string) {
+    this.db.prepare('VACUUM INTO ?').run(ziel)
+  }
+
   constructor(pfad: string) {
     if (pfad !== ':memory:') mkdirSync(dirname(pfad), { recursive: true })
     this.db = new DatabaseSync(pfad)

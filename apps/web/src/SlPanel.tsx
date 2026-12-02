@@ -167,6 +167,15 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
           ))}
         </div>
       </section>
+      <section className="panel">
+        <h2>Sicherung</h2>
+        <p className="hinweis">Kopie des Spielstands (Figuren, Protokoll, Spieler) als Datei. Musik, Bilder und Klänge liegen in daten/ und werden mit dem Ordner gesichert.</p>
+        <div className="knopf-reihe">
+          <a className="knopf" href="/api/sl/sicherung" download>
+            Sicherung herunterladen
+          </a>
+        </div>
+      </section>
       </>)}
 
       {bereich === 'begegnung' && !stand.begegnung && Object.values(stand.figuren).some((f) => f.status === 'freigegeben') && (

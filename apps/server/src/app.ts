@@ -2,7 +2,9 @@
  * Der Server: Anmeldung (SL-Passwort, Einladungslinks), Live-Spiel über WebSocket, Auslieferung der Web-App.
  * Spezifikation: docs/specs/05, Plan: docs/plaene/phase-4-meilenstein-1.md
  */
-import { existsSync } from 'node:fs'
+import { createReadStream, existsSync, mkdtempSync, rmSync, statSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { randomInt } from 'node:crypto'
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify'
 import fastifyCookie from '@fastify/cookie'
@@ -402,6 +404,18 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     if (!d) return reply.code(404).send({ fehler: 'Kein Klang.' })
     reply.header('Content-Type', d.mime).header('Content-Length', d.groesse).header('Cache-Control', 'private, max-age=31536000, immutable')
     return reply.send(klaenge!.strom(d.pfad))
+  })
+
+  // ── Sicherung (E-101) ───────────────────────────────────────────────────────
+  app.get('/api/sl/sicherung', { preHandler: nurSl }, async (_req, reply) => {
+    const ordner = mkdtempSync(join(tmpdir(), 'faden-sicherung-'))
+    const datei = join(ordner, 'faden.db')
+    db.sichern(datei)
+    const name = `faden-sicherung-${new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-')}.db`
+    const strom = createReadStream(datei)
+    strom.on('close', () => rmSync(ordner, { recursive: true, force: true }))
+    reply.header('Content-Type', 'application/vnd.sqlite3').header('Content-Disposition', `attachment; filename="${name}"`).header('Content-Length', statSync(datei).size)
+    return reply.send(strom)
   })
 
   // ── Werkstatt (nur SL) ─────────────────────────────────────────────────────

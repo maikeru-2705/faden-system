@@ -29,7 +29,7 @@
 | # | Schritt | Stand |
 |---|---|---|
 | 1 | Kapitel, Lager, Wunden | erledigt |
-| 2 | Sicherung | offen |
+| 2 | Sicherung | erledigt |
 | 3 | Kartenbild | offen |
 | 4 | Szenen-Bibliothek | offen |
 | 5 | Flüstern, Proben anfordern, Aufstellung | offen |

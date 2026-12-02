@@ -476,3 +476,14 @@ describe('Spielerfiguren über WebSocket (2b)', () => {
     slWs.close()
   })
 })
+
+describe('Sicherung (E-101)', () => {
+  it('nur die SL lädt eine SQLite-Kopie herunter', async () => {
+    expect((await app.inject({ url: '/api/sl/sicherung' })).statusCode).toBe(401)
+    const sl = await slAnmelden()
+    const r = await app.inject({ url: '/api/sl/sicherung', headers: { cookie: sl } })
+    expect(r.statusCode).toBe(200)
+    expect(r.headers['content-disposition']).toMatch(/attachment; filename="faden-sicherung-.*\.db"/)
+    expect(r.rawPayload.subarray(0, 15).toString('latin1')).toBe('SQLite format 3')
+  })
+})

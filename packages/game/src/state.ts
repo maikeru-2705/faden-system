@@ -91,6 +91,8 @@ export interface Spielstand {
   geoeffnet: string[]
   /** Kristallwolken dieser Begegnung (E-98). Fehlt: keine. */
   wolken?: Wolke[]
+  /** Gerade gezeigte Szene (E-102): an = Spieler-IDs, null = alle. */
+  szene?: { id: string; an: string[] | null } | null
 }
 
 export const leererStand = (): Spielstand => ({

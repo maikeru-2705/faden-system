@@ -16,6 +16,7 @@ import { MusikLeiste } from './musik/Musik.tsx'
 import { Kampfszene, leseSzenenEinstellung } from './kampf/Kampfszene.tsx'
 import { Befehlsmenue, angreifbar, type MenueModus } from './Befehlsmenue.tsx'
 import { PhasenBanner, Randhinweise, useEreignisKlaenge } from './Rueckmeldung.tsx'
+import { SzenenAnzeige } from './Szenen.tsx'
 import { ladeKlaenge, sfx, setzeSfx, useSfxEinstellung } from './klang/sfx.ts'
 import { Symbol, type SymbolName } from './Symbol.tsx'
 
@@ -213,6 +214,9 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
       <Kampfszene protokoll={spiel.protokoll} stand={stand} bilder={spiel.bilder} />
       {ansicht === 'spiel' && <PhasenBanner stand={stand} />}
       <Randhinweise protokoll={spiel.protokoll} stand={stand} ichName={ich?.name} />
+      {ansicht !== 'werkstatt' && (
+        <SzenenAnzeige stand={stand} bilder={spiel.bilder} istSl={istSl} namen={Object.fromEntries(spiel.anwesenheit.spieler.map((p) => [p.id, p.name]))} />
+      )}
       {ansicht === 'figuren' && ich ? (
         <Figuren stand={stand} ich={ich} befehl={befehl} bilder={spiel.bilder} />
       ) : ansicht === 'werkstatt' && istSl ? (
@@ -220,6 +224,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
           inhaltVersion={spiel.inhaltVersion}
           stand={stand}
           bilder={spiel.bilder}
+          musik={spiel.musik}
           imSpielStarten={async (id) => {
             setAnsicht('spiel')
             setAuswahl(null)
@@ -305,7 +310,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
               ))}
             {reiter === 'protokoll' && ich && <ProtokollPanel stand={stand} protokoll={spiel.protokoll} ich={ich} befehl={befehl} meldung={setMeldung} />}
             {reiter === 'sl' && istSl && (
-              <SlPanel stand={stand} anwesenheit={spiel.anwesenheit} auswahl={gewaehlt} befehl={befehl} rueckgaengig={spiel.rueckgaengig} meldung={setMeldung} versetzen={versetzen} setVersetzen={setVersetzen} />
+              <SlPanel stand={stand} anwesenheit={spiel.anwesenheit} auswahl={gewaehlt} befehl={befehl} rueckgaengig={spiel.rueckgaengig} meldung={setMeldung} versetzen={versetzen} setVersetzen={setVersetzen} musikBefehl={spiel.musikBefehl} />
             )}
           </aside>
         </main>

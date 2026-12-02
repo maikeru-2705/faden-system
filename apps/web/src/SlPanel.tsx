@@ -12,6 +12,7 @@ import {
   WUNDEN_GRENZE,
   ZUSTAND_NAME,
   type Befehl,
+  type MusikAktion,
   type EinheitState,
   type Spielstand,
   type ZustandArt,
@@ -21,9 +22,11 @@ import { content, inhaltFuer } from './inhalt.ts'
 import type { Anwesenheit } from './verbindung.ts'
 import { Symbol } from './Symbol.tsx'
 
-type Bereich = 'runde' | 'eingreifen' | 'begegnung' | 'spieler'
+type Bereich = 'runde' | 'eingreifen' | 'begegnung' | 'szene' | 'spieler'
 
 interface Props {
+  /** Musik der Szene starten (E-102). */
+  musikBefehl?: (a: MusikAktion) => Promise<string | null>
   stand: Spielstand
   anwesenheit: Anwesenheit
   auswahl: EinheitState | null
@@ -34,7 +37,7 @@ interface Props {
   setVersetzen: (v: boolean) => void
 }
 
-export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, meldung, versetzen, setVersetzen }: Props) {
+export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, meldung, versetzen, setVersetzen, musikBefehl }: Props) {
   const [name, setName] = useState('')
   const [links, setLinks] = useState<Record<string, string>>({})
   const [begegnung, setBegegnung] = useState([...content.begegnungen.keys()][0] ?? '')
@@ -64,6 +67,7 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
             ['runde', 'Runde'],
             ['eingreifen', 'Eingreifen'],
             ['begegnung', 'Begegnung'],
+            ['szene', 'Szene'],
             ['spieler', 'Spieler'],
           ] as Array<[Bereich, string]>
         ).map(([k, t]) => (
@@ -82,6 +86,7 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
           <Gegnerzug stand={stand} ausfuehren={ausfuehren} />
         </section>
       )}
+      {bereich === 'szene' && <SzenenSteuerung stand={stand} anwesenheit={anwesenheit} ausfuehren={ausfuehren} musikBefehl={musikBefehl} />}
       {bereich === 'spieler' && (<>
       <section className="panel">
         <h2>Spieler einladen</h2>
@@ -495,5 +500,78 @@ function GegenstandGeben({ id, ausfuehren }: { id: string; ausfuehren: (b: Befeh
       </select>
       <button type="submit">Geben</button>
     </form>
+  )
+}
+
+/** Szenen zeigen (E-102): Szene wählen, an alle oder einzelne Spieler, ggf. mit Musik. */
+function SzenenSteuerung({
+  stand,
+  anwesenheit,
+  ausfuehren,
+  musikBefehl,
+}: {
+  stand: Spielstand
+  anwesenheit: Anwesenheit
+  ausfuehren: (b: Befehl) => Promise<void>
+  musikBefehl?: (a: MusikAktion) => Promise<string | null>
+}) {
+  const ids = [...content.szenen.keys()]
+  const [szene, setSzene] = useState(stand.szene?.id ?? ids[0] ?? '')
+  const [an, setAn] = useState<string[]>([])
+  const s = content.szenen.get(szene)
+  if (ids.length === 0)
+    return (
+      <section className="panel leer-hinweis">
+        <p className="hinweis">Noch keine Szenen. In der Werkstatt unter „Szenen“ anlegen.</p>
+      </section>
+    )
+  return (
+    <section className="panel">
+      <h2>Szene zeigen</h2>
+      {stand.szene && (
+        <div className="sieg">
+          <p>
+            Gezeigt: <strong>{content.szenen.get(stand.szene.id)?.titel ?? stand.szene.id}</strong>
+            {stand.szene.an ? ` (nur ${stand.szene.an.map((x) => anwesenheit.spieler.find((p) => p.id === x)?.name ?? x).join(', ')})` : ' (alle)'}
+          </p>
+          <div className="knopf-reihe">
+            <button onClick={() => ausfuehren({ typ: 'szene_beenden' })}>Szene beenden</button>
+          </div>
+        </div>
+      )}
+      <label>
+        Szene
+        <select value={szene} onChange={(e) => setSzene(e.target.value)}>
+          {ids.map((x) => (
+            <option key={x} value={x}>
+              {content.szenen.get(x)?.titel ?? x}
+            </option>
+          ))}
+        </select>
+      </label>
+      {s?.notiz && <p className="hinweis">Notiz: {s.notiz}</p>}
+      <fieldset className="zustaende-wahl">
+        <legend>An wen? (keiner angekreuzt = alle)</legend>
+        {anwesenheit.spieler
+          .filter((p) => !p.widerrufen)
+          .map((p) => (
+            <label key={p.id} className="check">
+              <input type="checkbox" checked={an.includes(p.id)} onChange={(e) => setAn(e.target.checked ? [...an, p.id] : an.filter((x) => x !== p.id))} />
+              {p.name}
+            </label>
+          ))}
+      </fieldset>
+      <div className="knopf-reihe">
+        <button
+          className="primaer"
+          onClick={async () => {
+            await ausfuehren({ typ: 'szene_zeigen', szene, ...(an.length ? { an } : {}) })
+            if (s?.musik && musikBefehl) await musikBefehl({ art: 'spielen', titel: s.musik })
+          }}
+        >
+          Zeigen{s?.musik ? ' (mit Musik)' : ''}
+        </button>
+      </div>
+    </section>
   )
 }

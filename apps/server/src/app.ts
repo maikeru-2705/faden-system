@@ -13,8 +13,8 @@ import fastifyStatic from '@fastify/static'
 import fastifyWebsocket from '@fastify/websocket'
 import type { WebSocket } from 'ws'
 import { seededRng } from '@faden/shared'
-import { ContentError, kernDaten, loadContent, type Begegnung, type Content, type Karte } from '@faden/content'
-import { ID_MUSTER, inhaltLoeschen, inhaltSchreiben, type InhaltArt, type Inhalte } from '@faden/content/dateien'
+import { ContentError, kernDaten, loadContent, type Begegnung, type Content, type Karte, type Szene } from '@faden/content'
+import { ID_MUSTER, inhaltLoeschen, inhaltSchreiben, type InhaltArt, type Inhalte, INHALT_ARTEN } from '@faden/content/dateien'
 import {
   anwenden,
   aufbauen,
@@ -176,13 +176,15 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     : null
 
   // ── Inhalte: Karten und Begegnungen (E-66, E-68) ───────────────────────────
-  const rohInhalte = (): Inhalte => ({ karten: [...content.karten.values()], begegnungen: [...content.begegnungen.values()] })
-  /** Spieler sehen keine SL-Notizen (E-68). */
-  const inhaltFuer = (ich: Ich): { karten: Karte[]; begegnungen: Begegnung[] } => {
+  const rohInhalte = (): Inhalte => ({ karten: [...content.karten.values()], begegnungen: [...content.begegnungen.values()], szenen: [...content.szenen.values()] })
+  /** Spieler sehen keine SL-Notizen (E-68) und nur die Szene, die ihnen gerade gezeigt wird (E-102). */
+  const inhaltFuer = (ich: Ich): { karten: Karte[]; begegnungen: Begegnung[]; szenen: Szene[] } => {
     const karten = [...content.karten.values()]
     const begegnungen = [...content.begegnungen.values()]
-    if (ich.rolle === 'sl') return { karten, begegnungen }
+    if (ich.rolle === 'sl') return { karten, begegnungen, szenen: [...content.szenen.values()] }
+    const gezeigt = stand.szene && (stand.szene.an === null || (ich.id !== null && stand.szene.an.includes(ich.id))) ? content.szenen.get(stand.szene.id) : undefined
     return {
+      szenen: gezeigt ? [{ ...gezeigt, notiz: undefined }] : [],
       karten: karten.map((k) => ({
         ...k,
         vorlage: undefined,
@@ -213,12 +215,16 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     if (!opt.inhalteOrdner) return { ok: false, code: 503, fehler: 'Die Werkstatt ist nicht eingerichtet (kein Inhalte-Ordner).' }
     if (aenderungen.length === 0 || aenderungen.length > 100) return { ok: false, code: 400, fehler: 'Keine oder zu viele Änderungen.' }
     const roh = rohInhalte()
-    const listen: Record<InhaltArt, Array<{ id: string }>> = { karten: roh.karten as Array<{ id: string }>, begegnungen: roh.begegnungen as Array<{ id: string }> }
+    const listen: Record<InhaltArt, Array<{ id: string }>> = {
+      karten: roh.karten as Array<{ id: string }>,
+      begegnungen: roh.begegnungen as Array<{ id: string }>,
+      szenen: roh.szenen as Array<{ id: string }>,
+    }
     for (const { art, id, daten } of aenderungen) {
-      if (art !== 'karten' && art !== 'begegnungen') return { ok: false, code: 400, fehler: 'Unbekannte Inhaltsart.' }
+      if (!(INHALT_ARTEN as readonly string[]).includes(art)) return { ok: false, code: 400, fehler: 'Unbekannte Inhaltsart.' }
       if (typeof id !== 'string' || !ID_MUSTER.test(id)) return { ok: false, code: 400, fehler: 'Ungültige ID: nur a–z, 0–9 und _ (höchstens 60 Zeichen).' }
-      if (daten === null && (art === 'karten' ? stand.karte === id : stand.begegnung === id)) {
-        return { ok: false, code: 409, fehler: art === 'karten' ? 'Auf dieser Karte läuft gerade eine Begegnung.' : 'Diese Begegnung läuft gerade.' }
+      if (daten === null && (art === 'karten' ? stand.karte === id : art === 'begegnungen' ? stand.begegnung === id : stand.szene?.id === id)) {
+        return { ok: false, code: 409, fehler: art === 'karten' ? 'Auf dieser Karte läuft gerade eine Begegnung.' : art === 'begegnungen' ? 'Diese Begegnung läuft gerade.' : 'Diese Szene wird gerade gezeigt.' }
       }
       listen[art] = listen[art].filter((x) => x.id !== id)
       if (daten !== null) {
@@ -441,6 +447,15 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     if (nutzer.length > 0) return reply.code(409).send({ fehler: `Diese Karte nutzen noch: ${nutzer.join(', ')}.` })
     return antwort(reply, inhaltAendern([{ art: 'karten', id, daten: null }]))
   })
+  app.put('/api/sl/szenen/:id', { ...GROSS, preHandler: nurSl }, async (req, reply) => {
+    const { id } = req.params as { id: string }
+    return antwort(reply, inhaltAendern([{ art: 'szenen', id, daten: req.body ?? {} }]))
+  })
+  app.delete('/api/sl/szenen/:id', { preHandler: nurSl }, async (req, reply) => {
+    const { id } = req.params as { id: string }
+    if (!content.szenen.has(id)) return reply.code(404).send({ fehler: 'Szene nicht gefunden.' })
+    return antwort(reply, inhaltAendern([{ art: 'szenen', id, daten: null }]))
+  })
   app.put('/api/sl/begegnungen/:id', { ...GROSS, preHandler: nurSl }, async (req, reply) => {
     const { id } = req.params as { id: string }
     return antwort(reply, inhaltAendern([{ art: 'begegnungen', id, daten: req.body ?? {} }]))
@@ -521,6 +536,8 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
         neu.push(g)
       }
       if (ereignisse.length > 5000) ereignisse = ereignisse.slice(-PROTOKOLL_LAENGE)
+      // Szene gezeigt/beendet: zuerst den passenden Inhalt schicken (nur Berechtigte bekommen den Text, E-102)
+      if (neu.some((e) => e.ereignis.typ.startsWith('szene/'))) inhaltSenden()
       for (const w of verbindungen) {
         const liste = neu.filter((e) => sichtbar(w.ich, e))
         // Wer nichts davon sehen darf, bekommt auch keine (leere) Nachricht.

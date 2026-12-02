@@ -11,7 +11,7 @@ import { kernDaten, loadContent, type Content } from './registry.ts'
 /** `inhalte/` im Repo. */
 export const INHALTE_ORDNER = resolve(dirname(fileURLToPath(import.meta.url)), '../../../inhalte')
 
-export const INHALT_ARTEN = ['karten', 'begegnungen'] as const
+export const INHALT_ARTEN = ['karten', 'begegnungen', 'szenen'] as const
 export type InhaltArt = (typeof INHALT_ARTEN)[number]
 
 /** Erlaubte IDs – zugleich Dateinamen, daher keine Pfadzeichen. */
@@ -20,6 +20,7 @@ export const ID_MUSTER = /^[a-z0-9_]{1,60}$/
 export interface Inhalte {
   karten: unknown[]
   begegnungen: unknown[]
+  szenen: unknown[]
 }
 
 const datei = (ordner: string, art: InhaltArt, id: string) => {
@@ -42,7 +43,7 @@ export function ladeInhalte(ordner = INHALTE_ORDNER): Inhalte {
         return daten
       })
   }
-  return { karten: lies('karten'), begegnungen: lies('begegnungen') }
+  return { karten: lies('karten'), begegnungen: lies('begegnungen'), szenen: lies('szenen') }
 }
 
 /** Kerndaten + Inhalte aus `inhalte/`, geprüft. */

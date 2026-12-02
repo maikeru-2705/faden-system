@@ -35,6 +35,8 @@ export type Befehl =
   | { typ: 'begegnung_starten'; begegnung: string; startzone?: string; teilnehmer?: string[] }
   | { typ: 'begegnung_beenden' }
   | { typ: 'lager_aufschlagen' }
+  | { typ: 'szene_zeigen'; szene: string; an?: string[] }
+  | { typ: 'szene_beenden' }
   | { typ: 'zuteilen'; figur: string; spieler: string | null; spielerName?: string }
   | { typ: 'bewegen'; id: string; x: number; y: number }
   | { typ: 'waffe_wechseln'; id: string; waffe: string }
@@ -197,6 +199,19 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
       if (typeof einheiten === 'string') return fehler(einheiten)
       const beg = c.begegnungen.get(b.begegnung)!
       return ok({ typ: 'begegnung/gestartet', begegnung: b.begegnung, karte: beg.karte, einheiten, keinRueckzug: b.begegnung.startsWith('oneshot') })
+    }
+    case 'szene_zeigen': {
+      const nein = nurSl()
+      if (nein) return nein
+      if (!c.szenen.has(b.szene)) return fehler('Diese Szene gibt es nicht.')
+      const an = b.an && b.an.length ? [...new Set(b.an)] : null
+      return ok({ typ: 'szene/gezeigt', szene: b.szene, an })
+    }
+    case 'szene_beenden': {
+      const nein = nurSl()
+      if (nein) return nein
+      if (!stand.szene) return fehler('Es wird gerade keine Szene gezeigt.')
+      return ok({ typ: 'szene/beendet' })
     }
     case 'lager_aufschlagen': {
       const nein = nurSl()

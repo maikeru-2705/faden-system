@@ -29,6 +29,9 @@ export type Ereignis =
   | { typ: 'begegnung/beendet' }
   /** Lager (E-33, E-100): alle Spielerfiguren wieder voll, Wunden und Erstarrung weg. */
   | { typ: 'lager/aufgeschlagen' }
+  /** Szene/Handout zeigen und beenden (E-102). */
+  | { typ: 'szene/gezeigt'; szene: string; an: string[] | null }
+  | { typ: 'szene/beendet' }
   | { typ: 'zuteilung/gesetzt'; figur: string; spieler: string | null; spielerName?: string }
   | { typ: 'einheit/bewegt'; id: string; x: number; y: number; kosten: number }
   | { typ: 'einheit/waffe'; id: string; waffe: string }
@@ -181,6 +184,10 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
       }
       return { ...s, figuren, begegnung: null, karte: null, runde: 0, einheiten: {}, geoeffnet: [], wolken: [] }
     }
+    case 'szene/gezeigt':
+      return { ...s, szene: { id: ev.szene, an: ev.an } }
+    case 'szene/beendet':
+      return { ...s, szene: null }
     case 'lager/aufgeschlagen': {
       const figuren: typeof s.figuren = {}
       for (const [id, f] of Object.entries(s.figuren)) {

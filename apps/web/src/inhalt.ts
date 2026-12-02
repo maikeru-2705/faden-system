@@ -8,11 +8,11 @@ import { mitFiguren, trefferZustand, ZUSTAND_NAME, type EinheitState, type Ereig
  * `inhaltSetzen` sehen alle Module den neuen Stand.
  */
 const KERN = kernDaten()
-export let content: Content = loadContent({ ...KERN, karten: [], begegnungen: [] })
+export let content: Content = loadContent({ ...KERN, karten: [], begegnungen: [], szenen: [] })
 /** Spieldaten inkl. freigegebener Spielerfiguren dieses Stands (für alle Regel-Aufrufe mit Spielstand). */
 export const inhaltFuer = (s: Spielstand): Content => mitFiguren(content, s.figuren)
 
-export function inhaltSetzen(inhalt: { karten: unknown[]; begegnungen: unknown[] }) {
+export function inhaltSetzen(inhalt: { karten: unknown[]; begegnungen: unknown[]; szenen?: unknown[] }) {
   try {
     content = loadContent({ ...KERN, ...inhalt })
   } catch (err) {
@@ -36,6 +36,12 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
       return `Begegnung „${content.begegnungen.get(ev.begegnung)?.name ?? ev.begegnung}“ beginnt.`
     case 'begegnung/beendet':
       return 'Die Begegnung ist beendet.'
+    case 'szene/gezeigt': {
+      const t = content.szenen.get(ev.szene)?.titel
+      return `Die SL zeigt ${ev.an ? 'einzelnen Spielern ' : ''}eine Szene${t ? `: „${t}“` : ''}.`
+    }
+    case 'szene/beendet':
+      return 'Die Szene ist vorbei.'
     case 'lager/aufgeschlagen':
       return 'Die Gruppe schlägt ein Lager auf: alle sind wieder bei vollen Kräften, Wunden und Erstarrung sind weg.'
     case 'zuteilung/gesetzt':

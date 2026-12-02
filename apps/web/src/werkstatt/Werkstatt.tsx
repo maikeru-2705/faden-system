@@ -3,10 +3,24 @@ import { useState } from 'react'
 import { BegegnungsEditor } from './BegegnungsEditor.tsx'
 import { KartenEditor } from './KartenEditor.tsx'
 import { BilderEditor } from './BilderEditor.tsx'
+import { SzenenEditor } from './SzenenEditor.tsx'
+import type { MusikDaten } from '../verbindung.ts'
 import type { Spielstand } from '@faden/game'
 
-export function Werkstatt({ inhaltVersion, imSpielStarten, stand, bilder }: { inhaltVersion: number; imSpielStarten: (begegnung: string) => void; stand: Spielstand; bilder: Record<string, number> }) {
-  const [bereich, setBereich] = useState<'karten' | 'begegnungen' | 'bilder'>('karten')
+export function Werkstatt({
+  inhaltVersion,
+  imSpielStarten,
+  stand,
+  bilder,
+  musik,
+}: {
+  inhaltVersion: number
+  imSpielStarten: (begegnung: string) => void
+  stand: Spielstand
+  bilder: Record<string, number>
+  musik: MusikDaten | null
+}) {
+  const [bereich, setBereich] = useState<'karten' | 'begegnungen' | 'szenen' | 'bilder'>('karten')
   return (
     <div className="werkstatt">
       <div role="tablist" className="reiter werkstatt-reiter">
@@ -16,6 +30,9 @@ export function Werkstatt({ inhaltVersion, imSpielStarten, stand, bilder }: { in
         <button role="tab" aria-selected={bereich === 'begegnungen'} onClick={() => setBereich('begegnungen')}>
           Begegnungen
         </button>
+        <button role="tab" aria-selected={bereich === 'szenen'} onClick={() => setBereich('szenen')}>
+          Szenen
+        </button>
         <button role="tab" aria-selected={bereich === 'bilder'} onClick={() => setBereich('bilder')}>
           Bilder
         </button>
@@ -24,6 +41,8 @@ export function Werkstatt({ inhaltVersion, imSpielStarten, stand, bilder }: { in
         <KartenEditor inhaltVersion={inhaltVersion} bilder={bilder} />
       ) : bereich === 'begegnungen' ? (
         <BegegnungsEditor inhaltVersion={inhaltVersion} imSpielStarten={imSpielStarten} bilder={bilder} />
+      ) : bereich === 'szenen' ? (
+        <SzenenEditor inhaltVersion={inhaltVersion} bilder={bilder} musik={musik} />
       ) : (
         <BilderEditor stand={stand} bilder={bilder} />
       )}

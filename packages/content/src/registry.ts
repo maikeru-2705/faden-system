@@ -12,6 +12,7 @@ import { klassen as klassenDaten } from './data/klassen.ts'
 import { waffen as waffenDaten } from './data/waffen.ts'
 import {
   BegegnungSchema,
+  SzeneSchema,
   ERSCHAFFUNG,
   KarteSchema,
   FaehigkeitSchema,
@@ -25,6 +26,7 @@ import {
   KlasseSchema,
   WaffeSchema,
   type Begegnung,
+  type Szene,
   type Faehigkeit,
   type Figur,
   type Gegenstand,
@@ -50,6 +52,7 @@ export interface Content {
   figuren: ReadonlyMap<string, Figur>
   karten: ReadonlyMap<string, Karte>
   begegnungen: ReadonlyMap<string, Begegnung>
+  szenen: ReadonlyMap<string, Szene>
 }
 
 export interface RawContent {
@@ -63,6 +66,7 @@ export interface RawContent {
   figuren?: unknown[]
   karten?: unknown[]
   begegnungen?: unknown[]
+  szenen?: unknown[]
 }
 
 export class ContentError extends Error {
@@ -106,6 +110,7 @@ export function loadContent(raw: RawContent): Content {
   const figuren = parseAll('Figur', FigurSchema, raw.figuren ?? [], problems)
   const karten = parseAll('Karte', KarteSchema, raw.karten ?? [], problems)
   const begegnungen = parseAll('Begegnung', BegegnungSchema, raw.begegnungen ?? [], problems)
+  const szenen = parseAll('Szene', SzeneSchema, raw.szenen ?? [], problems)
 
   // Fähigkeiten der Klassen
   for (const k of klassen.values()) {
@@ -258,7 +263,7 @@ export function loadContent(raw: RawContent): Content {
   }
 
   if (problems.length > 0) throw new ContentError(problems)
-  return { klassen, waffen, gegenstaende, gelaende, gegner, faehigkeiten, kampfkuenste, figuren, karten, begegnungen }
+  return { klassen, waffen, gegenstaende, gelaende, gegner, faehigkeiten, kampfkuenste, figuren, karten, begegnungen, szenen }
 }
 
 /**

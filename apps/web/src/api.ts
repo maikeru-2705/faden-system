@@ -42,8 +42,9 @@ export const api = {
   spielerEinladen: (name: string) => anfrage<{ id: string; name: string; pfad: string }>('POST', '/api/sl/spieler', { name }),
   spielerWiderrufen: (id: string) => anfrage<{ ok: true }>('POST', `/api/sl/spieler/${encodeURIComponent(id)}/widerrufen`, {}),
   /** Werkstatt: mehrere Karten/Begegnungen auf einmal speichern (`daten: null` = löschen). */
-  inhalteSpeichern: (aenderungen: Array<{ art: 'karten' | 'begegnungen'; id: string; daten: unknown | null }>) =>
+  inhalteSpeichern: (aenderungen: Array<{ art: 'karten' | 'begegnungen' | 'szenen'; id: string; daten: unknown | null }>) =>
     anfrage<{ ok: true }>('POST', '/api/sl/inhalte', { aenderungen }),
+  szeneLoeschen: (id: string) => anfrage<{ ok: true }>('DELETE', `/api/sl/szenen/${encodeURIComponent(id)}`),
   karteLoeschen: (id: string) => anfrage<{ ok: true }>('DELETE', `/api/sl/karten/${encodeURIComponent(id)}`),
   begegnungLoeschen: (id: string) => anfrage<{ ok: true }>('DELETE', `/api/sl/begegnungen/${encodeURIComponent(id)}`),
   /** Musik hochladen (Rohdaten, E-75). Der Server prüft das Format selbst. */

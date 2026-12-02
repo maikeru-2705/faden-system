@@ -422,6 +422,19 @@ export type Sieg = z.infer<typeof SiegSchema>
 
 export const VERHALTEN =['angreifen', 'halten', 'bereich_bewachen', 'ignoriert'] as const
 
+/** Szene oder Handout (E-102): Titel, Text, optional Bild „szene_<id>“ und Musiktitel. */
+export const SzeneSchema = z.object({
+  id,
+  titel: z.string().min(1),
+  /** Was die Spieler lesen. Absätze durch Leerzeilen. */
+  text: z.string().default(''),
+  /** Musiktitel (ID aus der Musikliste), der beim Zeigen startet. */
+  musik: z.string().optional(),
+  /** Nur für die SL. */
+  notiz: z.string().optional(),
+})
+export type Szene = z.infer<typeof SzeneSchema>
+
 export const BegegnungSchema = z.object({
   id,
   name: z.string(),

@@ -1,6 +1,7 @@
 /**
  * Bilder für die Kampfszene (E-81): je Figur bzw. Gegnervorlage ein Bild in daten/bilder/.
- * Schlüssel: „figur_<id>“ oder „gegner_<vorlage>“ – zugleich Dateiname, daher nur a–z, 0–9, _.
+ * Schlüssel: „figur_<id>“, „gegner_<vorlage>“, „karte_<id>“ (Kartenbild, E-105) oder „szene_<id>“ (E-102)
+ * – zugleich Dateiname, daher nur a–z, 0–9, _.
  */
 import { createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, statSync, unlinkSync } from 'node:fs'
 import { open } from 'node:fs/promises'
@@ -8,7 +9,7 @@ import { join } from 'node:path'
 import type { Readable } from 'node:stream'
 
 export const MAX_BILD_BYTES = 10 * 1024 * 1024
-export const BILD_SCHLUESSEL = /^(figur|gegner)_[a-z0-9_]{1,60}$/
+export const BILD_SCHLUESSEL = /^(figur|gegner|karte|szene)_[a-z0-9_]{1,60}$/
 
 const FORMATE = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' } as const
 type Endung = keyof typeof FORMATE

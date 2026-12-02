@@ -326,6 +326,8 @@ export const KarteSchema = z
     vorlageAusrichtung: z
       .object({ x: z.number(), y: z.number(), breite: z.number().positive(), deckkraft: z.number().min(0).max(1) })
       .optional(),
+    /** Gemaltes Kartenbild (E-105): liegt als Bild „karte_<id>“ vor; `gelaende` = Sichtbarkeit der Geländefarben darüber (0–1). */
+    bild: z.object({ gelaende: z.number().min(0).max(1).default(0.25) }).optional(),
     /** Zeichen → Gelände-ID. */
     legende: z.record(z.string().length(1), id),
     /** Kachelzeilen, alle gleich lang. */

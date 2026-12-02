@@ -7,7 +7,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { terrainAt } from '@faden/content'
 import { ZUSTAND_NAME, ZUSTAND_TEXT, type EinheitState, type Spielstand, type ZustandArt } from '@faden/game'
 import { content, GELAENDE_STIL } from './inhalt.ts'
-import { GelaendeFelder, MusterDefs, Raster, Z } from './KartenGrafik.tsx'
+import { GelaendeFelder, kartenBildUrl, MusterDefs, Raster, Z } from './KartenGrafik.tsx'
 import { useKartenAnsicht } from './kartenAnsicht.ts'
 import { Symbol } from './Symbol.tsx'
 
@@ -100,7 +100,7 @@ function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit,
         onPointerLeave={() => setHover(null)}
       >
         <MusterDefs />
-        <GelaendeFelder karte={karte} onFeld={onFeld} />
+        <GelaendeFelder karte={karte} onFeld={onFeld} bild={kartenBildUrl(karte, bilder)} />
         <Raster breite={breite} hoehe={hoehe} />
 
         {zielZonen.flatMap((z) =>

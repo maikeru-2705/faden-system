@@ -45,12 +45,20 @@ function Feld({ x, y, gelaende, onFeld }: { x: number; y: number; gelaende: stri
 const FeldMemo = memo(Feld)
 
 /** Alle Felder einer Karte. Ein Feld zeichnet nur neu, wenn sich sein Gelände ändert (wichtig beim Malen). */
-export function GelaendeFelder({ karte, onFeld }: { karte: Karte; onFeld?: (x: number, y: number) => void }) {
+/** Bild-Adresse des Kartenbilds (E-105), wenn hochgeladen und eingeschaltet. */
+export const kartenBildUrl = (karte: Karte, bilder: Record<string, number>) =>
+  karte.bild && bilder[`karte_${karte.id}`] ? `/api/bilder/karte_${karte.id}?v=${bilder[`karte_${karte.id}`]}` : null
+
+export function GelaendeFelder({ karte, onFeld, bild }: { karte: Karte; onFeld?: (x: number, y: number) => void; bild?: string | null }) {
+  const breite = karte.zeilen[0]!.length
+  const felder = karte.zeilen.map((zeile, y) =>
+    [...zeile].map((_, x) => <FeldMemo key={`${x},${y}`} x={x} y={y} gelaende={terrainAt(content, karte, x, y)?.id ?? 'ebene'} onFeld={onFeld} />),
+  )
+  if (!bild) return <>{felder}</>
   return (
     <>
-      {karte.zeilen.map((zeile, y) =>
-        [...zeile].map((_, x) => <FeldMemo key={`${x},${y}`} x={x} y={y} gelaende={terrainAt(content, karte, x, y)?.id ?? 'ebene'} onFeld={onFeld} />),
-      )}
+      <image href={bild} x={0} y={0} width={breite * Z} height={karte.zeilen.length * Z} preserveAspectRatio="none" pointerEvents="none" />
+      <g opacity={karte.bild?.gelaende ?? 0.25}>{felder}</g>
     </>
   )
 }

@@ -4,7 +4,7 @@ import { budgetVon, SCHWIERIGKEIT_ZIEL, VERHALTEN, type Begegnung, type Sieg } f
 import { kuerzelVon } from '@faden/game'
 import { api, ApiFehler } from '../api.ts'
 import { content } from '../inhalt.ts'
-import { GelaendeFelder, MusterDefs, Raster, Z } from '../KartenGrafik.tsx'
+import { GelaendeFelder, kartenBildUrl, MusterDefs, Raster, Z } from '../KartenGrafik.tsx'
 import { ZONEN_FARBE } from './KartenEditor.tsx'
 import { useVerlauf } from './verlauf.ts'
 import { useKartenAnsicht } from '../kartenAnsicht.ts'
@@ -36,7 +36,7 @@ function leereBegegnung(id: string, name: string, karte: string): Begegnung {
   return { id, name, ort: '', karte, schwierigkeit: 'mittel', startzonen: start.slice(0, 1), gegner: [], verstaerkung: [], siegbedingung: 'Alle Gegner sind besiegt.', sieg: [{ art: 'alle_besiegen' }], regeln: [] }
 }
 
-export function BegegnungsEditor({ inhaltVersion, imSpielStarten }: { inhaltVersion: number; imSpielStarten: (id: string) => void }) {
+export function BegegnungsEditor({ inhaltVersion, imSpielStarten, bilder }: { inhaltVersion: number; imSpielStarten: (id: string) => void; bilder: Record<string, number> }) {
   const ids = useMemo(() => [...content.begegnungen.keys()], [inhaltVersion])
   const [id, setId] = useState<string | null>(ids[0] ?? null)
   const [neu, setNeu] = useState(false)
@@ -199,7 +199,7 @@ export function BegegnungsEditor({ inhaltVersion, imSpielStarten }: { inhaltVers
             aria-label={`Begegnung ${b.name} auf ${karte.name} bearbeiten`}
           >
             <MusterDefs />
-            <GelaendeFelder karte={karte} />
+            <GelaendeFelder karte={karte} bild={kartenBildUrl(karte, bilder)} />
             <Raster breite={breiteVon(karte)} hoehe={hoeheVon(karte)} />
             <g pointerEvents="none">
               {karte.zonen

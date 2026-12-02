@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEven
 import type { Karte } from '@faden/content'
 import { api, ApiFehler } from '../api.ts'
 import { content, GELAENDE_STIL } from '../inhalt.ts'
-import { GelaendeFelder, MusterDefs, Raster, Z } from '../KartenGrafik.tsx'
+import { GelaendeFelder, kartenBildUrl, MusterDefs, Raster, Z } from '../KartenGrafik.tsx'
 import { useVerlauf } from './verlauf.ts'
 import { useKartenAnsicht } from '../kartenAnsicht.ts'
 import { Symbol, type SymbolName } from '../Symbol.tsx'
@@ -76,7 +76,7 @@ interface Stand {
   versatz: { dx: number; dy: number }
 }
 
-export function KartenEditor({ inhaltVersion }: { inhaltVersion: number }) {
+export function KartenEditor({ inhaltVersion, bilder }: { inhaltVersion: number; bilder: Record<string, number> }) {
   const ids = useMemo(() => [...content.karten.keys()], [inhaltVersion])
   const [id, setId] = useState<string | null>(ids[0] ?? null)
   const [neu, setNeu] = useState(false)
@@ -336,7 +336,7 @@ export function KartenEditor({ inhaltVersion }: { inhaltVersion: number }) {
             aria-label={`Karte ${karte.name} bearbeiten, ${breiteVon(karte)} mal ${hoeheVon(karte)} Felder`}
           >
             <MusterDefs />
-            <GelaendeFelder karte={karte} />
+            <GelaendeFelder karte={karte} bild={kartenBildUrl(karte, bilder)} />
             <Raster breite={breiteVon(karte)} hoehe={hoeheVon(karte)} />
             {vorlageUrl && karte.vorlageAusrichtung && (
               <image
@@ -526,8 +526,10 @@ export function KartenEditor({ inhaltVersion }: { inhaltVersion: number }) {
               }}
             />
 
+            <KartenBild karte={karte} bilder={bilder} neu={neu} aendern={(f) => aendern(f)} setMeldung={(t) => setMeldung(t ? { text: t } : null)} />
+
             <details className="panel klappe" open={!!vorlageUrl || undefined}>
-              <summary>Vorlagebild</summary>
+              <summary>Vorlagebild (zum Abpausen)</summary>
               <p className="hinweis">
                 Ein Bild zum Abpausen, z. B. das SVG aus dem Vault{karte.vorlage ? ` (${karte.vorlage})` : ''}. Es bleibt in deinem Browser; gespeichert wird nur die Ausrichtung.
               </p>
@@ -821,5 +823,56 @@ function KarteLoeschen({ id, onGeloescht, setMeldung }: { id: string; onGeloesch
         Abbrechen
       </button>
     </div>
+  )
+}
+
+/** Gemaltes Kartenbild (E-105): liegt im Spiel unter dem Raster; die Geländefarben werden darüber abgeschwächt. */
+function KartenBild({ karte, bilder, neu, aendern, setMeldung }: { karte: Karte; bilder: Record<string, number>; neu: boolean; aendern: (f: (k: Karte) => Karte) => void; setMeldung: (t: string | null) => void }) {
+  const schluessel = `karte_${karte.id}`
+  const da = !!bilder[schluessel]
+  return (
+    <details className="panel klappe" open={!!karte.bild || undefined}>
+      <summary>Kartenbild{karte.bild && da ? ' (an)' : ''}</summary>
+      <p className="hinweis">
+        Ein gemaltes Bild der Karte (PNG, JPEG, WebP), z. B. aus einem Kartenprogramm. Es wird auf {breiteVon(karte)} × {hoeheVon(karte)} Felder gestreckt, am besten hat es dasselbe Seitenverhältnis. Alle sehen es im Spiel; die Felder und ihre Regeln bleiben die aus dem Raster.
+      </p>
+      {neu ? (
+        <p className="hinweis">Erst speichern, dann ein Bild hochladen.</p>
+      ) : (
+        <div className="zeile">
+          <label className="knopf-datei">
+            {da ? 'Bild ersetzen' : 'Bild hochladen'}
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={async (ev) => {
+                const datei = ev.target.files?.[0]
+                ev.target.value = ''
+                if (!datei) return
+                try {
+                  await api.bildHochladen(schluessel, datei)
+                  if (!karte.bild) aendern((k) => ({ ...k, bild: { gelaende: 0.25 } }))
+                  setMeldung(null)
+                } catch (err) {
+                  setMeldung((err as Error).message)
+                }
+              }}
+            />
+          </label>
+          {da && (
+            <button className="leise" onClick={() => api.bildLoeschen(schluessel).then(() => aendern((k) => { const { bild: _b, ...rest } = k; return rest as Karte })).catch((err: Error) => setMeldung(err.message))}>
+              Entfernen
+            </button>
+          )}
+        </div>
+      )}
+      {karte.bild && (
+        <label>
+          Geländefarben darüber: {Math.round((karte.bild.gelaende ?? 0.25) * 100)} %
+          <input type="range" min={0} max={1} step={0.05} value={karte.bild.gelaende ?? 0.25} onChange={(e) => aendern((k) => ({ ...k, bild: { gelaende: Number(e.target.value) } }))} />
+        </label>
+      )}
+      {karte.bild && !da && <p className="warn">Das Bild fehlt in daten/bilder/ – neu hochladen.</p>}
+    </details>
   )
 }

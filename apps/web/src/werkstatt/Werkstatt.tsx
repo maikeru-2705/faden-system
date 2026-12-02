@@ -21,9 +21,9 @@ export function Werkstatt({ inhaltVersion, imSpielStarten, stand, bilder }: { in
         </button>
       </div>
       {bereich === 'karten' ? (
-        <KartenEditor inhaltVersion={inhaltVersion} />
+        <KartenEditor inhaltVersion={inhaltVersion} bilder={bilder} />
       ) : bereich === 'begegnungen' ? (
-        <BegegnungsEditor inhaltVersion={inhaltVersion} imSpielStarten={imSpielStarten} />
+        <BegegnungsEditor inhaltVersion={inhaltVersion} imSpielStarten={imSpielStarten} bilder={bilder} />
       ) : (
         <BilderEditor stand={stand} bilder={bilder} />
       )}

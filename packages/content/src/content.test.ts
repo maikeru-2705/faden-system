@@ -160,9 +160,9 @@ describe('Karten und Begegnungen (One-Shot)', () => {
   const c = loadCoreContent()
   const erbenStufen = [38, 38, 38, 38]
 
-  it('laden vier Karten und vier Begegnungen', () => {
-    expect([...c.karten.keys()].sort()).toEqual(['kammer_unterbruecke', 'mittelbogen_oneshot', 'momentinseln', 'traeumergaerten'])
-    expect(c.begegnungen.size).toBe(4)
+  it('laden die vier One-Shot-Karten und -Begegnungen (eigene Werkstatt-Inhalte dürfen dazukommen)', () => {
+    expect([...c.karten.keys()]).toEqual(expect.arrayContaining(['kammer_unterbruecke', 'mittelbogen_oneshot', 'momentinseln', 'traeumergaerten']))
+    expect([...c.begegnungen.keys()].filter((id) => id.startsWith('oneshot_'))).toHaveLength(4)
   })
 
   it('Budgets liegen im Ziel (08 §5): Akt 1 mittel, Akt 2 Boss', () => {

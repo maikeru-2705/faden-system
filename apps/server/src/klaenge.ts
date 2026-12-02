@@ -19,7 +19,7 @@ Lege hier Klangdateien ab und lade die Seite neu (F5). Der Dateiname ist der Kla
   phase_gegner.wav     Beginn der Gegnerphase
 
 Namen: kampf_start, schlag, schlag_schwert, schlag_lanze, schlag_axt, schlag_bogen, schlag_faust,
-schlag_wunschmagie, schlag_willensmagie, schlag_stab, treffer, krit, verfehlt, faellt, phase_spieler,
+schlag_wunschmagie, schlag_willensmagie, schlag_stab, treffer, krit, krit_ansage, verfehlt, faellt, phase_spieler,
 phase_gegner, menue, waehlen, zurueck, schritt, heilen, tuer, verstaerkung, hinweis, aufstieg, sieg
 
 Formate: ogg, mp3, wav, m4a, flac, webm. Was keine Datei hat, klingt synthetisch weiter.

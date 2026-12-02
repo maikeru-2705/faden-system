@@ -138,7 +138,7 @@ Oben **Figuren** (für alle).
 
 ## 7. Kampfszene
 
-Bei jedem Angriff erscheint für alle eine kurze Szene im Fire-Emblem-Stil: links steht die Seite, deren Phase läuft (in der Spielerphase die Verbündeten, in der Gegnerphase die Gegner), mit Anlauf, Waffeneffekt, Schadenszahlen und HP-Leisten. Kritische Treffer blitzen.
+Bei jedem Angriff erscheint für alle eine kurze Szene im Fire-Emblem-Stil. Sie öffnet sich aus der Einheit auf der Karte (Zoom mit Speedlines, die Kämpfer stürmen herein); vor kritischen Treffern blendet „Kritisch!“ mit dem Porträt ein, und die Kamera rückt beim Treffer heran: links steht die Seite, deren Phase läuft (in der Spielerphase die Verbündeten, in der Gegnerphase die Gegner), mit Anlauf, Waffeneffekt, Schadenszahlen und HP-Leisten. Kritische Treffer blitzen.
 
 - **Überspringen:** Klick, Leertaste oder Esc.
 - **Einstellen** (gilt nur für dich): oben in der Szene oder im Reiter **Protokoll** unter „Kampfszenen“: immer zeigen / nur bei Bossen / nicht zeigen.
@@ -158,6 +158,7 @@ Ausführlich mit Tipps: [Eigene Klangeffekte](eigene-klaenge.md). Die Klangeffek
 | `schlag` | Schwung jeder Waffe ohne eigene Datei |
 | `schlag_schwert`, `schlag_lanze`, `schlag_axt`, `schlag_bogen`, `schlag_faust`, `schlag_wunschmagie`, `schlag_willensmagie`, `schlag_stab` | Schwung je Waffenart |
 | `treffer`, `krit`, `verfehlt` | Einschlag, kritischer Treffer, daneben |
+| `krit_ansage` | Einblendung „Kritisch!“ |
 | `faellt` | eine Einheit fällt |
 | `phase_spieler`, `phase_gegner` | Phasenwechsel (mit dem Banner) |
 | `menue`, `waehlen`, `zurueck` | Befehlsmenü öffnen, Eintrag wählen, zurück |

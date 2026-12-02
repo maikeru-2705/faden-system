@@ -11,6 +11,7 @@ export type Klang =
   | `schlag_${WeaponType}`
   | 'treffer'
   | 'krit'
+  | 'krit_ansage'
   | 'verfehlt'
   | 'faellt'
   | 'phase_spieler'
@@ -261,6 +262,12 @@ const KLAENGE: Record<Klang, (c: AudioContext, t: number) => void> = {
     geraeusch(c, t, { filter: 'lowpass', f: 4000, bis: 300, start: 0.08, dauer: 0.4, laut: 0.65, angriff: 0.002 })
     ton(c, t, { typ: 'square', f: 1250, start: 0.08, dauer: 0.6, laut: 0.06, filter: { typ: 'bandpass', f: 1250, q: 10 } })
     ton(c, t, { typ: 'square', f: 1873, start: 0.08, dauer: 0.5, laut: 0.045, filter: { typ: 'bandpass', f: 1873, q: 10 } })
+  },
+  krit_ansage: (c, t) => {
+    // Aufziehendes Rauschen, dann ein heller Akkord-Stich
+    geraeusch(c, t, { filter: 'bandpass', f: 400, bis: 5000, q: 1.2, dauer: 0.45, laut: 0.3, angriff: 0.35 })
+    for (const f of [523, 659, 784, 1047]) ton(c, t, { typ: 'sawtooth', f, start: 0.4, dauer: 0.35, laut: 0.06, filter: { typ: 'lowpass', f: 3000 } })
+    ton(c, t, { f: 110, bis: 55, start: 0.4, dauer: 0.4, laut: 0.5 })
   },
   verfehlt: (c, t) => geraeusch(c, t, { filter: 'highpass', f: 2500, bis: 6000, dauer: 0.16, laut: 0.12, angriff: 0.05 }),
   faellt: (c, t) => {

@@ -228,7 +228,7 @@ function Marke({ e, gewaehlt, steuerbar, bild, treffer, onClick }: { e: EinheitS
   const c = Z / 2
   const clipId = `clip-${e.id.replace(/[^a-z0-9]/gi, '')}`
   return (
-    <g className={klasse} style={{ transform: `translate(${e.x * Z}px, ${e.y * Z}px)` }} onClick={(ev) => (ev.stopPropagation(), onClick())} role="button" aria-label={`${e.name}, ${e.hp} von ${e.maxHp} HP`}>
+    <g className={klasse} data-id={e.id} style={{ transform: `translate(${e.x * Z}px, ${e.y * Z}px)` }} onClick={(ev) => (ev.stopPropagation(), onClick())} role="button" aria-label={`${e.name}, ${e.hp} von ${e.maxHp} HP`}>
       <title>{`${e.name} – ${e.hp}/${e.maxHp} HP${e.erstarrung ? ` · Erstarrung ${e.erstarrung}` : ''}`}</title>
       <circle cx={c} cy={c - 2} r={15} className="marke-kreis" />
       {bild ? (

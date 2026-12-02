@@ -3,7 +3,7 @@
  * Links steht die Seite, deren Phase läuft (Spielerphase: Verbündete links, Gegnerphase: Gegner links), E-91. Jeder Schlag: Anlauf, Waffeneffekt, Treffer/Ausweichen, Schaden, HP-Leiste.
  * Die Würfe stehen schon im Ereignis – die Szene spielt sie nur ab. Überspringen per Klick, Leertaste oder Esc.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { sfx } from '../klang/sfx.ts'
 import type { Strike } from '@faden/rules'
 import type { EinheitState, GespeichertesEreignis, Spielstand } from '@faden/game'
@@ -120,6 +120,10 @@ export function szeneAus(ev: Extract<GespeichertesEreignis['ereignis'], { typ: '
 }
 
 const SCHLAG_MS = 1150
+/** Auftakt (E-106): Zoom aus der Karte, Speedlines, Auftritt der Kämpfer. */
+const INTRO_MS = 1000
+/** Krit-Einblendung vor einem kritischen Treffer (E-106). */
+const CUTIN_MS = 750
 /** Waffen, mit denen man bis zum Gegner vorstürmt; Bogen, Magie und Stab bleiben auf Abstand. */
 const NAH = new Set(['schwert', 'lanze', 'axt', 'faust'])
 const ENDE_MS = 900
@@ -166,7 +170,7 @@ export function Kampfszene({ protokoll, stand, bilder }: { protokoll: Gespeicher
   )
 }
 
-type Phase = { i: number; teil: 'start' | 'anlauf' | 'treffer' | 'ende' }
+type Phase = { i: number; teil: 'start' | 'cutin' | 'anlauf' | 'treffer' | 'ende' }
 
 function Buehne({
   szene,
@@ -184,18 +188,41 @@ function Buehne({
   const [phase, setPhase] = useState<Phase>({ i: 0, teil: 'start' })
   const ruhig = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
-  // Ablauf: je Schlag Anlauf → Treffer, am Ende kurz stehen bleiben
+  // Ablauf: Auftakt, dann je Schlag (ggf. Krit-Einblendung →) Anlauf → Treffer, am Ende kurz stehen bleiben
   useEffect(() => {
     const n = szene.schlaege.length
     const timer: Array<ReturnType<typeof setTimeout>> = []
-    szene.schlaege.forEach((_, i) => {
-      timer.push(setTimeout(() => setPhase({ i, teil: 'anlauf' }), 350 + i * SCHLAG_MS))
-      timer.push(setTimeout(() => setPhase({ i, teil: 'treffer' }), 350 + i * SCHLAG_MS + 330))
+    let t = ruhig ? 350 : INTRO_MS
+    szene.schlaege.forEach((s, i) => {
+      if (s.krit && s.treffer && !ruhig) {
+        timer.push(setTimeout(() => setPhase({ i, teil: 'cutin' }), t))
+        t += CUTIN_MS
+      }
+      const anlauf = t
+      timer.push(setTimeout(() => setPhase({ i, teil: 'anlauf' }), anlauf))
+      timer.push(setTimeout(() => setPhase({ i, teil: 'treffer' }), anlauf + 330))
+      t += SCHLAG_MS
     })
-    timer.push(setTimeout(() => setPhase({ i: n, teil: 'ende' }), 350 + n * SCHLAG_MS))
-    timer.push(setTimeout(fertig, 350 + n * SCHLAG_MS + ENDE_MS + (n === 0 ? 600 : 0)))
+    timer.push(setTimeout(() => setPhase({ i: n, teil: 'ende' }), t))
+    timer.push(setTimeout(fertig, t + ENDE_MS + (n === 0 ? 600 : 0)))
     return () => timer.forEach(clearTimeout)
-  }, [szene, fertig])
+  }, [szene, fertig, ruhig])
+
+  // Zoom aus der Karte (E-106): Die Szene wächst aus der Marke des Angreifers
+  const huelle = useRef<HTMLDivElement>(null)
+  const buehne = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const angreifer = szene[szene.schlaege[0]?.von ?? 'links'].id
+    const marke = document.querySelector(`.marke[data-id="${CSS.escape(angreifer)}"]`)
+    const b = buehne.current?.getBoundingClientRect()
+    if (!b || !huelle.current || !buehne.current) return
+    const m = marke?.getBoundingClientRect()
+    const ox = m && m.width ? m.left + m.width / 2 : window.innerWidth / 2
+    const oy = m && m.height ? m.top + m.height / 2 : window.innerHeight / 2
+    buehne.current.style.transformOrigin = `${ox - b.left}px ${oy - b.top}px`
+    buehne.current.style.setProperty('--cx', `${ox - b.left}px`)
+    buehne.current.style.setProperty('--cy', `${oy - b.top}px`)
+  }, [szene])
 
   // Klänge: Auftakt, je Schlag Waffe + Einschlag, am Ende Fallen
   useEffect(() => sfx('kampf_start'), [szene])
@@ -207,6 +234,8 @@ function Buehne({
     } else if (phase.teil === 'treffer') {
       const s = szene.schlaege[phase.i]
       if (s) sfx(s.treffer ? (s.krit ? 'krit' : 'treffer') : 'verfehlt')
+    } else if (phase.teil === 'cutin') {
+      sfx('krit_ansage')
     } else if (phase.teil === 'ende') {
       const letzte = szene.schlaege.at(-1)
       if (letzte && letzte.hpDanach <= 0) sfx('faellt')
@@ -234,6 +263,10 @@ function Buehne({
   const aktuell = phase.teil === 'anlauf' || phase.teil === 'treffer' ? szene.schlaege[phase.i] : undefined
   const ziel = aktuell ? (aktuell.von === 'links' ? 'rechts' : 'links') : null
   const krit = aktuell?.krit && aktuell.treffer && phase.teil === 'treffer'
+  const intro = phase.teil === 'start'
+  // Kamera (E-106): beim Treffer zum Ziel, beim Krit näher; sonst ruhig
+  const kamera = !aktuell ? '' : phase.teil === 'treffer' && aktuell.treffer ? (aktuell.krit ? `kamera-krit kamera-zu-${ziel}` : `kamera-zu-${ziel}`) : phase.teil === 'anlauf' ? 'kamera-nah' : ''
+  const cutin = phase.teil === 'cutin' ? szene.schlaege[phase.i] : undefined
 
   const zustand = (s: 'links' | 'rechts') => {
     if (!aktuell) return phase.teil === 'ende' && hp[s] <= 0 ? 'faellt' : ''
@@ -243,13 +276,16 @@ function Buehne({
   }
 
   return (
-    <div className={`szene-hintergrund ${ruhig ? 'ruhig' : ''}`} onClick={fertig} role="dialog" aria-modal="true" aria-label={`Kampf: ${szene.rechts.name} gegen ${szene.links.name}`}>
-      <div className={`szene ${krit ? 'krit-blitz' : ''}`} data-schlaege={szene.schlaege.length} data-phase={`${phase.i}:${phase.teil}`}>
+    <div ref={huelle} className={`szene-hintergrund ${ruhig ? 'ruhig' : ''} ${intro ? 'intro' : ''}`} onClick={fertig} role="dialog" aria-modal="true" aria-label={`Kampf: ${szene.rechts.name} gegen ${szene.links.name}`}>
+      <div ref={buehne} className={`szene ${krit ? 'krit-blitz' : ''} ${intro ? 'intro' : ''}`} data-schlaege={szene.schlaege.length} data-phase={`${phase.i}:${phase.teil}`}>
+        {intro && !ruhig && <div className="speed-linien" />}
+        {intro && !ruhig && <div className="intro-schnitt" />}
+        <div className={`szene-kamera ${kamera}`}>
         <div className="szene-boden" />
         {(['links', 'rechts'] as const).map((s) => {
           const k = szene[s]
           return (
-            <div key={s} className={`kaempfer ${s} ${k.seite} ${NAH.has(k.art) ? 'nah' : 'fern'} ${zustand(s)}`}>
+            <div key={s} className={`kaempfer ${s} ${k.seite} ${NAH.has(k.art) ? 'nah' : 'fern'} ${zustand(s)} ${intro ? 'kommt' : ''}`}>
               {k.bild ? <img src={k.bild} alt="" draggable={false} /> : <div className="silhouette">{k.kuerzel}</div>}
             </div>
           )
@@ -266,6 +302,15 @@ function Buehne({
         {aktuell && phase.teil === 'anlauf' && (aktuell.nachsetzen || aktuell.procs.length > 0) && (
           <div className={`ansage ${aktuell.von}`} key={`a${phase.i}`}>
             {[aktuell.nachsetzen ? 'Nachsetzen!' : '', ...aktuell.procs].filter(Boolean).join(' · ')}
+          </div>
+        )}
+        </div>
+        {cutin && (
+          <div className={`krit-cutin von-${cutin.von}`} key={`c${phase.i}`}>
+            <div className={`cutin-band ${szene[cutin.von].seite}`}>
+              {szene[cutin.von].bild ? <img src={szene[cutin.von].bild!} alt="" draggable={false} /> : <div className="silhouette">{szene[cutin.von].kuerzel}</div>}
+              <span className="cutin-text">Kritisch!</span>
+            </div>
           </div>
         )}
         <div className="szene-leisten">

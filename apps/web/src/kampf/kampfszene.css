@@ -183,7 +183,7 @@
 .szene.raus { animation: szene-weg 340ms cubic-bezier(0.5, 0, 0.75, 0) both; }
 @keyframes szene-weg { to { transform: scale(0.6); opacity: 0; } }
 .speed-linien {
-  position: absolute; inset: -30%; z-index: 1; pointer-events: none;
+  position: absolute; inset: -6%; z-index: 1; pointer-events: none;
   background: repeating-conic-gradient(from 0deg at 50% 52%, rgba(255, 255, 255, 0) 0deg 5deg, rgba(255, 255, 255, 0.55) 5deg 5.6deg, rgba(255, 255, 255, 0) 5.6deg 11deg);
   -webkit-mask-image: radial-gradient(circle at 50% 52%, transparent 18%, #000 45%);
   mask-image: radial-gradient(circle at 50% 52%, transparent 18%, #000 45%);
@@ -229,3 +229,6 @@
 
 .ruhig .szene, .ruhig .szene-kamera, .ruhig .szene-leisten, .ruhig.szene-hintergrund { animation: none !important; transform: none !important; }
 .ruhig .intro-blitz { display: none; }
+/* Unsichtbare Mini-Szene zum Vorwärmen (E-106): klein, fast durchsichtig, nicht anklickbar */
+.szene-hintergrund.szene-vorwaermen { inset: auto; right: 0; bottom: 0; width: 200px; height: 120px; padding: 0; opacity: 0.02; pointer-events: none; z-index: 0; background: none !important; }
+.szene-vorwaermen .szene { width: 200px; }

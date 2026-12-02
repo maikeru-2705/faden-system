@@ -218,14 +218,16 @@ function Buehne({
   useLayoutEffect(() => {
     const angreifer = szene[szene.schlaege[0]?.von ?? 'links'].id
     const marke = document.querySelector(`.marke[data-id="${CSS.escape(angreifer)}"]`)
-    const b = buehne.current?.getBoundingClientRect()
-    if (!b || !huelle.current || !buehne.current) return
+    // Ungedrehte Lage messen: getBoundingClientRect wäre schon durch die Zoom-Animation verkleinert
+    const el = buehne.current
+    if (!el || !huelle.current) return
+    const b = { left: el.offsetLeft, top: el.offsetTop }
     const m = marke?.getBoundingClientRect()
     const ox = m && m.width ? m.left + m.width / 2 : window.innerWidth / 2
     const oy = m && m.height ? m.top + m.height / 2 : window.innerHeight / 2
-    buehne.current.style.transformOrigin = `${ox - b.left}px ${oy - b.top}px`
-    buehne.current.style.setProperty('--cx', `${ox - b.left}px`)
-    buehne.current.style.setProperty('--cy', `${oy - b.top}px`)
+    el.style.transformOrigin = `${ox - b.left}px ${oy - b.top}px`
+    el.style.setProperty('--cx', `${ox - b.left}px`)
+    el.style.setProperty('--cy', `${oy - b.top}px`)
   }, [szene])
 
   // Klänge: Auftakt, je Schlag Waffe + Einschlag, am Ende Fallen
@@ -347,6 +349,58 @@ function Buehne({
               <option value="aus">aus</option>
             </select>
           </label>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Vorwärmen (E-106): Beim ersten Kampf richtet der Browser Verläufe, Masken, Iris und Leuchten erst ein
+ * (Shader, Ebenen) – das kostete im Test fast eine Sekunde ohne einen einzigen Frame, der Auftakt „hing“.
+ * Deshalb kurz nach dem Laden einmal eine unsichtbare Mini-Szene mit allen Effekten zeichnen.
+ */
+const ARTEN = ['schwert', 'lanze', 'axt', 'bogen', 'faust', 'wunschmagie', 'willensmagie', 'stab'] as const
+export function SzenenVorwaermen({ bild }: { bild?: string | null }) {
+  const [an, setAn] = useState(false)
+  useEffect(() => {
+    if (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const start = setTimeout(() => setAn(true), 700)
+    const ende = setTimeout(() => setAn(false), 2200)
+    return () => (clearTimeout(start), clearTimeout(ende))
+  }, [])
+  if (!an) return null
+  return (
+    <div className="szene-hintergrund intro szene-vorwaermen" aria-hidden="true">
+      <div className="szene intro" style={{ ['--cx' as string]: '20px', ['--cy' as string]: '20px' }}>
+        <div className="speed-linien" />
+        <div className="intro-schnitt" />
+        <div className="intro-blitz" />
+        <div className="szene-kamera kamera-krit kamera-zu-rechts">
+          <div className="szene-boden" />
+          <div className="kaempfer links spieler nah kommt">{bild ? <img src={bild} alt="" /> : <div className="silhouette">A</div>}</div>
+          <div className="kaempfer rechts gegner fern krit-getroffen">
+            <div className="silhouette">B</div>
+          </div>
+          {ARTEN.map((a) => (
+            <div key={a} className={`effekt nach-rechts art-${a}`} />
+          ))}
+          <div className="zahl-pop rechts krit">Kritisch! −9</div>
+        </div>
+        <div className="krit-cutin von-links">
+          <div className="cutin-band spieler">
+            <div className="silhouette">A</div>
+            <span className="cutin-text">Kritisch!</span>
+          </div>
+        </div>
+        <div className="szene-leisten">
+          <div className="leiste links spieler">
+            <div className="hp-zeile">
+              <div className="hp-balken">
+                <div style={{ width: '50%' }} />
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

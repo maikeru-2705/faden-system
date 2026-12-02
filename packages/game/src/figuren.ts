@@ -76,7 +76,23 @@ export interface FigurState {
   ladungen?: Record<string, number>
   /** Meisterklassen, die die SL per Story-Bedingung freigegeben hat (02 §3). */
   storyFrei: string[]
+  /** Zustand seit dem letzten Lager (E-100). Fehlt: alles voll. */
+  kapitel?: KapitelZustand
 }
+
+/** Was zwischen den Begegnungen eines Kapitels bleibt (E-33, E-100). */
+export interface KapitelZustand {
+  hp: number
+  haltbarkeit: Record<string, number>
+  erstarrung: number
+  wunden: number
+}
+
+/** Max HP mit Wunden: −20 % je Wunde, abgerundet (01 §5.3). */
+export const maxHpMitWunden = (max: number, wunden: number) => Math.max(1, Math.floor(max * (1 - 0.2 * wunden)))
+
+/** Ab so vielen Wunden kann eine Figur bis zum Lager nicht eingesetzt werden. */
+export const WUNDEN_GRENZE = 2
 
 // ── Erschaffung ──────────────────────────────────────────────────────────────
 

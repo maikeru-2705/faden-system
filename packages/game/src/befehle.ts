@@ -25,7 +25,7 @@ import { hatZustand, mitZustand, naechstesPhasenende, type ZustandArt } from './
 import { phasenBeginn, wolkeAuf, wolkenWurf } from './flaeche.ts'
 import { kannHandeln, type EinheitState, type Seite, type Spielstand } from './state.ts'
 import { FIGUR_BEFEHLE, figurBefehl, heilFortschritt, kampfFortschritt, nichtEingesetztFortschritt, type FigurBefehl } from './figurBefehle.ts'
-import { mitFiguren } from './figuren.ts'
+import { maxHpMitWunden, mitFiguren, WUNDEN_GRENZE } from './figuren.ts'
 import { gegnerVorschlag, offeneGegner } from './gegnerKi.ts'
 import { AKTIONS_BEFEHLE, aktionsBefehl, getrageneFallenLassen, type AktionsBefehl } from './aktionen.ts'
 
@@ -34,6 +34,7 @@ export type Akteur = { rolle: 'sl'; name: string } | { rolle: 'spieler'; id: str
 export type Befehl =
   | { typ: 'begegnung_starten'; begegnung: string; startzone?: string; teilnehmer?: string[] }
   | { typ: 'begegnung_beenden' }
+  | { typ: 'lager_aufschlagen' }
   | { typ: 'zuteilen'; figur: string; spieler: string | null; spielerName?: string }
   | { typ: 'bewegen'; id: string; x: number; y: number }
   | { typ: 'waffe_wechseln'; id: string; waffe: string }
@@ -69,7 +70,9 @@ export const kuerzelVon = (vorlage: string) => KUERZEL[vorlage] ?? vorlage.slice
  * Wer kämpft mit (E-74)? Ohne Angabe: alle freigegebenen Spielerfiguren; gibt es keine, die vorgefertigten Figuren (Erben).
  */
 export function standardTeilnehmer(c: Content, stand: Spielstand): string[] {
-  const pcs = Object.values(stand.figuren).filter((f) => f.status === 'freigegeben').map((f) => f.id)
+  const pcs = Object.values(stand.figuren)
+    .filter((f) => f.status === 'freigegeben' && (f.kapitel?.wunden ?? 0) < WUNDEN_GRENZE)
+    .map((f) => f.id)
   if (pcs.length) return pcs
   return [...c.figuren.keys()].filter((id) => !stand.figuren[id])
 }
@@ -97,6 +100,8 @@ export function begegnungEinheiten(c: Content, stand: Spielstand, begegnungId: s
   if (ids.length > zone.felder.length) return `Die Startzone hat nur ${zone.felder.length} Felder für ${ids.length} Figuren.`
   const figuren = ids.map((id) => c.figuren.get(id))
   if (figuren.some((f) => !f)) return 'Unbekannte Figur unter den Teilnehmern.'
+  const verwundet = ids.find((id) => (stand.figuren[id]?.kapitel?.wunden ?? 0) >= WUNDEN_GRENZE)
+  if (verwundet) return `${c.figuren.get(verwundet)!.name} hat ${WUNDEN_GRENZE} Wunden und kann bis zum Lager nicht kämpfen.`
   ;(figuren as NonNullable<(typeof figuren)[number]>[]).forEach((f, i) => {
     const feld = zone.felder[i % zone.felder.length]!
     const u = figurEinheit(c, f.id)
@@ -106,6 +111,13 @@ export function begegnungEinheiten(c: Content, stand: Spielstand, begegnungId: s
     // Inventar und Ladungen leben während der Begegnung an der Einheit (Tauschen, Verbrauch)
     e.inventar = [...f.inventar]
     const pc = stand.figuren[f.id]
+    // Kapitel (E-100): HP, Haltbarkeit, Erstarrung seit dem letzten Lager; Wunden senken max HP
+    if (pc?.kapitel) {
+      e.maxHp = maxHpMitWunden(e.maxHp, pc.kapitel.wunden)
+      e.hp = Math.max(1, Math.min(e.maxHp, pc.kapitel.hp))
+      e.erstarrung = pc.kapitel.erstarrung
+      for (const [wid, rest] of Object.entries(pc.kapitel.haltbarkeit)) if (wid in e.haltbarkeit) e.haltbarkeit[wid] = rest
+    }
     e.ladungen = {}
     for (const id of f.inventar) {
       const g = c.gegenstaende.get(id)
@@ -185,6 +197,12 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
       if (typeof einheiten === 'string') return fehler(einheiten)
       const beg = c.begegnungen.get(b.begegnung)!
       return ok({ typ: 'begegnung/gestartet', begegnung: b.begegnung, karte: beg.karte, einheiten, keinRueckzug: b.begegnung.startsWith('oneshot') })
+    }
+    case 'lager_aufschlagen': {
+      const nein = nurSl()
+      if (nein) return nein
+      if (stand.begegnung) return fehler('Erst die Begegnung beenden, dann das Lager aufschlagen.')
+      return ok({ typ: 'lager/aufgeschlagen' })
     }
     case 'begegnung_beenden':
       return nurSl() ?? ok(...nichtEingesetztFortschritt(c, stand, rng), { typ: 'begegnung/beendet' })

@@ -27,6 +27,8 @@ export interface KampfFolge {
 export type Ereignis =
   | { typ: 'begegnung/gestartet'; begegnung: string; karte: string; einheiten: EinheitState[]; keinRueckzug: boolean }
   | { typ: 'begegnung/beendet' }
+  /** Lager (E-33, E-100): alle Spielerfiguren wieder voll, Wunden und Erstarrung weg. */
+  | { typ: 'lager/aufgeschlagen' }
   | { typ: 'zuteilung/gesetzt'; figur: string; spieler: string | null; spielerName?: string }
   | { typ: 'einheit/bewegt'; id: string; x: number; y: number; kosten: number }
   | { typ: 'einheit/waffe'; id: string; waffe: string }
@@ -165,9 +167,27 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
       for (const e of Object.values(s.einheiten)) {
         if (e.quelle.kind !== 'figur' || !e.inventar) continue
         const f = figuren[e.quelle.id]
-        if (f && f.status === 'freigegeben') figuren[f.id] = { ...f, inventar: e.inventar.length ? e.inventar : f.inventar, ladungen: { ...(e.ladungen ?? {}) } }
+        if (!f || f.status !== 'freigegeben') continue
+        // Kapitel (E-100): HP, Haltbarkeit, Erstarrung bleiben; Rückzug = 1 Wunde und 1 HP; am Boden = 1 HP
+        const zurueck = e.status === 'zurueckgezogen'
+        const wunden = (f.kapitel?.wunden ?? 0) + (zurueck ? 1 : 0)
+        const hp = zurueck || e.amBoden || e.hp <= 0 ? 1 : e.hp
+        figuren[f.id] = {
+          ...f,
+          inventar: e.inventar.length ? e.inventar : f.inventar,
+          ladungen: { ...(e.ladungen ?? {}) },
+          kapitel: { hp, haltbarkeit: { ...e.haltbarkeit }, erstarrung: e.erstarrung, wunden },
+        }
       }
       return { ...s, figuren, begegnung: null, karte: null, runde: 0, einheiten: {}, geoeffnet: [], wolken: [] }
+    }
+    case 'lager/aufgeschlagen': {
+      const figuren: typeof s.figuren = {}
+      for (const [id, f] of Object.entries(s.figuren)) {
+        const { kapitel: _weg, ...rest } = f
+        figuren[id] = rest
+      }
+      return { ...s, figuren }
     }
     case 'zuteilung/gesetzt': {
       const einheiten = { ...s.einheiten }

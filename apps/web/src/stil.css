@@ -557,3 +557,6 @@ details.klappe > summary:hover { color: var(--ink); }
 .gambit-tabelle th { text-align: left; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); padding: 2px 4px; border-bottom: 1px solid var(--line); }
 .gambit-tabelle td { padding: 3px 4px; border-bottom: 1px dashed var(--line); white-space: nowrap; }
 .vorhersage-fenster:has(.gambit-tabelle) { width: auto; min-width: 300px; max-width: 420px; }
+
+/* Kapitel (E-100) */
+.kapitel-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 0.88rem; color: var(--muted); }

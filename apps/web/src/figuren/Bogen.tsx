@@ -42,6 +42,13 @@ export function Bogen({ c, stand, f, istSl, istBesitzer, befehl, bild }: Props &
           <p className="hinweis">
             {d.klasse} · Stufe {d.stufe} · {d.hintergrund} · {d.herkunft} · gespielt von {f.besitzerName}
           </p>
+          {f.kapitel && (
+            <p className="kapitel-zeile">
+              Seit dem letzten Lager: HP {f.kapitel.hp}
+              {f.kapitel.wunden > 0 && <span className="abzeichen gegner">{f.kapitel.wunden} {f.kapitel.wunden === 1 ? 'Wunde' : 'Wunden'} (−{f.kapitel.wunden * 20} % max HP)</span>}
+              {f.kapitel.erstarrung > 0 && <span className="abzeichen">Erstarrung {f.kapitel.erstarrung}</span>}
+            </p>
+          )}
         </div>
         <div className="ep-leiste" role="meter" aria-label="Erfahrung" aria-valuemin={0} aria-valuemax={100} aria-valuenow={d.ep}>
           <span>EP {d.ep}/100</span>

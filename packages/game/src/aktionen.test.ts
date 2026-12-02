@@ -178,3 +178,58 @@ describe('Inventar der Spielerfiguren übersteht die Begegnung', () => {
     expect(stand.figuren.sf_pia).toMatchObject({ inventar: ['eisenschwert', 'heiltrank'], ladungen: { heiltrank: 2 } })
   })
 })
+
+describe('Kapitel, Wunden und Lager (E-33, E-100)', () => {
+  const PIA: Akteur = { rolle: 'spieler', id: 'p1', name: 'Pia' }
+  function mitPia() {
+    let stand = leererStand()
+    const lauf = (a: Akteur, b: Befehl) => {
+      const r = befehlAusfuehren(c, stand, a, b, seededRng(2))
+      if (!r.ok) throw new Error(r.fehler)
+      for (const e of r.ereignisse) stand = anwenden(stand, e)
+    }
+    lauf(PIA, { typ: 'figur_einreichen', erschaffung: { ...leereErschaffung(), name: 'Pia', punkte: { hp: 2, str: 3, mag: 0, spd: 3, dex: 2, def: 2, res: 0, lck: 0, cha: 0 }, persoenlich: 'ruhige_hand', talente: ['schwert', 'bogen'] } })
+    lauf(SL, { typ: 'figur_freigeben', figur: 'sf_pia' })
+    return { lauf, get: () => stand, set: (s: Spielstand) => (stand = s) }
+  }
+
+  it('HP und Erstarrung bleiben zwischen Begegnungen; das Lager stellt alles wieder her', () => {
+    const p = mitPia()
+    p.lauf(SL, { typ: 'begegnung_starten', begegnung: 'halle' })
+    const max = p.get().einheiten['figur:sf_pia']!.maxHp
+    p.set(aendern(p.get(), 'figur:sf_pia', { hp: 7, erstarrung: 1 }))
+    p.lauf(SL, { typ: 'begegnung_beenden' })
+    expect(p.get().figuren.sf_pia!.kapitel).toMatchObject({ hp: 7, erstarrung: 1, wunden: 0 })
+    p.lauf(SL, { typ: 'begegnung_starten', begegnung: 'halle' })
+    expect(p.get().einheiten['figur:sf_pia']).toMatchObject({ hp: 7, erstarrung: 1, maxHp: max })
+    expect(versuch(p.get(), { typ: 'lager_aufschlagen' })).toMatchObject({ ok: false })
+    p.lauf(SL, { typ: 'begegnung_beenden' })
+    p.lauf(SL, { typ: 'lager_aufschlagen' })
+    expect(p.get().figuren.sf_pia!.kapitel).toBeUndefined()
+    p.lauf(SL, { typ: 'begegnung_starten', begegnung: 'halle' })
+    expect(p.get().einheiten['figur:sf_pia']).toMatchObject({ hp: max, erstarrung: 0 })
+  })
+
+  it('Rückzug: 1 Wunde (−20 % max HP), mit 2 Wunden bis zum Lager nicht einsetzbar', () => {
+    const p = mitPia()
+    p.lauf(SL, { typ: 'begegnung_starten', begegnung: 'halle' })
+    const max = p.get().einheiten['figur:sf_pia']!.maxHp
+    p.lauf(SL, { typ: 'begegnung_beenden' })
+    for (let w = 1; w <= 2; w++) {
+      p.lauf(SL, { typ: 'begegnung_starten', begegnung: 'halle' })
+      p.set(aendern(p.get(), 'figur:sf_pia', { hp: 0, aktiv: false, status: 'zurueckgezogen' }))
+      p.lauf(SL, { typ: 'begegnung_beenden' })
+      expect(p.get().figuren.sf_pia!.kapitel).toMatchObject({ hp: 1, wunden: w })
+      if (w === 1) {
+        p.lauf(SL, { typ: 'begegnung_starten', begegnung: 'halle' })
+        const e = p.get().einheiten['figur:sf_pia']!
+        expect(e.maxHp).toBe(Math.floor(max * 0.8))
+        expect(e.hp).toBe(1)
+        p.lauf(SL, { typ: 'begegnung_beenden' })
+      }
+    }
+    expect(versuch(p.get(), { typ: 'begegnung_starten', begegnung: 'halle', teilnehmer: ['sf_pia'] })).toMatchObject({ ok: false, fehler: expect.stringMatching(/2 Wunden/) })
+    p.lauf(SL, { typ: 'lager_aufschlagen' })
+    p.lauf(SL, { typ: 'begegnung_starten', begegnung: 'halle', teilnehmer: ['sf_pia'] })
+  })
+})

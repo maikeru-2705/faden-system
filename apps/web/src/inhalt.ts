@@ -36,6 +36,8 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
       return `Begegnung „${content.begegnungen.get(ev.begegnung)?.name ?? ev.begegnung}“ beginnt.`
     case 'begegnung/beendet':
       return 'Die Begegnung ist beendet.'
+    case 'lager/aufgeschlagen':
+      return 'Die Gruppe schlägt ein Lager auf: alle sind wieder bei vollen Kräften, Wunden und Erstarrung sind weg.'
     case 'zuteilung/gesetzt':
       return `${content.figuren.get(ev.figur)?.name.split(' ')[0] ?? ev.figur} wird gespielt von ${ev.spielerName ?? (ev.spieler ? 'einem Spieler' : 'der SL')}.`
     case 'einheit/bewegt':

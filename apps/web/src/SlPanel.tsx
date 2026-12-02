@@ -9,6 +9,7 @@ import {
   offeneGegner,
   siegStand,
   standardTeilnehmer,
+  WUNDEN_GRENZE,
   ZUSTAND_NAME,
   type Befehl,
   type EinheitState,
@@ -168,6 +169,35 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
       </section>
       </>)}
 
+      {bereich === 'begegnung' && !stand.begegnung && Object.values(stand.figuren).some((f) => f.status === 'freigegeben') && (
+        <section className="panel">
+          <h2>Kapitel und Lager</h2>
+          <p className="hinweis">HP, Haltbarkeit, Erstarrung und Wunden bleiben zwischen den Begegnungen. Das Lager (etwa einmal pro Session) stellt alles wieder her.</p>
+          <ul className="liste klein">
+            {Object.values(stand.figuren)
+              .filter((f) => f.status === 'freigegeben')
+              .map((f) => (
+                <li key={f.id}>
+                  <strong>{f.erschaffung.name}</strong>{' '}
+                  {f.kapitel ? (
+                    <span className="hinweis">
+                      HP {f.kapitel.hp}
+                      {f.kapitel.wunden ? ` · ${f.kapitel.wunden} ${f.kapitel.wunden === 1 ? 'Wunde' : 'Wunden'}` : ''}
+                      {f.kapitel.erstarrung ? ` · Erstarrung ${f.kapitel.erstarrung}` : ''}
+                    </span>
+                  ) : (
+                    <span className="hinweis">ausgeruht</span>
+                  )}
+                </li>
+              ))}
+          </ul>
+          <div className="knopf-reihe">
+            <button onClick={() => ausfuehren({ typ: 'lager_aufschlagen' })} disabled={!Object.values(stand.figuren).some((f) => f.kapitel)}>
+              Lager aufschlagen
+            </button>
+          </div>
+        </section>
+      )}
       {bereich === 'begegnung' && (
       <section className="panel">
         <h2>Begegnung</h2>
@@ -215,10 +245,12 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
               <input
                 type="checkbox"
                 checked={teilnehmer.includes(f.id)}
+                disabled={(stand.figuren[f.id]?.kapitel?.wunden ?? 0) >= WUNDEN_GRENZE}
                 onChange={(e) => setTeilnehmer(e.target.checked ? [...teilnehmer, f.id] : teilnehmer.filter((x) => x !== f.id))}
               />
               {f.name.split(' ')[0]}
               {stand.figuren[f.id] ? ' (Spielerfigur)' : ''}
+              {(stand.figuren[f.id]?.kapitel?.wunden ?? 0) >= WUNDEN_GRENZE && <span className="warn"> – {WUNDEN_GRENZE} Wunden, bis zum Lager nicht einsetzbar</span>}
             </label>
           ))}
         </fieldset>

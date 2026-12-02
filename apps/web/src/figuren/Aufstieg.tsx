@@ -25,6 +25,8 @@ export function Aufstieg({ protokoll, stand }: { protokoll: GespeichertesEreigni
       gesehen.current = letzte
       return
     }
+    // Nach „Zurücknehmen“ ist das Protokoll kürzer: dort weiterzählen
+    if (letzte < gesehen.current) gesehen.current = letzte
     const neu = protokoll.filter((e) => e.seq > gesehen.current! && e.ereignis.typ === 'figur/aufstieg')
     gesehen.current = Math.max(gesehen.current, letzte)
     if (neu.length === 0) return

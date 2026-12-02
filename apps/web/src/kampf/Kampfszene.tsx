@@ -135,6 +135,8 @@ export function Kampfszene({ protokoll, stand, bilder }: { protokoll: Gespeicher
       gesehen.current = letzte // nur, was ab jetzt live passiert
       return
     }
+    // Nach „Zurücknehmen“ ist das Protokoll kürzer: dort weiterzählen
+    if (letzte < gesehen.current) gesehen.current = letzte
     const neu = protokoll.filter((e) => e.seq > gesehen.current! && e.ereignis.typ === 'kampf')
     gesehen.current = Math.max(gesehen.current, letzte)
     const aktuell = leseSzenenEinstellung()

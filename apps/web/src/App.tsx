@@ -24,6 +24,9 @@ export function App() {
 
 function SpielSeite() {
   const spiel = useSpiel()
+  // Erst wenn der Server den Stand samt Protokoll geschickt hat: sonst hielte die Oberfläche das ganze
+  // Protokoll für „gerade passiert“ und spielte alle alten Kämpfe als Szenen ab.
+  if (!spiel.ich) return <div className="mitte">Verbinde …</div>
   return <Spiel spiel={spiel} />
 }
 

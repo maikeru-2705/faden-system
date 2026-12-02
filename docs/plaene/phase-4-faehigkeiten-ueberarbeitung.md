@@ -100,7 +100,7 @@ Spalte „neu“ = Wirkung in der Engine. Zahlen sind ein erster Wurf und werden
 | **Zurückholbar**, **Gehorsam**, **Befehligbar**, **Fallender Befehl** | SL | gehören zu „Benennen/Zurückholen“ → 2c-3b-Lore. |
 
 ## Ergebnis und Abweichungen
-- **Kristallwolke** vorerst vereinfacht (3×3, 3 Runden, Erstarrung +1) statt der wachsenden Wolke aus 04 §2 mit Festsetzen und Kristalltod – offen für den Autor.
+- **Kristallwolke** vorerst vereinfacht (3×3, 3 Runden, Erstarrung +1) statt der wachsenden Wolke aus 04 §2 mit Festsetzen und Kristalltod – entschieden wird beim geplanten Umbau des One-Shots (Autor, 2026-12-02).
 - **Strahl der Gewissheit** ist physisch (Mt 10 + Str): Der Gewissheitswächter hat Mag 0, als magischer Strahl hätte er gegen die Erben keinen Schaden gemacht.
 - **Zustandschance** mit halber Differenz (siehe E-95).
 - Die Gegner-KI bewertet Fähigkeiten von jedem erreichbaren Feld aus; der Vorschlag für den Wächter mit drei Erben in einer Linie dauert im Test rund 30 ms.

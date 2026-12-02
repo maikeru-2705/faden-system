@@ -383,6 +383,8 @@ function useTreffer(protokoll: GespeichertesEreignis[]) {
       gesehen.current = letzte
       return
     }
+    // Nach „Zurücknehmen“ ist das Protokoll kürzer: dort weiterzählen
+    if (letzte < gesehen.current) gesehen.current = letzte
     // Gambits (E-96) zeigen ihre Treffer sofort auf der Karte
     const gambits = protokoll.filter((e) => e.seq > gesehen.current! && e.ereignis.typ === 'aktion/wirkung' && !!e.ereignis.treffer?.length)
     if (gambits.length) {

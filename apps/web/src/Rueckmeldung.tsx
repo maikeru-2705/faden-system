@@ -63,6 +63,8 @@ export function useEreignisKlaenge(protokoll: GespeichertesEreignis[]) {
       gesehen.current = letzte
       return
     }
+    // Nach „Zurücknehmen“ ist das Protokoll kürzer: dort weiterzählen
+    if (letzte < gesehen.current) gesehen.current = letzte
     const neu = protokoll.filter((e) => e.seq > gesehen.current!)
     gesehen.current = Math.max(gesehen.current, letzte)
     const klaenge = new Set(neu.map((e) => EREIGNIS_KLANG[e.ereignis.typ]).filter((k): k is Klang => !!k))
@@ -110,6 +112,8 @@ export function Randhinweise({ protokoll, stand, ichName }: { protokoll: Gespeic
       gesehen.current = letzte
       return
     }
+    // Nach „Zurücknehmen“ ist das Protokoll kürzer: dort weiterzählen
+    if (letzte < gesehen.current) gesehen.current = letzte
     const neu = protokoll.filter((e) => e.seq > gesehen.current! && HINWEIS_TYPEN.has(e.ereignis.typ) && !(e.ereignis.typ === 'chat' && e.von === ichName))
     gesehen.current = Math.max(gesehen.current, letzte)
     if (neu.length === 0) return

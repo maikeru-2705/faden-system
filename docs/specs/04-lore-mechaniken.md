@@ -42,7 +42,7 @@ Effekte sind kumulativ (Stufe 3 hat auch die Effekte von 1 und 2).
 
 ## 2. Kristallwolke (Gelände-Effekt, wächst)
 
-> **Stand Plattform (E-98), offen:** Umgesetzt ist vorerst eine vereinfachte Wolke für den One-Shot: „Kristallwolke zünden“ legt 3×3 Felder für 3 Runden; wer darin eine Phase beginnt oder sie betritt, bekommt Erstarrung +1 mit Chance 40 + ⌊(Mag der Hand − Res)/2⌋; Treffer darin −10. Die volle Fassung unten (Wachstum, festgesetzt, Kristalltod) ist noch nicht umgesetzt – der Autor entscheidet, welche gilt.
+> **Stand Plattform (E-98), offen:** Umgesetzt ist vorerst eine vereinfachte Wolke für den One-Shot: „Kristallwolke zünden“ legt 3×3 Felder für 3 Runden; wer darin eine Phase beginnt oder sie betritt, bekommt Erstarrung +1 mit Chance 40 + ⌊(Mag der Hand − Res)/2⌋; Treffer darin −10. Die volle Fassung unten (Wachstum, festgesetzt, Kristalltod) ist noch nicht umgesetzt – entschieden wird beim Umbau des One-Shots (Autor, 2026-12-02).
 
 - **Daten:** Zentrum, Radius in Feldern, Wachstum pro Runde, Maximalradius, Schwierigkeit. Alt „3 m Radius, +3 m pro Runde, max 12 m“ → **neu 1 Feld, +1 pro Runde, max 4 Felder** (1 Feld = 3 m, E-31).
 - **Auslöser:** Einheit beginnt ihre Phase in der Wolke → **Wille-Probe** (alt: Konstitutionsrettungswurf).

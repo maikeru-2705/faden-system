@@ -104,7 +104,7 @@ Oben **Figuren** (für alle).
 
    Rechts zeigt die Vorschau, wohin sich die Figur bis Stufe 45 grob entwickelt. Was noch fehlt, steht in der Übersicht.
 2. **Einreichen.** Die Figur wartet dann auf die SL. Gibt die SL sie mit einer Anmerkung zurück, lässt sie sich überarbeiten und neu einreichen.
-3. **Porträt:** Ist die Figur freigegeben, oben links auf dem Bogen **Bild wählen** (PNG, JPEG, WebP oder GIF, bis 10 MB). Es erscheint in der Kampfszene und rund in der Marke auf der Karte. Die SL kann Bilder für alle Figuren und Gegner auch in **Werkstatt → Bilder** setzen.
+3. **Porträt:** Ist die Figur freigegeben, oben links auf dem Bogen **Bild wählen** (PNG, JPEG, WebP oder GIF, bis 10 MB). Es erscheint in der Kampfszene und rund in der Marke auf der Karte. Darunter lässt sich der **Krit-Ausschnitt** wählen oder eine eigene **Nahaufnahme** hochladen (siehe Kampfszene). Die SL kann Bilder für alle Figuren und Gegner auch in **Werkstatt → Bilder** setzen.
 
 **SL: prüfen und freigeben**
 - Eingereichte Figuren stehen links mit „wartet auf Freigabe“.
@@ -146,6 +146,7 @@ Bei jedem Angriff erscheint für alle eine kurze Szene im Fire-Emblem-Stil. Sie 
   - Je Erbe, Spielerfigur und Gegnervorlage ein Bild hochladen (PNG, JPEG, WebP, GIF, bis 10 MB), z. B. die Ganzkörper-Bilder aus dem Vault (`Art/Erben`, `Art/NPCs`).
   - Ohne Bild erscheint eine farbige Silhouette mit Kürzel.
   - Am schönsten wirken Bilder mit durchsichtigem Hintergrund. Aquarelle auf Weiß werden zu den Rändern hin weich ausgeblendet.
+  - **Krit-Nahaufnahme (E-107):** Unter jedem Bild **Ausschnitt …**: einen Kreis oder ein Quadrat auf das Gesicht ziehen (Größe mit Regler oder Mausrad). Auf genau diesen Ausschnitt zoomt die Einblendung „Kritisch!“. Wer ein eigenes Nahaufnahme-Bild hat, lädt es mit **Nahaufnahme hochladen** hoch; dann nutzt die Einblendung dieses Bild (auch mit Ausschnitt). Ohne Ausschnitt nimmt sie den oberen Teil des Bildes.
   - Die Bilder liegen in `daten/bilder/` (beim Sichern mitkopieren).
 
 ### Eigene Klangeffekte

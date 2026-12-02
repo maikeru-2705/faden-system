@@ -59,7 +59,7 @@ export function Figuren({ stand, ich, befehl, bilder }: { stand: Spielstand; ich
   } else if (f.status !== 'freigegeben') {
     inhalt = <Pruefen f={f} istSl={istSl} istBesitzer={f.besitzer === ich.id} befehl={befehl} bearbeiten={() => setBearbeiten(true)} />
   } else {
-    inhalt = <Bogen key={f.id} c={c} stand={stand} f={f} istSl={istSl} istBesitzer={f.besitzer === ich.id} befehl={befehl} bild={bilder[`figur_${f.id}`]} />
+    inhalt = <Bogen key={f.id} c={c} stand={stand} f={f} istSl={istSl} istBesitzer={f.besitzer === ich.id} befehl={befehl} bild={bilder[`figur_${f.id}`]} bilder={bilder} />
   }
 
   return (

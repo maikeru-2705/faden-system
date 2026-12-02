@@ -5,7 +5,7 @@ import { KartenEditor } from './KartenEditor.tsx'
 import { BilderEditor } from './BilderEditor.tsx'
 import { SzenenEditor } from './SzenenEditor.tsx'
 import type { MusikDaten } from '../verbindung.ts'
-import type { Spielstand } from '@faden/game'
+import type { Befehl, Spielstand } from '@faden/game'
 
 export function Werkstatt({
   inhaltVersion,
@@ -13,12 +13,14 @@ export function Werkstatt({
   stand,
   bilder,
   musik,
+  befehl,
 }: {
   inhaltVersion: number
   imSpielStarten: (begegnung: string) => void
   stand: Spielstand
   bilder: Record<string, number>
   musik: MusikDaten | null
+  befehl: (b: Befehl) => Promise<string | null>
 }) {
   const [bereich, setBereich] = useState<'karten' | 'begegnungen' | 'szenen' | 'bilder'>('karten')
   return (
@@ -44,7 +46,7 @@ export function Werkstatt({
       ) : bereich === 'szenen' ? (
         <SzenenEditor inhaltVersion={inhaltVersion} bilder={bilder} musik={musik} />
       ) : (
-        <BilderEditor stand={stand} bilder={bilder} />
+        <BilderEditor stand={stand} bilder={bilder} befehl={befehl} />
       )}
     </div>
   )

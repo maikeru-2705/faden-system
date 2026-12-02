@@ -23,7 +23,7 @@ import { anwenden, type Ereignis, type KampfFolge } from './events.ts'
 import { bewegungsbereich, geschlosseneTueren, restNachAktion, kampfEinheit, KEIN_GEGENANGRIFF, kuensteVon, ohneGegenangriff, reichweite, waffenVon } from './einheiten.ts'
 import { hatZustand, mitZustand, naechstesPhasenende, type ZustandArt } from './zustaende.ts'
 import { phasenBeginn, wolkeAuf, wolkenWurf } from './flaeche.ts'
-import { kannHandeln, type EinheitState, type Seite, type Spielstand } from './state.ts'
+import { kannHandeln, type Ausschnitt, type EinheitState, type Seite, type Spielstand } from './state.ts'
 import { angeforderteProbe } from './proben.ts'
 import { FIGUR_BEFEHLE, figurBefehl, heilFortschritt, kampfFortschritt, nichtEingesetztFortschritt, type FigurBefehl } from './figurBefehle.ts'
 import { maxHpMitWunden, mitFiguren, WUNDEN_GRENZE } from './figuren.ts'
@@ -36,6 +36,7 @@ export type Befehl =
   | { typ: 'begegnung_starten'; begegnung: string; startzone?: string; teilnehmer?: string[]; aufstellung?: boolean }
   | { typ: 'aufstellen'; id: string; x: number; y: number }
   | { typ: 'kampf_beginnen' }
+  | { typ: 'bild_ausschnitt'; schluessel: string; ausschnitt: Ausschnitt | null }
   | { typ: 'probe_anfordern'; figur: string; wert: string; schwierigkeit: Difficulty; fertigkeit?: string; bonus?: number; notiz?: string }
   | { typ: 'probe_abbrechen'; id: string }
   | { typ: 'begegnung_beenden' }
@@ -218,6 +219,18 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
       const da = Object.values(stand.einheiten).find((u) => u.aktiv && u.id !== e.id && u.x === b.x && u.y === b.y)
       if (da && da.seite !== 'spieler') return fehler('Dort steht ein Gegner.')
       return ok({ typ: 'einheit/aufgestellt', id: e.id, x: b.x, y: b.y, ...(da ? { tausch: { id: da.id, x: e.x, y: e.y } } : {}) })
+    }
+    case 'bild_ausschnitt': {
+      // SL: jedes Bild; Spieler: nur Porträt/Nahaufnahme der eigenen Figur (wie beim Hochladen, E-94)
+      const m = /^(?:krit_)?(figur|gegner)_([a-z0-9_]{1,60})$/.exec(b.schluessel)
+      if (!m) return fehler('Ausschnitte gibt es nur für Figuren- und Gegnerbilder.')
+      if (akteur.rolle !== 'sl' && (m[1] !== 'figur' || stand.figuren[m[2]!]?.besitzer !== akteur.id)) return fehler('Nur das Bild deiner eigenen Figur.')
+      const a = b.ausschnitt
+      if (a) {
+        const gueltig = [a.x, a.y, a.w, a.h].every((v) => typeof v === 'number' && v >= 0 && v <= 1) && a.w > 0.02 && a.h > 0.02 && a.x + a.w <= 1.0001 && a.y + a.h <= 1.0001
+        if (!gueltig || (a.form !== 'kreis' && a.form !== 'quadrat')) return fehler('Ungültiger Ausschnitt.')
+      }
+      return ok({ typ: 'bild/ausschnitt', schluessel: b.schluessel, ausschnitt: a ? { x: a.x, y: a.y, w: a.w, h: a.h, form: a.form } : null })
     }
     case 'kampf_beginnen': {
       const nein = nurSl()

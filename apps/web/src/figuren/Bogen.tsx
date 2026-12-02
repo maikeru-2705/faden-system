@@ -1,6 +1,7 @@
 /** Figurenbogen (06 M2): Werte, Kampfwerte, Ränge, Fähigkeiten, Inventar, Klassenwechsel, SL-Werkzeuge. */
 import { useState } from 'react'
 import { api } from '../api.ts'
+import { KritBildVerwaltung } from '../Ausschnitt.tsx'
 import { classCap, KLASSENSTUFEN, STUFE_AB, type Content, type Klasse } from '@faden/content'
 import { STAT_KEYS, WEAPON_TYPES, type WeaponType } from '@faden/rules'
 import { klasseFrei, mitKlassenboden, type Befehl, type FigurState, type Spielstand } from '@faden/game'
@@ -17,7 +18,7 @@ interface Props {
 
 const STUFE_NAME: Record<string, string> = { grund: 'Grund', anfaenger: 'Anfänger', spezialist: 'Spezialist', fortgeschritten: 'Fortgeschritten', meister: 'Meister' }
 
-export function Bogen({ c, stand, f, istSl, istBesitzer, befehl, bild }: Props & { bild?: number }) {
+export function Bogen({ c, stand, f, istSl, istBesitzer, befehl, bild, bilder }: Props & { bild?: number; bilder: Record<string, number> }) {
   const d = bogenDaten(c, f)
   const [meldung, setMeldung] = useState<string | null>(null)
   const darf = istSl || istBesitzer
@@ -37,6 +38,7 @@ export function Bogen({ c, stand, f, istSl, istBesitzer, befehl, bild }: Props &
     <div className="bogen">
       <header className="bogen-kopf">
         <Portraet f={f} bild={bild} darf={darf && f.status === 'freigegeben'} meldung={setMeldung} />
+        {darf && f.status === 'freigegeben' && <KritBildVerwaltung basis={`figur_${f.id}`} bilder={bilder} stand={stand} befehl={befehl} meldung={setMeldung} />}
         <div className="wachsen">
           <h1>{d.name}</h1>
           <p className="hinweis">

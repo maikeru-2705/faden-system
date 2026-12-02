@@ -4,7 +4,7 @@
  */
 import type { DownedState, Stats, Strike, WeaponType } from '@faden/rules'
 import type { Erschaffung, FigurState } from './figuren.ts'
-import type { EinheitState, ProbenAnfrage, Seite, Spielstand } from './state.ts'
+import type { Ausschnitt, EinheitState, ProbenAnfrage, Seite, Spielstand } from './state.ts'
 import { leererStand } from './state.ts'
 import { nachPhasenende, type ZustandEintrag } from './zustaende.ts'
 import type { Wolke } from './flaeche.ts'
@@ -29,6 +29,8 @@ export type Ereignis =
   /** Aufstellung (E-104): eine Einheit auf ein Startfeld, ggf. Tausch mit einer anderen; Kampfbeginn. */
   | { typ: 'einheit/aufgestellt'; id: string; x: number; y: number; tausch?: { id: string; x: number; y: number } }
   | { typ: 'kampf/begonnen' }
+  /** Bildausschnitt für die Krit-Einblendung (E-107); null = entfernen. */
+  | { typ: 'bild/ausschnitt'; schluessel: string; ausschnitt: Ausschnitt | null }
   /** Angeforderte Probe (E-103) und ihr Abbruch. */
   | { typ: 'probe/angefordert'; anfrage: ProbenAnfrage }
   | { typ: 'probe/abgebrochen'; id: string }
@@ -195,6 +197,12 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
     case 'einheit/aufgestellt': {
       const next = mitEinheit(s, ev.id, (e) => ({ ...e, x: ev.x, y: ev.y }))
       return ev.tausch ? mitEinheit(next, ev.tausch.id, (e) => ({ ...e, x: ev.tausch!.x, y: ev.tausch!.y })) : next
+    }
+    case 'bild/ausschnitt': {
+      const ausschnitte = { ...s.ausschnitte }
+      if (ev.ausschnitt) ausschnitte[ev.schluessel] = ev.ausschnitt
+      else delete ausschnitte[ev.schluessel]
+      return { ...s, ausschnitte }
     }
     case 'kampf/begonnen':
       return { ...s, aufstellung: null }

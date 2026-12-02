@@ -585,3 +585,21 @@ a.knopf { color: var(--ink); text-decoration: none; }
 .probe-anfrage p { margin: 0; }
 .probe-chance { font: 700 1.4rem var(--mono); color: var(--gold-hell); }
 #chat-an { width: auto; flex: 0 1 auto; }
+
+/* Krit-Ausschnitt (E-107) */
+.krit-verwaltung { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.krit-ausschnitt-knopf { width: 56px; height: 56px; padding: 0; border: 2px solid var(--gold); flex: none; }
+.krit-ausschnitt-knopf.kreis { border-radius: 50%; }
+.krit-knoepfe { display: grid; gap: 4px; }
+.ausschnitt-hintergrund { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 16px; background: rgba(5, 6, 10, 0.6); }
+.ausschnitt-fenster { width: min(860px, 100%); max-height: calc(100vh - 32px); overflow: auto; display: grid; gap: 10px; padding: 16px; background: var(--panel); border: 1px solid var(--gold); border-radius: var(--r3); box-shadow: var(--schatten-hoch); }
+.ausschnitt-fenster h2 { margin: 0; text-transform: none; letter-spacing: 0; color: var(--ink); font-size: 1.15rem; }
+.ausschnitt-inhalt { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+.ausschnitt-bild { position: relative; flex: 1 1 360px; display: flex; justify-content: center; background: #fff; border-radius: var(--r2); overflow: hidden; touch-action: none; user-select: none; }
+.ausschnitt-bild img { display: block; max-width: 100%; max-height: 62vh; }
+.ausschnitt-rahmen { position: absolute; border: 2px solid var(--gold); box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45); cursor: move; }
+.ausschnitt-rahmen.kreis { border-radius: 50%; }
+.ausschnitt-seite { display: grid; gap: 10px; justify-items: start; width: 180px; }
+.ausschnitt-vorschau { width: 160px; height: 160px; border: 3px solid var(--gold); background-color: #120a02; }
+.ausschnitt-vorschau.kreis { border-radius: 50%; }
+.ausschnitt-flaeche { position: relative; display: inline-block; line-height: 0; }

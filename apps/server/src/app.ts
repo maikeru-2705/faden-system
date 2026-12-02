@@ -371,7 +371,7 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     const ich = ichAus(req)
     if (!ich) return false
     if (ich.rolle === 'sl') return true
-    const m = /^figur_(.+)$/.exec(schluessel)
+    const m = /^(?:krit_)?figur_(.+)$/.exec(schluessel)
     return !!m && stand.figuren[m[1]!]?.besitzer === ich.id
   }
   const nurBildBerechtigte = async (req: FastifyRequest, reply: FastifyReply) => {

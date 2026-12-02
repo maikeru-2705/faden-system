@@ -128,6 +128,7 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 | E-104 | Aufstellung vor dem Kampf | Beim Start wählbar (Standard an): Die Spieler stellen ihre Einheiten auf den Startfeldern um oder tauschen; die SL beginnt den Kampf, erst dann läuft das Phasenbanner und gehen Aktionen. | `befehle.ts`, `Spiel.tsx` |
 | E-105 | Kartenbild | Gemaltes Bild einer Karte (`karte_<id>`) unter dem Raster in Spiel und Werkstatt; Sichtbarkeit der Geländefarben darüber einstellbar. Felder und ihre Regeln bleiben die aus dem Raster. | `KartenGrafik.tsx`, `KartenEditor.tsx` |
 | E-106 | Auftakt der Kampfszene | Die Szene wächst wie eine Iris aus der Marke des Angreifers auf der Karte (Zoom), Speedlines und ein Lichtschnitt, die Kämpfer stürmen von den Rändern herein, die Namensleisten steigen auf. Beim Treffer rückt die Kamera zum Ziel, beim Krit näher. Vor einem kritischen Treffer: Einblendung mit Porträt und „Kritisch!“ (Klang `krit_ansage`). Überspringen und „Bewegung reduzieren“ gelten weiter. | `kampf/Kampfszene.tsx`, `kampfszene.css` |
+| E-107 | Gesicht in der Krit-Einblendung | Die Einblendung zeigt einen Kreis- oder Quadrat-Ausschnitt des Porträts (oder einer eigenen Nahaufnahme `krit_figur_<id>` / `krit_gegner_<vorlage>`) und zoomt langsam heran. Den Ausschnitt wählt die SL in der Werkstatt, Spieler für die eigene Figur auf dem Bogen; er liegt im Spielstand (Ereignis `bild/ausschnitt`). Ohne Ausschnitt: oberer Bildteil. | `Ausschnitt.tsx`, `kampf/Kampfszene.tsx` |
 
 ## 3. Was wir von Fortune's Weave übernehmen und was nicht
 
@@ -190,6 +191,7 @@ Die Kampagne **„Wunsch und Wille“** (30 Sessions, 3 Arcs) und ihr One-Shot-P
 | 2026-12-01 | E-84: Siegbedingungen für alle sichtbar und automatisch geprüft; One-Shot-Begegnungen mit Zielen versehen; E-79, E-80, E-83 vom Autor bestätigt. |
 | 2026-12-01 | 2c-3a: E-85 bis E-87 (Gegenstände, Tauschen, Retten/Absetzen, Türen/Truhen/Hebel, Fähigkeiten als Knopf). Heldinnen- und Gegnerfähigkeiten bekommen vorher noch eine Überarbeitung. |
 | 2026-12-01 | E-91: Kampfszene mit der Seite der laufenden Phase links; Klangeffekte. |
+| 2026-12-02 | E-107: Krit-Ausschnitt und Nahaufnahme für die Einblendung. |
 | 2026-12-02 | E-106: Auftakt der Kampfszene (Zoom aus der Karte, Kamera, Krit-Einblendung). |
 | 2026-12-02 | Meilenstein 2d (Kampagnenrahmen): E-100 bis E-105 – Kapitel/Lager/Wunden, Sicherung, Szenen, Flüstern, Proben anfordern, Aufstellung, Kartenbild. |
 | 2026-12-01 | E-95 bis E-99: Überarbeitung der Heldinnen- und Gegnerfähigkeiten im Fire-Emblem-Stil ([Plan](../plaene/phase-4-faehigkeiten-ueberarbeitung.md)). Kristallwolke vorerst vereinfacht (offen, siehe 04 §2). |

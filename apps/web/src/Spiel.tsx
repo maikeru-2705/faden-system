@@ -257,6 +257,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
           stand={stand}
           bilder={spiel.bilder}
           musik={spiel.musik}
+          befehl={befehl}
           imSpielStarten={async (id) => {
             setAnsicht('spiel')
             setAuswahl(null)

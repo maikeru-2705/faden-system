@@ -1,6 +1,7 @@
 /** Werkstatt: Bilder für die Kampfszene zuordnen (E-81). */
 import { useState } from 'react'
-import type { Spielstand } from '@faden/game'
+import { KritBildVerwaltung } from '../Ausschnitt.tsx'
+import type { Befehl, Spielstand } from '@faden/game'
 import { api } from '../api.ts'
 import { content } from '../inhalt.ts'
 
@@ -10,7 +11,7 @@ interface Eintrag {
   kuerzel: string
 }
 
-export function BilderEditor({ stand, bilder }: { stand: Spielstand; bilder: Record<string, number> }) {
+export function BilderEditor({ stand, bilder, befehl }: { stand: Spielstand; bilder: Record<string, number>; befehl: (b: Befehl) => Promise<string | null> }) {
   const [meldung, setMeldung] = useState<string | null>(null)
   const pcs = new Set(Object.keys(stand.figuren))
   const gruppen: Array<[string, Eintrag[]]> = [
@@ -64,6 +65,9 @@ export function BilderEditor({ stand, bilder }: { stand: Spielstand; bilder: Rec
                       <button className="leise" onClick={() => api.bildLoeschen(e.schluessel).catch((err) => setMeldung((err as Error).message))}>
                         Bild entfernen
                       </button>
+                    )}
+                    {(e.schluessel.startsWith('figur_') || e.schluessel.startsWith('gegner_')) && (
+                      <KritBildVerwaltung basis={e.schluessel} bilder={bilder} stand={stand} befehl={befehl} meldung={setMeldung} />
                     )}
                   </div>
                 )

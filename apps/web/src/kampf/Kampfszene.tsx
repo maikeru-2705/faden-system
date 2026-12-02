@@ -6,8 +6,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { sfx } from '../klang/sfx.ts'
 import type { Strike } from '@faden/rules'
-import type { EinheitState, GespeichertesEreignis, Spielstand } from '@faden/game'
+import type { Ausschnitt, EinheitState, GespeichertesEreignis, Spielstand } from '@faden/game'
 import { content, trefferZustand } from '../inhalt.ts'
+import { ausschnittStil, kritBild } from '../Ausschnitt.tsx'
 import './kampfszene.css'
 
 export type SzenenEinstellung = 'an' | 'bosse' | 'aus'
@@ -35,6 +36,8 @@ interface Kaempfer {
   kuerzel: string
   seite: EinheitState['seite']
   bild: string | null
+  /** Bild und Ausschnitt für die Krit-Einblendung (E-107). */
+  krit: { url: string; ausschnitt: Ausschnitt | null } | null
   hpStart: number
   maxHp: number
   waffe: string
@@ -90,6 +93,7 @@ export function szeneAus(ev: Extract<GespeichertesEreignis['ereignis'], { typ: '
       kuerzel: u.kuerzel,
       seite: u.seite,
       bild: v ? `/api/bilder/${bildSchluessel(u)}?v=${v}` : null,
+      krit: kritBild(bildSchluessel(u), bilder, stand),
       hpStart: Math.min(u.maxHp, vorher(wer, u)),
       maxHp: u.maxHp,
       waffe: w?.name ?? waffeId,
@@ -315,7 +319,11 @@ function Buehne({
         {cutin && (
           <div className={`krit-cutin von-${cutin.von}`} key={`c${phase.i}`}>
             <div className={`cutin-band ${szene[cutin.von].seite}`}>
-              {szene[cutin.von].bild ? <img src={szene[cutin.von].bild!} alt="" draggable={false} /> : <div className="silhouette">{szene[cutin.von].kuerzel}</div>}
+              {szene[cutin.von].krit ? (
+                <div className={`cutin-gesicht ${szene[cutin.von].krit!.ausschnitt?.form ?? 'kreis'}`} style={ausschnittStil(szene[cutin.von].krit!.url, szene[cutin.von].krit!.ausschnitt)} />
+              ) : (
+                <div className="cutin-gesicht kreis ohne-bild">{szene[cutin.von].kuerzel}</div>
+              )}
               <span className="cutin-text">Kritisch!</span>
             </div>
           </div>
@@ -389,7 +397,7 @@ export function SzenenVorwaermen({ bild }: { bild?: string | null }) {
         </div>
         <div className="krit-cutin von-links">
           <div className="cutin-band spieler">
-            <div className="silhouette">A</div>
+            <div className="cutin-gesicht kreis" style={bild ? ausschnittStil(bild, null) : undefined} />
             <span className="cutin-text">Kritisch!</span>
           </div>
         </div>

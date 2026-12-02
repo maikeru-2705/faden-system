@@ -267,3 +267,17 @@ describe('Aufstellung und angeforderte Proben (E-103, E-104)', () => {
     expect(s.probenAnfragen).toEqual([])
   })
 })
+
+describe('Krit-Ausschnitt (E-107)', () => {
+  it('SL setzt Ausschnitte für Figuren- und Gegnerbilder; ungültige Werte, fremde Schlüssel und fremde Figuren werden abgelehnt', () => {
+    const a = { x: 0.3, y: 0.05, w: 0.4, h: 0.25, form: 'kreis' as const }
+    let s = spiel([{ typ: 'bild_ausschnitt', schluessel: 'krit_figur_ysolde', ausschnitt: a }]).stand
+    expect(s.ausschnitte?.krit_figur_ysolde).toEqual(a)
+    expect(versuch(s, { typ: 'bild_ausschnitt', schluessel: 'karte_halle', ausschnitt: a })).toMatchObject({ ok: false })
+    expect(versuch(s, { typ: 'bild_ausschnitt', schluessel: 'figur_ysolde', ausschnitt: { ...a, w: 0.9 } })).toMatchObject({ ok: false })
+    const PIA: Akteur = { rolle: 'spieler', id: 'p9', name: 'Pia' }
+    expect(befehlAusfuehren(c, s, PIA, { typ: 'bild_ausschnitt', schluessel: 'figur_ysolde', ausschnitt: a }, seededRng(1))).toMatchObject({ ok: false })
+    s = spiel([{ typ: 'bild_ausschnitt', schluessel: 'krit_figur_ysolde', ausschnitt: null }], s).stand
+    expect(s.ausschnitte?.krit_figur_ysolde).toBeUndefined()
+  })
+})

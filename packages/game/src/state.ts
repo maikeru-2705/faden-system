@@ -97,6 +97,17 @@ export interface Spielstand {
   probenAnfragen?: ProbenAnfrage[]
   /** Aufstellung vor dem Kampf (E-104): Felder der Startzone; fehlt = der Kampf läuft. */
   aufstellung?: string[] | null
+  /** Bildausschnitte für die Krit-Einblendung (E-107), je Bildschlüssel. */
+  ausschnitte?: Record<string, Ausschnitt>
+}
+
+/** Ausschnitt eines Bildes (E-107): Lage und Größe als Anteil von Breite und Höhe (0–1), Form. */
+export interface Ausschnitt {
+  x: number
+  y: number
+  w: number
+  h: number
+  form: 'kreis' | 'quadrat'
 }
 
 /** Eine angeforderte Probe (E-103): Der Spieler der Figur würfelt sie selbst. */

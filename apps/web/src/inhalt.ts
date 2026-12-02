@@ -38,6 +38,8 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
       return 'Die Begegnung ist beendet.'
     case 'einheit/aufgestellt':
       return `${name(s, ev.id)} stellt sich auf${ev.tausch ? ` (tauscht mit ${name(s, ev.tausch.id)})` : ''}.`
+    case 'bild/ausschnitt':
+      return ev.ausschnitt ? 'Ein Krit-Ausschnitt wurde gesetzt.' : 'Ein Krit-Ausschnitt wurde entfernt.'
     case 'kampf/begonnen':
       return 'Aufstellung beendet – der Kampf beginnt.'
     case 'probe/angefordert':

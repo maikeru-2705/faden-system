@@ -32,5 +32,5 @@
 | 2 | Sicherung | erledigt |
 | 3 | Kartenbild | erledigt |
 | 4 | Szenen-Bibliothek | erledigt |
-| 5 | Flüstern, Proben anfordern, Aufstellung | offen |
+| 5 | Flüstern, Proben anfordern, Aufstellung | erledigt |
 | 6 | Doku (00, 01, 06, Anleitung) | offen |

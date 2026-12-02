@@ -141,7 +141,14 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
   let stand: Spielstand = aufbauen(ereignisse.map((e) => e.ereignis))
   const verbindungen = new Set<Verbindung>()
 
-  const sichtbar = (ich: Ich, e: GespeichertesEreignis) => !(e.ereignis.typ === 'chat' && e.ereignis.nurSl && ich.rolle !== 'sl')
+  /** Verdeckte Nachrichten nur für die SL (und den Absender); Flüstern nur für Empfänger, Absender und SL (E-103). */
+  const sichtbar = (ich: Ich, e: GespeichertesEreignis) => {
+    const ev = e.ereignis
+    if (ev.typ !== 'chat' || ich.rolle === 'sl') return true
+    if (ev.nurSl) return ev.vonId === ich.id
+    if (ev.an) return ev.vonId === ich.id || (ich.id !== null && ev.an.includes(ich.id))
+    return true
+  }
   const senden = (v: Verbindung, nachricht: unknown) => {
     if (v.socket.readyState === v.socket.OPEN) v.socket.send(JSON.stringify(nachricht))
   }

@@ -576,3 +576,12 @@ a.knopf { color: var(--ink); text-decoration: none; }
 @media (max-width: 700px) { .szenen-karte { flex-direction: column; } .szenen-bild { width: 100%; max-height: 30vh; } }
 @media (prefers-reduced-motion: no-preference) { .szenen-ebene { animation: szene-rein 260ms ease-out; } }
 @keyframes szene-rein { from { opacity: 0; transform: translate(-50%, 20px); } }
+
+/* Aufstellung, Proben-Aufforderung (E-103, E-104) */
+.aufstellung-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 6px 16px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--spieler) 10%, var(--panel)); font-size: 0.88rem; }
+.aufstellung-leiste strong { color: var(--spieler); }
+.proben-anfragen { position: fixed; right: 16px; bottom: 16px; z-index: 46; display: grid; gap: 8px; width: min(320px, calc(100vw - 32px)); }
+.probe-anfrage { display: grid; gap: 6px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--gold); border-radius: var(--r2); box-shadow: var(--schatten-hoch); }
+.probe-anfrage p { margin: 0; }
+.probe-chance { font: 700 1.4rem var(--mono); color: var(--gold-hell); }
+#chat-an { width: auto; flex: 0 1 auto; }

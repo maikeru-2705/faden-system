@@ -47,6 +47,7 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
   const zone = zonen.includes(startzone) ? startzone : zonen[0] ?? ''
   const c = inhaltFuer(stand)
   const [teilnehmerWahl, setTeilnehmer] = useState<string[] | null>(null)
+  const [mitAufstellung, setMitAufstellung] = useState(true)
   const teilnehmer = (teilnehmerWahl ?? standardTeilnehmer(c, stand)).filter((id) => c.figuren.has(id))
   const zonenFelder = b ? (content.karten.get(b.karte)?.zonen.find((z) => z.id === zone)?.felder.length ?? 0) : 0
 
@@ -269,7 +270,10 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
           ))}
         </fieldset>
         <div className="knopf-reihe">
-          <button className="primaer" onClick={() => ausfuehren({ typ: 'begegnung_starten', begegnung, startzone: zone, teilnehmer })}>
+          <label className="check" title="Die Spieler stellen ihre Einheiten in der Startzone um; du beginnst dann den Kampf">
+            <input type="checkbox" checked={mitAufstellung} onChange={(e) => setMitAufstellung(e.target.checked)} /> Aufstellung vor dem Kampf
+          </label>
+          <button className="primaer" onClick={() => ausfuehren({ typ: 'begegnung_starten', begegnung, startzone: zone, teilnehmer, aufstellung: mitAufstellung })}>
             {stand.begegnung ? 'Neu starten' : 'Starten'}
           </button>
           {stand.begegnung && <button onClick={() => ausfuehren({ typ: 'begegnung_beenden' })}>Beenden</button>}

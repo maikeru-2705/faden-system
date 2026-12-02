@@ -93,6 +93,23 @@ export interface Spielstand {
   wolken?: Wolke[]
   /** Gerade gezeigte Szene (E-102): an = Spieler-IDs, null = alle. */
   szene?: { id: string; an: string[] | null } | null
+  /** Offene Proben, die die SL angefordert hat (E-103). */
+  probenAnfragen?: ProbenAnfrage[]
+  /** Aufstellung vor dem Kampf (E-104): Felder der Startzone; fehlt = der Kampf läuft. */
+  aufstellung?: string[] | null
+}
+
+/** Eine angeforderte Probe (E-103): Der Spieler der Figur würfelt sie selbst. */
+export interface ProbenAnfrage {
+  id: string
+  figur: string
+  /** Spieler, der würfeln soll (null = SL). */
+  spieler: string | null
+  wert: string
+  schwierigkeit: 'leicht' | 'normal' | 'schwer' | 'sehr_schwer' | 'heroisch'
+  fertigkeit?: string
+  bonus?: number
+  notiz?: string
 }
 
 export const leererStand = (): Spielstand => ({

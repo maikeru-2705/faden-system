@@ -76,4 +76,29 @@ describe('Szenen (E-102)', () => {
     expect(await szenenBeimWillkommen(anna.c)).toEqual([])
     expect((await app.inject({ method: 'DELETE', url: '/api/sl/szenen/brief', headers: { cookie: sl } })).statusCode).toBe(200)
   })
+
+  it('Flüstern sehen nur Absender, Empfänger und SL; „nur an die SL“ sieht kein anderer Spieler (E-103)', async () => {
+    const sl = cookie(await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORT } }))
+    const einladen = async (name: string) => {
+      const r = (await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name }, headers: { cookie: sl } })).json() as { id: string; pfad: string }
+      return { id: r.id, c: cookie(await app.inject({ method: 'POST', url: '/api/einladung', payload: { token: r.pfad.split('/').pop() } })) }
+    }
+    const anna = await einladen('Anna')
+    const ben = await einladen('Ben')
+    const carl = await einladen('Carl')
+    await befehl(anna.c, { typ: 'chat', text: 'psst Ben', an: [ben.id], anNamen: ['Ben'] })
+    await befehl(anna.c, { typ: 'chat', text: 'nur für die SL', nurSl: true })
+    const texte = (c: string) =>
+      new Promise<string[]>((resolve) => {
+        const ws = new WebSocket(basis.replace('http', 'ws') + '/ws', { headers: { cookie: c } })
+        ws.on('message', (roh: Buffer) => {
+          const m = JSON.parse(roh.toString()) as { typ: string; ereignisse?: Array<{ ereignis: { typ: string; text?: string } }> }
+          if (m.typ === 'willkommen') (ws.close(), resolve(m.ereignisse!.filter((e) => e.ereignis.typ === 'chat').map((e) => e.ereignis.text!)))
+        })
+      })
+    expect(await texte(anna.c)).toEqual(['psst Ben', 'nur für die SL'])
+    expect(await texte(ben.c)).toEqual(['psst Ben'])
+    expect(await texte(carl.c)).toEqual([])
+    expect(await texte(sl)).toEqual(['psst Ben', 'nur für die SL'])
+  })
 })

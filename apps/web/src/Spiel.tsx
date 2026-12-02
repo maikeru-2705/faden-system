@@ -17,6 +17,7 @@ import { Kampfszene, leseSzenenEinstellung } from './kampf/Kampfszene.tsx'
 import { Befehlsmenue, angreifbar, type MenueModus } from './Befehlsmenue.tsx'
 import { PhasenBanner, Randhinweise, useEreignisKlaenge } from './Rueckmeldung.tsx'
 import { SzenenAnzeige } from './Szenen.tsx'
+import { ProbenAnfragen } from './ProbenAnfragen.tsx'
 import { ladeKlaenge, sfx, setzeSfx, useSfxEinstellung } from './klang/sfx.ts'
 import { Symbol, type SymbolName } from './Symbol.tsx'
 
@@ -39,7 +40,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
 
   const steuerbar = (e: EinheitState) => istSl || (e.seite === 'spieler' && e.spielerId === ich?.id)
   const gewaehlt = auswahl ? (stand.einheiten[auswahl] ?? null) : null
-  const kannJetzt = !!gewaehlt && steuerbar(gewaehlt) && kannHandeln(gewaehlt) && !gewaehlt.hatGehandelt && (istSl || stand.phase === 'spieler')
+  const kannJetzt = !!gewaehlt && !stand.aufstellung && steuerbar(gewaehlt) && kannHandeln(gewaehlt) && !gewaehlt.hatGehandelt && (istSl || stand.phase === 'spieler')
 
   // Menü schließen, wenn die Einheit fertig ist oder die Auswahl wechselt
   useEffect(() => {
@@ -74,6 +75,11 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
     const c = inhaltFuer(stand)
     if (bedrohungZeigen) leer.bedrohung = bedrohung(c, stand, stand.phase === 'spieler' ? 'gegner' : 'spieler')
     if (!gewaehlt || !gewaehlt.aktiv) return leer
+    // Aufstellung (E-104): Startfelder zeigen
+    if (stand.aufstellung) {
+      if (steuerbar(gewaehlt) && gewaehlt.seite === 'spieler') leer.bewegung = new Set(stand.aufstellung.filter((k) => k !== `${gewaehlt.x},${gewaehlt.y}`))
+      return leer
+    }
     // Canto (E-99): nach der Aktion noch Restbewegung
     if (steuerbar(gewaehlt) && gewaehlt.hatGehandelt && (gewaehlt.rest ?? 0) > 0) {
       leer.bewegung = new Set(bewegungsbereich(c, stand, gewaehlt.id).keys())
@@ -103,6 +109,12 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
   const onEinheit = (id: string) => {
     const u = stand.einheiten[id]
     if (!u) return
+    // Aufstellung: zweite eigene Einheit anklicken = tauschen
+    if (stand.aufstellung && gewaehlt && gewaehlt.id !== id && steuerbar(gewaehlt) && u.seite === 'spieler' && stand.aufstellung.includes(`${u.x},${u.y}`)) {
+      void befehl({ typ: 'aufstellen', id: gewaehlt.id, x: u.x, y: u.y }).then(setMeldung)
+      setAuswahl(null)
+      return
+    }
     // Gegner anklicken, während eine eigene Einheit gewählt ist: Ziel → Vorhersage
     if (gewaehlt && steuerbar(gewaehlt) && u.seite !== gewaehlt.seite) {
       if (kannJetzt && angreifbar(stand, gewaehlt).some((x) => x.id === id)) {
@@ -140,6 +152,10 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
     }
     const auf = Object.values(stand.einheiten).find((u) => u.aktiv && u.x === x && u.y === y)
     if (auf) return onEinheit(auf.id)
+    if (stand.aufstellung && gewaehlt && bereiche.bewegung.has(`${x},${y}`)) {
+      setMeldung(await befehl({ typ: 'aufstellen', id: gewaehlt.id, x, y }))
+      return
+    }
     if (gewaehlt && bereiche.bewegung.has(`${x},${y}`)) {
       setMeldung(await befehl({ typ: 'bewegen', id: gewaehlt.id, x, y }))
       return
@@ -210,6 +226,18 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
       )}
 
       {ansicht === 'spiel' && stand.begegnung && <ZielLeiste stand={stand} />}
+      {ansicht === 'spiel' && stand.aufstellung && (
+        <div className="aufstellung-leiste" role="status">
+          <strong>Aufstellung</strong>
+          <span className="wachsen">Eigene Einheit wählen, dann ein Startfeld oder eine andere eigene Einheit (tauschen). Die SL beginnt den Kampf.</span>
+          {istSl && (
+            <button className="primaer" onClick={async () => setMeldung(await befehl({ typ: 'kampf_beginnen' }))}>
+              Kampf beginnen
+            </button>
+          )}
+        </div>
+      )}
+      {ich && <ProbenAnfragen stand={stand} ich={ich} befehl={befehl} meldung={setMeldung} />}
       <Aufstieg protokoll={spiel.protokoll} stand={stand} />
       <Kampfszene protokoll={spiel.protokoll} stand={stand} bilder={spiel.bilder} />
       {ansicht === 'spiel' && <PhasenBanner stand={stand} />}
@@ -308,7 +336,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
                   </p>
                 </section>
               ))}
-            {reiter === 'protokoll' && ich && <ProtokollPanel stand={stand} protokoll={spiel.protokoll} ich={ich} befehl={befehl} meldung={setMeldung} />}
+            {reiter === 'protokoll' && ich && <ProtokollPanel stand={stand} protokoll={spiel.protokoll} ich={ich} befehl={befehl} meldung={setMeldung} anwesenheit={spiel.anwesenheit} />}
             {reiter === 'sl' && istSl && (
               <SlPanel stand={stand} anwesenheit={spiel.anwesenheit} auswahl={gewaehlt} befehl={befehl} rueckgaengig={spiel.rueckgaengig} meldung={setMeldung} versetzen={versetzen} setVersetzen={setVersetzen} musikBefehl={spiel.musikBefehl} />
             )}

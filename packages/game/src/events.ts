@@ -4,7 +4,7 @@
  */
 import type { DownedState, Stats, Strike, WeaponType } from '@faden/rules'
 import type { Erschaffung, FigurState } from './figuren.ts'
-import type { EinheitState, Seite, Spielstand } from './state.ts'
+import type { EinheitState, ProbenAnfrage, Seite, Spielstand } from './state.ts'
 import { leererStand } from './state.ts'
 import { nachPhasenende, type ZustandEintrag } from './zustaende.ts'
 import type { Wolke } from './flaeche.ts'
@@ -25,7 +25,13 @@ export interface KampfFolge {
 }
 
 export type Ereignis =
-  | { typ: 'begegnung/gestartet'; begegnung: string; karte: string; einheiten: EinheitState[]; keinRueckzug: boolean }
+  | { typ: 'begegnung/gestartet'; begegnung: string; karte: string; einheiten: EinheitState[]; keinRueckzug: boolean; aufstellung?: string[] }
+  /** Aufstellung (E-104): eine Einheit auf ein Startfeld, ggf. Tausch mit einer anderen; Kampfbeginn. */
+  | { typ: 'einheit/aufgestellt'; id: string; x: number; y: number; tausch?: { id: string; x: number; y: number } }
+  | { typ: 'kampf/begonnen' }
+  /** Angeforderte Probe (E-103) und ihr Abbruch. */
+  | { typ: 'probe/angefordert'; anfrage: ProbenAnfrage }
+  | { typ: 'probe/abgebrochen'; id: string }
   | { typ: 'begegnung/beendet' }
   /** Lager (E-33, E-100): alle Spielerfiguren wieder voll, Wunden und Erstarrung weg. */
   | { typ: 'lager/aufgeschlagen' }
@@ -62,8 +68,9 @@ export type Ereignis =
   | { typ: 'einheit/rest'; id: string; rest: number }
   /** Zustände und Erstarrung einer Einheit ändern sich (Fähigkeiten, Phasen-Wirkungen). */
   | { typ: 'einheit/zustand'; id: string; zustaende: ZustandEintrag[]; erstarrung?: number; grund?: string }
-  | { typ: 'probe'; von: string; wer: string; wert: string; chance: number; wurf: number; erfolg: boolean; gross: boolean; patzer: boolean; notiz?: string }
-  | { typ: 'chat'; von: string; text: string; nurSl?: boolean }
+  | { typ: 'probe'; von: string; wer: string; wert: string; chance: number; wurf: number; erfolg: boolean; gross: boolean; patzer: boolean; notiz?: string; anfrage?: string }
+  /** Chat: nurSl = nur an die SL; an = Flüstern an Spieler (E-103); vonId = Absender (null = SL). */
+  | { typ: 'chat'; von: string; text: string; nurSl?: boolean; an?: string[]; anNamen?: string[]; vonId?: string | null }
   | { typ: 'phase/effekte'; aenderungen: Array<{ id: string; hp: number; erstarrung: number; grund: string; amBoden?: DownedState; gefallen?: boolean }> }
   /** Aktive Fähigkeit mit Wirkung (E-98): alle Änderungen und ggf. der Wurf. */
   | {
@@ -163,6 +170,7 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
         begegnungEp: {},
         geoeffnet: [],
         wolken: [],
+        aufstellung: ev.aufstellung ?? null,
       }
     case 'begegnung/beendet': {
       // Inventar und Ladungen der Spielerfiguren aus der Begegnung übernehmen
@@ -182,8 +190,18 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
           kapitel: { hp, haltbarkeit: { ...e.haltbarkeit }, erstarrung: e.erstarrung, wunden },
         }
       }
-      return { ...s, figuren, begegnung: null, karte: null, runde: 0, einheiten: {}, geoeffnet: [], wolken: [] }
+      return { ...s, figuren, begegnung: null, karte: null, runde: 0, einheiten: {}, geoeffnet: [], wolken: [], aufstellung: null }
     }
+    case 'einheit/aufgestellt': {
+      const next = mitEinheit(s, ev.id, (e) => ({ ...e, x: ev.x, y: ev.y }))
+      return ev.tausch ? mitEinheit(next, ev.tausch.id, (e) => ({ ...e, x: ev.tausch!.x, y: ev.tausch!.y })) : next
+    }
+    case 'kampf/begonnen':
+      return { ...s, aufstellung: null }
+    case 'probe/angefordert':
+      return { ...s, probenAnfragen: [...(s.probenAnfragen ?? []), ev.anfrage] }
+    case 'probe/abgebrochen':
+      return { ...s, probenAnfragen: (s.probenAnfragen ?? []).filter((a) => a.id !== ev.id) }
     case 'szene/gezeigt':
       return { ...s, szene: { id: ev.szene, an: ev.an } }
     case 'szene/beendet':
@@ -367,6 +385,7 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
         nutzungen: { ...e.nutzungen, [ev.faehigkeit]: { anzahl: (e.nutzungen?.[ev.faehigkeit]?.anzahl ?? 0) + 1, runde: s.runde } },
       }))
     case 'probe':
+      return ev.anfrage ? { ...s, probenAnfragen: (s.probenAnfragen ?? []).filter((a) => a.id !== ev.anfrage) } : s
     case 'chat':
       return s
     case 'figur/eingereicht': {

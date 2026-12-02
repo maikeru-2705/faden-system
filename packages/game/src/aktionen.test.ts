@@ -6,6 +6,7 @@ import { befehlAusfuehren, type Akteur, type Befehl } from './befehle.ts'
 import { aktionsFaehigkeiten, getrageneFallenLassen } from './aktionen.ts'
 import { bewegungsbereich, kampfEinheit } from './einheiten.ts'
 import { leereErschaffung } from './figuren.ts'
+import { angeforderteProbe } from './proben.ts'
 import { leererStand, type EinheitState, type Spielstand } from './state.ts'
 
 // Halle: Spalte 3 ist Mauer bis auf eine geschlossene Tür bei [3,1]; Truhe (verschlossen, Elixier) bei [1,3]
@@ -231,5 +232,38 @@ describe('Kapitel, Wunden und Lager (E-33, E-100)', () => {
     expect(versuch(p.get(), { typ: 'begegnung_starten', begegnung: 'halle', teilnehmer: ['sf_pia'] })).toMatchObject({ ok: false, fehler: expect.stringMatching(/2 Wunden/) })
     p.lauf(SL, { typ: 'lager_aufschlagen' })
     p.lauf(SL, { typ: 'begegnung_starten', begegnung: 'halle', teilnehmer: ['sf_pia'] })
+  })
+})
+
+describe('Aufstellung und angeforderte Proben (E-103, E-104)', () => {
+  it('Aufstellung: nur auf Startfelder, Tausch mit Verbündeten; Handeln erst nach dem Kampfbeginn', () => {
+    let s = spiel([{ typ: 'begegnung_starten', begegnung: 'halle', teilnehmer: ['bram', 'ysolde'], aufstellung: true }]).stand
+    expect(s.aufstellung).toEqual(['0,0', '0,1', '1,1', '0,2'])
+    const b0 = { x: s.einheiten[B]!.x, y: s.einheiten[B]!.y }
+    const y0 = { x: s.einheiten[Y]!.x, y: s.einheiten[Y]!.y }
+    expect(versuch(s, { typ: 'aufstellen', id: B, x: 5, y: 1 })).toMatchObject({ ok: false, fehler: 'Nur auf die Startfelder.' })
+    s = spiel([{ typ: 'aufstellen', id: B, x: y0.x, y: y0.y }], s).stand
+    expect(s.einheiten[B]).toMatchObject(y0)
+    expect(s.einheiten[Y]).toMatchObject(b0)
+    expect(versuch(s, { typ: 'warten', id: B })).toMatchObject({ ok: false, fehler: expect.stringMatching(/aufstellen/) })
+    expect(versuch(s, { typ: 'phase_beenden' })).toMatchObject({ ok: false })
+    s = spiel([{ typ: 'kampf_beginnen' }], s).stand
+    expect(s.aufstellung).toBeNull()
+    expect(versuch(s, { typ: 'aufstellen', id: B, x: 0, y: 2 })).toMatchObject({ ok: false })
+    spiel([{ typ: 'warten', id: B }], s)
+  })
+
+  it('Probe anfordern: nur der gemeinte Spieler würfelt, die Chance rechnet der Server, die Anfrage ist danach weg', () => {
+    const ANNA: Akteur = { rolle: 'spieler', id: 'p1', name: 'Anna' }
+    const BEN: Akteur = { rolle: 'spieler', id: 'p2', name: 'Ben' }
+    let s = spiel([{ typ: 'zuteilen', figur: 'bram', spieler: 'p1' }, { typ: 'probe_anfordern', figur: 'bram', wert: 'weisheit', schwierigkeit: 'schwer' }]).stand
+    const a = s.probenAnfragen![0]!
+    expect(a).toMatchObject({ figur: 'bram', spieler: 'p1', wert: 'weisheit' })
+    expect(befehlAusfuehren(c, s, BEN, { typ: 'probe', anfrage: a.id, wer: 'x', wert: 'x', zahl: 99, schwierigkeit: 'leicht' }, seededRng(1))).toMatchObject({ ok: false })
+    const r = befehlAusfuehren(c, s, ANNA, { typ: 'probe', anfrage: a.id, wer: 'x', wert: 'x', zahl: 99, schwierigkeit: 'leicht' }, seededRng(1))
+    if (!r.ok) throw new Error(r.fehler)
+    expect(r.ereignisse[0]).toMatchObject({ typ: 'probe', wer: 'Bram', wert: 'Weisheit', chance: angeforderteProbe(c, s, a).chance, anfrage: a.id })
+    for (const e of r.ereignisse) s = anwenden(s, e)
+    expect(s.probenAnfragen).toEqual([])
   })
 })

@@ -179,8 +179,9 @@ describe('Proben und Chat', () => {
     expect(r).toMatchObject({ ok: true, ereignisse: [{ typ: 'probe', chance: 72, wurf: 50, erfolg: true }] })
   })
 
-  it('Chat: leere Nachrichten und verdeckte Nachrichten von Spielern werden abgelehnt', () => {
+  it('Chat: leere Nachrichten werden abgelehnt; Spieler dürfen nur an die SL oder flüsternd schreiben (E-103)', () => {
     expect(befehlAusfuehren(c, leererStand(), ANNA, { typ: 'chat', text: '  ' }, seededRng(1)).ok).toBe(false)
-    expect(befehlAusfuehren(c, leererStand(), ANNA, { typ: 'chat', text: 'hi', nurSl: true }, seededRng(1)).ok).toBe(false)
+    expect(befehlAusfuehren(c, leererStand(), ANNA, { typ: 'chat', text: 'hi', nurSl: true }, seededRng(1))).toMatchObject({ ok: true, ereignisse: [{ typ: 'chat', nurSl: true, vonId: ANNA.id }] })
+    expect(befehlAusfuehren(c, leererStand(), ANNA, { typ: 'chat', text: 'psst', an: ['p2'], anNamen: ['Ben'] }, seededRng(1))).toMatchObject({ ok: true, ereignisse: [{ typ: 'chat', an: ['p2'], anNamen: ['Ben'] }] })
   })
 })

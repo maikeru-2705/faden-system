@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { FERTIGKEIT_BONUS, FERTIGKEITEN, figurEinheit, figurMental } from '@faden/content'
 import type { Difficulty } from '@faden/rules'
-import { fertigkeitenVon, type Befehl, type GespeichertesEreignis, type Spielstand } from '@faden/game'
+import { angeforderteProbe, fertigkeitenVon, type Befehl, type GespeichertesEreignis, type Spielstand } from '@faden/game'
+import type { Anwesenheit } from './verbindung.ts'
 import type { Ich } from './api.ts'
 import { beschreibe, inhaltFuer } from './inhalt.ts'
 import { leseSzenenEinstellung, schreibSzenenEinstellung, type SzenenEinstellung } from './kampf/Kampfszene.tsx'
@@ -13,11 +14,14 @@ interface Props {
   ich: Ich
   befehl: (b: Befehl) => Promise<string | null>
   meldung: (t: string | null) => void
+  anwesenheit: Anwesenheit
 }
 
-export function ProtokollPanel({ stand, protokoll, ich, befehl, meldung }: Props) {
+export function ProtokollPanel({ stand, protokoll, ich, befehl, meldung, anwesenheit }: Props) {
   const [text, setText] = useState('')
-  const [verdeckt, setVerdeckt] = useState(false)
+  /** '' = an alle, 'sl' = nur SL, sonst Spieler-ID (Flüstern, E-103). */
+  const [an, setAn] = useState('')
+  const andere = anwesenheit.spieler.filter((p) => !p.widerrufen && p.id !== ich.id)
   const ende = useRef<HTMLLIElement | null>(null)
   // Block-Body: scrollIntoView liefert in neuen Browsern ein Promise, das React sonst als Cleanup aufrufen würde
   useEffect(() => {
@@ -29,7 +33,7 @@ export function ProtokollPanel({ stand, protokoll, ich, befehl, meldung }: Props
       <ol className="protokoll" aria-live="polite">
         {protokoll.map((e) => {
           const ev = e.ereignis
-          const art = ev.typ === 'chat' ? (ev.nurSl ? 'chat verdeckt' : 'chat') : ev.typ === 'kampf' || ev.typ === 'probe' ? 'wurf' : 'system'
+          const art = ev.typ === 'chat' ? (ev.nurSl || ev.an ? 'chat verdeckt' : 'chat') : ev.typ === 'kampf' || ev.typ === 'probe' ? 'wurf' : 'system'
           return (
             <li key={e.seq} className={art}>
               {ev.typ === 'chat' && <strong>{ev.von}: </strong>}
@@ -44,17 +48,22 @@ export function ProtokollPanel({ stand, protokoll, ich, befehl, meldung }: Props
         onSubmit={async (ev) => {
           ev.preventDefault()
           if (!text.trim()) return
-          const f = await befehl({ typ: 'chat', text, ...(verdeckt ? { nurSl: true } : {}) })
+          const ziel = andere.find((p) => p.id === an)
+          const f = await befehl({ typ: 'chat', text, ...(an === 'sl' ? { nurSl: true } : ziel ? { an: [ziel.id], anNamen: [ziel.name] } : {}) })
           meldung(f)
           if (!f) setText('')
         }}
       >
-        <input id="chat-text" value={text} onChange={(e) => setText(e.target.value)} placeholder="Nachricht an alle" maxLength={1000} />
-        {ich.rolle === 'sl' && (
-          <label className="check" title="Nur für die SL sichtbar">
-            <input id="chat-verdeckt" type="checkbox" checked={verdeckt} onChange={(e) => setVerdeckt(e.target.checked)} /> verdeckt
-          </label>
-        )}
+        <input id="chat-text" value={text} onChange={(e) => setText(e.target.value)} placeholder={an ? 'Flüstern …' : 'Nachricht an alle'} maxLength={1000} />
+        <select id="chat-an" value={an} onChange={(e) => setAn(e.target.value)} aria-label="An wen?">
+          <option value="">an alle</option>
+          <option value="sl">{ich.rolle === 'sl' ? 'verdeckt (nur SL)' : 'nur an die SL'}</option>
+          {andere.map((p) => (
+            <option key={p.id} value={p.id}>
+              an {p.name}
+            </option>
+          ))}
+        </select>
         <button type="submit">Senden</button>
       </form>
       <ProbeForm stand={stand} ich={ich} befehl={befehl} meldung={meldung} />
@@ -74,7 +83,7 @@ const WERTE: Array<[string, string]> = [
   ['cha', 'Cha'],
 ]
 
-function ProbeForm({ stand, ich, befehl, meldung }: Omit<Props, 'protokoll'>) {
+function ProbeForm({ stand, ich, befehl, meldung }: Omit<Props, 'protokoll' | 'anwesenheit'>) {
   const c = inhaltFuer(stand)
   const eigene = [...c.figuren.values()].filter((f) => ich.rolle === 'sl' || stand.zuteilung[f.id] === ich.id)
   const [figur, setFigur] = useState(eigene[0]?.id ?? '')
@@ -160,6 +169,42 @@ function ProbeForm({ stand, ich, befehl, meldung }: Omit<Props, 'protokoll'>) {
       >
         W100 würfeln
       </button>
+      {ich.rolle === 'sl' && (
+        <button
+          title="Der Spieler dieser Figur sieht die Chance und würfelt selbst"
+          onClick={async () =>
+            meldung(
+              await befehl({
+                typ: 'probe_anfordern',
+                figur,
+                wert,
+                schwierigkeit,
+                ...(bonus ? { bonus } : {}),
+                ...(fertigkeit ? { fertigkeit } : {}),
+              }),
+            )
+          }
+        >
+          Beim Spieler anfordern
+        </button>
+      )}
+      {ich.rolle === 'sl' && (stand.probenAnfragen ?? []).length > 0 && (
+        <ul className="liste klein">
+          {stand.probenAnfragen!.map((a) => {
+            const p = angeforderteProbe(c, stand, a)
+            return (
+              <li key={a.id} className="zeile">
+                <span className="wachsen">
+                  offen: {p.wer} – {p.wertName} ({p.chance} %)
+                </span>
+                <button className="leise" onClick={async () => meldung(await befehl({ typ: 'probe_abbrechen', id: a.id }))}>
+                  zurückziehen
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </details>
   )
 }

@@ -24,6 +24,7 @@ import { bewegungsbereich, geschlosseneTueren, restNachAktion, kampfEinheit, KEI
 import { hatZustand, mitZustand, naechstesPhasenende, type ZustandArt } from './zustaende.ts'
 import { phasenBeginn, wolkeAuf, wolkenWurf } from './flaeche.ts'
 import { kannHandeln, type EinheitState, type Seite, type Spielstand } from './state.ts'
+import { angeforderteProbe } from './proben.ts'
 import { FIGUR_BEFEHLE, figurBefehl, heilFortschritt, kampfFortschritt, nichtEingesetztFortschritt, type FigurBefehl } from './figurBefehle.ts'
 import { maxHpMitWunden, mitFiguren, WUNDEN_GRENZE } from './figuren.ts'
 import { gegnerVorschlag, offeneGegner } from './gegnerKi.ts'
@@ -32,7 +33,11 @@ import { AKTIONS_BEFEHLE, aktionsBefehl, getrageneFallenLassen, type AktionsBefe
 export type Akteur = { rolle: 'sl'; name: string } | { rolle: 'spieler'; id: string; name: string }
 
 export type Befehl =
-  | { typ: 'begegnung_starten'; begegnung: string; startzone?: string; teilnehmer?: string[] }
+  | { typ: 'begegnung_starten'; begegnung: string; startzone?: string; teilnehmer?: string[]; aufstellung?: boolean }
+  | { typ: 'aufstellen'; id: string; x: number; y: number }
+  | { typ: 'kampf_beginnen' }
+  | { typ: 'probe_anfordern'; figur: string; wert: string; schwierigkeit: Difficulty; fertigkeit?: string; bonus?: number; notiz?: string }
+  | { typ: 'probe_abbrechen'; id: string }
   | { typ: 'begegnung_beenden' }
   | { typ: 'lager_aufschlagen' }
   | { typ: 'szene_zeigen'; szene: string; an?: string[] }
@@ -46,8 +51,8 @@ export type Befehl =
   | { typ: 'warten'; id: string }
   | { typ: 'phase_beenden' }
   | { typ: 'sl_einheit'; id: string; patch: Extract<Ereignis, { typ: 'sl/einheit' }>['patch'] }
-  | { typ: 'probe'; wer: string; wert: string; zahl: number; schwierigkeit: Difficulty; fertigkeit?: number; helfer?: number; bonus?: number; notiz?: string }
-  | { typ: 'chat'; text: string; nurSl?: boolean }
+  | { typ: 'probe'; wer: string; wert: string; zahl: number; schwierigkeit: Difficulty; fertigkeit?: number; helfer?: number; bonus?: number; notiz?: string; anfrage?: string }
+  | { typ: 'chat'; text: string; nurSl?: boolean; an?: string[]; anNamen?: string[] }
   | { typ: 'gegner_zug'; id?: string }
   | FigurBefehl
   | AktionsBefehl
@@ -179,6 +184,7 @@ function darfSteuern(stand: Spielstand, akteur: Akteur, e: EinheitState): string
 function handelnPruefen(stand: Spielstand, akteur: Akteur, id: string): EinheitState | string {
   const e = stand.einheiten[id]
   if (!e) return 'Diese Einheit gibt es nicht.'
+  if (stand.aufstellung) return 'Erst aufstellen – die SL beginnt den Kampf.'
   const d = darfSteuern(stand, akteur, e)
   if (d) return d
   if (!kannHandeln(e)) return `${e.name} kann nicht handeln.`
@@ -198,7 +204,52 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
       const einheiten = begegnungEinheiten(c, stand, b.begegnung, b.startzone, b.teilnehmer)
       if (typeof einheiten === 'string') return fehler(einheiten)
       const beg = c.begegnungen.get(b.begegnung)!
-      return ok({ typ: 'begegnung/gestartet', begegnung: b.begegnung, karte: beg.karte, einheiten, keinRueckzug: b.begegnung.startsWith('oneshot') })
+      // Aufstellung (E-104): Startfelder der gewählten Zone; die Spieler stellen um, die SL beginnt den Kampf
+      const zone = c.karten.get(beg.karte)!.zonen.find((z) => z.id === (b.startzone ?? beg.startzonen[0]))
+      const aufstellung = b.aufstellung && zone ? zone.felder.map(([x, y]) => `${x},${y}`) : undefined
+      return ok({ typ: 'begegnung/gestartet', begegnung: b.begegnung, karte: beg.karte, einheiten, keinRueckzug: b.begegnung.startsWith('oneshot'), ...(aufstellung ? { aufstellung } : {}) })
+    }
+    case 'aufstellen': {
+      if (!stand.aufstellung) return fehler('Der Kampf läuft schon – aufstellen geht nur davor.')
+      const e = stand.einheiten[b.id]
+      if (!e || !e.aktiv || e.seite !== 'spieler') return fehler('Nur eigene Einheiten lassen sich aufstellen.')
+      if (akteur.rolle !== 'sl' && e.spielerId !== akteur.id) return fehler(`${e.name} wird nicht von dir gesteuert.`)
+      if (!stand.aufstellung.includes(`${b.x},${b.y}`)) return fehler('Nur auf die Startfelder.')
+      const da = Object.values(stand.einheiten).find((u) => u.aktiv && u.id !== e.id && u.x === b.x && u.y === b.y)
+      if (da && da.seite !== 'spieler') return fehler('Dort steht ein Gegner.')
+      return ok({ typ: 'einheit/aufgestellt', id: e.id, x: b.x, y: b.y, ...(da ? { tausch: { id: da.id, x: e.x, y: e.y } } : {}) })
+    }
+    case 'kampf_beginnen': {
+      const nein = nurSl()
+      if (nein) return nein
+      if (!stand.aufstellung) return fehler('Der Kampf läuft schon.')
+      return ok({ typ: 'kampf/begonnen' })
+    }
+    case 'probe_anfordern': {
+      const nein = nurSl()
+      if (nein) return nein
+      const f = c.figuren.get(b.figur)
+      if (!f) return fehler('Diese Figur gibt es nicht.')
+      const spieler = stand.zuteilung[b.figur] ?? stand.figuren[b.figur]?.besitzer ?? null
+      return ok({
+        typ: 'probe/angefordert',
+        anfrage: {
+          id: `pa${stand.seq}`,
+          figur: b.figur,
+          spieler,
+          wert: b.wert,
+          schwierigkeit: b.schwierigkeit,
+          ...(b.fertigkeit ? { fertigkeit: b.fertigkeit } : {}),
+          ...(b.bonus ? { bonus: b.bonus } : {}),
+          ...(b.notiz ? { notiz: b.notiz } : {}),
+        },
+      })
+    }
+    case 'probe_abbrechen': {
+      const nein = nurSl()
+      if (nein) return nein
+      if (!stand.probenAnfragen?.some((a) => a.id === b.id)) return fehler('Diese Anfrage gibt es nicht mehr.')
+      return ok({ typ: 'probe/abgebrochen', id: b.id })
     }
     case 'szene_zeigen': {
       const nein = nurSl()
@@ -300,6 +351,7 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
     case 'phase_beenden': {
       if (!stand.begegnung) return fehler('Es läuft keine Begegnung.')
       if (akteur.rolle !== 'sl' && stand.phase !== 'spieler') return fehler('Die Gegnerphase beendet die Spielleitung.')
+      if (stand.aufstellung) return fehler('Erst den Kampf beginnen.')
       return ok(...phaseWechseln(c, stand, rng))
     }
     case 'sl_einheit': {
@@ -309,6 +361,17 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
       return ok({ typ: 'sl/einheit', id: b.id, patch: b.patch })
     }
     case 'probe': {
+      if (b.anfrage) {
+        const a = stand.probenAnfragen?.find((x) => x.id === b.anfrage)
+        if (!a) return fehler('Diese Probe ist nicht mehr offen.')
+        if (akteur.rolle !== 'sl' && a.spieler !== akteur.id) return fehler('Diese Probe ist für jemand anderen.')
+        const p = angeforderteProbe(c, stand, a)
+        const r = rollProbe(p.chance, rng)
+        return ok({
+          typ: 'probe', von: akteur.name, wer: p.wer, wert: p.wertName, chance: p.chance, wurf: r.roll, erfolg: r.success, gross: r.great, patzer: r.fumble,
+          anfrage: a.id, ...(p.notiz ? { notiz: p.notiz } : {}),
+        })
+      }
       const chance = probeChance({
         value: b.zahl,
         difficulty: b.schwierigkeit,
@@ -325,8 +388,15 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
     case 'chat': {
       const text = b.text.trim().slice(0, 1000)
       if (!text) return fehler('Leere Nachricht.')
-      if (b.nurSl && akteur.rolle !== 'sl') return fehler('Nur die SL kann verdeckt schreiben.')
-      return ok({ typ: 'chat', von: akteur.name, text, ...(b.nurSl ? { nurSl: true } : {}) })
+      const an = b.an?.length ? [...new Set(b.an)] : undefined
+      return ok({
+        typ: 'chat',
+        von: akteur.name,
+        vonId: akteur.rolle === 'sl' ? null : akteur.id,
+        text,
+        ...(b.nurSl ? { nurSl: true } : {}),
+        ...(an && !b.nurSl ? { an, ...(b.anNamen ? { anNamen: b.anNamen.slice(0, an.length) } : {}) } : {}),
+      })
     }
     case 'gegner_zug': {
       const nein = nurSl()

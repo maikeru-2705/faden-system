@@ -1,6 +1,6 @@
 /** Spieldaten im Browser (dieselben wie auf dem Server) und kleine Anzeige-Helfer. */
 import { kernDaten, loadContent, type Content } from '@faden/content'
-import { mitFiguren, trefferZustand, ZUSTAND_NAME, type EinheitState, type Ereignis, type GespeichertesEreignis, type Spielstand } from '@faden/game'
+import { mitFiguren, trefferZustand, WERT_NAMEN, ZUSTAND_NAME, type EinheitState, type Ereignis, type GespeichertesEreignis, type Spielstand } from '@faden/game'
 
 /**
  * Klassen, Waffen usw. sind eingebaut; Karten und Begegnungen kommen live vom Server (E-66),
@@ -36,6 +36,14 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
       return `Begegnung „${content.begegnungen.get(ev.begegnung)?.name ?? ev.begegnung}“ beginnt.`
     case 'begegnung/beendet':
       return 'Die Begegnung ist beendet.'
+    case 'einheit/aufgestellt':
+      return `${name(s, ev.id)} stellt sich auf${ev.tausch ? ` (tauscht mit ${name(s, ev.tausch.id)})` : ''}.`
+    case 'kampf/begonnen':
+      return 'Aufstellung beendet – der Kampf beginnt.'
+    case 'probe/angefordert':
+      return `Die SL fordert eine Probe: ${content.figuren.get(ev.anfrage.figur)?.name.split(' ')[0] ?? ev.anfrage.figur} – ${WERT_NAMEN[ev.anfrage.wert] ?? ev.anfrage.wert} (${ev.anfrage.schwierigkeit.replace('_', ' ')}).`
+    case 'probe/abgebrochen':
+      return 'Die SL zieht eine Probe zurück.'
     case 'szene/gezeigt': {
       const t = content.szenen.get(ev.szene)?.titel
       return `Die SL zeigt ${ev.an ? 'einzelnen Spielern ' : ''}eine Szene${t ? `: „${t}“` : ''}.`
@@ -96,7 +104,7 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
     case 'probe':
       return `Probe ${ev.wer} (${ev.wert}): ${ev.wurf} gegen ${ev.chance} % – ${ev.gross ? 'großer Erfolg' : ev.erfolg ? 'Erfolg' : ev.patzer ? 'Patzer' : 'Misserfolg'}${ev.notiz ? ` (${ev.notiz})` : ''}.`
     case 'chat':
-      return ev.text
+      return ev.an ? `(geflüstert an ${(ev.anNamen ?? ev.an).join(', ')}) ${ev.text}` : ev.nurSl ? `(an die SL) ${ev.text}` : ev.text
     case 'phase/effekte':
       return ev.aenderungen.map((x) => `${name(s, x.id)}: ${x.grund} → ${x.hp} HP${x.erstarrung !== (s.einheiten[x.id]?.erstarrung ?? x.erstarrung) ? `, Erstarrung ${x.erstarrung}` : ''}`).join(' · ')
     case 'verstaerkung/eingetroffen':

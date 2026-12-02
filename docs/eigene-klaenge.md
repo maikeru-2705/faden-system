@@ -45,7 +45,8 @@ treffer-3.ogg
 | `schlag_stab` | Stab (Heilmagie) | < 1 s |
 | `treffer` | Einschlag eines Treffers | < 0,6 s |
 | `krit` | Kritischer Treffer | < 1,5 s |
-| `krit_ansage` | Einblendung „Kritisch!“ vor dem Treffer | ~0,75 s |
+| `krit_ansage` | Einblendung „Kritisch!“ vor dem Treffer (Schriftzug knallt nach ~0,4 s herein) | ~1,1 s |
+| `krit_aufladen` | Angreifer lädt nach der Einblendung auf (Aura, Glanz) | ~0,5 s |
 | `verfehlt` | Angriff geht daneben | < 0,5 s |
 | `faellt` | Eine Einheit fällt im Kampf | 1–2 s |
 | `phase_spieler` | Spielerphase beginnt (mit dem Banner) | 1–3 s |

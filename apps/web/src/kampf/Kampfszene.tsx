@@ -126,8 +126,11 @@ export function szeneAus(ev: Extract<GespeichertesEreignis['ereignis'], { typ: '
 const SCHLAG_MS = 1150
 /** Auftakt (E-106): Zoom aus der Karte, Speedlines, Auftritt der Kämpfer. */
 const INTRO_MS = 1000
-/** Krit-Einblendung vor einem kritischen Treffer (E-106). */
-const CUTIN_MS = 750
+/** Krit-Einblendung vor einem kritischen Treffer (E-106, E-108: wie bei Fire Emblem). */
+const CUTIN_MS = 1150
+/** Krit (E-108): Angreifer lädt auf (Aura, Glanz), bevor er zuschlägt; danach länger stehen lassen. */
+const AUFLADEN_MS = 520
+const KRIT_NACH_MS = 250
 /** Waffen, mit denen man bis zum Gegner vorstürmt; Bogen, Magie und Stab bleiben auf Abstand. */
 const NAH = new Set(['schwert', 'lanze', 'axt', 'faust'])
 /** Nach dem letzten Schlag kurz stehen lassen, dann zurück in die Karte (E-106). */
@@ -176,7 +179,7 @@ export function Kampfszene({ protokoll, stand, bilder }: { protokoll: Gespeicher
   )
 }
 
-type Phase = { i: number; teil: 'start' | 'cutin' | 'anlauf' | 'treffer' | 'ende' | 'raus' }
+type Phase = { i: number; teil: 'start' | 'cutin' | 'aufladen' | 'anlauf' | 'treffer' | 'ende' | 'raus' }
 
 function Buehne({
   szene,
@@ -203,11 +206,13 @@ function Buehne({
       if (s.krit && s.treffer && !ruhig) {
         timer.push(setTimeout(() => setPhase({ i, teil: 'cutin' }), t))
         t += CUTIN_MS
+        timer.push(setTimeout(() => setPhase({ i, teil: 'aufladen' }), t))
+        t += AUFLADEN_MS
       }
       const anlauf = t
       timer.push(setTimeout(() => setPhase({ i, teil: 'anlauf' }), anlauf))
       timer.push(setTimeout(() => setPhase({ i, teil: 'treffer' }), anlauf + 330))
-      t += SCHLAG_MS
+      t += SCHLAG_MS + (s.krit && s.treffer && !ruhig ? KRIT_NACH_MS : 0)
     })
     timer.push(setTimeout(() => setPhase({ i: n, teil: 'ende' }), t))
     const raus = t + ENDE_MS + (n === 0 ? 600 : 0)
@@ -246,6 +251,8 @@ function Buehne({
       if (s) sfx(s.treffer ? (s.krit ? 'krit' : 'treffer') : 'verfehlt')
     } else if (phase.teil === 'cutin') {
       sfx('krit_ansage')
+    } else if (phase.teil === 'aufladen') {
+      sfx('krit_aufladen')
     } else if (phase.teil === 'ende') {
       const letzte = szene.schlaege.at(-1)
       if (letzte && letzte.hpDanach <= 0) sfx('faellt')
@@ -275,10 +282,12 @@ function Buehne({
   const krit = aktuell?.krit && aktuell.treffer && phase.teil === 'treffer'
   const intro = phase.teil === 'start'
   // Kamera (E-106): beim Treffer zum Ziel, beim Krit näher; sonst ruhig
-  const kamera = !aktuell ? '' : phase.teil === 'treffer' && aktuell.treffer ? (aktuell.krit ? `kamera-krit kamera-zu-${ziel}` : `kamera-zu-${ziel}`) : phase.teil === 'anlauf' ? 'kamera-nah' : ''
+  const laedt = phase.teil === 'aufladen' ? szene.schlaege[phase.i] : undefined
+  const kamera = laedt ? `kamera-auf-${laedt.von}` : !aktuell ? '' : phase.teil === 'treffer' && aktuell.treffer ? (aktuell.krit ? `kamera-krit kamera-zu-${ziel}` : `kamera-zu-${ziel}`) : phase.teil === 'anlauf' ? 'kamera-nah' : ''
   const cutin = phase.teil === 'cutin' ? szene.schlaege[phase.i] : undefined
 
   const zustand = (s: 'links' | 'rechts') => {
+    if (laedt) return laedt.von === s ? 'laedt-auf' : ''
     if (!aktuell) return (phase.teil === 'ende' || phase.teil === 'raus') && hp[s] <= 0 ? 'faellt' : ''
     if (aktuell.von === s) return `angreift-${phase.i % 2 ? 'b' : 'a'}`
     if (ziel === s && phase.teil === 'treffer') return aktuell.treffer ? (aktuell.krit ? 'krit-getroffen' : 'getroffen') : 'ausweichen'
@@ -310,6 +319,13 @@ function Buehne({
             {aktuell.zustaende.length > 0 && <span className="zustand-pop">{aktuell.zustaende.join(' · ')}</span>}
           </div>
         )}
+        {laedt && <div className={`krit-glanz ${laedt.von}`} key={`g${phase.i}`} />}
+        {krit && ziel && (
+          <>
+            <div className={`krit-strahlen ${ziel}`} key={`s${phase.i}`} />
+            <div className={`krit-welle ${ziel}`} key={`w${phase.i}`} />
+          </>
+        )}
         {aktuell && phase.teil === 'anlauf' && (aktuell.nachsetzen || aktuell.procs.length > 0) && (
           <div className={`ansage ${aktuell.von}`} key={`a${phase.i}`}>
             {[aktuell.nachsetzen ? 'Nachsetzen!' : '', ...aktuell.procs].filter(Boolean).join(' · ')}
@@ -318,14 +334,23 @@ function Buehne({
         </div>
         {cutin && (
           <div className={`krit-cutin von-${cutin.von}`} key={`c${phase.i}`}>
+            <div className={`cutin-streifen oben ${szene[cutin.von].seite}`} />
+            <div className={`cutin-streifen unten ${szene[cutin.von].seite}`} />
             <div className={`cutin-band ${szene[cutin.von].seite}`}>
+              <div className="cutin-linien" />
               {szene[cutin.von].krit ? (
-                <div className={`cutin-gesicht ${szene[cutin.von].krit!.ausschnitt?.form ?? 'kreis'}`} style={ausschnittStil(szene[cutin.von].krit!.url, szene[cutin.von].krit!.ausschnitt)} />
+                <div className={`cutin-gesicht ${szene[cutin.von].krit!.ausschnitt?.form ?? 'kreis'}`} style={ausschnittStil(szene[cutin.von].krit!.url, szene[cutin.von].krit!.ausschnitt)}>
+                  <div className="cutin-glanz" />
+                </div>
               ) : (
-                <div className="cutin-gesicht kreis ohne-bild">{szene[cutin.von].kuerzel}</div>
+                <div className="cutin-gesicht kreis ohne-bild">
+                  {szene[cutin.von].kuerzel}
+                  <div className="cutin-glanz" />
+                </div>
               )}
               <span className="cutin-text">Kritisch!</span>
             </div>
+            <div className="cutin-weiss" />
           </div>
         )}
         <div className="szene-leisten">
@@ -386,7 +411,10 @@ export function SzenenVorwaermen({ bild }: { bild?: string | null }) {
         <div className="intro-blitz" />
         <div className="szene-kamera kamera-krit kamera-zu-rechts">
           <div className="szene-boden" />
-          <div className="kaempfer links spieler nah kommt">{bild ? <img src={bild} alt="" /> : <div className="silhouette">A</div>}</div>
+          <div className="krit-glanz links" />
+          <div className="krit-strahlen rechts" />
+          <div className="krit-welle rechts" />
+          <div className="kaempfer links spieler nah kommt laedt-auf">{bild ? <img src={bild} alt="" /> : <div className="silhouette">A</div>}</div>
           <div className="kaempfer rechts gegner fern krit-getroffen">
             <div className="silhouette">B</div>
           </div>
@@ -396,8 +424,12 @@ export function SzenenVorwaermen({ bild }: { bild?: string | null }) {
           <div className="zahl-pop rechts krit">Kritisch! −9</div>
         </div>
         <div className="krit-cutin von-links">
+          <div className="cutin-streifen oben spieler" />
           <div className="cutin-band spieler">
-            <div className="cutin-gesicht kreis" style={bild ? ausschnittStil(bild, null) : undefined} />
+            <div className="cutin-linien" />
+            <div className="cutin-gesicht kreis" style={bild ? ausschnittStil(bild, null) : undefined}>
+              <div className="cutin-glanz" />
+            </div>
             <span className="cutin-text">Kritisch!</span>
           </div>
         </div>

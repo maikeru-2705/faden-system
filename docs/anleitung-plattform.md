@@ -160,6 +160,7 @@ Ausführlich mit Tipps: [Eigene Klangeffekte](eigene-klaenge.md). Die Klangeffek
 | `schlag_schwert`, `schlag_lanze`, `schlag_axt`, `schlag_bogen`, `schlag_faust`, `schlag_wunschmagie`, `schlag_willensmagie`, `schlag_stab` | Schwung je Waffenart |
 | `treffer`, `krit`, `verfehlt` | Einschlag, kritischer Treffer, daneben |
 | `krit_ansage` | Einblendung „Kritisch!“ |
+| `krit_aufladen` | Aufladen vor dem Krit |
 | `faellt` | eine Einheit fällt |
 | `phase_spieler`, `phase_gegner` | Phasenwechsel (mit dem Banner) |
 | `menue`, `waehlen`, `zurueck` | Befehlsmenü öffnen, Eintrag wählen, zurück |

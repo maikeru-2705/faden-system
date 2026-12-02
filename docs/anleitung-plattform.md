@@ -59,6 +59,8 @@ Reiter **SL** → Name eintragen → **Link erstellen** → **Kopieren** → den
 
 1. **Erben zuteilen** (One-Shot): jedem Erben einen Spieler zuordnen (oder bei der Spielleitung lassen). Spielerfiguren steuert automatisch, wer sie erschaffen hat.
 2. **Begegnung** und **Startzone** wählen, unter **Es kämpfen mit** die Teilnehmer ankreuzen (vorausgewählt: alle freigegebenen Spielerfiguren, sonst die Erben) → **Starten**. Die Sonderregeln der Begegnung stehen aufklappbar darunter.
+   - **Aufstellung vor dem Kampf** (Haken, Standard an): Die Spieler wählen eine eigene Einheit und klicken ein Startfeld oder eine andere eigene Einheit (tauschen). Danach drückst du **Kampf beginnen**, erst dann läuft das Phasenbanner.
+   - Figuren mit 2 Wunden sind bis zum Lager ausgegraut.
 3. **Spielerphase:** Jeder wählt seine Einheit (auf der Karte oder über die Namens-Chips oben links auf der Karte). Blau = Bewegung, rot = Angriffsreichweite. Feld anklicken → die Einheit gleitet hin, und das **Befehlsmenü** öffnet sich am Kartenrand: **Angreifen** (rot umrandete Ziele, Gegner anklicken → Vorhersage → **Angreifen**), **Heilen**, **Gegenstand**, **Öffnen**, **Tragen**/**Absetzen**, **Wachrütteln**, **Warten**. **Mehr …** führt in die Seitenleiste (Tauschen, Fähigkeiten). Ohne zu ziehen: die gewählte Einheit noch einmal anklicken öffnet das Menü an Ort und Stelle. **Esc** geht einen Schritt zurück.
 4. **Karte:** Mausrad oder **+**/**−** zoomt, Ziehen verschiebt (Tablet: zwei Finger), das Rahmensymbol zeigt wieder alles. Das **Auge** zeigt die Bedrohung: wohin die Gegner kommen. Beim Überfahren zeigt ein Kärtchen Gelände, Boni und Einheit.
    - Beim Wechsel von Runde oder Phase fegt ein **Banner** über den Bildschirm; was andere tun (heilen, Truhen öffnen, Verstärkung …), erscheint kurz **oben rechts**. Treffer blitzen auf der Marke mit der Schadenszahl auf.
@@ -113,7 +115,9 @@ Oben **Figuren** (für alle).
 **Im Spiel**
 - EP, Rang-EP und Klassen-EP kommen nach jedem Schlagabtausch mit Schaden und nach jedem Heilen automatisch (Formeln: [02](specs/02-klassen-und-progression.md) §6–7). Bei 100 EP würfelt der Server den Aufstieg, und **alle sehen die Aufstiegsanzeige**.
 - Wer bei einer Begegnung nicht mitkämpft, bekommt beim **Beenden** die Hälfte der durchschnittlichen EP.
-- **Lager** (vorläufig: solange keine Begegnung läuft):
+- **Kapitel und Lager (E-100):** HP, Haltbarkeit und Erstarrung bleiben von Begegnung zu Begegnung. Wer am Kampfende am Boden liegt, steht mit 1 HP auf. **Rückzug** bringt 1 **Wunde** (−20 % max HP); mit 2 Wunden kann die Figur bis zum Lager nicht kämpfen. Der Bogen zeigt den Stand seit dem letzten Lager.
+- **Lager aufschlagen** (SL, Reiter SL → Begegnung, wenn keine läuft): alle wieder voll, Wunden und Erstarrung weg – etwa einmal pro Session.
+- **Im Lager** (solange keine Begegnung läuft):
   - **Klasse wechseln:** Freigeschaltet ist eine Klasse ab ihrer Stufe und mit dem nötigen Waffenrang. Meisterklassen brauchen zusätzlich die Story-Bedingung der SL. Vorher/Nachher wird angezeigt.
   - **Inventar:** ausrüsten (die erste Waffe ist ausgerüstet), in den Konvoi legen, aus dem Konvoi nehmen. Höchstens 5 Gegenstände pro Figur.
 - **SL-Werkzeuge am Bogen:**
@@ -124,6 +128,13 @@ Oben **Figuren** (für alle).
   - Figur löschen
 - **Als Markdown herunterladen** speichert den Bogen, z. B. für den Vault.
 - Proben im Protokoll: **Fertigkeit** wählen, eine geübte gibt +10.
+- **Probe anfordern** (SL): im Protokoll unter „Probe würfeln“ Figur, Wert, Schwierigkeit wählen → **Beim Spieler anfordern**. Der Spieler sieht unten rechts die Chance und würfelt selbst; offene Anfragen kannst du zurückziehen.
+- **Chat:** neben dem Eingabefeld wählen: an alle, nur an die SL (bei der SL: verdeckt) oder an einen Spieler (flüstern). Geflüstertes sehen nur Absender, Empfänger und SL.
+
+**Szenen und Handouts (E-102)**
+- In der **Werkstatt → Szenen**: Titel, Text (Absätze durch Leerzeilen), optional Musik und ein Bild, dazu eine Notiz nur für dich.
+- Im Spiel: **SL → Szene**, Szene wählen, Spieler ankreuzen (keiner = alle) → **Zeigen**; mit Musik startet sie gleich mit. **Szene beenden** blendet sie aus. Spieler können sie einklappen.
+- Wer die Szene nicht gezeigt bekommt, erhält ihren Text gar nicht.
 
 ## 7. Kampfszene
 
@@ -202,7 +213,8 @@ Oben rechts **Werkstatt** (nur für die SL). Was du hier speicherst, landet als 
 4. **Zonen** (Taste Z): Zone anlegen (Name + Art, z. B. „Start der Helden“, „Verstärkung“, „Ziel“), dann Felder anklicken oder überstreichen. Jede Begegnung braucht mindestens eine Startzone; für 4 Erben mindestens 4 Felder.
 5. **Objekte** (Taste O): Tür, Truhe, Hebel, Luke … auf ein Feld setzen; erneuter Klick entfernt. Türen können **geschlossen** sein (sperren das Feld, bis jemand sie öffnet) und **verschlossen**; Truhen bekommen einen **Inhalt**.
 6. **Größe ändern:** Reihen und Spalten an jedem Rand anfügen (positiv) oder abschneiden (negativ). Gegner der Begegnungen auf dieser Karte wandern mit; wer danach außerhalb liegt, wird entfernt und gemeldet.
-7. **Speichern.** Der Server prüft alles (Zeilenlängen, Legende, ob Gegner auf betretbaren Feldern stehen …) und zeigt Fehler als Liste.
+7. **Kartenbild** (aufklappbar): ein gemaltes Bild der Karte (PNG, JPEG, WebP) hochladen. Es liegt im Spiel unter dem Raster, auf die Kartengröße gestreckt (am besten gleiches Seitenverhältnis). Der Regler stellt ein, wie deutlich die Geländefarben darüber bleiben.
+8. **Speichern.** Der Server prüft alles (Zeilenlängen, Legende, ob Gegner auf betretbaren Feldern stehen …) und zeigt Fehler als Liste.
 
 **Begegnungen**
 1. **Neue Begegnung …** → Name, Karte.
@@ -218,7 +230,7 @@ Von Hand bearbeiten geht auch: `inhalte/*.json` ändern, Server neu starten. `np
 
 ## 10. Sichern
 
-Alles liegt in `daten/` (`faden.db` plus `faden.db-wal` / `-shm`, solange der Server läuft). Nach der Session den Server mit Strg+C beenden und den Ordner `daten/` kopieren (darin liegen auch Musik, Bilder und eigene Klänge). Karten und Begegnungen (`inhalte/`) sichert git.
+Schnell zwischendurch: **SL → Spieler → Sicherung herunterladen** (eine Kopie des Spielstands, auch während des Spiels). Alles liegt in `daten/` (`faden.db` plus `faden.db-wal` / `-shm`, solange der Server läuft). Nach der Session den Server mit Strg+C beenden und den Ordner `daten/` kopieren (darin liegen auch Musik, Bilder und eigene Klänge). Karten und Begegnungen (`inhalte/`) sichert git.
 
 ## 11. Wenn etwas hakt
 

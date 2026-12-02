@@ -258,6 +258,7 @@ Ein Stück D&D bleibt: Ressourcen nutzen sich über mehrere Kämpfe ab.
   - Platz für Szenen am Feuer und Unterstützungsgespräche (später, O-11)
 - Eine kurze Rast gibt es nicht.
 - Im One-Shot gibt es kein Lager ([04](04-lore-mechaniken.md) §11).
+- **Plattform (E-100):** umgesetzt für Spielerfiguren; Erben beginnen jede Begegnung frisch, bis der Umbau des One-Shots das entscheidet.
 
 ## 8. Offene Punkte zu diesem Kapitel
 - Die Konstanten der Probenformel (30 / 2× / Schwierigkeitsstufen) gelten als Startwerte, Prüfung im Playtest.

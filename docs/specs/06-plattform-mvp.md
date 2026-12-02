@@ -14,7 +14,7 @@
 - [ ] Erster Start legt einen Admin an; Login/Logout funktioniert; Passwörter gehasht.
 - [ ] SL erstellt eine Kampagne und einen Einladungslink (Rolle Spieler); ein neuer Nutzer kann sich darüber registrieren und ist Mitglied.
 - [ ] Lobby zeigt, wer online ist (Präsenz).
-- [ ] SL kann ein Backup der Datenbank herunterladen.
+- [x] SL kann ein Backup der Datenbank herunterladen (E-101).
 
 ### M2 – Charakterbögen und Stufenaufstieg
 - [x] Figurenerschaffung führt durch die Schritte aus [02](02-klassen-und-progression.md) §2 und prüft alle Grenzen.
@@ -43,13 +43,13 @@
 - [ ] **Karteneditor** nach [07](07-karten-tile-editor.md) (MVP-Umfang dort).
 - [ ] **Einheiten-Editor:** Gegner aus Vorlage + Stufe erzeugen, Werte überschreiben, Fähigkeiten/Waffen zuweisen.
 - [ ] **Begegnungs-Editor:** Karte wählen, Gegner platzieren, Startzonen der Spieler, Verstärkungswellen (Runde X, Zone Y), Siegbedingung, Todespunkt-Markierungen, Kristallwolke/Auslöser-Zonen.
-- [ ] Begegnung starten aus der Sitzung heraus; Spieler platzieren ihre Einheiten in den Startzonen (Kampfvorbereitung).
+- [x] Begegnung starten aus der Sitzung heraus; Spieler platzieren ihre Einheiten in den Startzonen (Kampfvorbereitung, E-104).
 
 ### M5 – Chat, Szenen, Proben
-- [ ] Chat (alle / nur SL / flüstern an Spieler).
-- [ ] **Szene zeigen:** SL schaltet ein Bild/Handout (Upload) mit Text für alle oder Einzelne.
-- [ ] **Probe:** SL fordert eine Probe an (Wert, Schwierigkeit, Ziel-Spieler) → Spieler sieht die Chance und würfelt → Ergebnis im Chat. Spieler können auch selbst Proben anfragen.
-- [ ] Wurfprotokoll für alle einsehbar.
+- [x] Chat (alle / nur SL / flüstern an Spieler, E-103).
+- [x] **Szene zeigen:** SL schaltet ein Bild/Handout (Upload) mit Text für alle oder Einzelne (E-102).
+- [x] **Probe:** SL fordert eine Probe an (Wert, Schwierigkeit, Ziel-Spieler) → Spieler sieht die Chance und würfelt → Ergebnis im Chat. Spieler können auch selbst Proben anfragen (E-103).
+- [x] Wurfprotokoll für alle einsehbar.
 
 ## 3. Bildschirme (Desktop zuerst, E-26)
 1. **Login / Einladung annehmen**

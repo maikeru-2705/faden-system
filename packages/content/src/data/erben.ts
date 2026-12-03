@@ -30,6 +30,7 @@ export const erben: In[] = [
     raenge: { wunschmagie: 'B', schwert: 'C' },
     inventar: ['morgenlicht', 'lichtstrahl', 'dolchpaar'],
     kampfkuenste: ['leuchtfunke', 'lichtnetz', 'hoffnungsstrahl'],
+    ausgeruestet: ['magiegespuer', 'ermutigen', 'leitstern', 'rang_wunschmagie_c', 'rang_schwert_c'],
     tierform: 'Spatz',
   },
   {
@@ -47,6 +48,7 @@ export const erben: In[] = [
     raenge: { schwert: 'B', lanze: 'B', axt: 'D' },
     inventar: ['jorins_grossschwert', 'silberlanze', 'wurfspeer'],
     kampfkuenste: ['panzerspalter', 'doppelhieb', 'schildbrecher'],
+    ausgeruestet: ['zaehigkeit', 'lanzenfokus', 'standhalten', 'rang_schwert_c', 'rang_lanze_c'],
     tierform: 'Eichhörnchen',
   },
   {
@@ -64,6 +66,7 @@ export const erben: In[] = [
     raenge: { schwert: 'B', wunschmagie: 'C' },
     inventar: ['seelenklinge', 'dolchpaar', 'lichtstrahl'],
     kampfkuenste: ['schnellschnitt', 'panzerspalter', 'doppelhieb'],
+    ausgeruestet: ['zaehigkeit', 'schwertfokus', 'spaehblick', 'rang_schwert_c', 'rang_wunschmagie_c'],
     tierform: 'Maus',
   },
   {
@@ -81,6 +84,7 @@ export const erben: In[] = [
     raenge: { wunschmagie: 'B', stab: 'B' },
     inventar: ['morgenlicht', 'genesungsstab', 'fernheilstab'],
     kampfkuenste: ['leuchtfunke', 'lichtnetz', 'hoffnungsstrahl'],
+    ausgeruestet: ['magiegespuer', 'wunschschild', 'sternenkunde', 'rang_wunschmagie_c', 'rang_stab_c'],
     tierform: 'Streunerkatze',
   },
 ]

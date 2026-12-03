@@ -2,7 +2,7 @@
  * Daten für die Figurenerschaffung (02 §2, E-72): Herkünfte, Hintergründe, Fertigkeiten.
  * Erstentwurf (O-05) – Namen und Listen darf die SL jederzeit ändern.
  */
-import type { WeaponType } from '@faden/rules'
+import { RANK_THRESHOLDS, type WeaponType } from '@faden/rules'
 
 /** Fertigkeiten für Proben (01 §6). Eine geübte Fertigkeit gibt +FERTIGKEIT_BONUS auf passende Proben. */
 export const FERTIGKEITEN = [
@@ -57,7 +57,8 @@ export const STARTWAFFE: Partial<Record<WeaponType, string>> = {
 }
 
 /** Rang-EP-Schwellen (02 §6): E 0, D 20, C 50, B 100, A 170, S 260. */
-export const RANG_EP = { E: 0, D: 20, C: 50, B: 100, A: 170, S: 260 } as const
+/** Rang-EP-Schwellen (02 §6); dieselben wie RANK_THRESHOLDS im Regelkern. */
+export const RANG_EP = RANK_THRESHOLDS
 
 /** Klassen-EP bis zur Meisterung je Klassenstufe (02 §7). */
 export const MEISTERUNG_BEDARF = { grund: 10, anfaenger: 20, spezialist: 40, fortgeschritten: 60, meister: 80, lore: 999 } as const

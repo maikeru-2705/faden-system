@@ -4,10 +4,13 @@
 import type { Rng } from '@faden/shared'
 import { expForDefeat, expForExchange, expForSupport, WEAPON_TYPES, type Stats, type WeaponType } from '@faden/rules'
 import type { Content } from '@faden/content'
-import type { Ereignis } from './events.ts'
+import { anwenden, type Ereignis } from './events.ts'
+import { SLOTS } from '@faden/content'
+import { leererStand } from './state.ts'
 import {
   aufstiegWuerfeln,
   epFaktor,
+  figurGelernt,
   klasseFrei,
   mitKlassenboden,
   pruefeErschaffung,
@@ -36,11 +39,29 @@ export type FigurBefehl =
   | { typ: 'inventar'; figur: string; aktion: 'ausruesten' | 'ablegen' | 'nehmen'; index: number }
   | { typ: 'gegenstand_geben'; figur: string | null; gegenstand: string }
   | { typ: 'gegenstand_entfernen'; figur: string | null; index: number }
+  | { typ: 'faehigkeiten_ausruesten'; figur: string; faehigkeiten: string[]; kuenste: string[] }
+  | { typ: 'faehigkeit_verleihen'; figur: string; art: 'faehigkeit' | 'kunst'; id: string; entziehen?: boolean }
 
 export const FIGUR_BEFEHLE: ReadonlySet<string> = new Set([
   'figur_einreichen', 'figur_zurueckgeben', 'figur_freigeben', 'figur_loeschen', 'ep_vergeben', 'training',
   'klasse_wechseln', 'story_freigeben', 'inventar', 'gegenstand_geben', 'gegenstand_entfernen',
+  'faehigkeiten_ausruesten', 'faehigkeit_verleihen',
 ])
+
+/**
+ * Hängt „figur/gelernt“ an, wenn die Ereignisse der Figur etwas Neues beibringen (E-112):
+ * Rang erreicht, Meisterung geschafft, Klasse gewechselt (Klassenkünste), verliehen.
+ */
+export function mitLernen(c: Content, f: FigurState, ereignisse: Ereignis[], grund: string): Ereignis[] {
+  const vorher = figurGelernt(c, f)
+  let s: Spielstand = { ...leererStand(), figuren: { [f.id]: f } }
+  for (const ev of ereignisse) s = anwenden(s, ev)
+  const nachher = figurGelernt(c, s.figuren[f.id]!)
+  const faehigkeiten = nachher.faehigkeiten.filter((id) => !vorher.faehigkeiten.includes(id))
+  const kuenste = nachher.kuenste.filter((id) => !vorher.kuenste.includes(id))
+  if (!faehigkeiten.length && !kuenste.length) return ereignisse
+  return [...ereignisse, { typ: 'figur/gelernt', figur: f.id, faehigkeiten, kuenste, grund }]
+}
 
 /** Neue, lesbare ID aus dem Namen (sf_ = Spielerfigur). */
 export function figurIdAus(name: string, vergeben: Iterable<string>): string {
@@ -80,7 +101,7 @@ export function fortschritt(
     akt = { ...akt, stufe: akt.stufe + 1, ep: akt.ep - 100, werte }
     out.push({ typ: 'figur/aufstieg', figur: f.id, stufe: akt.stufe, gewinne, versuche })
   }
-  return out
+  return mitLernen(c, f, out, grund)
 }
 
 /** Spielerfigur hinter einer Einheit (nur freigegebene). */
@@ -223,7 +244,7 @@ export function figurBefehl(c: Content, stand: Spielstand, akteur: Akteur, b: Fi
       if (!f || f.status !== 'freigegeben') return fehler('Diese Figur ist nicht freigegeben.')
       if (!WEAPON_TYPES.includes(b.art)) return fehler('Unbekannte Waffenart.')
       if (!Number.isInteger(b.menge) || b.menge < 1 || b.menge > 20) return fehler('Training: 1 bis 20 Rang-EP (02 §6: üblich 5–10).')
-      return ok({ typ: 'figur/fortschritt', figur: f.id, ep: 0, rangEp: { [b.art]: b.menge }, klassenEp: 0, grund: 'Training im Lager' })
+      return ok(...mitLernen(c, f, [{ typ: 'figur/fortschritt', figur: f.id, ep: 0, rangEp: { [b.art]: b.menge }, klassenEp: 0, grund: 'Training im Lager' }], 'Training im Lager'))
     }
     case 'klasse_wechseln': {
       const nein = imLager()
@@ -235,7 +256,7 @@ export function figurBefehl(c: Content, stand: Spielstand, akteur: Akteur, b: Fi
       if (k.id === f.klasse) return fehler(`${f.erschaffung.name} ist schon ${k.name}.`)
       const frei = klasseFrei(c, f, k.id)
       if (!frei.frei && !sl) return fehler(`${k.name} ist noch nicht freigeschaltet: ${frei.grund}.`)
-      return ok({ typ: 'figur/klasse', figur: f.id, klasse: k.id, werte: mitKlassenboden(f.werte, k) })
+      return ok(...mitLernen(c, f, [{ typ: 'figur/klasse', figur: f.id, klasse: k.id, werte: mitKlassenboden(f.werte, k) }], `wird ${k.name}`))
     }
     case 'story_freigeben': {
       const nein = nurSl()
@@ -295,6 +316,34 @@ export function figurBefehl(c: Content, stand: Spielstand, akteur: Akteur, b: Fi
       if (!f || !f.inventar[b.index]) return fehler('Diesen Gegenstand gibt es nicht.')
       if (f.inventar.length <= 1) return fehler('Mindestens ein Gegenstand bleibt bei der Figur.')
       return ok({ typ: 'figur/inventar', figur: f.id, inventar: f.inventar.filter((_, i) => i !== b.index), konvoi: stand.konvoi })
+    }
+    case 'faehigkeiten_ausruesten': {
+      const nein = sl ? null : imLager()
+      if (nein) return nein
+      const f = freigegeben(b.figur)
+      if (typeof f === 'string') return fehler(f)
+      const g = figurGelernt(c, f)
+      const fae = b.faehigkeiten ?? []
+      const ku = b.kuenste ?? []
+      if (new Set(fae).size !== fae.length || new Set(ku).size !== ku.length) return fehler('Nichts doppelt ausrüsten.')
+      if (fae.length > SLOTS.faehigkeiten) return fehler(`Höchstens ${SLOTS.faehigkeiten} Fähigkeiten.`)
+      if (ku.length > SLOTS.kuenste) return fehler(`Höchstens ${SLOTS.kuenste} Kampfkünste.`)
+      const fremdF = fae.find((id) => !g.faehigkeiten.includes(id))
+      if (fremdF) return fehler(`${c.faehigkeiten.get(fremdF)?.name ?? fremdF} hat ${f.erschaffung.name} nicht gelernt.`)
+      const fremdK = ku.find((id) => !g.kuenste.includes(id))
+      if (fremdK) return fehler(`${c.kampfkuenste.get(fremdK)?.name ?? fremdK} hat ${f.erschaffung.name} nicht gelernt.`)
+      return ok({ typ: 'figur/ausgeruestet', figur: f.id, faehigkeiten: fae, kuenste: ku })
+    }
+    case 'faehigkeit_verleihen': {
+      const nein = nurSl()
+      if (nein) return nein
+      const f = stand.figuren[b.figur]
+      if (!f || f.status !== 'freigegeben') return fehler('Diese Figur ist nicht freigegeben.')
+      const bekannt = b.art === 'kunst' ? c.kampfkuenste.get(b.id) : c.faehigkeiten.get(b.id)
+      if (!bekannt) return fehler(b.art === 'kunst' ? 'Unbekannte Kampfkunst.' : 'Unbekannte Fähigkeit.')
+      if (b.art === 'faehigkeit' && (bekannt as { quelle: string }).quelle === 'klasse') return fehler('Klassenfähigkeiten kommen mit der Klasse.')
+      const ev: Ereignis = { typ: 'figur/verliehen', figur: f.id, art: b.art, id: b.id, entziehen: !!b.entziehen }
+      return ok(...(b.entziehen ? [ev] : mitLernen(c, f, [ev], 'von der SL verliehen')))
     }
   }
 }

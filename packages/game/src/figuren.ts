@@ -17,6 +17,9 @@ import {
 import {
   classCap,
   ERSCHAFFUNG,
+  gelernteFaehigkeiten,
+  gelernteKuenste,
+  SLOTS,
   GRUNDKLASSEN,
   HERKUENFTE,
   HINTERGRUENDE,
@@ -78,6 +81,17 @@ export interface FigurState {
   storyFrei: string[]
   /** Zustand seit dem letzten Lager (E-100). Fehlt: alles voll. */
   kapitel?: KapitelZustand
+  /** Belegte Slots (E-111). Fehlt: automatisch aus den gelernten (höchster Rang zuerst). */
+  ausgeruestet?: Slots
+  /** Von der SL verliehen (Story, Lore, eigene Fähigkeiten) bzw. entzogen (E-111). */
+  verliehen?: Slots
+  entzogen?: Slots
+}
+
+/** Fähigkeiten und Kampfkünste, z. B. ausgerüstet oder gelernt. */
+export interface Slots {
+  faehigkeiten: string[]
+  kuenste: string[]
 }
 
 /** Was zwischen den Begegnungen eines Kapitels bleibt (E-33, E-100). */
@@ -245,8 +259,8 @@ export function mitKlassenboden(werte: Stats, k: Klasse): Stats {
 
 // ── Als Inhalt für Kampf und Bogen ───────────────────────────────────────────
 
-/** Freigegebene Spielerfigur als `Figur` der Spieldaten (für Kampfwerte, Bogen, Begegnungen). */
-export function alsFigur(c: Content, f: FigurState): Figur {
+/** Spielerfigur als `Figur` ohne Slots (Grundlage für das Gelernte). */
+function figurOhneSlots(c: Content, f: FigurState): Figur {
   const e = f.erschaffung
   const hg = HINTERGRUENDE.find((h) => h.id === e.hintergrund)
   return {
@@ -260,12 +274,42 @@ export function alsFigur(c: Content, f: FigurState): Figur {
     wachstum: e.wachstum,
     anlagen: anlagenMitHerkunft(e),
     persoenlich: e.persoenlich ?? 'eigene',
-    zusatzFaehigkeiten: meisterungenVon(c, f),
+    zusatzFaehigkeiten: [...(f.verliehen?.faehigkeiten ?? []).filter((id) => c.faehigkeiten.has(id)), ...meisterungenVon(c, f)],
     raenge: raengeVon(f),
     inventar: f.inventar.length ? f.inventar : ['eisenschwert'],
     kampfkuenste: [],
     werte: f.werte,
   }
+}
+
+/**
+ * Was die Figur gelernt hat (E-111): Meisterungen, Waffenrang-Fähigkeiten, Waffen- und Klassenkünste,
+ * Verliehenes – ohne Entzogenes, ohne persönliche und Klassenfähigkeit (die gelten immer).
+ */
+export function figurGelernt(c: Content, f: FigurState): Slots {
+  const fig = figurOhneSlots(c, f)
+  const immer = new Set([fig.persoenlich, c.klassen.get(f.klasse)?.faehigkeit])
+  const wegF = new Set(f.entzogen?.faehigkeiten ?? [])
+  const wegK = new Set(f.entzogen?.kuenste ?? [])
+  return {
+    faehigkeiten: gelernteFaehigkeiten(c, fig).filter((id) => !wegF.has(id) && !immer.has(id)),
+    kuenste: [...new Set([...(f.verliehen?.kuenste ?? []).filter((id) => c.kampfkuenste.has(id)), ...gelernteKuenste(c, fig)])].filter((id) => !wegK.has(id)),
+  }
+}
+
+/** Belegte Slots: die gewählten, soweit noch gelernt; ohne Wahl die ersten gelernten (E-111). */
+export function ausgeruestetVon(c: Content, f: FigurState, gelernt: Slots = figurGelernt(c, f)): Slots {
+  if (!f.ausgeruestet) return { faehigkeiten: gelernt.faehigkeiten.slice(0, SLOTS.faehigkeiten), kuenste: gelernt.kuenste.slice(0, SLOTS.kuenste) }
+  return {
+    faehigkeiten: f.ausgeruestet.faehigkeiten.filter((id) => gelernt.faehigkeiten.includes(id)).slice(0, SLOTS.faehigkeiten),
+    kuenste: f.ausgeruestet.kuenste.filter((id) => gelernt.kuenste.includes(id)).slice(0, SLOTS.kuenste),
+  }
+}
+
+/** Freigegebene Spielerfigur als `Figur` der Spieldaten (für Kampfwerte, Bogen, Begegnungen). */
+export function alsFigur(c: Content, f: FigurState): Figur {
+  const slots = ausgeruestetVon(c, f)
+  return { ...figurOhneSlots(c, f), ausgeruestet: slots.faehigkeiten, kampfkuenste: slots.kuenste }
 }
 
 const cache = new WeakMap<Content, WeakMap<object, Content>>()
@@ -308,9 +352,9 @@ export function aufstiegWuerfeln(c: Content, f: FigurState, rng: Rng): { gewinne
   return { gewinne: r.gains, versuche: r.attempts }
 }
 
-/** EP-Bonus aus Fähigkeiten (Effekt `ep`, z. B. „Lernbegierig“ +20 %). */
+/** EP-Bonus aus Fähigkeiten (Effekt `ep`, z. B. „Lernbegierig“ +20 %): persönlich und ausgerüstet. */
 export function epFaktor(c: Content, f: FigurState): number {
-  const ids = [f.erschaffung.persoenlich ?? 'eigene', ...meisterungenVon(c, f)]
+  const ids = [f.erschaffung.persoenlich ?? 'eigene', ...ausgeruestetVon(c, f).faehigkeiten]
   let prozent = 0
   for (const id of ids) for (const e of c.faehigkeiten.get(id)?.effekte ?? []) if (e.typ === 'ep') prozent += e.prozent
   return 1 + prozent / 100

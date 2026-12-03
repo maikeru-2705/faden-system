@@ -169,8 +169,24 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
       return `${fname(s, ev.figur)}: Story-Bedingung für ${content.klassen.get(ev.klasse)?.name ?? ev.klasse} erfüllt.`
     case 'figur/inventar':
       return `${fname(s, ev.figur)} ordnet das Inventar.`
+    case 'figur/gelernt': {
+      const teile = [
+        ...ev.faehigkeiten.map((id) => content.faehigkeiten.get(id)?.name ?? id),
+        ...ev.kuenste.map((id) => `die Kunst ${kunstName(id)}`),
+      ]
+      return `${fname(s, ev.figur)} lernt ${aufzaehlen(teile)} (${ev.grund}).`
+    }
+    case 'figur/ausgeruestet':
+      return `${fname(s, ev.figur)} legt Fähigkeiten und Kampfkünste neu fest.`
+    case 'figur/verliehen': {
+      const was = ev.art === 'kunst' ? `die Kunst ${kunstName(ev.id)}` : `„${content.faehigkeiten.get(ev.id)?.name ?? ev.id}“`
+      return ev.entziehen ? `Die SL nimmt ${fname(s, ev.figur)} ${was}.` : `Die SL verleiht ${fname(s, ev.figur)} ${was}.`
+    }
   }
 }
+
+/** „A, B und C“ */
+export const aufzaehlen = (t: string[]) => (t.length <= 1 ? (t[0] ?? '') : `${t.slice(0, -1).join(', ')} und ${t.at(-1)}`)
 
 const fname = (s: Spielstand, id: string) => s.figuren[id]?.erschaffung.name ?? id
 

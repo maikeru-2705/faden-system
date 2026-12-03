@@ -521,7 +521,10 @@ function angreifen(c: Content, stand: Spielstand, akteur: Akteur, b: Extract<Bef
         : u.seite === 'gegner'
           ? { id: u.id, hp: 0, amBoden: null, gefallen: true }
           : { id: u.id, hp: 0, amBoden: u.amBoden ?? downed(false), gefallen: false }
-    return hp > 0 ? { ...basis, ...trefferZustaende(c, stand, u, u.id === e.id ? z : e, r.strikes.filter((s) => (s.by === 'attacker') === (u.id === z.id))) } : basis
+    const schlaege = r.strikes.filter((s) => (s.by === 'attacker') === (u.id === z.id))
+    // Kampfkunst mit Zurückstoßen (Rammbock, Stoßfaust …): wirkt, wenn ein Schlag des Angreifers trifft
+    const stoss = u.id === z.id && art?.zurueckstossen && schlaege.some((s) => s.hit) ? art.zurueckstossen : 0
+    return hp > 0 ? { ...basis, ...trefferZustaende(c, stand, u, u.id === e.id ? z : e, schlaege, stoss) } : basis
   }
   const kampf: Extract<Ereignis, { typ: 'kampf' }> = {
     typ: 'kampf',
@@ -545,11 +548,12 @@ function angreifen(c: Content, stand: Spielstand, akteur: Akteur, b: Extract<Bef
  * Was die Treffer eines Schlagabtauschs bei einem Ziel auslösen (E-95): Erstarrung, Zustände bis zum Ende seiner
  * nächsten Phase, Zurückstoßen (1 Feld vom Schlagenden weg, wenn frei und betretbar; Abgrund → Sturz, 04 §10).
  */
-export function trefferZustaende(c: Content, stand: Spielstand, ziel: EinheitState, von: EinheitState, schlaege: Strike[]): Partial<KampfFolge> {
+export function trefferZustaende(c: Content, stand: Spielstand, ziel: EinheitState, von: EinheitState, schlaege: Strike[], kunstStoss = 0): Partial<KampfFolge> {
   const out: Partial<KampfFolge> = {}
   let erstarrung = ziel.erstarrung
   let zustaende = ziel.zustaende
-  let gestossen = false
+  // Kampfkunst-Stoß; „Unverrückbar“ hält stand (die Zustands-Stöße prüft schon der Regelkern)
+  let gestossen = kunstStoss > 0 && !(kampfEinheit(c, stand, ziel.id).effects ?? []).some((fx) => fx.typ === 'regel' && fx.regel === 'unverrueckbar')
   for (const s of schlaege) {
     for (const z of s.status ?? []) {
       if (z.zustand === 'erstarrung') erstarrung = Math.min(4, erstarrung + z.stufen)

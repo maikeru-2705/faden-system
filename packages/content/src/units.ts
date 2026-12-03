@@ -11,12 +11,14 @@ import {
   type CombatArt,
   type CombatUnit,
   type MentalStats,
+  type Rank,
+  type WeaponType,
   type SkillEffect,
   type Stats,
   type Weapon,
 } from '@faden/rules'
 import type { Content } from './registry.ts'
-import { OBERGRENZE, STUFE_AB, type Effekt, type Gegner, type Kampfkunst, type Klasse, type Waffe } from './schemas.ts'
+import { OBERGRENZE, STUFE_AB, type Effekt, type Figur, type Gegner, type Kampfkunst, type Klasse, type Waffe } from './schemas.ts'
 
 /** Datenformat → Regelkern. Nur die Regel-Variante braucht eine echte Umformung. */
 export function toEffect(e: Effekt): SkillEffect {
@@ -41,6 +43,7 @@ export const toArt = (k: Kampfkunst): CombatArt => ({
   keinGegenangriff: k.keinGegenangriff,
   verteidigungHalbieren: k.verteidigungHalbieren,
   heilenSchaden: k.heilenSchaden,
+  ...(k.zurueckstossen ? { zurueckstossen: k.zurueckstossen } : {}),
 })
 
 export const toWeapon = (w: Waffe): Weapon => ({
@@ -159,14 +162,40 @@ export function figurPersonalStats(c: Content, figurId: string): Stats {
   return out
 }
 
-/** Alle Fähigkeiten einer Figur: persönlich, Meisterungen der früheren Klassen, Waffenrang-Fähigkeiten, Zusatz. */
+type Daten = Pick<Content, 'klassen' | 'faehigkeiten' | 'kampfkuenste'>
+type FigurTeil = Pick<Figur, 'pfad' | 'raenge' | 'zusatzFaehigkeiten'>
+const rangErreicht = (f: Pick<Figur, 'raenge'>, art: WeaponType, rang: Rank) => {
+  const r = f.raenge[art]
+  return r !== undefined && RANKS.indexOf(r) >= RANKS.indexOf(rang)
+}
+
+/**
+ * Gelernte Fähigkeiten einer Figur (E-111), ohne persönliche und Klassenfähigkeit:
+ * Meisterungen der früheren Klassen, Waffenrang-Fähigkeiten (höchster Rang zuerst), Zusatz.
+ */
+export function gelernteFaehigkeiten(c: Daten, f: FigurTeil): string[] {
+  const meisterungen = f.pfad.slice(0, -1).flatMap((kid) => c.klassen.get(kid)?.meisterung ?? [])
+  const rang = [...c.faehigkeiten.values()]
+    .filter((s) => s.waffenrang && rangErreicht(f, s.waffenrang.art, s.waffenrang.rang))
+    .sort((a, b) => RANKS.indexOf(b.waffenrang!.rang) - RANKS.indexOf(a.waffenrang!.rang))
+    .map((s) => s.id)
+  return [...new Set([...f.zusatzFaehigkeiten, ...meisterungen, ...rang])]
+}
+
+/** Gelernte Kampfkünste (E-111, E-113): nach Waffenrang; Klassenkünste nur in ihrer Klasse. Höchster Rang zuerst. */
+export function gelernteKuenste(c: Daten, f: Pick<Figur, 'pfad' | 'raenge'>): string[] {
+  const aktiv = f.pfad.at(-1)
+  return [...c.kampfkuenste.values()]
+    .filter((k) => rangErreicht(f, k.art, k.rang) && (!k.klasse || k.klasse === aktiv))
+    .sort((a, b) => RANKS.indexOf(b.rang) - RANKS.indexOf(a.rang))
+    .map((k) => k.id)
+}
+
+/** Wirksame Fähigkeiten einer Figur: persönlich, Klassenfähigkeit und die ausgerüsteten (ohne Angabe: alle gelernten). */
 export function figurFaehigkeiten(c: Content, figurId: string): string[] {
   const f = get(c.figuren, figurId, 'Figur')
-  const meisterungen = f.pfad.slice(0, -1).flatMap((kid) => get(c.klassen, kid, 'Klasse').meisterung ?? [])
-  const rang = [...c.faehigkeiten.values()]
-    .filter((s) => s.waffenrang && f.raenge[s.waffenrang.art] && RANKS.indexOf(f.raenge[s.waffenrang.art]!) >= RANKS.indexOf(s.waffenrang.rang))
-    .map((s) => s.id)
-  return [...new Set([f.persoenlich, ...meisterungen, ...rang, ...f.zusatzFaehigkeiten])]
+  const klasse = get(c.klassen, f.pfad.at(-1)!, 'Klasse').faehigkeit
+  return [...new Set([f.persoenlich, ...(klasse ? [klasse] : []), ...(f.ausgeruestet ?? gelernteFaehigkeiten(c, f))])]
 }
 
 /** Kampfeinheit einer Figur; ohne Angabe ist die erste Waffe im Inventar ausgerüstet. */

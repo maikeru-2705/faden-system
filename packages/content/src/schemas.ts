@@ -247,6 +247,8 @@ export const KampfkunstSchema = z.object({
   art: weaponType.refine((a) => a !== 'stab', 'Stäbe haben keine Kampfkünste'),
   /** Wird beim Erreichen dieses Rangs gelernt. */
   rang: rank,
+  /** Klassenkunst (E-113): nur gelernt, solange die Figur diese Klasse hat (und den Rang erreicht). */
+  klasse: id.optional(),
   hb: z.number().int().min(1),
   mt: z.number().int().default(0),
   hit: z.number().int().default(0),
@@ -280,6 +282,9 @@ export const ERSCHAFFUNG = {
   anlageMax: 8,
 } as const
 
+/** Fähigkeiten-Slots (02 §8, E-111): frei belegbare Fähigkeiten und Kampfkünste. */
+export const SLOTS = { faehigkeiten: 5, kuenste: 3 } as const
+
 export const FigurSchema = z.object({
   id,
   name: z.string(),
@@ -299,7 +304,13 @@ export const FigurSchema = z.object({
   raenge: z.record(weaponType, rank),
   /** Waffen und Gegenstände; die erste Waffe ist ausgerüstet. */
   inventar: z.array(id).min(1).max(5),
+  /** Ausgerüstete Kampfkünste (höchstens 3, E-111). */
   kampfkuenste: z.array(id).max(3).default([]),
+  /**
+   * Ausgerüstete Fähigkeiten (höchstens 5, E-111) aus den gelernten (Meisterungen, Waffenrang, Zusatz).
+   * Fehlt das Feld, gelten alle gelernten. Persönliche und Klassenfähigkeit gelten immer.
+   */
+  ausgeruestet: z.array(id).max(5).optional(),
   tierform: z.string().optional(),
   /**
    * Tatsächliche persönliche Werte (Spielerfiguren, die ihre Aufstiege würfeln, E-70).

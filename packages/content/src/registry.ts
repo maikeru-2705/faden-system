@@ -24,6 +24,7 @@ import {
   GelaendeSchema,
   KLASSENSTUFEN,
   KlasseSchema,
+  SLOTS,
   WaffeSchema,
   type Begegnung,
   type Szene,
@@ -38,6 +39,7 @@ import {
   type Waffe,
 } from './schemas.ts'
 import type { z } from 'zod'
+import { gelernteFaehigkeiten } from './units.ts'
 import { RANKS, STAT_KEYS, type Rank } from '@faden/rules'
 
 export interface Content {
@@ -119,10 +121,21 @@ export function loadContent(raw: RawContent): Content {
       if (!fid && k.spielbar) problems.push(`Klasse ${k.id}: spielbare Klasse ohne ${feld}`)
     }
   }
-  // Kampfkünste: genau eine je Waffenart und Rang D/C/B/A
+  // Kampfkünste: je Waffenart (ohne Stab) mindestens eine Waffenkunst je Rang D/C/B/A (E-47); Klassenkünste mit bekannter Klasse (E-113)
+  const kunstArten = new Set([...kampfkuenste.values()].map((k) => k.art))
+  for (const art of kunstArten) {
+    for (const rang of ['D', 'C', 'B', 'A'] as const) {
+      if (![...kampfkuenste.values()].some((k) => k.art === art && k.rang === rang && !k.klasse)) problems.push(`Kampfkunst: keine für ${art} Rang ${rang}`)
+    }
+  }
   for (const k of kampfkuenste.values()) {
-    const twins = [...kampfkuenste.values()].filter((o) => o.art === k.art && o.rang === k.rang)
-    if (twins.length > 1 && twins[0]!.id === k.id) problems.push(`Kampfkunst: ${twins.length}× ${k.art} Rang ${k.rang}`)
+    if (!k.klasse) continue
+    const kl = klassen.get(k.klasse)
+    if (!kl) problems.push(`Kampfkunst ${k.id}: unbekannte Klasse ${k.klasse}`)
+    else if (![...kl.waffen.haupt, ...kl.waffen.neben].includes(k.art)) problems.push(`Kampfkunst ${k.id}: ${kl.name} führt keine Waffe der Art ${k.art}`)
+  }
+  for (const s of faehigkeiten.values()) {
+    if (s.quelle === 'waffenrang' && !s.waffenrang) problems.push(`Fähigkeit ${s.id}: Waffenrang-Fähigkeit ohne Art und Rang`)
   }
 
   // Klassenbaum
@@ -212,6 +225,14 @@ export function loadContent(raw: RawContent): Content {
       const k = kampfkuenste.get(kid)
       if (!k) { p(`unbekannte Kampfkunst ${kid}`); continue }
       if (!rankOk(f.raenge[k.art], k.rang)) p(`${k.name} braucht Rang ${k.rang} in ${k.art}`)
+      if (k.klasse && k.klasse !== f.pfad.at(-1)) p(`${k.name} ist eine Kunst der Klasse ${k.klasse}`)
+    }
+    if (f.ausgeruestet) {
+      const gelernt = new Set(gelernteFaehigkeiten({ klassen, faehigkeiten, kampfkuenste }, f))
+      for (const fid of f.ausgeruestet) if (!gelernt.has(fid)) p(`ausgerüstete Fähigkeit ${fid} ist nicht gelernt`)
+      if (new Set(f.ausgeruestet).size !== f.ausgeruestet.length) p('eine Fähigkeit ist doppelt ausgerüstet')
+    } else if (gelernteFaehigkeiten({ klassen, faehigkeiten, kampfkuenste }, f).length > SLOTS.faehigkeiten) {
+      p(`mehr als ${SLOTS.faehigkeiten} gelernte Fähigkeiten – \`ausgeruestet\` angeben`)
     }
     if (aktiv) {
       const haupt = aktiv.waffen.haupt[0]!

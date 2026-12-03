@@ -3,7 +3,8 @@
  * der Reducer ist rein und deterministisch, damit Server und Browser denselben Stand haben.
  */
 import type { DownedState, Stats, Strike, WeaponType } from '@faden/rules'
-import type { Erschaffung, FigurState } from './figuren.ts'
+import type { Erschaffung, FigurState, Slots } from './figuren.ts'
+import { SLOTS } from '@faden/content'
 import type { Ausschnitt, EinheitState, ProbenAnfrage, Seite, Spielstand } from './state.ts'
 import { leererStand } from './state.ts'
 import { nachPhasenende, type ZustandEintrag } from './zustaende.ts'
@@ -127,6 +128,12 @@ export type Ereignis =
   | { typ: 'figur/klasse'; figur: string; klasse: string; werte: Stats }
   | { typ: 'figur/storyfrei'; figur: string; klasse: string }
   | { typ: 'figur/inventar'; figur: string; inventar: string[]; konvoi: string[] }
+  /** Neu gelernt (E-112); legt das Neue in freie Slots, wenn die Figur schon eine Wahl getroffen hat. */
+  | { typ: 'figur/gelernt'; figur: string; faehigkeiten: string[]; kuenste: string[]; grund: string }
+  /** Slots neu belegt (E-111). */
+  | { typ: 'figur/ausgeruestet'; figur: string; faehigkeiten: string[]; kuenste: string[] }
+  /** Die SL verleiht oder entzieht eine Fähigkeit bzw. Kampfkunst (E-111). */
+  | { typ: 'figur/verliehen'; figur: string; art: 'faehigkeit' | 'kunst'; id: string; entziehen: boolean }
 
 /** Ereignis mit Laufnummer und Zeitpunkt, wie es gespeichert und verschickt wird. */
 export interface GespeichertesEreignis {
@@ -468,6 +475,27 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
       const next = mitFigur(s, ev.figur, (f) => ({ ...f, inventar: ev.inventar }))
       return { ...next, konvoi: ev.konvoi }
     }
+    case 'figur/gelernt':
+      return mitFigur(s, ev.figur, (f) => {
+        if (!f.ausgeruestet) return f
+        const fae = [...f.ausgeruestet.faehigkeiten]
+        const ku = [...f.ausgeruestet.kuenste]
+        for (const id of ev.faehigkeiten) if (fae.length < SLOTS.faehigkeiten && !fae.includes(id)) fae.push(id)
+        for (const id of ev.kuenste) if (ku.length < SLOTS.kuenste && !ku.includes(id)) ku.push(id)
+        return { ...f, ausgeruestet: { faehigkeiten: fae, kuenste: ku } }
+      })
+    case 'figur/ausgeruestet':
+      return mitFigur(s, ev.figur, (f) => ({ ...f, ausgeruestet: { faehigkeiten: ev.faehigkeiten, kuenste: ev.kuenste } }))
+    case 'figur/verliehen':
+      return mitFigur(s, ev.figur, (f) => {
+        const feld = ev.art === 'kunst' ? 'kuenste' : 'faehigkeiten'
+        const leer = (): Slots => ({ faehigkeiten: [], kuenste: [] })
+        const ohne = (sl: Slots | undefined): Slots => ({ ...(sl ?? leer()), [feld]: (sl?.[feld] ?? []).filter((x) => x !== ev.id) })
+        const mit = (sl: Slots | undefined): Slots => ({ ...(sl ?? leer()), [feld]: [...(sl?.[feld] ?? []).filter((x) => x !== ev.id), ev.id] })
+        return ev.entziehen
+          ? { ...f, verliehen: ohne(f.verliehen), entzogen: mit(f.entzogen), ...(f.ausgeruestet ? { ausgeruestet: ohne(f.ausgeruestet) } : {}) }
+          : { ...f, verliehen: mit(f.verliehen), entzogen: ohne(f.entzogen) }
+      })
   }
 }
 

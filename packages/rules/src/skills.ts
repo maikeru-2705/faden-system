@@ -140,6 +140,8 @@ export interface CombatArt {
   keinGegenangriff?: boolean
   verteidigungHalbieren?: boolean
   heilenSchaden?: boolean
+  /** Spielfeld: Ziel n Felder zurückstoßen (die Plattform setzt es um). */
+  zurueckstossen?: number
 }
 
 // ── Kontext und Auswertung ───────────────────────────────────────────────────

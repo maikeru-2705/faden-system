@@ -42,7 +42,8 @@ export function Aufstieg({ protokoll, stand }: { protokoll: GespeichertesEreigni
     for (const e of neu) {
       const id = (e.ereignis as Ev<'figur/aufstieg' | 'figur/gelernt'>).figur
       const f = stand.figuren[id]
-      const basis = { seq: e.seq, figur: id, name: f?.erschaffung.name ?? id, stufe: f?.stufe ?? 0, klasse: content.klassen.get(f?.klasse ?? '')?.name ?? '' }
+      const erbe = f ? undefined : content.figuren.get(id)
+      const basis = { seq: e.seq, figur: id, name: f?.erschaffung.name ?? erbe?.name ?? id, stufe: f?.stufe ?? erbe?.stufe ?? 0, klasse: content.klassen.get(f?.klasse ?? erbe?.pfad.at(-1) ?? '')?.name ?? '' }
       if (e.ereignis.typ === 'figur/gelernt') {
         const ev = e.ereignis as Ev<'figur/gelernt'>
         const namen = [...ev.faehigkeiten.map((id) => content.faehigkeiten.get(id)?.name ?? id), ...ev.kuenste.map((id) => `Kunst: ${kunstName(id)}`)]

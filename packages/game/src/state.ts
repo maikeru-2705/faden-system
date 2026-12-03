@@ -3,7 +3,7 @@
  * Reine Daten (JSON-serialisierbar); verändert wird er nur über Ereignisse (events.ts).
  */
 import type { DownedState } from '@faden/rules'
-import type { FigurState } from './figuren.ts'
+import type { FigurState, SlotWahl } from './figuren.ts'
 import { hatZustand, type ZustandEintrag } from './zustaende.ts'
 import type { Wolke } from './flaeche.ts'
 
@@ -85,6 +85,8 @@ export interface Spielstand {
   }
   /** Spielerfiguren (Entwürfe und freigegebene, E-69/E-70). */
   figuren: Record<string, FigurState>
+  /** Erben (E-115): belegte Slots, Verliehenes und Entzogenes. Fehlt: wie in den Daten. */
+  erbenSlots?: Record<string, SlotWahl>
   /** Gemeinsamer Vorrat der Gruppe. */
   konvoi: string[]
   /** EP je Spielerfigur in der laufenden Begegnung (für nicht eingesetzte Figuren, 02 §7). */

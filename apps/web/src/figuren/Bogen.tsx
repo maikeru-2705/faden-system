@@ -5,7 +5,7 @@ import { KritBildVerwaltung } from '../Ausschnitt.tsx'
 import { classCap, KLASSENSTUFEN, SLOTS, STUFE_AB, type Content, type Klasse } from '@faden/content'
 import { STAT_KEYS, WEAPON_TYPES, type WeaponType } from '@faden/rules'
 import { klasseFrei, mitKlassenboden, type Befehl, type FigurState, type Spielstand } from '@faden/game'
-import { bogenDaten, bogenMarkdown, faehigkeitQuelle, WAFFENART_NAME, WERT_NAME, type Eintrag } from './bogen.ts'
+import { bogenDaten, bogenMarkdown, faehigkeitQuelle, WAFFENART_NAME, WERT_NAME, type Eintrag, type FaehigkeitenDaten } from './bogen.ts'
 
 interface Props {
   c: Content
@@ -139,7 +139,7 @@ export function Bogen({ c, stand, f, istSl, istBesitzer, befehl, bild, bilder }:
           <p className="hinweis">★ = Talent</p>
         </section>
 
-        <Faehigkeiten c={c} f={f} darf={darf && f.status === 'freigegeben'} lager={lager} istSl={istSl} aus={aus} />
+        <Faehigkeiten c={c} d={d} figur={f.id} darf={darf && f.status === 'freigegeben'} lager={lager} istSl={istSl} aus={aus} />
 
         <Inventar c={c} stand={stand} f={f} darf={darf} lager={lager} aus={aus} />
         <Klassenwechsel c={c} f={f} darf={darf} lager={lager} istSl={istSl} aus={aus} />
@@ -153,8 +153,7 @@ export function Bogen({ c, stand, f, istSl, istBesitzer, befehl, bild, bilder }:
  * Fähigkeiten und Kampfkünste (E-111): persönlich und Klasse gelten immer; aus dem Gelernten
  * belegt man im Lager 5 Fähigkeiten- und 3 Kunst-Slots. Die SL kann verleihen und entziehen.
  */
-function Faehigkeiten({ c, f, darf, lager, istSl, aus }: { c: Content; f: FigurState; darf: boolean; lager: boolean; istSl: boolean; aus: (b: Befehl) => Promise<void> }) {
-  const d = bogenDaten(c, f)
+export function Faehigkeiten({ c, d, figur, darf, lager, istSl, aus }: { c: Content; d: FaehigkeitenDaten; figur: string; darf: boolean; lager: boolean; istSl: boolean; aus: (b: Befehl) => Promise<void> }) {
   const [wahl, setWahl] = useState<{ faehigkeiten: string[]; kuenste: string[] } | null>(null)
   const kannWaehlen = darf && (lager || istSl)
   const aktiv = (art: 'faehigkeiten' | 'kuenste', id: string) => (wahl ? wahl[art].includes(id) : (art === 'faehigkeiten' ? d.gelernt : d.kuenste).find((x) => x.id === id)?.aus)
@@ -186,7 +185,7 @@ function Faehigkeiten({ c, f, darf, lager, istSl, aus }: { c: Content; f: FigurS
           <span className="hinweis">{x.beschreibung}</span>
         </span>
         {istSl && art && (
-          <button className="leise klein" title="Der Figur wegnehmen (rückgängig über „verleihen“)" onClick={() => void aus({ typ: 'faehigkeit_verleihen', figur: f.id, art: art === 'kuenste' ? 'kunst' : 'faehigkeit', id: x.id, entziehen: true })}>
+          <button className="leise klein" title="Der Figur wegnehmen (rückgängig über „verleihen“)" onClick={() => void aus({ typ: 'faehigkeit_verleihen', figur, art: art === 'kuenste' ? 'kunst' : 'faehigkeit', id: x.id, entziehen: true })}>
             Entziehen
           </button>
         )}
@@ -216,7 +215,7 @@ function Faehigkeiten({ c, f, darf, lager, istSl, aus }: { c: Content; f: FigurS
             className="primaer"
             disabled={zuViel}
             onClick={async () => {
-              await aus({ typ: 'faehigkeiten_ausruesten', figur: f.id, faehigkeiten: wahl.faehigkeiten, kuenste: wahl.kuenste })
+              await aus({ typ: 'faehigkeiten_ausruesten', figur, faehigkeiten: wahl.faehigkeiten, kuenste: wahl.kuenste })
               setWahl(null)
             }}
           >
@@ -229,13 +228,13 @@ function Faehigkeiten({ c, f, darf, lager, istSl, aus }: { c: Content; f: FigurS
         </div>
       )}
       {darf && !kannWaehlen && <p className="hinweis">Ausrüsten geht im Lager.</p>}
-      {istSl && <Verleihen c={c} f={f} aus={aus} />}
+      {istSl && <Verleihen c={c} figur={figur} aus={aus} />}
     </section>
   )
 }
 
 /** SL: eine Fähigkeit oder Kampfkunst verleihen (Story, Lore, eigene aus der Werkstatt). */
-function Verleihen({ c, f, aus }: { c: Content; f: FigurState; aus: (b: Befehl) => Promise<void> }) {
+function Verleihen({ c, figur, aus }: { c: Content; figur: string; aus: (b: Befehl) => Promise<void> }) {
   const [wert, setWert] = useState('')
   const faehigkeiten = [...c.faehigkeiten.values()].filter((x) => x.quelle !== 'klasse' && x.id !== 'eigene').sort((a, b) => a.name.localeCompare(b.name, 'de'))
   const kuenste = [...c.kampfkuenste.values()].sort((a, b) => a.name.localeCompare(b.name, 'de'))
@@ -245,7 +244,7 @@ function Verleihen({ c, f, aus }: { c: Content; f: FigurState; aus: (b: Befehl) 
       onSubmit={(e) => {
         e.preventDefault()
         const [art, id] = wert.split(':') as ['faehigkeit' | 'kunst', string]
-        if (id) void aus({ typ: 'faehigkeit_verleihen', figur: f.id, art, id }).then(() => setWert(''))
+        if (id) void aus({ typ: 'faehigkeit_verleihen', figur, art, id }).then(() => setWert(''))
       }}
     >
       <select value={wert} onChange={(e) => setWert(e.target.value)} aria-label="Verleihen">

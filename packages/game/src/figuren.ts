@@ -88,6 +88,9 @@ export interface FigurState {
   entzogen?: Slots
 }
 
+/** Was an einer Figur zu Fähigkeiten gespeichert wird (E-111); bei Erben das Einzige (E-115). */
+export type SlotWahl = Pick<FigurState, 'ausgeruestet' | 'verliehen' | 'entzogen'>
+
 /** Fähigkeiten und Kampfkünste, z. B. ausgerüstet oder gelernt. */
 export interface Slots {
   faehigkeiten: string[]
@@ -306,26 +309,74 @@ export function ausgeruestetVon(c: Content, f: FigurState, gelernt: Slots = figu
   }
 }
 
+// ── Erben (E-115): feste Figuren aus den Daten, Slots und Verliehenes im Spielstand ─────
+
+/** Ist die ID ein Erbe bzw. eine vorgefertigte Figur der Daten (keine Spielerfigur)? */
+export const istErbe = (c: Content, stand: { figuren: Record<string, unknown> }, id: string): boolean => c.figuren.has(id) && !stand.figuren[id]
+
+/** Gelerntes eines Erben: aus Pfad und Rängen der Daten, dazu Verliehenes, ohne Entzogenes. */
+export function erbeGelernt(c: Content, basis: Figur, w: SlotWahl = {}): Slots {
+  const immer = new Set([basis.persoenlich, c.klassen.get(basis.pfad.at(-1)!)?.faehigkeit])
+  const wegF = new Set(w.entzogen?.faehigkeiten ?? [])
+  const wegK = new Set(w.entzogen?.kuenste ?? [])
+  const plusF = (w.verliehen?.faehigkeiten ?? []).filter((id) => c.faehigkeiten.has(id))
+  const plusK = (w.verliehen?.kuenste ?? []).filter((id) => c.kampfkuenste.has(id))
+  return {
+    faehigkeiten: [...new Set([...gelernteFaehigkeiten(c, basis), ...plusF])].filter((id) => !wegF.has(id) && !immer.has(id)),
+    kuenste: [...new Set([...gelernteKuenste(c, basis), ...basis.kampfkuenste, ...plusK])].filter((id) => !wegK.has(id)),
+  }
+}
+
+/** Belegte Slots eines Erben: die gewählten, sonst die aus den Daten (soweit noch gelernt). */
+export function erbeAusgeruestet(c: Content, basis: Figur, w: SlotWahl = {}, gelernt: Slots = erbeGelernt(c, basis, w)): Slots {
+  const wahl = w.ausgeruestet ?? { faehigkeiten: basis.ausgeruestet ?? gelernt.faehigkeiten, kuenste: basis.kampfkuenste }
+  return {
+    faehigkeiten: wahl.faehigkeiten.filter((id) => gelernt.faehigkeiten.includes(id)).slice(0, SLOTS.faehigkeiten),
+    kuenste: wahl.kuenste.filter((id) => gelernt.kuenste.includes(id)).slice(0, SLOTS.kuenste),
+  }
+}
+
+/** Erbe mit den Slots aus dem Spielstand; Verliehenes zählt als Zusatz. */
+export function alsErbe(c: Content, basis: Figur, w: SlotWahl): Figur {
+  const s = erbeAusgeruestet(c, basis, w)
+  return { ...basis, ausgeruestet: s.faehigkeiten, kampfkuenste: s.kuenste }
+}
+
+/** Gelerntes einer Spieler- oder Erben-Figur (für Befehle und Bogen). */
+export function gelerntVon(c: Content, stand: { figuren: Record<string, FigurState>; erbenSlots?: Record<string, SlotWahl> }, id: string): Slots | null {
+  const f = stand.figuren[id]
+  if (f) return figurGelernt(c, f)
+  const basis = c.figuren.get(id)
+  return basis ? erbeGelernt(c, basis, stand.erbenSlots?.[id]) : null
+}
+
 /** Freigegebene Spielerfigur als `Figur` der Spieldaten (für Kampfwerte, Bogen, Begegnungen). */
 export function alsFigur(c: Content, f: FigurState): Figur {
   const slots = ausgeruestetVon(c, f)
   return { ...figurOhneSlots(c, f), ausgeruestet: slots.faehigkeiten, kampfkuenste: slots.kuenste }
 }
 
-const cache = new WeakMap<Content, WeakMap<object, Content>>()
+const cache = new WeakMap<Content, WeakMap<object, WeakMap<object, Content>>>()
+const KEINE_ERBEN_SLOTS = {}
 /**
- * Spieldaten plus freigegebene Spielerfiguren. Zwischengespeichert je Figuren-Objekt,
- * das sich nur ändert, wenn ein Figuren-Ereignis kommt.
+ * Spieldaten plus freigegebene Spielerfiguren und die Slots der Erben (E-115). Zwischengespeichert
+ * je Figuren- und Erben-Objekt, die sich nur ändern, wenn ein Figuren-Ereignis kommt.
  */
-export function mitFiguren(c: Content, figuren: Record<string, FigurState>): Content {
+export function mitFiguren(c: Content, figuren: Record<string, FigurState>, erbenSlots: Record<string, SlotWahl> = KEINE_ERBEN_SLOTS): Content {
   let proC = cache.get(c)
   if (!proC) cache.set(c, (proC = new WeakMap()))
-  const hit = proC.get(figuren)
+  let proF = proC.get(figuren)
+  if (!proF) proC.set(figuren, (proF = new WeakMap()))
+  const hit = proF.get(erbenSlots)
   if (hit) return hit
   const map = new Map(c.figuren)
+  for (const [id, w] of Object.entries(erbenSlots)) {
+    const basis = c.figuren.get(id)
+    if (basis && !figuren[id]) map.set(id, alsErbe(c, basis, w))
+  }
   for (const f of Object.values(figuren)) if (f.status === 'freigegeben') map.set(f.id, alsFigur(c, f))
   const neu = { ...c, figuren: map }
-  proC.set(figuren, neu)
+  proF.set(erbenSlots, neu)
   return neu
 }
 

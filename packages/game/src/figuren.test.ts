@@ -308,6 +308,39 @@ describe('Fähigkeiten und Kampfkünste lernen und ausrüsten (E-111, E-112)', (
   })
 })
 
+describe('Erben: Slots, Verleihen, Entziehen (E-115)', () => {
+  const ysolde = (stand: Spielstand) => mitFiguren(c, stand.figuren, stand.erbenSlots).figuren.get('ysolde')!
+
+  it('ohne Wahl gelten die Slots aus den Daten; die SL und der zugeteilte Spieler rüsten um, andere nicht', () => {
+    expect(ysolde(leererStand()).ausgeruestet).toEqual(c.figuren.get('ysolde')!.ausgeruestet)
+    let { stand } = spiel([[SL, { typ: 'zuteilen', figur: 'ysolde', spieler: 'p1', spielerName: 'Anna' }]])
+    const wahl: Befehl = { typ: 'faehigkeiten_ausruesten', figur: 'ysolde', faehigkeiten: ['rang_wunschmagie_b', 'ermutigen'], kuenste: ['hoffnungsstrahl'] }
+    expect(versuch(stand, BEN, wahl).ok).toBe(false)
+    ;({ stand } = spiel([[ANNA, wahl]], seededRng(1), stand))
+    expect(ysolde(stand).ausgeruestet).toEqual(['rang_wunschmagie_b', 'ermutigen'])
+    expect(ysolde(stand).kampfkuenste).toEqual(['hoffnungsstrahl'])
+    // Nicht Gelerntes geht nicht
+    expect(versuch(stand, SL, { ...wahl, faehigkeiten: ['rang_axt_d'] } as Befehl).ok).toBe(false)
+  })
+
+  it('Verleihen hält die Slots fest, legt Neues in freie Slots; Entziehen nimmt es wieder heraus', () => {
+    let { stand, alle } = spiel([
+      [SL, { typ: 'faehigkeiten_ausruesten', figur: 'ysolde', faehigkeiten: ['ermutigen'], kuenste: [] }],
+      [SL, { typ: 'faehigkeit_verleihen', figur: 'ysolde', art: 'faehigkeit', id: 'zaehigkeit' }],
+    ])
+    expect(alle.at(-1)).toMatchObject({ typ: 'figur/gelernt', figur: 'ysolde', faehigkeiten: ['zaehigkeit'] })
+    expect(ysolde(stand).ausgeruestet).toEqual(['ermutigen', 'zaehigkeit'])
+    ;({ stand } = spiel([[SL, { typ: 'faehigkeit_verleihen', figur: 'ysolde', art: 'faehigkeit', id: 'zaehigkeit', entziehen: true }]], seededRng(1), stand))
+    expect(ysolde(stand).ausgeruestet).toEqual(['ermutigen'])
+    // Ohne eigene Wahl: die Daten-Slots werden beim Verleihen festgehalten (volle Slots bleiben voll)
+    ;({ stand, alle } = spiel([[SL, { typ: 'faehigkeit_verleihen', figur: 'bram', art: 'kunst', id: 'sturmklinge' }]]))
+    expect(alle.map((e) => e.typ)).toEqual(['figur/ausgeruestet', 'figur/verliehen', 'figur/gelernt'])
+    expect(mitFiguren(c, stand.figuren, stand.erbenSlots).figuren.get('bram')!.kampfkuenste).toEqual(c.figuren.get('bram')!.kampfkuenste)
+    // Spieler dürfen nicht verleihen
+    expect(versuch(stand, ANNA, { typ: 'faehigkeit_verleihen', figur: 'bram', art: 'kunst', id: 'sturmklinge' }).ok).toBe(false)
+  })
+})
+
 describe('Kampfkunst mit Zurückstoßen (Rammbock, Stoßfaust)', () => {
   it('stößt das Ziel 1 Feld vom Angreifer weg, wenn frei; sonst bleibt es stehen', () => {
     let { stand } = spiel([...freigegeben(), [SL, { typ: 'begegnung_starten', begegnung: 'uebung' }]])

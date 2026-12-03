@@ -10,7 +10,7 @@ import { mitFiguren, trefferZustand, UNTERSTUETZUNG_NAMEN, WERT_NAMEN, ZUSTAND_N
 const KERN = kernDaten()
 export let content: Content = loadContent(mitEigenenInhalten(KERN, {}))
 /** Spieldaten inkl. freigegebener Spielerfiguren dieses Stands (für alle Regel-Aufrufe mit Spielstand). */
-export const inhaltFuer = (s: Spielstand): Content => mitFiguren(content, s.figuren)
+export const inhaltFuer = (s: Spielstand): Content => mitFiguren(content, s.figuren, s.erbenSlots)
 
 export function inhaltSetzen(inhalt: { karten: unknown[]; begegnungen: unknown[]; szenen?: unknown[]; faehigkeiten?: unknown[]; kampfkuenste?: unknown[] }) {
   try {
@@ -188,7 +188,7 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
 /** „A, B und C“ */
 export const aufzaehlen = (t: string[]) => (t.length <= 1 ? (t[0] ?? '') : `${t.slice(0, -1).join(', ')} und ${t.at(-1)}`)
 
-const fname = (s: Spielstand, id: string) => s.figuren[id]?.erschaffung.name ?? id
+const fname = (s: Spielstand, id: string) => s.figuren[id]?.erschaffung.name ?? content.figuren.get(id)?.name.split(' ')[0] ?? id
 
 /** Farbe und Muster je Gelände (Farbsprache der Kampfkarten). */
 export const GELAENDE_STIL: Record<string, { fill: string; label: string }> = {

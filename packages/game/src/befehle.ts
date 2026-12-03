@@ -198,7 +198,7 @@ function handelnPruefen(stand: Spielstand, akteur: Akteur, id: string): EinheitS
 // ── Befehl ausführen ─────────────────────────────────────────────────────────
 export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akteur, b: Befehl, rng: Rng): Ergebnis {
   // Freigegebene Spielerfiguren gehören ab hier zu den Spieldaten (E-70)
-  const c = mitFiguren(inhalt, stand.figuren)
+  const c = mitFiguren(inhalt, stand.figuren, stand.erbenSlots)
   const nurSl = () => (akteur.rolle === 'sl' ? null : fehler('Das darf nur die Spielleitung.'))
   switch (b.typ) {
     case 'begegnung_starten': {

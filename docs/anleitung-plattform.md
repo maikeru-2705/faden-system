@@ -92,6 +92,8 @@ Neu laden oder Verbindungsabbruch ist harmlos: Der Stand kommt vollständig vom 
 
 Oben **Figuren** (für alle).
 
+**Erben (E-115):** Links unter **Erben** stehen die vier Erben – für die SL alle, für Spieler der zugeteilte. Ihr Bogen zeigt Werte, Kampfwerte, Ränge und Inventar (fest aus dem One-Shot) und das Fähigkeiten-Panel: Slots umbelegen wie bei Spielerfiguren (Spieler im Lager, SL immer), die SL verleiht und entzieht.
+
 **Spieler: Figur erschaffen**
 1. **Neue Figur …** führt durch sieben Schritte:
    1. Herkunft und Hintergrund

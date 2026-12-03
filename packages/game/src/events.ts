@@ -3,7 +3,7 @@
  * der Reducer ist rein und deterministisch, damit Server und Browser denselben Stand haben.
  */
 import type { DownedState, Stats, Strike, WeaponType } from '@faden/rules'
-import type { Erschaffung, FigurState, Slots } from './figuren.ts'
+import type { Erschaffung, FigurState, Slots, SlotWahl } from './figuren.ts'
 import { SLOTS } from '@faden/content'
 import type { Ausschnitt, EinheitState, ProbenAnfrage, Seite, Spielstand } from './state.ts'
 import { leererStand } from './state.ts'
@@ -476,7 +476,7 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
       return { ...next, konvoi: ev.konvoi }
     }
     case 'figur/gelernt':
-      return mitFigur(s, ev.figur, (f) => {
+      return mitSlots(s, ev.figur, (f) => {
         if (!f.ausgeruestet) return f
         const fae = [...f.ausgeruestet.faehigkeiten]
         const ku = [...f.ausgeruestet.kuenste]
@@ -485,9 +485,9 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
         return { ...f, ausgeruestet: { faehigkeiten: fae, kuenste: ku } }
       })
     case 'figur/ausgeruestet':
-      return mitFigur(s, ev.figur, (f) => ({ ...f, ausgeruestet: { faehigkeiten: ev.faehigkeiten, kuenste: ev.kuenste } }))
+      return mitSlots(s, ev.figur, (f) => ({ ...f, ausgeruestet: { faehigkeiten: ev.faehigkeiten, kuenste: ev.kuenste } }))
     case 'figur/verliehen':
-      return mitFigur(s, ev.figur, (f) => {
+      return mitSlots(s, ev.figur, (f) => {
         const feld = ev.art === 'kunst' ? 'kuenste' : 'faehigkeiten'
         const leer = (): Slots => ({ faehigkeiten: [], kuenste: [] })
         const ohne = (sl: Slots | undefined): Slots => ({ ...(sl ?? leer()), [feld]: (sl?.[feld] ?? []).filter((x) => x !== ev.id) })
@@ -497,6 +497,12 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
           : { ...f, verliehen: mit(f.verliehen), entzogen: ohne(f.entzogen) }
       })
   }
+}
+
+/** Slots einer Spielerfigur ändern – oder, wenn es keine ist, die eines Erben (E-115). */
+function mitSlots(s: Spielstand, id: string, f: <T extends SlotWahl>(alt: T) => T): Spielstand {
+  if (s.figuren[id]) return mitFigur(s, id, f)
+  return { ...s, erbenSlots: { ...s.erbenSlots, [id]: f(s.erbenSlots?.[id] ?? {}) } }
 }
 
 function mitFigur(s: Spielstand, id: string, f: (alt: FigurState) => FigurState, neuErlaubt = false): Spielstand {

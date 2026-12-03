@@ -254,7 +254,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
         <SzenenAnzeige stand={stand} bilder={spiel.bilder} istSl={istSl} namen={Object.fromEntries(spiel.anwesenheit.spieler.map((p) => [p.id, p.name]))} />
       )}
       {ansicht === 'figuren' && ich ? (
-        <Figuren stand={stand} ich={ich} befehl={befehl} bilder={spiel.bilder} />
+        <Figuren stand={stand} ich={ich} befehl={befehl} bilder={spiel.bilder} spielerNamen={Object.fromEntries(spiel.anwesenheit.spieler.map((p) => [p.id, p.name]))} />
       ) : ansicht === 'werkstatt' && istSl ? (
         <Werkstatt
           inhaltVersion={spiel.inhaltVersion}

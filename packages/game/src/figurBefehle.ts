@@ -10,13 +10,17 @@ import { leererStand } from './state.ts'
 import {
   aufstiegWuerfeln,
   epFaktor,
+  erbeAusgeruestet,
+  erbeGelernt,
   figurGelernt,
+  istErbe,
   klasseFrei,
   mitKlassenboden,
   pruefeErschaffung,
   startFortschritt,
   type Erschaffung,
   type FigurState,
+  type Slots,
 } from './figuren.ts'
 import type { Spielstand } from './state.ts'
 
@@ -61,6 +65,27 @@ export function mitLernen(c: Content, f: FigurState, ereignisse: Ereignis[], gru
   const kuenste = nachher.kuenste.filter((id) => !vorher.kuenste.includes(id))
   if (!faehigkeiten.length && !kuenste.length) return ereignisse
   return [...ereignisse, { typ: 'figur/gelernt', figur: f.id, faehigkeiten, kuenste, grund }]
+}
+
+/**
+ * Verleihen bzw. Entziehen bei einem Erben (E-115). Haben die Slots noch keine eigene Wahl,
+ * wird zuerst die aus den Daten festgehalten, damit Neues in freie Slots rücken kann.
+ */
+function erbeVerleihen(c: Content, stand: Spielstand, id: string, ev: Ereignis & { typ: 'figur/verliehen' }): Ereignis[] {
+  const basis = c.figuren.get(id)!
+  const w = stand.erbenSlots?.[id] ?? {}
+  if (ev.entziehen) return [ev]
+  const vorher = erbeGelernt(c, basis, w)
+  const out: Ereignis[] = []
+  if (!w.ausgeruestet) out.push({ typ: 'figur/ausgeruestet', figur: id, ...erbeAusgeruestet(c, basis, w, vorher) })
+  out.push(ev)
+  let s: Spielstand = { ...leererStand(), erbenSlots: { [id]: w } }
+  for (const e of out) s = anwenden(s, e)
+  const nachher = erbeGelernt(c, basis, s.erbenSlots?.[id])
+  const faehigkeiten = nachher.faehigkeiten.filter((x) => !vorher.faehigkeiten.includes(x))
+  const kuenste = nachher.kuenste.filter((x) => !vorher.kuenste.includes(x))
+  if (faehigkeiten.length || kuenste.length) out.push({ typ: 'figur/gelernt', figur: id, faehigkeiten, kuenste, grund: 'von der SL verliehen' })
+  return out
 }
 
 /** Neue, lesbare ID aus dem Namen (sf_ = Spielerfigur). */
@@ -320,30 +345,43 @@ export function figurBefehl(c: Content, stand: Spielstand, akteur: Akteur, b: Fi
     case 'faehigkeiten_ausruesten': {
       const nein = sl ? null : imLager()
       if (nein) return nein
-      const f = freigegeben(b.figur)
-      if (typeof f === 'string') return fehler(f)
-      const g = figurGelernt(c, f)
+      let name: string
+      let g: Slots
+      if (istErbe(c, stand, b.figur)) {
+        // Erben (E-115): die SL, oder wer den Erben spielt
+        if (!sl && stand.zuteilung[b.figur] !== (akteur as { id: string }).id) return fehler('Das ist nicht deine Figur.')
+        const basis = c.figuren.get(b.figur)!
+        name = basis.name
+        g = erbeGelernt(c, basis, stand.erbenSlots?.[b.figur])
+      } else {
+        const f = freigegeben(b.figur)
+        if (typeof f === 'string') return fehler(f)
+        name = f.erschaffung.name
+        g = figurGelernt(c, f)
+      }
       const fae = b.faehigkeiten ?? []
       const ku = b.kuenste ?? []
       if (new Set(fae).size !== fae.length || new Set(ku).size !== ku.length) return fehler('Nichts doppelt ausrüsten.')
       if (fae.length > SLOTS.faehigkeiten) return fehler(`Höchstens ${SLOTS.faehigkeiten} Fähigkeiten.`)
       if (ku.length > SLOTS.kuenste) return fehler(`Höchstens ${SLOTS.kuenste} Kampfkünste.`)
       const fremdF = fae.find((id) => !g.faehigkeiten.includes(id))
-      if (fremdF) return fehler(`${c.faehigkeiten.get(fremdF)?.name ?? fremdF} hat ${f.erschaffung.name} nicht gelernt.`)
+      if (fremdF) return fehler(`${c.faehigkeiten.get(fremdF)?.name ?? fremdF} hat ${name} nicht gelernt.`)
       const fremdK = ku.find((id) => !g.kuenste.includes(id))
-      if (fremdK) return fehler(`${c.kampfkuenste.get(fremdK)?.name ?? fremdK} hat ${f.erschaffung.name} nicht gelernt.`)
-      return ok({ typ: 'figur/ausgeruestet', figur: f.id, faehigkeiten: fae, kuenste: ku })
+      if (fremdK) return fehler(`${c.kampfkuenste.get(fremdK)?.name ?? fremdK} hat ${name} nicht gelernt.`)
+      return ok({ typ: 'figur/ausgeruestet', figur: b.figur, faehigkeiten: fae, kuenste: ku })
     }
     case 'faehigkeit_verleihen': {
       const nein = nurSl()
       if (nein) return nein
+      const erbe = istErbe(c, stand, b.figur)
       const f = stand.figuren[b.figur]
-      if (!f || f.status !== 'freigegeben') return fehler('Diese Figur ist nicht freigegeben.')
+      if (!erbe && (!f || f.status !== 'freigegeben')) return fehler('Diese Figur ist nicht freigegeben.')
       const bekannt = b.art === 'kunst' ? c.kampfkuenste.get(b.id) : c.faehigkeiten.get(b.id)
       if (!bekannt) return fehler(b.art === 'kunst' ? 'Unbekannte Kampfkunst.' : 'Unbekannte Fähigkeit.')
       if (b.art === 'faehigkeit' && (bekannt as { quelle: string }).quelle === 'klasse') return fehler('Klassenfähigkeiten kommen mit der Klasse.')
-      const ev: Ereignis = { typ: 'figur/verliehen', figur: f.id, art: b.art, id: b.id, entziehen: !!b.entziehen }
-      return ok(...(b.entziehen ? [ev] : mitLernen(c, f, [ev], 'von der SL verliehen')))
+      const ev: Ereignis = { typ: 'figur/verliehen', figur: b.figur, art: b.art, id: b.id, entziehen: !!b.entziehen }
+      if (erbe) return ok(...erbeVerleihen(c, stand, b.figur, ev))
+      return ok(...(b.entziehen ? [ev] : mitLernen(c, f!, [ev], 'von der SL verliehen')))
     }
   }
 }

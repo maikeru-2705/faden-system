@@ -12,8 +12,8 @@ import {
   WEAPON_TYPES,
   type Stats,
 } from '@faden/rules'
-import { classCap, FERTIGKEITEN, figurEinheit, figurMental, HINTERGRUENDE, HERKUENFTE, RANG_EP, type Content } from '@faden/content'
-import { ausgeruestetVon, fertigkeitenVon, figurGelernt, rangVon, wachstumVon, type FigurState } from '@faden/game'
+import { classCap, FERTIGKEITEN, figurEinheit, figurMental, figurPersonalStats, HINTERGRUENDE, HERKUENFTE, RANG_EP, type Content } from '@faden/content'
+import { ausgeruestetVon, erbeAusgeruestet, erbeGelernt, fertigkeitenVon, figurGelernt, rangVon, wachstumVon, type FigurState, type Slots, type SlotWahl } from '@faden/game'
 
 export const WERT_NAME: Record<(typeof STAT_KEYS)[number], string> = {
   hp: 'HP', str: 'Str', mag: 'Mag', spd: 'Spd', dex: 'Dex', def: 'Def', res: 'Res', lck: 'Lck', cha: 'Cha',
@@ -55,7 +55,7 @@ export interface Eintrag {
 }
 
 /** Woher eine gelernte Fähigkeit kommt. */
-export function faehigkeitQuelle(c: Content, id: string, f?: FigurState): string {
+export function faehigkeitQuelle(c: Content, id: string, f?: SlotWahl): string {
   const x = c.faehigkeiten.get(id)
   if (!x) return ''
   if (f?.verliehen?.faehigkeiten.includes(id)) return 'verliehen'
@@ -72,7 +72,7 @@ export function kunstInfo(c: Content, id: string): string {
 }
 
 /** Was beim nächsten Rang dieser Waffenart dazukommt. */
-function freischaltung(c: Content, f: FigurState, art: (typeof WEAPON_TYPES)[number], rang: string): string | null {
+function freischaltung(c: Content, f: { klasse: string }, art: (typeof WEAPON_TYPES)[number], rang: string): string | null {
   const naechster = RANKS[RANKS.indexOf(rang as (typeof RANKS)[number]) + 1]
   if (!naechster) return null
   const neu = [
@@ -82,9 +82,103 @@ function freischaltung(c: Content, f: FigurState, art: (typeof WEAPON_TYPES)[num
   return neu.length ? `Bei ${naechster}: ${neu.join(', ')}` : null
 }
 
+/** Der Fähigkeiten-Teil des Bogens (E-111): persönlich, Klasse, Gelerntes mit Slot-Status. */
+export type FaehigkeitenDaten = Pick<BogenDaten, 'persoenlich' | 'klassenFaehigkeit' | 'gelernt' | 'kuenste'>
+
+function faehigkeitenDaten(c: Content, o: { persoenlich: string; persoenlichText?: string; klasse: string; gelernt: Slots; slots: Slots; wahl: SlotWahl }): FaehigkeitenDaten {
+  const k = c.klassen.get(o.klasse)!
+  const px = c.faehigkeiten.get(o.persoenlich)
+  const persoenlich: Eintrag = {
+    id: o.persoenlich,
+    name: px?.name ?? o.persoenlich,
+    beschreibung: o.persoenlich === 'eigene' && o.persoenlichText ? o.persoenlichText : px?.beschreibung ?? '',
+    quelle: 'Persönlich',
+    aus: true,
+  }
+  const kx = k.faehigkeit ? c.faehigkeiten.get(k.faehigkeit) : undefined
+  const klassenFaehigkeit: Eintrag | null = kx ? { id: kx.id, name: kx.name, beschreibung: kx.beschreibung, quelle: `Klasse ${k.name}`, aus: true } : null
+  const gelernt: Eintrag[] = o.gelernt.faehigkeiten.map((id) => {
+    const x = c.faehigkeiten.get(id)
+    return { id, name: x?.name ?? id, beschreibung: x?.beschreibung ?? '', quelle: faehigkeitQuelle(c, id, o.wahl), aus: o.slots.faehigkeiten.includes(id) }
+  })
+  const kuenste: Eintrag[] = o.gelernt.kuenste.map((id) => {
+    const x = c.kampfkuenste.get(id)
+    const quelle = !x ? '' : o.wahl.verliehen?.kuenste.includes(id) ? 'verliehen' : x.klasse ? `Klasse ${c.klassen.get(x.klasse)?.name ?? x.klasse}` : `${WAFFENART_NAME[x.art]} ${x.rang}`
+    return { id, name: x?.name ?? id, beschreibung: kunstInfo(c, id), quelle, aus: o.slots.kuenste.includes(id) }
+  })
+  return { persoenlich, klassenFaehigkeit, gelernt, kuenste }
+}
+
+/** Kampfwerte einer Figur der Spieldaten (Spielerfigur oder Erbe). */
+function kampfwerte(c: Content, id: string, waffe: string | undefined, mov: number): Array<[string, number | string]> {
+  const u = figurEinheit(c, id)
+  const w = u.weapon
+  return [
+    ['Waffe', w ? c.waffen.get(waffe ?? '')?.name ?? '–' : '–'],
+    ['Angriff', w ? attackPower(u) : '–'],
+    ['Angriffstempo', attackSpeed(u)],
+    ['Treffer', w ? hitRate(u) : '–'],
+    ['Ausweichen', avoid(u)],
+    ['Krit', w ? critRate(u) : '–'],
+    ['Krit-Ausweichen', critAvoid(u)],
+    ['Bld', build(u)],
+    ['Mov', mov],
+  ]
+}
+
+function inventarZeile(c: Content, id: string, ladungen?: Record<string, number>): { id: string; name: string; info: string } {
+  const g = c.gegenstaende.get(id)
+  if (g) return { id, name: g.name, info: `${ladungen?.[id] ?? g.ladungen}/${g.ladungen} Ladungen · ${g.beschreibung}` }
+  const x = c.waffen.get(id)
+  return { id, name: x?.name ?? id, info: x ? `${WAFFENART_NAME[x.art]} ${x.rang} · Mt ${x.mt} · Tr ${x.hit} · Kr ${x.krit} · Gw ${x.wt} · Rw ${x.rw.join('–')}` : '' }
+}
+
+/** Bogen eines Erben (E-115): Werte aus den Daten, Slots aus dem Spielstand. */
+export interface ErbeBogenDaten extends FaehigkeitenDaten {
+  id: string
+  name: string
+  titel: string
+  beschreibung: string
+  klasse: string
+  stufe: number
+  tierform: string | null
+  werte: Array<{ k: (typeof STAT_KEYS)[number]; gezeigt: number; grenze: number }>
+  kampf: Array<[string, number | string]>
+  mental: Array<[string, number]>
+  raenge: Array<{ art: (typeof WEAPON_TYPES)[number]; rang: string; freischaltung: string | null }>
+  inventar: Array<{ id: string; name: string; info: string }>
+}
+
+export function erbeBogenDaten(c: Content, id: string, wahl: SlotWahl = {}): ErbeBogenDaten {
+  const f = c.figuren.get(id)!
+  const k = c.klassen.get(f.pfad.at(-1)!)!
+  const p = figurPersonalStats(c, id)
+  const werte = STAT_KEYS.map((s) => ({ k: s, gezeigt: Math.min(p[s] + (k.modifikatoren[s] ?? 0), classCap(k, s)), grenze: classCap(k, s) }))
+  const m = figurMental(c, id)
+  const gelernt = erbeGelernt(c, f, wahl)
+  const raenge = WEAPON_TYPES.flatMap((art) => {
+    const rang = f.raenge[art]
+    return rang && rang !== 'E' ? [{ art, rang, freischaltung: freischaltung(c, { klasse: k.id }, art, rang) }] : []
+  })
+  return {
+    id,
+    name: f.name,
+    titel: f.titel,
+    beschreibung: f.beschreibung,
+    klasse: k.name,
+    stufe: f.stufe,
+    tierform: f.tierform ?? null,
+    werte,
+    kampf: kampfwerte(c, id, f.inventar.find((x) => c.waffen.has(x)), k.mov),
+    mental: [['Wissen', m.wissen], ['Weisheit', m.weisheit], ['Wille', m.wille], ['Wunsch', m.wunsch]],
+    raenge,
+    inventar: f.inventar.map((x) => inventarZeile(c, x)),
+    ...faehigkeitenDaten(c, { persoenlich: f.persoenlich, klasse: k.id, gelernt, slots: erbeAusgeruestet(c, f, wahl, gelernt), wahl }),
+  }
+}
+
 export function bogenDaten(c: Content, f: FigurState): BogenDaten {
   const k = c.klassen.get(f.klasse)!
-  const u = figurEinheit(c, f.id)
   const wachstum = wachstumVon(c, f)
   const werte = STAT_KEYS.map((s) => ({
     k: s,
@@ -94,18 +188,7 @@ export function bogenDaten(c: Content, f: FigurState): BogenDaten {
     grenze: classCap(k, s),
     wachstum: wachstum[s],
   }))
-  const w = u.weapon
-  const kampf: Array<[string, number | string]> = [
-    ['Waffe', w ? c.waffen.get(f.inventar[0]!)?.name ?? '–' : '–'],
-    ['Angriff', w ? attackPower(u) : '–'],
-    ['Angriffstempo', attackSpeed(u)],
-    ['Treffer', w ? hitRate(u) : '–'],
-    ['Ausweichen', avoid(u)],
-    ['Krit', w ? critRate(u) : '–'],
-    ['Krit-Ausweichen', critAvoid(u)],
-    ['Bld', build(u)],
-    ['Mov', k.mov],
-  ]
+  const kampf = kampfwerte(c, f.id, f.inventar[0], k.mov)
   const m = figurMental(c, f.id)
   const mental: Array<[string, number]> = [
     ['Wissen', m.wissen], ['Weisheit', m.weisheit], ['Wille', m.wille], ['Wunsch', m.wunsch],
@@ -116,38 +199,20 @@ export function bogenDaten(c: Content, f: FigurState): BogenDaten {
     const rang = rangVon(ep)
     return { art, rang, ep, naechste: schwellen.find((x) => x > ep) ?? null, talent: f.erschaffung.talente.includes(art), freischaltung: freischaltung(c, f, art, rang) }
   })
-  const pid = f.erschaffung.persoenlich ?? 'eigene'
-  const px = c.faehigkeiten.get(pid)
-  const persoenlich: Eintrag = {
-    id: pid,
-    name: px?.name ?? pid,
-    beschreibung: pid === 'eigene' && f.erschaffung.persoenlichText ? f.erschaffung.persoenlichText : px?.beschreibung ?? '',
-    quelle: 'Persönlich',
-    aus: true,
-  }
-  const kx = k.faehigkeit ? c.faehigkeiten.get(k.faehigkeit) : undefined
-  const klassenFaehigkeit: Eintrag | null = kx ? { id: kx.id, name: kx.name, beschreibung: kx.beschreibung, quelle: `Klasse ${k.name}`, aus: true } : null
   const g = figurGelernt(c, f)
-  const slots = ausgeruestetVon(c, f, g)
-  const gelernt: Eintrag[] = g.faehigkeiten.map((id) => {
-    const x = c.faehigkeiten.get(id)
-    return { id, name: x?.name ?? id, beschreibung: x?.beschreibung ?? '', quelle: faehigkeitQuelle(c, id, f), aus: slots.faehigkeiten.includes(id) }
-  })
-  const kuenste: Eintrag[] = g.kuenste.map((id) => {
-    const x = c.kampfkuenste.get(id)
-    const quelle = !x ? '' : f.verliehen?.kuenste.includes(id) ? 'verliehen' : x.klasse ? `Klasse ${c.klassen.get(x.klasse)?.name ?? x.klasse}` : `${WAFFENART_NAME[x.art]} ${x.rang}`
-    return { id, name: x?.name ?? id, beschreibung: kunstInfo(c, id), quelle, aus: slots.kuenste.includes(id) }
+  const { persoenlich, klassenFaehigkeit, gelernt, kuenste } = faehigkeitenDaten(c, {
+    persoenlich: f.erschaffung.persoenlich ?? 'eigene',
+    ...(f.erschaffung.persoenlichText ? { persoenlichText: f.erschaffung.persoenlichText } : {}),
+    klasse: f.klasse,
+    gelernt: g,
+    slots: ausgeruestetVon(c, f, g),
+    wahl: f,
   })
   const faehigkeiten = [persoenlich, ...(klassenFaehigkeit ? [klassenFaehigkeit] : []), ...gelernt.filter((x) => x.aus)].map((x) => ({
     name: x === klassenFaehigkeit ? `${x.name} (Klasse)` : x.name,
     beschreibung: x.beschreibung,
   }))
-  const inventar = f.inventar.map((id) => {
-    const g = c.gegenstaende.get(id)
-    if (g) return { id, name: g.name, info: `${f.ladungen?.[id] ?? g.ladungen}/${g.ladungen} Ladungen · ${g.beschreibung}` }
-    const x = c.waffen.get(id)
-    return { id, name: x?.name ?? id, info: x ? `${WAFFENART_NAME[x.art]} ${x.rang} · Mt ${x.mt} · Tr ${x.hit} · Kr ${x.krit} · Gw ${x.wt} · Rw ${x.rw.join('–')}` : '' }
-  })
+  const inventar = f.inventar.map((id) => inventarZeile(c, id, f.ladungen))
   return {
     name: f.erschaffung.name,
     klasse: k.name,

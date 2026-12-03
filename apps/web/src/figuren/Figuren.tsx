@@ -1,18 +1,22 @@
-/** Ansicht „Figuren“: eigene Figuren (Spieler) bzw. alle (SL), Erschaffung, Freigabe, Bogen. */
+/** Ansicht „Figuren“: eigene Figuren (Spieler) bzw. alle (SL), Erben (E-115), Erschaffung, Freigabe, Bogen. */
 import { useEffect, useState } from 'react'
 import { pruefeErschaffung, type Befehl, type FigurState, type Spielstand } from '@faden/game'
 import type { Ich } from '../api.ts'
 import { content, inhaltFuer } from '../inhalt.ts'
 import { Bogen } from './Bogen.tsx'
 import { Erschaffung, Uebersicht } from './Erschaffung.tsx'
+import { ErbeBogen } from './ErbeBogen.tsx'
 
 const STATUS: Record<FigurState['status'], string> = { eingereicht: 'wartet auf Freigabe', zurueck: 'zur Überarbeitung', freigegeben: 'spielt mit' }
 
-export function Figuren({ stand, ich, befehl, bilder }: { stand: Spielstand; ich: Ich; befehl: (b: Befehl) => Promise<string | null>; bilder: Record<string, number> }) {
+export function Figuren({ stand, ich, befehl, bilder, spielerNamen }: { stand: Spielstand; ich: Ich; befehl: (b: Befehl) => Promise<string | null>; bilder: Record<string, number>; spielerNamen: Record<string, string> }) {
   const istSl = ich.rolle === 'sl'
   const alle = Object.values(stand.figuren)
   const sichtbar = istSl ? alle : [...alle.filter((f) => f.besitzer === ich.id), ...alle.filter((f) => f.besitzer !== ich.id && f.status === 'freigegeben')]
-  const [auswahl, setAuswahl] = useState<string | null>(sichtbar[0]?.id ?? null)
+  // Erben (E-115): die SL sieht alle, Spieler den, den sie spielen
+  const erben = [...content.figuren.values()].filter((x) => !stand.figuren[x.id] && (istSl || stand.zuteilung[x.id] === ich.id))
+  const istErbe = (id: string | null) => !!id && erben.some((x) => x.id === id)
+  const [auswahl, setAuswahl] = useState<string | null>(sichtbar[0]?.id ?? erben[0]?.id ?? null)
   const [neu, setNeu] = useState(false)
   const [bearbeiten, setBearbeiten] = useState(false)
   /** IDs vor dem Einreichen einer neuen Figur – die neue wird gewählt, sobald sie vom Server kommt. */
@@ -26,7 +30,7 @@ export function Figuren({ stand, ich, befehl, bilder }: { stand: Spielstand; ich
     }
   }, [stand.figuren, warteAufNeue, istSl, ich.id])
   // Ohne (gültige) Auswahl: die erste eigene bzw. sichtbare Figur zeigen
-  const gewaehlt = auswahl && stand.figuren[auswahl] ? auswahl : (sichtbar[0]?.id ?? null)
+  const gewaehlt = auswahl && (stand.figuren[auswahl] || istErbe(auswahl)) ? auswahl : (sichtbar[0]?.id ?? erben[0]?.id ?? null)
   const f = gewaehlt ? stand.figuren[gewaehlt] : undefined
   const c = inhaltFuer(stand)
 
@@ -40,6 +44,21 @@ export function Figuren({ stand, ich, befehl, bilder }: { stand: Spielstand; ich
           if (id) setAuswahl(id)
           else if (eingereicht) setWarteAufNeue(new Set(Object.keys(stand.figuren)))
         }}
+      />
+    )
+  } else if (gewaehlt && istErbe(gewaehlt)) {
+    const sp = stand.zuteilung[gewaehlt]
+    inhalt = (
+      <ErbeBogen
+        key={gewaehlt}
+        c={c}
+        stand={stand}
+        id={gewaehlt}
+        istSl={istSl}
+        spielt={!!sp && sp === ich.id}
+        spielerName={sp ? (spielerNamen[sp] ?? 'ein Spieler') : null}
+        befehl={befehl}
+        {...(bilder[`figur_${gewaehlt}`] ? { bild: bilder[`figur_${gewaehlt}`] } : {})}
       />
     )
   } else if (!f) {
@@ -89,6 +108,33 @@ export function Figuren({ stand, ich, befehl, bilder }: { stand: Spielstand; ich
           </ul>
           <button onClick={() => setNeu(true)}>Neue Figur …</button>
         </section>
+        {erben.length > 0 && (
+          <section className="panel">
+            <h2>Erben</h2>
+            <ul className="liste">
+              {erben.map((x) => {
+                const sp = stand.zuteilung[x.id]
+                return (
+                  <li key={x.id}>
+                    <button
+                      className={`figur-knopf ${x.id === gewaehlt && !neu ? 'gewaehlt' : ''}`}
+                      onClick={() => {
+                        setAuswahl(x.id)
+                        setNeu(false)
+                        setBearbeiten(false)
+                      }}
+                    >
+                      <strong>{x.name}</strong>
+                      <span className="hinweis">
+                        {[x.titel, `Stufe ${x.stufe}`, istSl ? (sp ? (spielerNamen[sp] ?? 'ein Spieler') : 'Spielleitung') : null].filter(Boolean).join(' · ')}
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )}
       </nav>
       <div className="figuren-inhalt">{inhalt}</div>
     </main>

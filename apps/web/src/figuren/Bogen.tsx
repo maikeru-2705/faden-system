@@ -166,26 +166,29 @@ export function Faehigkeiten({ c, d, figur, darf, lager, istSl, aus }: { c: Cont
   const zahl = (art: 'faehigkeiten' | 'kuenste') => (wahl ? wahl[art].length : (art === 'faehigkeiten' ? d.gelernt : d.kuenste).filter((x) => x.aus).length)
   const zuViel = zahl('faehigkeiten') > SLOTS.faehigkeiten || zahl('kuenste') > SLOTS.kuenste
 
-  const zeile = (x: Eintrag, art: 'faehigkeiten' | 'kuenste' | null) => {
-    const an = art ? aktiv(art, x.id) : true
+  const karte = (x: Eintrag, art: 'faehigkeiten' | 'kuenste' | null) => {
+    const an = art ? !!aktiv(art, x.id) : true
+    const inhalt = (
+      <>
+        <span className="faeh-name">
+          <strong>{x.name}</strong>
+          <span className="abzeichen">{x.quelle}</span>
+        </span>
+        <span className="faeh-text">{x.beschreibung}</span>
+      </>
+    )
     return (
-      <li key={x.id} className={`faehigkeit-zeile ${an ? 'an' : 'aus'}`}>
+      <li key={x.id} className={`faeh-karte ${an ? 'an' : 'aus'} ${art && kannWaehlen ? 'waehlbar' : ''}`}>
         {art && kannWaehlen ? (
-          <label className="slot-wahl">
-            <input type="checkbox" checked={!!an} onChange={() => umschalten(art, x.id)} aria-label={`${x.name} ausrüsten`} />
+          <label className="faeh-inhalt" title={an ? 'Klicken zum Ablegen' : 'Klicken zum Ausrüsten'}>
+            <input type="checkbox" checked={an} onChange={() => umschalten(art, x.id)} aria-label={`${x.name} ausrüsten`} />
+            {inhalt}
           </label>
         ) : (
-          <span className="slot-punkt" aria-hidden>
-            {an ? '◆' : '◇'}
-          </span>
+          <div className="faeh-inhalt">{inhalt}</div>
         )}
-        <span className="wachsen">
-          <strong>{x.name}</strong> <span className="abzeichen">{x.quelle}</span>
-          <br />
-          <span className="hinweis">{x.beschreibung}</span>
-        </span>
         {istSl && art && (
-          <button className="leise klein" title="Der Figur wegnehmen (rückgängig über „verleihen“)" onClick={() => void aus({ typ: 'faehigkeit_verleihen', figur, art: art === 'kuenste' ? 'kunst' : 'faehigkeit', id: x.id, entziehen: true })}>
+          <button className="leise klein faeh-entziehen" aria-label={`${x.name} entziehen`} title="Der Figur wegnehmen (rückgängig über „verleihen“)" onClick={() => void aus({ typ: 'faehigkeit_verleihen', figur, art: art === 'kuenste' ? 'kunst' : 'faehigkeit', id: x.id, entziehen: true })}>
             Entziehen
           </button>
         )}
@@ -193,24 +196,58 @@ export function Faehigkeiten({ c, d, figur, darf, lager, istSl, aus }: { c: Cont
     )
   }
 
+  const spalte = (art: 'faehigkeiten' | 'kuenste', titel: string, leer: string) => {
+    const alle = art === 'faehigkeiten' ? d.gelernt : d.kuenste
+    const drin = alle.filter((x) => aktiv(art, x.id))
+    const rest = alle.filter((x) => !aktiv(art, x.id))
+    const frei = Math.max(0, SLOTS[art] - drin.length)
+    return (
+      <div className="faeh-spalte">
+        <h3>
+          {titel} <span className={`faeh-zaehler ${drin.length > SLOTS[art] ? 'warn' : ''}`}>{drin.length}/{SLOTS[art]}</span>
+        </h3>
+        {alle.length === 0 ? (
+          <p className="hinweis">{leer}</p>
+        ) : (
+          <>
+            <ul className="faeh-gitter faeh-slots">
+              {drin.map((x) => karte(x, art))}
+              {Array.from({ length: frei }, (_, i) => (
+                <li key={`frei${i}`} className="faeh-karte leer" aria-label="freier Slot">
+                  frei
+                </li>
+              ))}
+            </ul>
+            {rest.length > 0 && (
+              <>
+                <h4>Gelernt, nicht ausgerüstet ({rest.length})</h4>
+                <ul className="faeh-gitter">{rest.map((x) => karte(x, art))}</ul>
+              </>
+            )}
+          </>
+        )}
+      </div>
+    )
+  }
+
   return (
     <section className="panel faehigkeiten-panel">
-      <h2>Fähigkeiten</h2>
-      <ul className="liste">
-        {zeile(d.persoenlich, null)}
-        {d.klassenFaehigkeit && zeile(d.klassenFaehigkeit, null)}
+      <div className="faeh-kopf">
+        <h2>Fähigkeiten und Kampfkünste</h2>
+        {kannWaehlen && !wahl && <span className="hinweis">Karte anklicken zum Aus- oder Ablegen.</span>}
+        {darf && !kannWaehlen && <span className="hinweis">Ausrüsten geht im Lager.</span>}
+      </div>
+      <h3>Immer aktiv</h3>
+      <ul className="faeh-gitter faeh-immer">
+        {karte(d.persoenlich, null)}
+        {d.klassenFaehigkeit && karte(d.klassenFaehigkeit, null)}
       </ul>
-      <h3>
-        Ausgerüstet {zahl('faehigkeiten')}/{SLOTS.faehigkeiten}
-      </h3>
-      {d.gelernt.length === 0 ? <p className="hinweis">Noch nichts gelernt. Meisterungen (Klassen-EP) und Waffenränge bringen neue Fähigkeiten.</p> : <ul className="liste">{d.gelernt.map((x) => zeile(x, 'faehigkeiten'))}</ul>}
-      <h2>Kampfkünste</h2>
-      <h3>
-        Ausgerüstet {zahl('kuenste')}/{SLOTS.kuenste}
-      </h3>
-      {d.kuenste.length === 0 ? <p className="hinweis">Noch keine. Ab Waffenrang D lernt man die erste Kunst.</p> : <ul className="liste">{d.kuenste.map((x) => zeile(x, 'kuenste'))}</ul>}
+      <div className="faeh-spalten">
+        {spalte('faehigkeiten', 'Fähigkeiten', 'Noch nichts gelernt. Meisterungen (Klassen-EP) und Waffenränge bringen neue Fähigkeiten.')}
+        {spalte('kuenste', 'Kampfkünste', 'Noch keine. Ab Waffenrang D lernt man die erste Kunst.')}
+      </div>
       {wahl && (
-        <div className="knopf-reihe">
+        <div className="knopf-reihe faeh-leiste">
           <button
             className="primaer"
             disabled={zuViel}
@@ -227,7 +264,6 @@ export function Faehigkeiten({ c, d, figur, darf, lager, istSl, aus }: { c: Cont
           {zuViel && <span className="warn">Zu viele gewählt.</span>}
         </div>
       )}
-      {darf && !kannWaehlen && <p className="hinweis">Ausrüsten geht im Lager.</p>}
       {istSl && <Verleihen c={c} figur={figur} aus={aus} />}
     </section>
   )

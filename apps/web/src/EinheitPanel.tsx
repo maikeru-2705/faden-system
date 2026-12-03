@@ -14,6 +14,7 @@ import {
 } from '@faden/game'
 import { content, inhaltFuer, kunstName, kurzStatus, waffeName, trefferZustand } from './inhalt.ts'
 import { AktionenPanel } from './AktionenPanel.tsx'
+import { Symbol } from './Symbol.tsx'
 
 interface Props {
   stand: Spielstand
@@ -23,9 +24,11 @@ interface Props {
   steuerbar: boolean
   befehl: (b: Befehl) => Promise<string | null>
   meldung: (t: string | null) => void
+  /** Statusbild öffnen (E-116). */
+  details?: () => void
 }
 
-export function EinheitPanel({ stand, einheit: e, ziel, setZiel, steuerbar, befehl, meldung }: Props) {
+export function EinheitPanel({ stand, einheit: e, ziel, setZiel, steuerbar, befehl, meldung, details }: Props) {
   const [kunst, setKunst] = useState('')
   const c = inhaltFuer(stand)
   const waffe = content.waffen.get(e.waffe)
@@ -62,6 +65,11 @@ export function EinheitPanel({ stand, einheit: e, ziel, setZiel, steuerbar, befe
       <header className="panel-kopf">
         <h2 className={`einheit-name ${e.seite}`}>{e.name}</h2>
         <span className="status">{kurzStatus(e)}</span>
+        {details && (
+          <button className="leise klein" title="Werte, Zustände, Fähigkeiten, Künste, Inventar (Taste R)" onClick={details}>
+            <Symbol name="person" /> Status
+          </button>
+        )}
       </header>
       <dl className="werte-zeile">
         <div>

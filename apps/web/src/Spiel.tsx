@@ -1,9 +1,10 @@
 /** Der Spielbildschirm: Kopfzeile, Karte mit Befehlsmenü, Seitenleiste (UI-Überarbeitung E-88 bis E-90). */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { manhattan, type Strike } from '@faden/rules'
 import { angriffsbereich, bedrohung, bewegungsbereich, kannHandeln, reichweite, siegStand, type EinheitState, type GespeichertesEreignis } from '@faden/game'
 import { api } from './api.ts'
 import { EinheitPanel } from './EinheitPanel.tsx'
+import { EinheitDetails } from './EinheitDetails.tsx'
 import { content, inhaltFuer } from './inhalt.ts'
 import { Karte, type Bereiche } from './Karte.tsx'
 import { ProtokollPanel } from './ProtokollPanel.tsx'
@@ -40,6 +41,11 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
 
   const steuerbar = (e: EinheitState) => istSl || (e.seite === 'spieler' && e.spielerId === ich?.id)
   const gewaehlt = auswahl ? (stand.einheiten[auswahl] ?? null) : null
+  // Statusbild (E-116): Spieler sehen verbündete Einheiten an, die SL alle
+  const [details, setDetails] = useState<string | null>(null)
+  const darfAnsehen = (u: EinheitState) => istSl || u.seite === 'spieler'
+  const detailEinheit = details ? stand.einheiten[details] : undefined
+  const schliesseDetails = useCallback(() => setDetails(null), [])
   const kannJetzt = !!gewaehlt && !stand.aufstellung && steuerbar(gewaehlt) && kannHandeln(gewaehlt) && !gewaehlt.hatGehandelt && (istSl || stand.phase === 'spieler')
 
   // Menü schließen, wenn die Einheit fertig ist oder die Auswahl wechselt
@@ -59,8 +65,15 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
   // Esc schließt Menü bzw. geht einen Schritt zurück
   useEffect(() => {
     const taste = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || (e.target as HTMLElement | null)?.closest?.('input, textarea, select')) return
-      if (ziel) setZiel(null)
+      if ((e.target as HTMLElement | null)?.closest?.('input, textarea, select')) return
+      // „R“ wie in Fire Emblem: Status der gewählten Einheit
+      if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey && !e.altKey && gewaehlt && darfAnsehen(gewaehlt)) {
+        setDetails((d) => (d ? null : gewaehlt.id))
+        return
+      }
+      if (e.key !== 'Escape') return
+      if (details) setDetails(null)
+      else if (ziel) setZiel(null)
       else if (modus !== 'menue') setModus('menue')
       else if (gewaehlt && kannJetzt && gewaehlt.hatBewegt && gewaehlt.vorher) {
         // Wie „B“ in Fire Emblem: Zug zurücknehmen (E-109)
@@ -71,7 +84,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
     }
     window.addEventListener('keydown', taste)
     return () => window.removeEventListener('keydown', taste)
-  }, [ziel, modus, menueOffen, gewaehlt, kannJetzt, befehl])
+  }, [ziel, modus, menueOffen, gewaehlt, kannJetzt, befehl, details, istSl])
 
   const bereiche: Bereiche = useMemo(() => {
     const leer: Bereiche = { bewegung: new Set(), angriff: new Set(), bedrohung: new Set(), ziele: new Set() }
@@ -310,6 +323,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
                           setReiter('einheit')
                         }}
                         setVorschau={setVorschau}
+                        details={() => setDetails(gewaehlt.id)}
                       />
                     ),
                   }
@@ -332,7 +346,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
             </div>
             {reiter === 'einheit' &&
               (gewaehlt ? (
-                <EinheitPanel stand={stand} einheit={gewaehlt} ziel={ziel} setZiel={setZiel} steuerbar={steuerbar(gewaehlt)} befehl={befehl} meldung={setMeldung} />
+                <EinheitPanel stand={stand} einheit={gewaehlt} ziel={ziel} setZiel={setZiel} steuerbar={steuerbar(gewaehlt)} befehl={befehl} meldung={setMeldung} {...(darfAnsehen(gewaehlt) ? { details: () => setDetails(gewaehlt.id) } : {})} />
               ) : (
                 <section className="panel leer-hinweis">
                   <Symbol name="karte" groesse={28} />
@@ -350,6 +364,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
               <SlPanel stand={stand} anwesenheit={spiel.anwesenheit} auswahl={gewaehlt} befehl={befehl} rueckgaengig={spiel.rueckgaengig} meldung={setMeldung} versetzen={versetzen} setVersetzen={setVersetzen} musikBefehl={spiel.musikBefehl} />
             )}
           </aside>
+          {detailEinheit && darfAnsehen(detailEinheit) && <EinheitDetails stand={stand} e={detailEinheit} bilder={spiel.bilder} schliessen={schliesseDetails} />}
         </main>
       )}
     </div>

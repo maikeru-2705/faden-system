@@ -38,6 +38,8 @@ interface Props {
   schliessen: () => void
   /** Seitenleiste mit allen Aktionen öffnen (Tauschen, Fähigkeiten …). */
   mehr: () => void
+  /** Statusbild der Einheit öffnen (E-116). */
+  details?: () => void
   /** Gambit-Felder auf der Karte zeigen (null = keine). */
   setVorschau?: (felder: string[] | null) => void
 }
@@ -56,7 +58,7 @@ export function angreifbar(stand: Spielstand, e: EinheitState): EinheitState[] {
   })
 }
 
-export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl, meldung, schliessen, mehr, setVorschau }: Props) {
+export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl, meldung, schliessen, mehr, details, setVorschau }: Props) {
   const c = inhaltFuer(stand)
   const [waffe, setWaffe] = useState(e.waffe)
   const [kunst, setKunst] = useState('')
@@ -318,6 +320,7 @@ export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl,
           !!a.gesperrt,
         ),
       )}
+      {details && eintrag('person', 'Status', details)}
       {eintrag('protokoll', 'Mehr …', mehr)}
       {eintrag('warten', 'Warten', () => ausfuehren({ typ: 'warten', id: e.id }))}
       {zugZurueck ? (

@@ -382,12 +382,31 @@ td.am-limit { color: var(--gold); }
 .werte-liste dd { margin: 0; font: 600 1rem var(--mono); }
 .rang-zeile { display: grid; grid-template-columns: 110px 24px 1fr; align-items: center; gap: 8px; }
 .rang-frei { grid-column: 1 / -1; font-size: 0.78rem; margin-top: -4px; }
-.faehigkeiten-panel h3 { margin: 12px 0 4px; font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
-.faehigkeit-zeile { display: flex; align-items: flex-start; gap: 8px; }
-.faehigkeit-zeile.aus { opacity: 0.6; }
-.faehigkeit-zeile .abzeichen { vertical-align: 1px; }
-.slot-wahl { padding-top: 2px; }
-.slot-punkt { color: var(--gold); width: 16px; text-align: center; padding-top: 1px; }
+.bogen-raster > .faehigkeiten-panel { grid-column: 1 / -1; }
+.faehigkeiten-panel h3 { margin: 14px 0 6px; font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; display: flex; align-items: baseline; gap: 8px; }
+.faehigkeiten-panel h4 { margin: 12px 0 6px; font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+.faeh-kopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.faeh-zaehler { font: 600 0.8rem var(--mono); color: var(--gold); letter-spacing: 0; }
+.faeh-zaehler.warn { color: var(--warn); }
+.faeh-spalten { display: grid; grid-template-columns: 3fr 2fr; gap: 0 24px; }
+@media (max-width: 980px) { .faeh-spalten { grid-template-columns: 1fr; } }
+.faeh-gitter { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.faeh-immer { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.faeh-karte { position: relative; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 6px; background: color-mix(in srgb, var(--ink) 3%, transparent); min-height: 64px; }
+.faeh-karte.an { border-color: color-mix(in srgb, var(--gold) 55%, var(--line)); background: color-mix(in srgb, var(--gold) 8%, transparent); }
+.faeh-karte.aus { opacity: 0.75; }
+.faeh-karte.waehlbar:hover { border-color: var(--gold); opacity: 1; }
+.faeh-karte.leer { border-style: dashed; align-items: center; justify-content: center; color: var(--muted); font-size: 0.8rem; background: none; }
+.faeh-inhalt { display: grid; align-content: start; gap: 3px; padding: 8px 10px; flex: 1; }
+label.faeh-inhalt { cursor: pointer; }
+.faeh-inhalt input[type=checkbox] { position: absolute; top: 8px; right: 8px; margin: 0; accent-color: var(--gold); }
+.faeh-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding-right: 20px; }
+.faeh-name .abzeichen { font-size: 0.68rem; }
+.faeh-text { font-size: 0.8rem; line-height: 1.35; color: var(--muted); }
+.faeh-entziehen { position: absolute; right: 6px; bottom: 6px; padding: 1px 6px; font-size: 0.72rem; opacity: 0; transition: opacity 120ms; }
+.faeh-karte:hover .faeh-entziehen, .faeh-entziehen:focus-visible { opacity: 1; }
+.faeh-karte:has(.faeh-entziehen) .faeh-inhalt { padding-bottom: 22px; }
+.faeh-leiste { margin-top: 12px; position: sticky; bottom: 0; background: var(--panel); padding: 8px 0; }
 .aufstieg-gelernt ul { margin: 4px 0; padding-left: 18px; }
 .aufstieg-gelernt li { font-weight: 600; }
 .gegenstand { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -626,3 +645,32 @@ a.knopf { color: var(--ink); text-decoration: none; }
 .zeile.umbruch label { display: grid; gap: 2px; font-size: 0.78rem; }
 .bedingung summary { cursor: pointer; font-size: 0.85rem; color: var(--muted); }
 .kunst-vorschau { border-top: 1px solid var(--line); padding-top: 6px; }
+
+/* Statusbild einer Einheit (E-116) */
+.details-hintergrund { position: fixed; inset: 0; z-index: 40; background: rgba(10, 12, 18, 0.55); display: grid; place-items: center; padding: 16px; }
+.details { width: min(1100px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: var(--panel); border: 1px solid var(--gold); border-radius: 10px; padding: 16px 20px 20px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45); display: grid; gap: 12px; }
+.details-kopf { display: flex; align-items: center; gap: 16px; }
+.details-kopf h2 { margin: 0; font-size: 1.4rem; text-transform: none; letter-spacing: 0; }
+.details-kopf p { margin: 2px 0 6px; }
+.details-bild { width: 84px; height: 84px; flex: none; border-radius: 8px; overflow: hidden; display: grid; place-items: center; font: 700 1.6rem var(--mono); border: 2px solid var(--line); background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.details-bild.spieler { border-color: color-mix(in srgb, var(--gold) 60%, var(--line)); }
+.details-bild.gegner { border-color: var(--warn); }
+.details-bild img { width: 100%; height: 100%; object-fit: cover; }
+.details-hp { display: grid; grid-template-columns: max-content minmax(120px, 280px); justify-content: start; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.details-raster { display: grid; grid-template-columns: 1fr 1.2fr 1.2fr; gap: 20px; }
+@media (max-width: 900px) { .details-raster { grid-template-columns: 1fr; } }
+.details-raster h3 { margin: 4px 0 6px; font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.details-raster section > h3 ~ h3 { margin-top: 14px; }
+.details-werte { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 4px 12px; margin: 0; }
+.details-werte > div { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; padding: 3px 0; border-bottom: 1px solid var(--line); }
+.details-werte dt { font-size: 0.78rem; color: var(--muted); }
+.details-werte dd { margin: 0; font: 600 0.95rem var(--mono); display: flex; gap: 4px; align-items: baseline; }
+.details-werte .delta { font-size: 0.68rem; padding: 0 3px; }
+.details-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.details-liste li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; }
+.details-liste li .hinweis { flex-basis: 100%; font-size: 0.8rem; }
+.details-liste li .abzeichen { font-size: 0.68rem; }
+.details-liste li.aktiv { border-color: color-mix(in srgb, var(--gold) 55%, var(--line)); }
+.details-liste li.aus { opacity: 0.65; }
+.details-liste strong.gut { color: var(--ok); }
+.details-liste strong.schlecht { color: var(--warn); }

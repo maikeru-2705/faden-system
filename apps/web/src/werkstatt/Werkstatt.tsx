@@ -4,6 +4,7 @@ import { BegegnungsEditor } from './BegegnungsEditor.tsx'
 import { KartenEditor } from './KartenEditor.tsx'
 import { BilderEditor } from './BilderEditor.tsx'
 import { SzenenEditor } from './SzenenEditor.tsx'
+import { FaehigkeitenEditor } from './FaehigkeitenEditor.tsx'
 import type { MusikDaten } from '../verbindung.ts'
 import type { Befehl, Spielstand } from '@faden/game'
 
@@ -22,7 +23,7 @@ export function Werkstatt({
   musik: MusikDaten | null
   befehl: (b: Befehl) => Promise<string | null>
 }) {
-  const [bereich, setBereich] = useState<'karten' | 'begegnungen' | 'szenen' | 'bilder'>('karten')
+  const [bereich, setBereich] = useState<'karten' | 'begegnungen' | 'szenen' | 'faehigkeiten' | 'bilder'>('karten')
   return (
     <div className="werkstatt">
       <div role="tablist" className="reiter werkstatt-reiter">
@@ -35,6 +36,9 @@ export function Werkstatt({
         <button role="tab" aria-selected={bereich === 'szenen'} onClick={() => setBereich('szenen')}>
           Szenen
         </button>
+        <button role="tab" aria-selected={bereich === 'faehigkeiten'} onClick={() => setBereich('faehigkeiten')}>
+          Fähigkeiten
+        </button>
         <button role="tab" aria-selected={bereich === 'bilder'} onClick={() => setBereich('bilder')}>
           Bilder
         </button>
@@ -45,6 +49,8 @@ export function Werkstatt({
         <BegegnungsEditor inhaltVersion={inhaltVersion} imSpielStarten={imSpielStarten} bilder={bilder} />
       ) : bereich === 'szenen' ? (
         <SzenenEditor inhaltVersion={inhaltVersion} bilder={bilder} musik={musik} />
+      ) : bereich === 'faehigkeiten' ? (
+        <FaehigkeitenEditor inhaltVersion={inhaltVersion} />
       ) : (
         <BilderEditor stand={stand} bilder={bilder} befehl={befehl} />
       )}

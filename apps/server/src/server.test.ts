@@ -395,8 +395,8 @@ describe('Werkstatt: Karten und Begegnungen speichern (E-66, E-68)', () => {
     const s = await ws(spieler)
     const roh = (await naechste(s, 'willkommen')).inhalt as { karten: unknown[]; begegnungen: unknown[] }
     s.close()
-    const { kernDaten, loadContent } = await import('@faden/content')
-    expect(() => loadContent({ ...kernDaten(), ...roh })).not.toThrow()
+    const { kernDaten, loadContent, mitEigenenInhalten } = await import('@faden/content')
+    expect(() => loadContent(mitEigenenInhalten(kernDaten(), roh))).not.toThrow()
   })
 
   it('ohne Inhalte-Ordner kann die Werkstatt nicht speichern', async () => {
@@ -485,5 +485,38 @@ describe('Sicherung (E-101)', () => {
     expect(r.statusCode).toBe(200)
     expect(r.headers['content-disposition']).toMatch(/attachment; filename="faden-sicherung-.*\.db"/)
     expect(r.rawPayload.subarray(0, 15).toString('latin1')).toBe('SQLite format 3')
+  })
+})
+
+describe('Werkstatt: eigene Fähigkeiten und Kampfkünste (E-114)', () => {
+  it('SL legt eigene an (Datei, geprüft), eingebaute bleiben unantastbar, Löschen geht', async () => {
+    const { cpSync, existsSync, mkdtempSync } = await import('node:fs')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    const { INHALTE_ORDNER } = await import('@faden/content/dateien')
+    const ordner = mkdtempSync(join(tmpdir(), 'faden-faehigkeiten-'))
+    cpSync(INHALTE_ORDNER, ordner, { recursive: true })
+    const w = await baueApp({ db, content: loadCoreContent(ordner), inhalteOrdner: ordner })
+    try {
+      const sl = cookieAus(await w.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORT } }))
+      const speichern = (aenderungen: unknown[]) => w.inject({ method: 'POST', url: '/api/sl/inhalte', headers: { cookie: sl }, payload: { aenderungen } })
+      const faehigkeit = { name: 'Lied der Laterne', quelle: 'lore', beschreibung: 'Res +2.', effekte: [{ typ: 'werte', werte: { res: 2 } }] }
+      const kunst = { name: 'Funkenhieb', art: 'schwert', rang: 'C', hb: 3, mt: 2, beschreibung: 'Ein Hieb voller Funken.' }
+      expect((await speichern([{ art: 'faehigkeiten', id: 'eigen_lied_der_laterne', daten: faehigkeit }, { art: 'kampfkuenste', id: 'eigen_funkenhieb', daten: kunst }])).statusCode).toBe(200)
+      expect(existsSync(join(ordner, 'faehigkeiten', 'eigen_lied_der_laterne.json'))).toBe(true)
+      expect(loadCoreContent(ordner).kampfkuenste.get('eigen_funkenhieb')?.name).toBe('Funkenhieb')
+      // Eingebaute nicht überschreiben
+      expect((await speichern([{ art: 'faehigkeiten', id: 'zorn', daten: faehigkeit }])).statusCode).toBe(400)
+      // Ungültige Effekte → 400 mit Problemen
+      const kaputt = await speichern([{ art: 'faehigkeiten', id: 'eigen_kaputt', daten: { ...faehigkeit, effekte: [{ typ: 'gibtsnicht' }] } }])
+      expect(kaputt.statusCode).toBe(400)
+      expect(kaputt.json().probleme.length).toBeGreaterThan(0)
+      // Spieler dürfen nicht
+      expect((await w.inject({ method: 'POST', url: '/api/sl/inhalte', payload: { aenderungen: [] } })).statusCode).toBe(401)
+      expect((await speichern([{ art: 'kampfkuenste', id: 'eigen_funkenhieb', daten: null }])).statusCode).toBe(200)
+      expect(existsSync(join(ordner, 'kampfkuenste', 'eigen_funkenhieb.json'))).toBe(false)
+    } finally {
+      await w.close()
+    }
   })
 })

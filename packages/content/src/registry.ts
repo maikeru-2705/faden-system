@@ -287,6 +287,30 @@ export function loadContent(raw: RawContent): Content {
   return { klassen, waffen, gegenstaende, gelaende, gegner, faehigkeiten, kampfkuenste, figuren, karten, begegnungen, szenen }
 }
 
+/** Präfix eigener Fähigkeiten und Kampfkünste aus der Werkstatt (E-114). */
+export const EIGEN_PRAEFIX = 'eigen_'
+
+/**
+ * Kerndaten plus Inhalte aus der Werkstatt (E-66, E-114): Karten, Begegnungen und Szenen kommen ganz aus den Dateien,
+ * eigene Fähigkeiten und Kampfkünste kommen zu den eingebauten dazu.
+ */
+export function mitEigenenInhalten(
+  kern: RawContent,
+  inhalte: { karten?: unknown[]; begegnungen?: unknown[]; szenen?: unknown[]; faehigkeiten?: unknown[]; kampfkuenste?: unknown[] },
+): RawContent {
+  return {
+    ...kern,
+    karten: inhalte.karten ?? [],
+    begegnungen: inhalte.begegnungen ?? [],
+    szenen: inhalte.szenen ?? [],
+    faehigkeiten: [...kern.faehigkeiten, ...(inhalte.faehigkeiten ?? [])],
+    kampfkuenste: [...kern.kampfkuenste, ...(inhalte.kampfkuenste ?? [])],
+  }
+}
+
+/** Nur die eigenen (Werkstatt-)Einträge einer Liste. */
+export const eigene = <T extends { id: string }>(m: ReadonlyMap<string, T>): T[] => [...m.values()].filter((x) => x.id.startsWith(EIGEN_PRAEFIX))
+
 /**
  * Die mitgelieferten Kerndaten ohne Karten und Begegnungen (die liegen als Dateien in `inhalte/`, E-66).
  * Browser-tauglich; in Node lädt `loadCoreContent` aus `@faden/content/dateien` alles zusammen.

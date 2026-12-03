@@ -1,5 +1,5 @@
 /** Spieldaten im Browser (dieselben wie auf dem Server) und kleine Anzeige-Helfer. */
-import { kernDaten, loadContent, type Content } from '@faden/content'
+import { kernDaten, loadContent, mitEigenenInhalten, type Content } from '@faden/content'
 import { mitFiguren, trefferZustand, UNTERSTUETZUNG_NAMEN, WERT_NAMEN, ZUSTAND_NAME, type EinheitState, type Ereignis, type GespeichertesEreignis, type Spielstand } from '@faden/game'
 
 /**
@@ -8,13 +8,13 @@ import { mitFiguren, trefferZustand, UNTERSTUETZUNG_NAMEN, WERT_NAMEN, ZUSTAND_N
  * `inhaltSetzen` sehen alle Module den neuen Stand.
  */
 const KERN = kernDaten()
-export let content: Content = loadContent({ ...KERN, karten: [], begegnungen: [], szenen: [] })
+export let content: Content = loadContent(mitEigenenInhalten(KERN, {}))
 /** Spieldaten inkl. freigegebener Spielerfiguren dieses Stands (für alle Regel-Aufrufe mit Spielstand). */
 export const inhaltFuer = (s: Spielstand): Content => mitFiguren(content, s.figuren)
 
-export function inhaltSetzen(inhalt: { karten: unknown[]; begegnungen: unknown[]; szenen?: unknown[] }) {
+export function inhaltSetzen(inhalt: { karten: unknown[]; begegnungen: unknown[]; szenen?: unknown[]; faehigkeiten?: unknown[]; kampfkuenste?: unknown[] }) {
   try {
-    content = loadContent({ ...KERN, ...inhalt })
+    content = loadContent(mitEigenenInhalten(KERN, inhalt))
   } catch (err) {
     // Lieber mit dem alten Stand weiterspielen als die Seite abstürzen lassen
     console.error('Karten/Begegnungen vom Server sind fehlerhaft, alter Stand bleibt:', err)

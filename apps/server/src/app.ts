@@ -13,7 +13,7 @@ import fastifyStatic from '@fastify/static'
 import fastifyWebsocket from '@fastify/websocket'
 import type { WebSocket } from 'ws'
 import { seededRng } from '@faden/shared'
-import { ContentError, kernDaten, loadContent, type Begegnung, type Content, type Karte, type Szene } from '@faden/content'
+import { ContentError, EIGEN_PRAEFIX, eigene, kernDaten, loadContent, mitEigenenInhalten, type Begegnung, type Content, type Karte, type Szene } from '@faden/content'
 import { ID_MUSTER, inhaltLoeschen, inhaltSchreiben, type InhaltArt, type Inhalte, INHALT_ARTEN } from '@faden/content/dateien'
 import {
   anwenden,
@@ -183,14 +183,23 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     : null
 
   // ── Inhalte: Karten und Begegnungen (E-66, E-68) ───────────────────────────
-  const rohInhalte = (): Inhalte => ({ karten: [...content.karten.values()], begegnungen: [...content.begegnungen.values()], szenen: [...content.szenen.values()] })
+  const rohInhalte = (): Inhalte => ({
+    karten: [...content.karten.values()],
+    begegnungen: [...content.begegnungen.values()],
+    szenen: [...content.szenen.values()],
+    faehigkeiten: eigene(content.faehigkeiten),
+    kampfkuenste: eigene(content.kampfkuenste),
+  })
   /** Spieler sehen keine SL-Notizen (E-68) und nur die Szene, die ihnen gerade gezeigt wird (E-102). */
-  const inhaltFuer = (ich: Ich): { karten: Karte[]; begegnungen: Begegnung[]; szenen: Szene[] } => {
+  const inhaltFuer = (ich: Ich): { karten: Karte[]; begegnungen: Begegnung[]; szenen: Szene[]; faehigkeiten: unknown[]; kampfkuenste: unknown[] } => {
     const karten = [...content.karten.values()]
     const begegnungen = [...content.begegnungen.values()]
-    if (ich.rolle === 'sl') return { karten, begegnungen, szenen: [...content.szenen.values()] }
+    // Eigene Fähigkeiten und Künste brauchen alle (Bogen, Vorhersage); sie sind keine SL-Geheimnisse
+    const regeln = { faehigkeiten: eigene(content.faehigkeiten), kampfkuenste: eigene(content.kampfkuenste) }
+    if (ich.rolle === 'sl') return { karten, begegnungen, szenen: [...content.szenen.values()], ...regeln }
     const gezeigt = stand.szene && (stand.szene.an === null || (ich.id !== null && stand.szene.an.includes(ich.id))) ? content.szenen.get(stand.szene.id) : undefined
     return {
+      ...regeln,
       szenen: gezeigt ? [{ ...gezeigt, notiz: undefined }] : [],
       karten: karten.map((k) => ({
         ...k,
@@ -226,10 +235,13 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
       karten: roh.karten as Array<{ id: string }>,
       begegnungen: roh.begegnungen as Array<{ id: string }>,
       szenen: roh.szenen as Array<{ id: string }>,
+      faehigkeiten: roh.faehigkeiten as Array<{ id: string }>,
+      kampfkuenste: roh.kampfkuenste as Array<{ id: string }>,
     }
     for (const { art, id, daten } of aenderungen) {
       if (!(INHALT_ARTEN as readonly string[]).includes(art)) return { ok: false, code: 400, fehler: 'Unbekannte Inhaltsart.' }
       if (typeof id !== 'string' || !ID_MUSTER.test(id)) return { ok: false, code: 400, fehler: 'Ungültige ID: nur a–z, 0–9 und _ (höchstens 60 Zeichen).' }
+      if ((art === 'faehigkeiten' || art === 'kampfkuenste') && !id.startsWith(EIGEN_PRAEFIX)) return { ok: false, code: 400, fehler: `Eigene Fähigkeiten und Künste beginnen mit „${EIGEN_PRAEFIX}“; eingebaute lassen sich nicht ändern.` }
       if (daten === null && (art === 'karten' ? stand.karte === id : art === 'begegnungen' ? stand.begegnung === id : stand.szene?.id === id)) {
         return { ok: false, code: 409, fehler: art === 'karten' ? 'Auf dieser Karte läuft gerade eine Begegnung.' : art === 'begegnungen' ? 'Diese Begegnung läuft gerade.' : 'Diese Szene wird gerade gezeigt.' }
       }
@@ -241,7 +253,7 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     }
     let neu: Content
     try {
-      neu = loadContent({ ...kernDaten(), ...listen })
+      neu = loadContent(mitEigenenInhalten(kernDaten(), listen))
     } catch (err) {
       if (err instanceof ContentError) return { ok: false, code: 400, fehler: 'Die Prüfung hat Fehler gefunden.', probleme: err.problems }
       throw err

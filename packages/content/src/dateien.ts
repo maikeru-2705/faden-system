@@ -6,12 +6,12 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { kernDaten, loadContent, type Content } from './registry.ts'
+import { kernDaten, loadContent, mitEigenenInhalten, type Content } from './registry.ts'
 
 /** `inhalte/` im Repo. */
 export const INHALTE_ORDNER = resolve(dirname(fileURLToPath(import.meta.url)), '../../../inhalte')
 
-export const INHALT_ARTEN = ['karten', 'begegnungen', 'szenen'] as const
+export const INHALT_ARTEN = ['karten', 'begegnungen', 'szenen', 'faehigkeiten', 'kampfkuenste'] as const
 export type InhaltArt = (typeof INHALT_ARTEN)[number]
 
 /** Erlaubte IDs – zugleich Dateinamen, daher keine Pfadzeichen. */
@@ -21,6 +21,9 @@ export interface Inhalte {
   karten: unknown[]
   begegnungen: unknown[]
   szenen: unknown[]
+  /** Eigene Fähigkeiten und Kampfkünste (E-114), zusätzlich zu den eingebauten. */
+  faehigkeiten: unknown[]
+  kampfkuenste: unknown[]
 }
 
 const datei = (ordner: string, art: InhaltArt, id: string) => {
@@ -43,12 +46,12 @@ export function ladeInhalte(ordner = INHALTE_ORDNER): Inhalte {
         return daten
       })
   }
-  return { karten: lies('karten'), begegnungen: lies('begegnungen'), szenen: lies('szenen') }
+  return { karten: lies('karten'), begegnungen: lies('begegnungen'), szenen: lies('szenen'), faehigkeiten: lies('faehigkeiten'), kampfkuenste: lies('kampfkuenste') }
 }
 
 /** Kerndaten + Inhalte aus `inhalte/`, geprüft. */
 export function loadCoreContent(ordner = INHALTE_ORDNER): Content {
-  return loadContent({ ...kernDaten(), ...ladeInhalte(ordner) })
+  return loadContent(mitEigenenInhalten(kernDaten(), ladeInhalte(ordner)))
 }
 
 /**

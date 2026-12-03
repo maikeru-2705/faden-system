@@ -68,8 +68,9 @@ Stufen pro Art: Bronze (E, kein Krit) → Eisen (E) → Stahl (D) → Silber (B)
 ## 5. Kampfkünste
 
 **Regeln (E-47):**
-- Je Waffenart (außer Stab) gibt es **eine Kunst pro Rang D, C, B, A**. Man lernt sie automatisch beim Erreichen des Rangs.
-- **3 Kampfkunst-Slots** (+ Klassenboni). Gelernte Künste legt man im Lager in die Slots.
+- Je Waffenart (außer Stab) gibt es Künste auf **D, C (zwei), B, A (zwei) und S** (E-113). Man lernt sie automatisch beim Erreichen des Rangs.
+- **Klassenkünste** (E-113) gehören zu einer Klasse: Man lernt sie mit dem Rang, solange man diese Klasse hat, und verliert sie beim Wechsel aus den Slots.
+- **3 Kampfkunst-Slots.** Gelernte Künste legt man im Lager in die Slots (E-111).
 - Eine Kampfkunst **ersetzt den normalen Angriff**. Sie kostet einmal ihre Haltbarkeit (Hb). **Der Angreifer setzt nicht nach.** Der Verteidiger kontert normal und setzt auch normal nach, wenn die Kunst es nicht verhindert.
 - Bei 0 Hb gibt es keine Künste mehr ([§4](#4-haltbarkeit-e-13)).
 
@@ -84,7 +85,7 @@ Stufen pro Art: Bronze (E, kein Krit) → Eisen (E) → Stahl (D) → Silber (B)
 | **Kein Gegenangriff** | das Ziel kann nicht kontern |
 | **Verteidigung halbieren** | halbiert Schutz bzw. Abwehr des Ziels |
 | **Heilen um den Schaden** | der Anwender heilt um den verursachten Schaden |
-| **Zurückstoßen** | Ziel n Felder zurück *(Plattform)* |
+| **Zurückstoßen** | Ziel 1 Feld vom Angreifer weg, wenn ein Schlag trifft und das Feld frei und betretbar ist; Abgrund = Sturz; „Unverrückbar“ hält stand |
 
 Die vollständige Liste steht im generierten Regelwerk: [`docs/regelwerk/kampfkuenste.md`](../regelwerk/kampfkuenste.md). Der gemeinsame Angriff von Erbe und Schützling ist der **Einklang** ([10](10-einklang.md)).
 
@@ -96,12 +97,14 @@ Die vollständige Liste steht im generierten Regelwerk: [`docs/regelwerk/kampfku
 |---|---|---|---|
 | **Klasse** | gilt, solange die Klasse aktiv ist | 1 je Klasse | Schildwall (Wächter): benachbarte Verbündete Schutz +2 |
 | **Meisterung** | Klassen-EP ([02](02-klassen-und-progression.md) §7), bleibt nach Klassenwechsel | 1 je Klasse | Klingensturm (Klingentänzer): Chance Dex/2 % auf einen halben Zusatzschlag |
-| **Waffenrang** | beim Erreichen von Rang C und A | 2 je Waffenart | Schwert-Kunde: mit Schwert Treffer +5 |
+| **Waffenrang** | beim Erreichen von Rang D, C, B, A, S (E-113) | 5 je Waffenart | D Übung (Ausweichen/Krit-Ausweichen +5) · C Kunde (Treffer +5) · B Gespür (beim Angreifen Angriff +2) · A Meisterschaft (Krit +5) · S eigen, z. B. Klingenecho (Schwert: Chance Spd/2 % auf einen halben Zusatzschlag) |
 | **Persönlich** | Auswahl bei der Erschaffung (oder mit der SL entworfen) | Pool von 12 | Kämpferherz: unter 50 % HP Angriff +4 |
 | **Lore** | Geschichte | – | Ungeschrieben ([04](04-lore-mechaniken.md) §9) |
 | **Gegner** | nur Gegnervorlagen | – | Das Drehbuch kennt dich, Gleichtakt |
 
 Vollständige Liste: [`docs/regelwerk/faehigkeiten.md`](../regelwerk/faehigkeiten.md).
+
+**Slots und Lernen:** siehe [02](02-klassen-und-progression.md) §8 (E-111, E-112). **Eigene Fähigkeiten und Künste** legt die SL in der Werkstatt an (E-114); sie liegen in `inhalte/faehigkeiten/` und `inhalte/kampfkuenste/` und kommen zu den eingebauten dazu.
 
 ### 6.1 Effekte (E-48)
 Fähigkeiten sind **Daten aus Effekten**. Der Regelkern (`packages/rules/src/skills.ts`) kennt diese Effekttypen:

@@ -120,16 +120,26 @@ Oben **Figuren** (für alle).
 - **Im Lager** (solange keine Begegnung läuft):
   - **Klasse wechseln:** Freigeschaltet ist eine Klasse ab ihrer Stufe und mit dem nötigen Waffenrang. Meisterklassen brauchen zusätzlich die Story-Bedingung der SL. Vorher/Nachher wird angezeigt.
   - **Inventar:** ausrüsten (die erste Waffe ist ausgerüstet), in den Konvoi legen, aus dem Konvoi nehmen. Höchstens 5 Gegenstände pro Figur.
+  - **Fähigkeiten und Kampfkünste** (E-111): Persönliche und Klassenfähigkeit gelten immer. Darunter steht alles Gelernte mit Häkchen: **5 Fähigkeiten** und **3 Kampfkünste** lassen sich ausrüsten, dann **Ausrüstung übernehmen**. Gelernt wird von selbst – Waffenrang D bis S bringt Fähigkeiten und Künste, Klassen-EP die Meisterung, manche Klassen haben eigene Künste. Unter jedem Rang steht, was beim nächsten dazukommt. Neues zeigt die Plattform allen an („Neu gelernt!“) und legt es in freie Slots.
+  - Ausgerüstete Künste erscheinen beim Angreifen in der Auswahl **Kampfkunst** (nur passend zur Waffe; kosten Haltbarkeit).
 - **SL-Werkzeuge am Bogen:**
   - EP geben (z. B. Meilensteine)
   - Training (Rang-EP, nur im Lager)
   - Gegenstände geben
   - Story-Bedingung für Meisterklassen
+  - Fähigkeiten und Kampfkünste **verleihen** (Auswahl unter dem Fähigkeiten-Panel) und **entziehen** (Knopf an jedem Eintrag); Slots auch während einer Begegnung ändern
   - Figur löschen
 - **Als Markdown herunterladen** speichert den Bogen, z. B. für den Vault.
 - Proben im Protokoll: **Fertigkeit** wählen, eine geübte gibt +10.
 - **Probe anfordern** (SL): im Protokoll unter „Probe würfeln“ Figur, Wert, Schwierigkeit wählen → **Beim Spieler anfordern**. Der Spieler sieht unten rechts die Chance und würfelt selbst; offene Anfragen kannst du zurückziehen.
 - **Chat:** neben dem Eingabefeld wählen: an alle, nur an die SL (bei der SL: verdeckt) oder an einen Spieler (flüstern). Geflüstertes sehen nur Absender, Empfänger und SL.
+
+**Eigene Fähigkeiten und Kampfkünste (E-114)**
+- **Werkstatt → Fähigkeiten**, oben zwischen Fähigkeiten und Kampfkünsten wechseln. Links alle (eigene zuerst, Suche, „nur eigene“), rechts das Formular.
+- **Neue Fähigkeit …**: Name, Quelle (Lore/Story, Persönlich, Waffenrang, Meisterung, Gegner), dann **Wirkung hinzufügen** – Kampfbonus mit Bedingung (beim Angreifen, mit Waffe, unter % HP …), Werte, Sonderregel, Auslöser mit Chance, Reichweite, Bewegung, Heilung, Zustandsschutz oder Aktion (die SL handhabt sie). Den Regeltext schlägt die Plattform vor (**übernehmen**). Seltene Effekte lassen sich über **JSON** eintragen.
+- **Neue Kunst …**: Waffenart, Rang, optional „nur Klasse X“, Hb, Mt, Treffer, Krit, Reichweite, Zurückstoßen und Schalter. Darunter rechnet ein Beispiel (Söldner gegen Soldat, Stufe 20) normal gegen mit Kunst.
+- Eingebautes lässt sich nur ansehen; **Als eigene kopieren** macht eine Vorlage daraus. Gespeichert wird nach `inhalte/faehigkeiten/` bzw. `inhalte/kampfkuenste/` (IDs `eigen_…`), geprüft wie Karten.
+- Wirkung bekommt eine Figur erst, wenn du sie ihr am Bogen **verleihst** (oder bei Waffenrang-Quelle: von selbst beim Rang). Eine eigene **persönliche** Fähigkeit steht bei der Freigabe als Regel für eine „Eigene Fähigkeit“ zur Wahl.
 
 **Szenen und Handouts (E-102)**
 - In der **Werkstatt → Szenen**: Titel, Text (Absätze durch Leerzeilen), optional Musik und ein Bild, dazu eine Notiz nur für dich.

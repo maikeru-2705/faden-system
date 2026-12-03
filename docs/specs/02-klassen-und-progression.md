@@ -124,11 +124,13 @@ Vereinfacht auf **6 Ränge:** E → D → C → B → A → S (statt 12 in FW).
 - **Ziel-Tempo:** etwa 2 Stufen pro Session in Arc 1, etwa 1,5 in Arc 2, etwa 1 in Arc 3 (siehe §3). Die SL darf Meilenstein-EP nutzen, um das Tempo zu halten.
 - **Klassen-EP / Meisterung:** Jede Klasse hat eine **Meisterungsfähigkeit**, die man nach Klassen-EP lernt (1 pro Schlagabtausch mit Schaden/Heilung in dieser Klasse; Bedarf: Grund 10, Anfänger 20, Spezialist 40, Fortgeschritten 60, Meister 80). Gelernte Meisterungsfähigkeiten bleiben auch nach Klassenwechsel verfügbar.
 
-## 8. Fähigkeiten-Slots
+## 8. Fähigkeiten-Slots (E-111)
 - **1 persönliche Fähigkeit** (fest).
 - **1 Klassenfähigkeit** (gehört zur aktuellen Klasse, wechselt mit ihr).
-- **5 frei belegbare Slots** für gelernte Fähigkeiten (Meisterung, Waffenrang-Fähigkeiten, Lore).
-- **3 Kampfkunst-Slots** (+ Klassenboni). Kampfkünste kommen von Waffenrängen und Klassen ([03](03-waffen-gegenstaende-faehigkeiten.md)).
+- **5 frei belegbare Slots** für gelernte Fähigkeiten (Meisterung, Waffenrang-Fähigkeiten D–S, Lore, Verliehenes).
+- **3 Kampfkunst-Slots.** Kampfkünste kommen von Waffenrängen und Klassen ([03](03-waffen-gegenstaende-faehigkeiten.md) §5).
+- **Belegen** im Lager auf dem Figurenbogen (die SL auch während einer Begegnung). Ohne eigene Wahl gelten die ersten gelernten, höchster Rang zuerst.
+- **Gelernt** ist alles, was die Figur gerade erfüllt: Meisterung mit genug Klassen-EP (bleibt nach dem Klassenwechsel), Waffenrang erreicht, Klassenkunst nur in ihrer Klasse; dazu, was die SL verleiht, ohne was sie entzieht. Neues wird gemeldet und rückt in freie Slots (E-112).
 
 ## 9. Gegner
 Gegner nutzen **dieselben Klassen und Formeln**, aber **keine Wachstumswürfe**: Eine Gegnervorlage hat feste Werte je Stufe (Tabelle oder Formel `Basis + Stufe × Wachstum%/100`, gerundet). Zusätzlich gibt es **Lore-Gegnerklassen** ohne Spielerentsprechung (Geschriebene, Wunschlose, Willenlose, Stille Hände, Omnis), siehe [03](03-waffen-gegenstaende-faehigkeiten.md) §8 und [08](08-umbau-kampagne.md).

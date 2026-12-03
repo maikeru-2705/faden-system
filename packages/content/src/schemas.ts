@@ -259,7 +259,7 @@ export const KampfkunstSchema = z.object({
   keinGegenangriff: z.boolean().default(false),
   verteidigungHalbieren: z.boolean().default(false),
   heilenSchaden: z.boolean().default(false),
-  /** Spielfeld-Effekt (Plattform, Phase 4): Ziel n Felder zurückstoßen. */
+  /** Spielfeld: Ziel n Felder vom Angreifer weg, wenn ein Schlag trifft und das Feld frei ist. */
   zurueckstossen: z.number().int().min(0).default(0),
   beschreibung: z.string(),
 })

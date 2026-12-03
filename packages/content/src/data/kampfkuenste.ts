@@ -30,7 +30,7 @@ export const kampfkuenste: In[] = [
 
   // ── Axt ─────────────────────────────────────────────────────────────────────
   { id: 'wuchtschlag', name: 'Wuchtschlag', art: 'axt', rang: 'D', hb: 2, mt: 4, hit: -10, beschreibung: 'Mit ganzem Gewicht.' },
-  { id: 'rammbock', name: 'Rammbock', art: 'axt', rang: 'C', hb: 3, mt: 3, zurueckstossen: 1, beschreibung: 'Stößt das Ziel 1 Feld zurück (Plattform).' },
+  { id: 'rammbock', name: 'Rammbock', art: 'axt', rang: 'C', hb: 3, mt: 3, zurueckstossen: 1, beschreibung: 'Stößt das Ziel 1 Feld zurück.' },
   { id: 'spalten', name: 'Spalten', art: 'axt', rang: 'B', hb: 4, mt: 6, hit: -10, krit: 10, beschreibung: 'Ein Hieb, der Holz und Knochen spaltet.' },
   { id: 'weltenbrecher', name: 'Weltenbrecher', art: 'axt', rang: 'A', hb: 5, mt: 10, hit: -20, beschreibung: 'Alles auf einen Schlag.' },
   { id: 'ruestungsbrecher', name: 'Rüstungsbrecher', art: 'axt', rang: 'C', hb: 3, mt: 4, effektivGegen: ['gepanzert'], beschreibung: 'Bricht Platten auf. Effektiv gegen Gepanzerte.' },
@@ -48,7 +48,7 @@ export const kampfkuenste: In[] = [
 
   // ── Faust ───────────────────────────────────────────────────────────────────
   { id: 'schlagfolge', name: 'Schlagfolge', art: 'faust', rang: 'D', hb: 2, mt: -1, mutig: true, beschreibung: 'Zwei schnelle Schläge.' },
-  { id: 'stossfaust', name: 'Stoßfaust', art: 'faust', rang: 'C', hb: 3, mt: 3, zurueckstossen: 1, beschreibung: 'Stößt das Ziel 1 Feld zurück (Plattform).' },
+  { id: 'stossfaust', name: 'Stoßfaust', art: 'faust', rang: 'C', hb: 3, mt: 3, zurueckstossen: 1, beschreibung: 'Stößt das Ziel 1 Feld zurück.' },
   { id: 'kraftfaust', name: 'Kraftfaust', art: 'faust', rang: 'B', hb: 4, mt: 6, krit: 10, beschreibung: 'Alle Kraft in einen Schlag.' },
   { id: 'hundertfaust', name: 'Hundertfaust', art: 'faust', rang: 'A', hb: 5, mt: 2, krit: 15, mutig: true, beschreibung: 'Zwei Schläge, die sich wie hundert anfühlen.' },
   { id: 'bollwerkfaust', name: 'Bollwerkfaust', art: 'faust', rang: 'C', hb: 3, mt: 2, effektivGegen: ['gepanzert'], beschreibung: 'Ein Schlag, der durch Platten geht. Effektiv gegen Gepanzerte.' },

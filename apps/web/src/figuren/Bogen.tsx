@@ -2,10 +2,10 @@
 import { useState } from 'react'
 import { api } from '../api.ts'
 import { KritBildVerwaltung } from '../Ausschnitt.tsx'
-import { classCap, KLASSENSTUFEN, STUFE_AB, type Content, type Klasse } from '@faden/content'
+import { classCap, KLASSENSTUFEN, SLOTS, STUFE_AB, type Content, type Klasse } from '@faden/content'
 import { STAT_KEYS, WEAPON_TYPES, type WeaponType } from '@faden/rules'
 import { klasseFrei, mitKlassenboden, type Befehl, type FigurState, type Spielstand } from '@faden/game'
-import { bogenDaten, bogenMarkdown, WAFFENART_NAME, WERT_NAME } from './bogen.ts'
+import { bogenDaten, bogenMarkdown, faehigkeitQuelle, WAFFENART_NAME, WERT_NAME, type Eintrag } from './bogen.ts'
 
 interface Props {
   c: Content
@@ -132,30 +132,143 @@ export function Bogen({ c, stand, f, istSl, istBesitzer, befehl, bild, bilder }:
                 <span className="rang-balken" title={r.naechste ? `${r.ep}/${r.naechste} Rang-EP` : `${r.ep} Rang-EP (höchster Rang)`}>
                   <span style={{ width: `${r.naechste ? Math.min(100, (r.ep / r.naechste) * 100) : 100}%` }} />
                 </span>
+                {r.freischaltung && (r.ep > 0 || r.talent) && <span className="hinweis rang-frei">{r.freischaltung}</span>}
               </li>
             ))}
           </ul>
           <p className="hinweis">★ = Talent</p>
         </section>
 
-        <section className="panel">
-          <h2>Fähigkeiten</h2>
-          <ul className="liste">
-            {d.faehigkeiten.map((x) => (
-              <li key={x.name}>
-                <strong>{x.name}</strong>
-                <br />
-                <span className="hinweis">{x.beschreibung}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Faehigkeiten c={c} f={f} darf={darf && f.status === 'freigegeben'} lager={lager} istSl={istSl} aus={aus} />
 
         <Inventar c={c} stand={stand} f={f} darf={darf} lager={lager} aus={aus} />
         <Klassenwechsel c={c} f={f} darf={darf} lager={lager} istSl={istSl} aus={aus} />
         {istSl && <SlWerkzeuge c={c} f={f} lager={lager} aus={aus} />}
       </div>
     </div>
+  )
+}
+
+/**
+ * Fähigkeiten und Kampfkünste (E-111): persönlich und Klasse gelten immer; aus dem Gelernten
+ * belegt man im Lager 5 Fähigkeiten- und 3 Kunst-Slots. Die SL kann verleihen und entziehen.
+ */
+function Faehigkeiten({ c, f, darf, lager, istSl, aus }: { c: Content; f: FigurState; darf: boolean; lager: boolean; istSl: boolean; aus: (b: Befehl) => Promise<void> }) {
+  const d = bogenDaten(c, f)
+  const [wahl, setWahl] = useState<{ faehigkeiten: string[]; kuenste: string[] } | null>(null)
+  const kannWaehlen = darf && (lager || istSl)
+  const aktiv = (art: 'faehigkeiten' | 'kuenste', id: string) => (wahl ? wahl[art].includes(id) : (art === 'faehigkeiten' ? d.gelernt : d.kuenste).find((x) => x.id === id)?.aus)
+  const umschalten = (art: 'faehigkeiten' | 'kuenste', id: string) =>
+    setWahl((w) => {
+      const basis = w ?? { faehigkeiten: d.gelernt.filter((x) => x.aus).map((x) => x.id), kuenste: d.kuenste.filter((x) => x.aus).map((x) => x.id) }
+      const liste = basis[art]
+      return { ...basis, [art]: liste.includes(id) ? liste.filter((x) => x !== id) : [...liste, id] }
+    })
+  const zahl = (art: 'faehigkeiten' | 'kuenste') => (wahl ? wahl[art].length : (art === 'faehigkeiten' ? d.gelernt : d.kuenste).filter((x) => x.aus).length)
+  const zuViel = zahl('faehigkeiten') > SLOTS.faehigkeiten || zahl('kuenste') > SLOTS.kuenste
+
+  const zeile = (x: Eintrag, art: 'faehigkeiten' | 'kuenste' | null) => {
+    const an = art ? aktiv(art, x.id) : true
+    return (
+      <li key={x.id} className={`faehigkeit-zeile ${an ? 'an' : 'aus'}`}>
+        {art && kannWaehlen ? (
+          <label className="slot-wahl">
+            <input type="checkbox" checked={!!an} onChange={() => umschalten(art, x.id)} aria-label={`${x.name} ausrüsten`} />
+          </label>
+        ) : (
+          <span className="slot-punkt" aria-hidden>
+            {an ? '◆' : '◇'}
+          </span>
+        )}
+        <span className="wachsen">
+          <strong>{x.name}</strong> <span className="abzeichen">{x.quelle}</span>
+          <br />
+          <span className="hinweis">{x.beschreibung}</span>
+        </span>
+        {istSl && art && (
+          <button className="leise klein" title="Der Figur wegnehmen (rückgängig über „verleihen“)" onClick={() => void aus({ typ: 'faehigkeit_verleihen', figur: f.id, art: art === 'kuenste' ? 'kunst' : 'faehigkeit', id: x.id, entziehen: true })}>
+            Entziehen
+          </button>
+        )}
+      </li>
+    )
+  }
+
+  return (
+    <section className="panel faehigkeiten-panel">
+      <h2>Fähigkeiten</h2>
+      <ul className="liste">
+        {zeile(d.persoenlich, null)}
+        {d.klassenFaehigkeit && zeile(d.klassenFaehigkeit, null)}
+      </ul>
+      <h3>
+        Ausgerüstet {zahl('faehigkeiten')}/{SLOTS.faehigkeiten}
+      </h3>
+      {d.gelernt.length === 0 ? <p className="hinweis">Noch nichts gelernt. Meisterungen (Klassen-EP) und Waffenränge bringen neue Fähigkeiten.</p> : <ul className="liste">{d.gelernt.map((x) => zeile(x, 'faehigkeiten'))}</ul>}
+      <h2>Kampfkünste</h2>
+      <h3>
+        Ausgerüstet {zahl('kuenste')}/{SLOTS.kuenste}
+      </h3>
+      {d.kuenste.length === 0 ? <p className="hinweis">Noch keine. Ab Waffenrang D lernt man die erste Kunst.</p> : <ul className="liste">{d.kuenste.map((x) => zeile(x, 'kuenste'))}</ul>}
+      {wahl && (
+        <div className="knopf-reihe">
+          <button
+            className="primaer"
+            disabled={zuViel}
+            onClick={async () => {
+              await aus({ typ: 'faehigkeiten_ausruesten', figur: f.id, faehigkeiten: wahl.faehigkeiten, kuenste: wahl.kuenste })
+              setWahl(null)
+            }}
+          >
+            Ausrüstung übernehmen
+          </button>
+          <button className="leise" onClick={() => setWahl(null)}>
+            Verwerfen
+          </button>
+          {zuViel && <span className="warn">Zu viele gewählt.</span>}
+        </div>
+      )}
+      {darf && !kannWaehlen && <p className="hinweis">Ausrüsten geht im Lager.</p>}
+      {istSl && <Verleihen c={c} f={f} aus={aus} />}
+    </section>
+  )
+}
+
+/** SL: eine Fähigkeit oder Kampfkunst verleihen (Story, Lore, eigene aus der Werkstatt). */
+function Verleihen({ c, f, aus }: { c: Content; f: FigurState; aus: (b: Befehl) => Promise<void> }) {
+  const [wert, setWert] = useState('')
+  const faehigkeiten = [...c.faehigkeiten.values()].filter((x) => x.quelle !== 'klasse' && x.id !== 'eigene').sort((a, b) => a.name.localeCompare(b.name, 'de'))
+  const kuenste = [...c.kampfkuenste.values()].sort((a, b) => a.name.localeCompare(b.name, 'de'))
+  return (
+    <form
+      className="zeile"
+      onSubmit={(e) => {
+        e.preventDefault()
+        const [art, id] = wert.split(':') as ['faehigkeit' | 'kunst', string]
+        if (id) void aus({ typ: 'faehigkeit_verleihen', figur: f.id, art, id }).then(() => setWert(''))
+      }}
+    >
+      <select value={wert} onChange={(e) => setWert(e.target.value)} aria-label="Verleihen">
+        <option value="">Verleihen …</option>
+        <optgroup label="Fähigkeiten">
+          {faehigkeiten.map((x) => (
+            <option key={x.id} value={`faehigkeit:${x.id}`}>
+              {x.name} ({faehigkeitQuelle(c, x.id)})
+            </option>
+          ))}
+        </optgroup>
+        <optgroup label="Kampfkünste">
+          {kuenste.map((k) => (
+            <option key={k.id} value={`kunst:${k.id}`}>
+              {k.name} ({WAFFENART_NAME[k.art]} {k.rang})
+            </option>
+          ))}
+        </optgroup>
+      </select>
+      <button type="submit" disabled={!wert}>
+        Verleihen
+      </button>
+    </form>
   )
 }
 

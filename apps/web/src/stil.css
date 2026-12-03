@@ -381,6 +381,15 @@ td.am-limit { color: var(--gold); }
 .werte-liste dt { font-size: 0.75rem; color: var(--muted); }
 .werte-liste dd { margin: 0; font: 600 1rem var(--mono); }
 .rang-zeile { display: grid; grid-template-columns: 110px 24px 1fr; align-items: center; gap: 8px; }
+.rang-frei { grid-column: 1 / -1; font-size: 0.78rem; margin-top: -4px; }
+.faehigkeiten-panel h3 { margin: 12px 0 4px; font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.faehigkeit-zeile { display: flex; align-items: flex-start; gap: 8px; }
+.faehigkeit-zeile.aus { opacity: 0.6; }
+.faehigkeit-zeile .abzeichen { vertical-align: 1px; }
+.slot-wahl { padding-top: 2px; }
+.slot-punkt { color: var(--gold); width: 16px; text-align: center; padding-top: 1px; }
+.aufstieg-gelernt ul { margin: 4px 0; padding-left: 18px; }
+.aufstieg-gelernt li { font-weight: 600; }
 .gegenstand { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .klassen-zeile { display: grid; grid-template-columns: 160px 1fr; align-items: center; gap: 8px; }
 .vorschau-klasse { border: 1px solid var(--gold); border-radius: 6px; padding: 10px; display: grid; gap: 8px; }

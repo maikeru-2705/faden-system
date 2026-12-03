@@ -1,18 +1,26 @@
-/** Aufstiegsanzeige für alle am Tisch (06 M2): erscheint, wenn ein `figur/aufstieg` live eintrifft. */
+/**
+ * Aufstiegsanzeige für alle am Tisch (06 M2): erscheint, wenn ein `figur/aufstieg` live eintrifft.
+ * Neu Gelerntes (E-112) steht mit im Aufstieg derselben Figur oder bekommt eine eigene Anzeige (z. B. nach Training).
+ */
 import { useEffect, useRef, useState } from 'react'
 import { STAT_KEYS, type Stats } from '@faden/rules'
 import type { GespeichertesEreignis, Spielstand } from '@faden/game'
-import { content } from '../inhalt.ts'
+import { content, kunstName } from '../inhalt.ts'
 import { WERT_NAME } from './bogen.ts'
 
 interface Anzeige {
   seq: number
+  figur: string
   name: string
   stufe: number
   klasse: string
-  gewinne: Stats
-  werte: Stats
+  /** Fehlt bei reinem Lernen (ohne Aufstieg). */
+  gewinne?: Stats
+  werte?: Stats
+  gelernt: string[]
 }
+
+type Ev<T extends string> = Extract<GespeichertesEreignis['ereignis'], { typ: T }>
 
 export function Aufstieg({ protokoll, stand }: { protokoll: GespeichertesEreignis[]; stand: Spielstand }) {
   const gesehen = useRef<number | null>(null)
@@ -27,31 +35,34 @@ export function Aufstieg({ protokoll, stand }: { protokoll: GespeichertesEreigni
     }
     // Nach „Zurücknehmen“ ist das Protokoll kürzer: dort weiterzählen
     if (letzte < gesehen.current) gesehen.current = letzte
-    const neu = protokoll.filter((e) => e.seq > gesehen.current! && e.ereignis.typ === 'figur/aufstieg')
+    const neu = protokoll.filter((e) => e.seq > gesehen.current! && (e.ereignis.typ === 'figur/aufstieg' || e.ereignis.typ === 'figur/gelernt'))
     gesehen.current = Math.max(gesehen.current, letzte)
     if (neu.length === 0) return
-    setSchlange((s) => [
-      ...s,
-      ...neu.map((e) => {
-        const ev = e.ereignis as Extract<typeof e.ereignis, { typ: 'figur/aufstieg' }>
-        const f = stand.figuren[ev.figur]
-        // Werte zum Zeitpunkt dieses Aufstiegs: aktueller Stand minus alle späteren Aufstiege derselben Figur
-        const werte = { ...(f?.werte ?? ev.gewinne) }
-        for (const spaeter of protokoll) {
-          const x = spaeter.ereignis
-          if (spaeter.seq <= e.seq || x.typ !== 'figur/aufstieg' || x.figur !== ev.figur) continue
-          for (const k of STAT_KEYS) werte[k] -= x.gewinne[k]
-        }
-        return {
-          seq: e.seq,
-          name: f?.erschaffung.name ?? ev.figur,
-          stufe: ev.stufe,
-          klasse: content.klassen.get(f?.klasse ?? '')?.name ?? '',
-          gewinne: ev.gewinne,
-          werte,
-        }
-      }),
-    ])
+    const anzeigen: Anzeige[] = []
+    for (const e of neu) {
+      const id = (e.ereignis as Ev<'figur/aufstieg' | 'figur/gelernt'>).figur
+      const f = stand.figuren[id]
+      const basis = { seq: e.seq, figur: id, name: f?.erschaffung.name ?? id, stufe: f?.stufe ?? 0, klasse: content.klassen.get(f?.klasse ?? '')?.name ?? '' }
+      if (e.ereignis.typ === 'figur/gelernt') {
+        const ev = e.ereignis as Ev<'figur/gelernt'>
+        const namen = [...ev.faehigkeiten.map((id) => content.faehigkeiten.get(id)?.name ?? id), ...ev.kuenste.map((id) => `Kunst: ${kunstName(id)}`)]
+        // Gehört zum letzten Aufstieg derselben Figur in diesem Schub
+        const dazu = [...anzeigen].reverse().find((a) => a.figur === ev.figur && a.gewinne)
+        if (dazu) dazu.gelernt.push(...namen)
+        else anzeigen.push({ ...basis, gelernt: namen })
+        continue
+      }
+      const ev = e.ereignis as Ev<'figur/aufstieg'>
+      // Werte zum Zeitpunkt dieses Aufstiegs: aktueller Stand minus alle späteren Aufstiege derselben Figur
+      const werte = { ...(f?.werte ?? ev.gewinne) }
+      for (const spaeter of protokoll) {
+        const x = spaeter.ereignis
+        if (spaeter.seq <= e.seq || x.typ !== 'figur/aufstieg' || x.figur !== ev.figur) continue
+        for (const k of STAT_KEYS) werte[k] -= x.gewinne[k]
+      }
+      anzeigen.push({ ...basis, stufe: ev.stufe, gewinne: ev.gewinne, werte, gelernt: [] })
+    }
+    setSchlange((s) => [...s, ...anzeigen])
   }, [protokoll, stand])
 
   const a = schlange[0]
@@ -60,19 +71,32 @@ export function Aufstieg({ protokoll, stand }: { protokoll: GespeichertesEreigni
   return (
     <div className="aufstieg-hintergrund" role="dialog" aria-modal="true" aria-labelledby="aufstieg-titel" onClick={schliessen}>
       <div className="aufstieg" onClick={(e) => e.stopPropagation()}>
-        <p className="aufstieg-oben">Stufenaufstieg!</p>
+        <p className="aufstieg-oben">{a.gewinne ? 'Stufenaufstieg!' : 'Neu gelernt!'}</p>
         <h2 id="aufstieg-titel">
-          {a.name} <span>· {a.klasse} · Stufe {a.stufe}</span>
+          {a.name} <span>· {a.klasse}{a.gewinne ? ` · Stufe ${a.stufe}` : ''}</span>
         </h2>
-        <ul className="aufstieg-werte">
-          {STAT_KEYS.map((k, i) => (
-            <li key={k} className={a.gewinne[k] > 0 ? 'gestiegen' : ''} style={{ animationDelay: `${200 + i * 120}ms` }}>
-              <span>{WERT_NAME[k]}</span>
-              <strong>{a.werte[k]}</strong>
-              <em>{a.gewinne[k] > 0 ? `+${a.gewinne[k]}` : ''}</em>
-            </li>
-          ))}
-        </ul>
+        {a.gewinne && a.werte && (
+          <ul className="aufstieg-werte">
+            {STAT_KEYS.map((k, i) => (
+              <li key={k} className={a.gewinne![k] > 0 ? 'gestiegen' : ''} style={{ animationDelay: `${200 + i * 120}ms` }}>
+                <span>{WERT_NAME[k]}</span>
+                <strong>{a.werte![k]}</strong>
+                <em>{a.gewinne![k] > 0 ? `+${a.gewinne![k]}` : ''}</em>
+              </li>
+            ))}
+          </ul>
+        )}
+        {a.gelernt.length > 0 && (
+          <div className="aufstieg-gelernt">
+            {a.gewinne && <p className="aufstieg-oben">Neu gelernt</p>}
+            <ul>
+              {a.gelernt.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+            <p className="hinweis">Ausrüsten im Lager auf dem Figurenbogen.</p>
+          </div>
+        )}
         <button className="primaer" onClick={schliessen} autoFocus>
           Weiter{schlange.length > 1 ? ` (${schlange.length - 1} mehr)` : ''}
         </button>

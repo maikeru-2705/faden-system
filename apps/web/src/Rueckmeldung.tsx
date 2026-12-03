@@ -43,6 +43,7 @@ const EREIGNIS_KLANG: Record<string, Klang> = {
   'objekt/geoeffnet': 'tuer',
   'verstaerkung/eingetroffen': 'verstaerkung',
   'figur/aufstieg': 'aufstieg',
+  'figur/gelernt': 'aufstieg',
   'begegnung/beendet': 'sieg',
   'einheit/gerettet': 'waehlen',
   'einheit/abgesetzt': 'waehlen',

@@ -1,14 +1,14 @@
 /**
  * Zeitlich begrenzte Zustände von Einheiten (E-98/E-99): festgesetzt, handlungsunfähig, beschwert, markiert,
- * gestärkt, Katzengestalt. Erstarrung bleibt ein eigener Zähler (04 §1).
+ * gestärkt, Tiergestalt. Erstarrung bleibt ein eigener Zähler (04 §1).
  */
 import type { Seite, Spielstand } from './state.ts'
 
-export type ZustandArt = 'festgesetzt' | 'handlungsunfaehig' | 'beschwert' | 'markiert' | 'gestaerkt' | 'katze'
+export type ZustandArt = 'festgesetzt' | 'handlungsunfaehig' | 'beschwert' | 'markiert' | 'gestaerkt' | 'tiergestalt'
 
 export interface ZustandEintrag {
   art: ZustandArt
-  /** Endet am Ende dieser Phase. Fehlt: bis er aufgehoben wird (Katzengestalt). */
+  /** Endet am Ende dieser Phase. Fehlt: bis er aufgehoben wird. */
   bis?: { runde: number; phase: Seite }
   /** Wer ihn verursacht hat (Name, für Protokoll und Hinweiskarte). */
   quelle?: string
@@ -20,7 +20,7 @@ export const ZUSTAND_NAME: Record<ZustandArt, string> = {
   beschwert: 'Beschwert',
   markiert: 'Markiert',
   gestaerkt: 'Gestärkt',
-  katze: 'Katzengestalt',
+  tiergestalt: 'Tiergestalt',
 }
 
 export const ZUSTAND_TEXT: Record<ZustandArt, string> = {
@@ -28,8 +28,8 @@ export const ZUSTAND_TEXT: Record<ZustandArt, string> = {
   handlungsunfaehig: 'kann nicht ziehen, handeln oder kontern',
   beschwert: 'halbe Mov, kein Gegenangriff',
   markiert: 'bewegt sie sich in ihrer Phase höchstens 1 Feld, nimmt sie am Ende 30 % ihrer max HP Schaden',
-  gestaerkt: 'Angriff +3, AT +3',
-  katze: 'Gegner greifen nicht an; kein Angriff; Mov +2',
+  gestaerkt: 'Dex +3, Spd +3',
+  tiergestalt: 'Str +5, Spd +3, Def +3, Mov +1; kämpft mit Krallen',
 }
 
 export const hatZustand = (e: { zustaende?: ZustandEintrag[] }, art: ZustandArt): boolean => !!e.zustaende?.some((z) => z.art === art)

@@ -20,6 +20,7 @@ import {
   gelernteFaehigkeiten,
   gelernteKuenste,
   SLOTS,
+  kunstSlotsVon,
   GRUNDKLASSEN,
   HERKUENFTE,
   HINTERGRUENDE,
@@ -224,12 +225,17 @@ export function raengeVon(f: Pick<FigurState, 'rangEp'>): Partial<Record<WeaponT
 
 /** Gelernte Meisterungsfähigkeiten (bleiben nach dem Klassenwechsel, 02 §7). */
 export function meisterungenVon(c: Content, f: Pick<FigurState, 'klassenEp'>): string[] {
-  const out: string[] = []
-  for (const [kid, ep] of Object.entries(f.klassenEp)) {
-    const k = c.klassen.get(kid)
-    if (k?.meisterung && ep >= MEISTERUNG_BEDARF[k.stufe]) out.push(k.meisterung)
-  }
-  return out
+  return gemeisterteKlassen(c, f).flatMap((kid) => c.klassen.get(kid)?.meisterung ?? [])
+}
+
+/** Klassen, deren Klassen-EP für die Meisterung reichen (02 §3). */
+export function gemeisterteKlassen(c: Content, f: Pick<FigurState, 'klassenEp'>): string[] {
+  return Object.entries(f.klassenEp)
+    .filter(([kid, ep]) => {
+      const k = c.klassen.get(kid)
+      return !!k && ep >= MEISTERUNG_BEDARF[k.stufe]
+    })
+    .map(([kid]) => kid)
 }
 
 const RANG_FUER_STUFE: Partial<Record<Klasse['stufe'], Rank>> = { anfaenger: 'D', spezialist: 'C', fortgeschritten: 'B', meister: 'A' }
@@ -296,16 +302,17 @@ export function figurGelernt(c: Content, f: FigurState): Slots {
   const wegK = new Set(f.entzogen?.kuenste ?? [])
   return {
     faehigkeiten: gelernteFaehigkeiten(c, fig).filter((id) => !wegF.has(id) && !immer.has(id)),
-    kuenste: [...new Set([...(f.verliehen?.kuenste ?? []).filter((id) => c.kampfkuenste.has(id)), ...gelernteKuenste(c, fig)])].filter((id) => !wegK.has(id)),
+    kuenste: [...new Set([...(f.verliehen?.kuenste ?? []).filter((id) => c.kampfkuenste.has(id)), ...gelernteKuenste(c, fig, gemeisterteKlassen(c, f))])].filter((id) => !wegK.has(id)),
   }
 }
 
 /** Belegte Slots: die gewählten, soweit noch gelernt; ohne Wahl die ersten gelernten (E-111). */
 export function ausgeruestetVon(c: Content, f: FigurState, gelernt: Slots = figurGelernt(c, f)): Slots {
-  if (!f.ausgeruestet) return { faehigkeiten: gelernt.faehigkeiten.slice(0, SLOTS.faehigkeiten), kuenste: gelernt.kuenste.slice(0, SLOTS.kuenste) }
+  const maxK = kunstSlotsVon(c.klassen.get(f.klasse))
+  if (!f.ausgeruestet) return { faehigkeiten: gelernt.faehigkeiten.slice(0, SLOTS.faehigkeiten), kuenste: gelernt.kuenste.slice(0, maxK) }
   return {
     faehigkeiten: f.ausgeruestet.faehigkeiten.filter((id) => gelernt.faehigkeiten.includes(id)).slice(0, SLOTS.faehigkeiten),
-    kuenste: f.ausgeruestet.kuenste.filter((id) => gelernt.kuenste.includes(id)).slice(0, SLOTS.kuenste),
+    kuenste: f.ausgeruestet.kuenste.filter((id) => gelernt.kuenste.includes(id)).slice(0, maxK),
   }
 }
 
@@ -319,7 +326,7 @@ export function erbeGelernt(c: Content, basis: Figur, w: SlotWahl = {}): Slots {
   const immer = new Set([basis.persoenlich, c.klassen.get(basis.pfad.at(-1)!)?.faehigkeit])
   const wegF = new Set(w.entzogen?.faehigkeiten ?? [])
   const wegK = new Set(w.entzogen?.kuenste ?? [])
-  const plusF = (w.verliehen?.faehigkeiten ?? []).filter((id) => c.faehigkeiten.has(id))
+  const plusF = (w.verliehen?.faehigkeiten ?? []).filter((id) => c.faehigkeiten.has(id) && c.faehigkeiten.get(id)!.quelle !== 'lore')
   const plusK = (w.verliehen?.kuenste ?? []).filter((id) => c.kampfkuenste.has(id))
   return {
     faehigkeiten: [...new Set([...gelernteFaehigkeiten(c, basis), ...plusF])].filter((id) => !wegF.has(id) && !immer.has(id)),
@@ -332,7 +339,7 @@ export function erbeAusgeruestet(c: Content, basis: Figur, w: SlotWahl = {}, gel
   const wahl = w.ausgeruestet ?? { faehigkeiten: basis.ausgeruestet ?? gelernt.faehigkeiten, kuenste: basis.kampfkuenste }
   return {
     faehigkeiten: wahl.faehigkeiten.filter((id) => gelernt.faehigkeiten.includes(id)).slice(0, SLOTS.faehigkeiten),
-    kuenste: wahl.kuenste.filter((id) => gelernt.kuenste.includes(id)).slice(0, SLOTS.kuenste),
+    kuenste: wahl.kuenste.filter((id) => gelernt.kuenste.includes(id)).slice(0, kunstSlotsVon(c.klassen.get(basis.pfad.at(-1)!))),
   }
 }
 

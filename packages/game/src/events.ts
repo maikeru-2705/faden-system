@@ -129,7 +129,7 @@ export type Ereignis =
   | { typ: 'figur/storyfrei'; figur: string; klasse: string }
   | { typ: 'figur/inventar'; figur: string; inventar: string[]; konvoi: string[] }
   /** Neu gelernt (E-112); legt das Neue in freie Slots, wenn die Figur schon eine Wahl getroffen hat. */
-  | { typ: 'figur/gelernt'; figur: string; faehigkeiten: string[]; kuenste: string[]; grund: string }
+  | { typ: 'figur/gelernt'; figur: string; faehigkeiten: string[]; kuenste: string[]; grund: string; kunstSlots?: number }
   /** Slots neu belegt (E-111). */
   | { typ: 'figur/ausgeruestet'; figur: string; faehigkeiten: string[]; kuenste: string[] }
   /** Die SL verleiht oder entzieht eine Fähigkeit bzw. Kampfkunst (E-111). */
@@ -481,7 +481,7 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
         const fae = [...f.ausgeruestet.faehigkeiten]
         const ku = [...f.ausgeruestet.kuenste]
         for (const id of ev.faehigkeiten) if (fae.length < SLOTS.faehigkeiten && !fae.includes(id)) fae.push(id)
-        for (const id of ev.kuenste) if (ku.length < SLOTS.kuenste && !ku.includes(id)) ku.push(id)
+        for (const id of ev.kuenste) if (ku.length < (ev.kunstSlots ?? SLOTS.kuenste) && !ku.includes(id)) ku.push(id)
         return { ...f, ausgeruestet: { faehigkeiten: fae, kuenste: ku } }
       })
     case 'figur/ausgeruestet':

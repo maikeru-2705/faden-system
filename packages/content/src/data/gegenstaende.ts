@@ -1,5 +1,5 @@
 /**
- * Gegenstände ohne Waffe (03 §7): Verbrauch, Schlüssel, Dietrich. Belegen je einen der 5 Inventarplätze.
+ * Gegenstände ohne Waffe (03 §7): Verbrauch, Schlüssel, Dietrich, Talisman. Belegen je einen der 5 Inventarplätze.
  */
 import type { z } from 'zod'
 import type { GegenstandSchema } from '../schemas.ts'
@@ -13,5 +13,6 @@ export const gegenstaende: In[] = [
   { id: 'glutwasser', name: 'Glutwasser', art: 'verbrauch', ladungen: 2, wirkung: { erstarrung: 1 }, beschreibung: 'Wasser aus der Ewigen Flamme: −1 Erstarrung (auch bei einer benachbarten Einheit).' },
   { id: 'dietrich', name: 'Dietrich', art: 'dietrich', ladungen: 3, beschreibung: 'Öffnet verschlossene Türen und Truhen. Eine Ladung je Schloss.' },
   { id: 'tuerschluessel', name: 'Türschlüssel', art: 'schluessel', ladungen: 1, schluessel: 'tuer', beschreibung: 'Öffnet eine verschlossene Tür.' },
+  { id: 'laterne', name: 'Laterne der Ewigen Flamme', art: 'talisman', ladungen: 1, faehigkeit: 'laterne_der_ewigen_flamme', beschreibung: 'Die letzte Glut von Korth. Wer sie trägt, und seine Nachbarn: Zustandschancen −20, nicht handlungsunfähig zu machen (E-95).' },
   { id: 'truhenschluessel', name: 'Truhenschlüssel', art: 'schluessel', ladungen: 1, schluessel: 'truhe', beschreibung: 'Öffnet eine verschlossene Truhe.' },
 ]

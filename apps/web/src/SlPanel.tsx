@@ -332,8 +332,8 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
           </div>
           <fieldset className="zustaende-wahl">
             <legend>Zustände</legend>
-            {(['festgesetzt', 'handlungsunfaehig', 'beschwert', 'markiert', 'gestaerkt', 'katze'] as ZustandArt[]).map((art) => (
-              <label key={art} className="check" title={art === 'katze' ? 'bis zum Zurückverwandeln' : art === 'gestaerkt' ? 'bis Ende dieser Phase' : 'bis Ende der nächsten eigenen Phase'}>
+            {(['festgesetzt', 'handlungsunfaehig', 'beschwert', 'markiert', 'gestaerkt', 'tiergestalt'] as ZustandArt[]).map((art) => (
+              <label key={art} className="check" title={art === 'gestaerkt' ? 'bis Ende dieser Phase' : 'bis Ende der nächsten eigenen Phase'}>
                 <input
                   type="checkbox"
                   checked={hatZustand(auswahl, art)}
@@ -346,7 +346,7 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
                           ? mitZustand(auswahl.zustaende, {
                               art,
                               quelle: 'SL',
-                              ...(art === 'katze' ? {} : { bis: art === 'gestaerkt' ? diesesPhasenende(stand) : naechstesPhasenende(stand, auswahl.seite) }),
+                              bis: art === 'gestaerkt' ? diesesPhasenende(stand) : naechstesPhasenende(stand, auswahl.seite),
                             })
                           : (auswahl.zustaende ?? []).filter((z) => z.art !== art),
                       },

@@ -59,24 +59,33 @@ describe('Kerndaten', () => {
 describe('Fähigkeiten und Kampfkünste', () => {
   const c = loadCoreContent()
 
-  it('jede spielbare Klasse hat Klassenfähigkeit und Meisterung', () => {
+  it('jede spielbare Klasse hat ein FW-Vorbild und eine Meisterung; Anfänger haben keine Klassenfähigkeit außer Lied/Tiergestalt (E-117)', () => {
     for (const k of [...c.klassen.values()].filter((k) => k.spielbar)) {
-      expect(c.faehigkeiten.get(k.faehigkeit!), k.id).toBeDefined()
-      expect(c.faehigkeiten.get(k.meisterung!), k.id).toBeDefined()
+      expect(k.vorbild, k.id).toBeDefined()
+      expect(k.meisterung ?? k.meisterKunst, k.id).toBeDefined()
+      if (k.faehigkeit) expect(c.faehigkeiten.get(k.faehigkeit), k.id).toBeDefined()
+      if (k.stufe === 'anfaenger' && k.faehigkeit) expect(['lied', 'tiergestalt'], k.id).toContain(k.faehigkeit)
     }
+    expect(c.klassen.get('klingenheilige')).toMatchObject({ meisterKunst: 'astra', kunstSlots: 3 })
+    expect(c.klassen.get('unbeugsamer')?.vorbild).toContain('Schlossritter')
   })
 
-  it('je Waffenart (ohne Stab) Waffenkünste auf D, C, C, B, A, A, S; Klassenkünste passen zur Klasse (E-113)', () => {
-    for (const art of ['schwert', 'lanze', 'axt', 'bogen', 'faust', 'wunschmagie', 'willensmagie']) {
-      const raenge = [...c.kampfkuenste.values()].filter((k) => k.art === art && !k.klasse).map((k) => k.rang).sort()
-      expect(raenge, art).toEqual(['A', 'A', 'B', 'C', 'C', 'D', 'S'])
+  it('Kampftechniken nach FW (E-117): nur physische Waffen, jede mit Herkunft; je Waffe D bis A vorhanden', () => {
+    for (const k of c.kampfkuenste.values()) {
+      expect(['schwert', 'lanze', 'axt', 'bogen', 'faust'], k.id).toContain(k.art)
+      expect(k.herkunft, k.id).toMatch(/FW/)
     }
-    const klassenkuenste = [...c.kampfkuenste.values()].filter((k) => k.klasse)
-    expect(klassenkuenste.length).toBeGreaterThanOrEqual(8)
-    for (const k of klassenkuenste) {
-      const kl = c.klassen.get(k.klasse!)!
-      expect([...kl.waffen.haupt, ...kl.waffen.neben], k.id).toContain(k.art)
+    for (const art of ['schwert', 'lanze', 'axt', 'bogen', 'faust']) {
+      const raenge = new Set([...c.kampfkuenste.values()].filter((k) => k.art === art && !k.nurMeisterung).map((k) => k.rang))
+      expect([...raenge].sort(), art).toEqual(['A', 'B', 'C', 'D', 'S'])
     }
+    expect(c.kampfkuenste.get('zornesschlag')).toMatchObject({ rang: 'D', hb: 2, mt: 4, hit: 10 })
+    expect(c.kampfkuenste.get('astra')).toMatchObject({ schlaege: { anzahl: 5, prozent: 50 }, keinNachsetzen: true, nurMeisterung: true })
+  })
+
+  it('Waffenrang-Fähigkeiten folgen der FW-Linie (Treffer +3 … Treffer/Ausweichen +10, Angriff +3)', () => {
+    expect(c.faehigkeiten.get('rang_schwert_d')?.effekte).toEqual([{ typ: 'kampf', bonus: { hit: 3 }, bedingung: { waffenart: ['schwert'] } }])
+    expect(c.faehigkeiten.get('rang_axt_s')?.effekte).toEqual([{ typ: 'kampf', bonus: { hit: 10, avoid: 10, atk: 3 }, bedingung: { waffenart: ['axt'] } }])
   })
 
   it('je Waffenart eine Waffenrang-Fähigkeit auf D, C, B, A, S', () => {
@@ -86,12 +95,14 @@ describe('Fähigkeiten und Kampfkünste', () => {
     }
   })
 
-  it('Gelerntes (E-111): Klassenkunst nur in ihrer Klasse; Erben haben gültige Slots', () => {
+  it('Gelerntes (E-111, E-117): Techniken nach Rang, Astra nur über die Meisterung; Erben haben gültige Slots', () => {
     const fig = { pfad: ['rekrut', 'speertraeger', 'reiter'], raenge: { lanze: 'C' as const }, zusatzFaehigkeiten: [] }
-    expect(gelernteKuenste(c, fig)).toContain('sturmritt')
-    expect(gelernteKuenste(c, { ...fig, pfad: ['rekrut', 'speertraeger', 'waechter'] })).not.toContain('sturmritt')
-    expect(gelernteKuenste(c, { ...fig, pfad: ['rekrut', 'speertraeger', 'waechter'] })).toContain('schildstoss')
-    expect(gelernteFaehigkeiten(c, fig)).toEqual(expect.arrayContaining(['zaehigkeit', 'lanzenfokus', 'rang_lanze_c', 'rang_lanze_d']))
+    expect(gelernteKuenste(c, fig)).toEqual(expect.arrayContaining(['sturmlanze', 'fliessende_lanze', 'windspeer', 'schneller_stoss']))
+    expect(gelernteKuenste(c, fig)).not.toContain('vorhutspeer')
+    expect(gelernteFaehigkeiten(c, fig)).toEqual(expect.arrayContaining(['kampfgrundlagen', 'verteidigungsgrundlagen', 'rang_lanze_c', 'rang_lanze_d']))
+    const meister = { pfad: ['rekrut', 'klingenlaeufer', 'klingentaenzer', 'schwertmeister', 'klingenheilige'], raenge: { schwert: 'S' as const }, zusatzFaehigkeiten: [] }
+    expect(gelernteKuenste(c, meister)).not.toContain('astra')
+    expect(gelernteKuenste(c, meister, [...meister.pfad])).toContain('astra')
     for (const id of ['ysolde', 'bram', 'nima', 'tavi']) {
       const f = c.figuren.get(id)!
       expect(f.ausgeruestet!.length, id).toBeLessThanOrEqual(5)
@@ -101,15 +112,15 @@ describe('Fähigkeiten und Kampfkünste', () => {
 
   it('ausgerüstete Fähigkeit, die nicht gelernt ist, ist ein Datenfehler', () => {
     const raw = kernDaten()
-    const figuren = (raw.figuren as Array<Record<string, unknown>>).map((f) => (f.id === 'bram' ? { ...f, ausgeruestet: ['zorn'] } : f))
-    expect(() => loadContent({ ...raw, figuren })).toThrow(/zorn ist nicht gelernt/)
+    const figuren = (raw.figuren as Array<Record<string, unknown>>).map((f) => (f.id === 'bram' ? { ...f, ausgeruestet: ['crescendo'] } : f))
+    expect(() => loadContent({ ...raw, figuren })).toThrow(/crescendo ist nicht gelernt/)
   })
 
-  it('Klassenfähigkeit wirkt: Klingentänzer-Söldner weicht mit Schwert besser aus', () => {
+  it('Klassenfähigkeit wirkt: Klingentänzer-Söldner hat mit Schwert Krit +3 (Myrmidone)', () => {
     const s = enemyUnit(c, 'soeldner', 25)
     const ohne = { ...s, effects: [] }
     const ziel = enemyUnit(c, 'soldat', 25)
-    expect(forecast(ziel, s, 1).attacker.hit).toBe(forecast(ziel, ohne, 1).attacker.hit - 10)
+    expect(forecast(s, ziel, 1).attacker.crit).toBe(forecast(ohne, ziel, 1).attacker.crit + 3)
   })
 
   it('„Das Drehbuch kennt dich“ wirkt gegen vorhersehbare Helden', () => {
@@ -119,11 +130,12 @@ describe('Fähigkeiten und Kampfkünste', () => {
     expect(forecast(g, { ...held, predictable: true }, 1).attacker.hit).toBe(Math.min(100, normal + 30))
   })
 
-  it('Kampfkunst aus Daten: Schildbrecher verhindert den Gegenangriff', () => {
+  it('Kampftechnik aus Daten: Sturmlanze kostet 2 Haltbarkeit und gibt Treffer +10 nur dem ersten Schlag', () => {
     const soldat = enemyUnit(c, 'soldat', 10)
-    const fc = forecast(soldat, enemyUnit(c, 'soeldner', 10), 1, { art: toArt(c.kampfkuenste.get('schildbrecher')!) })
-    expect(fc.defender).toBeNull()
-    expect(fc.art).toEqual({ id: 'schildbrecher', hb: 3 })
+    const ohne = forecast(soldat, enemyUnit(c, 'soeldner', 10), 1)
+    const fc = forecast(soldat, enemyUnit(c, 'soeldner', 10), 1, { art: toArt(c.kampfkuenste.get('sturmlanze')!) })
+    expect(fc.art).toEqual({ id: 'sturmlanze', hb: 2 })
+    expect(fc.attacker.hit).toBe(Math.min(100, ohne.attacker.hit + 10))
   })
 })
 
@@ -159,15 +171,19 @@ describe('Erben (One-Shot, E-52)', () => {
   it('Werte auf Stufe 38 entsprechen dem mit dem Autor abgestimmten Stand', () => {
     const s = (id: string) => figurEinheit(c, id).stats
     expect(s('ysolde')).toMatchObject({ hp: 49, cha: 45 })
-    expect(s('bram')).toMatchObject({ hp: 71, def: 41 })
+    expect(s('bram')).toMatchObject({ hp: 68, def: 47 }) // E-118: Unerschütterlich Def +5, Verteidigungsgrundlagen Def +1
     expect(s('nima')).toMatchObject({ spd: 41, dex: 38 })
-    expect(s('tavi')).toMatchObject({ mag: 39, lck: 35 })
+    expect(s('tavi')).toMatchObject({ mag: 38, lck: 30 }) // E-119: Druidenlinie, Glück des Abenteurers
   })
 
   it('Meisterungen der früheren Klassen und Waffenrang-Fähigkeiten sind dabei', () => {
     const f = figurFaehigkeiten(c, 'bram')
-    expect(f).toEqual(expect.arrayContaining(['laterne_der_ewigen_flamme', 'zaehigkeit', 'lanzenfokus', 'standhalten', 'rang_lanze_c', 'rang_schwert_c']))
-    expect(f).not.toContain('grosser_schild') // Bastion-Meisterung noch nicht gelernt
+    expect(f).toEqual(expect.arrayContaining(['unerschuetterlich', 'abwehrhaltung_5', 'laterne_der_ewigen_flamme', 'grosser_konter', 'rang_lanze_b']))
+    expect(f).not.toContain('gezielter_konter') // Bastion-Meisterung noch nicht gelernt
+    // Die Laterne wirkt als Talisman nur, solange Bram sie trägt
+    expect(figurFaehigkeiten(c, 'bram', ['silberlanze'])).not.toContain('laterne_der_ewigen_flamme')
+    // Lore gilt immer, ohne Slot
+    expect(figurFaehigkeiten(c, 'nima')).toContain('unberechenbar')
   })
 
   it('Bram führt Jorins Großschwert als Bastion', () => {

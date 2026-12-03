@@ -1,5 +1,5 @@
 /**
- * Aktive Fähigkeiten mit echter Wirkung (E-98): Singen, Heilende Hand, Verwandeln, Wort der Ruhe,
+ * Aktive Fähigkeiten mit echter Wirkung (E-98): Singen, Heilende Hand, Tiergestalt, Wort der Ruhe,
  * Tröstende Hand, Vorbestimmter Schlag. Jede Fähigkeit beschreibt ihre Ziele und was sie bewirkt;
  * das Ergebnis ist ein Ereignis „aktion/wirkung“ mit allen Änderungen und Würfen.
  * Nutzungen und Abklingzeiten (E-97) prüft `faehigkeitFrei`.
@@ -29,6 +29,9 @@ export interface FaehigkeitsZiel {
 }
 
 /** Gewicht eines Zustands für die Gegner-KI (in „HP Schaden“). */
+/** Dauer der Tiergestalt in eigenen Phasen (E-119). */
+export const TIERGESTALT_RUNDEN = 3
+
 export const ZUSTAND_WERT: Record<string, number> = { erstarrung: 10, festgesetzt: 6, handlungsunfaehig: 15, beschwert: 5, zurueckstossen: 2, markiert: 6 }
 
 interface Handler {
@@ -94,13 +97,15 @@ const HANDLER: Record<string, Handler> = {
       return { ziel: z!.id, aenderungen, text: `${z!.name} heilt um ${aenderungen[0]!.hp! - z!.hp} HP` }
     },
   },
-  /** Kein Drehbuch für Katzen: Katzengestalt an/aus. */
-  katzengestalt: {
-    ziele: () => 'selbst',
-    wirkung: (_c, _stand, e) => {
-      const katze = hatZustand(e, 'katze')
-      const zustaende = katze ? (e.zustaende ?? []).filter((z) => z.art !== 'katze') : mitZustand(e.zustaende, { art: 'katze', quelle: e.name })
-      return { aenderungen: [{ id: e.id, zustaende }], text: katze ? `${e.name} verwandelt sich zurück` : `${e.name} wird zur Streunerkatze` }
+  /** Tiergestalt (Druidenlinie, E-119): 3 Runden Tier, danach Abklingen. */
+  tiergestalt: {
+    ziele: (_c, _stand, e) => (hatZustand(e, 'tiergestalt') ? [] : 'selbst'),
+    wirkung: (_c, stand, e) => {
+      // Gilt in dieser und den nächsten eigenen Phasen, insgesamt TIERGESTALT_RUNDEN
+      const ende = stand.phase === e.seite ? diesesPhasenende(stand) : naechstesPhasenende(stand, e.seite)
+      const bis = { runde: ende.runde + TIERGESTALT_RUNDEN - 1, phase: ende.phase }
+      // Wer in Tiergestalt geht, legt die Waffe weg – die Krallen sind die Waffe
+      return { aenderungen: [{ id: e.id, zustaende: mitZustand(e.zustaende, { art: 'tiergestalt', bis, quelle: e.name }) }], text: `${e.name} nimmt Tiergestalt an` }
     },
   },
   /** Wort der Ruhe: wie ein Zustandsstab, Reichweite 1–6, Erstarrung +1 (Basis 70). */

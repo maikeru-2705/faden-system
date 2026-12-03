@@ -128,12 +128,52 @@ describe('Kampfkünste', () => {
   const schnell = unit('A', { stats: stats({ spd: 20 }) })
   const d = unit('D', { stats: stats({ hp: 60 }) })
 
-  it('mutig: zwei Schläge, aber kein Nachsetzen', () => {
+  it('mutig: zwei Schläge, danach Nachsetzen ohne die Technik (FW)', () => {
     const fc = forecast(schnell, d, 1, { art: doppelhieb })
-    expect(fc.attacker).toMatchObject({ strikes: 2, attacks: 1, damage: 15 + 3 - 5 })
+    expect(fc.attacker).toMatchObject({ strikes: 2, attacks: 2, damage: 15 + 3 - 5, folge: { damage: 15 + 5 - 5 } })
     expect(fc.art).toEqual({ id: 'doppelhieb', hb: 4 })
-    const r = resolveCombat(schnell, d, 1, scriptedRng([1, 99, 1, 99, 99]), { art: doppelhieb })
-    expect(r.strikes.map((s) => s.by)).toEqual(['attacker', 'attacker', 'defender'])
+    const r = resolveCombat(schnell, d, 1, scriptedRng([1, 99, 1, 99, 99, 1, 99]), { art: doppelhieb })
+    expect(r.strikes.map((s) => [s.by, s.followUp])).toEqual([['attacker', false], ['attacker', false], ['defender', false], ['attacker', true]])
+    // Nachsetzen mit dem Schwert: Schaden × 1,2, ohne Technik-Mt
+    expect(r.strikes[3]!.damage).toBe(Math.floor(15 * 1.2))
+  })
+
+  it('Mehrfachschläge mit Prozentschaden (Astra) und kein Nachsetzen', () => {
+    const astra: CombatArt = { id: 'astra', name: 'Astra', weaponType: 'schwert', hb: 5, schlaege: { anzahl: 5, prozent: 50 }, keinNachsetzen: true }
+    expect(forecast(schnell, d, 1, { art: astra }).attacker).toMatchObject({ strikes: 5, attacks: 1, damage: Math.floor((15 + 5 - 5) / 2) })
+  })
+
+  it('Kampfboni der Technik gelten im ganzen Kampf', () => {
+    const nebel: CombatArt = { id: 'nebel', name: 'Nebelschlitzer', weaponType: 'schwert', hb: 2, mt: 3, bonus: { avoid: 10 } }
+    const ohne = forecast(unit('A'), d, 1).defender!.hit
+    expect(forecast(unit('A'), d, 1, { art: nebel }).defender!.hit).toBe(ohne - 10)
+  })
+
+  it('magische Technik: Mag gegen Res', () => {
+    const hex: CombatArt = { id: 'hex', name: 'Hexklinge', weaponType: 'schwert', hb: 5, mt: 7, magisch: true }
+    const a = unit('A', { stats: stats({ mag: 20 }) })
+    const ziel = unit('D', { stats: stats({ hp: 60, def: 30, res: 5 }) })
+    expect(forecast(a, ziel, 1, { art: hex }).attacker.damage).toBe(20 + 5 + 7 - 5)
+  })
+
+  it('Auslöser der Technik: Angriff + n mit Chance Wert / teiler', () => {
+    const flamme: CombatArt = { id: 'flamme', name: 'Flammenhieb', weaponType: 'schwert', hb: 5, mt: 7, proc: { wert: 'str', teiler: 2, atk: 5 } }
+    const fc = forecast(unit('A'), d, 1, { art: flamme })
+    expect(fc.attacker.kunstProc).toEqual({ chance: 7, atk: 5 })
+    const r = resolveCombat(unit('A'), d, 1, scriptedRng([1, 1, 99, 99]), { art: flamme })
+    expect(r.strikes[0]).toMatchObject({ kunstProc: true, damage: 15 + 5 + 7 + 5 - 5 })
+  })
+
+  it('Bedingung „mit Kampftechnik“ und Krit-Zusatzschaden', () => {
+    const fx: SkillEffect[] = [
+      { typ: 'kampf', bonus: { hit: 10 }, bedingung: { mitKunst: true } },
+      { typ: 'regel', regel: 'krit_schaden_plus', wert: 6 },
+    ]
+    const a = unit('A', { effects: fx })
+    const basis = forecast(a, d, 1).attacker.hit
+    expect(forecast(a, d, 1, { art: doppelhieb }).attacker.hit).toBe(basis + 10)
+    const r = resolveCombat(a, d, 1, scriptedRng([1, 1, 99]))
+    expect(r.strikes[0]).toMatchObject({ crit: true, damage: (15 + 5 - 5) * 3 + 6 })
   })
 
   it('kein Gegenangriff', () => {

@@ -214,7 +214,7 @@ function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit,
 }
 
 const plus = (n: number) => (n > 0 ? `+${n}` : `${n}`)
-const ZUSTAND_KUERZEL: Record<ZustandArt, string> = { festgesetzt: 'F', handlungsunfaehig: 'H', beschwert: 'B', markiert: '!', gestaerkt: '+', katze: 'K' }
+const ZUSTAND_KUERZEL: Record<ZustandArt, string> = { festgesetzt: 'F', handlungsunfaehig: 'H', beschwert: 'B', markiert: '!', gestaerkt: '+', tiergestalt: 'T' }
 
 function overlay(k: string, klasse: string, onFeld: (x: number, y: number) => void) {
   const [x, y] = k.split(',').map(Number) as [number, number]

@@ -5,7 +5,7 @@ import type { Rng } from '@faden/shared'
 import { expForDefeat, expForExchange, expForSupport, WEAPON_TYPES, type Stats, type WeaponType } from '@faden/rules'
 import type { Content } from '@faden/content'
 import { anwenden, type Ereignis } from './events.ts'
-import { SLOTS } from '@faden/content'
+import { SLOTS, kunstSlotsVon } from '@faden/content'
 import { leererStand } from './state.ts'
 import {
   aufstiegWuerfeln,
@@ -64,7 +64,8 @@ export function mitLernen(c: Content, f: FigurState, ereignisse: Ereignis[], gru
   const faehigkeiten = nachher.faehigkeiten.filter((id) => !vorher.faehigkeiten.includes(id))
   const kuenste = nachher.kuenste.filter((id) => !vorher.kuenste.includes(id))
   if (!faehigkeiten.length && !kuenste.length) return ereignisse
-  return [...ereignisse, { typ: 'figur/gelernt', figur: f.id, faehigkeiten, kuenste, grund }]
+  const kunstSlots = kunstSlotsVon(c.klassen.get(s.figuren[f.id]!.klasse))
+  return [...ereignisse, { typ: 'figur/gelernt', figur: f.id, faehigkeiten, kuenste, grund, kunstSlots }]
 }
 
 /**
@@ -84,7 +85,7 @@ function erbeVerleihen(c: Content, stand: Spielstand, id: string, ev: Ereignis &
   const nachher = erbeGelernt(c, basis, s.erbenSlots?.[id])
   const faehigkeiten = nachher.faehigkeiten.filter((x) => !vorher.faehigkeiten.includes(x))
   const kuenste = nachher.kuenste.filter((x) => !vorher.kuenste.includes(x))
-  if (faehigkeiten.length || kuenste.length) out.push({ typ: 'figur/gelernt', figur: id, faehigkeiten, kuenste, grund: 'von der SL verliehen' })
+  if (faehigkeiten.length || kuenste.length) out.push({ typ: 'figur/gelernt', figur: id, faehigkeiten, kuenste, grund: 'von der SL verliehen', kunstSlots: kunstSlotsVon(c.klassen.get(basis.pfad.at(-1)!)) })
   return out
 }
 
@@ -363,7 +364,8 @@ export function figurBefehl(c: Content, stand: Spielstand, akteur: Akteur, b: Fi
       const ku = b.kuenste ?? []
       if (new Set(fae).size !== fae.length || new Set(ku).size !== ku.length) return fehler('Nichts doppelt ausrüsten.')
       if (fae.length > SLOTS.faehigkeiten) return fehler(`Höchstens ${SLOTS.faehigkeiten} Fähigkeiten.`)
-      if (ku.length > SLOTS.kuenste) return fehler(`Höchstens ${SLOTS.kuenste} Kampfkünste.`)
+      const maxK = kunstSlotsVon(c.klassen.get(istErbe(c, stand, b.figur) ? c.figuren.get(b.figur)!.pfad.at(-1)! : stand.figuren[b.figur]!.klasse))
+      if (ku.length > maxK) return fehler(`Höchstens ${maxK} Kampftechniken.`)
       const fremdF = fae.find((id) => !g.faehigkeiten.includes(id))
       if (fremdF) return fehler(`${c.faehigkeiten.get(fremdF)?.name ?? fremdF} hat ${name} nicht gelernt.`)
       const fremdK = ku.find((id) => !g.kuenste.includes(id))

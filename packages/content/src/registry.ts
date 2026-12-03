@@ -25,6 +25,7 @@ import {
   KLASSENSTUFEN,
   KlasseSchema,
   SLOTS,
+  kunstSlotsVon,
   WaffeSchema,
   type Begegnung,
   type Szene,
@@ -118,14 +119,16 @@ export function loadContent(raw: RawContent): Content {
   for (const k of klassen.values()) {
     for (const [feld, fid] of [['faehigkeit', k.faehigkeit], ['meisterung', k.meisterung]] as const) {
       if (fid && !faehigkeiten.has(fid)) problems.push(`Klasse ${k.id}: unbekannte ${feld} ${fid}`)
-      if (!fid && k.spielbar) problems.push(`Klasse ${k.id}: spielbare Klasse ohne ${feld}`)
     }
+    // FW: Anfänger haben keine Klassenfähigkeit; jede spielbare Klasse hat eine Meisterung oder eine Meisterungs-Technik
+    if (k.spielbar && !k.meisterung && !k.meisterKunst) problems.push(`Klasse ${k.id}: spielbare Klasse ohne Meisterung`)
+    if (k.meisterKunst && !kampfkuenste.has(k.meisterKunst)) problems.push(`Klasse ${k.id}: unbekannte Meisterungs-Technik ${k.meisterKunst}`)
   }
-  // Kampfkünste: je Waffenart (ohne Stab) mindestens eine Waffenkunst je Rang D/C/B/A (E-47); Klassenkünste mit bekannter Klasse (E-113)
-  const kunstArten = new Set([...kampfkuenste.values()].map((k) => k.art))
-  for (const art of kunstArten) {
+  for (const g of gegenstaende.values()) if (g.faehigkeit && !faehigkeiten.has(g.faehigkeit)) problems.push(`Gegenstand ${g.id}: unbekannte Fähigkeit ${g.faehigkeit}`)
+  // Kampftechniken: je physischer Waffenart mindestens eine je Rang D/C/B/A (E-47, E-117); Klassentechniken mit bekannter Klasse (E-113)
+  for (const art of ['schwert', 'lanze', 'axt', 'bogen', 'faust'] as const) {
     for (const rang of ['D', 'C', 'B', 'A'] as const) {
-      if (![...kampfkuenste.values()].some((k) => k.art === art && k.rang === rang && !k.klasse)) problems.push(`Kampfkunst: keine für ${art} Rang ${rang}`)
+      if (![...kampfkuenste.values()].some((k) => k.art === art && k.rang === rang && !k.klasse && !k.nurMeisterung)) problems.push(`Kampftechnik: keine für ${art} Rang ${rang}`)
     }
   }
   for (const k of kampfkuenste.values()) {
@@ -226,7 +229,9 @@ export function loadContent(raw: RawContent): Content {
       if (!k) { p(`unbekannte Kampfkunst ${kid}`); continue }
       if (!rankOk(f.raenge[k.art], k.rang)) p(`${k.name} braucht Rang ${k.rang} in ${k.art}`)
       if (k.klasse && k.klasse !== f.pfad.at(-1)) p(`${k.name} ist eine Kunst der Klasse ${k.klasse}`)
+      if (k.nurMeisterung && !f.pfad.slice(0, -1).some((kl) => klassen.get(kl)?.meisterKunst === kid)) p(`${k.name} lernt man nur mit einer Meisterung`)
     }
+    if (f.kampfkuenste.length > kunstSlotsVon(aktiv)) p(`mehr als ${kunstSlotsVon(aktiv)} Kampftechniken ausgerüstet`)
     if (f.ausgeruestet) {
       const gelernt = new Set(gelernteFaehigkeiten({ klassen, faehigkeiten, kampfkuenste }, f))
       for (const fid of f.ausgeruestet) if (!gelernt.has(fid)) p(`ausgerüstete Fähigkeit ${fid} ist nicht gelernt`)

@@ -119,12 +119,12 @@ describe('Vorhersehbar und Kampfkünste', () => {
   it('Kampfkunst kostet Haltbarkeit', () => {
     const { stand } = spiel([...akt1, [ANNA, { typ: 'bewegen', id: 'figur:ysolde', x: 4, y: 9 }]])
     const osric = Object.values(stand.einheiten).find((e) => e.name === 'Osric')!
-    const r = befehlAusfuehren(c, stand, ANNA, { typ: 'angreifen', id: 'figur:ysolde', ziel: osric.id, kunst: 'leuchtfunke' }, seededRng(3))
+    const r = befehlAusfuehren(c, stand, ANNA, { typ: 'angreifen', id: 'figur:ysolde', ziel: osric.id, waffe: 'dolchpaar', kunst: 'zornesschlag' }, seededRng(3))
     expect(r.ok).toBe(true)
     if (!r.ok) return
     const nach = anwenden(stand, r.ereignisse[0]!)
-    expect(nach.einheiten['figur:ysolde']!.haltbarkeit['morgenlicht']).toBe(15 - 2)
-    expect(nach.einheiten['figur:ysolde']!.aktionen).toEqual(['kunst:leuchtfunke'])
+    expect(nach.einheiten['figur:ysolde']!.haltbarkeit['dolchpaar']).toBe(25 - 2)
+    expect(nach.einheiten['figur:ysolde']!.aktionen).toEqual(['kunst:zornesschlag'])
   })
 })
 

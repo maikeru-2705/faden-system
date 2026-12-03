@@ -96,7 +96,8 @@ describe('Tauschen (frei, 01 §3.2)', () => {
 describe('Retten und Absetzen', () => {
   it('Tragen: Getragene verschwindet von der Karte, Retter hat halbe Spd/Dex; Absetzen auf ein freies Nachbarfeld', () => {
     let s = start()
-    const spd = kampfEinheit(c, s, B).stats.spd
+    // ohne Ysoldes Lied des Mutes (Aura auf Nachbarn), die beim Tragen nicht mehr wirkt
+    const spd = kampfEinheit(c, aendern(s, Y, { aktiv: false }), B).stats.spd
     s = spiel([{ typ: 'retten', id: B, ziel: Y }], s).stand
     expect(s.einheiten[Y]).toMatchObject({ aktiv: false, getragenVon: B })
     expect(s.einheiten[B]!.traegt).toBe(Y)
@@ -128,14 +129,16 @@ describe('Türen, Truhen, Hebel (E-86)', () => {
     expect(bewegungsbereich(c, s, N).has('4,1')).toBe(true)
   })
 
-  it('verschlossene Truhe: ohne Schlüssel nein, mit Dietrich ja (eine Ladung), Inhalt ins Inventar', () => {
-    let s = aendern(start(), N, { x: 1, y: 2 })
-    expect(versuch(s, { typ: 'interagieren', id: N, x: 1, y: 3 })).toMatchObject({ ok: false, fehler: expect.stringMatching(/verschlossen/) })
-    s = aendern(s, N, { inventar: [...s.einheiten[N]!.inventar!, 'dietrich'], ladungen: { dietrich: 3 } })
-    s = spiel([{ typ: 'interagieren', id: N, x: 1, y: 3 }], s).stand
-    expect(s.einheiten[N]!.inventar).toContain('elixier')
-    expect(s.einheiten[N]!.ladungen).toMatchObject({ dietrich: 2 })
-    expect(versuch(aendern(s, N, { hatGehandelt: false }), { typ: 'interagieren', id: N, x: 1, y: 3 })).toMatchObject({ ok: false, fehler: expect.stringMatching(/schon offen/) })
+  it('verschlossene Truhe: ohne Schlüssel nein, mit Dietrich ja (eine Ladung), Inhalt ins Inventar; Schlossknacker braucht nichts', () => {
+    let s = aendern(aendern(start(), B, { x: 1, y: 2 }), N, { x: 6, y: 6 })
+    expect(versuch(s, { typ: 'interagieren', id: B, x: 1, y: 3 })).toMatchObject({ ok: false, fehler: expect.stringMatching(/verschlossen/) })
+    // Nima (Schattenklinge, FW-Ranger) hat Schlossknacker als Klassenfähigkeit
+    expect(versuch(aendern(aendern(s, B, { x: 6, y: 6 }), N, { x: 1, y: 2 }), { typ: 'interagieren', id: N, x: 1, y: 3 })).toMatchObject({ ok: true })
+    s = aendern(s, B, { inventar: ['jorins_grossschwert', 'dietrich'], ladungen: { dietrich: 3 } })
+    s = spiel([{ typ: 'interagieren', id: B, x: 1, y: 3 }], s).stand
+    expect(s.einheiten[B]!.inventar).toContain('elixier')
+    expect(s.einheiten[B]!.ladungen).toMatchObject({ dietrich: 2 })
+    expect(versuch(aendern(s, B, { hatGehandelt: false }), { typ: 'interagieren', id: B, x: 1, y: 3 })).toMatchObject({ ok: false, fehler: expect.stringMatching(/schon offen/) })
   })
 
   it('Hebel: wird umgelegt und steht im Protokoll (die Wirkung bestimmt die SL)', () => {

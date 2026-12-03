@@ -31,8 +31,12 @@ export interface SideForecast {
   crit: number
   /** 1 oder 2 (Nachsetzen). */
   attacks: 1 | 2
-  /** Schläge pro Angriff: 2 bei „mutigen“ Kampfkünsten. */
-  strikes: 1 | 2
+  /** Schläge des ersten Angriffs (mehrere bei Techniken wie Astra). Nachsetzen nach einer Technik ist 1 Schlag ohne sie. */
+  strikes: number
+  /** Nachsetzen nach einer Kampftechnik: ohne deren Boni (FW). Fehlt: wie der erste Angriff. */
+  folge?: { damage: number; hit: number; crit: number }
+  /** Auslöser der Kampftechnik: Angriff + atk mit dieser Chance. */
+  kunstProc?: { chance: number; atk: number }
   effectiveness: 1 | 2 | 3
   /** Zustände, die ein Treffer dieser Seite auslösen kann, mit Chance (E-95). Fehlt: keine. */
   status?: StatusChance[]
@@ -68,12 +72,14 @@ export interface Forecast {
 }
 
 export interface CombatOptions {
-  /** Kampfkunst des Angreifers. Ersetzt den normalen Angriff; kein Nachsetzen des Angreifers. */
+  /** Kampftechnik des Angreifers: ihre Boni gelten für den ersten Angriff; Nachsetzen bleibt möglich (FW). */
   art?: CombatArt
 }
 
 interface Prepared {
   unit: CombatUnit
+  /** Dieselbe Einheit ohne Mt/Treffer/Krit/Effektivität der Technik (fürs Nachsetzen). */
+  plain?: CombatUnit
   skills: EvaluatedSkills
   art: CombatArt | undefined
 }
@@ -85,6 +91,8 @@ interface SideCalc extends SideForecast {
   minDamage: number
   /** Körperlos beim Ziel: jeder Schaden halbiert. */
   halb: boolean
+  /** Schadensanteil je Schlag in % (Mehrfachschläge). */
+  prozent: number
 }
 
 const mergeBonus = (a: Partial<CombatBonus> | undefined, b: Partial<CombatBonus>): Partial<CombatBonus> => {
@@ -105,27 +113,36 @@ function prepare(u: CombatUnit, enemy: CombatUnit, distance: number, initiated: 
     enemyTags: enemy.tags,
     enemyPredictable: enemy.predictable ?? false,
     ownPredictable: u.predictable ?? false,
+    art: !!art,
   })
   let weapon: Weapon | null = u.weapon
+  let plain: CombatUnit | undefined
+  const bonus = mergeBonus(mergeBonus(u.bonus, skills.bonus), art?.bonus ?? {})
   if (weapon && (art || skills.rangePlus)) {
     if (art && art.weaponType !== weapon.type) throw new Error(`${art.name} braucht ${art.weaponType}, ${u.name} führt ${weapon.type}`)
-    weapon = {
-      ...weapon,
-      mt: weapon.mt + (art?.mt ?? 0),
-      hit: weapon.hit + (art?.hit ?? 0),
-      crit: weapon.crit + (art?.crit ?? 0),
-      range: [weapon.range[0], weapon.range[1] + skills.rangePlus + (art?.rangePlus ?? 0)],
-      effectiveAgainst: [...weapon.effectiveAgainst, ...(art?.effectiveAgainst ?? [])],
-    }
+    const grund: Weapon = { ...weapon, range: [weapon.range[0], weapon.range[1] + skills.rangePlus + (art?.rangePlus ?? 0)] }
+    if (art) plain = { ...u, weapon: grund, bonus }
+    weapon = art
+      ? {
+          ...grund,
+          mt: weapon.mt + (art.mt ?? 0),
+          hit: weapon.hit + (art.hit ?? 0),
+          crit: weapon.crit + (art.crit ?? 0),
+          effectiveAgainst: [...weapon.effectiveAgainst, ...(art.effectiveAgainst ?? [])],
+          ...(art.magisch ? { damage: 'magisch' as const, attackStat: 'mag' as const } : {}),
+        }
+      : grund
   }
-  return { unit: { ...u, weapon, bonus: mergeBonus(u.bonus, skills.bonus) }, skills, art }
+  return { unit: { ...u, weapon, bonus }, ...(plain ? { plain } : {}), skills, art }
 }
 
 export const inRange = (u: CombatUnit, distance: number): boolean =>
   canAttackWith(u.weapon) && distance >= u.weapon.range[0] && distance <= u.weapon.range[1]
 
-function side(a: Prepared, d: Prepared): SideCalc {
+function side(a: Prepared, d0: Prepared): SideCalc {
   const w = a.unit.weapon
+  // „gelaende_ignorieren“: Geländeboni des Ziels zählen nicht
+  const d: Prepared = a.skills.rules.ignoreTerrain ? { ...d0, unit: ohneGelaende(d0.unit) } : d0
   if (!canAttackWith(w)) throw new Error(`${a.unit.name} kann nicht angreifen`)
   const kind: DamageKind = w.damage
   const targetTags = d.unit.tags.filter((t) => !d.skills.rules.effectivenessProtection.includes(t))
@@ -136,7 +153,8 @@ function side(a: Prepared, d: Prepared): SideCalc {
     ? Math.min(protection(d.unit, 'physisch'), protection(d.unit, 'magisch'))
     : protection(d.unit, kind)
   const prot = a.art?.verteidigungHalbieren ? floor(fullProt / 2) : fullProt
-  const minDamage = minDamageOf(w)
+  const minDamage = Math.max(minDamageOf(w), a.art?.minSchaden ?? 0)
+  const prozent = a.art?.schlaege?.prozent ?? 100
   // Körperlos: physischer Schaden halbiert (E-99)
   const halb = d.skills.rules.koerperlos && kind === 'physisch'
   const threshold = a.skills.rules.followUpThreshold ?? FOLLOW_UP_THRESHOLD
@@ -148,23 +166,30 @@ function side(a: Prepared, d: Prepared): SideCalc {
   const status = a.skills.onHit
     .map((s) => ({ zustand: s.zustand, stufen: s.stufen, chance: statusChance(a.unit, d.unit, s, schutz, d.skills.rules.unverrueckbar) }))
     .filter((s): s is StatusChance => s.chance !== null)
-  const roh = Math.max(minDamage, atk - prot, 0)
+  const roh = Math.max(minDamage, floor((Math.max(atk - prot, 0) * prozent) / 100), 0)
   return {
     damage: halb ? floor(roh / 2) : roh,
     ...(status.length ? { status } : {}),
     hit: clamp(hitRate(a.unit) - avoid(d.unit), 0, 100),
     crit: clamp(critRate(a.unit) - critAvoid(d.unit), 0, 100),
-    attacks: !a.art && doubles ? 2 : 1,
-    strikes: a.art?.mutig ? 2 : 1,
+    attacks: doubles && !a.art?.keinNachsetzen ? 2 : 1,
+    strikes: a.art?.schlaege?.anzahl ?? (a.art?.mutig ? 2 : 1),
+    ...(a.art?.proc ? { kunstProc: { chance: clamp(floor(a.unit.stats[a.art.proc.wert] / a.art.proc.teiler), 0, 100), atk: a.art.proc.atk } } : {}),
     effectiveness: eff,
     atk,
     prot,
     minDamage,
     halb,
+    prozent,
   }
 }
 
-const publicSide = ({ damage, hit, crit, attacks, strikes, effectiveness, status }: SideCalc): SideForecast => ({
+function ohneGelaende(u: CombatUnit): CombatUnit {
+  const { terrain: _t, ...rest } = u
+  return rest
+}
+
+const publicSide = ({ damage, hit, crit, attacks, strikes, effectiveness, status, kunstProc }: SideCalc, folge?: SideCalc | null): SideForecast => ({
   damage,
   hit,
   crit,
@@ -172,6 +197,8 @@ const publicSide = ({ damage, hit, crit, attacks, strikes, effectiveness, status
   strikes,
   effectiveness,
   ...(status?.length ? { status } : {}),
+  ...(kunstProc ? { kunstProc } : {}),
+  ...(folge ? { folge: { damage: folge.damage, hit: folge.hit, crit: folge.crit } } : {}),
 })
 
 function forecastPrepared(A: Prepared, D: Prepared, distance: number) {
@@ -179,8 +206,12 @@ function forecastPrepared(A: Prepared, D: Prepared, distance: number) {
     throw new Error(`${A.unit.name} erreicht ${D.unit.name} auf Entfernung ${distance} nicht`)
   }
   const counterBlocked = A.skills.rules.noCounterForEnemy || A.art?.keinGegenangriff === true
+  const attacker = side(A, D)
+  // Nachsetzen nach einer Kampftechnik: ohne deren Boni (FW)
+  const folge = A.plain && attacker.attacks === 2 ? side({ unit: A.plain, skills: A.skills, art: undefined }, D) : null
   return {
-    attacker: side(A, D),
+    attacker,
+    folge,
     defender: !counterBlocked && inRange(D.unit, distance) ? side(D, A) : null,
   }
 }
@@ -190,7 +221,7 @@ export function forecast(attacker: CombatUnit, defender: CombatUnit, distance: n
   const D = prepare(defender, attacker, distance, false)
   const fc = forecastPrepared(A, D, distance)
   return {
-    attacker: publicSide(fc.attacker),
+    attacker: publicSide(fc.attacker, fc.folge),
     defender: fc.defender ? publicSide(fc.defender) : null,
     ...(opts.art ? { art: { id: opts.art.id, hb: opts.art.hb } } : {}),
   }
@@ -208,6 +239,8 @@ export interface Strike {
   damage: number
   /** Heilung des Schlagenden durch „heilen_schaden“. */
   healed: number
+  /** Auslöser der Kampftechnik hat gegriffen (Angriff + n). */
+  kunstProc?: boolean
   targetHpAfter: number
   /** Ausgelöste Zustände beim Ziel (E-95). Fehlt: keine. */
   status?: Array<{ zustand: Zustand; stufen: number }>
@@ -257,7 +290,7 @@ export function resolveCombat(
   }
   push('attacker', false, fc.attacker.strikes)
   if (fc.defender) push('defender', false, fc.defender.strikes)
-  if (fc.attacker.attacks === 2) push('attacker', true, fc.attacker.strikes)
+  if (fc.attacker.attacks === 2) push('attacker', true, fc.folge ? 1 : fc.attacker.strikes)
   if (fc.defender?.attacks === 2) push('defender', true, fc.defender.strikes)
 
   for (const step of order) {
@@ -265,7 +298,7 @@ export function resolveCombat(
     const me = sides[step.by]
     const target = step.by === 'attacker' ? 'defender' : 'attacker'
     const them = sides[target]
-    const s = me.s
+    const s = step.by === 'attacker' && step.followUp && fc.folge ? fc.folge : me.s
     const weapon = me.p.unit.weapon
     if (!s || !weapon) continue
 
@@ -276,8 +309,10 @@ export function resolveCombat(
     let damage = 0
     let healed = 0
     const procs: ProcEffect[] = []
+    let kunstProc = false
 
     if (hit) {
+      if (step.by === 'attacker' && !step.followUp && s.kunstProc) kunstProc = rollD100(rng) <= s.kunstProc.chance
       for (const p of me.p.skills.procs) {
         if (OFFENSIVE.has(p.wirkung) && rollD100(rng) <= p.chance) procs.push(p.wirkung)
       }
@@ -286,14 +321,16 @@ export function resolveCombat(
         critRoll = rollD100(rng)
         crit = critRoll <= s.crit
       }
-      const halbiert = Math.max(s.minDamage, s.atk - floor(s.prot / 2), 0)
-      const base = procs.includes('verteidigung_halbieren') ? (s.halb ? floor(halbiert / 2) : halbiert) : s.damage
+      const extra = kunstProc && s.kunstProc ? s.kunstProc.atk : 0
+      const roh = (prot: number) => Math.max(s.minDamage, floor((Math.max(s.atk + extra - prot, 0) * s.prozent) / 100), 0)
+      const vorHalb = procs.includes('verteidigung_halbieren') ? roh(floor(s.prot / 2)) : extra ? roh(s.prot) : null
+      const base = vorHalb === null ? s.damage : s.halb ? floor(vorHalb / 2) : vorHalb
       const multiplier =
         1 +
         (step.followUp ? followUpBonusOf(weapon) : 0) +
         (crit ? CRIT_BONUS : 0) +
         (procs.includes('schaden_plus_50') ? 0.5 : 0)
-      damage = floor(base * multiplier) + (procs.includes('zweiter_schlag') ? floor(base / 2) : 0)
+      damage = floor(base * multiplier) + (procs.includes('zweiter_schlag') ? floor(base / 2) : 0) + (crit ? me.p.skills.rules.critDamagePlus : 0)
 
       for (const p of them.p.skills.procs) {
         if (p.wirkung === 'schaden_halbieren' && rollD100(rng) <= p.chance) {
@@ -306,7 +343,7 @@ export function resolveCombat(
         sturdyUsed[target] = true
       }
       hp[target] = Math.max(0, hp[target] - damage)
-      if (procs.includes('heilen_schaden') || (step.by === 'attacker' && me.p.art?.heilenSchaden)) {
+      if (procs.includes('heilen_schaden') || (step.by === 'attacker' && !step.followUp && me.p.art?.heilenSchaden)) {
         healed = Math.min(damage, maxHp[step.by] - hp[step.by])
         hp[step.by] += healed
       }
@@ -314,12 +351,12 @@ export function resolveCombat(
     // Zustände (E-95): je Treffer ein Wurf pro möglichem Zustand, nur wenn das Ziel steht
     const status: Array<{ zustand: Zustand; stufen: number }> = []
     if (hit && hp[target] > 0) for (const z of s.status ?? []) if (rollD100(rng) <= z.chance) status.push({ zustand: z.zustand, stufen: z.stufen })
-    strikes.push({ ...step, hitRoll, hit, critRoll, crit, procs, damage, healed, targetHpAfter: hp[target], ...(status.length ? { status } : {}) })
+    strikes.push({ ...step, hitRoll, hit, critRoll, crit, procs, damage, healed, ...(kunstProc ? { kunstProc } : {}), targetHpAfter: hp[target], ...(status.length ? { status } : {}) })
   }
 
   return {
     forecast: {
-      attacker: publicSide(fc.attacker),
+      attacker: publicSide(fc.attacker, fc.folge),
       defender: fc.defender ? publicSide(fc.defender) : null,
       ...(opts.art ? { art: { id: opts.art.id, hb: opts.art.hb } } : {}),
     },

@@ -30,6 +30,8 @@ export interface Condition {
   zielVorhersehbar?: boolean
   /** Die Einheit selbst hat zweimal hintereinander dieselbe Waffe/Kunst genutzt. */
   selbstVorhersehbar?: boolean
+  /** Mit (true) bzw. ohne (false) Kampftechnik angreifen. */
+  mitKunst?: boolean
 }
 
 // ── Effekte ──────────────────────────────────────────────────────────────────
@@ -53,6 +55,8 @@ export type RuleEffect =
   | { regel: 'effektivitaetsschutz'; tags: readonly string[] }
   | { regel: 'koerperlos' } // physischer Schaden halbiert (E-99)
   | { regel: 'unverrueckbar' } // immun gegen festgesetzt und Zurückstoßen (E-99)
+  | { regel: 'krit_schaden_plus'; wert: number } // kritischer Treffer: Schaden + wert (FW „Verheerende Techniken“)
+  | { regel: 'gelaende_ignorieren' } // Geländeboni des Gegners zählen nicht (FW „Schattenklinge“)
 
 export type SkillEffect =
   | { typ: 'werte'; werte: Partial<Stats> }
@@ -79,6 +83,8 @@ export type SkillEffect =
       zielTags?: readonly string[]
       /** Mov-Änderung im Radius (Gewissheit, Hohl). */
       mov?: number
+      /** Wertänderung im Radius (FW „Bindung“, „Barriere“, „Mutiger Beistand“); die Plattform rechnet sie ein. */
+      werte?: Partial<Stats>
       /** Zustandsschutz im Radius (Laterne); `selbst`: wirkt auch auf die Quelle. */
       schutz?: { minus?: number; immun?: readonly Zustand[] }
       selbst?: boolean
@@ -142,6 +148,18 @@ export interface CombatArt {
   heilenSchaden?: boolean
   /** Spielfeld: Ziel n Felder zurückstoßen (die Plattform setzt es um). */
   zurueckstossen?: number
+  /** Boni für den ganzen Kampf (FW: „Ausw. +10 im Kampf“, „Schutz +7 im Kampf“). */
+  bonus?: Partial<CombatBonus>
+  /** Kein Nachsetzen mit dieser Technik. */
+  keinNachsetzen?: boolean
+  /** Mehrere Schläge mit je `prozent` % Schaden (Astra 5 × 50 %); ersetzt `mutig`. */
+  schlaege?: { anzahl: number; prozent: number }
+  /** Magischer Angriff (Mag gegen Res). */
+  magisch?: boolean
+  /** Mindestschaden je Schlag. */
+  minSchaden?: number
+  /** Auslöser: Angriff + atk mit Chance ⌊Wert / teiler⌋ % (FW „Flammenhieb“). */
+  proc?: { wert: StatKey; teiler: number; atk: number }
 }
 
 // ── Kontext und Auswertung ───────────────────────────────────────────────────
@@ -157,6 +175,8 @@ export interface SideContext {
   enemyTags: readonly string[]
   enemyPredictable: boolean
   ownPredictable: boolean
+  /** Greift mit einer Kampftechnik an. */
+  art?: boolean
 }
 
 export function conditionHolds(c: Condition | undefined, x: SideContext): boolean {
@@ -171,6 +191,7 @@ export function conditionHolds(c: Condition | undefined, x: SideContext): boolea
   if (c.bewegtMin !== undefined && x.moved < c.bewegtMin) return false
   if (c.zielVorhersehbar && !x.enemyPredictable) return false
   if (c.selbstVorhersehbar && !x.ownPredictable) return false
+  if (c.mitKunst !== undefined && c.mitKunst !== (x.art ?? false)) return false
   return true
 }
 
@@ -183,6 +204,10 @@ export interface ActiveRules {
   effectivenessProtection: string[]
   koerperlos: boolean
   unverrueckbar: boolean
+  /** Zusatzschaden bei kritischen Treffern. */
+  critDamagePlus: number
+  /** Geländeboni des Gegners ignorieren. */
+  ignoreTerrain: boolean
 }
 
 export interface OnHitStatus {
@@ -229,6 +254,8 @@ export function evaluateSkills(effects: readonly SkillEffect[], baseStats: Stats
       effectivenessProtection: [],
       koerperlos: false,
       unverrueckbar: false,
+      critDamagePlus: 0,
+      ignoreTerrain: false,
     },
     procs: [],
     rangePlus: 0,
@@ -255,6 +282,8 @@ export function evaluateSkills(effects: readonly SkillEffect[], baseStats: Stats
         if (e.regel === 'effektivitaetsschutz') out.rules.effectivenessProtection.push(...e.tags)
         if (e.regel === 'koerperlos') out.rules.koerperlos = true
         if (e.regel === 'unverrueckbar') out.rules.unverrueckbar = true
+        if (e.regel === 'krit_schaden_plus') out.rules.critDamagePlus += e.wert
+        if (e.regel === 'gelaende_ignorieren') out.rules.ignoreTerrain = true
         break
       case 'beim_treffer':
         if (conditionHolds(e.bedingung, x)) out.onHit.push({ zustand: e.zustand, stufen: e.stufen ?? 1, basis: e.basis, fest: e.fest ?? false })

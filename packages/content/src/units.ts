@@ -26,6 +26,7 @@ export function toEffect(e: Effekt): SkillEffect {
   const b = e.bedingung ? { bedingung: e.bedingung } : {}
   if (e.regel === 'nachsetz_schwelle') return { typ: 'regel', regel: 'nachsetz_schwelle', wert: e.wert ?? 4, ...b }
   if (e.regel === 'effektivitaetsschutz') return { typ: 'regel', regel: 'effektivitaetsschutz', tags: e.tags ?? [], ...b }
+  if (e.regel === 'krit_schaden_plus') return { typ: 'regel', regel: 'krit_schaden_plus', wert: e.wert ?? 0, ...b }
   return { typ: 'regel', regel: e.regel, ...b }
 }
 
@@ -44,6 +45,12 @@ export const toArt = (k: Kampfkunst): CombatArt => ({
   verteidigungHalbieren: k.verteidigungHalbieren,
   heilenSchaden: k.heilenSchaden,
   ...(k.zurueckstossen ? { zurueckstossen: k.zurueckstossen } : {}),
+  ...(k.bonus ? { bonus: k.bonus } : {}),
+  ...(k.keinNachsetzen ? { keinNachsetzen: true } : {}),
+  ...(k.schlaege ? { schlaege: k.schlaege } : {}),
+  ...(k.magisch ? { magisch: true } : {}),
+  ...(k.minSchaden ? { minSchaden: k.minSchaden } : {}),
+  ...(k.proc ? { proc: k.proc } : {}),
 })
 
 export const toWeapon = (w: Waffe): Weapon => ({
@@ -90,6 +97,8 @@ export interface UnitOptions {
   waffe?: string
   /** Fähigkeiten, die in diesem Kampf nicht gelten (z. B. „ich_vergebe_dir“, wenn man mit dem Herold spricht). */
   ohneFaehigkeiten?: readonly string[]
+  /** Inventar im Spiel (für Talismane); ohne Angabe das der Figur. */
+  inventar?: readonly string[]
 }
 
 /** Effekte zu Fähigkeits-IDs (unbekannte IDs werfen). */
@@ -163,6 +172,8 @@ export function figurPersonalStats(c: Content, figurId: string): Stats {
 }
 
 type Daten = Pick<Content, 'klassen' | 'faehigkeiten' | 'kampfkuenste'>
+/** Lore-Fähigkeiten gelten immer und belegen keinen Slot (E-118). */
+const istLore = (c: Pick<Content, 'faehigkeiten'>, id: string) => c.faehigkeiten.get(id)?.quelle === 'lore'
 type FigurTeil = Pick<Figur, 'pfad' | 'raenge' | 'zusatzFaehigkeiten'>
 const rangErreicht = (f: Pick<Figur, 'raenge'>, art: WeaponType, rang: Rank) => {
   const r = f.raenge[art]
@@ -179,23 +190,37 @@ export function gelernteFaehigkeiten(c: Daten, f: FigurTeil): string[] {
     .filter((s) => s.waffenrang && rangErreicht(f, s.waffenrang.art, s.waffenrang.rang))
     .sort((a, b) => RANKS.indexOf(b.waffenrang!.rang) - RANKS.indexOf(a.waffenrang!.rang))
     .map((s) => s.id)
-  return [...new Set([...f.zusatzFaehigkeiten, ...meisterungen, ...rang])]
+  return [...new Set([...f.zusatzFaehigkeiten.filter((id) => !istLore(c, id)), ...meisterungen, ...rang])]
 }
 
-/** Gelernte Kampfkünste (E-111, E-113): nach Waffenrang; Klassenkünste nur in ihrer Klasse. Höchster Rang zuerst. */
-export function gelernteKuenste(c: Daten, f: Pick<Figur, 'pfad' | 'raenge'>): string[] {
+/**
+ * Gelernte Kampftechniken (E-111, E-117): nach Waffenrang (höchster zuerst), Klassentechniken nur in ihrer Klasse,
+ * dazu die Techniken gemeisterter Klassen (`meisterKunst`; ohne Angabe: die früheren Klassen des Pfads).
+ */
+export function gelernteKuenste(c: Daten, f: Pick<Figur, 'pfad' | 'raenge'>, gemeistert: readonly string[] = f.pfad.slice(0, -1)): string[] {
   const aktiv = f.pfad.at(-1)
-  return [...c.kampfkuenste.values()]
-    .filter((k) => rangErreicht(f, k.art, k.rang) && (!k.klasse || k.klasse === aktiv))
+  const rang = [...c.kampfkuenste.values()]
+    .filter((k) => !k.nurMeisterung && rangErreicht(f, k.art, k.rang) && (!k.klasse || k.klasse === aktiv))
     .sort((a, b) => RANKS.indexOf(b.rang) - RANKS.indexOf(a.rang))
     .map((k) => k.id)
+  const meister = gemeistert.flatMap((kid) => c.klassen.get(kid)?.meisterKunst ?? []).filter((id) => c.kampfkuenste.has(id))
+  return [...new Set([...meister, ...rang])]
 }
 
 /** Wirksame Fähigkeiten einer Figur: persönlich, Klassenfähigkeit und die ausgerüsteten (ohne Angabe: alle gelernten). */
-export function figurFaehigkeiten(c: Content, figurId: string): string[] {
+export function figurFaehigkeiten(c: Content, figurId: string, inventar?: readonly string[]): string[] {
   const f = get(c.figuren, figurId, 'Figur')
   const klasse = get(c.klassen, f.pfad.at(-1)!, 'Klasse').faehigkeit
-  return [...new Set([f.persoenlich, ...(klasse ? [klasse] : []), ...(f.ausgeruestet ?? gelernteFaehigkeiten(c, f))])]
+  const lore = f.zusatzFaehigkeiten.filter((id) => istLore(c, id))
+  return [...new Set([f.persoenlich, ...(klasse ? [klasse] : []), ...lore, ...talismanFaehigkeiten(c, inventar ?? f.inventar), ...(f.ausgeruestet ?? gelernteFaehigkeiten(c, f))])]
+}
+
+/** Fähigkeiten der Talismane im Inventar (Brams Laterne): gelten, solange man sie trägt. */
+export function talismanFaehigkeiten(c: Pick<Content, 'gegenstaende'>, inventar: readonly string[]): string[] {
+  return inventar.flatMap((id) => {
+    const g = c.gegenstaende.get(id)
+    return g?.art === 'talisman' && g.faehigkeit ? [g.faehigkeit] : []
+  })
 }
 
 /** Kampfeinheit einer Figur; ohne Angabe ist die erste Waffe im Inventar ausgerüstet. */
@@ -203,7 +228,7 @@ export function figurEinheit(c: Content, figurId: string, opts: UnitOptions = {}
   const f = get(c.figuren, figurId, 'Figur')
   const waffe = opts.waffe ?? f.inventar.find((id) => c.waffen.has(id)) ?? null
   return unitFromClass(c, f.name, f.pfad.at(-1)!, figurPersonalStats(c, figurId), waffe, {
-    faehigkeiten: figurFaehigkeiten(c, figurId).filter((f) => !opts.ohneFaehigkeiten?.includes(f)),
+    faehigkeiten: figurFaehigkeiten(c, figurId, opts.inventar).filter((f) => !opts.ohneFaehigkeiten?.includes(f)),
     ...(opts.terrain ? { terrain: opts.terrain } : {}),
   })
 }

@@ -32,6 +32,7 @@ const REGEL_NAME: Record<(typeof REGELN)[number], string> = {
   nachsetzen_garantiert: 'Nachsetzen garantiert', nachsetz_schwelle: 'Nachsetzen ab n AT Vorsprung', kein_gegenangriff_gegner: 'Gegner kann nicht kontern',
   gegen_abwehr: 'trifft gegen den niedrigeren von Schutz und Abwehr', unverwuestlich: 'überlebt bei vollen HP mit 1 HP', effektivitaetsschutz: 'Schutz vor Effektivität',
   koerperlos: 'physischer Schaden halbiert', unverrueckbar: 'nicht zurückzustoßen oder festzusetzen',
+  krit_schaden_plus: 'Krit: Schaden + n', gelaende_ignorieren: 'ignoriert Geländeboni des Gegners',
 }
 const WIRKUNG_NAME: Record<(typeof PROC_WIRKUNGEN)[number], string> = {
   zweiter_schlag: 'zusätzlicher Schlag mit halbem Schaden', schaden_halbieren: 'erlittenen Schaden halbieren', verteidigung_halbieren: 'halbiert Schutz/Abwehr des Ziels',
@@ -102,7 +103,7 @@ const neuerEffekt = (typ: Effekt['typ']): Effekt =>
 const leereFaehigkeit = (): Faehigkeit => ({ id: '', name: '', quelle: 'lore', beschreibung: '', effekte: [] })
 const leereKunst = (): Kampfkunst => ({
   id: '', name: '', art: 'schwert', rang: 'C', hb: 3, mt: 0, hit: 0, krit: 0, rwPlus: 0, effektivGegen: [],
-  mutig: false, keinGegenangriff: false, verteidigungHalbieren: false, heilenSchaden: false, zurueckstossen: 0, beschreibung: '',
+  mutig: false, keinGegenangriff: false, verteidigungHalbieren: false, heilenSchaden: false, zurueckstossen: 0, keinNachsetzen: false, nurMeisterung: false, magisch: false, beschreibung: '',
 })
 
 /** Kampfkunst ohne Standardwerte (kürzere Dateien). */
@@ -110,7 +111,11 @@ function kunstDaten(k: Kampfkunst) {
   const out: Record<string, unknown> = { id: k.id, name: k.name, art: k.art, rang: k.rang, hb: k.hb }
   if (k.klasse) out.klasse = k.klasse
   for (const f of ['mt', 'hit', 'krit', 'rwPlus', 'zurueckstossen'] as const) if (k[f]) out[f] = k[f]
-  for (const f of ['mutig', 'keinGegenangriff', 'verteidigungHalbieren', 'heilenSchaden'] as const) if (k[f]) out[f] = true
+  for (const f of ['mutig', 'keinGegenangriff', 'verteidigungHalbieren', 'heilenSchaden', 'keinNachsetzen', 'magisch'] as const) if (k[f]) out[f] = true
+  if (k.minSchaden) out.minSchaden = k.minSchaden
+  if (k.bonus && Object.values(k.bonus).some(Boolean)) out.bonus = Object.fromEntries(Object.entries(k.bonus).filter(([, v]) => v))
+  if (k.schlaege) out.schlaege = k.schlaege
+  if (k.proc) out.proc = k.proc
   if (k.effektivGegen.length) out.effektivGegen = k.effektivGegen
   out.beschreibung = k.beschreibung
   return out
@@ -548,7 +553,7 @@ function BedingungFelder({ b, onChange }: { b: Extract<Effekt, { typ: 'kampf' }>
 function WaffenWahl({ wert, ohneStab, onChange }: { wert: WeaponType; ohneStab: boolean; onChange: (a: WeaponType) => void }) {
   return (
     <select value={wert} onChange={(e) => onChange(e.target.value as WeaponType)} aria-label="Waffenart">
-      {WEAPON_TYPES.filter((a) => !ohneStab || a !== 'stab').map((a) => (
+      {WEAPON_TYPES.filter((a) => !ohneStab || !['stab', 'wunschmagie', 'willensmagie'].includes(a)).map((a) => (
         <option key={a} value={a}>
           {WAFFENART_NAME[a]}
         </option>
@@ -577,7 +582,18 @@ function KunstFormular({ k, setK }: { k: Kampfkunst; setK: (k: Kampfkunst) => vo
       <input type="number" min={min} className="schmal" value={k[feld]} onChange={(e) => setK({ ...k, [feld]: Math.max(min, Number(e.target.value) || 0) })} />
     </label>
   )
-  const schalter = (feld: 'mutig' | 'keinGegenangriff' | 'verteidigungHalbieren' | 'heilenSchaden', label: string) => (
+  const kampf = (feld: 'avoid' | 'prot' | 'as' | 'critAvoid', label: string) => (
+    <label>
+      {label}
+      <input
+        type="number"
+        className="schmal"
+        value={k.bonus?.[feld] ?? 0}
+        onChange={(e) => setK({ ...k, bonus: { ...k.bonus, [feld]: Number(e.target.value) || 0 } })}
+      />
+    </label>
+  )
+  const schalter = (feld: 'mutig' | 'keinGegenangriff' | 'verteidigungHalbieren' | 'heilenSchaden' | 'keinNachsetzen' | 'magisch', label: string) => (
     <label className="zeile">
       <input type="checkbox" checked={k[feld]} onChange={(e) => setK({ ...k, [feld]: e.target.checked })} /> {label}
     </label>
@@ -607,12 +623,65 @@ function KunstFormular({ k, setK }: { k: Kampfkunst; setK: (k: Kampfkunst) => vo
         {zahl('krit', 'Krit')}
         {zahl('rwPlus', 'Reichweite +', 0)}
         {zahl('zurueckstossen', 'Zurückstoßen', 0)}
+        <label>
+          Mindestschaden
+          <input type="number" min={0} className="schmal" value={k.minSchaden ?? 0} onChange={(e) => {
+            const n = Math.max(0, Number(e.target.value) || 0)
+            const { minSchaden: _m, ...rest } = k
+            setK(n ? { ...rest, minSchaden: n } : rest)
+          }} />
+        </label>
+      </div>
+      <p className="hinweis">Im ganzen Kampf (auch beim Gegenangriff des Ziels):</p>
+      <div className="zeile umbruch">
+        {kampf('avoid', 'Ausweichen')}
+        {kampf('prot', 'Schutz/Abwehr')}
+        {kampf('as', 'AT')}
+        {kampf('critAvoid', 'Krit-Ausweichen')}
+      </div>
+      <div className="zeile umbruch">
+        <label>
+          Schläge
+          <input type="number" min={1} max={5} className="schmal" value={k.schlaege?.anzahl ?? 1} onChange={(e) => {
+            const n = Math.min(5, Math.max(1, Number(e.target.value) || 1))
+            const { schlaege: _s, ...rest } = k
+            setK(n > 1 ? { ...rest, schlaege: { anzahl: n, prozent: k.schlaege?.prozent ?? 100 } } : rest)
+          }} />
+        </label>
+        {k.schlaege && (
+          <label>
+            Schaden je Schlag %
+            <input type="number" min={1} max={100} className="schmal" value={k.schlaege.prozent} onChange={(e) => setK({ ...k, schlaege: { anzahl: k.schlaege!.anzahl, prozent: Math.min(100, Math.max(1, Number(e.target.value) || 100)) } })} />
+          </label>
+        )}
+        <label>
+          Auslöser: Angriff +
+          <input type="number" min={0} className="schmal" value={k.proc?.atk ?? 0} onChange={(e) => {
+            const n = Math.max(0, Number(e.target.value) || 0)
+            const { proc: _p, ...rest } = k
+            setK(n ? { ...rest, proc: { wert: k.proc?.wert ?? 'str', teiler: k.proc?.teiler ?? 2, atk: n } } : rest)
+          }} />
+        </label>
+        {k.proc && (
+          <label>
+            Chance = Wert / 2
+            <select value={k.proc.wert} onChange={(e) => setK({ ...k, proc: { ...k.proc!, wert: e.target.value as NonNullable<Kampfkunst['proc']>['wert'] } })}>
+              {STAT_KEYS.filter((s) => s !== 'hp').map((s) => (
+                <option key={s} value={s}>
+                  {WERT_NAME[s]}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
       <div className="zeile umbruch">
         {schalter('mutig', 'zwei Schläge')}
         {schalter('keinGegenangriff', 'kein Gegenangriff')}
         {schalter('verteidigungHalbieren', 'halbiert Schutz/Abwehr')}
         {schalter('heilenSchaden', 'heilt um den Schaden')}
+        {schalter('keinNachsetzen', 'kein Nachsetzen')}
+        {schalter('magisch', 'magischer Angriff')}
       </div>
       <label>
         Effektiv gegen (Tags, mit Komma: beritten, flieger, gepanzert …)

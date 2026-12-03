@@ -108,6 +108,12 @@ export const KlasseSchema = z.object({
   faehigkeit: id.optional(),
   /** Meisterungsfähigkeit (nach Klassen-EP gelernt, bleibt nach Klassenwechsel). */
   meisterung: id.optional(),
+  /** FW-Klasse, deren Fähigkeiten übernommen sind (E-117). */
+  vorbild: z.string().optional(),
+  /** Kampftechnik, die man mit der Meisterung lernt (FW: Schwertmeister → Astra). */
+  meisterKunst: id.optional(),
+  /** Zusätzliche Kampftechnik-Slots in dieser Klasse (FW „Kampftechniken +1/+2/+3“). */
+  kunstSlots: z.number().int().min(0).max(3).default(0),
   tags: z.array(z.string()).default([]),
   spielbar: z.boolean().default(true),
   beschreibung: z.string(),
@@ -158,11 +164,12 @@ export const BedingungSchema = z
     bewegtMin: z.number().int().min(1),
     zielVorhersehbar: z.boolean(),
     selbstVorhersehbar: z.boolean(),
+    mitKunst: z.boolean(),
   })
   .partial()
 
 export const PROC_WIRKUNGEN = ['zweiter_schlag', 'schaden_halbieren', 'verteidigung_halbieren', 'schaden_plus_50', 'krit_garantiert', 'heilen_schaden'] as const
-export const REGELN = ['nachsetzen_garantiert', 'nachsetz_schwelle', 'kein_gegenangriff_gegner', 'gegen_abwehr', 'unverwuestlich', 'effektivitaetsschutz', 'koerperlos', 'unverrueckbar'] as const
+export const REGELN = ['nachsetzen_garantiert', 'nachsetz_schwelle', 'kein_gegenangriff_gegner', 'gegen_abwehr', 'unverwuestlich', 'effektivitaetsschutz', 'koerperlos', 'unverrueckbar', 'krit_schaden_plus', 'gelaende_ignorieren'] as const
 /** Zustände, die Treffer und Fähigkeiten auslösen können (E-95). */
 export const ZUSTAENDE = ['erstarrung', 'festgesetzt', 'handlungsunfaehig', 'beschwert', 'zurueckstossen'] as const
 const zustandSchema = z.enum(ZUSTAENDE)
@@ -186,6 +193,7 @@ export const EffektSchema = z.discriminatedUnion('typ', [
     bonus: combatBonus.default({}),
     zielTags: z.array(z.string()).optional(),
     mov: z.number().int().optional(),
+    werte: statsPartial.optional(),
     schutz: schutzSchema.optional(),
     selbst: z.boolean().optional(),
   }),
@@ -232,6 +240,8 @@ export const FaehigkeitSchema = z.object({
   name: z.string(),
   quelle: z.enum(FAEHIGKEIT_QUELLEN),
   /** Regeltext fürs Regelwerk. Muss zu den Effekten passen. */
+  /** Vorbild und Namensquelle (FW = Fortune's Weave, 3H = Three Houses, eigen). */
+  herkunft: z.string().optional(),
   beschreibung: z.string(),
   effekte: z.array(EffektSchema).default([]),
   /** Nur für quelle 'waffenrang'. */
@@ -244,7 +254,7 @@ export type Faehigkeit = z.infer<typeof FaehigkeitSchema>
 export const KampfkunstSchema = z.object({
   id,
   name: z.string(),
-  art: weaponType.refine((a) => a !== 'stab', 'Stäbe haben keine Kampfkünste'),
+  art: weaponType.refine((a) => !['stab', 'wunschmagie', 'willensmagie'].includes(a), 'Stäbe und Magie haben keine Kampftechniken (FW)'),
   /** Wird beim Erreichen dieses Rangs gelernt. */
   rang: rank,
   /** Klassenkunst (E-113): nur gelernt, solange die Figur diese Klasse hat (und den Rang erreicht). */
@@ -261,6 +271,20 @@ export const KampfkunstSchema = z.object({
   heilenSchaden: z.boolean().default(false),
   /** Spielfeld: Ziel n Felder vom Angreifer weg, wenn ein Schlag trifft und das Feld frei ist. */
   zurueckstossen: z.number().int().min(0).default(0),
+  /** Boni für den ganzen Kampf (FW „Ausw. +10 im Kampf“). */
+  bonus: combatBonus.optional(),
+  keinNachsetzen: z.boolean().default(false),
+  /** Nur über `meisterKunst` einer Klasse lernbar, nicht über den Waffenrang (FW: Astra). */
+  nurMeisterung: z.boolean().default(false),
+  /** Mehrere Schläge mit je `prozent` % Schaden (Astra). */
+  schlaege: z.object({ anzahl: z.number().int().min(1).max(5), prozent: z.number().int().min(1).max(100) }).optional(),
+  /** Magischer Angriff: Mag gegen Res. */
+  magisch: z.boolean().default(false),
+  minSchaden: z.number().int().min(1).optional(),
+  /** Auslöser: Angriff + atk mit Chance ⌊Wert / teiler⌋ %. */
+  proc: z.object({ wert: statKey, teiler: z.number().int().min(1), atk: z.number().int() }).optional(),
+  /** Woher Name und Werte stammen (FW = Fortune's Weave, 3H = deutsche Three-Houses-Fassung, eigen). */
+  herkunft: z.string().optional(),
   beschreibung: z.string(),
 })
 export type Kampfkunst = z.infer<typeof KampfkunstSchema>
@@ -284,6 +308,8 @@ export const ERSCHAFFUNG = {
 
 /** Fähigkeiten-Slots (02 §8, E-111): frei belegbare Fähigkeiten und Kampfkünste. */
 export const SLOTS = { faehigkeiten: 5, kuenste: 3 } as const
+/** Kampftechnik-Slots in einer Klasse: 3 + Klassenbonus (FW). */
+export const kunstSlotsVon = (k: Pick<Klasse, 'kunstSlots'> | undefined): number => SLOTS.kuenste + (k?.kunstSlots ?? 0)
 
 export const FigurSchema = z.object({
   id,
@@ -304,8 +330,8 @@ export const FigurSchema = z.object({
   raenge: z.record(weaponType, rank),
   /** Waffen und Gegenstände; die erste Waffe ist ausgerüstet. */
   inventar: z.array(id).min(1).max(5),
-  /** Ausgerüstete Kampfkünste (höchstens 3, E-111). */
-  kampfkuenste: z.array(id).max(3).default([]),
+  /** Ausgerüstete Kampftechniken (3 + Klassenbonus, E-111, E-117). */
+  kampfkuenste: z.array(id).max(6).default([]),
   /**
    * Ausgerüstete Fähigkeiten (höchstens 5, E-111) aus den gelernten (Meisterungen, Waffenrang, Zusatz).
    * Fehlt das Feld, gelten alle gelernten. Persönliche und Klassenfähigkeit gelten immer.
@@ -408,12 +434,14 @@ export const STANDARD_LEGENDE: Record<string, string> = {
 export const GegenstandSchema = z.object({
   id,
   name: z.string(),
-  art: z.enum(['verbrauch', 'schluessel', 'dietrich']),
+  art: z.enum(['verbrauch', 'schluessel', 'dietrich', 'talisman']),
   /** Anzahl Anwendungen, bis der Gegenstand verbraucht ist. */
   ladungen: z.number().int().min(1),
   wirkung: z.object({ heilen: z.union([z.number().int().min(1), z.literal('voll')]).optional(), erstarrung: z.number().int().min(1).optional() }).default({}),
   /** Schlüssel: für Türen, Truhen oder beides. */
   schluessel: z.enum(['tuer', 'truhe', 'alle']).optional(),
+  /** Talisman: Fähigkeit, die gilt, solange er im Inventar ist (Brams Laterne). */
+  faehigkeit: id.optional(),
   beschreibung: z.string(),
 })
 export type Gegenstand = z.infer<typeof GegenstandSchema>

@@ -84,7 +84,7 @@ export function EinheitPanel({ stand, einheit: e, ziel, setZiel, steuerbar, befe
         </div>
         <div>
           <dt>Waffe</dt>
-          <dd>{waffeName(e.waffe)}</dd>
+          <dd>{waffeName(e.zustaende?.some((z) => z.art === 'tiergestalt') ? 'krallen' : e.waffe)}</dd>
         </div>
         {istVorhersehbar(e) && (
           <div>

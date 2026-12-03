@@ -155,6 +155,7 @@ describe('Zustände mit Dauer, Mov und Auren (E-99)', () => {
     expect(movVon(c, s.einheiten['figur:tavi']!, s)).toBe(movVorher + 1)
     expect(waffenVon(c, s.einheiten['figur:tavi']!)).toEqual(['krallen'])
     expect(typeof angriffVorhersage(c, s, 'figur:tavi', 'g1')).not.toBe('string')
+    expect(typeof angriffVorhersage(c, s, 'figur:tavi', 'g1', 'morgenlicht')).not.toBe('string') // Waffenwahl der Oberfläche zählt nicht
     expect(typeof angriffVorhersage(c, s, 'g1', 'figur:tavi')).not.toBe('string')
   })
 })

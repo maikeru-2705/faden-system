@@ -45,8 +45,8 @@ function klasseUndStufe(c: Content, e: EinheitState): { klasse: string; stufe: n
 }
 
 /** Einheit ohne Spielzustand (ohne Gelände, Auren, Zustände) – Vergleichsbasis für die Boni. */
-function grund(c: Content, e: EinheitState): CombatUnit {
-  return e.quelle.kind === 'figur' ? figurEinheit(c, e.quelle.id, { waffe: e.waffe }) : enemyUnit(c, e.quelle.vorlage, e.quelle.stufe, { waffe: e.waffe })
+function grund(c: Content, e: EinheitState, waffe: string): CombatUnit {
+  return e.quelle.kind === 'figur' ? figurEinheit(c, e.quelle.id, { waffe }) : enemyUnit(c, e.quelle.vorlage, e.quelle.stufe, { waffe })
 }
 
 /** Auren anderer Einheiten auf dieser Einheit, je Quelle (vgl. `aurenWirkung`). */
@@ -108,13 +108,15 @@ interface Props {
 export function EinheitDetails({ stand, e, bilder, schliessen }: Props) {
   const c = inhaltFuer(stand)
   const jetzt = kampfEinheit(c, stand, e.id)
-  const basis = grund(c, e)
+  // In Tiergestalt kämpft die Einheit mit den Krallen (E-119): Vergleich und Anzeige mit der Waffe, die gerade gilt
+  const wid = jetzt.weapon?.id ?? e.waffe
+  const basis = grund(c, e, wid)
   const { klasse, stufe } = klasseUndStufe(c, e)
   const fid = e.quelle.kind === 'figur' ? e.quelle.id : null
   const bild = fid ? bilder[`figur_${fid}`] : undefined
   const mov = movVon(c, e, stand)
   const movBasis = movVon(c, e)
-  const waffe = c.waffen.get(e.waffe)
+  const waffe = c.waffen.get(wid)
   const kampf: Array<[string, number, number]> = [
     ['Angriff', attackPower(jetzt), attackPower(basis)],
     ['AT', attackSpeed(jetzt), attackSpeed(basis)],
@@ -149,7 +151,7 @@ export function EinheitDetails({ stand, e, bilder, schliessen }: Props) {
       : g
         ? `${e.ladungen?.[id] ?? g.ladungen}/${g.ladungen} Ladungen · ${g.beschreibung}`
         : ''
-    return { key: `${id}${i}`, name: w?.name ?? g?.name ?? id, info, aktiv: id === e.waffe }
+    return { key: `${id}${i}`, name: w?.name ?? g?.name ?? id, info, aktiv: id === wid }
   })
 
   return (

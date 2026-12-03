@@ -477,7 +477,7 @@ export function angriffVorhersage(c: Content, stand: Spielstand, id: string, zie
   if (!z.aktiv) return `${z.name} ist nicht auf der Karte.`
   if (z.seite === e.seite) return 'Verbündete kann man nicht angreifen.'
   if (z.amBoden && e.seite === 'gegner') return `${z.name} liegt am Boden; Gegner greifen niemanden am Boden an.`
-  const wid = waffe ?? (hatZustand(e, 'tiergestalt') ? KRALLEN : e.waffe)
+  const wid = hatZustand(e, 'tiergestalt') ? KRALLEN : (waffe ?? e.waffe)
   if (!waffenVon(c, e).includes(wid)) return 'Diese Waffe hat die Einheit nicht.'
   const w = c.waffen.get(wid)!
   if (w.art === 'stab') return 'Mit einem Stab kann man nicht angreifen.'
@@ -506,7 +506,7 @@ function angreifen(c: Content, stand: Spielstand, akteur: Akteur, b: Extract<Bef
   if (!z) return fehler('Ziel nicht gefunden.')
   const fc = angriffVorhersage(c, stand, b.id, b.ziel, b.waffe, b.kunst)
   if (typeof fc === 'string') return fehler(fc)
-  const wid = b.waffe ?? (hatZustand(e, 'tiergestalt') ? KRALLEN : e.waffe)
+  const wid = hatZustand(e, 'tiergestalt') ? KRALLEN : (b.waffe ?? e.waffe)
   const art = b.kunst ? toArt(c.kampfkuenste.get(b.kunst)!) : undefined
   const a = kampfEinheit(c, stand, e.id, wid)
   const d = kampfEinheit(c, stand, z.id)

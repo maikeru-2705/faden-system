@@ -96,6 +96,7 @@ Haltbarkeit (Hb) verbrauchen nur Kampfkünste (E-13). Eigenschaften der Arten: S
 
 | Waffe | Art | Mt | Hit | Krit | Rw | Beschreibung |
 |---|---|---|---|---|---|---|
+| Krallen | Faust | 7 | 85 | 5 | 1–1 | Klauen und Zähne der Tiergestalt. Nur in Tiergestalt. |
 | Leere Hände | Faust | 3 | 80 | 0 | 1–1 | Wunschlose greifen nach dem, was sie verloren haben. |
 | Sog | Willensmagie | 6 | 80 | 0 | 1–2 | Wunschbrunnen und Traumfresser ziehen Wünsche heraus. |
 | Stiller Dolch | Schwert | 4 | 95 | 10 | 1–2 | Waffe der Stillen Hände, auch zum Werfen. |

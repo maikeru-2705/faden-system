@@ -62,7 +62,7 @@ Reiter **SL** → Name eintragen → **Link erstellen** → **Kopieren** → den
    - **Aufstellung vor dem Kampf** (Haken, Standard an): Die Spieler wählen eine eigene Einheit und klicken ein Startfeld oder eine andere eigene Einheit (tauschen). Danach drückst du **Kampf beginnen**, erst dann läuft das Phasenbanner.
    - Figuren mit 2 Wunden sind bis zum Lager ausgegraut.
 3. **Spielerphase:** Jeder wählt seine Einheit (auf der Karte oder über die Namens-Chips oben links auf der Karte). Blau = Bewegung, rot = Angriffsreichweite. Feld anklicken → die Einheit gleitet hin, und das **Befehlsmenü** öffnet sich am Kartenrand: **Angreifen** (rot umrandete Ziele, Gegner anklicken → Vorhersage → **Angreifen**), **Heilen**, **Gegenstand**, **Öffnen**, **Tragen**/**Absetzen**, **Wachrütteln**, **Unterstützen** (Stoßen, Umstellen, Platztausch, Zurückziehen mit einem benachbarten Verbündeten), **Warten**. **Mehr …** führt in die Seitenleiste (Tauschen, Fähigkeiten). Ohne zu ziehen: die gewählte Einheit noch einmal anklicken öffnet das Menü an Ort und Stelle. **Esc** geht einen Schritt zurück. **Zug zurück** (oder Esc im Befehlsmenü) stellt die Einheit wieder aufs alte Feld, solange sie noch nicht gehandelt hat – das können Spieler selbst, ohne die SL.
-   - **Status** (im Befehlsmenü, oben im Einheiten-Reiter oder Taste **R**) zeigt das Statusbild der gewählten Einheit: Werte, Kampfwerte samt Boni von Gelände und Auren, Stärkungen und Schwächungen, Fähigkeiten, Kampfkünste und Inventar. Esc oder R schließt es. Spieler sehen verbündete Einheiten, die SL alle (E-116).
+   - **Status** (im Befehlsmenü, oben im Einheiten-Reiter oder Taste **R**) zeigt das Statusbild der gewählten Einheit: Werte, Kampfwerte samt Boni von Gelände und Auren, Stärkungen und Schwächungen, Fähigkeiten, Kampftechniken und Inventar. Esc oder R schließt es. Spieler sehen verbündete Einheiten, die SL alle (E-116).
 4. **Karte:** Mausrad oder **+**/**−** zoomt, Ziehen verschiebt (Tablet: zwei Finger), das Rahmensymbol zeigt wieder alles. Das **Auge** zeigt die Bedrohung: wohin die Gegner kommen. Beim Überfahren zeigt ein Kärtchen Gelände, Boni und Einheit.
    - Beim Wechsel von Runde oder Phase fegt ein **Banner** über den Bildschirm; was andere tun (heilen, Truhen öffnen, Verstärkung …), erscheint kurz **oben rechts**. Treffer blitzen auf der Marke mit der Schadenszahl auf.
    - Oben rechts: Musik, ein **Punkt** für die Verbindung (grün = verbunden) und dein **Name** mit **Abmelden** und dem Regler für die **Klangeffekte** (Kampf, Phasenwechsel, Menü, Schritte …; nur für dich).
@@ -78,8 +78,8 @@ Reiter **SL** → Name eintragen → **Link erstellen** → **Kopieren** → den
    - **Interagieren:** Türen und Truhen öffnen, Hebel umlegen (benachbart). Verschlossenes braucht Schlüssel, Dietrich oder „Schlösser öffnen“.
    - **Mit Nachbarn:** **tragen** bzw. **aufnehmen** (retten; der Countdown stoppt, Tragende haben halbe Spd/Dex) und **tauschen** (frei, vor der Aktion: Pfeile geben oder nehmen).
    - **Absetzen** erscheint, solange jemand getragen wird.
-   - **Fähigkeiten** stehen im Befehlsmenü und wirken selbst (E-98): **Lied** (ein Nachbar, der schon gehandelt hat, darf noch einmal; mit Mamas Lied −1 Erstarrung), **Heilende Hand**, **Kein Drehbuch für Katzen** (Katzengestalt an/aus) … Was gerade nicht geht, ist grau mit Grund („wieder ab Runde 3“, „verbraucht“).
-   - **Zustände** (festgesetzt, handlungsunfähig, beschwert, markiert, gestärkt, Katze) stehen als kleine Marken an der Einheit und in der Hinweiskarte; die SL setzt sie unter „Eingreifen“.
+   - **Fähigkeiten** stehen im Befehlsmenü und wirken selbst (E-98): **Lied** (ein Nachbar, der schon gehandelt hat, darf noch einmal; „Lied der Ersten“ senkt zusätzlich die Erstarrung), **Tiergestalt** (Druiden: 3 Runden Tier mit Krallen, Str/Spd/Def höher, Mov +1) … Was gerade nicht geht, ist grau mit Grund („wieder ab Runde 3“, „verbraucht“).
+   - **Zustände** (festgesetzt, handlungsunfähig, beschwert, markiert, gestärkt, Tiergestalt) stehen als kleine Marken an der Einheit und in der Hinweiskarte; die SL setzt sie unter „Eingreifen“.
    - **Vorhersage:** Kann ein Treffer einen Zustand auslösen (z. B. „Erstarrung +1“), steht die Chance mit in der Vorhersage.
    - **Gambits der Gegner** (Strahl, Predigt …): Die SL wählt im Menü des Gegners Richtung oder Ziel, die Felder leuchten orange, eine Tabelle zeigt je Ziel Treffer, Schaden und Zustand; dann **Ausführen**. Kristallwolken liegen hell auf der Karte.
    - Die **Gegnerphase** schlägt Fähigkeiten und Gambits vor, wenn sie mehr bringen als ein Angriff; Bosse mit zwei Zügen handeln bei „Alle ausführen“ zweimal.
@@ -123,22 +123,22 @@ Oben **Figuren** (für alle).
 - **Im Lager** (solange keine Begegnung läuft):
   - **Klasse wechseln:** Freigeschaltet ist eine Klasse ab ihrer Stufe und mit dem nötigen Waffenrang. Meisterklassen brauchen zusätzlich die Story-Bedingung der SL. Vorher/Nachher wird angezeigt.
   - **Inventar:** ausrüsten (die erste Waffe ist ausgerüstet), in den Konvoi legen, aus dem Konvoi nehmen. Höchstens 5 Gegenstände pro Figur.
-  - **Fähigkeiten und Kampfkünste** (E-111): Persönliche und Klassenfähigkeit gelten immer. Darunter steht alles Gelernte mit Häkchen: **5 Fähigkeiten** und **3 Kampfkünste** lassen sich ausrüsten, dann **Ausrüstung übernehmen**. Gelernt wird von selbst – Waffenrang D bis S bringt Fähigkeiten und Künste, Klassen-EP die Meisterung, manche Klassen haben eigene Künste. Unter jedem Rang steht, was beim nächsten dazukommt. Neues zeigt die Plattform allen an („Neu gelernt!“) und legt es in freie Slots.
-  - Ausgerüstete Künste erscheinen beim Angreifen in der Auswahl **Kampfkunst** (nur passend zur Waffe; kosten Haltbarkeit).
+  - **Fähigkeiten und Kampftechniken** (E-111, E-117): Persönliche Fähigkeit, Klassenfähigkeit, Lore und Talismane (z. B. Brams Laterne) gelten immer. Darunter steht alles Gelernte mit Häkchen: **5 Fähigkeiten** und **3 Kampftechniken plus Klassenbonus** (z. B. Bastion 5) lassen sich ausrüsten, dann **Ausrüstung übernehmen**. Gelernt wird von selbst – Waffenrang D bis S bringt Fähigkeiten und Techniken, Klassen-EP die Meisterung. Alles folgt Fire Emblem: Fortune's Weave. Unter jedem Rang steht, was beim nächsten dazukommt. Neues zeigt die Plattform allen an („Neu gelernt!“) und legt es in freie Slots.
+  - Ausgerüstete Techniken erscheinen beim Angreifen in der Auswahl **Kampftechnik** (nur passend zur Waffe; kosten Haltbarkeit). Ihr Bonus gilt nur im ersten Schlag; die Vorhersage zeigt das Nachsetzen getrennt („(+12)“) und die Chance eines Auslösers.
 - **SL-Werkzeuge am Bogen:**
   - EP geben (z. B. Meilensteine)
   - Training (Rang-EP, nur im Lager)
   - Gegenstände geben
   - Story-Bedingung für Meisterklassen
-  - Fähigkeiten und Kampfkünste **verleihen** (Auswahl unter dem Fähigkeiten-Panel) und **entziehen** (Knopf an jedem Eintrag); Slots auch während einer Begegnung ändern
+  - Fähigkeiten und Kampftechniken **verleihen** (Auswahl unter dem Fähigkeiten-Panel) und **entziehen** (Knopf an jedem Eintrag); Slots auch während einer Begegnung ändern
   - Figur löschen
 - **Als Markdown herunterladen** speichert den Bogen, z. B. für den Vault.
 - Proben im Protokoll: **Fertigkeit** wählen, eine geübte gibt +10.
 - **Probe anfordern** (SL): im Protokoll unter „Probe würfeln“ Figur, Wert, Schwierigkeit wählen → **Beim Spieler anfordern**. Der Spieler sieht unten rechts die Chance und würfelt selbst; offene Anfragen kannst du zurückziehen.
 - **Chat:** neben dem Eingabefeld wählen: an alle, nur an die SL (bei der SL: verdeckt) oder an einen Spieler (flüstern). Geflüstertes sehen nur Absender, Empfänger und SL.
 
-**Eigene Fähigkeiten und Kampfkünste (E-114)**
-- **Werkstatt → Fähigkeiten**, oben zwischen Fähigkeiten und Kampfkünsten wechseln. Links alle (eigene zuerst, Suche, „nur eigene“), rechts das Formular.
+**Eigene Fähigkeiten und Kampftechniken (E-114)**
+- **Werkstatt → Fähigkeiten**, oben zwischen Fähigkeiten und Kampftechniken wechseln. Links alle (eigene zuerst, Suche, „nur eigene“), rechts das Formular.
 - **Neue Fähigkeit …**: Name, Quelle (Lore/Story, Persönlich, Waffenrang, Meisterung, Gegner), dann **Wirkung hinzufügen** – Kampfbonus mit Bedingung (beim Angreifen, mit Waffe, unter % HP …), Werte, Sonderregel, Auslöser mit Chance, Reichweite, Bewegung, Heilung, Zustandsschutz oder Aktion (die SL handhabt sie). Den Regeltext schlägt die Plattform vor (**übernehmen**). Seltene Effekte lassen sich über **JSON** eintragen.
 - **Neue Kunst …**: Waffenart, Rang, optional „nur Klasse X“, Hb, Mt, Treffer, Krit, Reichweite, Zurückstoßen und Schalter. Darunter rechnet ein Beispiel (Söldner gegen Soldat, Stufe 20) normal gegen mit Kunst.
 - Eingebautes lässt sich nur ansehen; **Als eigene kopieren** macht eine Vorlage daraus. Gespeichert wird nach `inhalte/faehigkeiten/` bzw. `inhalte/kampfkuenste/` (IDs `eigen_…`), geprüft wie Karten.

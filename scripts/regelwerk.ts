@@ -85,8 +85,11 @@ const weaponsOf = (k: Klasse) =>
       out.push(`- **Obergrenzen:** ${STAT_KEYS.map((s) => `${STAT_NAME[s]} ${classCap(k, s)}`).join(', ')}`)
       const mb = Object.entries(k.mentalbonus).filter(([, v]) => v).map(([m, v]) => `${m[0]!.toUpperCase()}${m.slice(1)} +${v}`)
       if (mb.length) out.push(`- **Mentalbonus:** ${mb.join(', ')}`)
+      if (k.vorbild) out.push(`- **Vorbild (Fortune's Weave):** ${k.vorbild}`)
       if (k.faehigkeit) out.push(`- **Klassenfähigkeit:** ${skillText(k.faehigkeit)}`)
+      if (k.kunstSlots) out.push(`- **Kampftechniken +${k.kunstSlots}** (${3 + k.kunstSlots} Slots)`)
       if (k.meisterung) out.push(`- **Meisterung:** ${skillText(k.meisterung)}`)
+      if (k.meisterKunst) out.push(`- **Meisterung (Technik):** ${c.kampfkuenste.get(k.meisterKunst)?.name ?? k.meisterKunst}`)
       if (k.von.length) out.push(`- **Aufstieg aus:** ${k.von.map((v) => c.klassen.get(v)!.name).join(' oder ')}`)
       out.push('')
     }
@@ -188,15 +191,15 @@ const weaponsOf = (k: Klasse) =>
     const list = [...c.faehigkeiten.values()].filter((f) => f.quelle === q)
     out.push(`## ${QUELLE[q]}\n`)
     if (q === 'waffenrang') {
-      out.push('| Fähigkeit | Waffenart | Rang | Wirkung |')
-      out.push('|---|---|---|---|')
-      for (const f of list) out.push(`| ${f.name} | ${ART_NAME[f.waffenrang!.art]} | ${f.waffenrang!.rang} | ${f.beschreibung} |`)
+      out.push('| Fähigkeit | Waffenart | Rang | Wirkung | Herkunft |')
+      out.push('|---|---|---|---|---|')
+      for (const f of list) out.push(`| ${f.name} | ${ART_NAME[f.waffenrang!.art]} | ${f.waffenrang!.rang} | ${f.beschreibung} | ${f.herkunft ?? '–'} |`)
     } else {
-      out.push(`| Fähigkeit | Wirkung | ${q === 'gegner' ? 'Gegner' : 'Klassen'} |`)
-      out.push('|---|---|---|')
+      out.push(`| Fähigkeit | Wirkung | ${q === 'gegner' ? 'Gegner' : 'Klassen'} | Herkunft |`)
+      out.push('|---|---|---|---|')
       for (const f of list) {
         const board = isBoardSkill(f) ? ' *(Plattform)*' : ''
-        out.push(`| **${f.name}** | ${f.beschreibung}${board} | ${userOf.get(f.id)?.join(', ') ?? '–'} |`)
+        out.push(`| **${f.name}** | ${f.beschreibung}${board} | ${userOf.get(f.id)?.join(', ') ?? '–'} | ${f.herkunft ?? '–'} |`)
       }
     }
     out.push('')
@@ -204,46 +207,59 @@ const weaponsOf = (k: Klasse) =>
   writeFileSync(resolve(dir, 'faehigkeiten.md'), out.join('\n'), 'utf8')
 }
 
-// ── Kampfkünste ──────────────────────────────────────────────────────────────
+// ── Kampftechniken (E-117) ───────────────────────────────────────────────────
 {
-  const out: string[] = [HEADER('Kampfkünste')]
+  const out: string[] = [HEADER('Kampftechniken')]
   out.push(
-    'Je Waffenart lernt man beim Erreichen der Ränge D bis S Kampfkünste (zwei auf C und A). **Klassenkünste** lernt man nur, solange man die Klasse hat (und den Rang erreicht). Eine Kampfkunst **ersetzt den normalen Angriff**: Sie kostet Haltbarkeit (Hb), und der Angreifer setzt nicht nach. Der Verteidiger kontert normal, wenn die Kunst es nicht verhindert. **3 Slots**, im Lager frei zu belegen (E-111).\n',
+    'Werte 1:1 aus **Fire Emblem: Fortune\'s Weave** (FW), Namen nach der deutschen FW- bzw. Three-Houses-Fassung (3H), sonst übersetzt (Spalte Herkunft). Man lernt sie beim Erreichen des Waffenrangs; Astra nur mit der Meisterung der Klingenheiligen. Eine Kampftechnik ersetzt den normalen Angriff und kostet Haltbarkeit (Hb). **Ihr Bonus gilt nur für den ersten Schlag**; setzt der Angreifer nach, ist das ein normaler Schlag (außer „kein Nachsetzen“). **3 Slots + Klassenbonus** (FW „Kampftechniken +1 bis +3“), im Lager frei zu belegen (E-111). Stäbe und Magie haben keine Kampftechniken.\n',
   )
-  for (const art of WEAPON_TYPES.filter((a) => a !== 'stab')) {
+  for (const art of ['schwert', 'lanze', 'axt', 'bogen', 'faust'] as const) {
     out.push(`## ${ART_NAME[art]}\n`)
-    out.push('| Rang | Kunst | Hb | Mt | Hit | Krit | Rw | Besonderes |')
-    out.push('|---|---|---|---|---|---|---|---|')
+    out.push('| Rang | Technik | Hb | Mt | Hit | Krit | Rw | Besonderes | Herkunft |')
+    out.push('|---|---|---|---|---|---|---|---|---|')
     const list = [...c.kampfkuenste.values()]
       .filter((k) => k.art === art && !k.klasse)
       .sort((a, b) => RANKS.indexOf(a.rang) - RANKS.indexOf(b.rang))
     for (const k of list) {
+      const b = k.bonus ?? {}
       const extra =
         [
+          k.schlaege && `${k.schlaege.anzahl} Schl${k.schlaege.anzahl > 1 ? 'äge' : 'ag'} à ${k.schlaege.prozent} %`,
           k.mutig && 'zwei Schläge',
+          k.magisch && 'magisch',
+          k.minSchaden && `mindestens ${k.minSchaden} Schaden`,
+          k.proc && `Auslöser ${STAT_NAME[k.proc.wert]}/${k.proc.teiler} %: Angriff +${k.proc.atk}`,
+          b.avoid && `Ausweichen +${b.avoid}`,
+          b.prot && `Schutz/Abwehr +${b.prot}`,
+          b.as && `AT +${b.as}`,
+          k.keinNachsetzen && 'kein Nachsetzen',
           k.keinGegenangriff && 'kein Gegenangriff',
           k.verteidigungHalbieren && 'halbiert Schutz/Abwehr',
           k.heilenSchaden && 'heilt um den Schaden',
           k.zurueckstossen > 0 && `stößt ${k.zurueckstossen} Feld zurück`,
           k.effektivGegen.length > 0 && `effektiv gegen ${k.effektivGegen.join(', ')}`,
+          k.nurMeisterung && 'nur über Meisterung',
         ]
           .filter(Boolean)
           .join(', ') || '–'
       out.push(
-        `| ${k.rang} | **${k.name}** | ${k.hb} | ${signed(k.mt)} | ${signed(k.hit)} | ${signed(k.krit)} | ${k.rwPlus ? `+${k.rwPlus}` : '–'} | ${extra} |`,
+        `| ${k.rang} | **${k.name}** | ${k.hb} | ${signed(k.mt)} | ${signed(k.hit)} | ${signed(k.krit)} | ${k.rwPlus ? `+${k.rwPlus}` : '–'} | ${extra} | ${k.herkunft ?? '–'} |`,
       )
     }
     out.push('')
   }
-  out.push('## Klassenkünste\n')
-  out.push('| Klasse | Kunst | Art | Rang | Hb | Mt | Hit | Krit | Rw | Beschreibung |')
-  out.push('|---|---|---|---|---|---|---|---|---|---|')
-  for (const k of [...c.kampfkuenste.values()].filter((k) => k.klasse)) {
-    out.push(
-      `| ${c.klassen.get(k.klasse!)?.name ?? k.klasse} | **${k.name}** | ${ART_NAME[k.art]} | ${k.rang} | ${k.hb} | ${signed(k.mt)} | ${signed(k.hit)} | ${signed(k.krit)} | ${k.rwPlus ? `+${k.rwPlus}` : '–'} | ${k.beschreibung} |`,
-    )
+  const klassenTechniken = [...c.kampfkuenste.values()].filter((k) => k.klasse)
+  if (klassenTechniken.length) {
+    out.push('## Klassentechniken (eigene)\n')
+    out.push('| Klasse | Technik | Art | Rang | Hb | Mt | Hit | Krit | Rw | Beschreibung |')
+    out.push('|---|---|---|---|---|---|---|---|---|---|')
+    for (const k of klassenTechniken) {
+      out.push(
+        `| ${c.klassen.get(k.klasse!)?.name ?? k.klasse} | **${k.name}** | ${ART_NAME[k.art]} | ${k.rang} | ${k.hb} | ${signed(k.mt)} | ${signed(k.hit)} | ${signed(k.krit)} | ${k.rwPlus ? `+${k.rwPlus}` : '–'} | ${k.beschreibung} |`,
+      )
+    }
+    out.push('')
   }
-  out.push('')
   writeFileSync(resolve(dir, 'kampfkuenste.md'), out.join('\n'), 'utf8')
 }
 

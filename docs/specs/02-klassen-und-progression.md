@@ -76,10 +76,13 @@ Eigene Klassen auf FE-Archetypen (E-17). **Alle Namen sind Platzhalter** – end
 | Willensmagie | Novize | Willenslehrling | Flammenrufer | Willensschmied | Flammenherz |
 | Heilung | Novize | Pfleger | Heiler | Lichtträger | – |
 | Stimme (Tänzer-Archetyp) | Novize | Sänger | **Stimme** | **Erste Stimme** | – |
-| Sterne (Magie + Heilung) | Novize | Wunschlehrling | Sternendeuter | **Sternenleser** | – |
+| Sterne (Magie + Heilung) | Novize | Wunschlehrling | Sternendeuter | Sternenleser | – |
+| Druiden (Verwandlung, E-119) | Novize | Wandler | Druide | **Erzdruide** | Urdruide |
 
 - Fett = Ziel-Klassen der One-Shot-Erben ([08](08-umbau-kampagne.md)).
 - **Stimme:** FE-Tänzer-Archetyp. Ihre Kernaktion **Lied** lässt eine benachbarte Einheit, die schon gehandelt hat, noch einmal handeln. Das passt zu Ysoldes „Lied der Ersten“.
+- **Druiden** (E-119, eigen nach den Laguz): Klassenfähigkeit **Tiergestalt** – 3 Runden Str +5, Spd +3, Def +3, Mov +1, Kampf mit Krallen. Tavis Weg.
+- **FW-Vorbild** (E-117): Jede Klasse übernimmt Klassenfähigkeit, Meisterung und Kampftechnik-Slots einer Klasse aus Fire Emblem: Fortune's Weave (Liste im Regelwerk `docs/regelwerk/klassen.md`).
 - Klassendaten je Klasse: Bewegungsart, Mov, Waffenarten (Haupt/Neben), Klassenmodifikatoren, Wachstumsmodifikatoren, Klassenobergrenzen, Mindestbasis, Mentalbonus (0–3 je mentalem Wert), Fertigkeiten, Klassenfähigkeit, Meisterungsfähigkeit, Effektivitäts-Tags (z. B. „beritten“).
 
 ## 5. Wachstum und Stufenaufstieg (E-15)
@@ -127,8 +130,9 @@ Vereinfacht auf **6 Ränge:** E → D → C → B → A → S (statt 12 in FW).
 ## 8. Fähigkeiten-Slots (E-111)
 - **1 persönliche Fähigkeit** (fest).
 - **1 Klassenfähigkeit** (gehört zur aktuellen Klasse, wechselt mit ihr).
-- **5 frei belegbare Slots** für gelernte Fähigkeiten (Meisterung, Waffenrang-Fähigkeiten D–S, Lore, Verliehenes).
-- **3 Kampfkunst-Slots.** Kampfkünste kommen von Waffenrängen und Klassen ([03](03-waffen-gegenstaende-faehigkeiten.md) §5).
+- **5 frei belegbare Slots** für gelernte Fähigkeiten (Meisterung, Waffenrang-Fähigkeiten D–S, Verliehenes).
+- **Lore und Talismane** gelten immer, ohne Slot (E-118).
+- **Kampftechnik-Slots: 3 + Klassenbonus** (FW „Kampftechniken +1 bis +3“, E-117). Kampftechniken kommen von Waffenrängen, Astra von der Meisterung der Klingenheiligen ([03](03-waffen-gegenstaende-faehigkeiten.md) §5).
 - **Belegen** im Lager auf dem Figurenbogen (die SL auch während einer Begegnung). Ohne eigene Wahl gelten die ersten gelernten, höchster Rang zuerst.
 - **Gelernt** ist alles, was die Figur gerade erfüllt: Meisterung mit genug Klassen-EP (bleibt nach dem Klassenwechsel), Waffenrang erreicht, Klassenkunst nur in ihrer Klasse; dazu, was die SL verleiht, ohne was sie entzieht. Neues wird gemeldet und rückt in freie Slots (E-112).
 

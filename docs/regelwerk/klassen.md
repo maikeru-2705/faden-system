@@ -19,6 +19,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 | Wunschlehrling | Anfänger | 5 | D in Wunschmagie | Infanterie | 5 | **Wunschmagie** | Novize |
 | Willenslehrling | Anfänger | 5 | D in Willensmagie | Infanterie | 5 | **Willensmagie** | Novize |
 | Pfleger | Anfänger | 5 | D in Stab | Infanterie | 5 | **Stab** | Novize |
+| Wandler | Anfänger | 5 | D in Wunschmagie oder Stab | Infanterie | 5 | **Wunschmagie**, Stab | Novize |
 | Sänger | Anfänger | 5 | D in Wunschmagie oder Schwert | Infanterie | 5 | **Wunschmagie**, Schwert | Novize / Rekrut |
 | Klingentänzer | Spezialist | 20 | C in Schwert | Infanterie | 5 | **Schwert** | Klingenläufer |
 | Späher | Spezialist | 20 | C in Schwert | Infanterie | 6 | **Schwert**, Bogen | Klingenläufer / Jäger |
@@ -32,6 +33,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 | Flammenrufer | Spezialist | 20 | C in Willensmagie | Infanterie | 5 | **Willensmagie** | Willenslehrling |
 | Heiler | Spezialist | 20 | C in Stab | Infanterie | 5 | **Stab**, Wunschmagie | Pfleger |
 | Stimme | Spezialist | 20 | C in Wunschmagie | Infanterie | 5 | **Wunschmagie**, Schwert | Sänger |
+| Druide | Spezialist | 20 | C in Wunschmagie | Infanterie | 5 | **Wunschmagie**, Stab | Wandler |
 | Sternendeuter | Spezialist | 20 | C in Wunschmagie | Infanterie | 5 | **Wunschmagie**, Stab | Wunschlehrling / Pfleger |
 | Schwertmeister | Fortgeschritten | 35 | B in Schwert | Infanterie | 6 | **Schwert** | Klingentänzer |
 | Schattenklinge | Fortgeschritten | 35 | B in Schwert | Infanterie | 6 | **Schwert**, Wunschmagie | Späher / Klingentänzer |
@@ -45,6 +47,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 | Willensschmied | Fortgeschritten | 35 | B in Willensmagie | Infanterie | 5 | **Willensmagie**, Axt | Flammenrufer |
 | Lichtträger | Fortgeschritten | 35 | B in Stab | Infanterie | 5 | **Stab**, Wunschmagie | Heiler |
 | Erste Stimme | Fortgeschritten | 35 | B in Wunschmagie | Infanterie | 5 | **Wunschmagie**, Schwert | Stimme |
+| Erzdruide | Fortgeschritten | 35 | B in Wunschmagie | Infanterie | 5 | **Wunschmagie**, Stab | Druide |
 | Sternenleser | Fortgeschritten | 35 | B in Wunschmagie | Infanterie | 5 | **Wunschmagie**, Stab | Sternendeuter |
 | Klingenheilige | Meister | 45 | A in Schwert + Story | Infanterie | 6 | **Schwert** | Schwertmeister |
 | Ungesehene | Meister | 45 | A in Schwert + Story | Infanterie | 6 | **Schwert**, Wunschmagie | Schattenklinge |
@@ -53,6 +56,7 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 | Sternenschütze | Meister | 45 | A in Bogen + Story | Infanterie | 5 | **Bogen**, Wunschmagie | Scharfschütze |
 | Himmelswacht | Meister | 45 | A in Lanze + Story | Flieger | 8 | **Lanze**, Axt | Greifenreiter |
 | Weltenweber | Meister | 45 | A in Wunschmagie + Story | Infanterie | 5 | **Wunschmagie**, Stab | Wunschwirker / Sternenleser |
+| Urdruide | Meister | 45 | A in Wunschmagie + Story | Infanterie | 5 | **Wunschmagie**, Stab | Erzdruide |
 | Flammenherz | Meister | 45 | A in Willensmagie + Story | Infanterie | 5 | **Willensmagie**, Axt | Willensschmied |
 
 ## Klassen im Detail
@@ -68,8 +72,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** –
 - **Wachstum:** HP +10, Str +5, Def +5
 - **Obergrenzen:** HP 40, Str 20, Mag 20, Spd 20, Dex 20, Def 20, Res 20, Lck 20, Cha 20
-- **Klassenfähigkeit:** **Waffenschule** – Treffer +5.
-- **Meisterung:** **Zähigkeit** – HP +3.
+- **Vorbild (Fortune's Weave):** Bürger (Commoner)
+- **Meisterung:** **Kampfgrundlagen** – Treffer +3, Ausweichen +3.
 
 #### Novize
 
@@ -81,8 +85,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** HP -5, Mag +10, Res +5
 - **Obergrenzen:** HP 40, Str 20, Mag 20, Spd 20, Dex 20, Def 20, Res 20, Lck 20, Cha 20
 - **Mentalbonus:** Wissen +1
-- **Klassenfähigkeit:** **Gelehrsamkeit** – Wissen +2.
-- **Meisterung:** **Magiegespür** – Mit Magie: Treffer +5.
+- **Vorbild (Fortune's Weave):** Bürger (Commoner)
+- **Meisterung:** **Kampfgrundlagen** – Treffer +3, Ausweichen +3.
 
 ### Anfänger (ab Stufe 5)
 
@@ -95,8 +99,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +1, Spd +2, Dex +1, Lck +1
 - **Wachstum:** Spd +10, Dex +5
 - **Obergrenzen:** HP 50, Str 25, Mag 25, Spd 25, Dex 25, Def 25, Res 25, Lck 25, Cha 25
-- **Klassenfähigkeit:** **Flinker Angriff** – Beim Angreifen: AT +3.
-- **Meisterung:** **Schwertfokus** – Mit Schwert: Krit +5.
+- **Vorbild (Fortune's Weave):** Gladiator
+- **Meisterung:** **Angriffsgrundlagen** – Str +1.
 - **Aufstieg aus:** Rekrut
 
 #### Speerträger
@@ -108,8 +112,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +2, Str +1, Dex +1, Def +2
 - **Wachstum:** HP +5, Def +5
 - **Obergrenzen:** HP 50, Str 25, Mag 25, Spd 25, Dex 25, Def 25, Res 25, Lck 25, Cha 25
-- **Klassenfähigkeit:** **Standhaft** – Beim Verteidigen: Schutz/Abwehr +2.
-- **Meisterung:** **Lanzenfokus** – Mit Lanze: Treffer +10.
+- **Vorbild (Fortune's Weave):** Soldat (Soldier)
+- **Meisterung:** **Verteidigungsgrundlagen** – Def +1.
 - **Aufstieg aus:** Rekrut
 
 #### Axtkämpfer
@@ -121,8 +125,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +3, Str +3, Spd -1, Dex +1, Def +1
 - **Wachstum:** HP +10, Str +10, Spd -5
 - **Obergrenzen:** HP 50, Str 25, Mag 25, Spd 25, Dex 25, Def 25, Res 25, Lck 25, Cha 25
-- **Klassenfähigkeit:** **Wucht** – Beim Angreifen: Angriff +3.
-- **Meisterung:** **Axtfokus** – Mit Axt: Treffer +10.
+- **Vorbild (Fortune's Weave):** Gladiator
+- **Meisterung:** **Angriffsgrundlagen** – Str +1.
 - **Aufstieg aus:** Rekrut
 
 #### Jäger
@@ -134,8 +138,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +1, Spd +1, Dex +3
 - **Wachstum:** Dex +10
 - **Obergrenzen:** HP 50, Str 25, Mag 25, Spd 25, Dex 25, Def 25, Res 25, Lck 25, Cha 25
-- **Klassenfähigkeit:** **Fernsicht** – Auf 2 oder mehr Felder: Treffer +10.
-- **Meisterung:** **Bogenfokus** – Mit Bogen: Krit +5.
+- **Vorbild (Fortune's Weave):** Jäger (Hunter)
+- **Meisterung:** **Jagdgrundlagen** – Dex +1, Spd +1.
 - **Aufstieg aus:** Rekrut
 
 #### Faustkämpfer
@@ -147,8 +151,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +2, Str +1, Spd +2, Dex +1
 - **Wachstum:** HP +5, Str +5, Spd +5, Def -5
 - **Obergrenzen:** HP 50, Str 25, Mag 25, Spd 25, Dex 25, Def 25, Res 25, Lck 25, Cha 25
-- **Klassenfähigkeit:** **Schlaghagel** – Mit Faust: Nachsetzen schon ab 2 AT Vorsprung.
-- **Meisterung:** **Eiserne Haut** – Def +2.
+- **Vorbild (Fortune's Weave):** Gladiator
+- **Meisterung:** **Angriffsgrundlagen** – Str +1.
 - **Aufstieg aus:** Rekrut
 
 #### Wunschlehrling
@@ -161,8 +165,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Mag +5, Lck +5
 - **Obergrenzen:** HP 50, Str 25, Mag 25, Spd 25, Dex 25, Def 25, Res 25, Lck 25, Cha 25
 - **Mentalbonus:** Wissen +1, Wunsch +1
-- **Klassenfähigkeit:** **Hoffnungsfunke** – Mit Wunschmagie: Treffer +10.
-- **Meisterung:** **Wunschschild** – Res +2.
+- **Vorbild (Fortune's Weave):** Kleriker (Diviner)
+- **Meisterung:** **Magiegrundlagen** – Mag +1, Res +1.
 - **Aufstieg aus:** Novize
 
 #### Willenslehrling
@@ -175,8 +179,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Mag +5, Def +5
 - **Obergrenzen:** HP 50, Str 25, Mag 25, Spd 25, Dex 25, Def 25, Res 25, Lck 25, Cha 25
 - **Mentalbonus:** Wissen +1, Wille +1
-- **Klassenfähigkeit:** **Entschlossenheit** – Unter 50 % HP: Angriff +3.
-- **Meisterung:** **Glutherz** – Mit Willensmagie: Angriff +2.
+- **Vorbild (Fortune's Weave):** Kleriker (Diviner)
+- **Meisterung:** **Magiegrundlagen** – Mag +1, Res +1.
 - **Aufstieg aus:** Novize
 
 #### Pfleger
@@ -189,8 +193,23 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Res +5, Cha +5
 - **Obergrenzen:** HP 50, Str 25, Mag 25, Spd 25, Dex 25, Def 25, Res 25, Lck 25, Cha 25
 - **Mentalbonus:** Weisheit +1
-- **Klassenfähigkeit:** **Heilkunst** – Heilung +5.
-- **Meisterung:** **Fürsorge** – Wer mit Stab oder Heilender Hand heilt, heilt sich um die Hälfte der Heilung mit.
+- **Vorbild (Fortune's Weave):** Kleriker (Diviner)
+- **Meisterung:** **Magiegrundlagen** – Mag +1, Res +1.
+- **Aufstieg aus:** Novize
+
+#### Wandler
+
+*Verwandlung (Druidenlinie)* – Spürt das Tier in sich und lässt es für kurze Zeit heraus.
+
+- **Bewegung:** Infanterie, Mov 5
+- **Waffen:** **Wunschmagie**, Stab
+- **Modifikatoren:** HP +2, Str +1, Mag +1, Spd +1, Def +1
+- **Wachstum:** HP +5, Str +5, Mag +5
+- **Obergrenzen:** HP 50, Str 25, Mag 25, Spd 25, Dex 25, Def 25, Res 25, Lck 25, Cha 25
+- **Mentalbonus:** Weisheit +1
+- **Vorbild (Fortune's Weave):** eigen (Druidenlinie)
+- **Klassenfähigkeit:** **Tiergestalt** – Aktion: verwandelt sich für 3 Runden in ein Tier – Str +5, Spd +3, Def +3, Mov +1, kämpft mit Krallen (keine Waffen, keine Magie, keine Stäbe). Danach 1 Runde Erholung, bevor es wieder geht. *(Plattform)*
+- **Meisterung:** **Jagdgrundlagen** – Dex +1, Spd +1.
 - **Aufstieg aus:** Novize
 
 #### Sänger
@@ -203,8 +222,9 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Spd +5, Cha +15
 - **Obergrenzen:** HP 50, Str 25, Mag 25, Spd 25, Dex 25, Def 25, Res 25, Lck 25, Cha 25
 - **Mentalbonus:** Wunsch +2
-- **Klassenfähigkeit:** **Lied** – Befehl „Singen“: Eine benachbarte verbündete Einheit, die schon gehandelt hat, darf noch einmal ziehen und handeln (nicht auf andere Singende). *(Plattform)*
-- **Meisterung:** **Ermutigen** – Benachbarte Verbündete: Treffer +5. *(Plattform)*
+- **Vorbild (Fortune's Weave):** Kleriker (Diviner) + Tanzen
+- **Klassenfähigkeit:** **Lied** – Befehl „Singen“ (wie „Tanzen“): Eine benachbarte verbündete Einheit, die schon gehandelt hat, darf noch einmal ziehen und handeln (nicht auf andere Singende). *(Plattform)*
+- **Meisterung:** **Magiegrundlagen** – Mag +1, Res +1.
 - **Aufstieg aus:** Novize oder Rekrut
 
 ### Spezialist (ab Stufe 20)
@@ -218,8 +238,10 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +4, Str +2, Spd +4, Dex +4, Lck +2
 - **Wachstum:** Spd +10, Dex +10
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
-- **Klassenfähigkeit:** **Schwerttanz** – Mit Schwert: Ausweichen +10.
-- **Meisterung:** **Klingensturm** – Mit Schwert, Chance Dex/2 %: zusätzlicher Schlag mit halbem Schaden.
+- **Vorbild (Fortune's Weave):** Myrmidone (Myrmidon)
+- **Klassenfähigkeit:** **Schwert-Krit +3** – Mit Schwert: Krit +3.
+- **Kampftechniken +1** (4 Slots)
+- **Meisterung:** **Verheerende Techniken** – Kritischer Treffer: Schaden +6.
 - **Aufstieg aus:** Klingenläufer
 
 #### Späher
@@ -232,8 +254,10 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Dex +10, Lck +10
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
 - **Mentalbonus:** Weisheit +2
-- **Klassenfähigkeit:** **Schlösser öffnen** – Öffnet Türen und Truhen ohne Schlüssel. *(Plattform)*
-- **Meisterung:** **Spähblick** – Weisheit +2, Treffer +5.
+- **Vorbild (Fortune's Weave):** Gauner (Rogue)
+- **Klassenfähigkeit:** **Schlossknacker** – Öffnet Türen und Truhen ohne Schlüssel. *(Plattform)*
+- **Kampftechniken +1** (4 Slots)
+- **Meisterung:** **Im Schatten** – Nur Text: Nach einem Sieg im Kampf Ausweichen +10 bis zum Ende des nächsten Kampfes. *(Plattform)*
 - **Aufstieg aus:** Klingenläufer oder Jäger
 
 #### Wächter
@@ -245,8 +269,10 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +6, Str +3, Spd -2, Dex +2, Def +6, Res -1
 - **Wachstum:** HP +10, Spd -5, Def +10
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
-- **Klassenfähigkeit:** **Schildwall** – Benachbarte Verbündete: Schutz/Abwehr +2. *(Plattform)*
-- **Meisterung:** **Standhalten** – Beim Verteidigen: Schutz/Abwehr +4.
+- **Vorbild (Fortune's Weave):** Ritter (Armored Knight)
+- **Klassenfähigkeit:** **Abwehrhaltung +3** – Greift der Gegner zuerst an: Schutz/Abwehr +3.
+- **Kampftechniken +1** (4 Slots)
+- **Meisterung:** **Großer Konter** – Greift der Gegner zuerst an: Angriff +3.
 - **Aufstieg aus:** Speerträger oder Axtkämpfer
 
 #### Reiter
@@ -258,8 +284,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +4, Str +3, Spd +3, Dex +2, Def +3
 - **Wachstum:** HP +5, Str +5, Spd +5
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
-- **Klassenfähigkeit:** **Sturmangriff** – Nach mindestens 4 Feldern Bewegung beim Angreifen: Angriff +4.
-- **Meisterung:** **Hufschutz** – Hebt Effektivität gegen Beritten auf.
+- **Vorbild (Fortune's Weave):** Light Cavalry
+- **Meisterung:** **Gestärkte Gesundheit** – Max HP +3.
 - **Aufstieg aus:** Speerträger oder Klingenläufer
 
 #### Sturmbrecher
@@ -271,8 +297,10 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +8, Str +6, Spd +1, Dex +2, Def +2
 - **Wachstum:** HP +15, Str +10
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
-- **Klassenfähigkeit:** **Zorn** – Unter 50 % HP: Krit +20.
-- **Meisterung:** **Vernichtung** – Chance Str/2 %: Schaden ×1,5 (addiert zu anderen Multiplikatoren).
+- **Vorbild (Fortune's Weave):** Bandit (Brigand)
+- **Klassenfähigkeit:** **Axt-Treffer +3** – Mit Axt: Treffer +3.
+- **Kampftechniken +1** (4 Slots)
+- **Meisterung:** **Sammeln** – Nur Text: Weicht der Gegner dem eigenen Angriff aus, Ausweichen +20 für den Rest des Kampfes. *(Plattform)*
 - **Aufstieg aus:** Axtkämpfer
 
 #### Schütze
@@ -284,8 +312,10 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +3, Str +3, Spd +2, Dex +5, Lck +1
 - **Wachstum:** Str +5, Dex +10
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
-- **Klassenfähigkeit:** **Zielen** – Mit Bogen: Treffer +15.
-- **Meisterung:** **Weitblick** – Bogen-Reichweite +1.
+- **Vorbild (Fortune's Weave):** Schütze (Archer)
+- **Klassenfähigkeit:** **Bogen-Treffer +5** – Mit Bogen: Treffer +5.
+- **Kampftechniken +1** (4 Slots)
+- **Meisterung:** **Crescendo** – Nur Text: Nach jedem Sieg im Kampf Treffer +3 bis zum Ende der Karte (höchstens +30). *(Plattform)*
 - **Aufstieg aus:** Jäger
 
 #### Mönch
@@ -298,8 +328,10 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Str +5, Spd +10
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
 - **Mentalbonus:** Wille +2
-- **Klassenfähigkeit:** **Innere Ruhe** – Res +3.
-- **Meisterung:** **Faustkunde** – Mit Faust: Krit +10.
+- **Vorbild (Fortune's Weave):** Pugilist
+- **Klassenfähigkeit:** **Faust-Ausweichen +3** – Mit Faust: Ausweichen +3.
+- **Kampftechniken +1** (4 Slots)
+- **Meisterung:** **Zuschlagen, zurückweichen** – Mit Kampftechnik: Ausweichen +10.
 - **Aufstieg aus:** Faustkämpfer
 
 #### Schwingenreiter
@@ -311,8 +343,8 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +3, Str +1, Spd +5, Dex +3, Def -1, Res +4
 - **Wachstum:** Spd +10, Def -5, Res +10
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
-- **Klassenfähigkeit:** **Ausweichflug** – Ausweichen +10 (Ausgleich für fehlende Geländeboni).
-- **Meisterung:** **Pfeilschutz** – Gegen Bögen: Schutz +5.
+- **Vorbild (Fortune's Weave):** Wing Soldier
+- **Meisterung:** **Schutzschwingen** – Res +3.
 - **Aufstieg aus:** Speerträger oder Klingenläufer
 
 #### Wunschweber
@@ -325,8 +357,9 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Mag +10, Lck +5
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
 - **Mentalbonus:** Wissen +2, Wunsch +1
-- **Klassenfähigkeit:** **Wunschfokus** – Mit Wunschmagie: Angriff +3.
-- **Meisterung:** **Lichtschild** – Res +3.
+- **Vorbild (Fortune's Weave):** Priester (Priest)
+- **Klassenfähigkeit:** **Heilung +5** – Heilung +5.
+- **Meisterung:** **Frömmigkeit** – Lck +3.
 - **Aufstieg aus:** Wunschlehrling
 
 #### Flammenrufer
@@ -339,8 +372,9 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Mag +10, Def +5
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
 - **Mentalbonus:** Wissen +1, Wille +2
-- **Klassenfähigkeit:** **Flammenwille** – Mit Willensmagie: Angriff +3.
-- **Meisterung:** **Glutpanzer** – Def +2, Res +1.
+- **Vorbild (Fortune's Weave):** Schamane (Shaman)
+- **Klassenfähigkeit:** **Magie-Treffer +3** – Mit Magie: Treffer +3.
+- **Meisterung:** **Bindung: Dex** – Benachbarte Gegner: Dex −3. *(Plattform)*
 - **Aufstieg aus:** Willenslehrling
 
 #### Heiler
@@ -353,8 +387,9 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Mag +5, Res +10
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
 - **Mentalbonus:** Weisheit +2
-- **Klassenfähigkeit:** **Starke Heilung** – Heilung +10.
-- **Meisterung:** **Erneuerung** – Zu Beginn der eigenen Phase: heilt 10 % der eigenen max HP. *(Plattform)*
+- **Vorbild (Fortune's Weave):** Priester (Priest)
+- **Klassenfähigkeit:** **Heilung +5** – Heilung +5.
+- **Meisterung:** **Frömmigkeit** – Lck +3.
 - **Aufstieg aus:** Pfleger
 
 #### Stimme
@@ -367,9 +402,25 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Spd +5, Lck +5, Cha +15
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
 - **Mentalbonus:** Wunsch +3
-- **Klassenfähigkeit:** **Lied** – Befehl „Singen“: Eine benachbarte verbündete Einheit, die schon gehandelt hat, darf noch einmal ziehen und handeln (nicht auf andere Singende). *(Plattform)*
-- **Meisterung:** **Leitstern** – Verbündete im Umkreis von 2 Feldern: Treffer +5, Ausweichen +5. *(Plattform)*
+- **Vorbild (Fortune's Weave):** Troubadour + Tanzen
+- **Klassenfähigkeit:** **Lied** – Befehl „Singen“ (wie „Tanzen“): Eine benachbarte verbündete Einheit, die schon gehandelt hat, darf noch einmal ziehen und handeln (nicht auf andere Singende). *(Plattform)*
+- **Meisterung:** **Lied des Mutes** – Benachbarte Verbündete: Dex +2, Spd +2. *(Plattform)*
 - **Aufstieg aus:** Sänger
+
+#### Druide
+
+*Verwandlung (Druidenlinie)* – Zauber in Menschengestalt, Krallen in Tiergestalt.
+
+- **Bewegung:** Infanterie, Mov 5
+- **Waffen:** **Wunschmagie**, Stab
+- **Modifikatoren:** HP +5, Str +3, Mag +4, Spd +2, Def +2, Res +1
+- **Wachstum:** HP +5, Str +10, Mag +5, Spd +5
+- **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
+- **Mentalbonus:** Weisheit +2
+- **Vorbild (Fortune's Weave):** eigen (Druidenlinie)
+- **Klassenfähigkeit:** **Tiergestalt** – Aktion: verwandelt sich für 3 Runden in ein Tier – Str +5, Spd +3, Def +3, Mov +1, kämpft mit Krallen (keine Waffen, keine Magie, keine Stäbe). Danach 1 Runde Erholung, bevor es wieder geht. *(Plattform)*
+- **Meisterung:** **Bindung: Spd** – Benachbarte Gegner: Spd −3. *(Plattform)*
+- **Aufstieg aus:** Wandler
 
 #### Sternendeuter
 
@@ -381,8 +432,9 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Mag +5, Res +5, Lck +10
 - **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
 - **Mentalbonus:** Weisheit +2, Wissen +1
-- **Klassenfähigkeit:** **Vorahnung** – Beim Verteidigen: Ausweichen +15.
-- **Meisterung:** **Sternenkunde** – Weisheit +2, Krit-Ausweichen +10.
+- **Vorbild (Fortune's Weave):** Schamane (Shaman)
+- **Klassenfähigkeit:** **Magie-Treffer +3** – Mit Magie: Treffer +3.
+- **Meisterung:** **Bindung: Dex** – Benachbarte Gegner: Dex −3. *(Plattform)*
 - **Aufstieg aus:** Wunschlehrling oder Pfleger
 
 ### Fortgeschritten (ab Stufe 35)
@@ -396,8 +448,10 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +7, Str +4, Spd +7, Dex +6, Lck +3
 - **Wachstum:** Spd +15, Dex +10
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
-- **Klassenfähigkeit:** **Schwertmeisterschaft** – Mit Schwert: Krit +15.
-- **Meisterung:** **Vergeltung** – Beim Verteidigen: Krit +20.
+- **Vorbild (Fortune's Weave):** Shido
+- **Klassenfähigkeit:** **Schwert-Krit +5** – Mit Schwert: Krit +5.
+- **Kampftechniken +2** (5 Slots)
+- **Meisterung:** **Stete Wachsamkeit** – Nur Text: Nach einem Sieg durch kritischen Treffer heilt die Einheit etwas HP (SL: 10 %). *(Plattform)*
 - **Aufstieg aus:** Klingentänzer
 
 #### Schattenklinge
@@ -410,8 +464,10 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Spd +15, Lck +10
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
 - **Mentalbonus:** Weisheit +2
-- **Klassenfähigkeit:** **Gedankenklinge** – Mit Schwert: trifft gegen den niedrigeren Wert von Schutz und Abwehr.
-- **Meisterung:** **Schatten** – Beim Verteidigen: Ausweichen +15.
+- **Vorbild (Fortune's Weave):** Ranger / High Savant
+- **Klassenfähigkeit:** **Schlossknacker** – Öffnet Türen und Truhen ohne Schlüssel. *(Plattform)*
+- **Kampftechniken +2** (5 Slots)
+- **Meisterung:** **Dunkler Mond** – Beim Angreifen, Chance 10 %: halbiert Schutz/Abwehr des Ziels.
 - **Aufstieg aus:** Späher oder Klingentänzer
 
 #### Bastion
@@ -423,8 +479,10 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +10, Str +5, Spd -3, Dex +3, Def +9, Res +2
 - **Wachstum:** HP +15, Spd -5, Def +10
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
-- **Klassenfähigkeit:** **Panzerung** – Krit-Ausweichen +20.
-- **Meisterung:** **Großer Schild** – Chance Def/2 %: erlittenen Schaden halbieren.
+- **Vorbild (Fortune's Weave):** Panzerschild (Dreadnought)
+- **Klassenfähigkeit:** **Abwehrhaltung +5** – Greift der Gegner zuerst an: Schutz/Abwehr +5.
+- **Kampftechniken +2** (5 Slots)
+- **Meisterung:** **Gezielter Konter** – Greift der Gegner zuerst an: Treffer +10.
 - **Aufstieg aus:** Wächter
 
 #### Eidritter
@@ -437,8 +495,10 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** HP +10, Def +10, Res +5
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
 - **Mentalbonus:** Wille +2
-- **Klassenfähigkeit:** **Schutzeid** – Benachbarte Verbündete: Schutz/Abwehr +2. *(Plattform)*
-- **Meisterung:** **Heilende Hand** – Aktion: heilt eine benachbarte Einheit um 10 + ⌊Mag/3⌋, ohne Stab. 1× pro Begegnung. *(Plattform)*
+- **Vorbild (Fortune's Weave):** Wächter (Guardian)
+- **Klassenfähigkeit:** **Heilung +10** – Heilung +10.
+- **Kampftechniken +2** (5 Slots)
+- **Meisterung:** **Wappnen** – Nur Text: Nach einem Sieg im Kampf Schutz +3 bis zur nächsten eigenen Phase. *(Plattform)*
 - **Aufstieg aus:** Reiter oder Wächter
 
 #### Kriegsherr
@@ -450,8 +510,10 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +12, Str +9, Spd +2, Dex +3, Def +4, Lck +1
 - **Wachstum:** HP +15, Str +15
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
-- **Klassenfähigkeit:** **Kriegsschrei** – Beim Angreifen: Angriff +5.
-- **Meisterung:** **Vernichtungsschlag** – Chance Str/2 %: halbiert Schutz/Abwehr des Ziels.
+- **Vorbild (Fortune's Weave):** Krieger (Warrior)
+- **Klassenfähigkeit:** **Axt-Treffer +5** – Mit Axt: Treffer +5.
+- **Kampftechniken +2** (5 Slots)
+- **Meisterung:** **Geübte Technik** – Mit Kampftechnik: Treffer +10.
 - **Aufstieg aus:** Sturmbrecher
 
 #### Scharfschütze
@@ -463,8 +525,10 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +5, Str +5, Spd +3, Dex +8, Def +1, Lck +2
 - **Wachstum:** Str +5, Dex +15
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
-- **Klassenfähigkeit:** **Todesschuss** – Mit Bogen auf 2 oder mehr Felder: Krit +20.
-- **Meisterung:** **Bogenmeister** – Mit Bogen: Angriff +3.
+- **Vorbild (Fortune's Weave):** Scharfschütze (Sniper)
+- **Klassenfähigkeit:** **Bogen-Treffer +10** – Mit Bogen: Treffer +10.
+- **Kampftechniken +2** (5 Slots)
+- **Meisterung:** **Treffsicherheit** – Mit Bogen: Treffer +15.
 - **Aufstieg aus:** Schütze
 
 #### Großmeister
@@ -477,8 +541,10 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Str +10, Spd +10
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
 - **Mentalbonus:** Wille +3
-- **Klassenfähigkeit:** **Hundert Fäuste** – Mit Faust: Nachsetzen garantiert.
-- **Meisterung:** **Lebenskraft** – Nach jedem Kampf: heilt 20 % der max HP. *(Plattform)*
+- **Vorbild (Fortune's Weave):** Krieger (Warrior)
+- **Klassenfähigkeit:** **Faust-Treffer +5** – Mit Faust: Treffer +5.
+- **Kampftechniken +2** (5 Slots)
+- **Meisterung:** **Geübte Technik** – Mit Kampftechnik: Treffer +10.
 - **Aufstieg aus:** Mönch
 
 #### Greifenreiter
@@ -490,8 +556,9 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +7, Str +6, Spd +5, Dex +3, Def +4, Res +2
 - **Wachstum:** HP +10, Str +10
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
-- **Klassenfähigkeit:** **Sturzflug** – Beim Angreifen: Angriff +4.
-- **Meisterung:** **Windschild** – Hebt Effektivität gegen Flieger auf.
+- **Vorbild (Fortune's Weave):** Dragoon
+- **Kampftechniken +1** (4 Slots)
+- **Meisterung:** **Belagerer** – Nur Text: Steht der Gegner auf günstigem Gelände, Treffer +20. *(Plattform)*
 - **Aufstieg aus:** Schwingenreiter oder Sturmbrecher
 
 #### Wunschwirker
@@ -504,8 +571,9 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Mag +15, Res +5
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
 - **Mentalbonus:** Wissen +3, Wunsch +2
-- **Klassenfähigkeit:** **Strahlende Hoffnung** – Mit Wunschmagie: Treffer +10, Krit +10.
-- **Meisterung:** **Zweiter Wunsch** – Mit Wunschmagie, Chance Mag/3 %: zusätzlicher Schlag mit halbem Schaden.
+- **Vorbild (Fortune's Weave):** Bischof (Bishop)
+- **Klassenfähigkeit:** **Heilung +10** – Heilung +10.
+- **Meisterung:** **Barriere** – Benachbarte Verbündete: Res +3. *(Plattform)*
 - **Aufstieg aus:** Wunschweber
 
 #### Willensschmied
@@ -518,8 +586,9 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Mag +10, Def +10
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
 - **Mentalbonus:** Wille +3
-- **Klassenfähigkeit:** **Geschmiedeter Wille** – Def +3, Wille +3.
-- **Meisterung:** **Flammenaxt** – Mit Axt: Angriff +3.
+- **Vorbild (Fortune's Weave):** Schmied (Blacksmith)
+- **Klassenfähigkeit:** **Axt-Treffer +5** – Mit Axt: Treffer +5.
+- **Meisterung:** **Notbehelf** – Nur Text: Chance 10 %: Die Kampftechnik kostet keine Haltbarkeit. *(Plattform)*
 - **Aufstieg aus:** Flammenrufer
 
 #### Lichtträger
@@ -532,8 +601,9 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Mag +10, Res +15
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
 - **Mentalbonus:** Weisheit +3
-- **Klassenfähigkeit:** **Fernheilung** – Stab-Reichweite +1.
-- **Meisterung:** **Lichtsegen** – Zu Beginn der eigenen Phase: benachbarte Verbündete heilen 10 % ihrer max HP. *(Plattform)*
+- **Vorbild (Fortune's Weave):** Bischof (Bishop)
+- **Klassenfähigkeit:** **Heilung +10** – Heilung +10.
+- **Meisterung:** **Barriere** – Benachbarte Verbündete: Res +3. *(Plattform)*
 - **Aufstieg aus:** Heiler
 
 #### Erste Stimme
@@ -546,13 +616,30 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Spd +5, Cha +20
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
 - **Mentalbonus:** Wunsch +3, Weisheit +1
-- **Klassenfähigkeit:** **Lied** – Befehl „Singen“: Eine benachbarte verbündete Einheit, die schon gehandelt hat, darf noch einmal ziehen und handeln (nicht auf andere Singende). *(Plattform)*
-- **Meisterung:** **Erstes Lied** – Zusatz zum Singen: Wer das Lied hört, ist bis zum Ende der Phase gestärkt (Angriff +3, AT +3). *(Plattform)*
+- **Vorbild (Fortune's Weave):** Tänzer (Dancer)
+- **Klassenfähigkeit:** **Lied der Ersten** – Wie „Lied“; wer das Lied hört, verliert zusätzlich 1 Stufe Erstarrung. Lios Wiegenlied gegen die Stille. *(Plattform)*
+- **Kampftechniken +2** (5 Slots)
+- **Meisterung:** **Besonderes Lied** – Zusatz zum Singen: Wer das Lied hört, hat bis zum Ende der Phase Dex +3 und Spd +3. *(Plattform)*
 - **Aufstieg aus:** Stimme
+
+#### Erzdruide
+
+*Verwandlung (Druidenlinie)* – Wechselt zwischen Mensch und Tier, wie andere zwischen Waffen. (Tavi)
+
+- **Bewegung:** Infanterie, Mov 5
+- **Waffen:** **Wunschmagie**, Stab
+- **Modifikatoren:** HP +8, Str +5, Mag +6, Spd +4, Def +3, Res +2
+- **Wachstum:** HP +10, Str +10, Mag +10, Spd +5
+- **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
+- **Mentalbonus:** Weisheit +3
+- **Vorbild (Fortune's Weave):** eigen (Druidenlinie)
+- **Klassenfähigkeit:** **Tiergestalt** – Aktion: verwandelt sich für 3 Runden in ein Tier – Str +5, Spd +3, Def +3, Mov +1, kämpft mit Krallen (keine Waffen, keine Magie, keine Stäbe). Danach 1 Runde Erholung, bevor es wieder geht. *(Plattform)*
+- **Meisterung:** **Barriere** – Benachbarte Verbündete: Res +3. *(Plattform)*
+- **Aufstieg aus:** Druide
 
 #### Sternenleser
 
-*Magie + Heilung* – Sieht Todespunkte kommen. (Tavi)
+*Magie + Heilung* – Sieht Todespunkte kommen.
 
 - **Bewegung:** Infanterie, Mov 5
 - **Waffen:** **Wunschmagie**, Stab
@@ -560,8 +647,9 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Mag +10, Lck +10
 - **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
 - **Mentalbonus:** Weisheit +3, Wissen +1
-- **Klassenfähigkeit:** **Vorsehung** – Beim Verteidigen: Ausweichen +20.
-- **Meisterung:** **Sternbild** – Verbündete im Umkreis von 2 Feldern: Krit-Ausweichen +10. *(Plattform)*
+- **Vorbild (Fortune's Weave):** Ovate
+- **Klassenfähigkeit:** **Magie-Treffer +5** – Mit Magie: Treffer +5.
+- **Meisterung:** **Bindung: Spd** – Benachbarte Gegner: Spd −3. *(Plattform)*
 - **Aufstieg aus:** Sternendeuter
 
 ### Meister (ab Stufe 45)
@@ -575,8 +663,10 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +11, Str +6, Spd +10, Dex +8, Lck +4
 - **Wachstum:** Spd +15, Dex +15
 - **Obergrenzen:** HP 110, Str 55, Mag 55, Spd 55, Dex 55, Def 55, Res 55, Lck 55, Cha 55
-- **Klassenfähigkeit:** **Klingenheilig** – Mit Schwert: Ausweichen +20.
-- **Meisterung:** **Letzter Schnitt** – Mit Schwert, Chance Dex/2 %: Krit garantiert.
+- **Vorbild (Fortune's Weave):** Schwertmeister (Swordmaster)
+- **Klassenfähigkeit:** **Schwert-Krit +7** – Mit Schwert: Krit +7.
+- **Kampftechniken +3** (6 Slots)
+- **Meisterung (Technik):** Astra
 - **Aufstieg aus:** Schwertmeister
 
 #### Ungesehene
@@ -589,8 +679,10 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Spd +15, Lck +15
 - **Obergrenzen:** HP 110, Str 55, Mag 55, Spd 55, Dex 55, Def 55, Res 55, Lck 55, Cha 55
 - **Mentalbonus:** Weisheit +3
-- **Klassenfähigkeit:** **Ungesehen** – Angriffe mit dem Schwert können nicht gekontert werden.
-- **Meisterung:** **Schattenschritt** – Nach dem Angriff: 3 Felder Restbewegung. *(Plattform)*
+- **Vorbild (Fortune's Weave):** Shadow Seeker
+- **Klassenfähigkeit:** **Schlossknacker** – Öffnet Türen und Truhen ohne Schlüssel. *(Plattform)*
+- **Kampftechniken +3** (6 Slots)
+- **Meisterung:** **Schattenfall** – Ignoriert die Geländeboni des Gegners.
 - **Aufstieg aus:** Schattenklinge
 
 #### Unbeugsamer
@@ -603,8 +695,10 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** HP +20, Def +10
 - **Obergrenzen:** HP 110, Str 55, Mag 55, Spd 55, Dex 55, Def 55, Res 55, Lck 55, Cha 55
 - **Mentalbonus:** Wille +3
-- **Klassenfähigkeit:** **Unbeugsam** – Bei vollen HP überlebt die Einheit einen tödlichen Schlag mit 1 HP (1× pro Kampf).
-- **Meisterung:** **Mauer der Ersten** – Benachbarte Verbündete: Schutz/Abwehr +4. *(Plattform)*
+- **Vorbild (Fortune's Weave):** Schlossritter (Castle Knight)
+- **Klassenfähigkeit:** **Abwehrhaltung +7** – Greift der Gegner zuerst an: Schutz/Abwehr +7.
+- **Kampftechniken +3** (6 Slots)
+- **Meisterung:** **Abfangen** – Wird die Einheit angegriffen: Schutz/Abwehr +5 (FW: Schaden −5).
 - **Aufstieg aus:** Bastion
 
 #### Erster Ritter
@@ -617,8 +711,9 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** HP +15, Def +10, Res +10
 - **Obergrenzen:** HP 110, Str 55, Mag 55, Spd 55, Dex 55, Def 55, Res 55, Lck 55, Cha 55
 - **Mentalbonus:** Wille +3
-- **Klassenfähigkeit:** **Erster Schild** – Verbündete im Umkreis von 2 Feldern: Schutz/Abwehr +3. *(Plattform)*
-- **Meisterung:** **Sturm der Ersten** – Nach mindestens 4 Feldern Bewegung beim Angreifen: Angriff +6.
+- **Vorbild (Fortune's Weave):** Erzritter (Great Knight)
+- **Kampftechniken +2** (5 Slots)
+- **Meisterung:** **Grimmiger Schild** – Beim Angreifen, Chance 50 %: erlittenen Schaden halbieren.
 - **Aufstieg aus:** Eidritter
 
 #### Sternenschütze
@@ -630,8 +725,10 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +8, Str +7, Mag +2, Spd +5, Dex +11, Lck +3
 - **Wachstum:** Str +10, Dex +15
 - **Obergrenzen:** HP 110, Str 55, Mag 55, Spd 55, Dex 55, Def 55, Res 55, Lck 55, Cha 55
-- **Klassenfähigkeit:** **Sternenpfeil** – Mit Bogen: trifft gegen den niedrigeren Wert von Schutz und Abwehr.
-- **Meisterung:** **Meteor** – Mit Bogen: Krit +15.
+- **Vorbild (Fortune's Weave):** Bogenexperte (Bow Adept)
+- **Klassenfähigkeit:** **Bogen-Treffer +15** – Mit Bogen: Treffer +15.
+- **Kampftechniken +3** (6 Slots)
+- **Meisterung:** **Himmelsjäger** – Gegen Flieger: Treffer +50.
 - **Aufstieg aus:** Scharfschütze
 
 #### Himmelswacht
@@ -643,8 +740,10 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Modifikatoren:** HP +10, Str +7, Spd +8, Dex +4, Def +5, Res +5
 - **Wachstum:** Str +10, Spd +10, Res +5
 - **Obergrenzen:** HP 110, Str 55, Mag 55, Spd 55, Dex 55, Def 55, Res 55, Lck 55, Cha 55
-- **Klassenfähigkeit:** **Himmelsblick** – Treffer +15.
-- **Meisterung:** **Windreiter** – Mov +1. *(Plattform)*
+- **Vorbild (Fortune's Weave):** Celestial Trooper
+- **Klassenfähigkeit:** **Flug-Ausweichen +7** – Ausweichen +7.
+- **Kampftechniken +1** (4 Slots)
+- **Meisterung:** **Blitzreflexe** – Nur Text: Greift die Einheit an und ist ihr AT um 10 höher, setzt sie vor dem Gegenangriff nach. *(Plattform)*
 - **Aufstieg aus:** Greifenreiter
 
 #### Weltenweber
@@ -657,9 +756,25 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Mag +15, Res +10
 - **Obergrenzen:** HP 110, Str 55, Mag 55, Spd 55, Dex 55, Def 55, Res 55, Lck 55, Cha 55
 - **Mentalbonus:** Wissen +3, Wunsch +3
-- **Klassenfähigkeit:** **Weltenweben** – Wunschmagie-Reichweite +1.
-- **Meisterung:** **Neuer Faden** – Zu Beginn der eigenen Phase: Verbündete im Umkreis von 2 Feldern verlieren 1 Stufe Erstarrung. *(Plattform)*
+- **Vorbild (Fortune's Weave):** Weissager (Wiseman)
+- **Klassenfähigkeit:** **Heilung +15** – Heilung +15.
+- **Meisterung:** **Magie beherrschen** – Nur Text: Chance 10 %: Magiewirker können nicht kontern. *(Plattform)*
 - **Aufstieg aus:** Wunschwirker oder Sternenleser
+
+#### Urdruide
+
+*Verwandlung (Druidenlinie)* – Das Tier und der Mensch sind eins.
+
+- **Bewegung:** Infanterie, Mov 5
+- **Waffen:** **Wunschmagie**, Stab
+- **Modifikatoren:** HP +12, Str +7, Mag +8, Spd +6, Def +4, Res +3
+- **Wachstum:** HP +10, Str +15, Mag +10, Spd +10
+- **Obergrenzen:** HP 110, Str 55, Mag 55, Spd 55, Dex 55, Def 55, Res 55, Lck 55, Cha 55
+- **Mentalbonus:** Weisheit +3, Wunsch +1
+- **Vorbild (Fortune's Weave):** eigen (Druidenlinie)
+- **Klassenfähigkeit:** **Tiergestalt** – Aktion: verwandelt sich für 3 Runden in ein Tier – Str +5, Spd +3, Def +3, Mov +1, kämpft mit Krallen (keine Waffen, keine Magie, keine Stäbe). Danach 1 Runde Erholung, bevor es wieder geht. *(Plattform)*
+- **Meisterung:** **Bindung: Res** – Benachbarte Gegner: Res −3. *(Plattform)*
+- **Aufstieg aus:** Erzdruide
 
 #### Flammenherz
 
@@ -671,8 +786,9 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** Mag +15, Def +10
 - **Obergrenzen:** HP 110, Str 55, Mag 55, Spd 55, Dex 55, Def 55, Res 55, Lck 55, Cha 55
 - **Mentalbonus:** Wille +3
-- **Klassenfähigkeit:** **Ewiges Feuer** – Mit Willensmagie: Angriff +5.
-- **Meisterung:** **Glut des Willens** – Unter 50 % HP: Schutz/Abwehr +5.
+- **Vorbild (Fortune's Weave):** Druide (Druid)
+- **Klassenfähigkeit:** **Magie-Treffer +7** – Mit Magie: Treffer +7.
+- **Meisterung:** **Bindung: Res** – Benachbarte Gegner: Res −3. *(Plattform)*
 - **Aufstieg aus:** Willensschmied
 
 ### Lore (nicht spielbar)

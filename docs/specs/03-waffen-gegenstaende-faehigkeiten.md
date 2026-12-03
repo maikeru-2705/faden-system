@@ -65,19 +65,19 @@ Stufen pro Art: Bronze (E, kein Krit) → Eisen (E) → Stahl (D) → Silber (B)
 - Bei **0 Hb:** Mt und Hit der Waffe halbiert, keine Kampfkünste. Werte der Einheit gelten weiter.
 - **Reparieren:** im Lager beim Schmied oder durch Fähigkeiten; voll auf Maximum. Kosten: Gold oder Material, nach SL.
 
-## 5. Kampfkünste
+## 5. Kampftechniken
 
-**Regeln (E-47):**
-- Je Waffenart (außer Stab) gibt es Künste auf **D, C (zwei), B, A (zwei) und S** (E-113). Man lernt sie automatisch beim Erreichen des Rangs.
-- **Klassenkünste** (E-113) gehören zu einer Klasse: Man lernt sie mit dem Rang, solange man diese Klasse hat, und verliert sie beim Wechsel aus den Slots.
-- **3 Kampfkunst-Slots.** Gelernte Künste legt man im Lager in die Slots (E-111).
-- Eine Kampfkunst **ersetzt den normalen Angriff**. Sie kostet einmal ihre Haltbarkeit (Hb). **Der Angreifer setzt nicht nach.** Der Verteidiger kontert normal und setzt auch normal nach, wenn die Kunst es nicht verhindert.
-- Bei 0 Hb gibt es keine Künste mehr ([§4](#4-haltbarkeit-e-13)).
+**Regeln (E-47, E-117 – nach Fire Emblem: Fortune's Weave):**
+- Nur für Schwert, Lanze, Axt, Bogen und Faust; Stäbe und Magie haben keine (wie in FW). Werte und Namen stammen aus FW (Spalte *Herkunft* im Regelwerk).
+- Man lernt sie automatisch beim Erreichen des Waffenrangs, nach FW-Stufe: **D** Grundtechniken (Hb 2, Mt +4, Treffer +10 bzw. Ausweichen +10), **C** Effektiv- und Krit-Techniken, **B** Auslöser- und magische Techniken (Mt +7, Hb 5), **A/S** schwere Techniken (Mt +12) und Mehrfachschläge. **Astra** lernt man nur mit der Meisterung der Klingenheiligen (`meisterKunst`).
+- **Slots: 3 + Klassenbonus** (FW „Kampftechniken +1/+2/+3“, z. B. Myrmidone +1, Shido +2, Schwertmeister +3). Gelernte Techniken legt man im Lager in die Slots (E-111).
+- Eine Kampftechnik **ersetzt den normalen Angriff** und kostet einmal ihre Haltbarkeit (Hb). **Ihr Bonus (Mt, Treffer, Krit, Effektivität, magisch) gilt nur im ersten Schlag.** Ist der Angreifer schnell genug, setzt er mit einem normalen Schlag nach – außer die Technik sagt „kein Nachsetzen“. Boni „im Kampf“ (Ausweichen, Schutz, AT) gelten den ganzen Kampf.
+- Bei 0 Hb gibt es keine Techniken mehr ([§4](#4-haltbarkeit-e-13)).
 
 | Feld | Bedeutung |
 |---|---|
 | Name, Waffenart, Rang | Rang = wann man sie lernt |
-| Hb | Haltbarkeitskosten (2–5) |
+| Hb | Haltbarkeitskosten (2–10) |
 | Mt / Hit / Krit | Zu- oder Abschläge auf die Waffe |
 | Rw + | Reichweite +n |
 | Effektiv gegen | zusätzliche Effektivität |
@@ -86,20 +86,30 @@ Stufen pro Art: Bronze (E, kein Krit) → Eisen (E) → Stahl (D) → Silber (B)
 | **Verteidigung halbieren** | halbiert Schutz bzw. Abwehr des Ziels |
 | **Heilen um den Schaden** | der Anwender heilt um den verursachten Schaden |
 | **Zurückstoßen** | Ziel 1 Feld vom Angreifer weg, wenn ein Schlag trifft und das Feld frei und betretbar ist; Abgrund = Sturz; „Unverrückbar“ hält stand |
+| **Im Kampf** | Ausweichen, Schutz/Abwehr, AT oder Krit-Ausweichen für den ganzen Kampf (FW „Ausw. +10 im Kampf“) |
+| **Schläge** | n Schläge mit je p % Schaden (Astra 5 × 50 %, Zwillingsklingen 2 × 80 %) |
+| **Magisch** | Mag gegen Res statt Str gegen Def |
+| **Mindestschaden** | richtet mindestens n Schaden an (Wendige Klinge, Meuchelfaust) |
+| **Auslöser** | Chance Wert / 2 %: Angriff +5 im ersten Schlag (Flammenhieb, Vorhutspeer, Spiralschuss) |
+| **Kein Nachsetzen** | der Angreifer setzt nicht nach |
+| **Herkunft** | Vorbild und Namensquelle (FW, 3H, übersetzt) |
 
-Die vollständige Liste steht im generierten Regelwerk: [`docs/regelwerk/kampfkuenste.md`](../regelwerk/kampfkuenste.md). Der gemeinsame Angriff von Erbe und Schützling ist der **Einklang** ([10](10-einklang.md)).
+Die vollständige Liste steht im generierten Regelwerk: [`docs/regelwerk/kampfkuenste.md`](../regelwerk/kampfkuenste.md).
 
-> Hinweis: „Das Drehbuch kennt dich“ ([04](04-lore-mechaniken.md)) belohnt Abwechslung. Kampfkünste und Waffenwechsel sind die natürliche Antwort, deshalb sollte jede Figur früh mindestens zwei sinnvolle Optionen haben.
+> Vorbehalt: Die FW-Werte stammen aus Fan-Wikis (Fextralife, fireemblemwiki.org), Stand 2026-12-03; offizielle deutsche Namen gibt es online nur für wenige Begriffe (z. B. *Kampftechnik*, *Schlossritter*). Bei Abweichungen zum Spiel gelten die Spielwerte. Der gemeinsame Angriff von Erbe und Schützling ist der **Einklang** ([10](10-einklang.md)).
+
+> Hinweis: „Das Drehbuch kennt dich“ ([04](04-lore-mechaniken.md)) belohnt Abwechslung. Kampftechniken und Waffenwechsel sind die natürliche Antwort, deshalb sollte jede Figur früh mindestens zwei sinnvolle Optionen haben.
 
 ## 6. Fähigkeiten
 
 | Typ | Herkunft | Anzahl (Stand) | Beispiel |
 |---|---|---|---|
-| **Klasse** | gilt, solange die Klasse aktiv ist | 1 je Klasse | Schildwall (Wächter): benachbarte Verbündete Schutz +2 |
-| **Meisterung** | Klassen-EP ([02](02-klassen-und-progression.md) §7), bleibt nach Klassenwechsel | 1 je Klasse | Klingensturm (Klingentänzer): Chance Dex/2 % auf einen halben Zusatzschlag |
-| **Waffenrang** | beim Erreichen von Rang D, C, B, A, S (E-113) | 5 je Waffenart | D Übung (Ausweichen/Krit-Ausweichen +5) · C Kunde (Treffer +5) · B Gespür (beim Angreifen Angriff +2) · A Meisterschaft (Krit +5) · S eigen, z. B. Klingenecho (Schwert: Chance Spd/2 % auf einen halben Zusatzschlag) |
-| **Persönlich** | Auswahl bei der Erschaffung (oder mit der SL entworfen) | Pool von 12 | Kämpferherz: unter 50 % HP Angriff +4 |
-| **Lore** | Geschichte | – | Ungeschrieben ([04](04-lore-mechaniken.md) §9) |
+| **Klasse** | gilt, solange die Klasse aktiv ist; nach dem FW-Vorbild der Klasse (E-117); Anfänger haben keine (außer Lied und Tiergestalt) | 0–1 je Klasse | Schwert-Krit +3 (Klingentänzer ↔ Myrmidone), Abwehrhaltung +5 (Bastion ↔ Panzerschild) |
+| **Meisterung** | Klassen-EP ([02](02-klassen-und-progression.md) §7), bleibt nach Klassenwechsel; FW-Meisterung des Vorbilds | 1 je Klasse | Verheerende Techniken (Klingentänzer): Krit-Schaden +6 · Barriere (Lichtträger): Nachbarn Res +3 |
+| **Waffenrang** | beim Erreichen von Rang D, C, B, A, S; FW „Lv. 1–5“, gleich für jede Waffe | 5 je Waffenart | D Treffer +3 · C Treffer +5 · B Treffer +5, Ausweichen +5 · A Treffer +7, Ausweichen +7 · S Treffer +10, Ausweichen +10, Angriff +3 (Stab eigen) |
+| **Persönlich** | Auswahl bei der Erschaffung (oder mit der SL entworfen); neutral wie in FE (E-118) | Pool von 16 | Kämpferherz: unter 50 % HP Angriff +4 · Unerschütterlich (FW): Def +5 |
+| **Lore** | Geschichte; gilt immer, belegt keinen Slot (E-118) | – | Ungeschrieben ([04](04-lore-mechaniken.md) §9), Unberechenbar (Nima) |
+| **Talisman** | Gegenstand im Inventar mit einer Fähigkeit; wirkt, solange man ihn trägt (E-118) | – | Laterne der Ewigen Flamme (Bram) |
 | **Gegner** | nur Gegnervorlagen | – | Das Drehbuch kennt dich, Gleichtakt |
 
 Vollständige Liste: [`docs/regelwerk/faehigkeiten.md`](../regelwerk/faehigkeiten.md).

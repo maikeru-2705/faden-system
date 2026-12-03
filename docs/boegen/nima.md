@@ -6,34 +6,39 @@
 
 | HP | Str | Mag | Spd | Dex | Def | Res | Lck | Cha | Mov |
 |---|---|---|---|---|---|---|---|---|---|
-| 50 | 18 | 20 | 41 | 38 | 11 | 11 | 27 | 9 | 6 |
+| 47 | 19 | 20 | 41 | 38 | 11 | 11 | 27 | 9 | 6 |
 
 **Kampf:** Angriffstempo 41 · Ausweichen 54 · Krit-Ausweichen 27 · Statur 3
-**Mental:** Wissen 23 · Weisheit 21 · Wille 14 · Wunsch 14
+**Mental:** Wissen 23 · Weisheit 19 · Wille 15 · Wunsch 14
 **Waffenränge:** Schwert B · Wunschmagie C
 
 ### Waffen
 
 | Waffe | Art | Rw | Angriff | Treffer | Krit | Hb | Besonderes |
 |---|---|---|---|---|---|---|---|
-| Seelenklinge | Schwert | 1–2 | 38 | 143 | 52 | 25 | Angriff aus ⌊(Str + Dex) / 2⌋, Nachsetzen ×1,2 |
-| Dolchpaar | Schwert | 1–2 | 23 | 148 | 47 | 25 | Nachsetzen ×1,2 |
-| Lichtstrahl | Wunschmagie | 1–2 | 27 | 127 | 37 | 20 | – |
+| Seelenklinge | Schwert | 1–2 | 38 | 141 | 47 | 25 | Angriff aus ⌊(Str + Dex) / 2⌋, Nachsetzen ×1,2 |
+| Dolchpaar | Schwert | 1–2 | 24 | 146 | 42 | 25 | Nachsetzen ×1,2 |
+| Lichtstrahl | Wunschmagie | 1–2 | 27 | 125 | 37 | 20 | – |
 
 Angriff, Treffer und Krit gelten beim eigenen Angriff und enthalten deine Fähigkeiten. In der Vorhersage zieht man Schutz/Abwehr, Ausweichen bzw. Krit-Ausweichen des Ziels ab.
 
-### Kampfkünste (3 Slots)
+### Kampftechniken (5 Slots)
 
-- **Schnellschnitt** (Schwert, Hb 2, Mt +1, Treffer +20) – Ein sauberer, schneller Schnitt. Trifft fast immer.
-- **Panzerspalter** (Schwert, Hb 3, Mt +3) – Findet die Fuge in der Rüstung. Effektiv gegen Gepanzerte.
-- **Doppelhieb** (Schwert, Hb 4, Mt -2) – Zwei Hiebe hintereinander.
+- **Flammenhieb** (Schwert, Rang B, Hb 5, Mt +7) – Auslöser (Chance Str/2 %): Angriff +5.
+- **Hexklinge** (Schwert, Rang B, Hb 5, Mt +7) – Magischer Angriff (Mag gegen Res).
+- **Himmelsspalter** (Schwert, Rang B, Hb 5, Mt +1) – AT +5 im Kampf.
+- **Tiefer Fall** (Schwert, Rang C, Hb 3, Mt +3) – Effektiv gegen Flieger.
+- **Zornesschlag** (Schwert, Rang D, Hb 2, Mt +4, Treffer +10) – Grundtechnik: sicherer Treffer.
+
+Der Bonus einer Kampftechnik gilt nur für den ersten Schlag; Nachsetzen ist ein normaler Schlag.
 
 ### Fähigkeiten
 
-- **Gedankenklinge** – Mit Schwert: trifft gegen den niedrigeren Wert von Schutz und Abwehr. *(Klasse)*
-- **Unberechenbar** – Nima: Wenn sie selbst vorhersehbar ist, bekommt sie Ausweichen +20 und Krit-Ausweichen +10. „Das Drehbuch kennt dich“ bringt gegen sie also nur noch +10 Treffer und keinen Krit-Bonus. *(persönlich)*
-- **Zähigkeit** – HP +3.
-- **Schwertfokus** – Mit Schwert: Krit +5.
-- **Spähblick** – Weisheit +2, Treffer +5.
-- **Schwert-Kunde** – Mit Schwert: Treffer +5.
-- **Wunschmagie-Kunde** – Mit Wunschmagie: Treffer +5.
+- **Rasanter Angriff** – Beim Angreifen: Ausweichen +15. *(persönlich)*
+- **Schlossknacker** – Öffnet Türen und Truhen ohne Schlüssel. *(Klasse)*
+- **Unberechenbar** – Nima: Wenn sie selbst vorhersehbar ist, bekommt sie Ausweichen +20 und Krit-Ausweichen +10. „Das Drehbuch kennt dich“ bringt gegen sie also nur noch +10 Treffer und keinen Krit-Bonus. *(Lore, immer aktiv)*
+- **Kampfgrundlagen** – Treffer +3, Ausweichen +3.
+- **Angriffsgrundlagen** – Str +1.
+- **Im Schatten** – Nur Text: Nach einem Sieg im Kampf Ausweichen +10 bis zum Ende des nächsten Kampfes.
+- **Schwert Lv. 3** – Mit Schwert: Treffer +5, Ausweichen +5.
+- **Wunschmagie Lv. 2** – Mit Wunschmagie: Treffer +5.

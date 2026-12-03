@@ -24,6 +24,9 @@ import {
   figurEinheit,
   figurFaehigkeiten,
   figurMental,
+
+  kunstSlotsVon,
+  talismanFaehigkeiten,
   toWeapon,
   type Gegner,
 } from '@faden/content'
@@ -120,18 +123,25 @@ for (const f of c.figuren.values()) {
   out.push('')
   out.push('Angriff, Treffer und Krit gelten beim eigenen Angriff und enthalten deine Fähigkeiten. In der Vorhersage zieht man Schutz/Abwehr, Ausweichen bzw. Krit-Ausweichen des Ziels ab.')
   out.push('')
-  out.push('### Kampfkünste (3 Slots)')
-  out.push('')
-  for (const kid of f.kampfkuenste) {
-    const a = c.kampfkuenste.get(kid)!
-    const mods = [a.mt && `Mt ${a.mt > 0 ? '+' : ''}${a.mt}`, a.hit && `Treffer ${a.hit > 0 ? '+' : ''}${a.hit}`, a.krit && `Krit +${a.krit}`, a.rwPlus && `Rw +${a.rwPlus}`].filter(Boolean).join(', ')
-    out.push(`- **${a.name}** (${ART[a.art]}, Hb ${a.hb}${mods ? `, ${mods}` : ''}) – ${a.beschreibung}`)
+  const sign = (n: number) => `${n > 0 ? '+' : ''}${n}`
+  if (f.kampfkuenste.length) {
+    out.push(`### Kampftechniken (${kunstSlotsVon(k)} Slots)`)
+    out.push('')
+    for (const kid of f.kampfkuenste) {
+      const a = c.kampfkuenste.get(kid)!
+      const mods = [a.mt && `Mt ${sign(a.mt)}`, a.hit && `Treffer ${sign(a.hit)}`, a.krit && `Krit ${sign(a.krit)}`, a.rwPlus && `Rw +${a.rwPlus}`].filter(Boolean).join(', ')
+      out.push(`- **${a.name}** (${ART[a.art]}, Rang ${a.rang}, Hb ${a.hb}${mods ? `, ${mods}` : ''}) – ${a.beschreibung}`)
+    }
+    out.push('')
+    out.push('Der Bonus einer Kampftechnik gilt nur für den ersten Schlag; Nachsetzen ist ein normaler Schlag.')
+    out.push('')
   }
-  out.push('')
   out.push('### Fähigkeiten')
   out.push('')
-  if (k.faehigkeit) out.push(`${skillLine(k.faehigkeit)} *(Klasse)*`)
-  for (const fid of figurFaehigkeiten(c, f.id)) out.push(`${skillLine(fid)}${fid === f.persoenlich ? ' *(persönlich)*' : ''}`)
+  const talisman = new Set(talismanFaehigkeiten(c, f.inventar))
+  const herkunft = (fid: string) =>
+    fid === f.persoenlich ? ' *(persönlich)*' : fid === k.faehigkeit ? ' *(Klasse)*' : talisman.has(fid) ? ' *(Talisman, solange getragen)*' : c.faehigkeiten.get(fid)?.quelle === 'lore' ? ' *(Lore, immer aktiv)*' : ''
+  for (const fid of figurFaehigkeiten(c, f.id)) out.push(`${skillLine(fid)}${herkunft(fid)}`)
   out.push('')
   writeFileSync(resolve(dir, `${f.id}.md`), out.join('\n'), 'utf8')
 }

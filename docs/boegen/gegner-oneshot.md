@@ -17,7 +17,7 @@
 **Fähigkeiten:**
 - **Das Drehbuch kennt dich** – +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kunst oder denselben Zauber genutzt haben (04 §3).
 - **Urteil** – Vorhersehbare Ziele können nicht kontern.
-- **Vorbestimmter Schlag** – Aktion, 1× alle zwei Runden: zeigt auf ein Ziel im Umkreis von 6 Feldern. Hat es sich bis zu seiner nächsten Phase höchstens 1 Feld bewegt, nimmt es zu Beginn dieser Phase 30 % seiner max HP als Schaden. (Das Drehbuch hat erwartet, dass du stehen bleibst.)
+- **Vorbestimmter Schlag** – Aktion, 1× alle zwei Runden: markiert ein Ziel in 1–6 Feldern. Bewegt es sich in seiner nächsten Phase höchstens 1 Feld, nimmt es am Ende dieser Phase 30 % seiner max HP als Schaden. (Das Drehbuch hat erwartet, dass du stehen bleibst.)
 - **Kristallzerfall** – Bei 0 HP erstarrt der Geschriebene zu weißem Kristall und zerspringt.
 
 ## Geschriebener Brecher – Stufe 36
@@ -67,11 +67,11 @@
 **Kampf:** Berührung der Stille (Willensmagie, Rw 1) · Angriff 45 · Treffer 114 · Krit 24 · Angriffstempo 20 · Ausweichen 32 · Krit-Ausweichen 24
 
 **Fähigkeiten:**
-- **Gewicht der Gewissheit** – Wer seine Phase in 1 Feld Umkreis um den Herold beginnt: Weisheit-Probe (Schwer), sonst halbe Mov und kein Gegenangriff bis zum Ende der Phase. („Setz dich doch. Du bist so müde.“)
+- **Gewicht der Gewissheit** – Wer seine Phase neben dem Herold beginnt, ist bis zum Ende dieser Phase beschwert (halbe Mov, kein Gegenangriff), Chance 50 + (Mag − Res) / 2. („Setz dich doch. Du bist so müde.“)
 - **Stille berührt Erstarrte** – Gegen Ziele mit mindestens 1 Stufe Erstarrung: Angriff +8.
-- **Wort der Ruhe** – Aktion: ein Ziel im Umkreis von 6 Feldern, das ihn hört: Weisheit-Probe (Schwer), sonst +1 Erstarrung.
-- **Predigt der Erlösung** – Aktion, 1× alle zwei Runden: Kegel von 3 Feldern. Jedes Ziel: Weisheit-Probe (Schwer). Misserfolg: 30 % der max HP als Schaden und bis zum Ende seiner nächsten Phase handlungsunfähig, lächelnd. Erfolg: 15 %. Brams Laterne schützt seine Nachbarn vor dem Handlungsunfähig-Teil.
-- **Tröstende Hand** – Aktion: ein Geschriebener im Umkreis von 3 Feldern heilt 15 HP. Wirkt nicht auf den Gewissheitswächter.
+- **Wort der Ruhe** – Aktion: ein Ziel in 1–6 Feldern: Erstarrung +1, Chance 70 + (Mag − Res des Ziels) / 2.
+- **Predigt der Erlösung** – Aktion, 1× alle zwei Runden: Gambit im Kegel von 3 Feldern, Mt 10 magisch, Treffer 85; Treffer: bis zum Ende seiner nächsten Phase handlungsunfähig, lächelnd, Chance 40 + (Mag − Res) / 2. Brams Laterne schützt ihn und seine Nachbarn davor. Kein Gegenangriff.
+- **Tröstende Hand** – Aktion: ein Geschriebener in 1–3 Feldern heilt 15 HP. Wirkt nicht auf den Gewissheitswächter.
 - **Ich vergebe dir** – Beim Verteidigen: Schutz/Abwehr +10. Hat der Angreifer in diesem Zug mit ihm gesprochen, gilt es gegen ihn nicht (SL schaltet es ab).
 - **Wir sehen uns am Anfang** – Bei 0 HP stirbt der Herold nicht. Er sinkt auf die Knie, und die Prozession trägt ihn nach Norden.
 - **Die Maske** – Sie lässt sich durch nichts lösen. Gefragt, wer er ist, schweigt er; er lügt nie.
@@ -90,7 +90,7 @@
 
 **Fähigkeiten:**
 - **Das Drehbuch kennt dich** – +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kunst oder denselben Zauber genutzt haben (04 §3).
-- **Gewissheit** – Gegner im Umkreis von 2 Feldern: Mov −2 (Plattform).
-- **Unverrückbar** – Kann nicht verschoben, zurückgestoßen oder festgesetzt werden.
-- **Wegstoßen** – Nach einem Treffer mit dem Kristallhieb: Ziel 1 Feld zurückstoßen (auf der Brücke: zu den Löchern hin; Sturzprobe, 04 §10).
-- **Strahl der Gewissheit** – Aktion, 1× alle zwei Runden: Linie von 6 Feldern. Jedes Ziel: Wille-Probe (Schwer). Misserfolg: 30 % der max HP als Schaden und festgesetzt bis zum Ende seiner nächsten Phase; Erfolg: 15 %.
+- **Gewissheit** – Gegner im Umkreis von 2 Feldern: Mov −2.
+- **Unverrückbar** – Kann nicht zurückgestoßen oder festgesetzt werden.
+- **Wegstoßen** – Beim Treffer: Ziel 1 Feld zurückstoßen, wenn das Feld frei ist. Dahinter Abgrund: Sturz (zu Boden, 04 §10).
+- **Strahl der Gewissheit** – Aktion, 1× alle zwei Runden: Gambit in einer Linie von 6 Feldern, Mt 10 physisch, Treffer 80; Treffer: festgesetzt bis zum Ende seiner nächsten Phase, Chance 60 + (Mag − Res) / 2. Kein Gegenangriff.

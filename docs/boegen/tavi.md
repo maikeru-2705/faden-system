@@ -2,38 +2,32 @@
 
 > Erzeugt aus `packages/content` mit `npm run boegen`. Zahlen nicht von Hand ändern, sondern in den Daten.
 
-**Sternenleser** (Infanterie) · **Stufe 38** · Klassenweg: Novize → Wunschlehrling → Sternendeuter → Sternenleser
+**Erzdruide** (Infanterie) · **Stufe 38** · Klassenweg: Novize → Wandler → Druide → Erzdruide
 
 | HP | Str | Mag | Spd | Dex | Def | Res | Lck | Cha | Mov |
 |---|---|---|---|---|---|---|---|---|---|
-| 51 | 5 | 39 | 17 | 17 | 13 | 31 | 35 | 15 | 5 |
+| 53 | 13 | 38 | 23 | 17 | 14 | 27 | 30 | 15 | 5 |
 
-**Kampf:** Angriffstempo 11 · Ausweichen 28 · Krit-Ausweichen 35 · Statur 1
-**Mental:** Wissen 23 · Weisheit 34 · Wille 8 · Wunsch 19
+**Kampf:** Angriffstempo 18 · Ausweichen 33 · Krit-Ausweichen 30 · Statur 2
+**Mental:** Wissen 22 · Weisheit 29 · Wille 11 · Wunsch 18
 **Waffenränge:** Wunschmagie B · Stab B
 
 ### Waffen
 
 | Waffe | Art | Rw | Angriff | Treffer | Krit | Hb | Besonderes |
 |---|---|---|---|---|---|---|---|
-| Morgenlicht | Wunschmagie | 1–2 | 50 | 116 | 31 | 15 | effektiv gg. geschrieben |
-| Genesungsstab | Stab | 1 | Heilung 33 | – | – | – |  |
-| Fernheilstab | Stab | 1–3 | Heilung 23 | – | – | – |  |
+| Morgenlicht | Wunschmagie | 1–2 | 49 | 111 | 28 | 15 | effektiv gg. geschrieben |
+| Genesungsstab | Stab | 1 | Heilung 32 | – | – | – |  |
+| Fernheilstab | Stab | 1–3 | Heilung 22 | – | – | – |  |
 
 Angriff, Treffer und Krit gelten beim eigenen Angriff und enthalten deine Fähigkeiten. In der Vorhersage zieht man Schutz/Abwehr, Ausweichen bzw. Krit-Ausweichen des Ziels ab.
 
-### Kampfkünste (3 Slots)
-
-- **Leuchtfunke** (Wunschmagie, Hb 2, Mt +1, Treffer +20) – Ein Funke, der sein Ziel findet.
-- **Lichtnetz** (Wunschmagie, Hb 3, Rw +1) – Reichweite +1.
-- **Hoffnungsstrahl** (Wunschmagie, Hb 4, Mt +3) – Heilt den Anwender um den verursachten Schaden.
-
 ### Fähigkeiten
 
-- **Vorsehung** – Beim Verteidigen: Ausweichen +20. *(Klasse)*
-- **Kein Drehbuch für Katzen** – Tavi: Aktion – er verwandelt sich in eine Streunerkatze. Bis zu seiner nächsten Phase ignorieren ihn die Gegner. Zurückverwandeln ist eine Aktion. *(persönlich)*
-- **Magiegespür** – Mit Magie: Treffer +5.
-- **Wunschschild** – Res +2.
-- **Sternenkunde** – Weisheit +2, Krit-Ausweichen +10.
-- **Wunschmagie-Kunde** – Mit Wunschmagie: Treffer +5.
-- **Stab-Kunde** – Heilung +3.
+- **Glück des Abenteurers** – Lck +3. *(persönlich)*
+- **Tiergestalt** – Aktion: verwandelt sich für 3 Runden in ein Tier – Str +5, Spd +3, Def +3, Mov +1, kämpft mit Krallen (keine Waffen, keine Magie, keine Stäbe). Danach 1 Runde Erholung, bevor es wieder geht. *(Klasse)*
+- **Bindung: Spd** – Benachbarte Gegner: Spd −3.
+- **Jagdgrundlagen** – Dex +1, Spd +1.
+- **Kampfgrundlagen** – Treffer +3, Ausweichen +3.
+- **Wunschmagie Lv. 3** – Mit Wunschmagie: Treffer +5, Ausweichen +5.
+- **Stab Lv. 3** – Res +2.

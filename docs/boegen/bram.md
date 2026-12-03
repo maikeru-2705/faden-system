@@ -6,34 +6,39 @@
 
 | HP | Str | Mag | Spd | Dex | Def | Res | Lck | Cha | Mov |
 |---|---|---|---|---|---|---|---|---|---|
-| 71 | 35 | 5 | 7 | 21 | 41 | 15 | 13 | 15 | 4 |
+| 68 | 35 | 5 | 7 | 21 | 47 | 15 | 13 | 15 | 4 |
 
 **Kampf:** Angriffstempo 5 · Ausweichen 11 · Krit-Ausweichen 13 · Statur 10
-**Mental:** Wissen 10 · Weisheit 12 · Wille 33 · Wunsch 12
+**Mental:** Wissen 10 · Weisheit 12 · Wille 35 · Wunsch 12
 **Waffenränge:** Schwert B · Lanze B · Axt D
 
 ### Waffen
 
 | Waffe | Art | Rw | Angriff | Treffer | Krit | Hb | Besonderes |
 |---|---|---|---|---|---|---|---|
-| Jorins Großschwert | Schwert | 1 | 48 | 101 | 22 | 20 | Nachsetzen ×1,2 |
-| Silberlanze | Lanze | 1 | 48 | 111 | 17 | 15 | effektiv gg. beritten |
-| Wurfspeer | Lanze | 1–2 | 40 | 106 | 17 | 15 | effektiv gg. beritten |
+| Jorins Großschwert | Schwert | 1 | 48 | 104 | 22 | 20 | Nachsetzen ×1,2 |
+| Silberlanze | Lanze | 1 | 48 | 104 | 17 | 15 | effektiv gg. beritten |
+| Wurfspeer | Lanze | 1–2 | 40 | 99 | 17 | 15 | effektiv gg. beritten |
 
 Angriff, Treffer und Krit gelten beim eigenen Angriff und enthalten deine Fähigkeiten. In der Vorhersage zieht man Schutz/Abwehr, Ausweichen bzw. Krit-Ausweichen des Ziels ab.
 
-### Kampfkünste (3 Slots)
+### Kampftechniken (5 Slots)
 
-- **Panzerspalter** (Schwert, Hb 3, Mt +3) – Findet die Fuge in der Rüstung. Effektiv gegen Gepanzerte.
-- **Doppelhieb** (Schwert, Hb 4, Mt -2) – Zwei Hiebe hintereinander.
-- **Schildbrecher** (Lanze, Hb 3, Mt +2) – Schlägt die Deckung beiseite. Das Ziel kann nicht kontern.
+- **Vorhutspeer** (Lanze, Rang B, Hb 5, Mt +7) – Auslöser (Chance Str/2 %): Angriff +5.
+- **Flammenhieb** (Schwert, Rang B, Hb 5, Mt +7) – Auslöser (Chance Str/2 %): Angriff +5.
+- **Rüstungsriss** (Schwert, Rang C, Hb 3, Mt +3) – Effektiv gegen Gepanzerte.
+- **Sturmlanze** (Lanze, Rang D, Hb 2, Mt +4, Treffer +10) – Grundtechnik: sicherer Treffer.
+- **Wendige Klinge** (Schwert, Rang B, Hb 2) – Verursacht mindestens 10 Schaden.
+
+Der Bonus einer Kampftechnik gilt nur für den ersten Schlag; Nachsetzen ist ein normaler Schlag.
 
 ### Fähigkeiten
 
-- **Panzerung** – Krit-Ausweichen +20. *(Klasse)*
-- **Laterne der Ewigen Flamme** – Bram: Benachbarte Verbündete bekommen +20 auf Proben gegen Erstarrung. *(persönlich)*
-- **Zähigkeit** – HP +3.
-- **Lanzenfokus** – Mit Lanze: Treffer +10.
-- **Standhalten** – Beim Verteidigen: Schutz/Abwehr +4.
-- **Schwert-Kunde** – Mit Schwert: Treffer +5.
-- **Lanzen-Kunde** – Mit Lanze: Treffer +5.
+- **Unerschütterlich** – Def +5. *(persönlich)*
+- **Abwehrhaltung +5** – Greift der Gegner zuerst an: Schutz/Abwehr +5. *(Klasse)*
+- **Laterne der Ewigen Flamme** – Wer die Laterne trägt und benachbarte Verbündete: Zustandschancen gegen sie −20, nicht handlungsunfähig zu machen (E-95). Wirkt, solange die Laterne im Inventar ist. *(Talisman, solange getragen)*
+- **Großer Konter** – Greift der Gegner zuerst an: Angriff +3.
+- **Verteidigungsgrundlagen** – Def +1.
+- **Kampfgrundlagen** – Treffer +3, Ausweichen +3.
+- **Lanze Lv. 3** – Mit Lanze: Treffer +5, Ausweichen +5.
+- **Schwert Lv. 3** – Mit Schwert: Treffer +5, Ausweichen +5.

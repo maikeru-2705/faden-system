@@ -15,7 +15,7 @@
 **Kampf:** Vollstreckerklinge (Schwert, Rw 1) · Angriff 41 · Treffer 115 · Krit 15 · Angriffstempo 19 · Ausweichen 19 · Krit-Ausweichen 0
 
 **Fähigkeiten:**
-- **Das Drehbuch kennt dich** – +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kunst oder denselben Zauber genutzt haben (04 §3).
+- **Das Drehbuch kennt dich** – +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kampftechnik oder denselben Zauber genutzt haben (04 §3).
 - **Urteil** – Vorhersehbare Ziele können nicht kontern.
 - **Vorbestimmter Schlag** – Aktion, 1× alle zwei Runden: markiert ein Ziel in 1–6 Feldern. Bewegt es sich in seiner nächsten Phase höchstens 1 Feld, nimmt es am Ende dieser Phase 30 % seiner max HP als Schaden. (Das Drehbuch hat erwartet, dass du stehen bleibst.)
 - **Kristallzerfall** – Bei 0 HP erstarrt der Geschriebene zu weißem Kristall und zerspringt.
@@ -33,7 +33,7 @@
 **Kampf:** Kristallhammer (Axt, Rw 1) · Angriff 44 · Treffer 89 · Krit 12 · Angriffstempo 12 · Ausweichen 12 · Krit-Ausweichen 0
 
 **Fähigkeiten:**
-- **Das Drehbuch kennt dich** – +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kunst oder denselben Zauber genutzt haben (04 §3).
+- **Das Drehbuch kennt dich** – +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kampftechnik oder denselben Zauber genutzt haben (04 §3).
 - **Gleichtakt** – Benachbarte Geschriebene: Treffer +5.
 - **Kristallzerfall** – Bei 0 HP erstarrt der Geschriebene zu weißem Kristall und zerspringt.
 
@@ -50,7 +50,7 @@
 **Kampf:** Drehbuchklinge (Schwert, Rw 1) · Angriff 29 · Treffer 116 · Krit 13 · Angriffstempo 15 · Ausweichen 15 · Krit-Ausweichen 0
 
 **Fähigkeiten:**
-- **Das Drehbuch kennt dich** – +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kunst oder denselben Zauber genutzt haben (04 §3).
+- **Das Drehbuch kennt dich** – +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kampftechnik oder denselben Zauber genutzt haben (04 §3).
 - **Gleichtakt** – Benachbarte Geschriebene: Treffer +5.
 - **Kristallzerfall** – Bei 0 HP erstarrt der Geschriebene zu weißem Kristall und zerspringt.
 
@@ -89,7 +89,7 @@
 **Kampf:** Kristallhieb (Axt, Rw 1) · Angriff 44 · Treffer 101 · Krit 13 · Angriffstempo 9 · Ausweichen 9 · Krit-Ausweichen 0
 
 **Fähigkeiten:**
-- **Das Drehbuch kennt dich** – +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kunst oder denselben Zauber genutzt haben (04 §3).
+- **Das Drehbuch kennt dich** – +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kampftechnik oder denselben Zauber genutzt haben (04 §3).
 - **Gewissheit** – Gegner im Umkreis von 2 Feldern: Mov −2.
 - **Unverrückbar** – Kann nicht zurückgestoßen oder festgesetzt werden.
 - **Wegstoßen** – Beim Treffer: Ziel 1 Feld zurückstoßen, wenn das Feld frei ist. Dahinter Abgrund: Sturz (zu Boden, 04 §10).

@@ -171,7 +171,7 @@ const lore: In[] = [
 
 // ── Gegner ───────────────────────────────────────────────────────────────────
 const gegner: In[] = [
-  f('drehbuch_kennt_dich', 'Das Drehbuch kennt dich', 'gegner', '+30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kunst oder denselben Zauber genutzt haben (04 §3).', kampf({ hit: 30, crit: 10 }, { zielVorhersehbar: true })),
+  f('drehbuch_kennt_dich', 'Das Drehbuch kennt dich', 'gegner', '+30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kampftechnik oder denselben Zauber genutzt haben (04 §3).', kampf({ hit: 30, crit: 10 }, { zielVorhersehbar: true })),
   f('gleichtakt', 'Gleichtakt', 'gegner', 'Benachbarte Geschriebene: Treffer +5.', { typ: 'aura', radius: 1, ziel: 'verbuendete', bonus: { hit: 5 }, zielTags: ['geschrieben'] }),
   f('urteil', 'Urteil', 'gegner', 'Vorhersehbare Ziele können nicht kontern.', { typ: 'regel', regel: 'kein_gegenangriff_gegner', bedingung: { zielVorhersehbar: true } }),
   f('gewissheit', 'Gewissheit', 'gegner', 'Gegner im Umkreis von 2 Feldern: Mov −2.', { typ: 'aura', radius: 2, ziel: 'gegner', bonus: {}, mov: -2 }),

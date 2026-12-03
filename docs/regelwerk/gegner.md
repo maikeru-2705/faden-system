@@ -221,7 +221,7 @@ Marionette mit einer Rolle. *Alt (5e): Geschriebener Soldat (CR 3).*
 - **Wachstum:** HP 75 %, Str 45 %, Mag 0 %, Spd 35 %, Dex 55 %, Def 35 %, Res 15 %, Lck 0 %, Cha 0 %
 - **Linie:** ab Lv 1: Geschriebener mit Drehbuchklinge
 - **Fähigkeiten:**
-  - **Das Drehbuch kennt dich** – +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kunst oder denselben Zauber genutzt haben (04 §3).
+  - **Das Drehbuch kennt dich** – +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kampftechnik oder denselben Zauber genutzt haben (04 §3).
   - **Gleichtakt** – Benachbarte Geschriebene: Treffer +5. *(Plattform)*
   - **Kristallzerfall** – Bei 0 HP erstarrt der Geschriebene zu weißem Kristall und zerspringt. *(Plattform)*
 
@@ -233,7 +233,7 @@ Vollstreckt, was geschrieben steht. *Alt (5e): Vollstrecker (CR 7).*
 - **Wachstum:** HP 90 %, Str 55 %, Mag 0 %, Spd 35 %, Dex 55 %, Def 40 %, Res 20 %, Lck 0 %, Cha 0 %
 - **Linie:** ab Lv 1: Geschriebener mit Vollstreckerklinge
 - **Fähigkeiten:**
-  - **Das Drehbuch kennt dich** – +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kunst oder denselben Zauber genutzt haben (04 §3).
+  - **Das Drehbuch kennt dich** – +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kampftechnik oder denselben Zauber genutzt haben (04 §3).
   - **Urteil** – Vorhersehbare Ziele können nicht kontern.
   - **Vorbestimmter Schlag** – Aktion, 1× alle zwei Runden: markiert ein Ziel in 1–6 Feldern. Bewegt es sich in seiner nächsten Phase höchstens 1 Feld, nimmt es am Ende dieser Phase 30 % seiner max HP als Schaden. (Das Drehbuch hat erwartet, dass du stehen bleibst.) *(Plattform)*
   - **Kristallzerfall** – Bei 0 HP erstarrt der Geschriebene zu weißem Kristall und zerspringt. *(Plattform)*
@@ -247,7 +247,7 @@ Bewacht die eine wahre Geschichte. *Alt (5e): Gewissheitswächter (CR 8).*
 - **Linie:** ab Lv 1: Gepanzerter Geschriebener mit Kristallhieb
 - **Tags:** gepanzert
 - **Fähigkeiten:**
-  - **Das Drehbuch kennt dich** – +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kunst oder denselben Zauber genutzt haben (04 §3).
+  - **Das Drehbuch kennt dich** – +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kampftechnik oder denselben Zauber genutzt haben (04 §3).
   - **Gewissheit** – Gegner im Umkreis von 2 Feldern: Mov −2. *(Plattform)*
   - **Unverrückbar** – Kann nicht zurückgestoßen oder festgesetzt werden.
   - **Wegstoßen** – Beim Treffer: Ziel 1 Feld zurückstoßen, wenn das Feld frei ist. Dahinter Abgrund: Sturz (zu Boden, 04 §10).
@@ -261,7 +261,7 @@ Ein Schmied, umgeschrieben zum Brecher. Sein Hammer ist effektiv gegen Gepanzert
 - **Wachstum:** HP 80 %, Str 65 %, Mag 0 %, Spd 25 %, Dex 50 %, Def 35 %, Res 15 %, Lck 0 %, Cha 0 %
 - **Linie:** ab Lv 1: Geschriebener mit Hammer → ab Lv 30: Geschriebener mit Kristallhammer
 - **Fähigkeiten:**
-  - **Das Drehbuch kennt dich** – +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kunst oder denselben Zauber genutzt haben (04 §3).
+  - **Das Drehbuch kennt dich** – +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kampftechnik oder denselben Zauber genutzt haben (04 §3).
   - **Gleichtakt** – Benachbarte Geschriebene: Treffer +5. *(Plattform)*
   - **Kristallzerfall** – Bei 0 HP erstarrt der Geschriebene zu weißem Kristall und zerspringt. *(Plattform)*
 

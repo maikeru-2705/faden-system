@@ -64,7 +64,7 @@ describe('Fähigkeiten und Kampfkünste', () => {
       expect(k.vorbild, k.id).toBeDefined()
       expect(k.meisterung ?? k.meisterKunst, k.id).toBeDefined()
       if (k.faehigkeit) expect(c.faehigkeiten.get(k.faehigkeit), k.id).toBeDefined()
-      if (k.stufe === 'anfaenger' && k.faehigkeit) expect(['lied', 'tiergestalt'], k.id).toContain(k.faehigkeit)
+      if (k.stufe === 'anfaenger' && k.faehigkeit) expect(['lied'], k.id).toContain(k.faehigkeit)
     }
     expect(c.klassen.get('klingenheilige')).toMatchObject({ meisterKunst: 'astra', kunstSlots: 3 })
     expect(c.klassen.get('unbeugsamer')?.vorbild).toContain('Schlossritter')
@@ -173,7 +173,7 @@ describe('Erben (One-Shot, E-52)', () => {
     expect(s('ysolde')).toMatchObject({ hp: 49, cha: 45 })
     expect(s('bram')).toMatchObject({ hp: 68, def: 47 }) // E-118: Unerschütterlich Def +5, Verteidigungsgrundlagen Def +1
     expect(s('nima')).toMatchObject({ spd: 41, dex: 38 })
-    expect(s('tavi')).toMatchObject({ mag: 38, lck: 30 }) // E-119: Druidenlinie, Glück des Abenteurers
+    expect(s('tavi')).toMatchObject({ hp: 51, mag: 40, res: 32, lck: 38 }) // E-120: wieder Sternenleser; Magiegrundlagen, Glück des Abenteurers
   })
 
   it('Meisterungen der früheren Klassen und Waffenrang-Fähigkeiten sind dabei', () => {

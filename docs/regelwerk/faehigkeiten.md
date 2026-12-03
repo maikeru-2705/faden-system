@@ -34,7 +34,6 @@ Klassenfähigkeiten gelten, solange die Klasse aktiv ist. Meisterungen lernt man
 | **Schlossknacker** | Öffnet Türen und Truhen ohne Schlüssel. *(Plattform)* | Späher, Schattenklinge, Ungesehene | FW (Locktouch), Name 3H |
 | **Lied** | Befehl „Singen“ (wie „Tanzen“): Eine benachbarte verbündete Einheit, die schon gehandelt hat, darf noch einmal ziehen und handeln (nicht auf andere Singende). *(Plattform)* | Sänger, Stimme | FW (Dance), Name 3H |
 | **Lied der Ersten** | Wie „Lied“; wer das Lied hört, verliert zusätzlich 1 Stufe Erstarrung. Lios Wiegenlied gegen die Stille. *(Plattform)* | Erste Stimme | FW (Dance) + eigen (Erstarrung, Story) |
-| **Tiergestalt** | Aktion: verwandelt sich für 3 Runden in ein Tier – Str +5, Spd +3, Def +3, Mov +1, kämpft mit Krallen (keine Waffen, keine Magie, keine Stäbe). Danach 1 Runde Erholung, bevor es wieder geht. *(Plattform)* | Wandler, Druide, Erzdruide, Urdruide | eigen (nach den Laguz aus Path of Radiance / Radiant Dawn; FW kennt keine Verwandlung) |
 
 ## Meisterungen
 
@@ -43,7 +42,7 @@ Klassenfähigkeiten gelten, solange die Klasse aktiv ist. Meisterungen lernt man
 | **Kampfgrundlagen** | Treffer +3, Ausweichen +3. | Rekrut, Novize | FW (Combat Basics), Name übersetzt |
 | **Angriffsgrundlagen** | Str +1. | Klingenläufer, Axtkämpfer, Faustkämpfer | FW (Attack Basics), Name übersetzt |
 | **Verteidigungsgrundlagen** | Def +1. | Speerträger | FW (Defense Basics), Name übersetzt |
-| **Jagdgrundlagen** | Dex +1, Spd +1. | Jäger, Wandler | FW (Hunting Basics), Name übersetzt |
+| **Jagdgrundlagen** | Dex +1, Spd +1. | Jäger | FW (Hunting Basics), Name übersetzt |
 | **Magiegrundlagen** | Mag +1, Res +1. | Wunschlehrling, Willenslehrling, Pfleger, Sänger | FW (Magic Basics), Name übersetzt |
 | **Verheerende Techniken** | Kritischer Treffer: Schaden +6. | Klingentänzer | FW (Ravaging Arts), Name übersetzt |
 | **Im Schatten** | Nur Text: Nach einem Sieg im Kampf Ausweichen +10 bis zum Ende des nächsten Kampfes. *(Plattform)* | Späher | FW (In Shadow), Name übersetzt |
@@ -55,8 +54,8 @@ Klassenfähigkeiten gelten, solange die Klasse aktiv ist. Meisterungen lernt man
 | **Schutzschwingen** | Res +3. | Schwingenreiter | FW (Protecting Wings), Name übersetzt |
 | **Frömmigkeit** | Lck +3. | Wunschweber, Heiler | FW (Piety), Name übersetzt |
 | **Bindung: Dex** | Benachbarte Gegner: Dex −3. *(Plattform)* | Flammenrufer, Sternendeuter | FW (Bind Dexterity), Name übersetzt |
-| **Bindung: Spd** | Benachbarte Gegner: Spd −3. *(Plattform)* | Druide, Sternenleser | FW (Bind Speed), Name übersetzt |
-| **Bindung: Res** | Benachbarte Gegner: Res −3. *(Plattform)* | Urdruide, Flammenherz | FW (Bind Resistance), Name übersetzt |
+| **Bindung: Spd** | Benachbarte Gegner: Spd −3. *(Plattform)* | Sternenleser | FW (Bind Speed), Name übersetzt |
+| **Bindung: Res** | Benachbarte Gegner: Res −3. *(Plattform)* | Flammenherz | FW (Bind Resistance), Name übersetzt |
 | **Lied des Mutes** | Benachbarte Verbündete: Dex +2, Spd +2. *(Plattform)* | Stimme | FW (Song of Courage), Name übersetzt; als ständige Aura auf Nachbarn statt Technik |
 | **Stete Wachsamkeit** | Nur Text: Nach einem Sieg durch kritischen Treffer heilt die Einheit etwas HP (SL: 10 %). *(Plattform)* | Schwertmeister | FW (Ever Vigilant), Name übersetzt |
 | **Dunkler Mond** | Beim Angreifen, Chance 10 %: halbiert Schutz/Abwehr des Ziels. | Schattenklinge | FW (Dark Moon), Name übersetzt |
@@ -65,7 +64,7 @@ Klassenfähigkeiten gelten, solange die Klasse aktiv ist. Meisterungen lernt man
 | **Geübte Technik** | Mit Kampftechnik: Treffer +10. | Kriegsherr, Großmeister | FW (Practiced Art), Name übersetzt |
 | **Treffsicherheit** | Mit Bogen: Treffer +15. | Scharfschütze | FW (Marksmanship), Name übersetzt |
 | **Belagerer** | Nur Text: Steht der Gegner auf günstigem Gelände, Treffer +20. *(Plattform)* | Greifenreiter | FW (Besieger), Name übersetzt |
-| **Barriere** | Benachbarte Verbündete: Res +3. *(Plattform)* | Wunschwirker, Lichtträger, Erzdruide | FW (Barrier), Name übersetzt |
+| **Barriere** | Benachbarte Verbündete: Res +3. *(Plattform)* | Wunschwirker, Lichtträger | FW (Barrier), Name übersetzt |
 | **Notbehelf** | Nur Text: Chance 10 %: Die Kampftechnik kostet keine Haltbarkeit. *(Plattform)* | Willensschmied | FW (Makeshift), Name übersetzt |
 | **Besonderes Lied** | Zusatz zum Singen: Wer das Lied hört, hat bis zum Ende der Phase Dex +3 und Spd +3. *(Plattform)* | Erste Stimme | FW (Special Dance), Name übersetzt |
 | **Abfangen** | Wird die Einheit angegriffen: Schutz/Abwehr +5 (FW: Schaden −5). | Unbeugsamer | FW (Intercept), Name übersetzt |

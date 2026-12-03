@@ -30,12 +30,8 @@ const get = <T>(m: ReadonlyMap<string, T>, id: string, kind: string): T => {
   return v
 }
 
-/** Waffe der Tiergestalt (E-119). */
-export const KRALLEN = 'krallen'
-
-/** Waffen, die die Einheit führen kann (Inventar der Figur bzw. Waffen der Gegnerlinie; in Tiergestalt nur die Krallen). */
+/** Waffen, die die Einheit führen kann (Inventar der Figur bzw. Waffen der Gegnerlinie). */
 export function waffenVon(c: Content, e: EinheitState): string[] {
-  if (hatZustand(e, 'tiergestalt') && c.waffen.has(KRALLEN)) return [KRALLEN]
   if (e.quelle.kind === 'figur') return (e.inventar ?? get(c.figuren, e.quelle.id, 'Figur').inventar).filter((id) => c.waffen.has(id))
   const g = get(c.gegner, e.quelle.vorlage, 'Gegner')
   return [...new Set(g.linie.map((l) => l.waffe))]
@@ -60,7 +56,7 @@ export function movVon(c: Content, e: EinheitState, stand?: Spielstand): number 
           return get(c.klassen, step.klasse, 'Klasse')
         })()
   if (e.amBoden || e.erstarrung >= 4 || hatZustand(e, 'festgesetzt') || hatZustand(e, 'handlungsunfaehig')) return 0
-  let mov = klasse.mov + (hatZustand(e, 'tiergestalt') ? 1 : 0)
+  let mov = klasse.mov
   for (const fx of grundEinheit(c, e).effects ?? []) if (fx.typ === 'bewegung' && fx.mov) mov += fx.mov
   if (stand) mov += aurenWirkung(c, stand, e.id, grundEinheit(c, e).tags).mov
   mov = Math.max(0, mov)
@@ -138,12 +134,9 @@ export function kampfEinheit(c: Content, stand: Spielstand, id: string, waffeId?
   const karte = stand.karte ? get(c.karten, stand.karte, 'Karte') : null
   const g = karte ? terrainAt(c, karte, e.x, e.y) : undefined
   const terrain = g ? { avoid: g.bonus.ausweichen, def: g.bonus.def, res: g.bonus.res } : undefined
-  const tier = hatZustand(e, 'tiergestalt') && c.waffen.has(KRALLEN)
-  const waffe = tier ? KRALLEN : (waffeId ?? e.waffe)
+  const waffe = waffeId ?? e.waffe
   const opts = { waffe, ...(terrain ? { terrain } : {}), ...(e.inventar ? { inventar: e.inventar } : {}) }
-  const u0 = e.quelle.kind === 'figur' ? figurEinheit(c, e.quelle.id, opts) : enemyUnit(c, e.quelle.vorlage, e.quelle.stufe, opts)
-  // Tiergestalt (E-119): Str +5, Spd +3, Def +3
-  const u = tier ? { ...u0, stats: { ...u0.stats, str: u0.stats.str + 5, spd: u0.stats.spd + 3, def: u0.stats.def + 3 } } : u0
+  const u = e.quelle.kind === 'figur' ? figurEinheit(c, e.quelle.id, opts) : enemyUnit(c, e.quelle.vorlage, e.quelle.stufe, opts)
   const w = c.waffen.get(waffe)
   const weapon = u.weapon && w ? abgenutzt(u.weapon, e.haltbarkeit[waffe], w.hb) : u.weapon
   const tags = e.erstarrung >= 1 ? [...u.tags, 'erstarrt'] : u.tags

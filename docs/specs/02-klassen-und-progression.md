@@ -76,12 +76,10 @@ Eigene Klassen auf FE-Archetypen (E-17). **Alle Namen sind Platzhalter** – end
 | Willensmagie | Novize | Willenslehrling | Flammenrufer | Willensschmied | Flammenherz |
 | Heilung | Novize | Pfleger | Heiler | Lichtträger | – |
 | Stimme (Tänzer-Archetyp) | Novize | Sänger | **Stimme** | **Erste Stimme** | – |
-| Sterne (Magie + Heilung) | Novize | Wunschlehrling | Sternendeuter | Sternenleser | – |
-| Druiden (Verwandlung, E-119) | Novize | Wandler | Druide | **Erzdruide** | Urdruide |
+| Sterne (Magie + Heilung) | Novize | Wunschlehrling | Sternendeuter | **Sternenleser** | – |
 
 - Fett = Ziel-Klassen der One-Shot-Erben ([08](08-umbau-kampagne.md)).
 - **Stimme:** FE-Tänzer-Archetyp. Ihre Kernaktion **Lied** lässt eine benachbarte Einheit, die schon gehandelt hat, noch einmal handeln. Das passt zu Ysoldes „Lied der Ersten“.
-- **Druiden** (E-119, eigen nach den Laguz): Klassenfähigkeit **Tiergestalt** – 3 Runden Str +5, Spd +3, Def +3, Mov +1, Kampf mit Krallen. Tavis Weg.
 - **FW-Vorbild** (E-117): Jede Klasse übernimmt Klassenfähigkeit, Meisterung und Kampftechnik-Slots einer Klasse aus Fire Emblem: Fortune's Weave (Liste im Regelwerk `docs/regelwerk/klassen.md`).
 - Klassendaten je Klasse: Bewegungsart, Mov, Waffenarten (Haupt/Neben), Klassenmodifikatoren, Wachstumsmodifikatoren, Klassenobergrenzen, Mindestbasis, Mentalbonus (0–3 je mentalem Wert), Fertigkeiten, Klassenfähigkeit, Meisterungsfähigkeit, Effektivitäts-Tags (z. B. „beritten“).
 

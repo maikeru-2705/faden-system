@@ -77,7 +77,7 @@ function wirkungen(c: Content, stand: Spielstand, e: EinheitState): Wirkung[] {
     out.push({
       name: ZUSTAND_NAME[z.art],
       text: ZUSTAND_TEXT[z.art],
-      gut: z.art === 'gestaerkt' || z.art === 'tiergestalt',
+      gut: z.art === 'gestaerkt',
       dauer: z.bis ? `bis Ende Runde ${z.bis.runde}, ${z.bis.phase === 'spieler' ? 'Spielerphase' : 'Gegnerphase'}` : 'bis aufgehoben',
       ...(z.quelle ? { name: `${ZUSTAND_NAME[z.art]} (durch ${z.quelle})` } : {}),
     })

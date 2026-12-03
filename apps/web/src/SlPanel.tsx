@@ -332,7 +332,7 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
           </div>
           <fieldset className="zustaende-wahl">
             <legend>Zustände</legend>
-            {(['festgesetzt', 'handlungsunfaehig', 'beschwert', 'markiert', 'gestaerkt', 'tiergestalt'] as ZustandArt[]).map((art) => (
+            {(['festgesetzt', 'handlungsunfaehig', 'beschwert', 'markiert', 'gestaerkt'] as ZustandArt[]).map((art) => (
               <label key={art} className="check" title={art === 'gestaerkt' ? 'bis Ende dieser Phase' : 'bis Ende der nächsten eigenen Phase'}>
                 <input
                   type="checkbox"

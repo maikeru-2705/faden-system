@@ -102,7 +102,6 @@ export const waffen: In[] = [
   { id: 'dolchpaar', name: 'Dolchpaar', art: 'schwert', mt: 5, hit: 100, krit: 10, wt: 2, hb: 25, rang: 'C', rw: [1, 2], schadensart: 'physisch', beschreibung: 'Zwei leichte Dolche, auch zum Werfen.' },
 
   // ── Tiergestalt (Druidenlinie, E-119) ─────────────────────────────────────
-  { id: 'krallen', name: 'Krallen', art: 'faust', mt: 7, hit: 85, krit: 5, wt: 0, hb: 0, rang: 'E', ...phys1, natuerlich: true, beschreibung: 'Klauen und Zähne der Tiergestalt. Nur in Tiergestalt.' },
   // ── Natürliche Waffen der Lore-Gegner ────────────────────────────────────
   { id: 'leere_haende', name: 'Leere Hände', art: 'faust', mt: 3, hit: 80, krit: 0, wt: 0, hb: 0, rang: 'E', ...phys1, natuerlich: true, beschreibung: 'Wunschlose greifen nach dem, was sie verloren haben.' },
   { id: 'sog', name: 'Sog', art: 'willensmagie', mt: 6, hit: 80, krit: 0, wt: 0, hb: 0, rang: 'E', ...mag12, natuerlich: true, beschreibung: 'Wunschbrunnen und Traumfresser ziehen Wünsche heraus.' },

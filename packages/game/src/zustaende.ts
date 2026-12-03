@@ -4,7 +4,7 @@
  */
 import type { Seite, Spielstand } from './state.ts'
 
-export type ZustandArt = 'festgesetzt' | 'handlungsunfaehig' | 'beschwert' | 'markiert' | 'gestaerkt' | 'tiergestalt'
+export type ZustandArt = 'festgesetzt' | 'handlungsunfaehig' | 'beschwert' | 'markiert' | 'gestaerkt'
 
 export interface ZustandEintrag {
   art: ZustandArt
@@ -20,7 +20,6 @@ export const ZUSTAND_NAME: Record<ZustandArt, string> = {
   beschwert: 'Beschwert',
   markiert: 'Markiert',
   gestaerkt: 'Gestärkt',
-  tiergestalt: 'Tiergestalt',
 }
 
 export const ZUSTAND_TEXT: Record<ZustandArt, string> = {
@@ -29,7 +28,6 @@ export const ZUSTAND_TEXT: Record<ZustandArt, string> = {
   beschwert: 'halbe Mov, kein Gegenangriff',
   markiert: 'bewegt sie sich in ihrer Phase höchstens 1 Feld, nimmt sie am Ende 30 % ihrer max HP Schaden',
   gestaerkt: 'Dex +3, Spd +3',
-  tiergestalt: 'Str +5, Spd +3, Def +3, Mov +1; kämpft mit Krallen',
 }
 
 export const hatZustand = (e: { zustaende?: ZustandEintrag[] }, art: ZustandArt): boolean => !!e.zustaende?.some((z) => z.art === art)

@@ -77,7 +77,7 @@ Muster: „*Guard* → *Warrior Veteran* → *Knight*“ (Werte je Arc) → **ne
 | **Ysolde** „Die Stimme“ | Barde (College of Lore) | **Erste Stimme** | Lied (Einheit handelt erneut), Wunschmagie; persönlich: *Mamas Lied* (Lied senkt Erstarrung) |
 | **Bram** „Der Schild“ | Paladin (Oath of Devotion) | **Bastion** mit Jorins Großschwert | Wand, Mov 4; persönlich: *Laterne der Ewigen Flamme* (+20 gegen Erstarrung für Nachbarn) |
 | **Nima** „Die Klinge“ | Schurkin (Soulknife) | **Schattenklinge** mit Seelenklinge | schnell, setzt fast immer nach; persönlich: *Unberechenbar* (schwächt „Das Drehbuch kennt dich“) |
-| **Tavi** „Der Sternenleser“ | Druide (Circle of the Stars) | **Sternenleser** | Magie + Heilung; persönlich: *Kein Drehbuch für Katzen* (Katzengestalt, von Gegnern ignoriert) |
+| **Tavi** „Der Sternenleser“ | Druide (Circle of the Stars) | **Sternenleser** | Magie + Heilung; persönlich: *Glück des Abenteurers* (E-118); Katzengestalt nur in der Geschichte (E-120) |
 
 - **Daten:** `packages/content/src/data/erben.ts` (Basis, Wachstum, Anlagen, Klassenpfad, Ränge, Inventar, Kampfkünste). Werte auf Stufe 38 stehen im Balance-Bericht (Abschnitt „Erben“). Gemeinsam mit dem Autor entworfen (E-52).
 - Jeder Erben-Bogen bekommt im Vault einen SL-Abschnitt (in `%% %%`) **Kernüberzeugung und Leitmotiv** für den Einklang ([10](10-einklang.md) §3, §5.2).

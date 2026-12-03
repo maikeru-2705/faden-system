@@ -4,7 +4,7 @@ import { forecast } from '@faden/rules'
 import { kernDaten, loadContent } from '@faden/content'
 import { anwenden, type Ereignis } from './events.ts'
 import { angriffVorhersage, befehlAusfuehren, type Akteur, type Befehl } from './befehle.ts'
-import { bewegungsbereich, kampfEinheit, movVon, waffenVon } from './einheiten.ts'
+import { bewegungsbereich, kampfEinheit, movVon } from './einheiten.ts'
 import { gegnerVorschlag } from './gegnerKi.ts'
 import { leererStand, type Spielstand } from './state.ts'
 import { hatZustand, naechstesPhasenende } from './zustaende.ts'
@@ -136,27 +136,10 @@ describe('Zustände mit Dauer, Mov und Auren (E-99)', () => {
     expect(fc.attacker.damage).toBe(Math.floor(voll.attacker.damage / 2))
   })
 
-  it('Auren mit Werten (FW Bindung): Gegner neben Tavi hat Spd −3, sonst nicht', () => {
+  it('Auren mit Werten (FW Bindung): Gegner neben Tavi hat Dex −3, sonst nicht', () => {
     const weit = setze(setze(start(), 'g1', 8, 8), 'figur:tavi', 5, 1)
     const nah = setze(setze(start(), 'g1', 5, 2), 'figur:tavi', 5, 1)
-    expect(kampfEinheit(c, nah, 'g1').stats.spd).toBe(Math.max(0, kampfEinheit(c, weit, 'g1').stats.spd - 3))
-  })
-
-  it('Tiergestalt (E-119): Krallen statt Waffen, Str +5 / Spd +3 / Def +3, Mov +1; Gegner greifen normal an', () => {
-    let s = setze(setze(start(), 'g1', 5, 2), 'figur:tavi', 5, 1)
-    const vorher = kampfEinheit(c, s, 'figur:tavi')
-    const movVorher = movVon(c, s.einheiten['figur:tavi']!, s)
-    s = anwenden(s, { typ: 'einheit/zustand', id: 'figur:tavi', zustaende: [{ art: 'tiergestalt' }] })
-    const tier = kampfEinheit(c, s, 'figur:tavi')
-    expect(tier.weapon?.id).toBe('krallen')
-    expect(tier.stats.str - vorher.stats.str).toBe(5)
-    expect(tier.stats.spd - vorher.stats.spd).toBe(3)
-    expect(tier.stats.def - vorher.stats.def).toBe(3)
-    expect(movVon(c, s.einheiten['figur:tavi']!, s)).toBe(movVorher + 1)
-    expect(waffenVon(c, s.einheiten['figur:tavi']!)).toEqual(['krallen'])
-    expect(typeof angriffVorhersage(c, s, 'figur:tavi', 'g1')).not.toBe('string')
-    expect(typeof angriffVorhersage(c, s, 'figur:tavi', 'g1', 'morgenlicht')).not.toBe('string') // Waffenwahl der Oberfläche zählt nicht
-    expect(typeof angriffVorhersage(c, s, 'g1', 'figur:tavi')).not.toBe('string')
+    expect(kampfEinheit(c, nah, 'g1').stats.dex).toBe(Math.max(0, kampfEinheit(c, weit, 'g1').stats.dex - 3))
   })
 })
 
@@ -190,17 +173,6 @@ describe('Canto und Doppelzug (E-99)', () => {
 
 describe('Aktive Fähigkeiten mit Wirkung und Nutzungen (E-97, E-98)', () => {
   const gegnerphase = (s: Spielstand) => anwenden(s, { typ: 'phase/gewechselt', phase: 'gegner', runde: s.runde, amBoden: [] })
-
-  it('Tiergestalt: 3 Runden, dann endet sie; erst nach dem Abklingen wieder', () => {
-    let s = start()
-    s = spiel([{ typ: 'faehigkeit_einsetzen', id: 'figur:tavi', faehigkeit: 'tiergestalt' }], s).stand
-    expect(hatZustand(s.einheiten['figur:tavi']!, 'tiergestalt')).toBe(true)
-    expect(aktiveFaehigkeiten(c, s, 'figur:tavi').find((f) => f.id === 'tiergestalt')?.gesperrt).toBe('wieder ab Runde 5')
-    for (let r = 0; r < 2; r++) s = spiel([{ typ: 'phase_beenden' }, { typ: 'phase_beenden' }], s).stand // Runde 3
-    expect(hatZustand(s.einheiten['figur:tavi']!, 'tiergestalt')).toBe(true)
-    s = spiel([{ typ: 'phase_beenden' }], s).stand // Ende der Spielerphase von Runde 3
-    expect(hatZustand(s.einheiten['figur:tavi']!, 'tiergestalt')).toBe(false)
-  })
 
   it('Wort der Ruhe: Ziel mit Chance in der Auswahl; Erfolg erhöht die Erstarrung', () => {
     let s = gegnerphase(setze(setze(start(), 'g6', 5, 3), 'figur:nima', 5, 0))

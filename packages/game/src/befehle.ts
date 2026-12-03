@@ -20,7 +20,7 @@ import {
 } from '@faden/rules'
 import { enemyUnit, figurEinheit, movementGrid, terrainAt, toArt, toWeapon, type Content } from '@faden/content'
 import { anwenden, type Ereignis, type KampfFolge } from './events.ts'
-import { bewegungsbereich, geschlosseneTueren, restNachAktion, kampfEinheit, KEIN_GEGENANGRIFF, KRALLEN, kuensteVon, ohneGegenangriff, reichweite, waffenVon } from './einheiten.ts'
+import { bewegungsbereich, geschlosseneTueren, restNachAktion, kampfEinheit, KEIN_GEGENANGRIFF, kuensteVon, ohneGegenangriff, reichweite, waffenVon } from './einheiten.ts'
 import { hatZustand, mitZustand, naechstesPhasenende, type ZustandArt } from './zustaende.ts'
 import { phasenBeginn, wolkeAuf, wolkenWurf } from './flaeche.ts'
 import { kannHandeln, type Ausschnitt, type EinheitState, type Seite, type Spielstand } from './state.ts'
@@ -477,7 +477,7 @@ export function angriffVorhersage(c: Content, stand: Spielstand, id: string, zie
   if (!z.aktiv) return `${z.name} ist nicht auf der Karte.`
   if (z.seite === e.seite) return 'Verbündete kann man nicht angreifen.'
   if (z.amBoden && e.seite === 'gegner') return `${z.name} liegt am Boden; Gegner greifen niemanden am Boden an.`
-  const wid = hatZustand(e, 'tiergestalt') ? KRALLEN : (waffe ?? e.waffe)
+  const wid = waffe ?? e.waffe
   if (!waffenVon(c, e).includes(wid)) return 'Diese Waffe hat die Einheit nicht.'
   const w = c.waffen.get(wid)!
   if (w.art === 'stab') return 'Mit einem Stab kann man nicht angreifen.'
@@ -506,7 +506,7 @@ function angreifen(c: Content, stand: Spielstand, akteur: Akteur, b: Extract<Bef
   if (!z) return fehler('Ziel nicht gefunden.')
   const fc = angriffVorhersage(c, stand, b.id, b.ziel, b.waffe, b.kunst)
   if (typeof fc === 'string') return fehler(fc)
-  const wid = hatZustand(e, 'tiergestalt') ? KRALLEN : (b.waffe ?? e.waffe)
+  const wid = b.waffe ?? e.waffe
   const art = b.kunst ? toArt(c.kampfkuenste.get(b.kunst)!) : undefined
   const a = kampfEinheit(c, stand, e.id, wid)
   const d = kampfEinheit(c, stand, z.id)

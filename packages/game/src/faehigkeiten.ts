@@ -29,9 +29,6 @@ export interface FaehigkeitsZiel {
 }
 
 /** Gewicht eines Zustands für die Gegner-KI (in „HP Schaden“). */
-/** Dauer der Tiergestalt in eigenen Phasen (E-119). */
-export const TIERGESTALT_RUNDEN = 3
-
 export const ZUSTAND_WERT: Record<string, number> = { erstarrung: 10, festgesetzt: 6, handlungsunfaehig: 15, beschwert: 5, zurueckstossen: 2, markiert: 6 }
 
 interface Handler {
@@ -95,17 +92,6 @@ const HANDLER: Record<string, Handler> = {
       const menge = 10 + Math.floor(kampfEinheit(c, stand, e.id).stats.mag / 3)
       const aenderungen = heilen(c, stand, e, z!, menge)
       return { ziel: z!.id, aenderungen, text: `${z!.name} heilt um ${aenderungen[0]!.hp! - z!.hp} HP` }
-    },
-  },
-  /** Tiergestalt (Druidenlinie, E-119): 3 Runden Tier, danach Abklingen. */
-  tiergestalt: {
-    ziele: (_c, _stand, e) => (hatZustand(e, 'tiergestalt') ? [] : 'selbst'),
-    wirkung: (_c, stand, e) => {
-      // Gilt in dieser und den nächsten eigenen Phasen, insgesamt TIERGESTALT_RUNDEN
-      const ende = stand.phase === e.seite ? diesesPhasenende(stand) : naechstesPhasenende(stand, e.seite)
-      const bis = { runde: ende.runde + TIERGESTALT_RUNDEN - 1, phase: ende.phase }
-      // Wer in Tiergestalt geht, legt die Waffe weg – die Krallen sind die Waffe
-      return { aenderungen: [{ id: e.id, zustaende: mitZustand(e.zustaende, { art: 'tiergestalt', bis, quelle: e.name }) }], text: `${e.name} nimmt Tiergestalt an` }
     },
   },
   /** Wort der Ruhe: wie ein Zustandsstab, Reichweite 1–6, Erstarrung +1 (Basis 70). */

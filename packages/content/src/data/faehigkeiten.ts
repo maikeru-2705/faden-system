@@ -55,11 +55,6 @@ const klasse: In[] = [
     ...f('lied_der_ersten', 'Lied der Ersten', K, 'Wie „Lied“; wer das Lied hört, verliert zusätzlich 1 Stufe Erstarrung. Lios Wiegenlied gegen die Stille.', { typ: 'aktion', aktion: 'lied' }, { typ: 'lied', erstarrungMinus: 1 }),
     herkunft: 'FW (Dance) + eigen (Erstarrung, Story)',
   },
-  {
-    ...f('tiergestalt', 'Tiergestalt', K, 'Aktion: verwandelt sich für 3 Runden in ein Tier – Str +5, Spd +3, Def +3, Mov +1, kämpft mit Krallen (keine Waffen, keine Magie, keine Stäbe). Danach 1 Runde Erholung, bevor es wieder geht.', { typ: 'aktion', aktion: 'tiergestalt' }),
-    nutzung: { abklingen: 4 },
-    herkunft: 'eigen (nach den Laguz aus Path of Radiance / Radiant Dawn; FW kennt keine Verwandlung)',
-  },
 ]
 
 // ── Meisterungen (FW: einmal gelernt, belegen einen Slot) ────────────────────
@@ -251,7 +246,6 @@ export const KLASSEN_FAEHIGKEITEN: Record<string, KlassenFw> = {
   willenslehrling: { fw: 'Kleriker (Diviner)', meisterung: 'magiegrundlagen' },
   pfleger: { fw: 'Kleriker (Diviner)', meisterung: 'magiegrundlagen' },
   saenger: { fw: 'Kleriker (Diviner) + Tanzen', faehigkeit: 'lied', meisterung: 'magiegrundlagen' },
-  wandler: { fw: 'eigen (Druidenlinie)', faehigkeit: 'tiergestalt', meisterung: 'jagdgrundlagen' },
   // Spezialist
   klingentaenzer: { fw: 'Myrmidone (Myrmidon)', faehigkeit: 'schwert_krit_3', meisterung: 'verheerende_techniken', kunstSlots: 1 },
   spaeher: { fw: 'Gauner (Rogue)', faehigkeit: 'schloesser_oeffnen', meisterung: 'im_schatten', kunstSlots: 1 },
@@ -266,7 +260,6 @@ export const KLASSEN_FAEHIGKEITEN: Record<string, KlassenFw> = {
   flammenrufer: { fw: 'Schamane (Shaman)', faehigkeit: 'magie_treffer_3', meisterung: 'bindung_dex' },
   sternendeuter: { fw: 'Schamane (Shaman)', faehigkeit: 'magie_treffer_3', meisterung: 'bindung_dex' },
   stimme: { fw: 'Troubadour + Tanzen', faehigkeit: 'lied', meisterung: 'lied_des_mutes' },
-  druide: { fw: 'eigen (Druidenlinie)', faehigkeit: 'tiergestalt', meisterung: 'bindung_spd' },
   // Fortgeschritten
   schwertmeister: { fw: 'Shido', faehigkeit: 'schwert_krit_5', meisterung: 'stete_wachsamkeit', kunstSlots: 2 },
   schattenklinge: { fw: 'Ranger / High Savant', faehigkeit: 'schloesser_oeffnen', meisterung: 'dunkler_mond', kunstSlots: 2 },
@@ -281,7 +274,6 @@ export const KLASSEN_FAEHIGKEITEN: Record<string, KlassenFw> = {
   willensschmied: { fw: 'Schmied (Blacksmith)', faehigkeit: 'axt_treffer_5', meisterung: 'notbehelf' },
   erste_stimme: { fw: 'Tänzer (Dancer)', faehigkeit: 'lied_der_ersten', meisterung: 'besonderes_lied', kunstSlots: 2 },
   sternenleser: { fw: 'Ovate', faehigkeit: 'magie_treffer_5', meisterung: 'bindung_spd' },
-  erzdruide: { fw: 'eigen (Druidenlinie)', faehigkeit: 'tiergestalt', meisterung: 'barriere' },
   // Meister
   klingenheilige: { fw: 'Schwertmeister (Swordmaster)', faehigkeit: 'schwert_krit_7', meisterKunst: 'astra', kunstSlots: 3 },
   ungesehene: { fw: 'Shadow Seeker', faehigkeit: 'schloesser_oeffnen', meisterung: 'schattenfall', kunstSlots: 3 },
@@ -291,5 +283,4 @@ export const KLASSEN_FAEHIGKEITEN: Record<string, KlassenFw> = {
   himmelswacht: { fw: 'Celestial Trooper', faehigkeit: 'flug_ausweichen_7', meisterung: 'blitzreflexe', kunstSlots: 1 },
   weltenweber: { fw: 'Weissager (Wiseman)', faehigkeit: 'heilung_15', meisterung: 'magie_beherrschen' },
   flammenherz: { fw: 'Druide (Druid)', faehigkeit: 'magie_treffer_7', meisterung: 'bindung_res' },
-  urdruide: { fw: 'eigen (Druidenlinie)', faehigkeit: 'tiergestalt', meisterung: 'bindung_res' },
 }

@@ -73,9 +73,9 @@ export const erben: In[] = [
   {
     id: 'tavi',
     name: 'Tavi Hald',
-    titel: 'Der Druide',
+    titel: 'Der Sternenleser',
     beschreibung: 'Der Jüngste. Weiß nicht, ob er Wunsch oder Wille ist. Kennt jeden Stern; will einmal etwas sehen, das niemand vorhergesagt hat.',
-    pfad: ['novize', 'wandler', 'druide', 'erzdruide'],
+    pfad: ['novize', 'wunschlehrling', 'sternendeuter', 'sternenleser'],
     stufe: 38,
     // +12: HP 1 (= +2), Mag 4, Spd 1, Res 3, Lck 3
     basis: st(20, 4, 8, 5, 4, 4, 7, 7, 4),
@@ -85,7 +85,7 @@ export const erben: In[] = [
     raenge: { wunschmagie: 'B', stab: 'B' },
     inventar: ['morgenlicht', 'genesungsstab', 'fernheilstab'],
     kampfkuenste: [],
-    ausgeruestet: ['bindung_spd', 'jagdgrundlagen', 'kampfgrundlagen', 'rang_wunschmagie_b', 'rang_stab_b'],
+    ausgeruestet: ['magiegrundlagen', 'bindung_dex', 'kampfgrundlagen', 'rang_wunschmagie_b', 'rang_stab_b'],
     tierform: 'Streunerkatze',
   },
 ]

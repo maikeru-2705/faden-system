@@ -104,7 +104,7 @@ Die vollständige Liste steht im generierten Regelwerk: [`docs/regelwerk/kampfku
 
 | Typ | Herkunft | Anzahl (Stand) | Beispiel |
 |---|---|---|---|
-| **Klasse** | gilt, solange die Klasse aktiv ist; nach dem FW-Vorbild der Klasse (E-117); Anfänger haben keine (außer Lied und Tiergestalt) | 0–1 je Klasse | Schwert-Krit +3 (Klingentänzer ↔ Myrmidone), Abwehrhaltung +5 (Bastion ↔ Panzerschild) |
+| **Klasse** | gilt, solange die Klasse aktiv ist; nach dem FW-Vorbild der Klasse (E-117); Anfänger haben keine (außer Lied) | 0–1 je Klasse | Schwert-Krit +3 (Klingentänzer ↔ Myrmidone), Abwehrhaltung +5 (Bastion ↔ Panzerschild) |
 | **Meisterung** | Klassen-EP ([02](02-klassen-und-progression.md) §7), bleibt nach Klassenwechsel; FW-Meisterung des Vorbilds | 1 je Klasse | Verheerende Techniken (Klingentänzer): Krit-Schaden +6 · Barriere (Lichtträger): Nachbarn Res +3 |
 | **Waffenrang** | beim Erreichen von Rang D, C, B, A, S; FW „Lv. 1–5“, gleich für jede Waffe | 5 je Waffenart | D Treffer +3 · C Treffer +5 · B Treffer +5, Ausweichen +5 · A Treffer +7, Ausweichen +7 · S Treffer +10, Ausweichen +10, Angriff +3 (Stab eigen) |
 | **Persönlich** | Auswahl bei der Erschaffung (oder mit der SL entworfen); neutral wie in FE (E-118) | Pool von 16 | Kämpferherz: unter 50 % HP Angriff +4 · Unerschütterlich (FW): Def +5 |

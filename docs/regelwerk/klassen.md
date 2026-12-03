@@ -19,7 +19,6 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 | Wunschlehrling | Anfänger | 5 | D in Wunschmagie | Infanterie | 5 | **Wunschmagie** | Novize |
 | Willenslehrling | Anfänger | 5 | D in Willensmagie | Infanterie | 5 | **Willensmagie** | Novize |
 | Pfleger | Anfänger | 5 | D in Stab | Infanterie | 5 | **Stab** | Novize |
-| Wandler | Anfänger | 5 | D in Wunschmagie oder Stab | Infanterie | 5 | **Wunschmagie**, Stab | Novize |
 | Sänger | Anfänger | 5 | D in Wunschmagie oder Schwert | Infanterie | 5 | **Wunschmagie**, Schwert | Novize / Rekrut |
 | Klingentänzer | Spezialist | 20 | C in Schwert | Infanterie | 5 | **Schwert** | Klingenläufer |
 | Späher | Spezialist | 20 | C in Schwert | Infanterie | 6 | **Schwert**, Bogen | Klingenläufer / Jäger |
@@ -33,7 +32,6 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 | Flammenrufer | Spezialist | 20 | C in Willensmagie | Infanterie | 5 | **Willensmagie** | Willenslehrling |
 | Heiler | Spezialist | 20 | C in Stab | Infanterie | 5 | **Stab**, Wunschmagie | Pfleger |
 | Stimme | Spezialist | 20 | C in Wunschmagie | Infanterie | 5 | **Wunschmagie**, Schwert | Sänger |
-| Druide | Spezialist | 20 | C in Wunschmagie | Infanterie | 5 | **Wunschmagie**, Stab | Wandler |
 | Sternendeuter | Spezialist | 20 | C in Wunschmagie | Infanterie | 5 | **Wunschmagie**, Stab | Wunschlehrling / Pfleger |
 | Schwertmeister | Fortgeschritten | 35 | B in Schwert | Infanterie | 6 | **Schwert** | Klingentänzer |
 | Schattenklinge | Fortgeschritten | 35 | B in Schwert | Infanterie | 6 | **Schwert**, Wunschmagie | Späher / Klingentänzer |
@@ -47,7 +45,6 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 | Willensschmied | Fortgeschritten | 35 | B in Willensmagie | Infanterie | 5 | **Willensmagie**, Axt | Flammenrufer |
 | Lichtträger | Fortgeschritten | 35 | B in Stab | Infanterie | 5 | **Stab**, Wunschmagie | Heiler |
 | Erste Stimme | Fortgeschritten | 35 | B in Wunschmagie | Infanterie | 5 | **Wunschmagie**, Schwert | Stimme |
-| Erzdruide | Fortgeschritten | 35 | B in Wunschmagie | Infanterie | 5 | **Wunschmagie**, Stab | Druide |
 | Sternenleser | Fortgeschritten | 35 | B in Wunschmagie | Infanterie | 5 | **Wunschmagie**, Stab | Sternendeuter |
 | Klingenheilige | Meister | 45 | A in Schwert + Story | Infanterie | 6 | **Schwert** | Schwertmeister |
 | Ungesehene | Meister | 45 | A in Schwert + Story | Infanterie | 6 | **Schwert**, Wunschmagie | Schattenklinge |
@@ -56,7 +53,6 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 | Sternenschütze | Meister | 45 | A in Bogen + Story | Infanterie | 5 | **Bogen**, Wunschmagie | Scharfschütze |
 | Himmelswacht | Meister | 45 | A in Lanze + Story | Flieger | 8 | **Lanze**, Axt | Greifenreiter |
 | Weltenweber | Meister | 45 | A in Wunschmagie + Story | Infanterie | 5 | **Wunschmagie**, Stab | Wunschwirker / Sternenleser |
-| Urdruide | Meister | 45 | A in Wunschmagie + Story | Infanterie | 5 | **Wunschmagie**, Stab | Erzdruide |
 | Flammenherz | Meister | 45 | A in Willensmagie + Story | Infanterie | 5 | **Willensmagie**, Axt | Willensschmied |
 
 ## Klassen im Detail
@@ -195,21 +191,6 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Mentalbonus:** Weisheit +1
 - **Vorbild (Fortune's Weave):** Kleriker (Diviner)
 - **Meisterung:** **Magiegrundlagen** – Mag +1, Res +1.
-- **Aufstieg aus:** Novize
-
-#### Wandler
-
-*Verwandlung (Druidenlinie)* – Spürt das Tier in sich und lässt es für kurze Zeit heraus.
-
-- **Bewegung:** Infanterie, Mov 5
-- **Waffen:** **Wunschmagie**, Stab
-- **Modifikatoren:** HP +2, Str +1, Mag +1, Spd +1, Def +1
-- **Wachstum:** HP +5, Str +5, Mag +5
-- **Obergrenzen:** HP 50, Str 25, Mag 25, Spd 25, Dex 25, Def 25, Res 25, Lck 25, Cha 25
-- **Mentalbonus:** Weisheit +1
-- **Vorbild (Fortune's Weave):** eigen (Druidenlinie)
-- **Klassenfähigkeit:** **Tiergestalt** – Aktion: verwandelt sich für 3 Runden in ein Tier – Str +5, Spd +3, Def +3, Mov +1, kämpft mit Krallen (keine Waffen, keine Magie, keine Stäbe). Danach 1 Runde Erholung, bevor es wieder geht. *(Plattform)*
-- **Meisterung:** **Jagdgrundlagen** – Dex +1, Spd +1.
 - **Aufstieg aus:** Novize
 
 #### Sänger
@@ -406,21 +387,6 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Klassenfähigkeit:** **Lied** – Befehl „Singen“ (wie „Tanzen“): Eine benachbarte verbündete Einheit, die schon gehandelt hat, darf noch einmal ziehen und handeln (nicht auf andere Singende). *(Plattform)*
 - **Meisterung:** **Lied des Mutes** – Benachbarte Verbündete: Dex +2, Spd +2. *(Plattform)*
 - **Aufstieg aus:** Sänger
-
-#### Druide
-
-*Verwandlung (Druidenlinie)* – Zauber in Menschengestalt, Krallen in Tiergestalt.
-
-- **Bewegung:** Infanterie, Mov 5
-- **Waffen:** **Wunschmagie**, Stab
-- **Modifikatoren:** HP +5, Str +3, Mag +4, Spd +2, Def +2, Res +1
-- **Wachstum:** HP +5, Str +10, Mag +5, Spd +5
-- **Obergrenzen:** HP 70, Str 35, Mag 35, Spd 35, Dex 35, Def 35, Res 35, Lck 35, Cha 35
-- **Mentalbonus:** Weisheit +2
-- **Vorbild (Fortune's Weave):** eigen (Druidenlinie)
-- **Klassenfähigkeit:** **Tiergestalt** – Aktion: verwandelt sich für 3 Runden in ein Tier – Str +5, Spd +3, Def +3, Mov +1, kämpft mit Krallen (keine Waffen, keine Magie, keine Stäbe). Danach 1 Runde Erholung, bevor es wieder geht. *(Plattform)*
-- **Meisterung:** **Bindung: Spd** – Benachbarte Gegner: Spd −3. *(Plattform)*
-- **Aufstieg aus:** Wandler
 
 #### Sternendeuter
 
@@ -622,21 +588,6 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Meisterung:** **Besonderes Lied** – Zusatz zum Singen: Wer das Lied hört, hat bis zum Ende der Phase Dex +3 und Spd +3. *(Plattform)*
 - **Aufstieg aus:** Stimme
 
-#### Erzdruide
-
-*Verwandlung (Druidenlinie)* – Wechselt zwischen Mensch und Tier, wie andere zwischen Waffen. (Tavi)
-
-- **Bewegung:** Infanterie, Mov 5
-- **Waffen:** **Wunschmagie**, Stab
-- **Modifikatoren:** HP +8, Str +5, Mag +6, Spd +4, Def +3, Res +2
-- **Wachstum:** HP +10, Str +10, Mag +10, Spd +5
-- **Obergrenzen:** HP 90, Str 45, Mag 45, Spd 45, Dex 45, Def 45, Res 45, Lck 45, Cha 45
-- **Mentalbonus:** Weisheit +3
-- **Vorbild (Fortune's Weave):** eigen (Druidenlinie)
-- **Klassenfähigkeit:** **Tiergestalt** – Aktion: verwandelt sich für 3 Runden in ein Tier – Str +5, Spd +3, Def +3, Mov +1, kämpft mit Krallen (keine Waffen, keine Magie, keine Stäbe). Danach 1 Runde Erholung, bevor es wieder geht. *(Plattform)*
-- **Meisterung:** **Barriere** – Benachbarte Verbündete: Res +3. *(Plattform)*
-- **Aufstieg aus:** Druide
-
 #### Sternenleser
 
 *Magie + Heilung* – Sieht Todespunkte kommen.
@@ -760,21 +711,6 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Klassenfähigkeit:** **Heilung +15** – Heilung +15.
 - **Meisterung:** **Magie beherrschen** – Nur Text: Chance 10 %: Magiewirker können nicht kontern. *(Plattform)*
 - **Aufstieg aus:** Wunschwirker oder Sternenleser
-
-#### Urdruide
-
-*Verwandlung (Druidenlinie)* – Das Tier und der Mensch sind eins.
-
-- **Bewegung:** Infanterie, Mov 5
-- **Waffen:** **Wunschmagie**, Stab
-- **Modifikatoren:** HP +12, Str +7, Mag +8, Spd +6, Def +4, Res +3
-- **Wachstum:** HP +10, Str +15, Mag +10, Spd +10
-- **Obergrenzen:** HP 110, Str 55, Mag 55, Spd 55, Dex 55, Def 55, Res 55, Lck 55, Cha 55
-- **Mentalbonus:** Weisheit +3, Wunsch +1
-- **Vorbild (Fortune's Weave):** eigen (Druidenlinie)
-- **Klassenfähigkeit:** **Tiergestalt** – Aktion: verwandelt sich für 3 Runden in ein Tier – Str +5, Spd +3, Def +3, Mov +1, kämpft mit Krallen (keine Waffen, keine Magie, keine Stäbe). Danach 1 Runde Erholung, bevor es wieder geht. *(Plattform)*
-- **Meisterung:** **Bindung: Res** – Benachbarte Gegner: Res −3. *(Plattform)*
-- **Aufstieg aus:** Erzdruide
 
 #### Flammenherz
 

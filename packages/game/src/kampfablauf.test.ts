@@ -11,6 +11,8 @@ const kern = kernDaten()
 const soldat = (kern.gegner as Array<{ id: string; faehigkeiten: string[] }>).find((g) => g.id === 'geschriebener_soldat')!
 const c = loadContent({
   ...kern,
+  // Testfähigkeit: Heilung zu Beginn der eigenen Phase (seit E-117 nicht mehr im Kern)
+  faehigkeiten: [...kern.faehigkeiten, { id: 'erneuerung', name: 'Erneuerung', quelle: 'gegner', beschreibung: 'Zu Beginn der eigenen Phase: heilt 10 % der eigenen max HP.', effekte: [{ typ: 'phase', heilenProzent: 10 }] }],
   gegner: [...kern.gegner, { ...soldat, id: 'heiler_test', name: 'Heiler (Test)', faehigkeiten: ['erneuerung'] }],
   karten: [
     {

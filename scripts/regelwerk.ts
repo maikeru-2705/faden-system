@@ -208,14 +208,14 @@ const weaponsOf = (k: Klasse) =>
 {
   const out: string[] = [HEADER('Kampfkünste')]
   out.push(
-    'Je Waffenart lernt man beim Erreichen der Ränge D, C, B und A eine Kampfkunst. Eine Kampfkunst **ersetzt den normalen Angriff**: Sie kostet Haltbarkeit (Hb), und der Angreifer setzt nicht nach. Der Verteidiger kontert normal, wenn die Kunst es nicht verhindert. Slots: 3 (+ Klassenboni).\n',
+    'Je Waffenart lernt man beim Erreichen der Ränge D bis S Kampfkünste (zwei auf C und A). **Klassenkünste** lernt man nur, solange man die Klasse hat (und den Rang erreicht). Eine Kampfkunst **ersetzt den normalen Angriff**: Sie kostet Haltbarkeit (Hb), und der Angreifer setzt nicht nach. Der Verteidiger kontert normal, wenn die Kunst es nicht verhindert. **3 Slots**, im Lager frei zu belegen (E-111).\n',
   )
   for (const art of WEAPON_TYPES.filter((a) => a !== 'stab')) {
     out.push(`## ${ART_NAME[art]}\n`)
     out.push('| Rang | Kunst | Hb | Mt | Hit | Krit | Rw | Besonderes |')
     out.push('|---|---|---|---|---|---|---|---|')
     const list = [...c.kampfkuenste.values()]
-      .filter((k) => k.art === art)
+      .filter((k) => k.art === art && !k.klasse)
       .sort((a, b) => RANKS.indexOf(a.rang) - RANKS.indexOf(b.rang))
     for (const k of list) {
       const extra =
@@ -224,7 +224,7 @@ const weaponsOf = (k: Klasse) =>
           k.keinGegenangriff && 'kein Gegenangriff',
           k.verteidigungHalbieren && 'halbiert Schutz/Abwehr',
           k.heilenSchaden && 'heilt um den Schaden',
-          k.zurueckstossen > 0 && `stößt ${k.zurueckstossen} Feld zurück *(Plattform)*`,
+          k.zurueckstossen > 0 && `stößt ${k.zurueckstossen} Feld zurück`,
           k.effektivGegen.length > 0 && `effektiv gegen ${k.effektivGegen.join(', ')}`,
         ]
           .filter(Boolean)
@@ -235,6 +235,15 @@ const weaponsOf = (k: Klasse) =>
     }
     out.push('')
   }
+  out.push('## Klassenkünste\n')
+  out.push('| Klasse | Kunst | Art | Rang | Hb | Mt | Hit | Krit | Rw | Beschreibung |')
+  out.push('|---|---|---|---|---|---|---|---|---|---|')
+  for (const k of [...c.kampfkuenste.values()].filter((k) => k.klasse)) {
+    out.push(
+      `| ${c.klassen.get(k.klasse!)?.name ?? k.klasse} | **${k.name}** | ${ART_NAME[k.art]} | ${k.rang} | ${k.hb} | ${signed(k.mt)} | ${signed(k.hit)} | ${signed(k.krit)} | ${k.rwPlus ? `+${k.rwPlus}` : '–'} | ${k.beschreibung} |`,
+    )
+  }
+  out.push('')
   writeFileSync(resolve(dir, 'kampfkuenste.md'), out.join('\n'), 'utf8')
 }
 

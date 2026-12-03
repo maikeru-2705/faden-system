@@ -109,22 +109,46 @@ Klassenfähigkeiten gelten, solange die Klasse aktiv ist. Meisterungen lernt man
 
 | Fähigkeit | Waffenart | Rang | Wirkung |
 |---|---|---|---|
+| Schwert-Übung | Schwert | D | Mit Schwert: Ausweichen +5, Krit-Ausweichen +5. |
 | Schwert-Kunde | Schwert | C | Mit Schwert: Treffer +5. |
+| Schwert-Gespür | Schwert | B | Beim Angreifen mit Schwert: Angriff +2. |
 | Schwert-Meisterschaft | Schwert | A | Mit Schwert: Krit +5. |
+| Klingenecho | Schwert | S | Mit Schwert, Chance Spd/2 %: zusätzlicher Schlag mit halbem Schaden. |
+| Lanzen-Übung | Lanze | D | Mit Lanze: Ausweichen +5, Krit-Ausweichen +5. |
 | Lanzen-Kunde | Lanze | C | Mit Lanze: Treffer +5. |
+| Lanzen-Gespür | Lanze | B | Beim Angreifen mit Lanze: Angriff +2. |
 | Lanzen-Meisterschaft | Lanze | A | Mit Lanze: Krit +5. |
+| Speerwall | Lanze | S | Beim Verteidigen mit Lanze: Schutz/Abwehr +4, Treffer +10. |
+| Axt-Übung | Axt | D | Mit Axt: Ausweichen +5, Krit-Ausweichen +5. |
 | Axt-Kunde | Axt | C | Mit Axt: Treffer +5. |
+| Axt-Gespür | Axt | B | Beim Angreifen mit Axt: Angriff +2. |
 | Axt-Meisterschaft | Axt | A | Mit Axt: Krit +5. |
+| Axtsturm | Axt | S | Mit Axt, Chance Str/3 %: Schaden ×1,5. |
+| Bogen-Übung | Bogen | D | Mit Bogen: Ausweichen +5, Krit-Ausweichen +5. |
 | Bogen-Kunde | Bogen | C | Mit Bogen: Treffer +5. |
+| Bogen-Gespür | Bogen | B | Beim Angreifen mit Bogen: Angriff +2. |
 | Bogen-Meisterschaft | Bogen | A | Mit Bogen: Krit +5. |
+| Bogensinn | Bogen | S | Mit Bogen auf 2 oder mehr Felder: Angriff +4. |
+| Faust-Übung | Faust | D | Mit Faust: Ausweichen +5, Krit-Ausweichen +5. |
 | Faust-Kunde | Faust | C | Mit Faust: Treffer +5. |
+| Faust-Gespür | Faust | B | Beim Angreifen mit Faust: Angriff +2. |
 | Faust-Meisterschaft | Faust | A | Mit Faust: Krit +5. |
+| Eisenhand | Faust | S | Mit Faust: Schutz/Abwehr +3, Krit +10. |
+| Wunschmagie-Übung | Wunschmagie | D | Mit Wunschmagie: Ausweichen +5, Krit-Ausweichen +5. |
 | Wunschmagie-Kunde | Wunschmagie | C | Mit Wunschmagie: Treffer +5. |
+| Wunschmagie-Gespür | Wunschmagie | B | Beim Angreifen mit Wunschmagie: Angriff +2. |
 | Wunschmagie-Meisterschaft | Wunschmagie | A | Mit Wunschmagie: Krit +5. |
+| Wunschecho | Wunschmagie | S | Mit Wunschmagie, Chance Mag/3 %: heilt sich um den verursachten Schaden. |
+| Willensmagie-Übung | Willensmagie | D | Mit Willensmagie: Ausweichen +5, Krit-Ausweichen +5. |
 | Willensmagie-Kunde | Willensmagie | C | Mit Willensmagie: Treffer +5. |
+| Willensmagie-Gespür | Willensmagie | B | Beim Angreifen mit Willensmagie: Angriff +2. |
 | Willensmagie-Meisterschaft | Willensmagie | A | Mit Willensmagie: Krit +5. |
+| Willensglut | Willensmagie | S | Mit Willensmagie, Chance Mag/3 %: halbiert Schutz/Abwehr des Ziels. |
+| Stab-Übung | Stab | D | Res +1. |
 | Stab-Kunde | Stab | C | Heilung +3. |
+| Stab-Gespür | Stab | B | Res +2. |
 | Stab-Meisterschaft | Stab | A | Heilung +5. |
+| Stab-Heiligkeit | Stab | S | Stab-Reichweite +1. |
 
 ## Persönliche Fähigkeiten (Auswahl bei der Erschaffung)
 

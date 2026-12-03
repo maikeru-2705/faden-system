@@ -118,24 +118,47 @@ const klasse: In[] = [
   f('glut_des_willens', 'Glut des Willens', 'meisterung', 'Unter 50 % HP: Schutz/Abwehr +5.', kampf({ prot: 5 }, { hpUnterProzent: 50 })),
 ]
 
-// ── Waffenrang-Fähigkeiten (Rang C und A) ────────────────────────────────────
+// ── Waffenrang-Fähigkeiten (Rang D, C, B, A, S; E-113) ───────────────────────
 const ART_NAME: Record<WeaponType, string> = {
   schwert: 'Schwert', lanze: 'Lanze', axt: 'Axt', bogen: 'Bogen', faust: 'Faust',
   wunschmagie: 'Wunschmagie', willensmagie: 'Willensmagie', stab: 'Stab',
 }
 /** Wortstamm für Zusammensetzungen („Lanzen-Kunde“). */
 const STAMM: Record<WeaponType, string> = { ...ART_NAME, lanze: 'Lanzen', wunschmagie: 'Wunschmagie', willensmagie: 'Willensmagie' }
-const waffenrang: In[] = (Object.keys(ART_NAME) as WeaponType[]).flatMap((art): In[] =>
-  art === 'stab'
-    ? [
-        { ...f(`rang_stab_c`, 'Stab-Kunde', 'waffenrang', 'Heilung +3.', { typ: 'heilung', plus: 3 }), waffenrang: { art, rang: 'C' } },
-        { ...f(`rang_stab_a`, 'Stab-Meisterschaft', 'waffenrang', 'Heilung +5.', { typ: 'heilung', plus: 5 }), waffenrang: { art, rang: 'A' } },
-      ]
-    : [
-        { ...f(`rang_${art}_c`, `${STAMM[art]}-Kunde`, 'waffenrang', `Mit ${ART_NAME[art]}: Treffer +5.`, kampf({ hit: 5 }, mit(art))), waffenrang: { art, rang: 'C' } },
-        { ...f(`rang_${art}_a`, `${STAMM[art]}-Meisterschaft`, 'waffenrang', `Mit ${ART_NAME[art]}: Krit +5.`, kampf({ crit: 5 }, mit(art))), waffenrang: { art, rang: 'A' } },
-      ],
-)
+/** Rang-S-Fähigkeit je Waffenart: Name, Text, Effekte. */
+const RANG_S: Record<WeaponType, [string, string, Fx]> = {
+  schwert: ['Klingenecho', 'Mit Schwert, Chance Spd/2 %: zusätzlicher Schlag mit halbem Schaden.', { typ: 'ausloeser', chance: { wert: 'spd', faktor: 0.5 }, wirkung: 'zweiter_schlag', bedingung: mit('schwert') }],
+  lanze: ['Speerwall', 'Beim Verteidigen mit Lanze: Schutz/Abwehr +4, Treffer +10.', kampf({ prot: 4, hit: 10 }, { initiiert: false, waffenart: ['lanze'] })],
+  axt: ['Axtsturm', 'Mit Axt, Chance Str/3 %: Schaden ×1,5.', { typ: 'ausloeser', chance: { wert: 'str', faktor: 0.34 }, wirkung: 'schaden_plus_50', bedingung: mit('axt') }],
+  bogen: ['Bogensinn', 'Mit Bogen auf 2 oder mehr Felder: Angriff +4.', kampf({ atk: 4 }, { waffenart: ['bogen'], entfernungMin: 2 })],
+  faust: ['Eisenhand', 'Mit Faust: Schutz/Abwehr +3, Krit +10.', kampf({ prot: 3, crit: 10 }, mit('faust'))],
+  wunschmagie: ['Wunschecho', 'Mit Wunschmagie, Chance Mag/3 %: heilt sich um den verursachten Schaden.', { typ: 'ausloeser', chance: { wert: 'mag', faktor: 0.34 }, wirkung: 'heilen_schaden', bedingung: mit('wunschmagie') }],
+  willensmagie: ['Willensglut', 'Mit Willensmagie, Chance Mag/3 %: halbiert Schutz/Abwehr des Ziels.', { typ: 'ausloeser', chance: { wert: 'mag', faktor: 0.34 }, wirkung: 'verteidigung_halbieren', bedingung: mit('willensmagie') }],
+  stab: ['Stab-Heiligkeit', 'Stab-Reichweite +1.', { typ: 'reichweite', waffenart: ['stab'], plus: 1 }],
+}
+const rf = (art: WeaponType, rang: 'D' | 'C' | 'B' | 'A' | 'S', name: string, text: string, ...effekte: Fx[]): In => ({
+  ...f(`rang_${art}_${rang.toLowerCase()}`, name, 'waffenrang', text, ...effekte),
+  waffenrang: { art, rang },
+})
+const waffenrang: In[] = (Object.keys(ART_NAME) as WeaponType[]).flatMap((art): In[] => {
+  const s = rf(art, 'S', RANG_S[art][0], RANG_S[art][1], RANG_S[art][2])
+  if (art === 'stab')
+    return [
+      rf(art, 'D', 'Stab-Übung', 'Res +1.', { typ: 'werte', werte: { res: 1 } }),
+      rf(art, 'C', 'Stab-Kunde', 'Heilung +3.', { typ: 'heilung', plus: 3 }),
+      rf(art, 'B', 'Stab-Gespür', 'Res +2.', { typ: 'werte', werte: { res: 2 } }),
+      rf(art, 'A', 'Stab-Meisterschaft', 'Heilung +5.', { typ: 'heilung', plus: 5 }),
+      s,
+    ]
+  const n = ART_NAME[art]
+  return [
+    rf(art, 'D', `${STAMM[art]}-Übung`, `Mit ${n}: Ausweichen +5, Krit-Ausweichen +5.`, kampf({ avoid: 5, critAvoid: 5 }, mit(art))),
+    rf(art, 'C', `${STAMM[art]}-Kunde`, `Mit ${n}: Treffer +5.`, kampf({ hit: 5 }, mit(art))),
+    rf(art, 'B', `${STAMM[art]}-Gespür`, `Beim Angreifen mit ${n}: Angriff +2.`, kampf({ atk: 2 }, { initiiert: true, waffenart: [art] })),
+    rf(art, 'A', `${STAMM[art]}-Meisterschaft`, `Mit ${n}: Krit +5.`, kampf({ crit: 5 }, mit(art))),
+    s,
+  ]
+})
 
 // ── Persönliche Fähigkeiten (Auswahl bei der Erschaffung, 02 §2) ────────────
 const persoenlich: In[] = [

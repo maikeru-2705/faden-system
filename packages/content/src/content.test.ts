@@ -8,9 +8,9 @@ import { gelaende } from './data/gelaende.ts'
 import { klassen } from './data/klassen.ts'
 import { waffen } from './data/waffen.ts'
 import { begegnungsBudget, movementGrid } from './encounters.ts'
-import { ContentError, loadContent } from './registry.ts'
+import { ContentError, kernDaten, loadContent } from './registry.ts'
 import { ladeInhalte, loadCoreContent } from './dateien.ts'
-import { enemyUnit, figurEinheit, figurFaehigkeiten, toArt, unitFromClass } from './units.ts'
+import { enemyUnit, figurEinheit, figurFaehigkeiten, gelernteFaehigkeiten, gelernteKuenste, toArt, unitFromClass } from './units.ts'
 
 describe('Kerndaten', () => {
   const c = loadCoreContent()
@@ -66,12 +66,43 @@ describe('Fähigkeiten und Kampfkünste', () => {
     }
   })
 
-  it('je Waffenart (ohne Stab) eine Kampfkunst pro Rang D, C, B, A', () => {
-    expect(c.kampfkuenste.size).toBe(28)
+  it('je Waffenart (ohne Stab) Waffenkünste auf D, C, C, B, A, A, S; Klassenkünste passen zur Klasse (E-113)', () => {
     for (const art of ['schwert', 'lanze', 'axt', 'bogen', 'faust', 'wunschmagie', 'willensmagie']) {
-      const raenge = [...c.kampfkuenste.values()].filter((k) => k.art === art).map((k) => k.rang).sort()
-      expect(raenge, art).toEqual(['A', 'B', 'C', 'D'])
+      const raenge = [...c.kampfkuenste.values()].filter((k) => k.art === art && !k.klasse).map((k) => k.rang).sort()
+      expect(raenge, art).toEqual(['A', 'A', 'B', 'C', 'C', 'D', 'S'])
     }
+    const klassenkuenste = [...c.kampfkuenste.values()].filter((k) => k.klasse)
+    expect(klassenkuenste.length).toBeGreaterThanOrEqual(8)
+    for (const k of klassenkuenste) {
+      const kl = c.klassen.get(k.klasse!)!
+      expect([...kl.waffen.haupt, ...kl.waffen.neben], k.id).toContain(k.art)
+    }
+  })
+
+  it('je Waffenart eine Waffenrang-Fähigkeit auf D, C, B, A, S', () => {
+    for (const art of ['schwert', 'lanze', 'axt', 'bogen', 'faust', 'wunschmagie', 'willensmagie', 'stab'] as const) {
+      const raenge = [...c.faehigkeiten.values()].filter((s) => s.waffenrang?.art === art).map((s) => s.waffenrang!.rang).sort()
+      expect(raenge, art).toEqual(['A', 'B', 'C', 'D', 'S'])
+    }
+  })
+
+  it('Gelerntes (E-111): Klassenkunst nur in ihrer Klasse; Erben haben gültige Slots', () => {
+    const fig = { pfad: ['rekrut', 'speertraeger', 'reiter'], raenge: { lanze: 'C' as const }, zusatzFaehigkeiten: [] }
+    expect(gelernteKuenste(c, fig)).toContain('sturmritt')
+    expect(gelernteKuenste(c, { ...fig, pfad: ['rekrut', 'speertraeger', 'waechter'] })).not.toContain('sturmritt')
+    expect(gelernteKuenste(c, { ...fig, pfad: ['rekrut', 'speertraeger', 'waechter'] })).toContain('schildstoss')
+    expect(gelernteFaehigkeiten(c, fig)).toEqual(expect.arrayContaining(['zaehigkeit', 'lanzenfokus', 'rang_lanze_c', 'rang_lanze_d']))
+    for (const id of ['ysolde', 'bram', 'nima', 'tavi']) {
+      const f = c.figuren.get(id)!
+      expect(f.ausgeruestet!.length, id).toBeLessThanOrEqual(5)
+      expect(figurFaehigkeiten(c, id), id).toEqual(expect.arrayContaining([f.persoenlich, ...f.ausgeruestet!]))
+    }
+  })
+
+  it('ausgerüstete Fähigkeit, die nicht gelernt ist, ist ein Datenfehler', () => {
+    const raw = kernDaten()
+    const figuren = (raw.figuren as Array<Record<string, unknown>>).map((f) => (f.id === 'bram' ? { ...f, ausgeruestet: ['zorn'] } : f))
+    expect(() => loadContent({ ...raw, figuren })).toThrow(/zorn ist nicht gelernt/)
   })
 
   it('Klassenfähigkeit wirkt: Klingentänzer-Söldner weicht mit Schwert besser aus', () => {

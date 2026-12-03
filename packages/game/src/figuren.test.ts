@@ -257,7 +257,7 @@ describe('Fähigkeiten und Kampfkünste lernen und ausrüsten (E-111, E-112)', (
     expect(mitFiguren(c, stand.figuren).figuren.get('sf_mira_falk')!.kampfkuenste).toEqual(['gezielter_schuss'])
     // Neu Gelerntes kommt in die freien Slots dazu
     ;({ stand } = spiel([[SL, { typ: 'training', figur: 'sf_mira_falk', art: 'schwert', menge: 20 }], [SL, { typ: 'training', figur: 'sf_mira_falk', art: 'schwert', menge: 10 }]], seededRng(1), stand))
-    expect(stand.figuren.sf_mira_falk!.ausgeruestet!.kuenste).toEqual(['gezielter_schuss', 'panzerspalter'])
+    expect(stand.figuren.sf_mira_falk!.ausgeruestet!.kuenste).toEqual(['gezielter_schuss', 'panzerspalter', 'gegenschnitt'])
     expect(stand.figuren.sf_mira_falk!.ausgeruestet!.faehigkeiten).toContain('rang_schwert_c')
     // Während einer Begegnung nur die SL
     ;({ stand } = spiel([[SL, { typ: 'begegnung_starten', begegnung: 'uebung' }]], seededRng(1), stand))

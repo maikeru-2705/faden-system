@@ -26,7 +26,7 @@ export interface EinheitState {
   maxHp: number
   /** Ausgerüstete Waffe (ID). */
   waffe: string
-  /** Haltbarkeit je Waffe (nur für Kampfkünste, E-13). */
+  /** Haltbarkeit je Waffe (nur für Kampftechniken, E-13). */
   haltbarkeit: Record<string, number>
   erstarrung: number
   amBoden: DownedState | null

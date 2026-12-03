@@ -1,7 +1,7 @@
 /**
  * Statusbildschirm einer Einheit während der Begegnung (E-116), wie „Einheit ansehen“ in Fire Emblem:
  * Werte, Kampfwerte mit allem, was gerade wirkt (Gelände, Auren, Zustände), Stärkungen und Schwächungen,
- * Fähigkeiten, Kampfkünste und Inventar. Nur ansehen, nichts ändern. Esc und „R“ schließen (in Spiel.tsx).
+ * Fähigkeiten, Kampftechniken und Inventar. Nur ansehen, nichts ändern. Esc und „R“ schließen (in Spiel.tsx).
  */
 import { attackPower, attackSpeed, avoid, build, critAvoid, critRate, hitRate, manhattan, protection, STAT_KEYS, type CombatBonus, type CombatUnit } from '@faden/rules'
 import { enemyUnit, figurEinheit, figurFaehigkeiten, terrainAt, type Content } from '@faden/content'
@@ -29,7 +29,7 @@ interface Wirkung {
 
 /** Fähigkeiten-IDs einer Einheit: Figur (persönlich, Klasse, ausgerüstet) bzw. Gegnervorlage. */
 export function faehigkeitenVon(c: Content, e: EinheitState): string[] {
-  if (e.quelle.kind === 'figur') return c.figuren.has(e.quelle.id) ? figurFaehigkeiten(c, e.quelle.id) : []
+  if (e.quelle.kind === 'figur') return c.figuren.has(e.quelle.id) ? figurFaehigkeiten(c, e.quelle.id, e.inventar) : []
   return c.gegner.get(e.quelle.vorlage)?.faehigkeiten ?? []
 }
 
@@ -241,7 +241,7 @@ export function EinheitDetails({ stand, e, bilder, schliessen }: Props) {
                 ))}
               </ul>
             )}
-            <h3>Kampfkünste</h3>
+            <h3>Kampftechniken</h3>
             {kuenste.length === 0 ? (
               <p className="hinweis">Keine.</p>
             ) : (

@@ -92,7 +92,7 @@ export interface FigurState {
 /** Was an einer Figur zu Fähigkeiten gespeichert wird (E-111); bei Erben das Einzige (E-115). */
 export type SlotWahl = Pick<FigurState, 'ausgeruestet' | 'verliehen' | 'entzogen'>
 
-/** Fähigkeiten und Kampfkünste, z. B. ausgerüstet oder gelernt. */
+/** Fähigkeiten und Kampftechniken, z. B. ausgerüstet oder gelernt. */
 export interface Slots {
   faehigkeiten: string[]
   kuenste: string[]

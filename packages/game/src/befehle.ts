@@ -483,10 +483,10 @@ export function angriffVorhersage(c: Content, stand: Spielstand, id: string, zie
   if (w.art === 'stab') return 'Mit einem Stab kann man nicht angreifen.'
   let art
   if (kunst) {
-    if (!kuensteVon(c, e).includes(kunst)) return 'Diese Kampfkunst kennt die Einheit nicht.'
+    if (!kuensteVon(c, e).includes(kunst)) return 'Diese Kampftechnik kennt die Einheit nicht.'
     const k = c.kampfkuenste.get(kunst)!
     if (k.art !== w.art) return `${k.name} braucht eine Waffe der Art ${k.art}.`
-    if ((e.haltbarkeit[wid] ?? 0) <= 0) return `${w.name} ist abgenutzt (Haltbarkeit 0) – keine Kampfkünste.`
+    if ((e.haltbarkeit[wid] ?? 0) <= 0) return `${w.name} ist abgenutzt (Haltbarkeit 0) – keine Kampftechniken.`
     art = toArt(k)
   }
   const a = kampfEinheit(c, stand, id, wid)

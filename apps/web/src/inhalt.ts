@@ -172,14 +172,14 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
     case 'figur/gelernt': {
       const teile = [
         ...ev.faehigkeiten.map((id) => content.faehigkeiten.get(id)?.name ?? id),
-        ...ev.kuenste.map((id) => `die Kunst ${kunstName(id)}`),
+        ...ev.kuenste.map((id) => `die Technik ${kunstName(id)}`),
       ]
       return `${fname(s, ev.figur)} lernt ${aufzaehlen(teile)} (${ev.grund}).`
     }
     case 'figur/ausgeruestet':
-      return `${fname(s, ev.figur)} legt Fähigkeiten und Kampfkünste neu fest.`
+      return `${fname(s, ev.figur)} legt Fähigkeiten und Kampftechniken neu fest.`
     case 'figur/verliehen': {
-      const was = ev.art === 'kunst' ? `die Kunst ${kunstName(ev.id)}` : `„${content.faehigkeiten.get(ev.id)?.name ?? ev.id}“`
+      const was = ev.art === 'kunst' ? `die Technik ${kunstName(ev.id)}` : `„${content.faehigkeiten.get(ev.id)?.name ?? ev.id}“`
       return ev.entziehen ? `Die SL nimmt ${fname(s, ev.figur)} ${was}.` : `Die SL verleiht ${fname(s, ev.figur)} ${was}.`
     }
   }

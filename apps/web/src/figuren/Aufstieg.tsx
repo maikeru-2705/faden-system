@@ -46,7 +46,7 @@ export function Aufstieg({ protokoll, stand }: { protokoll: GespeichertesEreigni
       const basis = { seq: e.seq, figur: id, name: f?.erschaffung.name ?? erbe?.name ?? id, stufe: f?.stufe ?? erbe?.stufe ?? 0, klasse: content.klassen.get(f?.klasse ?? erbe?.pfad.at(-1) ?? '')?.name ?? '' }
       if (e.ereignis.typ === 'figur/gelernt') {
         const ev = e.ereignis as Ev<'figur/gelernt'>
-        const namen = [...ev.faehigkeiten.map((id) => content.faehigkeiten.get(id)?.name ?? id), ...ev.kuenste.map((id) => `Kunst: ${kunstName(id)}`)]
+        const namen = [...ev.faehigkeiten.map((id) => content.faehigkeiten.get(id)?.name ?? id), ...ev.kuenste.map((id) => `Technik: ${kunstName(id)}`)]
         // Gehört zum letzten Aufstieg derselben Figur in diesem Schub
         const dazu = [...anzeigen].reverse().find((a) => a.figur === ev.figur && a.gewinne)
         if (dazu) dazu.gelernt.push(...namen)

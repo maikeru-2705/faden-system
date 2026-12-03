@@ -41,7 +41,7 @@ export function waffenVon(c: Content, e: EinheitState): string[] {
   return [...new Set(g.linie.map((l) => l.waffe))]
 }
 
-/** Kampfkünste einer Figur (Gegner haben keine). */
+/** Kampftechniken einer Figur (Gegner haben keine). */
 export function kuensteVon(c: Content, e: EinheitState): string[] {
   return e.quelle.kind === 'figur' ? [...get(c.figuren, e.quelle.id, 'Figur').kampfkuenste] : []
 }

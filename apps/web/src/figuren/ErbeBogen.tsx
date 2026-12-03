@@ -1,6 +1,6 @@
 /**
  * Bogen eines Erben (E-115): Werte, Ränge und Inventar kommen fest aus den Daten (One-Shot),
- * Fähigkeiten und Kampfkünste belegt man wie bei Spielerfiguren; die SL verleiht und entzieht.
+ * Fähigkeiten und Kampftechniken belegt man wie bei Spielerfiguren; die SL verleiht und entzieht.
  */
 import { useState } from 'react'
 import type { Content } from '@faden/content'

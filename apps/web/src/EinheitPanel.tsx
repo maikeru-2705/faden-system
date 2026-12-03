@@ -66,7 +66,7 @@ export function EinheitPanel({ stand, einheit: e, ziel, setZiel, steuerbar, befe
         <h2 className={`einheit-name ${e.seite}`}>{e.name}</h2>
         <span className="status">{kurzStatus(e)}</span>
         {details && (
-          <button className="leise klein" title="Werte, Zustände, Fähigkeiten, Künste, Inventar (Taste R)" onClick={details}>
+          <button className="leise klein" title="Werte, Zustände, Fähigkeiten, Techniken, Inventar (Taste R)" onClick={details}>
             <Symbol name="person" /> Status
           </button>
         )}
@@ -173,7 +173,10 @@ export function Vorhersage({ fc, a, d, kunst }: { fc: Forecast; a: EinheitState;
     </div>
   )
   const df = fc.defender
-  const schaden = (s: typeof fc.attacker) => `${s.damage}${s.strikes === 2 ? ' ×2' : ''}${s.attacks === 2 ? ' (+)' : ''}`
+  // FW: Der Technik-Bonus gilt nur im ersten Schlag – das Nachsetzen zeigt seinen eigenen Wert
+  const schaden = (s: typeof fc.attacker) =>
+    `${s.damage}${s.strikes > 1 ? ` ×${s.strikes}` : ''}${s.attacks === 2 ? (s.folge && s.folge.damage !== s.damage ? ` (+${s.folge.damage})` : ' (+)') : ''}`
+  const treffer = (s: typeof fc.attacker) => `${s.hit} %${s.attacks === 2 && s.folge && s.folge.hit !== s.hit ? ` / ${s.folge.hit} %` : ''}`
   return (
     <div className="vorhersage" aria-label="Vorhersage">
       <div className="fc-kopf">
@@ -182,7 +185,7 @@ export function Vorhersage({ fc, a, d, kunst }: { fc: Forecast; a: EinheitState;
       </div>
       {zeile('HP', String(a.hp), String(d.hp))}
       {zeile('Schaden', schaden(fc.attacker), df ? schaden(df) : '–')}
-      {zeile('Treffer', `${fc.attacker.hit} %`, df ? `${df.hit} %` : '–')}
+      {zeile('Treffer', treffer(fc.attacker), df ? treffer(df) : '–')}
       {zeile('Krit', `${fc.attacker.crit} %`, df ? `${df.crit} %` : '–')}
       {[...new Set([...(fc.attacker.status ?? []), ...(df?.status ?? [])].map((z) => trefferZustand(z)))].map((name) => {
         const l = fc.attacker.status?.find((z) => trefferZustand(z) === name)
@@ -191,6 +194,7 @@ export function Vorhersage({ fc, a, d, kunst }: { fc: Forecast; a: EinheitState;
       })}
       <p className="fc-fuss">
         {kunst ? `${kunstName(kunst)} · ` : ''}
+        {fc.attacker.kunstProc ? `Auslöser ${fc.attacker.kunstProc.chance} %: Angriff +${fc.attacker.kunstProc.atk} · ` : ''}
         {fc.attacker.effectiveness > 1 ? 'effektiv · ' : ''}
         {!df ? 'kein Gegenangriff · ' : ''}(+) = setzt nach
       </p>

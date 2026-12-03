@@ -150,7 +150,7 @@ export function Bogen({ c, stand, f, istSl, istBesitzer, befehl, bild, bilder }:
 }
 
 /**
- * Fähigkeiten und Kampfkünste (E-111): persönlich und Klasse gelten immer; aus dem Gelernten
+ * Fähigkeiten und Kampftechniken (E-111): persönlich und Klasse gelten immer; aus dem Gelernten
  * belegt man im Lager 5 Fähigkeiten- und 3 Kunst-Slots. Die SL kann verleihen und entziehen.
  */
 export function Faehigkeiten({ c, d, figur, darf, lager, istSl, aus }: { c: Content; d: FaehigkeitenDaten; figur: string; darf: boolean; lager: boolean; istSl: boolean; aus: (b: Befehl) => Promise<void> }) {
@@ -164,7 +164,8 @@ export function Faehigkeiten({ c, d, figur, darf, lager, istSl, aus }: { c: Cont
       return { ...basis, [art]: liste.includes(id) ? liste.filter((x) => x !== id) : [...liste, id] }
     })
   const zahl = (art: 'faehigkeiten' | 'kuenste') => (wahl ? wahl[art].length : (art === 'faehigkeiten' ? d.gelernt : d.kuenste).filter((x) => x.aus).length)
-  const zuViel = zahl('faehigkeiten') > SLOTS.faehigkeiten || zahl('kuenste') > SLOTS.kuenste
+  const max = { faehigkeiten: SLOTS.faehigkeiten, kuenste: d.kunstSlots }
+  const zuViel = zahl('faehigkeiten') > max.faehigkeiten || zahl('kuenste') > max.kuenste
 
   const karte = (x: Eintrag, art: 'faehigkeiten' | 'kuenste' | null) => {
     const an = art ? !!aktiv(art, x.id) : true
@@ -200,11 +201,11 @@ export function Faehigkeiten({ c, d, figur, darf, lager, istSl, aus }: { c: Cont
     const alle = art === 'faehigkeiten' ? d.gelernt : d.kuenste
     const drin = alle.filter((x) => aktiv(art, x.id))
     const rest = alle.filter((x) => !aktiv(art, x.id))
-    const frei = Math.max(0, SLOTS[art] - drin.length)
+    const frei = Math.max(0, max[art] - drin.length)
     return (
       <div className="faeh-spalte">
         <h3>
-          {titel} <span className={`faeh-zaehler ${drin.length > SLOTS[art] ? 'warn' : ''}`}>{drin.length}/{SLOTS[art]}</span>
+          {titel} <span className={`faeh-zaehler ${drin.length > max[art] ? 'warn' : ''}`}>{drin.length}/{max[art]}</span>
         </h3>
         {alle.length === 0 ? (
           <p className="hinweis">{leer}</p>
@@ -233,7 +234,7 @@ export function Faehigkeiten({ c, d, figur, darf, lager, istSl, aus }: { c: Cont
   return (
     <section className="panel faehigkeiten-panel">
       <div className="faeh-kopf">
-        <h2>Fähigkeiten und Kampfkünste</h2>
+        <h2>Fähigkeiten und Kampftechniken</h2>
         {kannWaehlen && !wahl && <span className="hinweis">Karte anklicken zum Aus- oder Ablegen.</span>}
         {darf && !kannWaehlen && <span className="hinweis">Ausrüsten geht im Lager.</span>}
       </div>
@@ -241,10 +242,11 @@ export function Faehigkeiten({ c, d, figur, darf, lager, istSl, aus }: { c: Cont
       <ul className="faeh-gitter faeh-immer">
         {karte(d.persoenlich, null)}
         {d.klassenFaehigkeit && karte(d.klassenFaehigkeit, null)}
+        {d.weitere.map((x) => karte(x, null))}
       </ul>
       <div className="faeh-spalten">
         {spalte('faehigkeiten', 'Fähigkeiten', 'Noch nichts gelernt. Meisterungen (Klassen-EP) und Waffenränge bringen neue Fähigkeiten.')}
-        {spalte('kuenste', 'Kampfkünste', 'Noch keine. Ab Waffenrang D lernt man die erste Kunst.')}
+        {spalte('kuenste', 'Kampftechniken', 'Noch keine. Ab Waffenrang D lernt man die erste Technik.')}
       </div>
       {wahl && (
         <div className="knopf-reihe faeh-leiste">
@@ -292,7 +294,7 @@ function Verleihen({ c, figur, aus }: { c: Content; figur: string; aus: (b: Befe
             </option>
           ))}
         </optgroup>
-        <optgroup label="Kampfkünste">
+        <optgroup label="Kampftechniken">
           {kuenste.map((k) => (
             <option key={k.id} value={`kunst:${k.id}`}>
               {k.name} ({WAFFENART_NAME[k.art]} {k.rang})

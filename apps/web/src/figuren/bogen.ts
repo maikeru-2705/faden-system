@@ -12,7 +12,7 @@ import {
   WEAPON_TYPES,
   type Stats,
 } from '@faden/rules'
-import { classCap, FERTIGKEITEN, figurEinheit, figurMental, figurPersonalStats, HINTERGRUENDE, HERKUENFTE, RANG_EP, type Content } from '@faden/content'
+import { classCap, FERTIGKEITEN, figurEinheit, figurMental, figurPersonalStats, HINTERGRUENDE, HERKUENFTE, kunstSlotsVon, RANG_EP, type Content } from '@faden/content'
 import { ausgeruestetVon, erbeAusgeruestet, erbeGelernt, fertigkeitenVon, figurGelernt, rangVon, wachstumVon, type FigurState, type Slots, type SlotWahl } from '@faden/game'
 
 export const WERT_NAME: Record<(typeof STAT_KEYS)[number], string> = {
@@ -38,6 +38,10 @@ export interface BogenDaten {
   faehigkeiten: Array<{ name: string; beschreibung: string }>
   persoenlich: Eintrag
   klassenFaehigkeit: Eintrag | null
+  /** Lore und Talismane: gelten immer, ohne Slot (E-118). */
+  weitere: Eintrag[]
+  /** Kampftechnik-Slots der Klasse (3 + FW-Bonus, E-117). */
+  kunstSlots: number
   /** Alles Gelernte mit Slot-Status (E-111). */
   gelernt: Eintrag[]
   kuenste: Eintrag[]
@@ -77,15 +81,15 @@ function freischaltung(c: Content, f: { klasse: string }, art: (typeof WEAPON_TY
   if (!naechster) return null
   const neu = [
     ...[...c.faehigkeiten.values()].filter((x) => x.waffenrang?.art === art && x.waffenrang.rang === naechster).map((x) => x.name),
-    ...[...c.kampfkuenste.values()].filter((k) => k.art === art && k.rang === naechster && (!k.klasse || k.klasse === f.klasse)).map((k) => `Kunst ${k.name}`),
+    ...[...c.kampfkuenste.values()].filter((k) => k.art === art && k.rang === naechster && (!k.klasse || k.klasse === f.klasse)).map((k) => `Technik ${k.name}`),
   ]
   return neu.length ? `Bei ${naechster}: ${neu.join(', ')}` : null
 }
 
 /** Der Fähigkeiten-Teil des Bogens (E-111): persönlich, Klasse, Gelerntes mit Slot-Status. */
-export type FaehigkeitenDaten = Pick<BogenDaten, 'persoenlich' | 'klassenFaehigkeit' | 'gelernt' | 'kuenste'>
+export type FaehigkeitenDaten = Pick<BogenDaten, 'persoenlich' | 'klassenFaehigkeit' | 'weitere' | 'kunstSlots' | 'gelernt' | 'kuenste'>
 
-function faehigkeitenDaten(c: Content, o: { persoenlich: string; persoenlichText?: string; klasse: string; gelernt: Slots; slots: Slots; wahl: SlotWahl }): FaehigkeitenDaten {
+function faehigkeitenDaten(c: Content, o: { persoenlich: string; persoenlichText?: string; klasse: string; gelernt: Slots; slots: Slots; wahl: SlotWahl; lore?: readonly string[]; inventar: readonly string[] }): FaehigkeitenDaten {
   const k = c.klassen.get(o.klasse)!
   const px = c.faehigkeiten.get(o.persoenlich)
   const persoenlich: Eintrag = {
@@ -106,7 +110,16 @@ function faehigkeitenDaten(c: Content, o: { persoenlich: string; persoenlichText
     const quelle = !x ? '' : o.wahl.verliehen?.kuenste.includes(id) ? 'verliehen' : x.klasse ? `Klasse ${c.klassen.get(x.klasse)?.name ?? x.klasse}` : `${WAFFENART_NAME[x.art]} ${x.rang}`
     return { id, name: x?.name ?? id, beschreibung: kunstInfo(c, id), quelle, aus: o.slots.kuenste.includes(id) }
   })
-  return { persoenlich, klassenFaehigkeit, gelernt, kuenste }
+  const loreIds = [...(o.lore ?? []), ...(o.wahl.verliehen?.faehigkeiten ?? [])].filter((id) => c.faehigkeiten.get(id)?.quelle === 'lore')
+  const weitere: Eintrag[] = [
+    ...[...new Set(loreIds)].map((id) => ({ id, name: c.faehigkeiten.get(id)!.name, beschreibung: c.faehigkeiten.get(id)!.beschreibung, quelle: 'Lore', aus: true })),
+    ...o.inventar.flatMap((gid) => {
+      const g = c.gegenstaende.get(gid)
+      const x = g?.art === 'talisman' && g.faehigkeit ? c.faehigkeiten.get(g.faehigkeit) : undefined
+      return x ? [{ id: x.id, name: x.name, beschreibung: x.beschreibung, quelle: `Talisman: ${g!.name}`, aus: true }] : []
+    }),
+  ]
+  return { persoenlich, klassenFaehigkeit, weitere, kunstSlots: kunstSlotsVon(k), gelernt, kuenste }
 }
 
 /** Kampfwerte einer Figur der Spieldaten (Spielerfigur oder Erbe). */
@@ -173,7 +186,7 @@ export function erbeBogenDaten(c: Content, id: string, wahl: SlotWahl = {}): Erb
     mental: [['Wissen', m.wissen], ['Weisheit', m.weisheit], ['Wille', m.wille], ['Wunsch', m.wunsch]],
     raenge,
     inventar: f.inventar.map((x) => inventarZeile(c, x)),
-    ...faehigkeitenDaten(c, { persoenlich: f.persoenlich, klasse: k.id, gelernt, slots: erbeAusgeruestet(c, f, wahl, gelernt), wahl }),
+    ...faehigkeitenDaten(c, { persoenlich: f.persoenlich, klasse: k.id, gelernt, slots: erbeAusgeruestet(c, f, wahl, gelernt), wahl, lore: f.zusatzFaehigkeiten, inventar: f.inventar }),
   }
 }
 
@@ -200,15 +213,16 @@ export function bogenDaten(c: Content, f: FigurState): BogenDaten {
     return { art, rang, ep, naechste: schwellen.find((x) => x > ep) ?? null, talent: f.erschaffung.talente.includes(art), freischaltung: freischaltung(c, f, art, rang) }
   })
   const g = figurGelernt(c, f)
-  const { persoenlich, klassenFaehigkeit, gelernt, kuenste } = faehigkeitenDaten(c, {
+  const { persoenlich, klassenFaehigkeit, weitere, kunstSlots, gelernt, kuenste } = faehigkeitenDaten(c, {
     persoenlich: f.erschaffung.persoenlich ?? 'eigene',
     ...(f.erschaffung.persoenlichText ? { persoenlichText: f.erschaffung.persoenlichText } : {}),
     klasse: f.klasse,
     gelernt: g,
     slots: ausgeruestetVon(c, f, g),
     wahl: f,
+    inventar: f.inventar,
   })
-  const faehigkeiten = [persoenlich, ...(klassenFaehigkeit ? [klassenFaehigkeit] : []), ...gelernt.filter((x) => x.aus)].map((x) => ({
+  const faehigkeiten = [persoenlich, ...(klassenFaehigkeit ? [klassenFaehigkeit] : []), ...weitere, ...gelernt.filter((x) => x.aus)].map((x) => ({
     name: x === klassenFaehigkeit ? `${x.name} (Klasse)` : x.name,
     beschreibung: x.beschreibung,
   }))
@@ -228,6 +242,8 @@ export function bogenDaten(c: Content, f: FigurState): BogenDaten {
     faehigkeiten,
     persoenlich,
     klassenFaehigkeit,
+    weitere,
+    kunstSlots,
     gelernt,
     kuenste,
     inventar,
@@ -252,7 +268,7 @@ export function bogenMarkdown(c: Content, f: FigurState): string {
   const reserve = d.gelernt.filter((x) => !x.aus)
   if (reserve.length) z.push('Gelernt, nicht ausgerüstet: ' + reserve.map((x) => x.name).join(', '), '')
   const kuenste = d.kuenste.filter((x) => x.aus)
-  z.push('## Kampfkünste', '', ...(kuenste.length ? kuenste.map((x) => `- **${x.name}** (${x.quelle}): ${x.beschreibung}`) : ['–']), '')
+  z.push('## Kampftechniken', '', ...(kuenste.length ? kuenste.map((x) => `- **${x.name}** (${x.quelle}): ${x.beschreibung}`) : ['–']), '')
   z.push('## Inventar', '', ...d.inventar.map((x, i) => `- ${x.name}${i === 0 ? ' (ausgerüstet)' : ''} – ${x.info}`), '')
   z.push(`*Export aus dem Faden-System, ${new Date().toLocaleDateString('de-DE')}.*`, '')
   return z.join('\n')

@@ -146,7 +146,7 @@ export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl,
             ))}
           </select>
           {kuenste.length > 0 && (
-            <select value={kunst} onChange={(ev) => setKunst(ev.target.value)} aria-label="Kampfkunst">
+            <select value={kunst} onChange={(ev) => setKunst(ev.target.value)} aria-label="Kampftechnik">
               <option value="">Normaler Angriff</option>
               {kuenste.map((k) => (
                 <option key={k.id} value={k.id} disabled={(e.haltbarkeit[waffe] ?? 0) <= 0}>

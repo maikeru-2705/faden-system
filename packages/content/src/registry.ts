@@ -134,8 +134,8 @@ export function loadContent(raw: RawContent): Content {
   for (const k of kampfkuenste.values()) {
     if (!k.klasse) continue
     const kl = klassen.get(k.klasse)
-    if (!kl) problems.push(`Kampfkunst ${k.id}: unbekannte Klasse ${k.klasse}`)
-    else if (![...kl.waffen.haupt, ...kl.waffen.neben].includes(k.art)) problems.push(`Kampfkunst ${k.id}: ${kl.name} führt keine Waffe der Art ${k.art}`)
+    if (!kl) problems.push(`Kampftechnik ${k.id}: unbekannte Klasse ${k.klasse}`)
+    else if (![...kl.waffen.haupt, ...kl.waffen.neben].includes(k.art)) problems.push(`Kampftechnik ${k.id}: ${kl.name} führt keine Waffe der Art ${k.art}`)
   }
   for (const s of faehigkeiten.values()) {
     if (s.quelle === 'waffenrang' && !s.waffenrang) problems.push(`Fähigkeit ${s.id}: Waffenrang-Fähigkeit ohne Art und Rang`)
@@ -226,9 +226,9 @@ export function loadContent(raw: RawContent): Content {
     }
     for (const kid of f.kampfkuenste) {
       const k = kampfkuenste.get(kid)
-      if (!k) { p(`unbekannte Kampfkunst ${kid}`); continue }
+      if (!k) { p(`unbekannte Kampftechnik ${kid}`); continue }
       if (!rankOk(f.raenge[k.art], k.rang)) p(`${k.name} braucht Rang ${k.rang} in ${k.art}`)
-      if (k.klasse && k.klasse !== f.pfad.at(-1)) p(`${k.name} ist eine Kunst der Klasse ${k.klasse}`)
+      if (k.klasse && k.klasse !== f.pfad.at(-1)) p(`${k.name} ist eine Technik der Klasse ${k.klasse}`)
       if (k.nurMeisterung && !f.pfad.slice(0, -1).some((kl) => klassen.get(kl)?.meisterKunst === kid)) p(`${k.name} lernt man nur mit einer Meisterung`)
     }
     if (f.kampfkuenste.length > kunstSlotsVon(aktiv)) p(`mehr als ${kunstSlotsVon(aktiv)} Kampftechniken ausgerüstet`)
@@ -292,12 +292,12 @@ export function loadContent(raw: RawContent): Content {
   return { klassen, waffen, gegenstaende, gelaende, gegner, faehigkeiten, kampfkuenste, figuren, karten, begegnungen, szenen }
 }
 
-/** Präfix eigener Fähigkeiten und Kampfkünste aus der Werkstatt (E-114). */
+/** Präfix eigener Fähigkeiten und Kampftechniken aus der Werkstatt (E-114). */
 export const EIGEN_PRAEFIX = 'eigen_'
 
 /**
  * Kerndaten plus Inhalte aus der Werkstatt (E-66, E-114): Karten, Begegnungen und Szenen kommen ganz aus den Dateien,
- * eigene Fähigkeiten und Kampfkünste kommen zu den eingebauten dazu.
+ * eigene Fähigkeiten und Kampftechniken kommen zu den eingebauten dazu.
  */
 export function mitEigenenInhalten(
   kern: RawContent,

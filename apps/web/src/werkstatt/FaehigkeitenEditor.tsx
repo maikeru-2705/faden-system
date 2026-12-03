@@ -1,5 +1,5 @@
 /**
- * Werkstatt: eigene Fähigkeiten und Kampfkünste (E-114). Gespeichert in inhalte/faehigkeiten/ und inhalte/kampfkuenste/,
+ * Werkstatt: eigene Fähigkeiten und Kampftechniken (E-114). Gespeichert in inhalte/faehigkeiten/ und inhalte/kampfkuenste/,
  * IDs mit „eigen_“. Eingebaute sind nur zum Ansehen und Kopieren. Die SL verleiht sie auf dem Figurenbogen.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
@@ -206,7 +206,7 @@ export function FaehigkeitenEditor({ inhaltVersion }: { inhaltVersion: number })
             Fähigkeiten
           </button>
           <button role="tab" aria-selected={art === 'kampfkuenste'} onClick={() => wechsleArt('kampfkuenste')}>
-            Kampfkünste
+            Kampftechniken
           </button>
         </div>
         <div className="zeile">
@@ -215,7 +215,7 @@ export function FaehigkeitenEditor({ inhaltVersion }: { inhaltVersion: number })
             <input type="checkbox" checked={nurEigene} onChange={(e) => setNurEigene(e.target.checked)} /> nur eigene
           </label>
           <button disabled={geaendert && !neu && !!id} onClick={() => anlegen()}>
-            {art === 'faehigkeiten' ? 'Neue Fähigkeit …' : 'Neue Kunst …'}
+            {art === 'faehigkeiten' ? 'Neue Fähigkeit …' : 'Neue Technik …'}
           </button>
         </div>
         <ul className="liste klein">
@@ -736,7 +736,7 @@ function KunstVorschau({ k }: { k: Kampfkunst }) {
           </thead>
           <tbody>
             {zeile('normal', ohne)}
-            {zeile(k.name || 'mit Kunst', mit)}
+            {zeile(k.name || 'mit Technik', mit)}
           </tbody>
         </table>
       </div>

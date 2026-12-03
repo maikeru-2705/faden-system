@@ -379,7 +379,7 @@ export function figurBefehl(c: Content, stand: Spielstand, akteur: Akteur, b: Fi
       const f = stand.figuren[b.figur]
       if (!erbe && (!f || f.status !== 'freigegeben')) return fehler('Diese Figur ist nicht freigegeben.')
       const bekannt = b.art === 'kunst' ? c.kampfkuenste.get(b.id) : c.faehigkeiten.get(b.id)
-      if (!bekannt) return fehler(b.art === 'kunst' ? 'Unbekannte Kampfkunst.' : 'Unbekannte Fähigkeit.')
+      if (!bekannt) return fehler(b.art === 'kunst' ? 'Unbekannte Kampftechnik.' : 'Unbekannte Fähigkeit.')
       if (b.art === 'faehigkeit' && (bekannt as { quelle: string }).quelle === 'klasse') return fehler('Klassenfähigkeiten kommen mit der Klasse.')
       const ev: Ereignis = { typ: 'figur/verliehen', figur: b.figur, art: b.art, id: b.id, entziehen: !!b.entziehen }
       if (erbe) return ok(...erbeVerleihen(c, stand, b.figur, ev))

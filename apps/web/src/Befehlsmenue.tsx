@@ -8,6 +8,7 @@ import {
   aktiveFaehigkeiten,
   angriffVorhersage,
   freieFelderNahe,
+  heilZiele,
   inventarVon,
   kuensteVon,
   moeglicheUnterstuetzungen,
@@ -86,11 +87,9 @@ export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl,
   // Was geht von hier aus?
   const ziele = angreifbar(stand, e)
   const verbuendete = Object.values(stand.einheiten).filter((u) => u.aktiv && u.seite === e.seite && u.id !== e.id)
-  const staebe = waffenVon(c, e).filter((w) => content.waffen.get(w)?.art === 'stab')
-  const heilziele = staebe.flatMap((s) => {
-    const [min, max] = reichweite(c, stand, e.id, s)
-    return verbuendete.filter((u) => manhattan(e, u) >= min && manhattan(e, u) <= max && (u.hp < u.maxHp || u.amBoden)).map((u) => ({ stab: s, u }))
-  })
+  // Heilen (Stab): erscheint immer, wenn die Einheit einen Stab trägt; ohne Ziel ausgegraut mit Grund
+  const heilen = heilZiele(c, stand, e.id)
+  const heilziele = heilen.ziele.map(({ stab, ziel: u }) => ({ stab, u }))
   const nachbarn = verbuendete.filter((u) => manhattan(e, u) === 1)
   const items = inventarVon(c, e).filter((id) => c.gegenstaende.get(id)?.art === 'verbrauch')
   const karte = stand.karte ? c.karten.get(stand.karte) : undefined
@@ -106,8 +105,8 @@ export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl,
   // Aktive Fähigkeiten mit Wirkung (E-98); ohne Ziel in Reichweite erscheinen sie nicht
   const faehig = aktiveFaehigkeiten(c, stand, e.id).filter((a) => a.automatisch && (a.ziele === 'selbst' || a.ziele.length > 0 || a.gesperrt))
 
-  const eintrag = (name: SymbolName, text: string, onClick: () => void, aus = false) => (
-    <button key={text} className="befehl" onClick={onClick} disabled={aus}>
+  const eintrag = (name: SymbolName, text: string, onClick: () => void, aus = false, titel?: string) => (
+    <button key={text} className="befehl" onClick={onClick} disabled={aus} title={titel}>
       <Symbol name={name} />
       <span>{text}</span>
     </button>
@@ -306,7 +305,8 @@ export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl,
     <div className="befehlsmenue" role="menu" aria-label={`Befehle für ${e.name}`}>
       <p className="befehl-titel">{e.name}</p>
       {ziele.length > 0 && eintrag('angriff', 'Angreifen', () => setModus('angriff'))}
-      {heilziele.length > 0 && eintrag('heilen', 'Heilen', () => setModus('heilen'))}
+      {heilen.hatStab && eintrag('heilen', heilziele.length ? 'Heilen' : 'Heilen (niemand in Reichweite)', () => setModus('heilen'), !heilziele.length, heilen.grund ?? undefined)}
+      {heilen.hatStab && !heilziele.length && heilen.grund && <p className="befehl-grund">{heilen.grund}</p>}
       {items.length > 0 && eintrag('beutel', 'Gegenstand', () => setModus('gegenstand'))}
       {objekte.length > 0 && eintrag('tuer', 'Öffnen', () => setModus('oeffnen'))}
       {wach.length > 0 && eintrag('haken', 'Wachrütteln', () => setModus('wachruetteln'))}

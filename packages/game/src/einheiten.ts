@@ -238,3 +238,42 @@ export function restNachAktion(c: Content, e: EinheitState): Ereignis[] {
   const rest = restbewegungVon(c, e)
   return rest > 0 ? [{ typ: 'einheit/rest', id: e.id, rest }] : []
 }
+
+/** Felder, auf die die Einheit von ihren erreichbaren Feldern aus einen Stab wirken kann (grün auf der Karte, wie in FE). */
+export function stabbereich(c: Content, stand: Spielstand, id: string): Set<string> {
+  const e = stand.einheiten[id]
+  if (!e || !stand.karte) return new Set()
+  const karte = get(c.karten, stand.karte, 'Karte')
+  const steh = e.hatBewegt ? [`${e.x},${e.y}`] : [...bewegungsbereich(c, stand, id).keys()]
+  const out = new Set<string>()
+  for (const wid of waffenVon(c, e)) {
+    if (c.waffen.get(wid)?.art !== 'stab') continue
+    for (const f of attackCells({ width: karte.zeilen[0]!.length, height: karte.zeilen.length }, steh, reichweite(c, stand, id, wid))) out.add(f)
+  }
+  return out
+}
+
+/**
+ * Wen die Einheit von ihrem Feld aus mit einem Stab heilen kann – und wenn niemand, warum nicht.
+ * Stäbe heilen nur andere (wie in FE); Ziele: verwundet oder am Boden.
+ */
+export function heilZiele(c: Content, stand: Spielstand, id: string): { ziele: Array<{ stab: string; ziel: EinheitState }>; grund: string | null; hatStab: boolean } {
+  const e = stand.einheiten[id]
+  if (!e) return { ziele: [], grund: null, hatStab: false }
+  const staebe = waffenVon(c, e).filter((w) => c.waffen.get(w)?.art === 'stab')
+  if (!staebe.length) return { ziele: [], grund: null, hatStab: false }
+  const verbuendete = Object.values(stand.einheiten).filter((u) => u.aktiv && u.seite === e.seite && u.id !== e.id)
+  const verwundet = verbuendete.filter((u) => u.hp < u.maxHp || u.amBoden)
+  const bereich = staebe.map((s) => ({ s, rw: reichweite(c, stand, id, s) }))
+  const ziele = bereich.flatMap(({ s, rw: [min, max] }) =>
+    verwundet.filter((u) => manhattan(e, u) >= min && manhattan(e, u) <= max).map((u) => ({ stab: s, ziel: u })),
+  )
+  if (ziele.length) return { ziele, grund: null, hatStab: true }
+  const rw = bereich.map(({ s, rw: [min, max] }) => `${c.waffen.get(s)?.name ?? s} ${min === max ? min : `${min}–${max}`}`).join(', ')
+  const grund = verwundet.length
+    ? `Niemand Verwundetes in Reichweite (${rw}). Verwundet: ${verwundet.map((u) => `${u.name} ${u.hp}/${u.maxHp}, ${manhattan(e, u)} Felder entfernt`).join('; ')}.`
+    : e.hp < e.maxHp
+      ? 'Stäbe heilen nur andere, nicht den Heiler selbst. Sonst ist niemand verwundet.'
+      : 'Niemand ist verwundet.'
+  return { ziele, grund, hatStab: true }
+}

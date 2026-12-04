@@ -6,6 +6,7 @@ import { classCap, KLASSENSTUFEN, SLOTS, STUFE_AB, type Content, type Klasse } f
 import { STAT_KEYS, WEAPON_TYPES, type WeaponType } from '@faden/rules'
 import { klasseFrei, mitKlassenboden, type Befehl, type FigurState, type Spielstand } from '@faden/game'
 import { bogenDaten, bogenMarkdown, faehigkeitQuelle, WAFFENART_NAME, WERT_NAME, type Eintrag, type FaehigkeitenDaten } from './bogen.ts'
+import { erklaerung, erstarrungTooltip, WERT_ERKLAERUNG } from '../erklaerungen.ts'
 
 interface Props {
   c: Content
@@ -48,7 +49,9 @@ export function Bogen({ c, stand, f, istSl, istBesitzer, befehl, bild, bilder }:
             <p className="kapitel-zeile">
               Seit dem letzten Lager: HP {f.kapitel.hp}
               {f.kapitel.wunden > 0 && <span className="abzeichen gegner">{f.kapitel.wunden} {f.kapitel.wunden === 1 ? 'Wunde' : 'Wunden'} (−{f.kapitel.wunden * 20} % max HP)</span>}
-              {f.kapitel.erstarrung > 0 && <span className="abzeichen">Erstarrung {f.kapitel.erstarrung}</span>}
+              {f.kapitel.erstarrung > 0 && <span className="abzeichen erklaert" title={erstarrungTooltip(f.kapitel.erstarrung)}>
+                  Erstarrung {f.kapitel.erstarrung}
+                </span>}
             </p>
           )}
         </div>
@@ -83,7 +86,9 @@ export function Bogen({ c, stand, f, istSl, istBesitzer, befehl, bild, bilder }:
             <tbody>
               {d.werte.map((w) => (
                 <tr key={w.k}>
-                  <th>{WERT_NAME[w.k]}</th>
+                  <th className="erklaert" title={WERT_ERKLAERUNG[w.k]}>
+                    {WERT_NAME[w.k]}
+                  </th>
                   <td className={`zahl gross ${w.gezeigt >= w.grenze ? 'am-limit' : ''}`}>{w.gezeigt}</td>
                   <td className="zahl hinweis">
                     {w.persoenlich}
@@ -102,7 +107,9 @@ export function Bogen({ c, stand, f, istSl, istBesitzer, befehl, bild, bilder }:
           <dl className="werte-liste">
             {d.kampf.map(([k, v]) => (
               <div key={k}>
-                <dt>{k}</dt>
+                <dt className="erklaert" title={erklaerung(k)}>
+                  {k}
+                </dt>
                 <dd>{v}</dd>
               </div>
             ))}
@@ -111,7 +118,9 @@ export function Bogen({ c, stand, f, istSl, istBesitzer, befehl, bild, bilder }:
           <dl className="werte-liste">
             {d.mental.map(([k, v]) => (
               <div key={k}>
-                <dt>{k}</dt>
+                <dt className="erklaert" title={erklaerung(k)}>
+                  {k}
+                </dt>
                 <dd>{v}</dd>
               </div>
             ))}

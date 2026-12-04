@@ -41,6 +41,7 @@
   --b-bewegung: rgba(40, 110, 220, 0.38);
   --b-angriff: rgba(210, 50, 50, 0.3);
   --b-bedrohung: rgba(130, 60, 170, 0.28);
+  --b-heilung: rgba(40, 160, 80, 0.32);
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
   color-scheme: light;
@@ -190,6 +191,12 @@ button.symbol.aktiv { background: color-mix(in srgb, var(--gold) 22%, var(--pane
 .bereich-bewegung { fill: var(--b-bewegung); cursor: pointer; }
 .bereich-angriff { fill: var(--b-angriff); pointer-events: none; }
 .bereich-bedrohung { fill: var(--b-bedrohung); pointer-events: none; }
+.bereich-heilung { fill: var(--b-heilung); pointer-events: none; }
+/* Begriffe mit Erklärung beim Überfahren */
+.erklaert { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+.stufen-liste { margin: 4px 0 0; padding-left: 18px; font-size: 0.8rem; color: var(--muted); }
+.stufen-liste li.aktiv { color: var(--ink); font-weight: 600; }
+.befehl-grund { margin: 0 0 4px; padding: 0 8px; max-width: 260px; font-size: 0.75rem; color: var(--muted); }
 .bereich-ziel { fill: none; stroke: var(--gegner); stroke-width: 3; pointer-events: none; }
 
 .marke { cursor: pointer; }

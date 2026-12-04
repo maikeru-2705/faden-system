@@ -6,7 +6,7 @@ import {
   istVorhersehbar,
   kannHandeln,
   kuensteVon,
-  reichweite,
+  heilZiele,
   waffenVon,
   type Befehl,
   type EinheitState,
@@ -14,6 +14,7 @@ import {
 } from '@faden/game'
 import { content, inhaltFuer, kunstName, kurzStatus, waffeName, trefferZustand } from './inhalt.ts'
 import { AktionenPanel } from './AktionenPanel.tsx'
+import { erstarrungTooltip, WERT_ERKLAERUNG } from './erklaerungen.ts'
 import { Symbol } from './Symbol.tsx'
 
 interface Props {
@@ -48,16 +49,8 @@ export function EinheitPanel({ stand, einheit: e, ziel, setZiel, steuerbar, befe
 
   // Heilen und Wachrütteln: mögliche Ziele
   const verbuendete = Object.values(stand.einheiten).filter((u) => u.aktiv && u.seite === e.seite && u.id !== e.id)
-  const staebe = waffenVon(c, e).filter((w) => content.waffen.get(w)?.art === 'stab')
-  const heilziele = staebe.flatMap((s) => {
-    const [min, max] = reichweite(c, stand, e.id, s)
-    return verbuendete
-      .filter((u) => {
-        const d = manhattan(e, u)
-        return d >= min && d <= max && (u.hp < u.maxHp || u.amBoden)
-      })
-      .map((u) => ({ stab: s, ziel: u }))
-  })
+  const heilen = heilZiele(c, stand, e.id)
+  const heilziele = heilen.ziele
   const wachZiele = verbuendete.filter((u) => u.erstarrung > 0 && manhattan(e, u) === 1)
 
   return (
@@ -73,14 +66,18 @@ export function EinheitPanel({ stand, einheit: e, ziel, setZiel, steuerbar, befe
       </header>
       <dl className="werte-zeile">
         <div>
-          <dt>HP</dt>
+          <dt className="erklaert" title={WERT_ERKLAERUNG.hp}>
+            HP
+          </dt>
           <dd>
             {e.hp}/{e.maxHp}
           </dd>
         </div>
         <div>
-          <dt>Erstarrung</dt>
-          <dd>{e.erstarrung}</dd>
+          <dt className="erklaert" title={erstarrungTooltip(e.erstarrung)}>
+            Erstarrung
+          </dt>
+          <dd title={erstarrungTooltip(e.erstarrung)}>{e.erstarrung}</dd>
         </div>
         <div>
           <dt>Waffe</dt>

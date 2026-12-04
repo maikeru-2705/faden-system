@@ -1,7 +1,7 @@
 /** Der Spielbildschirm: Kopfzeile, Karte mit Befehlsmenü, Seitenleiste (UI-Überarbeitung E-88 bis E-90). */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { manhattan, type Strike } from '@faden/rules'
-import { angriffsbereich, bedrohung, bewegungsbereich, kannHandeln, reichweite, siegStand, type EinheitState, type GespeichertesEreignis } from '@faden/game'
+import { angriffsbereich, bedrohung, bewegungsbereich, stabbereich, kannHandeln, reichweite, siegStand, type EinheitState, type GespeichertesEreignis } from '@faden/game'
 import { api } from './api.ts'
 import { EinheitPanel } from './EinheitPanel.tsx'
 import { EinheitDetails } from './EinheitDetails.tsx'
@@ -108,6 +108,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
         leer.bewegung = new Set(bewegungsbereich(c, stand, gewaehlt.id).keys())
         leer.bewegung.delete(`${gewaehlt.x},${gewaehlt.y}`)
         leer.angriff = angriffsbereich(c, stand, gewaehlt.id)
+        leer.heilung = stabbereich(c, stand, gewaehlt.id)
       }
       if (!menueOffen || modus === 'angriff') {
         const [min, max] = reichweite(c, stand, gewaehlt.id)

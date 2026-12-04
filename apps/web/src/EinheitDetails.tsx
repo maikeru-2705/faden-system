@@ -7,6 +7,7 @@ import { attackPower, attackSpeed, avoid, build, critAvoid, critRate, hitRate, m
 import { enemyUnit, figurEinheit, figurFaehigkeiten, terrainAt, type Content } from '@faden/content'
 import { istVorhersehbar, inventarVon, kampfEinheit, kuensteVon, movVon, ZUSTAND_NAME, ZUSTAND_TEXT, type EinheitState, type Spielstand } from '@faden/game'
 import { inhaltFuer } from './inhalt.ts'
+import { ERSTARRUNG_LOESEN, ERSTARRUNG_STUFEN, erklaerung, erstarrungTooltip, erstarrungWirkung, WERT_ERKLAERUNG } from './erklaerungen.ts'
 import { kunstInfo, WAFFENART_NAME, WERT_NAME } from './figuren/bogen.ts'
 import { Symbol } from './Symbol.tsx'
 
@@ -25,6 +26,9 @@ interface Wirkung {
   text: string
   gut: boolean
   dauer?: string
+  /** Stufen mit Markierung der aktuellen (Erstarrung). */
+  stufen?: Array<{ text: string; aktiv: boolean }>
+  tooltip?: string
 }
 
 /** Fähigkeiten-IDs einer Einheit: Figur (persönlich, Klasse, ausgerüstet) bzw. Gegnervorlage. */
@@ -63,7 +67,7 @@ function auren(c: Content, stand: Spielstand, e: EinheitState): Wirkung[] {
         if (q.id === e.id && !a.selbst) continue
         const passt = a.ziel === 'verbuendete' ? q.seite === e.seite : q.seite !== e.seite
         if (!passt || (a.zielTags && !a.zielTags.some((t) => tags.includes(t)))) continue
-        const teile = [boni(a.bonus), a.mov ? `Mov ${vz(a.mov)}` : '', a.schutz?.minus ? `Zustandschancen gegen sie −${a.schutz.minus}` : '', a.schutz?.immun?.length ? `geschützt vor: ${a.schutz.immun.join(', ')}` : ''].filter(Boolean)
+        const teile = [boni(a.bonus), a.mov ? `Mov ${vz(a.mov)}` : '', a.schutz?.minus ? `Zustandschancen gegen sie −${a.schutz.minus}` : '', a.schutz?.immun?.length ? `geschützt vor: ${a.schutz.immun.map((z) => ZUSTAND_NAME[z as keyof typeof ZUSTAND_NAME] ?? z).join(', ')}` : ''].filter(Boolean)
         out.push({ name: `${fx!.name} (${q.id === e.id ? 'selbst' : q.name})`, text: teile.join(' · ') || fx!.beschreibung, gut: a.ziel === 'verbuendete' })
       }
     }
@@ -82,7 +86,14 @@ function wirkungen(c: Content, stand: Spielstand, e: EinheitState): Wirkung[] {
       ...(z.quelle ? { name: `${ZUSTAND_NAME[z.art]} (durch ${z.quelle})` } : {}),
     })
   }
-  if (e.erstarrung > 0) out.push({ name: `Erstarrung ${e.erstarrung}`, text: `Treffer −10${e.erstarrung >= 3 ? ', kein Gegenangriff' : ''}. Weg im Lager oder durch Wachrütteln.`, gut: false })
+  if (e.erstarrung > 0)
+    out.push({
+      name: `Erstarrung ${e.erstarrung} von 4`,
+      text: `Wirkt jetzt: ${erstarrungWirkung(e.erstarrung)}. ${ERSTARRUNG_LOESEN}`,
+      gut: false,
+      stufen: ERSTARRUNG_STUFEN.map((s) => ({ text: `Stufe ${s.stufe}: ${s.text}`, aktiv: s.stufe <= e.erstarrung })),
+      tooltip: erstarrungTooltip(e.erstarrung),
+    })
   if (e.amBoden) out.push({ name: 'Am Boden', text: 'Kann nicht handeln, bis jemand hilft.', gut: false })
   if (istVorhersehbar(e)) out.push({ name: 'Vorhersehbar', text: 'Zweimal hintereinander dasselbe genutzt: „Das Drehbuch kennt dich“ wirkt gegen sie (Treffer +30, Krit +10).', gut: false })
   if (e.traegt) out.push({ name: 'Trägt jemanden', text: `Spd und Dex halbiert (trägt ${stand.einheiten[e.traegt]?.name ?? '…'}).`, gut: false })
@@ -187,7 +198,9 @@ export function EinheitDetails({ stand, e, bilder, schliessen }: Props) {
                 const d = jetzt.stats[s] - basis.stats[s]
                 return (
                   <div key={s}>
-                    <dt>{WERT_NAME[s]}</dt>
+                    <dt className="erklaert" title={WERT_ERKLAERUNG[s]}>
+                      {WERT_NAME[s]}
+                    </dt>
                     <dd>
                       {jetzt.stats[s]}
                       {d !== 0 && <span className={`delta ${d > 0 ? 'plus' : 'minus'}`}>{vz(d)}</span>}
@@ -200,7 +213,9 @@ export function EinheitDetails({ stand, e, bilder, schliessen }: Props) {
             <dl className="details-werte">
               {kampf.map(([k, v, b]) => (
                 <div key={k}>
-                  <dt>{k}</dt>
+                  <dt className="erklaert" title={erklaerung(k)}>
+                    {k}
+                  </dt>
                   <dd>
                     {v}
                     {v !== b && <span className={`delta ${v > b ? 'plus' : 'minus'}`}>{vz(v - b)}</span>}
@@ -266,10 +281,19 @@ export function EinheitDetails({ stand, e, bilder, schliessen }: Props) {
 
 function wirkungZeile(w: Wirkung) {
   return (
-    <li key={w.name + w.text}>
+    <li key={w.name + w.text} title={w.tooltip}>
       <strong className={w.gut ? 'gut' : 'schlecht'}>{w.name}</strong>
       {w.dauer && <span className="abzeichen">{w.dauer}</span>}
       <span className="hinweis">{w.text}</span>
+      {w.stufen && (
+        <ol className="stufen-liste">
+          {w.stufen.map((s) => (
+            <li key={s.text} className={s.aktiv ? 'aktiv' : ''}>
+              {s.text}
+            </li>
+          ))}
+        </ol>
+      )}
     </li>
   )
 }

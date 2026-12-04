@@ -7,6 +7,7 @@ import type { Content } from '@faden/content'
 import type { Befehl, Spielstand } from '@faden/game'
 import { erbeBogenDaten, WAFFENART_NAME, WERT_NAME } from './bogen.ts'
 import { Faehigkeiten } from './Bogen.tsx'
+import { erklaerung, WERT_ERKLAERUNG } from '../erklaerungen.ts'
 
 interface Props {
   c: Content
@@ -59,7 +60,9 @@ export function ErbeBogen({ c, stand, id, istSl, spielt, spielerName, befehl, bi
             <tbody>
               {d.werte.map((w) => (
                 <tr key={w.k}>
-                  <th>{WERT_NAME[w.k]}</th>
+                  <th className="erklaert" title={WERT_ERKLAERUNG[w.k]}>
+                    {WERT_NAME[w.k]}
+                  </th>
                   <td className={`zahl gross ${w.gezeigt >= w.grenze ? 'am-limit' : ''}`}>{w.gezeigt}</td>
                   <td className="zahl hinweis">{w.grenze}</td>
                 </tr>
@@ -73,7 +76,9 @@ export function ErbeBogen({ c, stand, id, istSl, spielt, spielerName, befehl, bi
           <dl className="werte-liste">
             {d.kampf.map(([k, v]) => (
               <div key={k}>
-                <dt>{k}</dt>
+                <dt className="erklaert" title={erklaerung(k)}>
+                  {k}
+                </dt>
                 <dd>{v}</dd>
               </div>
             ))}
@@ -82,7 +87,9 @@ export function ErbeBogen({ c, stand, id, istSl, spielt, spielerName, befehl, bi
           <dl className="werte-liste">
             {d.mental.map(([k, v]) => (
               <div key={k}>
-                <dt>{k}</dt>
+                <dt className="erklaert" title={erklaerung(k)}>
+                  {k}
+                </dt>
                 <dd>{v}</dd>
               </div>
             ))}

@@ -3,7 +3,7 @@ import { scriptedRng, seededRng } from '@faden/shared'
 import { loadCoreContent } from '@faden/content/dateien'
 import { anwenden, aufbauen, type Ereignis } from './events.ts'
 import { befehlAusfuehren, angriffVorhersage, type Akteur, type Befehl } from './befehle.ts'
-import { angriffsbereich, bewegungsbereich } from './einheiten.ts'
+import { angriffsbereich, bewegungsbereich, heilZiele, stabbereich } from './einheiten.ts'
 import { istVorhersehbar, leererStand, type Spielstand } from './state.ts'
 
 const c = loadCoreContent()
@@ -183,5 +183,35 @@ describe('Proben und Chat', () => {
     expect(befehlAusfuehren(c, leererStand(), ANNA, { typ: 'chat', text: '  ' }, seededRng(1)).ok).toBe(false)
     expect(befehlAusfuehren(c, leererStand(), ANNA, { typ: 'chat', text: 'hi', nurSl: true }, seededRng(1))).toMatchObject({ ok: true, ereignisse: [{ typ: 'chat', nurSl: true, vonId: ANNA.id }] })
     expect(befehlAusfuehren(c, leererStand(), ANNA, { typ: 'chat', text: 'psst', an: ['p2'], anNamen: ['Ben'] }, seededRng(1))).toMatchObject({ ok: true, ereignisse: [{ typ: 'chat', an: ['p2'], anNamen: ['Ben'] }] })
+  })
+})
+
+describe('Heilen: Ziele und Grund (Stab)', () => {
+  const start = () =>
+    spiel([
+      ...akt1,
+      [SL, { typ: 'sl_einheit', id: 'figur:tavi', patch: { x: 2, y: 9 } }],
+      [SL, { typ: 'sl_einheit', id: 'figur:bram', patch: { x: 3, y: 9 } }],
+      [SL, { typ: 'sl_einheit', id: 'figur:ysolde', patch: { x: 8, y: 9 } }],
+    ]).stand
+  it('niemand verwundet → Grund statt Ziele', () => {
+    const r = heilZiele(c, start(), 'figur:tavi')
+    expect(r).toMatchObject({ hatStab: true, ziele: [], grund: 'Niemand ist verwundet.' })
+  })
+  it('nur der Heiler selbst verwundet → Stäbe heilen nur andere', () => {
+    const s = spiel([[SL, { typ: 'sl_einheit', id: 'figur:tavi', patch: { hp: 10 } }]], seededRng(1), start()).stand
+    expect(heilZiele(c, s, 'figur:tavi').grund).toMatch(/nur andere/)
+  })
+  it('Verwundete außer Reichweite → Grund nennt Entfernung; in Reichweite → Ziele', () => {
+    let s = spiel([[SL, { typ: 'sl_einheit', id: 'figur:ysolde', patch: { hp: 10 } }]], seededRng(1), start()).stand
+    expect(heilZiele(c, s, 'figur:tavi').grund).toMatch(/Ysolde.*6 Felder entfernt/)
+    expect(stabbereich(c, s, 'figur:tavi').size).toBeGreaterThan(0)
+    s = spiel([[SL, { typ: 'sl_einheit', id: 'figur:bram', patch: { hp: 10 } }]], seededRng(1), s).stand
+    const r = heilZiele(c, s, 'figur:tavi')
+    expect(r.grund).toBeNull()
+    expect(r.ziele.map((z) => `${z.stab}:${z.ziel.name}`)).toEqual(expect.arrayContaining(['genesungsstab:Bram', 'fernheilstab:Bram']))
+  })
+  it('ohne Stab: kein Heilen-Eintrag', () => {
+    expect(heilZiele(c, start(), 'figur:bram').hatStab).toBe(false)
   })
 })

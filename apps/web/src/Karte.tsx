@@ -6,6 +6,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { terrainAt } from '@faden/content'
 import { ZUSTAND_NAME, ZUSTAND_TEXT, type EinheitState, type Spielstand, type ZustandArt } from '@faden/game'
+import { erstarrungWirkung } from './erklaerungen.ts'
 import { content, GELAENDE_STIL } from './inhalt.ts'
 import { GelaendeFelder, kartenBildUrl, MusterDefs, Raster, Z } from './KartenGrafik.tsx'
 import { useKartenAnsicht } from './kartenAnsicht.ts'
@@ -14,6 +15,8 @@ import { Symbol } from './Symbol.tsx'
 export interface Bereiche {
   bewegung: Set<string>
   angriff: Set<string>
+  /** Stabreichweite von allen erreichbaren Feldern (grün, wie in FE). */
+  heilung?: Set<string>
   bedrohung: Set<string>
   ziele: Set<string>
 }
@@ -138,6 +141,7 @@ function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit,
           })}
 
         {[...bereiche.bedrohung].map((k) => overlay(k, 'bereich-bedrohung', onFeld))}
+        {[...(bereiche.heilung ?? [])].filter((k) => !bereiche.bewegung.has(k) && !bereiche.angriff.has(k)).map((k) => overlay(k, 'bereich-heilung', onFeld))}
         {[...bereiche.angriff].filter((k) => !bereiche.bewegung.has(k)).map((k) => overlay(k, 'bereich-angriff', onFeld))}
         {[...bereiche.bewegung].map((k) => overlay(k, 'bereich-bewegung', onFeld))}
         {[...bereiche.ziele].map((k) => overlay(k, 'bereich-ziel', onFeld))}
@@ -181,7 +185,7 @@ function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit,
           {hoverEinheit && (
             <div className={`hinweis-einheit ${hoverEinheit.seite}`}>
               <strong>{hoverEinheit.name}</strong> {hoverEinheit.hp}/{hoverEinheit.maxHp} HP
-              {hoverEinheit.erstarrung > 0 && ` · Erstarrung ${hoverEinheit.erstarrung}`}
+              {hoverEinheit.erstarrung > 0 && ` · Erstarrung ${hoverEinheit.erstarrung} (${erstarrungWirkung(hoverEinheit.erstarrung)})`}
               {hoverEinheit.amBoden && ' · am Boden'}
               {(hoverEinheit.zustaende ?? []).map((z) => (
                 <div key={z.art} className={`hinweis-zustand z-${z.art}`}>

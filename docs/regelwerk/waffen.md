@@ -70,24 +70,27 @@ Haltbarkeit (Hb) verbrauchen nur Kampfkünste (E-13). Eigenschaften der Arten: S
 
 | Waffe | Mt | Hit | Krit | Wt | Rw | Hb | Rang | Effektiv gegen |
 |---|---|---|---|---|---|---|---|---|
-| Funke | 4 | 90 | 0 | 3 | 1–2 | 25 | E | – |
-| Lichtstrahl | 7 | 85 | 5 | 5 | 1–2 | 20 | D | – |
-| Morgenlicht | 11 | 80 | 5 | 7 | 1–2 | 15 | B | geschrieben ×2 |
-| Erstes Licht | 14 | 85 | 10 | 8 | 1–2 | 15 | A | geschrieben ×2 |
+| Funke | 4 | 90 | 0 | 3 | 1–2 | 12 | E | – |
+| Lichtstrahl | 7 | 85 | 5 | 5 | 1–2 | 8 | D | – |
+| Morgenlicht | 11 | 80 | 5 | 7 | 1–2 | 5 | B | geschrieben ×2 |
+| Erstes Licht | 14 | 85 | 10 | 8 | 1–2 | 3 | A | geschrieben ×2 |
 
 ## Willensmagie
 
 | Waffe | Mt | Hit | Krit | Wt | Rw | Hb | Rang | Effektiv gegen |
 |---|---|---|---|---|---|---|---|---|
-| Glut | 5 | 85 | 0 | 4 | 1–2 | 25 | E | – |
-| Flamme | 8 | 80 | 0 | 6 | 1–2 | 20 | D | – |
-| Lohe | 12 | 75 | 5 | 8 | 1–2 | 15 | B | leer ×2 |
-| Ewige Flamme | 15 | 80 | 10 | 9 | 1–2 | 15 | A | leer ×2 |
+| Glut | 5 | 85 | 0 | 4 | 1–2 | 12 | E | – |
+| Flamme | 8 | 80 | 0 | 6 | 1–2 | 8 | D | – |
+| Lohe | 12 | 75 | 5 | 8 | 1–2 | 5 | B | leer ×2 |
+| Ewige Flamme | 15 | 80 | 10 | 9 | 1–2 | 3 | A | leer ×2 |
 
 ## Stab
 
 | Stab | Heilung (Basis) | Wt | Rw | Rang |
 |---|---|---|---|---|
+| Heilung | 10 + ⌊Mag/3⌋ | 0 | 1–1 | E |
+| Genesung | 20 + ⌊Mag/3⌋ | 0 | 1–1 | C |
+| Fernheilung | 8 + ⌊Mag/3⌋ | 0 | 1–3 | B |
 | Heilstab | 10 + ⌊Mag/3⌋ | 2 | 1–1 | E |
 | Genesungsstab | 20 + ⌊Mag/3⌋ | 3 | 1–1 | C |
 | Fernheilstab | 10 + ⌊Mag/3⌋ | 3 | 1–3 | B |

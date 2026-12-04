@@ -18,7 +18,7 @@ import {
   type Forecast,
   type Strike,
 } from '@faden/rules'
-import { enemyUnit, figurEinheit, movementGrid, terrainAt, toArt, toWeapon, type Content } from '@faden/content'
+import { enemyUnit, figurEinheit, figurWaffen, movementGrid, standardWaffe, terrainAt, toArt, toWeapon, type Content } from '@faden/content'
 import { anwenden, type Ereignis, type KampfFolge } from './events.ts'
 import { bewegungsbereich, geschlosseneTueren, restNachAktion, kampfEinheit, KEIN_GEGENANGRIFF, kuensteVon, ohneGegenangriff, reichweite, waffenVon } from './einheiten.ts'
 import { hatZustand, mitZustand, naechstesPhasenende, type ZustandArt } from './zustaende.ts'
@@ -115,9 +115,10 @@ export function begegnungEinheiten(c: Content, stand: Spielstand, begegnungId: s
   ;(figuren as NonNullable<(typeof figuren)[number]>[]).forEach((f, i) => {
     const feld = zone.felder[i % zone.felder.length]!
     const u = figurEinheit(c, f.id)
-    const ersteWaffe = f.inventar.find((id) => c.waffen.has(id)) ?? f.inventar[0]!
+    const ersteWaffe = standardWaffe(c, f) ?? f.inventar[0]!
     const e = basis(`figur:${f.id}`, f.name.split(' ')[0]!, f.name[0]!, 'spieler', feld[0], feld[1], u.stats.hp, ersteWaffe, { kind: 'figur', id: f.id })
-    for (const wid of f.inventar) if (c.waffen.has(wid)) e.haltbarkeit[wid] = c.waffen.get(wid)?.hb ?? 0
+    // Waffen im Inventar und gelernte Zauber (Nutzungen je Begegnung, E-121)
+    for (const wid of figurWaffen(c, f)) e.haltbarkeit[wid] = c.waffen.get(wid)?.hb ?? 0
     // Inventar und Ladungen leben während der Begegnung an der Einheit (Tauschen, Verbrauch)
     e.inventar = [...f.inventar]
     const pc = stand.figuren[f.id]
@@ -126,7 +127,7 @@ export function begegnungEinheiten(c: Content, stand: Spielstand, begegnungId: s
       e.maxHp = maxHpMitWunden(e.maxHp, pc.kapitel.wunden)
       e.hp = Math.max(1, Math.min(e.maxHp, pc.kapitel.hp))
       e.erstarrung = pc.kapitel.erstarrung
-      for (const [wid, rest] of Object.entries(pc.kapitel.haltbarkeit)) if (wid in e.haltbarkeit) e.haltbarkeit[wid] = rest
+      for (const [wid, rest] of Object.entries(pc.kapitel.haltbarkeit)) if (wid in e.haltbarkeit && !c.waffen.get(wid)?.zauber) e.haltbarkeit[wid] = rest
     }
     e.ladungen = {}
     for (const id of f.inventar) {
@@ -334,10 +335,10 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
       const ziel = stand.einheiten[b.ziel]
       if (!ziel || ziel.seite !== e.seite || !ziel.aktiv) return fehler('Nur verbündete Einheiten auf der Karte können geheilt werden.')
       const stab = c.waffen.get(b.stab)
-      if (!stab || stab.art !== 'stab' || !waffenVon(c, e).includes(stab.id)) return fehler('Dafür braucht es einen Stab aus dem eigenen Inventar.')
+      if (!stab || stab.art !== 'stab' || !waffenVon(c, e).includes(stab.id)) return fehler(stab?.zauber ? `${stab.name} ist für diese Begegnung aufgebraucht.` : 'Dafür braucht es einen Stab oder Heilzauber.')
       const [min, max] = reichweite(c, stand, e.id, stab.id)
       const d = manhattan(e, ziel)
-      if (d < min || d > max) return fehler(`${ziel.name} ist außer Reichweite des Stabs (${min}–${max}).`)
+      if (d < min || d > max) return fehler(`${ziel.name} ist außer Reichweite von ${stab.name} (${min}–${max}).`)
       if (ziel.amBoden && ziel.erstarrung >= 4) return fehler(`${ziel.name} ist ganz erstarrt. Erst Wachrütteln oder Benennen, dann heilen.`)
       if (ziel.amBoden && ziel.aufgestandenGenutzt) return fehler(`${ziel.name} ist in diesem Kampf schon einmal durch Heilen aufgestanden.`)
       if (!ziel.amBoden && ziel.hp >= ziel.maxHp) return fehler(`${ziel.name} hat volle HP.`)
@@ -355,6 +356,7 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
         menge: hpDanach - ziel.hp,
         hpDanach,
         stehtAuf: ziel.amBoden !== null,
+        ...(stab.zauber && stab.hb > 0 && e.quelle.kind === 'figur' ? { verbrauch: 1 } : {}),
         ...(plus > 0 && e.hp < e.maxHp ? { selbstHpDanach: Math.min(e.maxHp, e.hp + plus) } : {}),
       }
       return ok(heilung, ...restNachAktion(c, e), ...heilFortschritt(c, stand, heilung, rng))
@@ -533,7 +535,8 @@ function angreifen(c: Content, stand: Spielstand, akteur: Akteur, b: Extract<Bef
     waffe: wid,
     schlaege: r.strikes,
     folgen: [folge(e, r.attackerHp), folge(z, r.defenderHp)],
-    haltbarkeit: art?.hb ?? 0,
+    // Kampfkunst kostet Haltbarkeit; ein Zauber der Figur eine Nutzung (E-121)
+    haltbarkeit: (art?.hb ?? 0) + (c.waffen.get(wid)?.zauber && e.quelle.kind === 'figur' && (c.waffen.get(wid)?.hb ?? 0) > 0 ? 1 : 0),
   }
   // Fällt jemand, der eine Einheit trägt, landet die getragene auf dem nächsten freien Feld
   const fallen = getrageneFallenLassen(c, anwenden(stand, kampf), [e.id, z.id])

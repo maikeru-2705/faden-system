@@ -12,7 +12,7 @@ export let content: Content = loadContent(mitEigenenInhalten(KERN, {}))
 /** Spieldaten inkl. freigegebener Spielerfiguren dieses Stands (für alle Regel-Aufrufe mit Spielstand). */
 export const inhaltFuer = (s: Spielstand): Content => mitFiguren(content, s.figuren, s.erbenSlots)
 
-export function inhaltSetzen(inhalt: { karten: unknown[]; begegnungen: unknown[]; szenen?: unknown[]; faehigkeiten?: unknown[]; kampfkuenste?: unknown[] }) {
+export function inhaltSetzen(inhalt: { karten: unknown[]; begegnungen: unknown[]; szenen?: unknown[]; faehigkeiten?: unknown[]; kampfkuenste?: unknown[]; figuren?: unknown[]; gegner?: unknown[] }) {
   try {
     content = loadContent(mitEigenenInhalten(KERN, inhalt))
   } catch (err) {
@@ -22,6 +22,13 @@ export function inhaltSetzen(inhalt: { karten: unknown[]; begegnungen: unknown[]
 }
 
 export const waffeName = (id: string) => content.waffen.get(id)?.name ?? id
+/** Zusatz hinter einer Waffe in Auswahllisten: Nutzungen eines Zaubers (E-121) bzw. Haltbarkeit. */
+export function waffeZusatz(e: { haltbarkeit: Record<string, number>; quelle: { kind: string } }, id: string): string {
+  const w = content.waffen.get(id)
+  if (!w || w.hb <= 0) return ''
+  if (w.zauber) return e.quelle.kind === 'figur' ? ` (${e.haltbarkeit[id] ?? w.hb}/${w.hb} Nutzungen)` : ''
+  return ` (Hb ${e.haltbarkeit[id] ?? 0}/${w.hb})`
+}
 export const kunstName = (id: string) => content.kampfkuenste.get(id)?.name ?? id
 
 const name = (s: Spielstand, id: string) => s.einheiten[id]?.name ?? id
@@ -86,7 +93,7 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
       return `${a} gegen ${d}${ev.kunst ? ` (${kunstName(ev.kunst)})` : ''}: ${teile.join(' · ')}.${fall.length ? ' ' + fall.join(' ') : ''}`
     }
     case 'heilung':
-      return `${name(s, ev.von)} heilt ${name(s, ev.ziel)} um ${ev.menge} HP${ev.stehtAuf ? ' – steht wieder auf' : ''}.`
+      return `${name(s, ev.von)} heilt ${name(s, ev.ziel)}${content.waffen.get(ev.stab)?.zauber ? ` mit ${waffeName(ev.stab)}` : ''} um ${ev.menge} HP${ev.stehtAuf ? ' – steht wieder auf' : ''}.`
     case 'wachgeruettelt':
       return `${name(s, ev.von)} rüttelt ${name(s, ev.ziel)} wach (Erstarrung ${ev.erstarrungDanach}).`
     case 'gewartet':

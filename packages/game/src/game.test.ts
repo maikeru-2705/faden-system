@@ -3,7 +3,7 @@ import { scriptedRng, seededRng } from '@faden/shared'
 import { loadCoreContent } from '@faden/content/dateien'
 import { anwenden, aufbauen, type Ereignis } from './events.ts'
 import { befehlAusfuehren, angriffVorhersage, type Akteur, type Befehl } from './befehle.ts'
-import { angriffsbereich, bewegungsbereich, heilZiele, stabbereich } from './einheiten.ts'
+import { angriffsbereich, bewegungsbereich, heilZiele, stabbereich, waffenVon, zauberAufgebraucht } from './einheiten.ts'
 import { istVorhersehbar, leererStand, type Spielstand } from './state.ts'
 
 const c = loadCoreContent()
@@ -156,11 +156,11 @@ describe('Phasen, Am Boden, Heilen', () => {
     const bram = stand.einheiten['figur:bram']!
     expect(bram).toMatchObject({ aktiv: true, erstarrung: 4 })
     expect(bram.amBoden).toMatchObject({ kind: 'countdown', remaining: 0 })
-    const heil = befehlAusfuehren(c, stand, SL, { typ: 'heilen', id: 'figur:tavi', ziel: 'figur:bram', stab: 'genesungsstab' }, seededRng(1))
+    const heil = befehlAusfuehren(c, stand, SL, { typ: 'heilen', id: 'figur:tavi', ziel: 'figur:bram', stab: 'genesung' }, seededRng(1))
     expect(heil).toMatchObject({ ok: false })
     stand = spiel([[SL, { typ: 'sl_einheit', id: 'figur:ysolde', patch: { x: 0, y: 9 } }], [SL, { typ: 'wachruetteln', id: 'figur:ysolde', ziel: 'figur:bram' }]], seededRng(1), stand).stand
     expect(stand.einheiten['figur:bram']!.erstarrung).toBe(3)
-    stand = spiel([[SL, { typ: 'heilen', id: 'figur:tavi', ziel: 'figur:bram', stab: 'genesungsstab' }]], seededRng(1), stand).stand
+    stand = spiel([[SL, { typ: 'heilen', id: 'figur:tavi', ziel: 'figur:bram', stab: 'genesung' }]], seededRng(1), stand).stand
     expect(stand.einheiten['figur:bram']).toMatchObject({ amBoden: null, aufgestandenGenutzt: true })
     expect(stand.einheiten['figur:bram']!.hp).toBeGreaterThan(20)
   })
@@ -209,9 +209,47 @@ describe('Heilen: Ziele und Grund (Stab)', () => {
     s = spiel([[SL, { typ: 'sl_einheit', id: 'figur:bram', patch: { hp: 10 } }]], seededRng(1), s).stand
     const r = heilZiele(c, s, 'figur:tavi')
     expect(r.grund).toBeNull()
-    expect(r.ziele.map((z) => `${z.stab}:${z.ziel.name}`)).toEqual(expect.arrayContaining(['genesungsstab:Bram', 'fernheilstab:Bram']))
+    expect(r.ziele.map((z) => `${z.stab}:${z.ziel.name}`)).toEqual(expect.arrayContaining(['genesung:Bram', 'fernheilung:Bram']))
   })
   it('ohne Stab: kein Heilen-Eintrag', () => {
     expect(heilZiele(c, start(), 'figur:bram').hatStab).toBe(false)
+  })
+})
+
+describe('Zauber (E-121): gelernt über den Rang, Nutzungen je Begegnung', () => {
+  const start = () =>
+    spiel([
+      ...akt1,
+      [SL, { typ: 'sl_einheit', id: 'figur:tavi', patch: { x: 2, y: 9 } }],
+      [SL, { typ: 'sl_einheit', id: 'figur:bram', patch: { x: 3, y: 9, hp: 5 } }],
+    ]).stand
+  it('Tavi kennt Angriffs- und Heilzauber seiner Ränge, ohne sie im Inventar zu tragen', () => {
+    const s = start()
+    const tavi = s.einheiten['figur:tavi']!
+    expect(tavi.inventar).toEqual(['heiltrank'])
+    expect(tavi.waffe).toBe('morgenlicht')
+    expect(waffenVon(c, tavi)).toEqual(expect.arrayContaining(['funke', 'lichtstrahl', 'morgenlicht', 'heilung', 'genesung', 'fernheilung']))
+    expect(waffenVon(c, tavi)).not.toContain('erstes_licht')
+    expect(tavi.haltbarkeit.genesung).toBe(3)
+  })
+  it('Heilen kostet eine Nutzung; aufgebraucht → nicht mehr wählbar', () => {
+    let s = start()
+    for (let i = 0; i < 3; i++) {
+      s = spiel([[SL, { typ: 'heilen', id: 'figur:tavi', ziel: 'figur:bram', stab: 'genesung' }]], seededRng(1), s).stand
+      s = spiel([[SL, { typ: 'sl_einheit', id: 'figur:tavi', patch: { hatGehandelt: false } }], [SL, { typ: 'sl_einheit', id: 'figur:bram', patch: { hp: 5 } }]], seededRng(1), s).stand
+    }
+    const tavi = s.einheiten['figur:tavi']!
+    expect(tavi.haltbarkeit.genesung).toBe(0)
+    expect(zauberAufgebraucht(c, tavi, 'genesung')).toBe(true)
+    expect(waffenVon(c, tavi)).not.toContain('genesung')
+    const r = befehlAusfuehren(c, s, SL, { typ: 'heilen', id: 'figur:tavi', ziel: 'figur:bram', stab: 'genesung' }, seededRng(1))
+    expect(r.ok).toBe(false)
+    expect(heilZiele(c, s, 'figur:tavi').ziele.map((z) => z.stab)).not.toContain('genesung')
+  })
+  it('nach dem Kampf sind die Nutzungen wieder voll (zählen nicht zum Kapitel)', () => {
+    let s = spiel([[SL, { typ: 'heilen', id: 'figur:tavi', ziel: 'figur:bram', stab: 'genesung' }]], seededRng(1), start()).stand
+    expect(s.einheiten['figur:tavi']!.haltbarkeit.genesung).toBe(2)
+    s = spiel([[SL, { typ: 'begegnung_beenden' }], [SL, { typ: 'begegnung_starten', begegnung: 'oneshot_akt1_geschriebene', startzone: 'brueckenkopf_west' }]], seededRng(1), s).stand
+    expect(s.einheiten['figur:tavi']!.haltbarkeit.genesung).toBe(3)
   })
 })

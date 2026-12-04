@@ -22,6 +22,7 @@ import {
 import {
   enemyUnit,
   figurEinheit,
+  figurWaffen,
   figurFaehigkeiten,
   figurMental,
 
@@ -83,12 +84,12 @@ function weaponRows(u: CombatUnit, waffenIds: string[]) {
     const rw = w.rw[0] === w.rw[1] ? `${w.rw[0]}` : `${w.rw[0]}–${w.rw[1]}`
     const eff = [...w.effektivGegen.map((t) => `effektiv gg. ${t}`), ...w.superEffektivGegen.map((t) => `×3 gg. ${t}`)].join(', ')
     if (w.art === 'stab') {
-      rows.push(`| ${w.name} | Stab | ${rw} | Heilung ${healAmount(unit, unit.weapon!)} | – | – | – | ${w.beschreibung ?? ''} |`)
+      rows.push(`| ${w.name} | ${w.zauber ? 'Heilzauber' : 'Stab'} | ${rw} | Heilung ${healAmount(unit, unit.weapon!)} | – | – | ${w.zauber ? `${w.hb}× je Kampf` : w.hb || '–'} | ${w.beschreibung ?? ''} |`)
       continue
     }
     const atk = attackStatValue(unit, unit.weapon!) + w.mt + (unit.bonus?.atk ?? 0)
     rows.push(
-      `| ${w.name} | ${ART[w.art]} | ${rw} | ${atk} | ${hitRate(unit)} | ${critRate(unit)} | ${w.hb || '–'} | ${[eff, w.angriffswert === 'str_dex' ? 'Angriff aus ⌊(Str + Dex) / 2⌋' : '', w.art === 'schwert' ? 'Nachsetzen ×1,2' : '', w.art === 'axt' ? 'mind. 5 Schaden' : ''].filter(Boolean).join(', ') || '–'} |`,
+      `| ${w.name} | ${ART[w.art]} | ${rw} | ${atk} | ${hitRate(unit)} | ${critRate(unit)} | ${w.zauber ? `${w.hb}× je Kampf` : w.hb || '–'} | ${[eff, w.angriffswert === 'str_dex' ? 'Angriff aus ⌊(Str + Dex) / 2⌋' : '', w.art === 'schwert' ? 'Nachsetzen ×1,2' : '', w.art === 'axt' ? 'mind. 5 Schaden' : ''].filter(Boolean).join(', ') || '–'} |`,
     )
   }
   return rows.join('\n')
@@ -119,7 +120,7 @@ for (const f of c.figuren.values()) {
   out.push('')
   out.push('### Waffen')
   out.push('')
-  out.push(weaponRows(u, f.inventar))
+  out.push(weaponRows(u, figurWaffen(c, f)))
   out.push('')
   out.push('Angriff, Treffer und Krit gelten beim eigenen Angriff und enthalten deine Fähigkeiten. In der Vorhersage zieht man Schutz/Abwehr, Ausweichen bzw. Krit-Ausweichen des Ziels ab.')
   out.push('')

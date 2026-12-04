@@ -17,6 +17,7 @@ import {
   movementGrid,
   talismanFaehigkeiten,
   terrainAt,
+  figurWaffen,
   toWeapon,
   type Content,
 } from '@faden/content'
@@ -30,9 +31,15 @@ const get = <T>(m: ReadonlyMap<string, T>, id: string, kind: string): T => {
   return v
 }
 
-/** Waffen, die die Einheit führen kann (Inventar der Figur bzw. Waffen der Gegnerlinie). */
+/**
+ * Waffen, die die Einheit führen kann: Inventar und gelernte Zauber der Figur (ohne aufgebrauchte Zauber, E-121)
+ * bzw. Waffen der Gegnerlinie.
+ */
 export function waffenVon(c: Content, e: EinheitState): string[] {
-  if (e.quelle.kind === 'figur') return (e.inventar ?? get(c.figuren, e.quelle.id, 'Figur').inventar).filter((id) => c.waffen.has(id))
+  if (e.quelle.kind === 'figur') {
+    const f = get(c.figuren, e.quelle.id, 'Figur')
+    return figurWaffen(c, f, e.inventar ?? f.inventar).filter((id) => !zauberAufgebraucht(c, e, id))
+  }
   const g = get(c.gegner, e.quelle.vorlage, 'Gegner')
   return [...new Set(g.linie.map((l) => l.waffe))]
 }
@@ -72,6 +79,19 @@ export function restbewegungVon(c: Content, e: EinheitState): number {
 
 /** Kann diese Einheit als Verteidiger nicht kontern? (Erstarrung 3+, beschwert, handlungsunfähig – 04 §1, E-99) */
 export const ohneGegenangriff = (z: EinheitState): boolean => z.erstarrung >= 3 || hatZustand(z, 'beschwert') || hatZustand(z, 'handlungsunfaehig')
+
+/** Zauber einer Figur ohne Nutzungen mehr in dieser Begegnung (E-121). Gegnerzauber verbrauchen sich nicht. */
+export function zauberAufgebraucht(c: Content, e: EinheitState, id: string): boolean {
+  const w = c.waffen.get(id)
+  return !!w?.zauber && w.hb > 0 && e.quelle.kind === 'figur' && (e.haltbarkeit[id] ?? w.hb) <= 0
+}
+
+/** Zauber einer Figur: Nutzungen übrig / je Begegnung, sonst null. */
+export function zauberNutzungen(c: Content, e: EinheitState, id: string): { rest: number; max: number } | null {
+  const w = c.waffen.get(id)
+  if (!w?.zauber || w.hb <= 0 || e.quelle.kind !== 'figur') return null
+  return { rest: e.haltbarkeit[id] ?? w.hb, max: w.hb }
+}
 
 /** Waffe mit Haltbarkeit 0: Mt und Hit halbiert (E-13). */
 function abgenutzt(w: Weapon, rest: number | undefined, hbMax: number): Weapon {
@@ -138,7 +158,8 @@ export function kampfEinheit(c: Content, stand: Spielstand, id: string, waffeId?
   const opts = { waffe, ...(terrain ? { terrain } : {}), ...(e.inventar ? { inventar: e.inventar } : {}) }
   const u = e.quelle.kind === 'figur' ? figurEinheit(c, e.quelle.id, opts) : enemyUnit(c, e.quelle.vorlage, e.quelle.stufe, opts)
   const w = c.waffen.get(waffe)
-  const weapon = u.weapon && w ? abgenutzt(u.weapon, e.haltbarkeit[waffe], w.hb) : u.weapon
+  // Aufgebrauchter Zauber: keine Waffe (kein Angriff, kein Gegenangriff); sonst abgenutzte Waffe halbiert
+  const weapon = u.weapon && w ? (zauberAufgebraucht(c, e, waffe) ? null : abgenutzt(u.weapon, e.haltbarkeit[waffe], w.hb)) : u.weapon
   const tags = e.erstarrung >= 1 ? [...u.tags, 'erstarrt'] : u.tags
   const inWolke = stand.wolken?.some((w) => w.felder.includes(`${e.x},${e.y}`)) ?? false
   const bonus: Partial<CombatBonus> = { ...u.bonus, hit: (u.bonus?.hit ?? 0) + (e.erstarrung >= 1 ? -10 : 0) + (inWolke ? -10 : 0) }
@@ -239,7 +260,7 @@ export function restNachAktion(c: Content, e: EinheitState): Ereignis[] {
   return rest > 0 ? [{ typ: 'einheit/rest', id: e.id, rest }] : []
 }
 
-/** Felder, auf die die Einheit von ihren erreichbaren Feldern aus einen Stab wirken kann (grün auf der Karte, wie in FE). */
+/** Felder, auf die die Einheit von ihren erreichbaren Feldern aus einen Stab oder Heilzauber wirken kann (grün auf der Karte, wie in FE). */
 export function stabbereich(c: Content, stand: Spielstand, id: string): Set<string> {
   const e = stand.einheiten[id]
   if (!e || !stand.karte) return new Set()
@@ -273,7 +294,7 @@ export function heilZiele(c: Content, stand: Spielstand, id: string): { ziele: A
   const grund = verwundet.length
     ? `Niemand Verwundetes in Reichweite (${rw}). Verwundet: ${verwundet.map((u) => `${u.name} ${u.hp}/${u.maxHp}, ${manhattan(e, u)} Felder entfernt`).join('; ')}.`
     : e.hp < e.maxHp
-      ? 'Stäbe heilen nur andere, nicht den Heiler selbst. Sonst ist niemand verwundet.'
+      ? 'Stäbe und Heilzauber heilen nur andere, nicht den Heiler selbst. Sonst ist niemand verwundet.'
       : 'Niemand ist verwundet.'
   return { ziele, grund, hatStab: true }
 }

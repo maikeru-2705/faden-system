@@ -81,6 +81,13 @@ export const WaffeSchema = z.object({
   nachsetzBonus: z.number().optional(),
   /** Nur für Gegner (natürliche Waffen), nicht im Handel. */
   natuerlich: z.boolean().default(false),
+  /**
+   * Zauber (E-121, wie Three Houses/Fortune's Weave): nicht im Inventar, sondern über den Rang gelernt;
+   * `hb` = Nutzungen je Begegnung (füllen sich nach jedem Kampf auf). Stab-Zauber heilen (Beistehmagie).
+   */
+  zauber: z.boolean().default(false),
+  /** Vorbild des Zaubers (FE-Name), wie `herkunft` bei Fähigkeiten. */
+  herkunft: z.string().optional(),
   beschreibung: z.string().optional(),
 })
 export type Waffe = z.infer<typeof WaffeSchema>
@@ -311,6 +318,24 @@ export const SLOTS = { faehigkeiten: 5, kuenste: 3 } as const
 /** Kampftechnik-Slots in einer Klasse: 3 + Klassenbonus (FW). */
 export const kunstSlotsVon = (k: Pick<Klasse, 'kunstSlots'> | undefined): number => SLOTS.kuenste + (k?.kunstSlots ?? 0)
 
+/** Steckbrief einer Figur: Grunddaten, Geschichte mit Zeitpunkten, Vorlieben, wichtige Gegenstände (Statusbild Seite 4/5). */
+export const SteckbriefSchema = z.object({
+  alter: z.string().optional(),
+  geburtstag: z.string().optional(),
+  groesse: z.string().optional(),
+  herkunft: z.string().optional(),
+  familie: z.string().optional(),
+  zitat: z.string().optional(),
+  /** Wichtige Stationen, z. B. { wann: 'vor 5 Jahren', text: '…' }. */
+  geschichte: z.array(z.object({ wann: z.string(), text: z.string() })).default([]),
+  mag: z.array(z.string()).default([]),
+  magNicht: z.array(z.string()).default([]),
+  interessen: z.array(z.string()).default([]),
+  /** Wichtige Gegenstände (Erinnerungsstücke, Story), keine Spielwerte. */
+  wichtig: z.array(z.object({ name: z.string(), text: z.string() })).default([]),
+})
+export type Steckbrief = z.infer<typeof SteckbriefSchema>
+
 export const FigurSchema = z.object({
   id,
   name: z.string(),
@@ -328,8 +353,10 @@ export const FigurSchema = z.object({
   /** Weitere Fähigkeiten (Lore …). Meisterungen und Waffenrang-Fähigkeiten werden aus Pfad und Rängen abgeleitet. */
   zusatzFaehigkeiten: z.array(id).default([]),
   raenge: z.record(weaponType, rank),
-  /** Waffen und Gegenstände; die erste Waffe ist ausgerüstet. */
+  /** Waffen und Gegenstände; die erste Waffe ist ausgerüstet (außer `waffe` sagt etwas anderes). */
   inventar: z.array(id).min(1).max(5),
+  /** Ausgerüstete Waffe zu Beginn der Begegnung, auch ein Zauber (E-121). */
+  waffe: id.optional(),
   /** Ausgerüstete Kampftechniken (3 + Klassenbonus, E-111, E-117). */
   kampfkuenste: z.array(id).max(6).default([]),
   /**
@@ -338,6 +365,8 @@ export const FigurSchema = z.object({
    */
   ausgeruestet: z.array(id).max(5).optional(),
   tierform: z.string().optional(),
+  /** Steckbrief für das Statusbild (Seite „Steckbrief“ und „Wichtiges“); alles optional, in der Werkstatt pflegbar. */
+  steckbrief: SteckbriefSchema.optional(),
   /**
    * Tatsächliche persönliche Werte (Spielerfiguren, die ihre Aufstiege würfeln, E-70).
    * Fehlt das Feld, gilt der Erwartungswert aus Basis, Wachstum und Stufe (Erben, NSCs).

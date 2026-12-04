@@ -44,16 +44,16 @@ export type HintergrundId = (typeof HINTERGRUENDE)[number]['id']
 /** Grundklassen der Erschaffung. */
 export const GRUNDKLASSEN = ['rekrut', 'novize'] as const
 
-/** Startwaffe je Waffenart (Rang E). */
+/** Startwaffe je Waffenart (Rang E); Magie lernt man als Zauber (E-121), dafür gibt es einen Heiltrank. */
 export const STARTWAFFE: Partial<Record<WeaponType, string>> = {
   schwert: 'eisenschwert',
   lanze: 'eisenlanze',
   axt: 'eisenaxt',
   bogen: 'eisenbogen',
   faust: 'eisenfaust',
-  wunschmagie: 'funke',
-  willensmagie: 'glut',
-  stab: 'heilstab',
+  wunschmagie: 'heiltrank',
+  willensmagie: 'heiltrank',
+  stab: 'heiltrank',
 }
 
 /** Rang-EP-Schwellen (02 §6): E 0, D 20, C 50, B 100, A 170, S 260. */

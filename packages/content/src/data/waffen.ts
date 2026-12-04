@@ -1,7 +1,8 @@
 /**
  * Waffen – docs/specs/03-waffen-gegenstaende-faehigkeiten.md (eigene Startwerte).
  * Stufen je Art: Bronze (E) → Eisen (E) → Stahl (D) → Silber (B) → Meister (A), dazu Sonderwaffen.
- * Haltbarkeit (hb) zählt nur für Kampfkünste (E-13).
+ * Haltbarkeit (hb) zählt nur für Kampfkünste (E-13). Magie sind Zauber (E-121): gelernt über den Rang,
+ * hb = Nutzungen je Begegnung, jeder Angriff oder jede Heilung kostet eine.
  */
 import type { z } from 'zod'
 import type { WaffeSchema } from '../schemas.ts'
@@ -14,6 +15,7 @@ const reihe = (art: In['art'], basis: Omit<In, 'id' | 'name' | 'art' | 'mt' | 'h
 
 const phys1 = { rw: [1, 1] as [number, number], schadensart: 'physisch' as const }
 const mag12 = { rw: [1, 2] as [number, number], schadensart: 'magisch' as const }
+const zauber12 = { ...mag12, zauber: true }
 
 export const waffen: In[] = [
   // ── Schwert: genau, leicht; Nachsetzen ×1,2 ──────────────────────────────
@@ -69,27 +71,34 @@ export const waffen: In[] = [
     ['meisterfaust', 'Meisterfaust', 11, 90, 20, 4, 15, 'A'],
   ]),
 
-  // ── Wunschmagie: Licht, Bilder, Möglichkeit ──────────────────────────────
+  // ── Wunschmagie (Angriffsmagie, Zauber E-121): Licht, Bilder, Möglichkeit ─
+  // hb = Nutzungen je Begegnung (Richtwert Three Houses: Feuer 10, Thoron 3 …).
   // Nur die starken Zauber (ab Rang B) sind effektiv gegen Geschriebene (E-53).
-  ...reihe('wunschmagie', mag12, [
-    ['funke', 'Funke', 4, 90, 0, 3, 25, 'E'],
-    ['lichtstrahl', 'Lichtstrahl', 7, 85, 5, 5, 20, 'D'],
+  ...reihe('wunschmagie', zauber12, [
+    ['funke', 'Funke', 4, 90, 0, 3, 12, 'E'],
+    ['lichtstrahl', 'Lichtstrahl', 7, 85, 5, 5, 8, 'D'],
   ]),
-  ...reihe('wunschmagie', { ...mag12, effektivGegen: ['geschrieben'] }, [
-    ['morgenlicht', 'Morgenlicht', 11, 80, 5, 7, 15, 'B'],
-    ['erstes_licht', 'Erstes Licht', 14, 85, 10, 8, 15, 'A'],
+  ...reihe('wunschmagie', { ...zauber12, effektivGegen: ['geschrieben'] }, [
+    ['morgenlicht', 'Morgenlicht', 11, 80, 5, 7, 5, 'B'],
+    ['erstes_licht', 'Erstes Licht', 14, 85, 10, 8, 3, 'A'],
   ]),
 
-  // ── Willensmagie: Feuer, Bann, Kraft ─────────────────────────────────────
+  // ── Willensmagie (Angriffsmagie, Zauber E-121): Feuer, Bann, Kraft ───────
   // Nur die starken Zauber (ab Rang B) sind effektiv gegen die Leere (E-53).
-  ...reihe('willensmagie', mag12, [
-    ['glut', 'Glut', 5, 85, 0, 4, 25, 'E'],
-    ['flamme', 'Flamme', 8, 80, 0, 6, 20, 'D'],
+  ...reihe('willensmagie', zauber12, [
+    ['glut', 'Glut', 5, 85, 0, 4, 12, 'E'],
+    ['flamme', 'Flamme', 8, 80, 0, 6, 8, 'D'],
   ]),
-  ...reihe('willensmagie', { ...mag12, effektivGegen: ['leer'] }, [
-    ['lohe', 'Lohe', 12, 75, 5, 8, 15, 'B'],
-    ['ewige_flamme', 'Ewige Flamme', 15, 80, 10, 9, 15, 'A'],
+  ...reihe('willensmagie', { ...zauber12, effektivGegen: ['leer'] }, [
+    ['lohe', 'Lohe', 12, 75, 5, 8, 5, 'B'],
+    ['ewige_flamme', 'Ewige Flamme', 15, 80, 10, 9, 3, 'A'],
   ]),
+
+  // ── Beistehmagie (Heilzauber, E-121): Rang Stab; Heilung = Macht + ⌊Mag / 3⌋ ─
+  // Wie Heilung/Genesung/Physis in Three Houses; heilen nur andere.
+  { id: 'heilung', name: 'Heilung', art: 'stab', mt: 10, hit: 0, krit: 0, wt: 0, hb: 6, rang: 'E', rw: [1, 1], schadensart: 'magisch', zauber: true, herkunft: 'Heal (FE3H)', beschreibung: 'Heilt einen benachbarten Verbündeten.' },
+  { id: 'genesung', name: 'Genesung', art: 'stab', mt: 20, hit: 0, krit: 0, wt: 0, hb: 3, rang: 'C', rw: [1, 1], schadensart: 'magisch', zauber: true, herkunft: 'Recover (FE3H)', beschreibung: 'Heilt einen benachbarten Verbündeten stark.' },
+  { id: 'fernheilung', name: 'Fernheilung', art: 'stab', mt: 8, hit: 0, krit: 0, wt: 0, hb: 3, rang: 'B', rw: [1, 3], schadensart: 'magisch', zauber: true, herkunft: 'Physic (FE3H)', beschreibung: 'Heilt einen Verbündeten bis 3 Felder entfernt.' },
 
   // ── Stab: Heilung = Stab-Basis (mt) + ⌊Mag / 3⌋ ──────────────────────────
   { id: 'heilstab', name: 'Heilstab', art: 'stab', mt: 10, hit: 0, krit: 0, wt: 2, hb: 0, rang: 'E', rw: [1, 1], schadensart: 'magisch' },

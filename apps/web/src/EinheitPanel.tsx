@@ -12,7 +12,7 @@ import {
   type EinheitState,
   type Spielstand,
 } from '@faden/game'
-import { content, inhaltFuer, kunstName, kurzStatus, waffeName, trefferZustand } from './inhalt.ts'
+import { content, inhaltFuer, kunstName, kurzStatus, waffeName, waffeZusatz, trefferZustand } from './inhalt.ts'
 import { AktionenPanel } from './AktionenPanel.tsx'
 import { erstarrungTooltip, WERT_ERKLAERUNG } from './erklaerungen.ts'
 import { Symbol } from './Symbol.tsx'
@@ -99,7 +99,7 @@ export function EinheitPanel({ stand, einheit: e, ziel, setZiel, steuerbar, befe
               {waffenVon(c, e).map((w) => (
                 <option key={w} value={w}>
                   {waffeName(w)}
-                  {(content.waffen.get(w)?.hb ?? 0) > 0 ? ` (Hb ${e.haltbarkeit[w] ?? 0}/${content.waffen.get(w)!.hb})` : ''}
+                  {waffeZusatz(e, w)}
                 </option>
               ))}
             </select>

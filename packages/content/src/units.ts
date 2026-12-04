@@ -223,10 +223,36 @@ export function talismanFaehigkeiten(c: Pick<Content, 'gegenstaende'>, inventar:
   })
 }
 
-/** Kampfeinheit einer Figur; ohne Angabe ist die erste Waffe im Inventar ausgerüstet. */
+/**
+ * Gelernte Zauber einer Figur (E-121): alle Zauber, deren Rang die Figur erreicht hat – in Waffenarten ihrer Klasse
+ * oder mit Rang über E. Angriffsmagie zuerst, je Art nach Rang.
+ */
+export function zauberVon(c: Pick<Content, 'waffen' | 'klassen'>, f: Pick<Figur, 'raenge' | 'pfad'>): string[] {
+  const k = c.klassen.get(f.pfad.at(-1) ?? '')
+  const arten = new Set<WeaponType>([...(k?.waffen.haupt ?? []), ...(k?.waffen.neben ?? [])])
+  return [...c.waffen.values()]
+    .filter((w) => w.zauber && !w.natuerlich && rangErreicht(f, w.art, w.rang) && (arten.has(w.art) || (f.raenge[w.art] ?? 'E') !== 'E'))
+    .sort((a, b) => Number(a.art === 'stab') - Number(b.art === 'stab') || a.art.localeCompare(b.art) || RANKS.indexOf(a.rang) - RANKS.indexOf(b.rang))
+    .map((w) => w.id)
+}
+
+/** Alle Waffen einer Figur: Inventar und gelernte Zauber (ohne Doppelte). */
+export function figurWaffen(c: Pick<Content, 'waffen' | 'klassen'>, f: Pick<Figur, 'raenge' | 'pfad' | 'inventar'>, inventar: readonly string[] = f.inventar): string[] {
+  return [...new Set([...inventar.filter((id) => c.waffen.has(id)), ...zauberVon(c, f)])]
+}
+
+/** Standardwaffe: erste Angriffswaffe im Inventar, sonst der stärkste Angriffszauber, sonst irgendeine Waffe. */
+export function standardWaffe(c: Pick<Content, 'waffen' | 'klassen'>, f: Pick<Figur, 'raenge' | 'pfad' | 'inventar' | 'waffe'>, inventar: readonly string[] = f.inventar): string | null {
+  const alle = figurWaffen(c, f, inventar)
+  if (f.waffe && alle.includes(f.waffe)) return f.waffe
+  const angriff = alle.filter((id) => c.waffen.get(id)?.art !== 'stab')
+  return angriff.find((id) => inventar.includes(id)) ?? angriff.at(-1) ?? alle[0] ?? null
+}
+
+/** Kampfeinheit einer Figur; ohne Angabe ist die Standardwaffe ausgerüstet (erste Waffe im Inventar, sonst ein Zauber). */
 export function figurEinheit(c: Content, figurId: string, opts: UnitOptions = {}): CombatUnit {
   const f = get(c.figuren, figurId, 'Figur')
-  const waffe = opts.waffe ?? f.inventar.find((id) => c.waffen.has(id)) ?? null
+  const waffe = opts.waffe ?? standardWaffe(c, f, opts.inventar ?? f.inventar)
   return unitFromClass(c, f.name, f.pfad.at(-1)!, figurPersonalStats(c, figurId), waffe, {
     faehigkeiten: figurFaehigkeiten(c, figurId, opts.inventar).filter((f) => !opts.ohneFaehigkeiten?.includes(f)),
     ...(opts.terrain ? { terrain: opts.terrain } : {}),

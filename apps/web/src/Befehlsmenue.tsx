@@ -20,7 +20,7 @@ import {
   type EinheitState,
   type Spielstand,
 } from '@faden/game'
-import { content, inhaltFuer, kunstName, waffeName } from './inhalt.ts'
+import { content, inhaltFuer, kunstName, waffeName, waffeZusatz } from './inhalt.ts'
 import { Vorhersage } from './EinheitPanel.tsx'
 import { Symbol, type SymbolName } from './Symbol.tsx'
 import { sfx } from './klang/sfx.ts'
@@ -140,7 +140,7 @@ export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl,
             {waffen.map((w) => (
               <option key={w} value={w}>
                 {waffeName(w)}
-                {(content.waffen.get(w)?.hb ?? 0) > 0 ? ` (Hb ${e.haltbarkeit[w] ?? 0}/${content.waffen.get(w)!.hb})` : ''}
+                {waffeZusatz(e, w)}
               </option>
             ))}
           </select>
@@ -271,7 +271,7 @@ export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl,
   if (modus !== 'menue') {
     const liste: Array<{ key: string; text: string; b: Befehl }> =
       modus === 'heilen'
-        ? heilziele.map(({ stab, u }) => ({ key: stab + u.id, text: `${u.name} (${u.hp}/${u.maxHp}${u.amBoden ? ', am Boden' : ''}) · ${waffeName(stab)}`, b: { typ: 'heilen', id: e.id, ziel: u.id, stab } }))
+        ? heilziele.map(({ stab, u }) => ({ key: stab + u.id, text: `${u.name} (${u.hp}/${u.maxHp}${u.amBoden ? ', am Boden' : ''}) · ${waffeName(stab)}${waffeZusatz(e, stab)}`, b: { typ: 'heilen', id: e.id, ziel: u.id, stab } }))
         : modus === 'gegenstand'
           ? items.flatMap((id) => {
               const g = c.gegenstaende.get(id)!

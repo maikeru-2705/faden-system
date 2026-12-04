@@ -61,7 +61,7 @@ export type Ereignis =
       /** Haltbarkeitsverbrauch durch die Kampfkunst. */
       haltbarkeit: number
     }
-  | { typ: 'heilung'; von: string; ziel: string; stab: string; menge: number; hpDanach: number; stehtAuf: boolean; selbstHpDanach?: number }
+  | { typ: 'heilung'; von: string; ziel: string; stab: string; menge: number; hpDanach: number; stehtAuf: boolean; selbstHpDanach?: number; /** Nutzungen des Heilzaubers (E-121). */ verbrauch?: number }
   | { typ: 'wachgeruettelt'; von: string; ziel: string; erstarrungDanach: number }
   | { typ: 'gewartet'; id: string }
   | {
@@ -290,7 +290,13 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
       return next
     }
     case 'heilung': {
-      const next = mitEinheit(s, ev.von, (e) => ({ ...e, hatGehandelt: true, aktionen: merkeAktion(e, 'keine'), ...(ev.selbstHpDanach !== undefined ? { hp: ev.selbstHpDanach } : {}) }))
+      const next = mitEinheit(s, ev.von, (e) => ({
+        ...e,
+        hatGehandelt: true,
+        aktionen: merkeAktion(e, 'keine'),
+        ...(ev.selbstHpDanach !== undefined ? { hp: ev.selbstHpDanach } : {}),
+        ...(ev.verbrauch ? { haltbarkeit: { ...e.haltbarkeit, [ev.stab]: Math.max(0, (e.haltbarkeit[ev.stab] ?? 0) - ev.verbrauch) } } : {}),
+      }))
       return mitEinheit(next, ev.ziel, (e) => ({
         ...e,
         hp: ev.hpDanach,

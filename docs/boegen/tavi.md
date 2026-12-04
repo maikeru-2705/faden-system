@@ -16,9 +16,12 @@
 
 | Waffe | Art | Rw | Angriff | Treffer | Krit | Hb | Besonderes |
 |---|---|---|---|---|---|---|---|
-| Morgenlicht | Wunschmagie | 1–2 | 51 | 120 | 32 | 15 | effektiv gg. geschrieben |
-| Genesungsstab | Stab | 1 | Heilung 33 | – | – | – |  |
-| Fernheilstab | Stab | 1–3 | Heilung 23 | – | – | – |  |
+| Funke | Wunschmagie | 1–2 | 44 | 130 | 27 | 12× je Kampf | – |
+| Lichtstrahl | Wunschmagie | 1–2 | 47 | 125 | 32 | 8× je Kampf | – |
+| Morgenlicht | Wunschmagie | 1–2 | 51 | 120 | 32 | 5× je Kampf | effektiv gg. geschrieben |
+| Heilung | Heilzauber | 1 | Heilung 23 | – | – | 6× je Kampf | Heilt einen benachbarten Verbündeten. |
+| Genesung | Heilzauber | 1 | Heilung 33 | – | – | 3× je Kampf | Heilt einen benachbarten Verbündeten stark. |
+| Fernheilung | Heilzauber | 1–3 | Heilung 21 | – | – | 3× je Kampf | Heilt einen Verbündeten bis 3 Felder entfernt. |
 
 Angriff, Treffer und Krit gelten beim eigenen Angriff und enthalten deine Fähigkeiten. In der Vorhersage zieht man Schutz/Abwehr, Ausweichen bzw. Krit-Ausweichen des Ziels ab.
 

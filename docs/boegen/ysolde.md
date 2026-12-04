@@ -16,9 +16,10 @@
 
 | Waffe | Art | Rw | Angriff | Treffer | Krit | Hb | Besonderes |
 |---|---|---|---|---|---|---|---|
-| Morgenlicht | Wunschmagie | 1–2 | 39 | 108 | 25 | 15 | effektiv gg. geschrieben |
-| Lichtstrahl | Wunschmagie | 1–2 | 35 | 113 | 25 | 20 | – |
 | Dolchpaar | Schwert | 1–2 | 10 | 128 | 30 | 25 | Nachsetzen ×1,2 |
+| Funke | Wunschmagie | 1–2 | 32 | 118 | 20 | 12× je Kampf | – |
+| Lichtstrahl | Wunschmagie | 1–2 | 35 | 113 | 25 | 8× je Kampf | – |
+| Morgenlicht | Wunschmagie | 1–2 | 39 | 108 | 25 | 5× je Kampf | effektiv gg. geschrieben |
 
 Angriff, Treffer und Krit gelten beim eigenen Angriff und enthalten deine Fähigkeiten. In der Vorhersage zieht man Schutz/Abwehr, Ausweichen bzw. Krit-Ausweichen des Ziels ab.
 

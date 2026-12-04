@@ -18,7 +18,8 @@
 |---|---|---|---|---|---|---|---|
 | Seelenklinge | Schwert | 1–2 | 38 | 141 | 47 | 25 | Angriff aus ⌊(Str + Dex) / 2⌋, Nachsetzen ×1,2 |
 | Dolchpaar | Schwert | 1–2 | 24 | 146 | 42 | 25 | Nachsetzen ×1,2 |
-| Lichtstrahl | Wunschmagie | 1–2 | 27 | 125 | 37 | 20 | – |
+| Funke | Wunschmagie | 1–2 | 24 | 130 | 32 | 12× je Kampf | – |
+| Lichtstrahl | Wunschmagie | 1–2 | 27 | 125 | 37 | 8× je Kampf | – |
 
 Angriff, Treffer und Krit gelten beim eigenen Angriff und enthalten deine Fähigkeiten. In der Vorhersage zieht man Schutz/Abwehr, Ausweichen bzw. Krit-Ausweichen des Ziels ab.
 

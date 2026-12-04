@@ -30,6 +30,8 @@ export type Ereignis =
   /** Aufstellung (E-104): eine Einheit auf ein Startfeld, ggf. Tausch mit einer anderen; Kampfbeginn. */
   | { typ: 'einheit/aufgestellt'; id: string; x: number; y: number; tausch?: { id: string; x: number; y: number } }
   | { typ: 'kampf/begonnen' }
+  /** Zielansage geschlossen (E-125): danach startet die Musik der Begegnung. */
+  | { typ: 'ziel/ansage_weg' }
   /** Bildausschnitt für die Krit-Einblendung (E-107); null = entfernen. */
   | { typ: 'bild/ausschnitt'; schluessel: string; ausschnitt: Ausschnitt | null }
   /** Angeforderte Probe (E-103) und ihr Abbruch. */
@@ -209,6 +211,8 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
         geoeffnet: [],
         wolken: [],
         aufstellung: ev.aufstellung ?? null,
+        // Ohne Aufstellung beginnt der Kampf sofort: dann gleich die Zielansage (E-125)
+        zielAnsage: !ev.aufstellung,
       }
     case 'begegnung/beendet': {
       // Inventar und Ladungen der Spielerfiguren aus der Begegnung übernehmen
@@ -228,7 +232,7 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
           kapitel: { hp, haltbarkeit: { ...e.haltbarkeit }, erstarrung: e.erstarrung, wunden },
         }
       }
-      return { ...s, figuren, begegnung: null, karte: null, runde: 0, einheiten: {}, geoeffnet: [], wolken: [], aufstellung: null }
+      return { ...s, figuren, begegnung: null, karte: null, runde: 0, einheiten: {}, geoeffnet: [], wolken: [], aufstellung: null, zielAnsage: false }
     }
     case 'einheit/aufgestellt': {
       const next = mitEinheit(s, ev.id, (e) => ({ ...e, x: ev.x, y: ev.y }))
@@ -241,7 +245,9 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
       return { ...s, ausschnitte }
     }
     case 'kampf/begonnen':
-      return { ...s, aufstellung: null }
+      return { ...s, aufstellung: null, zielAnsage: true }
+    case 'ziel/ansage_weg':
+      return { ...s, zielAnsage: false }
     case 'probe/angefordert':
       return { ...s, probenAnfragen: [...(s.probenAnfragen ?? []), ev.anfrage] }
     case 'probe/abgebrochen':

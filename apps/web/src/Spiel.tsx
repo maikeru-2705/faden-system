@@ -14,6 +14,7 @@ import { Werkstatt } from './werkstatt/Werkstatt.tsx'
 import { Figuren } from './figuren/Figuren.tsx'
 import { Aufstieg } from './figuren/Aufstieg.tsx'
 import { MusikLeiste } from './musik/Musik.tsx'
+import { ZielAnsage } from './ZielAnsage.tsx'
 import { Kampfszene, leseSzenenEinstellung, SzenenVorwaermen } from './kampf/Kampfszene.tsx'
 import { Befehlsmenue, angreifbar, type MenueModus } from './Befehlsmenue.tsx'
 import { PhasenBanner, Randhinweise, useEreignisKlaenge } from './Rueckmeldung.tsx'
@@ -263,6 +264,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
       <Kampfszene protokoll={spiel.protokoll} stand={stand} bilder={spiel.bilder} />
       <SzenenVorwaermen bild={vorwaermBild} />
       {ansicht === 'spiel' && <PhasenBanner stand={stand} />}
+      {ansicht === 'spiel' && stand.begegnung && stand.zielAnsage && <ZielAnsage stand={stand} titel={spiel.musik?.titel ?? []} befehl={befehl} />}
       <Randhinweise protokoll={spiel.protokoll} stand={stand} ichName={ich?.name} />
       {ansicht !== 'werkstatt' && (
         <SzenenAnzeige stand={stand} bilder={spiel.bilder} istSl={istSl} namen={Object.fromEntries(spiel.anwesenheit.spieler.map((p) => [p.id, p.name]))} />

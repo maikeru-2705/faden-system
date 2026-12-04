@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState, type PointerEvent as RPointerEvent } from 'react'
 import { budgetVon, SCHWIERIGKEIT_ZIEL, VERHALTEN, type Begegnung, type Sieg } from '@faden/content'
 import { kuerzelVon } from '@faden/game'
+import type { MusikDaten } from '../verbindung.ts'
 import { api, ApiFehler } from '../api.ts'
 import { content } from '../inhalt.ts'
 import { GelaendeFelder, kartenBildUrl, MusterDefs, Raster, Z } from '../KartenGrafik.tsx'
@@ -33,10 +34,10 @@ const gegnerName = (g: Pick<Gegner, 'vorlage' | 'name'>) => g.name || content.ge
 function leereBegegnung(id: string, name: string, karte: string): Begegnung {
   const k = content.karten.get(karte)
   const start = k?.zonen.filter((z) => z.art === 'start').map((z) => z.id) ?? []
-  return { id, name, ort: '', karte, schwierigkeit: 'mittel', startzonen: start.slice(0, 1), gegner: [], verstaerkung: [], siegbedingung: 'Alle Gegner sind besiegt.', sieg: [{ art: 'alle_besiegen' }], regeln: [] }
+  return { id, name, ort: '', karte, schwierigkeit: 'mittel', startzonen: start.slice(0, 1), gegner: [], verstaerkung: [], siegbedingung: 'Alle Gegner sind besiegt.', sieg: [{ art: 'alle_besiegen' }], niederlage: [], regeln: [] }
 }
 
-export function BegegnungsEditor({ inhaltVersion, imSpielStarten, bilder }: { inhaltVersion: number; imSpielStarten: (id: string) => void; bilder: Record<string, number> }) {
+export function BegegnungsEditor({ inhaltVersion, imSpielStarten, bilder, musik }: { inhaltVersion: number; imSpielStarten: (id: string) => void; bilder: Record<string, number>; musik: MusikDaten | null }) {
   const ids = useMemo(() => [...content.begegnungen.keys()], [inhaltVersion])
   const [id, setId] = useState<string | null>(ids[0] ?? null)
   const [neu, setNeu] = useState(false)
@@ -456,6 +457,50 @@ export function BegegnungsEditor({ inhaltVersion, imSpielStarten, bilder }: { in
 
             <VerstaerkungListe b={b} aendern={aendern} />
             <SiegEditor b={b} aendern={aendern} />
+
+            <section className="panel">
+              <h2>Zielansage und Musik</h2>
+              <p className="hinweis klein">Nach der Aufstellung sehen alle eine Ansage mit Sieg (aus den Bedingungen oben) und Niederlage. Wer sie schließt, startet die Musik.</p>
+              <label>
+                Niederlage (eine pro Zeile; leer = „Alle eure Figuren fallen.“)
+                <textarea
+                  rows={2}
+                  value={b.niederlage.join('\n')}
+                  onChange={(e) => aendern((x) => ({ ...x, niederlage: e.target.value.split('\n') }), false)}
+                  onBlur={() => aendern((x) => ({ ...x, niederlage: x.niederlage.map((r) => r.trim()).filter(Boolean) }), false)}
+                />
+              </label>
+              <label>
+                Musik
+                <select
+                  value={b.musik?.titel ? `t:${b.musik.titel}` : b.musik?.liste ? `l:${b.musik.liste}` : ''}
+                  onChange={(e) => {
+                    const v = e.target.value
+                    aendern((x) => {
+                      const { musik: _weg, ...rest } = x
+                      return v.startsWith('t:') ? { ...rest, musik: { titel: v.slice(2) } } : v.startsWith('l:') ? { ...rest, musik: { liste: v.slice(2) } } : rest
+                    }, false)
+                  }}
+                >
+                  <option value="">keine (Musik bleibt, wie sie ist)</option>
+                  <optgroup label="Ganze Liste">
+                    {[...new Set((musik?.titel ?? []).map((t) => t.liste))].map((l) => (
+                      <option key={l} value={`l:${l}`}>
+                        {l} ({(musik?.titel ?? []).filter((t) => t.liste === l).length} Titel)
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Ein Titel (in Schleife)">
+                    {(musik?.titel ?? []).map((t) => (
+                      <option key={t.id} value={`t:${t.id}`}>
+                        {t.name} · {t.liste}
+                      </option>
+                    ))}
+                  </optgroup>
+                  {b.musik?.titel && !(musik?.titel ?? []).some((t) => t.id === b.musik!.titel) && <option value={`t:${b.musik.titel}`}>(Titel gelöscht)</option>}
+                </select>
+              </label>
+            </section>
 
             <section className="panel">
               <label>

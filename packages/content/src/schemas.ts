@@ -571,6 +571,13 @@ export const BegegnungSchema = z.object({
    * Leer = nur der Text oben, die SL sagt das Ziel an.
    */
   sieg: z.array(SiegSchema).default([{ art: 'alle_besiegen' }]),
+  /** Niederlage-Bedingungen für die Zielansage zu Kampfbeginn (E-125). Leer = „Alle eure Figuren fallen.“ */
+  niederlage: z.array(z.string()).default([]),
+  /**
+   * Musik der Begegnung (E-125): ein fester Titel (läuft in Schleife) oder eine ganze Liste.
+   * Startet von selbst, sobald die Zielansage zu Kampfbeginn geschlossen ist.
+   */
+  musik: z.object({ titel: z.string().optional(), liste: z.string().optional() }).optional(),
   /** Sonderregeln dieser Begegnung (Text für die SL). */
   regeln: z.array(z.string()).default([]),
   /** Bezug zur alten 5e-Fassung. */

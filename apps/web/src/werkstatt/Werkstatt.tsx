@@ -50,7 +50,7 @@ export function Werkstatt({
       {bereich === 'karten' ? (
         <KartenEditor inhaltVersion={inhaltVersion} bilder={bilder} />
       ) : bereich === 'begegnungen' ? (
-        <BegegnungsEditor inhaltVersion={inhaltVersion} imSpielStarten={imSpielStarten} bilder={bilder} />
+        <BegegnungsEditor inhaltVersion={inhaltVersion} imSpielStarten={imSpielStarten} bilder={bilder} musik={musik} />
       ) : bereich === 'szenen' ? (
         <SzenenEditor inhaltVersion={inhaltVersion} bilder={bilder} musik={musik} />
       ) : bereich === 'faehigkeiten' ? (

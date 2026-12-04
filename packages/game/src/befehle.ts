@@ -39,6 +39,8 @@ export type Befehl =
   | { typ: 'begegnung_starten'; begegnung: string; startzone?: string; teilnehmer?: string[]; aufstellung?: boolean }
   | { typ: 'aufstellen'; id: string; x: number; y: number }
   | { typ: 'kampf_beginnen' }
+  /** Zielansage schließen (E-125): SL oder ein Spieler; startet die Musik der Begegnung. */
+  | { typ: 'ziel_ansage_schliessen' }
   /** Barriere (E-124): Siegel lösen (die Wende) bzw. einen Kreis brechen (ein gesprochener Satz). */
   | { typ: 'barriere_oeffnen'; id: string }
   | { typ: 'kreis_brechen'; id: string; grund?: string }
@@ -292,6 +294,9 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
       if (!stand.ankuendigungen?.some((x) => x.id === b.ankuendigung)) return fehler('Diese Ankündigung gibt es nicht mehr.')
       return ok({ typ: 'gambit/ankuendigung_weg', id: b.ankuendigung })
     }
+    case 'ziel_ansage_schliessen':
+      if (!stand.begegnung || !stand.zielAnsage) return fehler('Gerade gibt es keine Zielansage.')
+      return ok({ typ: 'ziel/ansage_weg' })
     case 'kampf_beginnen': {
       const nein = nurSl()
       if (nein) return nein

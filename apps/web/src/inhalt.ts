@@ -49,6 +49,8 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
       return ev.ausschnitt ? 'Ein Krit-Ausschnitt wurde gesetzt.' : 'Ein Krit-Ausschnitt wurde entfernt.'
     case 'kampf/begonnen':
       return 'Aufstellung beendet – der Kampf beginnt.'
+    case 'ziel/ansage_weg':
+      return 'Ziel angesagt. Los geht’s!'
     case 'probe/angefordert':
       return `Die SL fordert eine Probe: ${content.figuren.get(ev.anfrage.figur)?.name.split(' ')[0] ?? ev.anfrage.figur} – ${WERT_NAMEN[ev.anfrage.wert] ?? ev.anfrage.wert} (${ev.anfrage.schwierigkeit.replace('_', ' ')}).`
     case 'probe/abgebrochen':

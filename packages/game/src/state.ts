@@ -109,6 +109,8 @@ export interface Spielstand {
   probenAnfragen?: ProbenAnfrage[]
   /** Aufstellung vor dem Kampf (E-104): Felder der Startzone; fehlt = der Kampf läuft. */
   aufstellung?: string[] | null
+  /** Zielansage zu Kampfbeginn (E-125): Sieg und Niederlage für alle, bis jemand sie schließt. */
+  zielAnsage?: boolean
   /** Angekündigte Gambits (E-124): für alle sichtbar, bis die SL sie ausführt oder verwirft. */
   ankuendigungen?: Ankuendigung[]
   /** Bildausschnitte für die Krit-Einblendung (E-107), je Bildschlüssel. */

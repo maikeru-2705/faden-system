@@ -569,6 +569,12 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
         neu.push(g)
       }
       if (ereignisse.length > 5000) ereignisse = ereignisse.slice(-PROTOKOLL_LAENGE)
+      // Zielansage geschlossen (E-125): Musik der Begegnung starten
+      if (musik && neu.some((e) => e.ereignis.typ === 'ziel/ansage_weg')) {
+        const m = stand.begegnung ? content.begegnungen.get(stand.begegnung)?.musik : undefined
+        const f = m && (m.titel || m.liste) ? musik.begegnungStarten(m) : null
+        if (f) app.log.warn(f)
+      }
       // Szene gezeigt/beendet: zuerst den passenden Inhalt schicken (nur Berechtigte bekommen den Text, E-102)
       if (neu.some((e) => e.ereignis.typ.startsWith('szene/'))) inhaltSenden()
       for (const w of verbindungen) {

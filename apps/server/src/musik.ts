@@ -124,6 +124,20 @@ export class MusikDienst {
     return true
   }
 
+/**
+   * Musik einer Begegnung starten (E-125): fester Titel in Schleife, sonst die Liste
+   * (erster Titel, bei Zufall ein beliebiger) mit Wiederholen der Liste. Fehlertext oder null.
+   */
+  begegnungStarten(m: { titel?: string | undefined; liste?: string | undefined }): string | null {
+    const alle = this.titel()
+    const jetzt = this.jetzt()
+    if (m.titel && alle.some((t) => t.id === m.titel)) return this.setzen({ ...this.zustand, titel: m.titel, start: jetzt, position: 0, wiederholen: 'titel' })
+    const liste = alle.filter((t) => t.liste === m.liste).sort((a, b) => a.pos - b.pos || a.name.localeCompare(b.name))
+    if (!liste.length) return 'Die Musik dieser Begegnung gibt es nicht (mehr).'
+    const t = this.zustand.zufall ? liste[Math.min(liste.length - 1, Math.floor(this.zufall() * liste.length))]! : liste[0]!
+    return this.setzen({ ...this.zustand, titel: t.id, start: jetzt, position: 0, wiederholen: 'liste' })
+  }
+
   /** Steuerung durch die SL. Gibt einen Fehlertext zurück oder null. */
   aktion(a: MusikAktion): string | null {
     const z = this.zustand

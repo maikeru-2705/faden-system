@@ -180,6 +180,18 @@ describe('Musikdienst: Ablauf', () => {
     d.beenden()
   })
 
+  it('Musik einer Begegnung (E-125): fester Titel in Schleife, sonst der erste der Liste', async () => {
+    const { d } = dienst()
+    const a = (await d.hochladen(Readable.from([MP3]), { name: 'A', liste: 'Boss', dauer: 300 })) as MusikTitel
+    const b = (await d.hochladen(Readable.from([MP3]), { name: 'B', liste: 'Boss', dauer: 300 })) as MusikTitel
+    expect(d.begegnungStarten({ titel: b.id })).toBeNull()
+    expect(d.zustand).toMatchObject({ titel: b.id, wiederholen: 'titel' })
+    expect(d.begegnungStarten({ liste: 'Boss' })).toBeNull()
+    expect(d.zustand).toMatchObject({ titel: a.id, wiederholen: 'liste' })
+    expect(d.begegnungStarten({ liste: 'Gibt es nicht' })).toMatch(/gibt es nicht/)
+    d.beenden()
+  })
+
   it('der Zustand übersteht einen Neustart', async () => {
     const db = new Datenbank(':memory:')
     const ordner = mkdtempSync(join(tmpdir(), 'faden-musik-'))

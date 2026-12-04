@@ -242,6 +242,7 @@ describe('Aufstellung und angeforderte Proben (E-103, E-104)', () => {
   it('Aufstellung: nur auf Startfelder, Tausch mit Verbündeten; Handeln erst nach dem Kampfbeginn', () => {
     let s = spiel([{ typ: 'begegnung_starten', begegnung: 'halle', teilnehmer: ['bram', 'ysolde'], aufstellung: true }]).stand
     expect(s.aufstellung).toEqual(['0,0', '0,1', '1,1', '0,2'])
+    expect(s.zielAnsage).toBe(false)
     const b0 = { x: s.einheiten[B]!.x, y: s.einheiten[B]!.y }
     const y0 = { x: s.einheiten[Y]!.x, y: s.einheiten[Y]!.y }
     expect(versuch(s, { typ: 'aufstellen', id: B, x: 5, y: 1 })).toMatchObject({ ok: false, fehler: 'Nur auf die Startfelder.' })
@@ -252,6 +253,11 @@ describe('Aufstellung und angeforderte Proben (E-103, E-104)', () => {
     expect(versuch(s, { typ: 'phase_beenden' })).toMatchObject({ ok: false })
     s = spiel([{ typ: 'kampf_beginnen' }], s).stand
     expect(s.aufstellung).toBeNull()
+    // Zielansage (E-125): erst nach der Aufstellung, schließen geht einmal
+    expect(s.zielAnsage).toBe(true)
+    s = spiel([{ typ: 'ziel_ansage_schliessen' }], s).stand
+    expect(s.zielAnsage).toBe(false)
+    expect(versuch(s, { typ: 'ziel_ansage_schliessen' })).toMatchObject({ ok: false })
     expect(versuch(s, { typ: 'aufstellen', id: B, x: 0, y: 2 })).toMatchObject({ ok: false })
     spiel([{ typ: 'warten', id: B }], s)
   })

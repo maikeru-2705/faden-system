@@ -20,6 +20,8 @@ export interface Condition {
   hpUnterProzent?: number
   /** Eigene HP voll. */
   hpVoll?: boolean
+  /** Eigene HP mindestens x % der max HP (FW „Standhaft“). */
+  hpAbProzent?: number
   /** Entfernung zum Gegner mindestens. */
   entfernungMin?: number
   /** Ziel trägt einen dieser Tags. */
@@ -42,6 +44,8 @@ export type ProcEffect =
   | 'schaden_plus_50' // Schadensmultiplikator +0,5
   | 'krit_garantiert'
   | 'heilen_schaden' // Anwender heilt um den verursachten Schaden
+  | 'schaden_plus_30' // Schadensmultiplikator +0,3 (FW „×1,3“)
+  | 'ueberleben' // tödlicher Treffer: überlebt mit 1 HP (Verteidigung, FW „Knapp davongekommen“)
 
 /** Zustände, die ein Treffer auslösen kann (E-95); „zurueckstossen“ wirkt sofort. */
 export type Zustand = 'erstarrung' | 'festgesetzt' | 'handlungsunfaehig' | 'beschwert' | 'zurueckstossen'
@@ -57,6 +61,7 @@ export type RuleEffect =
   | { regel: 'unverrueckbar' } // immun gegen festgesetzt und Zurückstoßen (E-99)
   | { regel: 'krit_schaden_plus'; wert: number } // kritischer Treffer: Schaden + wert (FW „Verheerende Techniken“)
   | { regel: 'gelaende_ignorieren' } // Geländeboni des Gegners zählen nicht (FW „Schattenklinge“)
+  | { regel: 'erlittener_schaden_prozent'; wert: number } // erlittener Schaden × wert % (FW „Wächterpflicht“: 90)
 
 export type SkillEffect =
   | { typ: 'werte'; werte: Partial<Stats> }
@@ -64,8 +69,11 @@ export type SkillEffect =
   | { typ: 'kampf'; bonus: Partial<CombatBonus>; bedingung?: Condition }
   | ({ typ: 'regel'; bedingung?: Condition } & RuleEffect)
   | { typ: 'ausloeser'; chance: { wert: StatKey; faktor: number } | { fest: number }; wirkung: ProcEffect; bedingung?: Condition }
-  /** Heilbonus; `selbstProzent`: der Heiler heilt sich um diesen Anteil mit (Fürsorge). */
-  | { typ: 'heilung'; plus: number; selbstProzent?: number }
+  /**
+   * Heilbonus; `selbstProzent`: der Heiler heilt sich um diesen Anteil mit (Fürsorge).
+   * `chance`: gilt nur, wenn der Wurf gelingt (FW „Gabe des Glaubens“); `kostenlos`: Heilzauber verbraucht dann keine Nutzung (FW „Gnadenlicht“).
+   */
+  | { typ: 'heilung'; plus: number; selbstProzent?: number; chance?: Chance; kostenlos?: boolean }
   /** Zusatz zum Singen (Mamas Lied, Erstes Lied, E-98). */
   | { typ: 'lied'; erstarrungMinus?: number; staerken?: boolean }
   | { typ: 'reichweite'; waffenart: readonly WeaponType[]; plus: number }
@@ -88,7 +96,11 @@ export type SkillEffect =
       /** Zustandsschutz im Radius (Laterne); `selbst`: wirkt auch auf die Quelle. */
       schutz?: { minus?: number; immun?: readonly Zustand[] }
       selbst?: boolean
+      /** Wirkt nur, wenn der Wurf zu Beginn der eigenen Phase gelingt; gilt bis zur nächsten (FW „Regieanweisung“, E-123). */
+      chance?: Chance
     }
+  /** Je besiegtem Gegner in dieser Begegnung (FW „Beschleunigen“, „Teufelsglück“), höchstens `max` je Wert. */
+  | { typ: 'pro_sieg'; werte: Partial<Stats>; max: number }
   | { typ: 'bewegung'; mov?: number; restbewegung?: number; klettern?: boolean }
   | {
       typ: 'phase'
@@ -121,11 +133,14 @@ export type SkillEffect =
   | { typ: 'aktion'; aktion: string }
   | { typ: 'ep'; prozent: number }
 
+/** Chance eines Auslösers: Wert × Faktor oder fest (in %). */
+export type Chance = { wert: StatKey; faktor: number } | { fest: number }
+
 /** Effekttypen, die der Regelkern im Schlagabtausch selbst auswertet. */
 export const COMBAT_EVALUATED: ReadonlySet<SkillEffect['typ']> = new Set(['kampf', 'regel', 'ausloeser', 'reichweite', 'beim_treffer', 'zustandsschutz'])
 /** Effekttypen, die die Plattform (Phase 4) oder andere Teile des Regelkerns auswerten. */
 export const isBoardEffect = (e: SkillEffect): boolean =>
-  ['aura', 'bewegung', 'phase', 'nach_kampf', 'aktion', 'ep', 'lied', 'gambit'].includes(e.typ)
+  ['aura', 'bewegung', 'phase', 'nach_kampf', 'aktion', 'ep', 'lied', 'gambit', 'pro_sieg'].includes(e.typ)
 
 // ── Kampfkünste ──────────────────────────────────────────────────────────────
 export interface CombatArt {
@@ -186,6 +201,7 @@ export function conditionHolds(c: Condition | undefined, x: SideContext): boolea
   if (c.gegnerWaffenart && (!x.enemyWeapon || !c.gegnerWaffenart.includes(x.enemyWeapon))) return false
   if (c.hpUnterProzent !== undefined && x.ownHp * 100 >= x.ownMaxHp * c.hpUnterProzent) return false
   if (c.hpVoll && x.ownHp < x.ownMaxHp) return false
+  if (c.hpAbProzent !== undefined && x.ownHp * 100 < x.ownMaxHp * c.hpAbProzent) return false
   if (c.entfernungMin !== undefined && x.distance < c.entfernungMin) return false
   if (c.zielTags && !c.zielTags.some((t) => x.enemyTags.includes(t))) return false
   if (c.bewegtMin !== undefined && x.moved < c.bewegtMin) return false
@@ -208,6 +224,8 @@ export interface ActiveRules {
   critDamagePlus: number
   /** Geländeboni des Gegners ignorieren. */
   ignoreTerrain: boolean
+  /** Erlittener Schaden in % (100 = normal). */
+  damageTakenPct: number
 }
 
 export interface OnHitStatus {
@@ -256,6 +274,7 @@ export function evaluateSkills(effects: readonly SkillEffect[], baseStats: Stats
       unverrueckbar: false,
       critDamagePlus: 0,
       ignoreTerrain: false,
+      damageTakenPct: 100,
     },
     procs: [],
     rangePlus: 0,
@@ -284,6 +303,7 @@ export function evaluateSkills(effects: readonly SkillEffect[], baseStats: Stats
         if (e.regel === 'unverrueckbar') out.rules.unverrueckbar = true
         if (e.regel === 'krit_schaden_plus') out.rules.critDamagePlus += e.wert
         if (e.regel === 'gelaende_ignorieren') out.rules.ignoreTerrain = true
+        if (e.regel === 'erlittener_schaden_prozent') out.rules.damageTakenPct = floor((out.rules.damageTakenPct * e.wert) / 100)
         break
       case 'beim_treffer':
         if (conditionHolds(e.bedingung, x)) out.onHit.push({ zustand: e.zustand, stufen: e.stufen ?? 1, basis: e.basis, fest: e.fest ?? false })
@@ -305,9 +325,12 @@ export function evaluateSkills(effects: readonly SkillEffect[], baseStats: Stats
   return out
 }
 
-/** Summe der Heilungsboni (03 §6). */
+/** Summe der festen Heilungsboni (03 §6); Boni mit Chance würfelt die Plattform. */
 export const healingBonus = (effects: readonly SkillEffect[]): number =>
-  effects.reduce((sum, e) => (e.typ === 'heilung' ? sum + e.plus : sum), 0)
+  effects.reduce((sum, e) => (e.typ === 'heilung' && !e.chance ? sum + e.plus : sum), 0)
+
+/** Chance in % für einen Auslöser mit diesen Grundwerten. */
+export const chanceVon = (c: Chance, stats: Stats): number => Math.max(0, Math.min(100, 'fest' in c ? c.fest : floor(stats[c.wert] * c.faktor)))
 
 /** Summe der Probenboni gegen etwas Bestimmtes, z. B. 'erstarrung' (04 §9). */
 export const probeBonus = (effects: readonly SkillEffect[], gegen: string): number =>

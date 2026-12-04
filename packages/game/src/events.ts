@@ -5,7 +5,7 @@
 import type { DownedState, Stats, Strike, WeaponType } from '@faden/rules'
 import type { Erschaffung, FigurState, Slots, SlotWahl } from './figuren.ts'
 import { SLOTS } from '@faden/content'
-import type { Ausschnitt, EinheitState, ProbenAnfrage, Seite, Spielstand } from './state.ts'
+import type { Ankuendigung, Ausschnitt, EinheitState, ProbenAnfrage, Seite, Spielstand } from './state.ts'
 import { leererStand } from './state.ts'
 import { nachPhasenende, type ZustandEintrag } from './zustaende.ts'
 import type { Wolke } from './flaeche.ts'
@@ -61,7 +61,20 @@ export type Ereignis =
       /** Haltbarkeitsverbrauch durch die Kampfkunst. */
       haltbarkeit: number
     }
-  | { typ: 'heilung'; von: string; ziel: string; stab: string; menge: number; hpDanach: number; stehtAuf: boolean; selbstHpDanach?: number; /** Nutzungen des Heilzaubers (E-121). */ verbrauch?: number }
+  | {
+      typ: 'heilung'
+      von: string
+      ziel: string
+      stab: string
+      menge: number
+      hpDanach: number
+      stehtAuf: boolean
+      selbstHpDanach?: number
+      /** Nutzungen des Heilzaubers (E-121). */
+      verbrauch?: number
+      /** Ausgelöste Heil-Fähigkeiten (E-123), z. B. „Gnadenlicht (12 gegen 38 %)“. */
+      ausgeloest?: string[]
+    }
   | { typ: 'wachgeruettelt'; von: string; ziel: string; erstarrungDanach: number }
   | { typ: 'gewartet'; id: string }
   | {
@@ -79,6 +92,14 @@ export type Ereignis =
   | { typ: 'probe'; von: string; wer: string; wert: string; chance: number; wurf: number; erfolg: boolean; gross: boolean; patzer: boolean; notiz?: string; anfrage?: string }
   /** Chat: nurSl = nur an die SL; an = Flüstern an Spieler (E-103); vonId = Absender (null = SL). */
   | { typ: 'chat'; von: string; text: string; nurSl?: boolean; an?: string[]; anNamen?: string[]; vonId?: string | null }
+  /** Barriere (E-124): Treffer oder ein gebrochener Kreis (`grund`, z. B. ein gesprochener Satz); `geoeffnet`: das Siegel fällt. */
+  | { typ: 'barriere/getroffen'; id: string; schaden: number; kreise: number; punkte: number; gebrochen: number; versiegelt: boolean; grund?: string }
+  | { typ: 'barriere/geoeffnet'; id: string }
+  /** Angekündigte Gambits (E-124). */
+  | { typ: 'gambit/angekuendigt'; ankuendigung: Ankuendigung }
+  | { typ: 'gambit/ankuendigung_weg'; id: string }
+  /** Auren mit Chance zu Beginn der eigenen Phase (E-123): je Einheit Wurf und Ergebnis. */
+  | { typ: 'aura/gewuerfelt'; wuerfe: Array<{ id: string; faehigkeit: string; wurf: number; chance: number; aktiv: boolean }> }
   | { typ: 'phase/effekte'; aenderungen: Array<{ id: string; hp: number; erstarrung: number; grund: string; amBoden?: DownedState; gefallen?: boolean }> }
   /** Aktive Fähigkeit mit Wirkung (E-98): alle Änderungen und ggf. der Wurf. */
   | {
@@ -287,6 +308,13 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
           ...(f.x !== undefined && f.y !== undefined ? { x: f.x, y: f.y } : {}),
         }))
       }
+      // Siege zählen (E-123): wer im Kampf auf 0 HP fällt, zählt für die andere Seite des Kampfs
+      for (const f of ev.folgen) {
+        const vorher = s.einheiten[f.id]
+        if (!vorher || vorher.hp <= 0 || f.hp > 0) continue
+        const sieger = f.id === ev.angreifer ? ev.verteidiger : f.id === ev.verteidiger ? ev.angreifer : null
+        if (sieger) next = mitEinheit(next, sieger, (e) => ({ ...e, siege: (e.siege ?? 0) + 1 }))
+      }
       return next
     }
     case 'heilung': {
@@ -333,6 +361,19 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
     }
     case 'sl/einheit':
       return mitEinheit(s, ev.id, (e) => ({ ...e, ...ev.patch, ...(ev.patch.x !== undefined || ev.patch.y !== undefined ? { vorher: null } : {}) }))
+    case 'barriere/getroffen':
+      return mitEinheit(s, ev.id, (e) => (e.barriere ? { ...e, barriere: { ...e.barriere, kreise: ev.kreise, punkte: ev.punkte } } : e))
+    case 'barriere/geoeffnet':
+      return mitEinheit(s, ev.id, (e) => (e.barriere ? { ...e, barriere: { ...e.barriere, versiegelt: false } } : e))
+    case 'gambit/angekuendigt':
+      return { ...s, ankuendigungen: [...(s.ankuendigungen ?? []), ev.ankuendigung] }
+    case 'gambit/ankuendigung_weg':
+      return { ...s, ankuendigungen: (s.ankuendigungen ?? []).filter((a) => a.id !== ev.id) }
+    case 'aura/gewuerfelt': {
+      let next = s
+      for (const w of ev.wuerfe) next = mitEinheit(next, w.id, (e) => ({ ...e, auraAktiv: w.aktiv }))
+      return next
+    }
     case 'phase/effekte': {
       let next = s
       for (const a of ev.aenderungen)

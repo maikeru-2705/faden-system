@@ -87,6 +87,7 @@ const basis: In[] = [
   { id: 'lore_geschrieben_gepanzert', name: 'Gepanzerter Geschriebener', stufe: 'lore', rolle: 'Lore-Gegner', bewegungsart: 'gepanzert', mov: 4, waffen: { haupt: ['lanze', 'schwert', 'axt'] }, bldBonus: 2, tags: ['geschrieben'], spielbar: false, beschreibung: 'Die Wächter der Gewissheit.' },
   { id: 'lore_traumfresser', name: 'Traumfresser', stufe: 'lore', rolle: 'Lore-Gegner', bewegungsart: 'flieger', mov: 6, waffen: { haupt: ['willensmagie'] }, tags: ['leer'], spielbar: false, beschreibung: 'Schatten, die Träume fressen und Erstarrung bringen.' },
   { id: 'lore_herold', name: 'Herold', stufe: 'lore', rolle: 'Lore-Gegner', bewegungsart: 'infanterie', mov: 5, waffen: { haupt: ['willensmagie'] }, spielbar: false, beschreibung: 'Der Herold der Stille. Trägt keine Waffe. Er braucht keine.' },
+  { id: 'lore_omnis', name: 'Die Herkunft', stufe: 'lore', rolle: 'Lore-Gegner', bewegungsart: 'flieger', mov: 0, waffen: { haupt: ['willensmagie'] }, spielbar: false, beschreibung: 'Omnis im Herzen des Risses. Steht an der Naht und überall zugleich (E-124).' },
   { id: 'lore_tier', name: 'Tier', stufe: 'lore', rolle: 'Tiergestalt', bewegungsart: 'tier', mov: 5, waffen: { haupt: ['faust'] }, spielbar: false, beschreibung: 'Tiergestalt der Erben (04 §7). Werte je Tier folgen in Phase 3.' },
 ]
 

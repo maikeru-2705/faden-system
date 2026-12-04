@@ -495,7 +495,7 @@ function ErbeFormular({ f, setF }: { f: Figur; setF: (f: Figur) => void }) {
         <Feld titel="Persönliche Fähigkeit (gilt immer)">
           <select value={f.persoenlich} onChange={(e) => set('persoenlich', e.target.value)}>
             {[...c.faehigkeiten.values()]
-              .filter((x) => x.quelle === 'persoenlich')
+              .filter((x) => x.quelle === 'persoenlich' && !x.stufe)
               .map((x) => (
                 <option key={x.id} value={x.id}>
                   {x.name} – {x.beschreibung}

@@ -70,6 +70,8 @@ const PROC_NAME: Record<ProcEffect, string> = {
   schaden_plus_50: 'Schaden ×1,5',
   krit_garantiert: 'sicherer Krit',
   heilen_schaden: 'heilt',
+  schaden_plus_30: 'Schaden ×1,3',
+  ueberleben: 'überlebt mit 1 HP',
 }
 
 // ── Seiten (Angreifer / Verteidiger) ─────────────────────────────────────────

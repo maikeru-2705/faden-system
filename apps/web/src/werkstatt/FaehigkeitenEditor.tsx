@@ -13,7 +13,7 @@ import { Symbol } from '../Symbol.tsx'
 
 /** Gruppen der Liste: Fähigkeiten nach Herkunft (Waffenrang je Waffenart), Kampftechniken nach Waffenart; Eigene zuerst. */
 const QUELLE_TITEL: Record<string, [titel: string, hinweis: string]> = {
-  persoenlich: ['Persönlich', 'Wählt man bei der Erschaffung; gilt immer.'],
+  persoenlich: ['Persönlich', 'Die Grundfähigkeit wählt man bei der Erschaffung (gilt immer); ihre Stufenfähigkeiten kommen ab Stufe 20 und 35 dazu und belegen einen Slot.'],
   lore: ['Lore und Story', 'Verleiht die SL; gilt immer, ohne Slot.'],
   meisterung: ['Meisterung', 'Lernt man, wenn man eine Klasse meistert.'],
   gegner: ['Gegner', 'Nur für Gegnervorlagen.'],
@@ -28,7 +28,8 @@ function gruppieren(xs: Eintrag[]): Array<{ key: string; titel: string; hinweis?
   for (const x of xs) {
     if (x.id.startsWith(EIGEN_PRAEFIX)) rein('eigen', 'Eigene', x, 'In der Werkstatt angelegt; änderbar.')
     else if ('quelle' in x) {
-      if (x.quelle === 'waffenrang' && x.waffenrang) rein(`rang:${x.waffenrang.art}`, `Waffenrang · ${WAFFENART_NAME[x.waffenrang.art]}`, x)
+      if (x.quelle === 'persoenlich' && x.nichtWaehlbar) rein('persoenlich_alt', 'Persönlich · alte Fassung', x, 'Nicht mehr wählbar; bestehende Figuren behalten sie.')
+      else if (x.quelle === 'waffenrang' && x.waffenrang) rein(`rang:${x.waffenrang.art}`, `Waffenrang · ${WAFFENART_NAME[x.waffenrang.art]}`, x)
       else {
         const [titel, hinweis] = QUELLE_TITEL[x.quelle] ?? [x.quelle, '']
         rein(x.quelle, titel, x, hinweis)
@@ -36,9 +37,11 @@ function gruppieren(xs: Eintrag[]): Array<{ key: string; titel: string; hinweis?
     } else rein(`art:${x.art}`, WAFFENART_NAME[x.art], x)
   }
   const rangIndex = (x: Eintrag) => ('quelle' in x ? (x.waffenrang ? RANKS.indexOf(x.waffenrang.rang) : 0) : RANKS.indexOf(x.rang))
-  const reihenfolge = ['eigen', 'persoenlich', 'lore', 'meisterung', ...WEAPON_TYPES.map((a) => `rang:${a}`), ...WEAPON_TYPES.map((a) => `art:${a}`), 'gegner']
+  // Persönliche Linien zusammen: Grundfähigkeit, dann ihre Stufenfähigkeiten (E-123)
+  const linie = (x: Eintrag) => ('quelle' in x && x.stufe ? `${content.faehigkeiten.get(x.stufe.von)?.name ?? x.stufe.von} ${String(x.stufe.ab).padStart(3, '0')}` : `${x.name} 000`)
+  const reihenfolge = ['eigen', 'persoenlich', 'lore', 'meisterung', ...WEAPON_TYPES.map((a) => `rang:${a}`), ...WEAPON_TYPES.map((a) => `art:${a}`), 'gegner', 'persoenlich_alt']
   return [...m.values()]
-    .map((g) => ({ ...g, eintraege: g.eintraege.sort((a, b) => rangIndex(a) - rangIndex(b) || a.name.localeCompare(b.name, 'de')) }))
+    .map((g) => ({ ...g, eintraege: g.key === 'persoenlich' ? g.eintraege.sort((a, b) => linie(a).localeCompare(linie(b), 'de')) : g.eintraege.sort((a, b) => rangIndex(a) - rangIndex(b) || a.name.localeCompare(b.name, 'de')) }))
     .sort((a, b) => reihenfolge.indexOf(a.key) - reihenfolge.indexOf(b.key))
 }
 /** Kleine Marken an einem Listeneintrag: Rang, Klasse, Nutzung, Vorbild. */
@@ -46,6 +49,7 @@ function marken(x: Eintrag): string[] {
   if ('quelle' in x) {
     return [
       x.waffenrang ? `Rang ${x.waffenrang.rang}` : '',
+      x.stufe ? `ab Stufe ${x.stufe.ab}` : '',
       x.nutzung?.proBegegnung ? `${x.nutzung.proBegegnung}× je Kampf` : x.nutzung?.abklingen ? `alle ${x.nutzung.abklingen} Runden` : '',
       x.effekte.some((e) => e.typ === 'aktion') ? 'Aktion' : x.effekte.some((e) => e.typ === 'aura') ? 'Aura' : '',
     ].filter(Boolean)
@@ -59,7 +63,7 @@ type Meldung = { text: string; probleme?: string[]; gut?: boolean } | null
 /** Quellen, die man in der Werkstatt vergeben kann (Klassenfähigkeiten hängen an den Klassen-Daten). */
 const QUELLEN: Array<[Faehigkeit['quelle'], string]> = [
   ['lore', 'Lore / Story (verleiht die SL)'],
-  ['persoenlich', 'Persönlich (Auswahl bei der Erschaffung)'],
+  ['persoenlich', 'Persönlich (Auswahl bei der Erschaffung; mit „ab Stufe“: Stufenfähigkeit einer Linie)'],
   ['waffenrang', 'Waffenrang (lernt jeder beim Rang)'],
   ['meisterung', 'Meisterung (verleiht die SL)'],
   ['gegner', 'Gegner'],
@@ -75,11 +79,12 @@ const REGEL_NAME: Record<(typeof REGELN)[number], string> = {
   nachsetzen_garantiert: 'Nachsetzen garantiert', nachsetz_schwelle: 'Nachsetzen ab n AT Vorsprung', kein_gegenangriff_gegner: 'Gegner kann nicht kontern',
   gegen_abwehr: 'trifft gegen den niedrigeren von Schutz und Abwehr', unverwuestlich: 'überlebt bei vollen HP mit 1 HP', effektivitaetsschutz: 'Schutz vor Effektivität',
   koerperlos: 'physischer Schaden halbiert', unverrueckbar: 'nicht zurückzustoßen oder festzusetzen',
-  krit_schaden_plus: 'Krit: Schaden + n', gelaende_ignorieren: 'ignoriert Geländeboni des Gegners',
+  krit_schaden_plus: 'Krit: Schaden + n', gelaende_ignorieren: 'ignoriert Geländeboni des Gegners', erlittener_schaden_prozent: 'erlittener Schaden in %',
 }
 const WIRKUNG_NAME: Record<(typeof PROC_WIRKUNGEN)[number], string> = {
   zweiter_schlag: 'zusätzlicher Schlag mit halbem Schaden', schaden_halbieren: 'erlittenen Schaden halbieren', verteidigung_halbieren: 'halbiert Schutz/Abwehr des Ziels',
   schaden_plus_50: 'Schaden ×1,5', krit_garantiert: 'Krit garantiert', heilen_schaden: 'heilt sich um den Schaden',
+  schaden_plus_30: 'Schaden ×1,3', ueberleben: 'überlebt einen tödlichen Treffer mit 1 HP',
 }
 
 const vorzeichen = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n)}`
@@ -94,6 +99,7 @@ function bedingungText(b: Extract<Effekt, { typ: 'kampf' }>['bedingung']): strin
   if (b.gegnerWaffenart?.length) t.push(`gegen ${b.gegnerWaffenart.map((a) => WAFFENART_NAME[a]).join('/')}`)
   if (b.hpUnterProzent) t.push(`unter ${b.hpUnterProzent} % HP`)
   if (b.hpVoll) t.push('bei vollen HP')
+  if (b.hpAbProzent) t.push(`ab ${b.hpAbProzent} % HP`)
   if (b.entfernungMin) t.push(`auf ${b.entfernungMin} oder mehr Felder`)
   if (b.bewegtMin) t.push(`nach mindestens ${b.bewegtMin} Feldern Bewegung`)
   if (!t.length) return ''
@@ -111,7 +117,7 @@ export function effektText(e: Effekt): string {
     case 'mental':
       return Object.entries(e.werte).map(([k, v]) => `${k[0]!.toUpperCase() + k.slice(1)} ${vorzeichen(v)}`).join(', ')
     case 'regel':
-      return bedingungText(e.bedingung) + (e.regel === 'nachsetz_schwelle' ? `Nachsetzen schon ab ${e.wert ?? 4} AT Vorsprung` : e.regel === 'effektivitaetsschutz' ? `Hebt Effektivität gegen ${(e.tags ?? []).join(', ')} auf` : REGEL_NAME[e.regel])
+      return bedingungText(e.bedingung) + (e.regel === 'nachsetz_schwelle' ? `Nachsetzen schon ab ${e.wert ?? 4} AT Vorsprung` : e.regel === 'erlittener_schaden_prozent' ? `Erlittener Schaden ${e.wert ?? 100} %` : e.regel === 'effektivitaetsschutz' ? `Hebt Effektivität gegen ${(e.tags ?? []).join(', ')} auf` : REGEL_NAME[e.regel])
     case 'ausloeser':
       return bedingungText(e.bedingung) + `Chance ${'fest' in e.chance ? `${e.chance.fest}` : `${e.chance.wert[0]!.toUpperCase() + e.chance.wert.slice(1)}×${e.chance.faktor}`} %: ${WIRKUNG_NAME[e.wirkung]}`
     case 'reichweite':
@@ -460,6 +466,7 @@ function EffektZeile({ e, onChange, onLoeschen }: { e: Effekt; onChange: (e: Eff
             ))}
           </select>
           {e.regel === 'nachsetz_schwelle' && zahl(e.wert ?? 4, (v) => onChange({ ...e, wert: v }), 'AT-Vorsprung')}
+          {e.regel === 'erlittener_schaden_prozent' && zahl(e.wert ?? 90, (v) => onChange({ ...e, wert: v }), 'Prozent')}
           {e.regel === 'effektivitaetsschutz' && (
             <label>
               gegen (Tags, mit Komma)

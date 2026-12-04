@@ -51,6 +51,7 @@ export function angreifbar(stand: Spielstand, e: EinheitState): EinheitState[] {
   const waffen = waffenVon(c, e).filter((w) => content.waffen.get(w)?.art !== 'stab')
   return Object.values(stand.einheiten).filter((u) => {
     if (!u.aktiv || u.seite === e.seite || (u.amBoden && e.seite === 'gegner')) return false
+    if (u.ueberall) return waffen.length > 0 // Omnis (E-124): von jedem Feld
     const d = manhattan(e, u)
     return waffen.some((w) => {
       const [min, max] = reichweite(c, stand, e.id, w)
@@ -156,6 +157,11 @@ export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl,
           )}
         </div>
         {typeof fc === 'string' ? <p className="warn">{fc}</p> : <Vorhersage fc={fc} a={e} d={zielE} kunst={kunst || null} />}
+        {zielE.barriere && (
+          <p className="hinweis">
+            {zielE.barriere.versiegelt ? 'Die Kreise sind versiegelt: Dieser Angriff bewirkt nichts.' : `Kreise statt HP: Der Schaden trifft den äußeren Kreis (${zielE.barriere.punkte}/${zielE.barriere.max}); ${zielE.barriere.kreise} Kreise übrig.`}
+          </p>
+        )}
         <div className="knopf-reihe">
           <button
             className="primaer"

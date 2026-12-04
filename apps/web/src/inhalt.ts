@@ -93,7 +93,7 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
       return `${a} gegen ${d}${ev.kunst ? ` (${kunstName(ev.kunst)})` : ''}: ${teile.join(' · ')}.${fall.length ? ' ' + fall.join(' ') : ''}`
     }
     case 'heilung':
-      return `${name(s, ev.von)} heilt ${name(s, ev.ziel)}${content.waffen.get(ev.stab)?.zauber ? ` mit ${waffeName(ev.stab)}` : ''} um ${ev.menge} HP${ev.stehtAuf ? ' – steht wieder auf' : ''}.`
+      return `${name(s, ev.von)} heilt ${name(s, ev.ziel)}${content.waffen.get(ev.stab)?.zauber ? ` mit ${waffeName(ev.stab)}` : ''} um ${ev.menge} HP${ev.stehtAuf ? ' – steht wieder auf' : ''}.${ev.ausgeloest?.length ? ` ${ev.ausgeloest.join(', ')}.` : ''}${ev.stab && content.waffen.get(ev.stab)?.zauber && !ev.verbrauch && s.einheiten[ev.von]?.quelle.kind === 'figur' ? ' Keine Nutzung verbraucht.' : ''}`
     case 'wachgeruettelt':
       return `${name(s, ev.von)} rüttelt ${name(s, ev.ziel)} wach (Erstarrung ${ev.erstarrungDanach}).`
     case 'gewartet':
@@ -124,6 +124,20 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
       return `Probe ${ev.wer} (${ev.wert}): ${ev.wurf} gegen ${ev.chance} % – ${ev.gross ? 'großer Erfolg' : ev.erfolg ? 'Erfolg' : ev.patzer ? 'Patzer' : 'Misserfolg'}${ev.notiz ? ` (${ev.notiz})` : ''}.`
     case 'chat':
       return ev.an ? `(geflüstert an ${(ev.anNamen ?? ev.an).join(', ')}) ${ev.text}` : ev.nurSl ? `(an die SL) ${ev.text}` : ev.text
+    case 'barriere/getroffen': {
+      const wer = name(s, ev.id)
+      if (ev.grund) return `${ev.grund}: ein Kreis von ${wer} zerbricht (${ev.kreise} übrig).`
+      if (ev.versiegelt) return `Nichts davon geschieht: Die Kreise von ${wer} halten (versiegelt).`
+      return ev.gebrochen ? `Ein Kreis von ${wer} zerbricht (${ev.kreise} übrig).` : `Der äußere Kreis von ${wer} bekommt Risse: ${ev.punkte} Punkte übrig (${ev.kreise} Kreise).`
+    }
+    case 'barriere/geoeffnet':
+      return `Das Siegel fällt: Die Kreise von ${name(s, ev.id)} lassen sich jetzt brechen.`
+    case 'gambit/angekuendigt':
+      return `${name(s, ev.ankuendigung.von)} kündigt an: ${content.faehigkeiten.get(ev.ankuendigung.faehigkeit)?.name ?? ev.ankuendigung.faehigkeit} (${ev.ankuendigung.felder.length} Felder leuchten).`
+    case 'gambit/ankuendigung_weg':
+      return 'Eine Ankündigung ist erledigt.'
+    case 'aura/gewuerfelt':
+      return ev.wuerfe.map((w) => `${name(s, w.id)}: ${w.faehigkeit} ${w.chance === 0 ? 'erlischt' : w.aktiv ? `wirkt (${w.wurf} gegen ${w.chance} %)` : `wirkt nicht (${w.wurf} gegen ${w.chance} %)`}`).join(' · ')
     case 'phase/effekte':
       return ev.aenderungen.map((x) => `${name(s, x.id)}: ${x.grund} → ${x.hp} HP${x.erstarrung !== (s.einheiten[x.id]?.erstarrung ?? x.erstarrung) ? `, Erstarrung ${x.erstarrung}` : ''}`).join(' · ')
     case 'verstaerkung/eingetroffen':

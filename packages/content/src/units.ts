@@ -27,6 +27,7 @@ export function toEffect(e: Effekt): SkillEffect {
   if (e.regel === 'nachsetz_schwelle') return { typ: 'regel', regel: 'nachsetz_schwelle', wert: e.wert ?? 4, ...b }
   if (e.regel === 'effektivitaetsschutz') return { typ: 'regel', regel: 'effektivitaetsschutz', tags: e.tags ?? [], ...b }
   if (e.regel === 'krit_schaden_plus') return { typ: 'regel', regel: 'krit_schaden_plus', wert: e.wert ?? 0, ...b }
+  if (e.regel === 'erlittener_schaden_prozent') return { typ: 'regel', regel: 'erlittener_schaden_prozent', wert: e.wert ?? 100, ...b }
   return { typ: 'regel', regel: e.regel, ...b }
 }
 
@@ -174,7 +175,7 @@ export function figurPersonalStats(c: Content, figurId: string): Stats {
 type Daten = Pick<Content, 'klassen' | 'faehigkeiten' | 'kampfkuenste'>
 /** Lore-Fähigkeiten gelten immer und belegen keinen Slot (E-118). */
 const istLore = (c: Pick<Content, 'faehigkeiten'>, id: string) => c.faehigkeiten.get(id)?.quelle === 'lore'
-type FigurTeil = Pick<Figur, 'pfad' | 'raenge' | 'zusatzFaehigkeiten'>
+type FigurTeil = Pick<Figur, 'pfad' | 'raenge' | 'zusatzFaehigkeiten'> & Partial<Pick<Figur, 'persoenlich' | 'stufe'>>
 const rangErreicht = (f: Pick<Figur, 'raenge'>, art: WeaponType, rang: Rank) => {
   const r = f.raenge[art]
   return r !== undefined && RANKS.indexOf(r) >= RANKS.indexOf(rang)
@@ -190,7 +191,21 @@ export function gelernteFaehigkeiten(c: Daten, f: FigurTeil): string[] {
     .filter((s) => s.waffenrang && rangErreicht(f, s.waffenrang.art, s.waffenrang.rang))
     .sort((a, b) => RANKS.indexOf(b.waffenrang!.rang) - RANKS.indexOf(a.waffenrang!.rang))
     .map((s) => s.id)
-  return [...new Set([...f.zusatzFaehigkeiten.filter((id) => !istLore(c, id)), ...meisterungen, ...rang])]
+  return [...new Set([...stufenFaehigkeiten(c, f), ...f.zusatzFaehigkeiten.filter((id) => !istLore(c, id)), ...meisterungen, ...rang])]
+}
+
+/** Stufenfähigkeiten der persönlichen Linie (E-123): je Linie die höchste erreichte; neueste zuerst. */
+export function stufenFaehigkeiten(c: Daten, f: Partial<Pick<Figur, 'persoenlich' | 'stufe'>>): string[] {
+  if (!f.persoenlich || f.stufe === undefined) return []
+  const linie = [...c.faehigkeiten.values()].filter((s) => s.stufe?.von === f.persoenlich).sort((a, b) => b.stufe!.ab - a.stufe!.ab)
+  const erreicht = linie.find((s) => f.stufe! >= s.stufe!.ab)
+  return erreicht ? [erreicht.id] : []
+}
+
+/** Die ganze persönliche Linie: Grundfähigkeit und Stufenfähigkeiten aufsteigend (für Bogen und Erschaffung). */
+export function persoenlicheLinie(c: Daten, persoenlich: string): Array<{ id: string; ab: number | null }> {
+  const stufen = [...c.faehigkeiten.values()].filter((s) => s.stufe?.von === persoenlich).sort((a, b) => a.stufe!.ab - b.stufe!.ab)
+  return [{ id: persoenlich, ab: null }, ...stufen.map((s) => ({ id: s.id, ab: s.stufe!.ab }))]
 }
 
 /**

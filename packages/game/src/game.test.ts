@@ -3,10 +3,15 @@ import { scriptedRng, seededRng } from '@faden/shared'
 import { loadCoreContent } from '@faden/content/dateien'
 import { anwenden, aufbauen, type Ereignis } from './events.ts'
 import { befehlAusfuehren, angriffVorhersage, type Akteur, type Befehl } from './befehle.ts'
-import { angriffsbereich, bewegungsbereich, heilZiele, stabbereich, waffenVon, zauberAufgebraucht } from './einheiten.ts'
+import { angriffsbereich, bewegungsbereich, heilZiele, kampfEinheit, stabbereich, waffenVon, zauberAufgebraucht } from './einheiten.ts'
+import { stufenFaehigkeiten } from '@faden/content'
 import { istVorhersehbar, leererStand, type Spielstand } from './state.ts'
+import { siegStand } from './sieg.ts'
 
 const c = loadCoreContent()
+/** Würfel: jeder W100 eine 100 (Auslöser mit Chance greifen nie) bzw. eine 1 (greifen immer). */
+const NIE = () => 100
+const IMMER = () => 1
 const SL: Akteur = { rolle: 'sl', name: 'SL' }
 const ANNA: Akteur = { rolle: 'spieler', id: 'p1', name: 'Anna' }
 const BEN: Akteur = { rolle: 'spieler', id: 'p2', name: 'Ben' }
@@ -160,7 +165,7 @@ describe('Phasen, Am Boden, Heilen', () => {
     expect(heil).toMatchObject({ ok: false })
     stand = spiel([[SL, { typ: 'sl_einheit', id: 'figur:ysolde', patch: { x: 0, y: 9 } }], [SL, { typ: 'wachruetteln', id: 'figur:ysolde', ziel: 'figur:bram' }]], seededRng(1), stand).stand
     expect(stand.einheiten['figur:bram']!.erstarrung).toBe(3)
-    stand = spiel([[SL, { typ: 'heilen', id: 'figur:tavi', ziel: 'figur:bram', stab: 'genesung' }]], seededRng(1), stand).stand
+    stand = spiel([[SL, { typ: 'heilen', id: 'figur:tavi', ziel: 'figur:bram', stab: 'genesung' }]], NIE, stand).stand
     expect(stand.einheiten['figur:bram']).toMatchObject({ amBoden: null, aufgestandenGenutzt: true })
     expect(stand.einheiten['figur:bram']!.hp).toBeGreaterThan(20)
   })
@@ -235,7 +240,7 @@ describe('Zauber (E-121): gelernt über den Rang, Nutzungen je Begegnung', () =>
   it('Heilen kostet eine Nutzung; aufgebraucht → nicht mehr wählbar', () => {
     let s = start()
     for (let i = 0; i < 3; i++) {
-      s = spiel([[SL, { typ: 'heilen', id: 'figur:tavi', ziel: 'figur:bram', stab: 'genesung' }]], seededRng(1), s).stand
+      s = spiel([[SL, { typ: 'heilen', id: 'figur:tavi', ziel: 'figur:bram', stab: 'genesung' }]], NIE, s).stand
       s = spiel([[SL, { typ: 'sl_einheit', id: 'figur:tavi', patch: { hatGehandelt: false } }], [SL, { typ: 'sl_einheit', id: 'figur:bram', patch: { hp: 5 } }]], seededRng(1), s).stand
     }
     const tavi = s.einheiten['figur:tavi']!
@@ -247,9 +252,102 @@ describe('Zauber (E-121): gelernt über den Rang, Nutzungen je Begegnung', () =>
     expect(heilZiele(c, s, 'figur:tavi').ziele.map((z) => z.stab)).not.toContain('genesung')
   })
   it('nach dem Kampf sind die Nutzungen wieder voll (zählen nicht zum Kapitel)', () => {
-    let s = spiel([[SL, { typ: 'heilen', id: 'figur:tavi', ziel: 'figur:bram', stab: 'genesung' }]], seededRng(1), start()).stand
+    let s = spiel([[SL, { typ: 'heilen', id: 'figur:tavi', ziel: 'figur:bram', stab: 'genesung' }]], NIE, start()).stand
     expect(s.einheiten['figur:tavi']!.haltbarkeit.genesung).toBe(2)
     s = spiel([[SL, { typ: 'begegnung_beenden' }], [SL, { typ: 'begegnung_starten', begegnung: 'oneshot_akt1_geschriebene', startzone: 'brueckenkopf_west' }]], seededRng(1), s).stand
     expect(s.einheiten['figur:tavi']!.haltbarkeit.genesung).toBe(3)
+  })
+})
+
+describe('Persönliche Linien (E-123)', () => {
+  it('Stufenfähigkeiten: ab 20 die erste, ab 35 die stärkere statt ihrer', () => {
+    expect(stufenFaehigkeiten(c, { persoenlich: 'gnadenlicht', stufe: 19 })).toEqual([])
+    expect(stufenFaehigkeiten(c, { persoenlich: 'gnadenlicht', stufe: 20 })).toEqual(['gabe_des_glaubens'])
+    expect(stufenFaehigkeiten(c, { persoenlich: 'gnadenlicht', stufe: 38 })).toEqual(['gabe_des_glaubens_plus'])
+  })
+  const nah = (rng: () => number) =>
+    spiel([
+      [SL, { typ: 'zuteilen', figur: 'ysolde', spieler: 'p1' }],
+      [SL, { typ: 'begegnung_starten', begegnung: 'oneshot_akt1_geschriebene', startzone: 'brueckenkopf_west' }],
+      [SL, { typ: 'sl_einheit', id: 'figur:ysolde', patch: { x: 2, y: 9 } }],
+      [SL, { typ: 'sl_einheit', id: 'figur:tavi', patch: { x: 3, y: 9 } }],
+      [SL, { typ: 'sl_einheit', id: 'figur:bram', patch: { x: 4, y: 9, hp: 5 } }],
+    ], rng).stand
+  it('Regieanweisung: gewürfelt bei Kampfbeginn; gelingt der Wurf, wirkt sie mit dem Dramatischen Effekt+ auf Verbündete bis 2 Felder', () => {
+    const an = nah(IMMER)
+    expect(an.einheiten['figur:ysolde']!.auraAktiv).toBe(true)
+    expect(kampfEinheit(c, an, 'figur:tavi').bonus).toMatchObject({ critAvoid: 10, crit: 10 })
+    const aus = nah(NIE)
+    expect(aus.einheiten['figur:ysolde']!.auraAktiv).toBe(false)
+    expect(kampfEinheit(c, aus, 'figur:tavi').bonus?.critAvoid ?? 0).toBe(0)
+  })
+  it('Gnadenlicht und Gabe des Glaubens+: mit Glück keine Nutzung und +30 HP, sonst normal', () => {
+    const s = nah(NIE)
+    const mit = spiel([[SL, { typ: 'heilen', id: 'figur:tavi', ziel: 'figur:bram', stab: 'heilung' }]], IMMER, s)
+    const ohne = spiel([[SL, { typ: 'heilen', id: 'figur:tavi', ziel: 'figur:bram', stab: 'heilung' }]], NIE, s)
+    const h = (r: typeof mit) => r.alle.find((e) => e.typ === 'heilung') as Extract<Ereignis, { typ: 'heilung' }>
+    expect(h(mit).verbrauch).toBeUndefined()
+    expect(h(mit).ausgeloest?.length).toBe(2)
+    expect(h(ohne).verbrauch).toBe(1)
+    expect(Math.min(68, 5 + h(ohne).menge + 30)).toBe(h(mit).hpDanach)
+    expect(mit.stand.einheiten['figur:tavi']!.haltbarkeit.heilung).toBe(6)
+  })
+  it('Beschleunigen+: Siege zählen, Spd +2 je Sieg', () => {
+    const s = spiel([...akt1, [SL, { typ: 'sl_einheit', id: 'figur:nima', patch: { x: 2, y: 9 } }]], NIE).stand
+    const vorher = kampfEinheit(c, s, 'figur:nima').stats.spd
+    const ziel = Object.values(s.einheiten).find((e) => e.seite === 'gegner' && e.aktiv)!
+    const danach = anwenden(s, { typ: 'kampf', angreifer: 'figur:nima', verteidiger: ziel.id, distanz: 1, kunst: null, waffe: 'seelenklinge', schlaege: [], folgen: [{ id: ziel.id, hp: 0, amBoden: null, gefallen: true }], haltbarkeit: 0 })
+    expect(danach.einheiten['figur:nima']!.siege).toBe(1)
+    expect(kampfEinheit(c, danach, 'figur:nima').stats.spd).toBe(vorher + 2)
+  })
+})
+
+describe('Omnis (E-124): Kreise, überall, angekündigte Seiten', () => {
+  const akt3 = () =>
+    spiel([[SL, { typ: 'begegnung_starten', begegnung: 'oneshot_akt3_omnis', startzone: 'insel_2' }]], NIE).stand
+  const omnisId = (s: Spielstand) => Object.values(s.einheiten).find((e) => e.quelle.kind === 'gegner' && e.quelle.vorlage === 'omnis')!.id
+  it('steht mit 6 versiegelten Kreisen an der Naht; Angriffe von jedem Feld, ohne Gegenangriff, ohne HP-Verlust', () => {
+    const s = akt3()
+    const o = s.einheiten[omnisId(s)]!
+    expect(o.barriere).toMatchObject({ kreise: 6, punkte: 30, versiegelt: true })
+    const r = spiel([[SL, { typ: 'angreifen', id: 'figur:nima', ziel: o.id }]], IMMER, s)
+    const k = r.alle.find((e) => e.typ === 'kampf') as Extract<Ereignis, { typ: 'kampf' }>
+    expect(k.schlaege.every((x) => x.by === 'attacker')).toBe(true)
+    expect(r.stand.einheiten[o.id]!.hp).toBe(o.hp)
+    expect(r.stand.einheiten[o.id]!.barriere).toMatchObject({ kreise: 6, punkte: 30 })
+  })
+  it('nach der Wende: Schaden trifft den äußeren Kreis, ein Satz bricht einen ganz', () => {
+    let s = akt3()
+    const id = omnisId(s)
+    s = spiel([[SL, { typ: 'barriere_oeffnen', id }]], NIE, s).stand
+    s = spiel([[SL, { typ: 'angreifen', id: 'figur:nima', ziel: id }]], IMMER, s).stand
+    const b = s.einheiten[id]!.barriere!
+    expect(b.kreise * 100 + b.punkte).toBeLessThan(6 * 100 + 30)
+    const vorher = b.kreise
+    s = spiel([[SL, { typ: 'kreis_brechen', id, grund: 'Ysolde spricht ihren Satz' }]], NIE, s).stand
+    expect(s.einheiten[id]!.barriere!.kreise).toBe(vorher - 1)
+  })
+  it('Insel 5 zählt erst, wenn alle Kreise gebrochen sind', () => {
+    let s = akt3()
+    const id = omnisId(s)
+    const insel5 = c.karten.get('momentinseln')!.zonen.find((z) => z.id === 'insel_5')!.felder
+    const erben = Object.values(s.einheiten).filter((e) => e.seite === 'spieler')
+    erben.forEach((e, i) => (s = spiel([[SL, { typ: 'sl_einheit', id: e.id, patch: { x: insel5[i]![0], y: insel5[i]![1] } }]], NIE, s).stand))
+    expect(siegStand(c, s)!.erfuellt).toBe(false)
+    for (let i = 0; i < 6; i++) s = spiel([[SL, { typ: 'kreis_brechen', id }]], NIE, s).stand
+    expect(siegStand(c, s)!.erfuellt).toBe(true)
+  })
+  it('Seite ankündigen: Felder für alle; ausgeführt trifft sie dort, auch wenn das Ziel weggezogen ist', () => {
+    let s = akt3()
+    const id = omnisId(s)
+    const nima = s.einheiten['figur:nima']!
+    s = spiel([[SL, { typ: 'ankuendigen', id, faehigkeit: 'satz_der_gewissheit', option: `${nima.x},${nima.y}` }]], NIE, s).stand
+    const a = s.ankuendigungen![0]!
+    expect(a.felder).toContain(`${nima.x},${nima.y}`)
+    s = spiel([[SL, { typ: 'phase_beenden' }]], NIE, s).stand
+    const r = spiel([[SL, { typ: 'angekuendigtes_ausfuehren', ankuendigung: a.id }]], IMMER, s)
+    expect(r.stand.ankuendigungen).toEqual([])
+    const w = r.alle.find((e) => e.typ === 'aktion/wirkung') as Extract<Ereignis, { typ: 'aktion/wirkung' }>
+    expect(w.felder).toEqual(a.felder)
   })
 })

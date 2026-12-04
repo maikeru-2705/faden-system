@@ -6,7 +6,7 @@
  */
 import { useEffect, useState } from 'react'
 import { attackPower, attackSpeed, avoid, build, critAvoid, critRate, healAmount, healingBonus, hitRate, manhattan, protection, STAT_KEYS, type CombatBonus, type CombatUnit, type MovementType } from '@faden/rules'
-import { classCap, enemyUnit, figurEinheit, figurFaehigkeiten, terrainAt, toWeapon, zauberVon, type Content, type Klasse, type Steckbrief } from '@faden/content'
+import { classCap, enemyUnit, figurEinheit, figurFaehigkeiten, persoenlicheLinie, terrainAt, toWeapon, zauberVon, type Content, type Klasse, type Steckbrief } from '@faden/content'
 import { gemeisterteKlassen, istVorhersehbar, inventarVon, kampfEinheit, kuensteVon, movVon, waffenVon, zauberNutzungen, ZUSTAND_NAME, ZUSTAND_TEXT, type EinheitState, type Spielstand } from '@faden/game'
 import { inhaltFuer } from './inhalt.ts'
 import { ERSTARRUNG_LOESEN, ERSTARRUNG_STUFEN, erklaerung, erstarrungTooltip, erstarrungWirkung, WERT_ERKLAERUNG } from './erklaerungen.ts'
@@ -14,7 +14,7 @@ import { kunstInfo, WAFFENART_NAME, WERT_NAME } from './figuren/bogen.ts'
 import { Symbol, type SymbolName } from './Symbol.tsx'
 
 const BONUS_NAME: Record<keyof CombatBonus, string> = { atk: 'Angriff', prot: 'Schutz/Abwehr', hit: 'Treffer', avoid: 'Ausweichen', crit: 'Krit', critAvoid: 'Krit-Ausweichen', as: 'AT' }
-const QUELLE_NAME: Record<string, string> = { klasse: 'Klasse', meisterung: 'Meisterung', waffenrang: 'Waffenrang', persoenlich: 'Persönlich', lore: 'Lore', gegner: 'Gegner' }
+const QUELLE_NAME: Record<string, string> = { klasse: 'Klasse', meisterung: 'Meisterung', waffenrang: 'Waffenrang', persoenlich: 'Persönlich', persoenlich_stufe: 'Persönliche Linie', lore: 'Lore', gegner: 'Gegner' }
 const STUFE_NAME: Record<string, string> = { grund: 'Grund', anfaenger: 'Anfänger', spezialist: 'Spezialist', fortgeschritten: 'Fortgeschritten', meister: 'Meister', lore: 'Lore' }
 export const BEWEGUNG: Record<MovementType, { name: string; symbol: SymbolName; text: string }> = {
   infanterie: { name: 'Infanterie', symbol: 'infanterie', text: 'Zu Fuß: normale Geländekosten.' },
@@ -253,10 +253,13 @@ function Uebersicht({ c, stand, e, jetzt, basis, klasse }: { c: Content; stand: 
     if (!x) return []
     const n = e.nutzungen?.[id]
     const nutzung = x.nutzung?.proBegegnung ? `${Math.max(0, x.nutzung.proBegegnung - (n?.anzahl ?? 0))}/${x.nutzung.proBegegnung} übrig` : x.nutzung?.abklingen && n ? `zuletzt Runde ${n.runde}` : null
-    return [{ id, name: x.name, quelle: x.quelle, text: x.beschreibung, nutzung }]
+    return [{ id, name: x.name, quelle: x.stufe ? 'persoenlich_stufe' : x.quelle, text: x.beschreibung, nutzung }]
   })
   const persoenlich = fx.filter((x) => x.quelle === 'persoenlich')
   const rest = fx.filter((x) => x.quelle !== 'persoenlich')
+  // Persönliche Linie (E-123): die Stufenfähigkeiten mit ihrer Stufe, gelernt und ausgerüstet
+  const { stufe: eigeneStufe } = klasseUndStufe(c, e)
+  const linie = persoenlich[0] ? persoenlicheLinie(c, persoenlich[0].id).slice(1) : []
   const inventar = inventarVon(c, e).map((id, i) => {
     const w = c.waffen.get(id)
     const g = c.gegenstaende.get(id)
@@ -348,8 +351,32 @@ function Uebersicht({ c, stand, e, jetzt, basis, klasse }: { c: Content; stand: 
         ) : (
           <p className="hinweis">Keine Ränge (Gegner führen ihre Waffen ohne Rang).</p>
         )}
+        {e.barriere && (
+          <>
+            <h3>Kreise aus Gold</h3>
+            <p className="hinweis">
+              {e.barriere.kreise} Kreise übrig{e.barriere.versiegelt ? ' · versiegelt: Treffer bewirken nichts' : ` · äußerer Kreis ${e.barriere.punkte}/${e.barriere.max} Punkte`}. Verliert nie HP.
+            </p>
+          </>
+        )}
         <h3>Individuelle Fähigkeit</h3>
         {persoenlich.length ? <ul className="details-liste">{persoenlich.map((x) => faehigkeitZeile(x))}</ul> : <p className="hinweis">Keine.</p>}
+        {linie.length > 0 && (
+          <ul className="linie-liste">
+            {linie.map((l) => {
+              const x = c.faehigkeiten.get(l.id)!
+              const gelernt = eigeneStufe >= (l.ab ?? 0)
+              const an = fx.some((y) => y.id === l.id)
+              return (
+                <li key={l.id} className={gelernt ? 'gelernt' : 'gesperrt'} title={x.beschreibung}>
+                  <span className="abzeichen">Stufe {l.ab}</span> <strong>{x.name}</strong>
+                  {an ? <span className="abzeichen gut">ausgerüstet</span> : gelernt ? null : <span className="hinweis klein"> noch nicht gelernt</span>}
+                  <span className="hinweis">{x.beschreibung}</span>
+                </li>
+              )
+            })}
+          </ul>
+        )}
         <h3>Ausgerüstete Fähigkeiten</h3>
         {rest.length ? <ul className="details-liste">{rest.map((x) => faehigkeitZeile(x))}</ul> : <p className="hinweis">Keine.</p>}
       </section>

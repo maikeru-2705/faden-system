@@ -122,6 +122,18 @@ function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit,
           }),
         )}
 
+        {/* Angekündigte Seiten (E-124): leuchten für alle bis zur Ausführung */}
+        {(stand.ankuendigungen ?? []).flatMap((a) =>
+          a.felder.map((k) => {
+            const [x, y] = k.split(',').map(Number) as [number, number]
+            return (
+              <rect key={`a${a.id}${k}`} className="angekuendigt" x={x * Z + 1} y={y * Z + 1} width={Z - 2} height={Z - 2} pointerEvents="none">
+                <title>{`Angekündigt: ${content.faehigkeiten.get(a.faehigkeit)?.name ?? a.faehigkeit} (${stand.einheiten[a.von]?.name ?? ''}) – trifft in der nächsten Gegnerphase`}</title>
+              </rect>
+            )
+          }),
+        )}
+
         {/* Türen, Truhen, Hebel (E-86) */}
         {karte.objekte
           .filter((o) => ['tuer', 'truhe', 'hebel'].includes(o.art))
@@ -187,6 +199,7 @@ function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit,
               <strong>{hoverEinheit.name}</strong> {hoverEinheit.hp}/{hoverEinheit.maxHp} HP
               {hoverEinheit.erstarrung > 0 && ` · Erstarrung ${hoverEinheit.erstarrung} (${erstarrungWirkung(hoverEinheit.erstarrung)})`}
               {hoverEinheit.amBoden && ' · am Boden'}
+              {hoverEinheit.barriere && ` · Kreise ${hoverEinheit.barriere.kreise}${hoverEinheit.barriere.versiegelt ? ' (versiegelt)' : ` · äußerer ${hoverEinheit.barriere.punkte}/${hoverEinheit.barriere.max}`}`}
               {(hoverEinheit.zustaende ?? []).map((z) => (
                 <div key={z.art} className={`hinweis-zustand z-${z.art}`}>
                   {ZUSTAND_NAME[z.art]}: {ZUSTAND_TEXT[z.art]}

@@ -243,6 +243,22 @@ function gambitWirkung(c: Content, stand: Spielstand, e: EinheitState, g: Gambit
   }
 }
 
+/** Optionen eines Gambits zum Ankündigen (E-124): wie beim Einsetzen, mit Feldern. */
+export function gambitAnkuendbar(c: Content, stand: Spielstand, e: EinheitState, faehigkeit: string): FaehigkeitsZiel[] {
+  const g = gambitVon(c, faehigkeit)
+  return g ? gambitListe(c, stand, e, g) : []
+}
+
+/**
+ * Angekündigtes Gambit ausführen (E-124): auf den angekündigten Feldern, auch wenn das Ziel inzwischen weggezogen ist.
+ * Nutzung und Abklingzeit zählen wie beim Einsetzen.
+ */
+export function angekuendigtWirken(c: Content, stand: Spielstand, e: EinheitState, faehigkeit: string, option: string, rng: Rng): WirkungsEreignis | string {
+  const g = gambitVon(c, faehigkeit)
+  if (!g) return 'Nur Gambits lassen sich ankündigen.'
+  return { typ: 'aktion/wirkung', von: e.id, faehigkeit, ...gambitWirkung(c, stand, e, g, option, rng) }
+}
+
 /** Aktion (Schlüssel) einer Fähigkeit. */
 export function aktionVon(c: Content, faehigkeit: string): string | undefined {
   const fx = c.faehigkeiten.get(faehigkeit)?.effekte.find((x) => x.typ === 'aktion')

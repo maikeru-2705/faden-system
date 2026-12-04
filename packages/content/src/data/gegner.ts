@@ -269,4 +269,16 @@ export const gegner: In[] = [
     alt5e: 'Der Herold der Stille (CR 9)',
     beschreibung: 'Weiße Robe, Maske aus weißem Kristall, ein goldener Kreis auf der Stirn. Er will niemanden töten, er will aufhalten. Zielt auf Erstarrung, nicht auf Schaden.',
   },
+  {
+    id: 'omnis', name: 'Omnis', familie: 'einzigartig', rolle: 'boss', aktionenProPhase: 2,
+    basis: st(99, 0, 40, 12, 30, 30, 30, 30, 60), wachstum: st(0, 0, 0, 0, 0, 0, 0, 0, 0),
+    linie: [{ abStufe: 1, klasse: 'lore_omnis', waffe: 'feder_des_erzaehlers' }],
+    tags: ['omnis'],
+    // Ein Kreis je Erbe und zwei dazu; bei 3 Erben bricht die SL zu Beginn einen (E-124)
+    barriere: { kreise: 6, punkte: 30, versiegelt: true },
+    ueberall: true,
+    faehigkeiten: ['kreise_aus_gold', 'ueberall_zugleich', 'satz_der_gewissheit', 'ende_des_absatzes', 'die_geschriebenen_kommen', 'drehbuch_kennt_dich'],
+    alt5e: 'Omnis, die Hand des Erzählers (keine Einheit)',
+    beschreibung: 'Wo ein Gesicht sein sollte, ist eine leere Seite. Um ihn drehen sich Kreise aus Gold, und in jedem Kreis steht ein Satz, und jeder Satz ist wahr. Kann nicht besiegt werden; seine Kreise schon.',
+  },
 ]

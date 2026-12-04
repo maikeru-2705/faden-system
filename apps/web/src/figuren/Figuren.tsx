@@ -147,7 +147,7 @@ function Pruefen({ f, istSl, istBesitzer, befehl, bearbeiten }: { f: FigurState;
   const [meldung, setMeldung] = useState<string | null>(null)
   const probleme = pruefeErschaffung(content, f.erschaffung)
   const freitext = f.erschaffung.persoenlich === null
-  const persoenlicheListe = [...content.faehigkeiten.values()].filter((x) => x.quelle === 'persoenlich')
+  const persoenlicheListe = [...content.faehigkeiten.values()].filter((x) => x.quelle === 'persoenlich' && !x.stufe)
   return (
     <section className="panel pruefen">
       <h1>{f.erschaffung.name}</h1>

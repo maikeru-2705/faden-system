@@ -818,3 +818,23 @@ a.knopf { color: var(--ink); text-decoration: none; }
 .figuren-werkstatt-vorschau { display: grid; gap: 6px; align-content: start; }
 .figuren-werkstatt-vorschau h3 { margin: 6px 0 2px; font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
 .figuren-werkstatt-vorschau .details-werte { grid-template-columns: repeat(2, 1fr); }
+
+/* Persönliche Linie im Statusbild (E-123) */
+.linie-liste { list-style: none; margin: 4px 0 8px; padding: 0 0 0 10px; border-left: 2px solid color-mix(in srgb, var(--gold) 50%, var(--line)); display: grid; gap: 4px; font-size: 0.88rem; }
+.linie-liste li { display: grid; grid-template-columns: auto 1fr; gap: 0 6px; align-items: baseline; }
+.linie-liste li > .hinweis:last-child { grid-column: 1 / -1; }
+.linie-liste li.gesperrt { opacity: 0.55; }
+.linie-liste .abzeichen.gut { color: var(--ok); border-color: var(--ok); }
+.linie-vorschau { display: block; padding-left: 12px; }
+
+/* Omnis (E-124): angekündigte Seiten, Kreise */
+.angekuendigt { fill: rgba(230, 180, 60, 0.22); stroke: #e8b23c; stroke-width: 2; stroke-dasharray: 5 3; }
+@media (prefers-reduced-motion: no-preference) { .angekuendigt { animation: angekuendigt-puls 1.6s ease-in-out infinite; } }
+@keyframes angekuendigt-puls { 50% { fill: rgba(230, 180, 60, 0.4); } }
+.ankuendigungen { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+.ankuendigungen li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ankuendigungen li > span { flex: 1; }
+.barriere-anzeige { display: flex; gap: 4px; align-items: center; margin: 4px 0; }
+.barriere-anzeige .kreis { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--gold); }
+.barriere-anzeige .kreis.gebrochen { border-style: dashed; opacity: 0.35; }
+.barriere-anzeige .kreis.versiegelt { background: color-mix(in srgb, var(--gold) 35%, transparent); }

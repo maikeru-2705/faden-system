@@ -78,7 +78,13 @@ export function restbewegungVon(c: Content, e: EinheitState): number {
 }
 
 /** Kann diese Einheit als Verteidiger nicht kontern? (Erstarrung 3+, beschwert, handlungsunfähig – 04 §1, E-99) */
-export const ohneGegenangriff = (z: EinheitState): boolean => z.erstarrung >= 3 || hatZustand(z, 'beschwert') || hatZustand(z, 'handlungsunfaehig')
+export const ohneGegenangriff = (z: EinheitState): boolean => !!z.ueberall || z.erstarrung >= 3 || hatZustand(z, 'beschwert') || hatZustand(z, 'handlungsunfaehig')
+
+/** Distanz für einen Angriff: gegen Einheiten, die überall stehen (E-124), die kürzeste Reichweite der Waffe. */
+export function kampfDistanz(c: Content, stand: Spielstand, von: EinheitState, ziel: EinheitState, waffeId: string): number {
+  if (!ziel.ueberall) return manhattan(von, ziel)
+  return Math.max(1, reichweite(c, stand, von.id, waffeId)[0])
+}
 
 /** Zauber einer Figur ohne Nutzungen mehr in dieser Begegnung (E-121). Gegnerzauber verbrauchen sich nicht. */
 export function zauberAufgebraucht(c: Content, e: EinheitState, id: string): boolean {
@@ -130,6 +136,8 @@ export function aurenWirkung(c: Content, stand: Spielstand, id: string, tags: re
     const d = manhattan(q, e)
     for (const fx of grundEinheit(c, q).effects ?? []) {
       if (fx.typ !== 'aura' || d > fx.radius) continue
+      // Auren mit Chance nur, wenn sie zu Beginn der Phase ausgelöst haben (E-123)
+      if (fx.chance && !q.auraAktiv) continue
       if (q.id === id && !fx.selbst) continue
       const passt = fx.ziel === 'verbuendete' ? q.seite === e.seite : q.seite !== e.seite
       if (!passt) continue
@@ -168,6 +176,8 @@ export function kampfEinheit(c: Content, stand: Spielstand, id: string, waffeId?
   // Werte aus Auren (FW „Bindung“, „Barriere“, „Mutiger Beistand“) und gestärkt (FW „Besonderer Tanz“: Dex/Spd +3)
   const werte = { ...u.stats }
   for (const [k, v] of Object.entries(auren.werte) as [keyof Stats, number][]) werte[k] = Math.max(0, werte[k] + v)
+  // Je Sieg in dieser Begegnung (FW „Beschleunigen“, E-123)
+  if (e.siege) for (const fx of u.effects ?? []) if (fx.typ === 'pro_sieg') for (const [k, v] of Object.entries(fx.werte) as [keyof Stats, number][]) werte[k] += Math.min(fx.max, v * e.siege)
   if (hatZustand(e, 'gestaerkt')) {
     werte.dex += 3
     werte.spd += 3

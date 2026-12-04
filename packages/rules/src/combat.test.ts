@@ -116,3 +116,19 @@ describe('Angriffswert der Waffe (E-60)', () => {
     expect(forecast(nima, ziel, 1).attacker.damage).toBe(28 + 10 - 16)
   })
 })
+
+describe('Persönliche Linien (E-123)', () => {
+  const ziel = (effects: CombatUnit['effects']): CombatUnit => ({ ...heldA, name: 'Ziel', stats: stats({ hp: 40, spd: 0, def: 0, lck: 0 }), effects })
+  it('Wächterpflicht: erlittener Schaden 90 %', () => {
+    const normal = resolveCombat(heldA, ziel([]), 1, scriptedRng([1, 100, 100, 100, 100, 100]))
+    const mit = resolveCombat(heldA, ziel([{ typ: 'regel', regel: 'erlittener_schaden_prozent', wert: 90 }]), 1, scriptedRng([1, 100, 100, 100, 100, 100]))
+    expect(mit.strikes[0]!.damage).toBe(Math.floor((normal.strikes[0]!.damage * 90) / 100))
+  })
+  it('Knapp davongekommen: tödlicher Treffer → 1 HP, wenn der Wurf gelingt', () => {
+    const schwach: CombatUnit = { ...ziel([{ typ: 'ausloeser', chance: { fest: 50 }, wirkung: 'ueberleben' }]), stats: stats({ hp: 5 }) }
+    // Treffer 1, Krit 100, Überleben 1
+    const r = resolveCombat(heldA, schwach, 1, scriptedRng([1, 100, 1, 100, 100, 100, 100]))
+    expect(r.strikes[0]!.procs).toContain('ueberleben')
+    expect(r.strikes[0]!.targetHpAfter).toBe(1)
+  })
+})

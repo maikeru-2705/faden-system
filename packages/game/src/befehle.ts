@@ -2,8 +2,9 @@
  * Befehle: Wer darf was, und was folgt daraus? Ergebnis sind Ereignisse (mit allen Würfen) oder ein Fehler.
  * Der Server ruft das auf; der Browser darf es für Vorschauen nutzen, verbindlich ist der Server.
  */
-import type { Rng } from '@faden/shared'
+import { rollD100, type Rng } from '@faden/shared'
 import {
+  chanceVon,
   downed,
   forecast,
   healAmount,
@@ -16,13 +17,15 @@ import {
   type Difficulty,
   type DownedState,
   type Forecast,
+  type SkillEffect,
   type Strike,
 } from '@faden/rules'
 import { enemyUnit, figurEinheit, figurWaffen, movementGrid, standardWaffe, terrainAt, toArt, toWeapon, type Content } from '@faden/content'
 import { anwenden, type Ereignis, type KampfFolge } from './events.ts'
-import { bewegungsbereich, geschlosseneTueren, restNachAktion, kampfEinheit, KEIN_GEGENANGRIFF, kuensteVon, ohneGegenangriff, reichweite, waffenVon } from './einheiten.ts'
+import { bewegungsbereich, geschlosseneTueren, kampfDistanz, restNachAktion, kampfEinheit, KEIN_GEGENANGRIFF, kuensteVon, ohneGegenangriff, reichweite, waffenVon } from './einheiten.ts'
+import { angekuendigtWirken, gambitAnkuendbar } from './faehigkeiten.ts'
 import { hatZustand, mitZustand, naechstesPhasenende, type ZustandArt } from './zustaende.ts'
-import { phasenBeginn, wolkeAuf, wolkenWurf } from './flaeche.ts'
+import { aurenWuerfe, phasenBeginn, wolkeAuf, wolkenWurf } from './flaeche.ts'
 import { kannHandeln, type Ausschnitt, type EinheitState, type Seite, type Spielstand } from './state.ts'
 import { angeforderteProbe } from './proben.ts'
 import { FIGUR_BEFEHLE, figurBefehl, heilFortschritt, kampfFortschritt, nichtEingesetztFortschritt, type FigurBefehl } from './figurBefehle.ts'
@@ -36,6 +39,13 @@ export type Befehl =
   | { typ: 'begegnung_starten'; begegnung: string; startzone?: string; teilnehmer?: string[]; aufstellung?: boolean }
   | { typ: 'aufstellen'; id: string; x: number; y: number }
   | { typ: 'kampf_beginnen' }
+  /** Barriere (E-124): Siegel lösen (die Wende) bzw. einen Kreis brechen (ein gesprochener Satz). */
+  | { typ: 'barriere_oeffnen'; id: string }
+  | { typ: 'kreis_brechen'; id: string; grund?: string }
+  /** Gambit ankündigen, angekündigtes ausführen oder verwerfen (E-124). */
+  | { typ: 'ankuendigen'; id: string; faehigkeit: string; option: string }
+  | { typ: 'angekuendigtes_ausfuehren'; ankuendigung: string }
+  | { typ: 'ankuendigung_verwerfen'; ankuendigung: string }
   | { typ: 'bild_ausschnitt'; schluessel: string; ausschnitt: Ausschnitt | null }
   | { typ: 'probe_anfordern'; figur: string; wert: string; schwierigkeit: Difficulty; fertigkeit?: string; bonus?: number; notiz?: string }
   | { typ: 'probe_abbrechen'; id: string }
@@ -148,6 +158,8 @@ export function begegnungEinheiten(c: Content, stand: Spielstand, begegnungId: s
     const hp = enemyUnit(c, vorlage, stufe).stats.hp
     const e = basis(`g${idx}`, name ?? `${g.name} ${zaehler[vorlage]}`, kuerzelVon(vorlage), 'gegner', x, y, hp, step.waffe, { kind: 'gegner', vorlage, stufe })
     for (const wid of new Set(g.linie.map((l) => l.waffe))) e.haltbarkeit[wid] = c.waffen.get(wid)?.hb ?? 0
+    if (g.barriere) e.barriere = { kreise: g.barriere.kreise, punkte: g.barriere.punkte, max: g.barriere.punkte, versiegelt: g.barriere.versiegelt }
+    if (g.ueberall) e.ueberall = true
     if (!aktiv) {
       e.aktiv = false
       e.status = 'wartet_auf_einsatz'
@@ -211,7 +223,10 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
       // Aufstellung (E-104): Startfelder der gewählten Zone; die Spieler stellen um, die SL beginnt den Kampf
       const zone = c.karten.get(beg.karte)!.zonen.find((z) => z.id === (b.startzone ?? beg.startzonen[0]))
       const aufstellung = b.aufstellung && zone ? zone.felder.map(([x, y]) => `${x},${y}`) : undefined
-      return ok({ typ: 'begegnung/gestartet', begegnung: b.begegnung, karte: beg.karte, einheiten, keinRueckzug: b.begegnung.startsWith('oneshot'), ...(aufstellung ? { aufstellung } : {}) })
+      const start: Ereignis = { typ: 'begegnung/gestartet', begegnung: b.begegnung, karte: beg.karte, einheiten, keinRueckzug: b.begegnung.startsWith('oneshot'), ...(aufstellung ? { aufstellung } : {}) }
+      // Ohne Aufstellung beginnt der Kampf sofort: Auren mit Chance für die erste Spielerphase (E-123)
+      const auren = aufstellung ? null : aurenWuerfe(c, anwenden(stand, start), 'spieler', rng)
+      return ok(start, ...(auren ? [auren] : []))
     }
     case 'aufstellen': {
       if (!stand.aufstellung) return fehler('Der Kampf läuft schon – aufstellen geht nur davor.')
@@ -235,11 +250,54 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
       }
       return ok({ typ: 'bild/ausschnitt', schluessel: b.schluessel, ausschnitt: a ? { x: a.x, y: a.y, w: a.w, h: a.h, form: a.form } : null })
     }
+    case 'barriere_oeffnen': {
+      const nein = nurSl()
+      if (nein) return nein
+      const e = stand.einheiten[b.id]
+      if (!e?.barriere) return fehler('Diese Einheit hat keine Barriere.')
+      if (!e.barriere.versiegelt) return fehler('Die Barriere ist schon offen.')
+      return ok({ typ: 'barriere/geoeffnet', id: e.id })
+    }
+    case 'kreis_brechen': {
+      const nein = nurSl()
+      if (nein) return nein
+      const e = stand.einheiten[b.id]
+      if (!e?.barriere) return fehler('Diese Einheit hat keine Barriere.')
+      if (e.barriere.kreise <= 0) return fehler('Alle Kreise sind schon gebrochen.')
+      return ok({ typ: 'barriere/getroffen', id: e.id, schaden: 0, kreise: e.barriere.kreise - 1, punkte: e.barriere.max, gebrochen: 1, versiegelt: e.barriere.versiegelt, ...(b.grund ? { grund: b.grund } : {}) })
+    }
+    case 'ankuendigen': {
+      const nein = nurSl()
+      if (nein) return nein
+      const e = stand.einheiten[b.id]
+      if (!e || !e.aktiv) return fehler('Einheit nicht auf der Karte.')
+      const o = gambitAnkuendbar(c, stand, e, b.faehigkeit).find((x) => x.id === b.option)
+      if (!o) return fehler('Diese Richtung bzw. dieses Ziel ist nicht möglich.')
+      return ok({ typ: 'gambit/angekuendigt', ankuendigung: { id: `a${stand.seq}`, von: e.id, faehigkeit: b.faehigkeit, option: b.option, felder: o.felder ?? [], runde: stand.runde } })
+    }
+    case 'angekuendigtes_ausfuehren': {
+      const nein = nurSl()
+      if (nein) return nein
+      const a = stand.ankuendigungen?.find((x) => x.id === b.ankuendigung)
+      if (!a) return fehler('Diese Ankündigung gibt es nicht mehr.')
+      const e = handelnPruefen(stand, akteur, a.von)
+      if (typeof e === 'string') return fehler(e)
+      const w = angekuendigtWirken(c, stand, e, a.faehigkeit, a.option, rng)
+      if (typeof w === 'string') return fehler(w)
+      return ok({ typ: 'gambit/ankuendigung_weg', id: a.id }, w)
+    }
+    case 'ankuendigung_verwerfen': {
+      const nein = nurSl()
+      if (nein) return nein
+      if (!stand.ankuendigungen?.some((x) => x.id === b.ankuendigung)) return fehler('Diese Ankündigung gibt es nicht mehr.')
+      return ok({ typ: 'gambit/ankuendigung_weg', id: b.ankuendigung })
+    }
     case 'kampf_beginnen': {
       const nein = nurSl()
       if (nein) return nein
       if (!stand.aufstellung) return fehler('Der Kampf läuft schon.')
-      return ok({ typ: 'kampf/begonnen' })
+      const auren = aurenWuerfe(c, stand, 'spieler', rng)
+      return ok({ typ: 'kampf/begonnen' }, ...(auren ? [auren] : []))
     }
     case 'probe_anfordern': {
       const nein = nurSl()
@@ -343,7 +401,21 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
       if (ziel.amBoden && ziel.aufgestandenGenutzt) return fehler(`${ziel.name} ist in diesem Kampf schon einmal durch Heilen aufgestanden.`)
       if (!ziel.amBoden && ziel.hp >= ziel.maxHp) return fehler(`${ziel.name} hat volle HP.`)
       const heiler = kampfEinheit(c, stand, e.id, stab.id)
-      const menge = healAmount(heiler, toWeapon(stab)) + healingBonus(heiler.effects ?? [])
+      // Heil-Fähigkeiten mit Chance (E-123): Bonus bzw. kostenloser Heilzauber
+      const ausgeloest: string[] = []
+      let zusatz = 0
+      let kostenlos = false
+      for (const fx of heiler.effects ?? []) {
+        if (fx.typ !== 'heilung' || !fx.chance) continue
+        if (fx.kostenlos && !stab.zauber) continue
+        const chance = chanceVon(fx.chance, heiler.stats)
+        const wurf = rollD100(rng)
+        if (wurf > chance) continue
+        zusatz += fx.plus
+        if (fx.kostenlos) kostenlos = true
+        ausgeloest.push(`${faehigkeitName(c, fx)} (${wurf} gegen ${chance} %)`)
+      }
+      const menge = healAmount(heiler, toWeapon(stab)) + healingBonus(heiler.effects ?? []) + zusatz
       const hpDanach = Math.min(ziel.maxHp, ziel.hp + menge)
       // Fürsorge: Wer heilt, heilt sich um einen Anteil mit
       const selbst = (heiler.effects ?? []).reduce((m, fx) => (fx.typ === 'heilung' ? Math.max(m, fx.selbstProzent ?? 0) : m), 0)
@@ -356,7 +428,8 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
         menge: hpDanach - ziel.hp,
         hpDanach,
         stehtAuf: ziel.amBoden !== null,
-        ...(stab.zauber && stab.hb > 0 && e.quelle.kind === 'figur' ? { verbrauch: 1 } : {}),
+        ...(stab.zauber && stab.hb > 0 && e.quelle.kind === 'figur' && !kostenlos ? { verbrauch: 1 } : {}),
+        ...(ausgeloest.length ? { ausgeloest } : {}),
         ...(plus > 0 && e.hp < e.maxHp ? { selbstHpDanach: Math.min(e.maxHp, e.hp + plus) } : {}),
       }
       return ok(heilung, ...restNachAktion(c, e), ...heilFortschritt(c, stand, heilung, rng))
@@ -495,7 +568,7 @@ export function angriffVorhersage(c: Content, stand: Spielstand, id: string, zie
   const d = kampfEinheit(c, stand, ziel)
   const angreifer = ohneGegenangriff(z) ? { ...a, effects: [...(a.effects ?? []), KEIN_GEGENANGRIFF] } : a
   try {
-    return forecast(angreifer, d, manhattan(e, z), art ? { art } : {})
+    return forecast(angreifer, d, kampfDistanz(c, stand, e, z, wid), art ? { art } : {})
   } catch (err) {
     return (err as Error).message
   }
@@ -513,7 +586,14 @@ function angreifen(c: Content, stand: Spielstand, akteur: Akteur, b: Extract<Bef
   const a = kampfEinheit(c, stand, e.id, wid)
   const d = kampfEinheit(c, stand, z.id)
   const angreifer = ohneGegenangriff(z) ? { ...a, effects: [...(a.effects ?? []), KEIN_GEGENANGRIFF] } : a
-  const r = resolveCombat(angreifer, d, manhattan(e, z), rng, art ? { art } : {})
+  const distanz = kampfDistanz(c, stand, e, z, wid)
+  const r = resolveCombat(angreifer, d, distanz, rng, art ? { art } : {})
+  // Barriere (E-124): das Ziel verliert keine HP; der Schaden trifft den äußeren Kreis (versiegelt: gar nichts)
+  const barriere = z.barriere ? barriereTreffer(z, r.strikes.filter((s) => s.by === 'attacker').reduce((n, s) => n + s.damage, 0)) : null
+  if (barriere) {
+    r.defenderHp = z.hp
+    r.strikes = r.strikes.map((s) => (s.by === 'attacker' ? { ...s, targetHpAfter: z.hp } : s))
+  }
   const folge = (u: EinheitState, hp: number): KampfFolge => {
     const basis: KampfFolge =
       hp > 0
@@ -530,7 +610,7 @@ function angreifen(c: Content, stand: Spielstand, akteur: Akteur, b: Extract<Bef
     typ: 'kampf',
     angreifer: e.id,
     verteidiger: z.id,
-    distanz: manhattan(e, z),
+    distanz,
     kunst: b.kunst ?? null,
     waffe: wid,
     schlaege: r.strikes,
@@ -541,7 +621,17 @@ function angreifen(c: Content, stand: Spielstand, akteur: Akteur, b: Extract<Bef
   // Fällt jemand, der eine Einheit trägt, landet die getragene auf dem nächsten freien Feld
   const fallen = getrageneFallenLassen(c, anwenden(stand, kampf), [e.id, z.id])
   const rest = r.attackerHp > 0 ? restNachAktion(c, e) : []
-  return ok(kampf, ...fallen, ...rest, ...kampfFortschritt(c, stand, kampf, rng))
+  return ok(kampf, ...(barriere ? [barriere] : []), ...fallen, ...rest, ...kampfFortschritt(c, stand, kampf, rng))
+}
+
+/** Schaden gegen eine Barriere (E-124): äußerer Kreis verliert Punkte, ein leerer zerbricht (Überschuss verfällt). */
+function barriereTreffer(z: EinheitState, schaden: number): Extract<Ereignis, { typ: 'barriere/getroffen' }> {
+  const b = z.barriere!
+  if (b.versiegelt || b.kreise <= 0) return { typ: 'barriere/getroffen', id: z.id, schaden: 0, kreise: b.kreise, punkte: b.punkte, gebrochen: 0, versiegelt: b.versiegelt }
+  const rest = b.punkte - schaden
+  return rest > 0
+    ? { typ: 'barriere/getroffen', id: z.id, schaden, kreise: b.kreise, punkte: rest, gebrochen: 0, versiegelt: false }
+    : { typ: 'barriere/getroffen', id: z.id, schaden, kreise: b.kreise - 1, punkte: b.max, gebrochen: 1, versiegelt: false }
 }
 
 
@@ -722,3 +812,7 @@ export function verstaerkungAnkunft(c: Content, stand: Spielstand, runde: number
   }
   return out
 }
+
+/** Name der Fähigkeit, zu der ein Effekt gehört (für das Protokoll). */
+const faehigkeitName = (c: Content, fx: SkillEffect): string =>
+  [...c.faehigkeiten.values()].find((f) => f.effekte.some((x) => JSON.stringify(x) === JSON.stringify(fx)))?.name ?? 'Fähigkeit'

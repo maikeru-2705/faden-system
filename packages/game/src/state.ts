@@ -67,6 +67,14 @@ export interface EinheitState {
   zuegeUebrig?: number
   /** Genutzte aktive Fähigkeiten dieser Begegnung (E-97): Anzahl und Runde des letzten Einsatzes. */
   nutzungen?: Record<string, { anzahl: number; runde: number }>
+  /** Besiegte Gegner in dieser Begegnung (FW „Beschleunigen“, E-123). */
+  siege?: number
+  /** Auren mit Chance (FW „Regieanweisung“, E-123): beim letzten Wurf zu Beginn der eigenen Phase ausgelöst. */
+  auraAktiv?: boolean
+  /** Barriere (E-124): übrige Kreise, Punkte des äußeren, Punkte je Kreis, versiegelt. */
+  barriere?: { kreise: number; punkte: number; max: number; versiegelt: boolean }
+  /** Steht überall zugleich (E-124). */
+  ueberall?: boolean
 }
 
 export interface Spielstand {
@@ -101,8 +109,20 @@ export interface Spielstand {
   probenAnfragen?: ProbenAnfrage[]
   /** Aufstellung vor dem Kampf (E-104): Felder der Startzone; fehlt = der Kampf läuft. */
   aufstellung?: string[] | null
+  /** Angekündigte Gambits (E-124): für alle sichtbar, bis die SL sie ausführt oder verwirft. */
+  ankuendigungen?: Ankuendigung[]
   /** Bildausschnitte für die Krit-Einblendung (E-107), je Bildschlüssel. */
   ausschnitte?: Record<string, Ausschnitt>
+}
+
+/** Ein angekündigtes Gambit (E-124): Wer, welche Fähigkeit, welche Option (Richtung oder Feld) und die Felder. */
+export interface Ankuendigung {
+  id: string
+  von: string
+  faehigkeit: string
+  option: string
+  felder: string[]
+  runde: number
 }
 
 /** Ausschnitt eines Bildes (E-107): Lage und Größe als Anteil von Breite und Höhe (0–1), Form. */

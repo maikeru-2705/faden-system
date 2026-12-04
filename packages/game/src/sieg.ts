@@ -50,10 +50,14 @@ export function siegStand(c: Content, stand: Spielstand): SiegStand | null {
         const frist = s.bisRunde ? ` bis zum Ende von Runde ${s.bisRunde}` : ''
         const wer = s.wer === 'alle' ? 'Alle Figuren' : 'Eine Figur'
         const zeitVorbei = s.bisRunde !== undefined && stand.runde > s.bisRunde
+        // Erst nach der Barriere (E-124: die Naht öffnet sich, wenn Omnis' Kreise gebrochen sind)
+        const b = s.nachBarriere ? Object.values(stand.einheiten).find((e) => e.quelle.kind === 'gegner' && e.quelle.vorlage === s.nachBarriere && e.barriere) : undefined
+        const offen = !s.nachBarriere || (b?.barriere?.kreise ?? 0) <= 0
+        const bName = s.nachBarriere ? (c.gegner.get(s.nachBarriere)?.name ?? s.nachBarriere) : ''
         return {
-          text: `${wer}: ${zone?.name ?? s.zone} erreichen${frist}`,
-          fortschritt: `${drin}/${spieler.length} dort${s.bisRunde ? ` · Runde ${Math.min(stand.runde, s.bisRunde)}/${s.bisRunde}` : ''}`,
-          erfuellt: !zeitVorbei && (s.wer === 'alle' ? spieler.length > 0 && drin === spieler.length : drin > 0),
+          text: `${wer}: ${zone?.name ?? s.zone} erreichen${frist}${s.nachBarriere ? `, sobald die Kreise von ${bName} gebrochen sind` : ''}`,
+          fortschritt: `${drin}/${spieler.length} dort${s.bisRunde ? ` · Runde ${Math.min(stand.runde, s.bisRunde)}/${s.bisRunde}` : ''}${b?.barriere ? ` · Kreise ${b.barriere.kreise} übrig` : ''}`,
+          erfuellt: offen && !zeitVorbei && (s.wer === 'alle' ? spieler.length > 0 && drin === spieler.length : drin > 0),
         }
       }
       case 'ueberleben': {

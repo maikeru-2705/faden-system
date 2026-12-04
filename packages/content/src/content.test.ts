@@ -171,14 +171,14 @@ describe('Erben (One-Shot, E-52)', () => {
   it('Werte auf Stufe 38 entsprechen dem mit dem Autor abgestimmten Stand', () => {
     const s = (id: string) => figurEinheit(c, id).stats
     expect(s('ysolde')).toMatchObject({ hp: 49, cha: 45 })
-    expect(s('bram')).toMatchObject({ hp: 68, def: 47 }) // E-118: Unerschütterlich Def +5, Verteidigungsgrundlagen Def +1
+    expect(s('bram')).toMatchObject({ hp: 68, def: 42 }) // E-123: Wächterpflicht statt Unerschütterlich (kein Def +5); Verteidigungsgrundlagen Def +1
     expect(s('nima')).toMatchObject({ spd: 41, dex: 38 })
-    expect(s('tavi')).toMatchObject({ hp: 51, mag: 40, res: 32, lck: 38 }) // E-120: wieder Sternenleser; Magiegrundlagen, Glück des Abenteurers
+    expect(s('tavi')).toMatchObject({ hp: 51, mag: 40, res: 32, lck: 35 }) // E-120: wieder Sternenleser; Magiegrundlagen; E-123: Gnadenlicht statt Glück des Abenteurers (kein Lck +3)
   })
 
   it('Meisterungen der früheren Klassen und Waffenrang-Fähigkeiten sind dabei', () => {
     const f = figurFaehigkeiten(c, 'bram')
-    expect(f).toEqual(expect.arrayContaining(['unerschuetterlich', 'abwehrhaltung_5', 'laterne_der_ewigen_flamme', 'grosser_konter', 'rang_lanze_b']))
+    expect(f).toEqual(expect.arrayContaining(['waechterpflicht', 'vergeltungsschlag_plus', 'abwehrhaltung_5', 'laterne_der_ewigen_flamme', 'grosser_konter', 'rang_lanze_b']))
     expect(f).not.toContain('gezielter_konter') // Bastion-Meisterung noch nicht gelernt
     // Die Laterne wirkt als Talisman nur, solange Bram sie trägt
     expect(figurFaehigkeiten(c, 'bram', ['silberlanze'])).not.toContain('laterne_der_ewigen_flamme')

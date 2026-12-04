@@ -259,6 +259,7 @@ const OFFENSIVE: ReadonlySet<ProcEffect> = new Set([
   'schaden_plus_50',
   'krit_garantiert',
   'heilen_schaden',
+  'schaden_plus_30',
 ])
 
 /**
@@ -329,13 +330,22 @@ export function resolveCombat(
         1 +
         (step.followUp ? followUpBonusOf(weapon) : 0) +
         (crit ? CRIT_BONUS : 0) +
-        (procs.includes('schaden_plus_50') ? 0.5 : 0)
+        (procs.includes('schaden_plus_50') ? 0.5 : 0) +
+        (procs.includes('schaden_plus_30') ? 0.3 : 0)
       damage = floor(base * multiplier) + (procs.includes('zweiter_schlag') ? floor(base / 2) : 0) + (crit ? me.p.skills.rules.critDamagePlus : 0)
 
       for (const p of them.p.skills.procs) {
         if (p.wirkung === 'schaden_halbieren' && rollD100(rng) <= p.chance) {
           procs.push(p.wirkung)
           damage = floor(damage / 2)
+        }
+      }
+      if (them.p.skills.rules.damageTakenPct !== 100) damage = floor((damage * them.p.skills.rules.damageTakenPct) / 100)
+      if (damage >= hp[target] && hp[target] > 1) {
+        const ueberleben = them.p.skills.procs.find((p) => p.wirkung === 'ueberleben')
+        if (ueberleben && rollD100(rng) <= ueberleben.chance) {
+          procs.push('ueberleben')
+          damage = hp[target] - 1
         }
       }
       if (them.p.skills.rules.sturdy && !sturdyUsed[target] && hp[target] === maxHp[target] && damage >= hp[target]) {

@@ -144,6 +144,13 @@ export const GegnerSchema = z.object({
   tags: z.array(z.string()).default([]),
   /** Bosse handeln zweimal pro Gegnerphase (03 §8, ersetzt legendäre Aktionen). */
   aktionenProPhase: z.number().int().min(1).max(3).default(1),
+  /**
+   * Barriere (E-124, wie die Barrieren der Monster in Three Houses): `kreise` Ringe zu je `punkte`. Die Einheit verliert
+   * nie HP; Schaden trifft den äußeren Ring, ein leerer Ring zerbricht. `versiegelt`: anfangs wirkt kein Treffer, bis die SL sie öffnet.
+   */
+  barriere: z.object({ kreise: z.number().int().min(1), punkte: z.number().int().min(1), versiegelt: z.boolean().default(false) }).optional(),
+  /** Steht überall zugleich (Omnis): jede Einheit kann sie von jedem Feld aus angreifen; sie kontert nie. */
+  ueberall: z.boolean().optional(),
   /** IDs aus den Fähigkeiten (quelle 'gegner' oder 'lore'). */
   faehigkeiten: z.array(id).default([]),
   /** Bezug zur alten 5e-Fassung im Vault. */
@@ -166,6 +173,7 @@ export const BedingungSchema = z
     gegnerWaffenart: z.array(weaponType),
     hpUnterProzent: z.number().int().min(1).max(100),
     hpVoll: z.boolean(),
+    hpAbProzent: z.number().int().min(1).max(100),
     entfernungMin: z.number().int().min(1),
     zielTags: z.array(z.string()),
     bewegtMin: z.number().int().min(1),
@@ -175,21 +183,22 @@ export const BedingungSchema = z
   })
   .partial()
 
-export const PROC_WIRKUNGEN = ['zweiter_schlag', 'schaden_halbieren', 'verteidigung_halbieren', 'schaden_plus_50', 'krit_garantiert', 'heilen_schaden'] as const
-export const REGELN = ['nachsetzen_garantiert', 'nachsetz_schwelle', 'kein_gegenangriff_gegner', 'gegen_abwehr', 'unverwuestlich', 'effektivitaetsschutz', 'koerperlos', 'unverrueckbar', 'krit_schaden_plus', 'gelaende_ignorieren'] as const
+export const PROC_WIRKUNGEN = ['zweiter_schlag', 'schaden_halbieren', 'verteidigung_halbieren', 'schaden_plus_50', 'krit_garantiert', 'heilen_schaden', 'schaden_plus_30', 'ueberleben'] as const
+export const REGELN = ['nachsetzen_garantiert', 'nachsetz_schwelle', 'kein_gegenangriff_gegner', 'gegen_abwehr', 'unverwuestlich', 'effektivitaetsschutz', 'koerperlos', 'unverrueckbar', 'krit_schaden_plus', 'gelaende_ignorieren', 'erlittener_schaden_prozent'] as const
 /** Zustände, die Treffer und Fähigkeiten auslösen können (E-95). */
 export const ZUSTAENDE = ['erstarrung', 'festgesetzt', 'handlungsunfaehig', 'beschwert', 'zurueckstossen'] as const
 const zustandSchema = z.enum(ZUSTAENDE)
 const schutzSchema = z.object({ minus: z.number().int().min(0).optional(), immun: z.array(zustandSchema).optional() })
 
 const bedingung = BedingungSchema.optional()
+const chanceSchema = z.union([z.object({ wert: statKey, faktor: z.number().positive() }), z.object({ fest: z.number().int().min(0).max(100) })])
 export const EffektSchema = z.discriminatedUnion('typ', [
   z.object({ typ: z.literal('werte'), werte: statsPartial }),
   z.object({ typ: z.literal('mental'), werte: z.record(z.enum(MENTAL_KEYS), z.number().int()) }),
   z.object({ typ: z.literal('kampf'), bonus: combatBonus, bedingung }),
   z.object({ typ: z.literal('regel'), regel: z.enum(REGELN), wert: z.number().int().optional(), tags: z.array(z.string()).optional(), bedingung }),
   z.object({ typ: z.literal('ausloeser'), chance: z.union([z.object({ wert: statKey, faktor: z.number().positive() }), z.object({ fest: z.number().int().min(0).max(100) })]), wirkung: z.enum(PROC_WIRKUNGEN), bedingung }),
-  z.object({ typ: z.literal('heilung'), plus: z.number().int(), selbstProzent: z.number().int().min(1).max(100).optional() }),
+  z.object({ typ: z.literal('heilung'), plus: z.number().int(), selbstProzent: z.number().int().min(1).max(100).optional(), chance: chanceSchema.optional(), kostenlos: z.boolean().optional() }),
   z.object({ typ: z.literal('lied'), erstarrungMinus: z.number().int().min(1).optional(), staerken: z.boolean().optional() }),
   z.object({ typ: z.literal('reichweite'), waffenart: z.array(weaponType).min(1), plus: z.number().int() }),
   z.object({ typ: z.literal('probe'), bonus: z.number().int(), gegen: z.string() }),
@@ -203,7 +212,9 @@ export const EffektSchema = z.discriminatedUnion('typ', [
     werte: statsPartial.optional(),
     schutz: schutzSchema.optional(),
     selbst: z.boolean().optional(),
+    chance: chanceSchema.optional(),
   }),
+  z.object({ typ: z.literal('pro_sieg'), werte: statsPartial, max: z.number().int().min(1) }),
   z.object({ typ: z.literal('beim_treffer'), zustand: zustandSchema, stufen: z.number().int().min(1).max(4).optional(), basis: z.number().int().min(0).max(100), fest: z.boolean().optional(), bedingung }),
   z.object({ typ: z.literal('zustandsschutz'), minus: z.number().int().min(0).optional(), immun: z.array(zustandSchema).optional() }),
   z.object({ typ: z.literal('bewegung'), mov: z.number().int().optional(), restbewegung: z.number().int().optional(), klettern: z.boolean().optional() }),
@@ -237,6 +248,7 @@ export const EffektSchema = z.discriminatedUnion('typ', [
   if (e.typ !== 'regel') return
   if (e.regel === 'nachsetz_schwelle' && e.wert === undefined) ctx.addIssue({ code: 'custom', message: 'nachsetz_schwelle braucht wert' })
   if (e.regel === 'effektivitaetsschutz' && !e.tags?.length) ctx.addIssue({ code: 'custom', message: 'effektivitaetsschutz braucht tags' })
+  if (e.regel === 'erlittener_schaden_prozent' && e.wert === undefined) ctx.addIssue({ code: 'custom', message: 'erlittener_schaden_prozent braucht wert' })
 })
 export type Effekt = z.infer<typeof EffektSchema>
 
@@ -253,6 +265,13 @@ export const FaehigkeitSchema = z.object({
   effekte: z.array(EffektSchema).default([]),
   /** Nur für quelle 'waffenrang'. */
   waffenrang: z.object({ art: weaponType, rang: rank }).optional(),
+  /**
+   * Stufenfähigkeit einer persönlichen Linie (E-123, FW „Level Abilities“): gelernt ab Stufe `ab`, wenn die Figur die
+   * persönliche Fähigkeit `von` hat; kommt in die Slots. Eine höhere Stufe derselben Linie ersetzt die niedrigere.
+   */
+  stufe: z.object({ von: id, ab: z.number().int().min(2) }).optional(),
+  /** Persönliche Fähigkeit nicht mehr bei der Erschaffung wählbar (alte Fassung; bestehende Figuren behalten sie). */
+  nichtWaehlbar: z.boolean().optional(),
   /** Grenzen für aktive Fähigkeiten (E-97): X× pro Begegnung, Abklingzeit in Runden. */
   nutzung: z.object({ proBegegnung: z.number().int().min(1).optional(), abklingen: z.number().int().min(1).optional() }).optional(),
 })
@@ -482,7 +501,14 @@ export const SiegSchema = z.discriminatedUnion('art', [
   /** Alle Gegner dieser Vorlage besiegt (z. B. der Boss). */
   z.object({ art: z.literal('besiegen'), vorlage: id }),
   /** Eine bzw. alle Figuren der Spielerseite stehen in der Zone; optional bis zum Ende einer Runde. */
-  z.object({ art: z.literal('feld_erreichen'), zone: id, wer: z.enum(['einer', 'alle']).default('einer'), bisRunde: z.number().int().min(1).optional() }),
+  z.object({
+    art: z.literal('feld_erreichen'),
+    zone: id,
+    wer: z.enum(['einer', 'alle']).default('einer'),
+    bisRunde: z.number().int().min(1).optional(),
+    /** Zählt erst, wenn die Barriere dieser Gegnervorlage ganz gebrochen ist (E-124: die Naht öffnet sich). */
+    nachBarriere: id.optional(),
+  }),
   /** Bis zum Ende dieser Runde durchhalten. */
   z.object({ art: z.literal('ueberleben'), runden: z.number().int().min(1) }),
 ])

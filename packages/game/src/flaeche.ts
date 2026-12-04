@@ -3,10 +3,10 @@
  * Phasen-Wirkungen mit Zustandschance (Sog, Gewicht der Gewissheit) und Beschwörungen (Ruf der Leere).
  */
 import { rollD100, type Rng } from '@faden/shared'
-import { manhattan, statusChance, type SkillEffect, type Zustand } from '@faden/rules'
+import { chanceVon, manhattan, statusChance, type SkillEffect, type Zustand } from '@faden/rules'
 import { enemyUnit, movementGrid, type Content } from '@faden/content'
 import { kampfEinheit } from './einheiten.ts'
-import type { Ereignis } from './events.ts'
+import { anwenden, type Ereignis } from './events.ts'
 import type { EinheitState, Seite, Spielstand } from './state.ts'
 import { diesesPhasenende, mitZustand, type ZustandArt } from './zustaende.ts'
 
@@ -98,6 +98,12 @@ export function wolkenWurf(c: Content, stand: Spielstand, w: Wolke, e: EinheitSt
 export function phasenBeginn(c: Content, stand: Spielstand, seite: Seite, rng: Rng): Ereignis[] {
   const out: Ereignis[] = []
   let s = stand
+  // Auren mit Chance (E-123)
+  const auren = aurenWuerfe(c, s, seite, rng)
+  if (auren) {
+    out.push(auren)
+    s = anwenden(s, auren)
+  }
   // Wolken
   for (const e of Object.values(s.einheiten)) {
     if (!e.aktiv || e.amBoden || e.seite !== seite) continue
@@ -216,3 +222,33 @@ function gerufeneEinheit(c: Content, stand: Spielstand, vorlage: string, stufe: 
     start: [x, y],
   }
 }
+
+/**
+ * Auren mit Chance (FW „Regieanweisung“, E-123): zu Beginn der eigenen Phase würfelt jede Einheit der Seite einmal
+ * mit der höchsten Chance ihrer Auren; gelingt der Wurf, wirken diese Auren bis zum nächsten Wurf.
+ */
+export function aurenWuerfe(c: Content, stand: Spielstand, seite: Seite, rng: Rng): Ereignis | null {
+  const wuerfe: Extract<Ereignis, { typ: 'aura/gewuerfelt' }>['wuerfe'] = []
+  for (const q of Object.values(stand.einheiten)) {
+    if (!q.aktiv || q.seite !== seite) continue
+    const u = kampfEinheit(c, stand, q.id)
+    let beste: { chance: number; fx: SkillEffect } | null = null
+    for (const fx of u.effects ?? []) {
+      if (fx.typ !== 'aura' || !fx.chance) continue
+      const chance = chanceVon(fx.chance, u.stats)
+      if (!beste || chance > beste.chance) beste = { chance, fx }
+    }
+    if (!beste) continue
+    if (q.amBoden) {
+      if (q.auraAktiv) wuerfe.push({ id: q.id, faehigkeit: faehigkeitMit(c, beste.fx), wurf: 0, chance: 0, aktiv: false })
+      continue
+    }
+    const wurf = rollD100(rng)
+    wuerfe.push({ id: q.id, faehigkeit: faehigkeitMit(c, beste.fx), wurf, chance: beste.chance, aktiv: wurf <= beste.chance })
+  }
+  return wuerfe.length ? { typ: 'aura/gewuerfelt', wuerfe } : null
+}
+
+/** Name der Fähigkeit, zu der ein Effekt gehört. */
+const faehigkeitMit = (c: Content, fx: SkillEffect): string =>
+  [...c.faehigkeiten.values()].find((f) => f.effekte.some((x) => JSON.stringify(x) === JSON.stringify(fx)))?.name ?? 'Aura'

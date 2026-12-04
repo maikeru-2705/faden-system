@@ -139,6 +139,11 @@ export function loadContent(raw: RawContent): Content {
   }
   for (const s of faehigkeiten.values()) {
     if (s.quelle === 'waffenrang' && !s.waffenrang) problems.push(`Fähigkeit ${s.id}: Waffenrang-Fähigkeit ohne Art und Rang`)
+    if (s.stufe) {
+      const von = faehigkeiten.get(s.stufe.von)
+      if (s.quelle !== 'persoenlich') problems.push(`Fähigkeit ${s.id}: Stufenfähigkeiten gehören zu einer persönlichen Linie (quelle persoenlich)`)
+      if (!von || von.quelle !== 'persoenlich' || von.stufe) problems.push(`Fähigkeit ${s.id}: ${s.stufe.von} ist keine persönliche Grundfähigkeit`)
+    }
   }
 
   // Klassenbaum

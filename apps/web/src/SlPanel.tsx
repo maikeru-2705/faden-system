@@ -9,6 +9,7 @@ import {
   offeneGegner,
   siegStand,
   standardTeilnehmer,
+  gambitAnkuendbar,
   WUNDEN_GRENZE,
   ZUSTAND_NAME,
   type Befehl,
@@ -80,6 +81,11 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
       {bereich === 'runde' && !stand.begegnung && (
         <section className="panel leer-hinweis">
           <p className="hinweis">Keine Begegnung läuft. Unter „Begegnung“ eine starten.</p>
+        </section>
+      )}
+      {bereich === 'runde' && stand.begegnung && (stand.ankuendigungen?.length ?? 0) > 0 && (
+        <section className="panel">
+          <Ankuendigungen stand={stand} ausfuehren={ausfuehren} />
         </section>
       )}
       {bereich === 'runde' && stand.begegnung && stand.phase === 'gegner' && (
@@ -305,6 +311,8 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
       {bereich === 'eingreifen' && auswahl && (
         <section className="panel">
           <h2>Eingreifen: {auswahl.name}</h2>
+          {auswahl.barriere && <BarriereWerkzeug e={auswahl} stand={stand} ausfuehren={ausfuehren} />}
+          <Ankuendigen e={auswahl} stand={stand} ausfuehren={ausfuehren} />
           <GegenstandGeben id={auswahl.id} ausfuehren={ausfuehren} />
           <div className="raster-2">
             <label>
@@ -378,6 +386,91 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
         </section>
       )}
     </div>
+  )
+}
+
+/** Kreise einer Barriere (E-124): Anzeige, Siegel lösen (die Wende), Kreis brechen (ein gesprochener Satz). */
+function BarriereWerkzeug({ e, stand, ausfuehren }: { e: EinheitState; stand: Spielstand; ausfuehren: (b: Befehl) => Promise<void> | void }) {
+  const b = e.barriere!
+  const gesamt = content.gegner.get(e.quelle.kind === 'gegner' ? e.quelle.vorlage : '')?.barriere?.kreise ?? b.kreise
+  const erben = Object.values(stand.einheiten).filter((u) => u.seite === 'spieler' && u.aktiv)
+  const [wer, setWer] = useState('')
+  return (
+    <fieldset>
+      <legend>Kreise (Barriere)</legend>
+      <div className="barriere-anzeige" aria-label={`${b.kreise} von ${gesamt} Kreisen`}>
+        {Array.from({ length: gesamt }, (_, i) => (
+          <span key={i} className={`kreis ${i >= b.kreise ? 'gebrochen' : b.versiegelt ? 'versiegelt' : ''}`} />
+        ))}
+        <span className="hinweis klein">{b.versiegelt ? 'versiegelt – Treffer bewirken nichts' : `äußerer Kreis ${b.punkte}/${b.max}`}</span>
+      </div>
+      <div className="knopf-reihe">
+        {b.versiegelt && <button onClick={() => ausfuehren({ typ: 'barriere_oeffnen', id: e.id })}>Siegel lösen (die Wende)</button>}
+        <select value={wer} onChange={(x) => setWer(x.target.value)} aria-label="Wer spricht den Satz?">
+          <option value="">ohne Grund</option>
+          {erben.map((u) => (
+            <option key={u.id} value={u.name}>
+              {u.name} spricht den Satz
+            </option>
+          ))}
+        </select>
+        <button disabled={b.kreise <= 0} onClick={() => ausfuehren({ typ: 'kreis_brechen', id: e.id, ...(wer ? { grund: `${wer} spricht den Satz` } : {}) })}>
+          Kreis brechen
+        </button>
+      </div>
+    </fieldset>
+  )
+}
+
+/** Gambit ankündigen (E-124): Die Felder leuchten für alle, bis die SL die Seite ausführt. */
+function Ankuendigen({ e, stand, ausfuehren }: { e: EinheitState; stand: Spielstand; ausfuehren: (b: Befehl) => Promise<void> | void }) {
+  const c = inhaltFuer(stand)
+  const gambits = [...c.faehigkeiten.values()].filter((f) => f.effekte.some((x) => x.typ === 'gambit')).filter((f) => gambitAnkuendbar(c, stand, e, f.id).length > 0 && (e.quelle.kind === 'gegner' ? c.gegner.get(e.quelle.vorlage)?.faehigkeiten.includes(f.id) : false))
+  if (!gambits.length) return null
+  return (
+    <details>
+      <summary>Gambit ankündigen</summary>
+      {gambits.map((f) => (
+        <div key={f.id}>
+          <strong>{f.name}</strong>
+          <div className="knopf-reihe">
+            {gambitAnkuendbar(c, stand, e, f.id).map((o) => (
+              <button key={o.id} onClick={() => ausfuehren({ typ: 'ankuendigen', id: e.id, faehigkeit: f.id, option: o.id })}>
+                {o.text}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </details>
+  )
+}
+
+/** Angekündigte Seiten (E-124): ausführen (in der Phase der Einheit) oder verwerfen. */
+function Ankuendigungen({ stand, ausfuehren }: { stand: Spielstand; ausfuehren: (b: Befehl) => Promise<void> | void }) {
+  return (
+    <>
+      <h2>Angekündigt</h2>
+      <ul className="ankuendigungen">
+        {(stand.ankuendigungen ?? []).map((a) => {
+          const von = stand.einheiten[a.von]
+          const dran = von && von.seite === stand.phase && !von.hatGehandelt
+          return (
+            <li key={a.id}>
+              <span>
+                {von?.name}: <strong>{content.faehigkeiten.get(a.faehigkeit)?.name ?? a.faehigkeit}</strong> · {a.felder.length} Felder
+              </span>
+              <button className="primaer" disabled={!dran} title={dran ? '' : 'In der Phase der Einheit, solange sie handeln kann'} onClick={() => ausfuehren({ typ: 'angekuendigtes_ausfuehren', ankuendigung: a.id })}>
+                Ausführen
+              </button>
+              <button className="leise" onClick={() => ausfuehren({ typ: 'ankuendigung_verwerfen', ankuendigung: a.id })}>
+                Verwerfen
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </>
   )
 }
 

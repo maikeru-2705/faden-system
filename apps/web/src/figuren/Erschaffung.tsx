@@ -1,6 +1,6 @@
 /** Geführte Figurenerschaffung (02 §2, E-69 bis E-72). */
 import { useState } from 'react'
-import { ERSCHAFFUNG, FERTIGKEITEN, GRUNDKLASSEN, HERKUENFTE, HINTERGRUENDE } from '@faden/content'
+import { ERSCHAFFUNG, FERTIGKEITEN, GRUNDKLASSEN, HERKUENFTE, HINTERGRUENDE, persoenlicheLinie } from '@faden/content'
 import { MENTAL_KEYS, STAT_KEYS, WEAPON_TYPES, type Stats, type WeaponType } from '@faden/rules'
 import {
   anlagenMitHerkunft,
@@ -24,7 +24,7 @@ const summe = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a
 /** Persönliche Fähigkeiten, die nicht schon einer vorgefertigten Figur gehören. */
 const persoenlicheAuswahl = () => {
   const vergeben = new Set([...content.figuren.values()].map((f) => f.persoenlich))
-  return [...content.faehigkeiten.values()].filter((f) => f.quelle === 'persoenlich' && f.id !== 'eigene' && !vergeben.has(f.id))
+  return [...content.faehigkeiten.values()].filter((f) => f.quelle === 'persoenlich' && !f.stufe && !f.nichtWaehlbar && f.id !== 'eigene' && !vergeben.has(f.id))
 }
 
 export function Erschaffung({ entwurf, befehl, fertig }: { entwurf?: FigurState; befehl: (b: Befehl) => Promise<string | null>; fertig: (id?: string, eingereicht?: boolean) => void }) {
@@ -205,12 +205,17 @@ export function Erschaffung({ entwurf, befehl, fertig }: { entwurf?: FigurState;
           {schritt === 5 && (
             <fieldset>
               <legend>Persönliche Fähigkeit</legend>
-              <p className="hinweis">Eine, fest – sie prägt die Figur. Aus der Liste wählen oder selbst beschreiben; die SL macht bei der Freigabe eine Regel daraus.</p>
+              <p className="hinweis">Eine, fest – sie prägt die Figur und gilt immer. Ab Stufe 20 und 35 lernt die Figur dazu je eine Stufenfähigkeit, die man ausrüstet (wie in Fortune's Weave). Oder selbst beschreiben; die SL macht bei der Freigabe eine Regel daraus.</p>
               {persoenlicheAuswahl().map((f) => (
                 <label key={f.id} className="check">
                   <input type="radio" name="persoenlich" checked={e.persoenlich === f.id} onChange={() => setze({ persoenlich: f.id })} />
                   <span>
                     <strong>{f.name}</strong> – {f.beschreibung}
+                    {persoenlicheLinie(content, f.id).slice(1).map((l) => (
+                      <span key={l.id} className="hinweis klein linie-vorschau">
+                        Stufe {l.ab}: <strong>{content.faehigkeiten.get(l.id)!.name}</strong> – {content.faehigkeiten.get(l.id)!.beschreibung}
+                      </span>
+                    ))}
                   </span>
                 </label>
               ))}

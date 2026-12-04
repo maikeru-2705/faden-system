@@ -68,6 +68,8 @@ const PROC_NAME: Record<string, string> = {
   schaden_plus_50: 'Wucht',
   krit_garantiert: 'Sicherer Krit',
   heilen_schaden: 'Lebensraub',
+  schaden_plus_30: 'Wucht',
+  ueberleben: 'Knapp davon',
 }
 
 const bildSchluessel = (e: EinheitState) => (e.quelle.kind === 'figur' ? `figur_${e.quelle.id}` : `gegner_${e.quelle.vorlage}`)

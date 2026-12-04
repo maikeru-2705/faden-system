@@ -147,6 +147,8 @@ describe('Canto und Doppelzug (E-99)', () => {
   it('Verschwinden: nach dem Angriff 2 Felder Restbewegung, dann ist Schluss', () => {
     let s = anwenden(start(), { typ: 'phase/gewechselt', phase: 'gegner', runde: 1, amBoden: [] })
     s = setze(setze(s, 'g5', 5, 2), 'figur:bram', 5, 1)
+    // Der Gegenangriff darf den Angreifer nicht besiegen (Brams Vergeltungsschlag würfelt mit)
+    s = { ...s, einheiten: { ...s.einheiten, g5: { ...s.einheiten.g5!, hp: 300, maxHp: 300 } } }
     const r = spiel([{ typ: 'angreifen', id: 'g5', ziel: 'figur:bram' }], s)
     expect(r.alle).toContainEqual({ typ: 'einheit/rest', id: 'g5', rest: 2 })
     const bereich = bewegungsbereich(c, r.stand, 'g5')

@@ -94,3 +94,23 @@
 - **Unverrückbar** – Kann nicht zurückgestoßen oder festgesetzt werden.
 - **Wegstoßen** – Beim Treffer: Ziel 1 Feld zurückstoßen, wenn das Feld frei ist. Dahinter Abgrund: Sturz (zu Boden, 04 §10).
 - **Strahl der Gewissheit** – Aktion, 1× alle zwei Runden: Gambit in einer Linie von 6 Feldern, Mt 10 physisch, Treffer 80; Treffer: festgesetzt bis zum Ende seiner nächsten Phase, Chance 60 + (Mag − Res) / 2. Kein Gegenangriff.
+
+## Omnis – Stufe 40
+
+*Wo ein Gesicht sein sollte, ist eine leere Seite. Um ihn drehen sich Kreise aus Gold, und in jedem Kreis steht ein Satz, und jeder Satz ist wahr. Kann nicht besiegt werden; seine Kreise schon.*
+
+**Rolle:** boss · **2 Aktionen pro Gegnerphase** · **Bewegung:** Flieger · **Tags:** flieger, omnis
+
+| HP | Str | Mag | Spd | Dex | Def | Res | Lck | Cha | Mov |
+|---|---|---|---|---|---|---|---|---|---|
+| 99 | 0 | 40 | 12 | 30 | 30 | 30 | 30 | 60 | 0 |
+
+**Kampf:** Feder des Erzählers (Willensmagie, Rw 1) · Angriff 40 · Treffer 130 · Krit 30 · Angriffstempo 12 · Ausweichen 27 · Krit-Ausweichen 30
+
+**Fähigkeiten:**
+- **Kreise aus Gold** – Omnis verliert nie HP. Um ihn drehen sich Kreise (Barriere): Bis zur Wende sind sie versiegelt, nichts geschieht. Danach trifft Schaden den äußeren Kreis; ist er leer, zerbricht er. Ein gesprochener Satz zerbricht einen Kreis sofort. Sind alle gebrochen, öffnet sich die Naht.
+- **Überall zugleich** – Omnis steht an der Naht und auf jeder Insel. Jeder kann ihn von jedem Feld aus angreifen (Reichweite egal). Er kontert nie.
+- **Satz der Gewissheit** – Seite (wird angekündigt): ein Erbe irgendwo auf der Karte; das Feld und seine Nachbarn leuchten bis zur nächsten Gegnerphase. Wer dann dort steht: Mt 10 magisch, Treffer 100; Erstarrung +1, Chance 40 + (Mag − Res) / 2. Der Spieler hört einen wahren Satz über seine Figur.
+- **Ende des Absatzes** – Seite (wird angekündigt): um einen Erben herum 2 Felder; leuchten bis zur nächsten Gegnerphase. Wer dann dort steht: festgesetzt bis zum Ende seiner nächsten Phase, Chance 60 + (Mag − Res) / 2. Kein Schaden.
+- **Die Geschriebenen kommen** – Seite: Zwei Geschriebene Soldaten (Stufe 35) erscheinen auf einer Insel nach Wahl der SL (Verstärkung „Jetzt“). Höchstens 4 gleichzeitig.
+- **Das Drehbuch kennt dich** – +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kampftechnik oder denselben Zauber genutzt haben (04 §3).

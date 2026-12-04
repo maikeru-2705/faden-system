@@ -123,6 +123,43 @@ Klassenfähigkeiten gelten, solange die Klasse aktiv ist. Meisterungen lernt man
 
 | Fähigkeit | Wirkung | Klassen | Herkunft |
 |---|---|---|---|
+| **Eigene Fähigkeit** | Mit der SL vereinbart (Text am Bogen). Die Wirkung handhabt die SL, bis sie eine Regel dafür festlegt. *(Plattform)* | – | – |
+| **Regieanweisung** | Verbündete bis 2 Felder entfernt: Krit-Ausweichen +10. Gewürfelt zu Beginn jeder eigenen Phase (Chance Cha ÷ 2 %); gelingt der Wurf, wirkt sie bis zum nächsten. *(Plattform)* | – | FW (Stage Directions, Dante), Name übersetzt |
+| **Dramatischer Effekt** | Wirkt die Regieanweisung, bekommen dieselben Verbündeten zusätzlich Treffer +10. *(Plattform)* | – | FW (Dramatic Effect, Dante), Name übersetzt |
+| **Dramatischer Effekt+** | Wirkt die Regieanweisung, bekommen dieselben Verbündeten zusätzlich Treffer +10 und Krit +10. *(Plattform)* | – | FW (Dramatic Effect+, Dante), Name übersetzt |
+| **Wächterpflicht** | Erlittener Schaden 90 %. | – | FW (Guardian's Duty, Buccar), Name übersetzt |
+| **Vergeltungsschlag** | Greift der Gegner an: 5 % Chance je Treffer auf Schaden ×1,3. | – | FW (Retaliatory Blow, Buccar), Name übersetzt |
+| **Vergeltungsschlag+** | Greift der Gegner an: 10 % Chance je Treffer auf Schaden ×1,3. | – | FW (Retaliatory Blow+, Buccar), Name übersetzt |
+| **Rasanter Angriff** | Beim Angreifen: Ausweichen +15. | – | FW (Racing Attack, Lysander), Name übersetzt |
+| **Beschleunigen** | Je besiegtem Gegner in dieser Begegnung: Spd +1 (höchstens +10). *(Plattform)* | – | FW (Accelerate, Lysander), Name übersetzt |
+| **Beschleunigen+** | Je besiegtem Gegner in dieser Begegnung: Spd +2 (höchstens +10). *(Plattform)* | – | FW (Accelerate+, Lysander), Name übersetzt |
+| **Gnadenlicht** | Heilzauber: Chance Lck %, dass er keine Nutzung verbraucht. | – | FW (Graceful Light, Fianna), Name übersetzt |
+| **Gabe des Glaubens** | Beim Heilen: Chance Lck %, dass die Heilung +20 HP bringt. | – | FW (Gift of Faith, Fianna), Name übersetzt |
+| **Gabe des Glaubens+** | Beim Heilen: Chance Lck %, dass die Heilung +30 HP bringt. | – | FW (Gift of Faith+, Fianna), Name übersetzt |
+| **Meisterkonter** | Greift der Gegner an: Treffer +20. | – | FW (Expert Counter, Jasmine), Name übersetzt |
+| **Wütender Konter** | Greift der Gegner an: Angriff +3. | – | FW (Raging Counter, Jasmine), Name übersetzt |
+| **Wütender Konter+** | Greift der Gegner an: Angriff +3, Krit +10. | – | FW (Raging Counter+, Jasmine), Name übersetzt |
+| **Standhaft** | Ab 50 % HP: Ausweichen +10. | – | FW (Steadfast, Loretta), Name übersetzt |
+| **Bestform** | Bei vollen HP: Angriff +3. | – | FW (Peak Form, Loretta), Name übersetzt |
+| **Bestform+** | Bei vollen HP: Angriff +3, Ausweichen +10. | – | FW (Peak Form+, Loretta), Name übersetzt |
+| **Kraftvolle Technik** | Mit Kampftechnik: Angriff +3. | – | FW (Power Arts, Tobias), Name übersetzt |
+| **Volle Wucht** | Mit Kampftechnik: 30 % Chance je Treffer auf Schaden ×1,3. | – | FW (All-Out Attack, Tobias), Name übersetzt |
+| **Volle Wucht+** | Mit Kampftechnik: 30 % Chance je Treffer auf Schaden ×1,5. | – | FW (All-Out Attack+, Tobias), Name übersetzt |
+| **Heilwissen** | Heilen: +10 HP. | – | FW (Healing Knowledge, Sofia), Name übersetzt |
+| **Weite Heilung** | Heilzauber und Stäbe: Reichweite +1. | – | FW (Distant Healing, Sofia), Name übersetzt |
+| **Weite Heilung+** | Heilzauber und Stäbe: Reichweite +2. | – | FW (Distant Healing+, Sofia), Name übersetzt |
+| **Weiser Rat** | Benachbarte Verbündete: Dex +3. *(Plattform)* | – | FW (Sage Advice, Bonaventure), Name übersetzt |
+| **Wertvolle Hinweise** | Benachbarte Verbündete: Treffer +10. Gewürfelt zu Beginn jeder eigenen Phase (30 %); gelingt der Wurf, wirkt es bis zum nächsten. *(Plattform)* | – | FW (Additional Intel, Bonaventure), Name übersetzt |
+| **Wertvolle Hinweise+** | Benachbarte Verbündete: Treffer +20. Gewürfelt zu Beginn jeder eigenen Phase (30 %); gelingt der Wurf, wirkt es bis zum nächsten. *(Plattform)* | – | FW (Additional Intel+, Bonaventure), Name übersetzt |
+| **Knapp davongekommen** | Tödlicher Treffer: Chance Lck %, mit 1 HP zu überleben. | – | FW (Close Call, Simon), Name übersetzt |
+| **Teufelsglück** | Je besiegtem Gegner in dieser Begegnung: Lck +1 (höchstens +10). *(Plattform)* | – | FW (Devil's Luck, Simon), Name übersetzt |
+| **Teufelsglück+** | Je besiegtem Gegner in dieser Begegnung: Lck +2 (höchstens +10). *(Plattform)* | – | FW (Devil's Luck+, Simon), Name übersetzt |
+| **Axtwut** | Mit Axt: Angriff +3. | – | FW (Hellbent Axe, Majide), Name übersetzt |
+| **Furchtlos** | Beim Angreifen: Angriff +3, Ausweichen −30. | – | FW (Fear Nothing, Majide), Name übersetzt |
+| **Furchtlos+** | Beim Angreifen: Angriff +6, Ausweichen −30. | – | FW (Fear Nothing+, Majide), Name übersetzt |
+| **Schwerer Bogen** | Mit Bogen: Angriff +3. | – | FW (Heavy-Bow User, Inyoni), Name übersetzt |
+| **Durchbohren** | Bogen-Kampftechniken: Angriff +2, Krit +5. | – | FW (Pierce, Inyoni), Name übersetzt |
+| **Durchbohren+** | Bogen-Kampftechniken: Angriff +4, Krit +10. | – | FW (Pierce+, Inyoni), Name übersetzt |
 | **Glückskind** | Lck +3, Krit-Ausweichen +10. | – | – |
 | **Kämpferherz** | Unter 50 % HP: Angriff +4. | – | – |
 | **Ruhige Hand** | Treffer +10. | – | – |
@@ -135,10 +172,8 @@ Klassenfähigkeiten gelten, solange die Klasse aktiv ist. Meisterungen lernt man
 | **Gegenwehr** | Beim Verteidigen: Angriff +4. | – | – |
 | **Herdfeuer** | Im Lager: Alle am Feuer haben im nächsten Kapitel +5 max HP. *(Plattform)* | – | – |
 | **Gelehrt** | Wissen +3. | – | – |
-| **Eigene Fähigkeit** | Mit der SL vereinbart (Text am Bogen). Die Wirkung handhabt die SL, bis sie eine Regel dafür festlegt. *(Plattform)* | – | – |
 | **Mutiger Beistand** | Benachbarte Verbündete: Def +3. *(Plattform)* | – | FW (Brave Assist), Name übersetzt |
 | **Unerschütterlich** | Def +5. | – | FW (Solid and Sturdy), Name übersetzt |
-| **Rasanter Angriff** | Beim Angreifen: Ausweichen +15. | – | FW (Racing Attack), Name übersetzt |
 | **Glück des Abenteurers** | Lck +3. | – | FW (Swashbuckler's Luck), Name übersetzt |
 
 ## Lore
@@ -154,7 +189,7 @@ Klassenfähigkeiten gelten, solange die Klasse aktiv ist. Meisterungen lernt man
 
 | Fähigkeit | Wirkung | Gegner | Herkunft |
 |---|---|---|---|
-| **Das Drehbuch kennt dich** | +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kampftechnik oder denselben Zauber genutzt haben (04 §3). | Geschriebener Soldat, Vollstrecker, Gewissheitswächter, Geschriebener Brecher | – |
+| **Das Drehbuch kennt dich** | +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kampftechnik oder denselben Zauber genutzt haben (04 §3). | Geschriebener Soldat, Vollstrecker, Gewissheitswächter, Geschriebener Brecher, Omnis | – |
 | **Gleichtakt** | Benachbarte Geschriebene: Treffer +5. *(Plattform)* | Geschriebener Soldat, Geschriebener Brecher | – |
 | **Urteil** | Vorhersehbare Ziele können nicht kontern. | Vollstrecker | – |
 | **Gewissheit** | Gegner im Umkreis von 2 Feldern: Mov −2. *(Plattform)* | Gewissheitswächter | – |
@@ -182,6 +217,11 @@ Klassenfähigkeiten gelten, solange die Klasse aktiv ist. Meisterungen lernt man
 | **Stille berührt Erstarrte** | Gegen Ziele mit mindestens 1 Stufe Erstarrung: Angriff +8. | Der Herold der Stille | – |
 | **Wort der Ruhe** | Aktion: ein Ziel in 1–6 Feldern: Erstarrung +1, Chance 70 + (Mag − Res des Ziels) / 2. *(Plattform)* | Der Herold der Stille | – |
 | **Predigt der Erlösung** | Aktion, 1× alle zwei Runden: Gambit im Kegel von 3 Feldern, Mt 10 magisch, Treffer 85; Treffer: bis zum Ende seiner nächsten Phase handlungsunfähig, lächelnd, Chance 40 + (Mag − Res) / 2. Brams Laterne schützt ihn und seine Nachbarn davor. Kein Gegenangriff. *(Plattform)* | Der Herold der Stille | – |
+| **Satz der Gewissheit** | Seite (wird angekündigt): ein Erbe irgendwo auf der Karte; das Feld und seine Nachbarn leuchten bis zur nächsten Gegnerphase. Wer dann dort steht: Mt 10 magisch, Treffer 100; Erstarrung +1, Chance 40 + (Mag − Res) / 2. Der Spieler hört einen wahren Satz über seine Figur. *(Plattform)* | Omnis | eigen |
+| **Ende des Absatzes** | Seite (wird angekündigt): um einen Erben herum 2 Felder; leuchten bis zur nächsten Gegnerphase. Wer dann dort steht: festgesetzt bis zum Ende seiner nächsten Phase, Chance 60 + (Mag − Res) / 2. Kein Schaden. *(Plattform)* | Omnis | eigen |
+| **Die Geschriebenen kommen** | Seite: Zwei Geschriebene Soldaten (Stufe 35) erscheinen auf einer Insel nach Wahl der SL (Verstärkung „Jetzt“). Höchstens 4 gleichzeitig. *(Plattform)* | Omnis | – |
+| **Kreise aus Gold** | Omnis verliert nie HP. Um ihn drehen sich Kreise (Barriere): Bis zur Wende sind sie versiegelt, nichts geschieht. Danach trifft Schaden den äußeren Kreis; ist er leer, zerbricht er. Ein gesprochener Satz zerbricht einen Kreis sofort. Sind alle gebrochen, öffnet sich die Naht. *(Plattform)* | Omnis | – |
+| **Überall zugleich** | Omnis steht an der Naht und auf jeder Insel. Jeder kann ihn von jedem Feld aus angreifen (Reichweite egal). Er kontert nie. *(Plattform)* | Omnis | – |
 | **Tröstende Hand** | Aktion: ein Geschriebener in 1–3 Feldern heilt 15 HP. Wirkt nicht auf den Gewissheitswächter. *(Plattform)* | Der Herold der Stille | – |
 | **Ich vergebe dir** | Beim Verteidigen: Schutz/Abwehr +10. Hat der Angreifer in diesem Zug mit ihm gesprochen, gilt es gegen ihn nicht (SL schaltet es ab). | Der Herold der Stille | – |
 | **Wir sehen uns am Anfang** | Bei 0 HP stirbt der Herold nicht. Er sinkt auf die Knie, und die Prozession trägt ihn nach Norden. *(Plattform)* | Der Herold der Stille | – |

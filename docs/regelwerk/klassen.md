@@ -809,6 +809,16 @@ Angezeigter Wert = persönlicher Wert + Klassenmodifikator (02 §1). Fett = Haup
 - **Wachstum:** –
 - **Obergrenzen:** HP 198, Str 99, Mag 99, Spd 99, Dex 99, Def 99, Res 99, Lck 99, Cha 99
 
+#### Die Herkunft
+
+*Lore-Gegner* – Omnis im Herzen des Risses. Steht an der Naht und überall zugleich (E-124).
+
+- **Bewegung:** Flieger, Mov 0
+- **Waffen:** **Willensmagie**
+- **Modifikatoren:** –
+- **Wachstum:** –
+- **Obergrenzen:** HP 198, Str 99, Mag 99, Spd 99, Dex 99, Def 99, Res 99, Lck 99, Cha 99
+
 #### Tier
 
 *Tiergestalt* – Tiergestalt der Erben (04 §7). Werte je Tier folgen in Phase 3.

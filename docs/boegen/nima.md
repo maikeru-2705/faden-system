@@ -6,10 +6,10 @@
 
 | HP | Str | Mag | Spd | Dex | Def | Res | Lck | Cha | Mov |
 |---|---|---|---|---|---|---|---|---|---|
-| 47 | 19 | 20 | 41 | 38 | 11 | 11 | 27 | 9 | 6 |
+| 47 | 18 | 20 | 41 | 38 | 11 | 11 | 27 | 9 | 6 |
 
 **Kampf:** Angriffstempo 41 · Ausweichen 54 · Krit-Ausweichen 27 · Statur 3
-**Mental:** Wissen 23 · Weisheit 19 · Wille 15 · Wunsch 14
+**Mental:** Wissen 23 · Weisheit 19 · Wille 14 · Wunsch 14
 **Waffenränge:** Schwert B · Wunschmagie C
 
 ### Waffen
@@ -17,7 +17,7 @@
 | Waffe | Art | Rw | Angriff | Treffer | Krit | Hb | Besonderes |
 |---|---|---|---|---|---|---|---|
 | Seelenklinge | Schwert | 1–2 | 38 | 141 | 47 | 25 | Angriff aus ⌊(Str + Dex) / 2⌋, Nachsetzen ×1,2 |
-| Dolchpaar | Schwert | 1–2 | 24 | 146 | 42 | 25 | Nachsetzen ×1,2 |
+| Dolchpaar | Schwert | 1–2 | 23 | 146 | 42 | 25 | Nachsetzen ×1,2 |
 | Funke | Wunschmagie | 1–2 | 24 | 130 | 32 | 12× je Kampf | – |
 | Lichtstrahl | Wunschmagie | 1–2 | 27 | 125 | 37 | 8× je Kampf | – |
 
@@ -38,8 +38,8 @@ Der Bonus einer Kampftechnik gilt nur für den ersten Schlag; Nachsetzen ist ein
 - **Rasanter Angriff** – Beim Angreifen: Ausweichen +15. *(persönlich)*
 - **Schlossknacker** – Öffnet Türen und Truhen ohne Schlüssel. *(Klasse)*
 - **Unberechenbar** – Nima: Wenn sie selbst vorhersehbar ist, bekommt sie Ausweichen +20 und Krit-Ausweichen +10. „Das Drehbuch kennt dich“ bringt gegen sie also nur noch +10 Treffer und keinen Krit-Bonus. *(Lore, immer aktiv)*
+- **Beschleunigen+** – Je besiegtem Gegner in dieser Begegnung: Spd +2 (höchstens +10).
 - **Kampfgrundlagen** – Treffer +3, Ausweichen +3.
-- **Angriffsgrundlagen** – Str +1.
 - **Im Schatten** – Nur Text: Nach einem Sieg im Kampf Ausweichen +10 bis zum Ende des nächsten Kampfes.
 - **Schwert Lv. 3** – Mit Schwert: Treffer +5, Ausweichen +5.
 - **Wunschmagie Lv. 2** – Mit Wunschmagie: Treffer +5.

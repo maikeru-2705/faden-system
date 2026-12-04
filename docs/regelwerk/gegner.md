@@ -297,3 +297,19 @@ Weiße Robe, Maske aus weißem Kristall, ein goldener Kreis auf der Stirn. Er wi
   - **Ich vergebe dir** – Beim Verteidigen: Schutz/Abwehr +10. Hat der Angreifer in diesem Zug mit ihm gesprochen, gilt es gegen ihn nicht (SL schaltet es ab).
   - **Wir sehen uns am Anfang** – Bei 0 HP stirbt der Herold nicht. Er sinkt auf die Knie, und die Prozession trägt ihn nach Norden. *(Plattform)*
   - **Die Maske** – Sie lässt sich durch nichts lösen. Gefragt, wer er ist, schweigt er; er lügt nie. *(Plattform)*
+
+### Omnis (boss)
+
+Wo ein Gesicht sein sollte, ist eine leere Seite. Um ihn drehen sich Kreise aus Gold, und in jedem Kreis steht ein Satz, und jeder Satz ist wahr. Kann nicht besiegt werden; seine Kreise schon. *Alt (5e): Omnis, die Hand des Erzählers (keine Einheit).*
+
+- **Basis:** HP 99, Str 0, Mag 40, Spd 12, Dex 30, Def 30, Res 30, Lck 30, Cha 60
+- **Wachstum:** HP 0 %, Str 0 %, Mag 0 %, Spd 0 %, Dex 0 %, Def 0 %, Res 0 %, Lck 0 %, Cha 0 %
+- **Linie:** ab Lv 1: Die Herkunft mit Feder des Erzählers
+- **Tags:** omnis
+- **Fähigkeiten:**
+  - **Kreise aus Gold** – Omnis verliert nie HP. Um ihn drehen sich Kreise (Barriere): Bis zur Wende sind sie versiegelt, nichts geschieht. Danach trifft Schaden den äußeren Kreis; ist er leer, zerbricht er. Ein gesprochener Satz zerbricht einen Kreis sofort. Sind alle gebrochen, öffnet sich die Naht. *(Plattform)*
+  - **Überall zugleich** – Omnis steht an der Naht und auf jeder Insel. Jeder kann ihn von jedem Feld aus angreifen (Reichweite egal). Er kontert nie. *(Plattform)*
+  - **Satz der Gewissheit** – Seite (wird angekündigt): ein Erbe irgendwo auf der Karte; das Feld und seine Nachbarn leuchten bis zur nächsten Gegnerphase. Wer dann dort steht: Mt 10 magisch, Treffer 100; Erstarrung +1, Chance 40 + (Mag − Res) / 2. Der Spieler hört einen wahren Satz über seine Figur. *(Plattform)*
+  - **Ende des Absatzes** – Seite (wird angekündigt): um einen Erben herum 2 Felder; leuchten bis zur nächsten Gegnerphase. Wer dann dort steht: festgesetzt bis zum Ende seiner nächsten Phase, Chance 60 + (Mag − Res) / 2. Kein Schaden. *(Plattform)*
+  - **Die Geschriebenen kommen** – Seite: Zwei Geschriebene Soldaten (Stufe 35) erscheinen auf einer Insel nach Wahl der SL (Verstärkung „Jetzt“). Höchstens 4 gleichzeitig. *(Plattform)*
+  - **Das Drehbuch kennt dich** – +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kampftechnik oder denselben Zauber genutzt haben (04 §3).

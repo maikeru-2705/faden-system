@@ -16,10 +16,10 @@
 
 | Waffe | Art | Rw | Angriff | Treffer | Krit | Hb | Besonderes |
 |---|---|---|---|---|---|---|---|
-| Dolchpaar | Schwert | 1–2 | 10 | 128 | 30 | 25 | Nachsetzen ×1,2 |
-| Funke | Wunschmagie | 1–2 | 32 | 118 | 20 | 12× je Kampf | – |
-| Lichtstrahl | Wunschmagie | 1–2 | 35 | 113 | 25 | 8× je Kampf | – |
-| Morgenlicht | Wunschmagie | 1–2 | 39 | 108 | 25 | 5× je Kampf | effektiv gg. geschrieben |
+| Dolchpaar | Schwert | 1–2 | 10 | 125 | 30 | 25 | Nachsetzen ×1,2 |
+| Funke | Wunschmagie | 1–2 | 32 | 115 | 20 | 12× je Kampf | – |
+| Lichtstrahl | Wunschmagie | 1–2 | 35 | 110 | 25 | 8× je Kampf | – |
+| Morgenlicht | Wunschmagie | 1–2 | 39 | 105 | 25 | 5× je Kampf | effektiv gg. geschrieben |
 
 Angriff, Treffer und Krit gelten beim eigenen Angriff und enthalten deine Fähigkeiten. In der Vorhersage zieht man Schutz/Abwehr, Ausweichen bzw. Krit-Ausweichen des Ziels ab.
 
@@ -33,10 +33,10 @@ Der Bonus einer Kampftechnik gilt nur für den ersten Schlag; Nachsetzen ist ein
 
 ### Fähigkeiten
 
-- **Mutiger Beistand** – Benachbarte Verbündete: Def +3. *(persönlich)*
+- **Regieanweisung** – Verbündete bis 2 Felder entfernt: Krit-Ausweichen +10. Gewürfelt zu Beginn jeder eigenen Phase (Chance Cha ÷ 2 %); gelingt der Wurf, wirkt sie bis zum nächsten. *(persönlich)*
 - **Lied der Ersten** – Wie „Lied“; wer das Lied hört, verliert zusätzlich 1 Stufe Erstarrung. Lios Wiegenlied gegen die Stille. *(Klasse)*
+- **Dramatischer Effekt+** – Wirkt die Regieanweisung, bekommen dieselben Verbündeten zusätzlich Treffer +10 und Krit +10.
 - **Lied des Mutes** – Benachbarte Verbündete: Dex +2, Spd +2.
 - **Magiegrundlagen** – Mag +1, Res +1.
-- **Kampfgrundlagen** – Treffer +3, Ausweichen +3.
 - **Wunschmagie Lv. 3** – Mit Wunschmagie: Treffer +5, Ausweichen +5.
 - **Schwert Lv. 2** – Mit Schwert: Treffer +5.

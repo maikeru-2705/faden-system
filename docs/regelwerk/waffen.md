@@ -102,6 +102,7 @@ Haltbarkeit (Hb) verbrauchen nur Kampfkünste (E-13). Eigenschaften der Arten: S
 | Leere Hände | Faust | 3 | 80 | 0 | 1–1 | Wunschlose greifen nach dem, was sie verloren haben. |
 | Sog | Willensmagie | 6 | 80 | 0 | 1–2 | Wunschbrunnen und Traumfresser ziehen Wünsche heraus. |
 | Stiller Dolch | Schwert | 4 | 95 | 10 | 1–2 | Waffe der Stillen Hände, auch zum Werfen. |
+| Feder des Erzählers | Willensmagie | 0 | 100 | 0 | 1–1 | Omnis greift nicht an. Er schreibt (seine Seiten, E-124). |
 | Berührung der Stille | Willensmagie | 10 | 90 | 0 | 1–1 | Der Herold berührt nur. Es fühlt sich an wie Müdigkeit. |
 | Kristallhieb | Axt | 13 | 75 | 0 | 1–1 | Die Faust des Gewissheitswächters, ein Block aus weißem Kristall. |
 | Kristallhammer | Axt | 14 | 65 | 0 | 1–1 | Ein Schmiedehammer, zu Kristall geworden. Effektiv gegen Gepanzerte. |

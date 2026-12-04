@@ -62,9 +62,10 @@ Reiter **SL** → Name eintragen → **Link erstellen** → **Kopieren** → den
    - **Aufstellung vor dem Kampf** (Haken, Standard an): Die Spieler wählen eine eigene Einheit und klicken ein Startfeld oder eine andere eigene Einheit (tauschen). Danach drückst du **Kampf beginnen**, erst dann läuft das Phasenbanner.
    - Figuren mit 2 Wunden sind bis zum Lager ausgegraut.
 3. **Spielerphase:** Jeder wählt seine Einheit (auf der Karte oder über die Namens-Chips oben links auf der Karte). Blau = Bewegung, rot = Angriffsreichweite, grün = Reichweite der Stäbe. Feld anklicken → die Einheit gleitet hin, und das **Befehlsmenü** öffnet sich am Kartenrand: **Angreifen** (rot umrandete Ziele, Gegner anklicken → Vorhersage → **Angreifen**), **Heilen**, **Gegenstand**, **Öffnen**, **Tragen**/**Absetzen**, **Wachrütteln**, **Unterstützen** (Stoßen, Umstellen, Platztausch, Zurückziehen mit einem benachbarten Verbündeten), **Warten**. **Mehr …** führt in die Seitenleiste (Tauschen, Fähigkeiten). Ohne zu ziehen: die gewählte Einheit noch einmal anklicken öffnet das Menü an Ort und Stelle. **Esc** geht einen Schritt zurück. **Zug zurück** (oder Esc im Befehlsmenü) stellt die Einheit wieder aufs alte Feld, solange sie noch nicht gehandelt hat – das können Spieler selbst, ohne die SL.
-   - **Status** (im Befehlsmenü, oben im Einheiten-Reiter oder Taste **R**) zeigt das Statusbild der gewählten Einheit: Werte, Kampfwerte samt Boni von Gelände und Auren, Stärkungen und Schwächungen, Fähigkeiten, Kampftechniken und Inventar. Esc oder R schließt es. Spieler sehen verbündete Einheiten, die SL alle (E-116).
+   - **Status** (im Befehlsmenü, oben im Einheiten-Reiter oder Taste **R**) zeigt das Statusbild der gewählten Einheit in fünf Seiten (Pfeiltasten **←/→** oder **1–5**): **Übersicht** (Statuswerte mit Obergrenzen und Macht, Kampfwerte samt Boni von Gelände und Auren, Ausgerüstet, Inventar, Fähigkeitslevel, Fähigkeiten, Stärkungen und Schwächungen), **Techniken und Magie** (Kampftechniken, Angriffs- und Beistandsmagie mit Nutzungen), **Klassen**, **Steckbrief** und **Wichtiges**. Oben links stehen Bewegungsart, Rüstung und Familie als Symbole. Esc oder R schließt es. Spieler sehen verbündete Einheiten, die SL alle (E-116, E-122).
    - **Erklärungen beim Überfahren:** Gepunktet unterstrichene Werte (Statusbild, Seitenleiste, Bögen) erklären sich beim Überfahren mit der Maus: Grundwerte, Kampfwerte mit Formel, mentale Werte. **Erstarrung** zeigt im Statusbild alle vier Stufen, die erreichten hervorgehoben, und wie man sie loswird.
-   - **Heilen** steht im Befehlsmenü, sobald die Einheit einen Stab trägt. Ist niemand Verwundetes in Reichweite, ist es ausgegraut, und darunter steht der Grund (z. B. „Bram 20/68, 5 Felder entfernt“). Stäbe heilen nur andere.
+   - **Heilen** steht im Befehlsmenü, sobald die Einheit einen Heilzauber kann oder einen Stab trägt. Ist niemand Verwundetes in Reichweite, ist es ausgegraut, und darunter steht der Grund (z. B. „Bram 20/68, 5 Felder entfernt“). Heilen wirkt nur auf andere.
+   - **Zauber** (E-121) stehen nicht im Inventar, sondern kommen mit dem Waffenrang. Jeder Wirkversuch kostet eine Nutzung („Heilung (5/6 Nutzungen)“); zu Beginn jeder Begegnung sind alle wieder voll.
 4. **Karte:** Mausrad oder **+**/**−** zoomt, Ziehen verschiebt (Tablet: zwei Finger), das Rahmensymbol zeigt wieder alles. Das **Auge** zeigt die Bedrohung: wohin die Gegner kommen. Beim Überfahren zeigt ein Kärtchen Gelände, Boni und Einheit.
    - Beim Wechsel von Runde oder Phase fegt ein **Banner** über den Bildschirm; was andere tun (heilen, Truhen öffnen, Verstärkung …), erscheint kurz **oben rechts**. Treffer blitzen auf der Marke mit der Schadenszahl auf.
    - Oben rechts: Musik, ein **Punkt** für die Verbindung (grün = verbunden) und dein **Name** mit **Abmelden** und dem Regler für die **Klangeffekte** (Kampf, Phasenwechsel, Menü, Schritte …; nur für dich).
@@ -140,7 +141,7 @@ Oben **Figuren** (für alle).
 - **Chat:** neben dem Eingabefeld wählen: an alle, nur an die SL (bei der SL: verdeckt) oder an einen Spieler (flüstern). Geflüstertes sehen nur Absender, Empfänger und SL.
 
 **Eigene Fähigkeiten und Kampftechniken (E-114)**
-- **Werkstatt → Fähigkeiten**, oben zwischen Fähigkeiten und Kampftechniken wechseln. Links alle (eigene zuerst, Suche, „nur eigene“), rechts das Formular.
+- **Werkstatt → Fähigkeiten**, oben zwischen Fähigkeiten und Kampftechniken wechseln. Links alle, gruppiert nach Herkunft (Eigene, Persönlich, Lore, Meisterung, Waffenrang je Waffenart, Gegner) als Karten mit Rang, Nutzungen und Aktion/Aura; die Chips oben filtern, die Suche geht über Name und Regeltext. Rechts das Formular.
 - **Neue Fähigkeit …**: Name, Quelle (Lore/Story, Persönlich, Waffenrang, Meisterung, Gegner), dann **Wirkung hinzufügen** – Kampfbonus mit Bedingung (beim Angreifen, mit Waffe, unter % HP …), Werte, Sonderregel, Auslöser mit Chance, Reichweite, Bewegung, Heilung, Zustandsschutz oder Aktion (die SL handhabt sie). Den Regeltext schlägt die Plattform vor (**übernehmen**). Seltene Effekte lassen sich über **JSON** eintragen.
 - **Neue Kunst …**: Waffenart, Rang, optional „nur Klasse X“, Hb, Mt, Treffer, Krit, Reichweite, Zurückstoßen und Schalter. Darunter rechnet ein Beispiel (Söldner gegen Soldat, Stufe 20) normal gegen mit Kunst.
 - Eingebautes lässt sich nur ansehen; **Als eigene kopieren** macht eine Vorlage daraus. Gespeichert wird nach `inhalte/faehigkeiten/` bzw. `inhalte/kampfkuenste/` (IDs `eigen_…`), geprüft wie Karten.
@@ -243,6 +244,13 @@ Oben rechts **Werkstatt** (nur für die SL). Was du hier speicherst, landet als 
 6. **Sonderregeln**, Siegtext, dann **Speichern** und **Im Spiel starten**.
 
 Spieler sehen weder Sonderregeln noch Notizen (E-68).
+
+**Erben und Gegner** (E-122)
+1. Unterreiter **Erben** oder **Gegner**, links einen Eintrag wählen.
+2. Erben: Grunddaten, Klassenweg (der letzte ist aktiv), Werte (Basis und Wachstum; darunter der Wert auf der Stufe, gold = an der Obergrenze), Ränge, Inventar mit „Ausgerüstet zu Kampfbeginn“, Fähigkeiten, Kampftechniken und der Steckbrief fürs Statusbild. Gegner: Werte, Linie, Fähigkeiten.
+3. Rechts zeigt die **Vorschau** die Kampfwerte mit allen Fähigkeiten.
+4. **Speichern** legt eine Datei in `inhalte/figuren/` bzw. `inhalte/gegner/` an, die den eingebauten Eintrag ersetzt; die Liste zeigt dann „geändert“. **Zurücksetzen** stellt den eingebauten wieder her. **Neuer … (Kopie)** legt einen neuen Eintrag an.
+5. Wer gerade in der laufenden Begegnung steht, lässt sich erst nach ihrem Ende ändern.
 
 Von Hand bearbeiten geht auch: `inhalte/*.json` ändern, Server neu starten. `npm run check` prüft die Dateien.
 

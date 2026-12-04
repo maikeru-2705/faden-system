@@ -297,11 +297,11 @@ export const EIGEN_PRAEFIX = 'eigen_'
 
 /**
  * Kerndaten plus Inhalte aus der Werkstatt (E-66, E-114): Karten, Begegnungen und Szenen kommen ganz aus den Dateien,
- * eigene Fähigkeiten und Kampftechniken kommen zu den eingebauten dazu.
+ * eigene Fähigkeiten und Kampftechniken kommen zu den eingebauten dazu, Erben und Gegner überschreiben sie (E-122).
  */
 export function mitEigenenInhalten(
   kern: RawContent,
-  inhalte: { karten?: unknown[]; begegnungen?: unknown[]; szenen?: unknown[]; faehigkeiten?: unknown[]; kampfkuenste?: unknown[] },
+  inhalte: { karten?: unknown[]; begegnungen?: unknown[]; szenen?: unknown[]; faehigkeiten?: unknown[]; kampfkuenste?: unknown[]; figuren?: unknown[]; gegner?: unknown[] },
 ): RawContent {
   return {
     ...kern,
@@ -310,7 +310,28 @@ export function mitEigenenInhalten(
     szenen: inhalte.szenen ?? [],
     faehigkeiten: [...kern.faehigkeiten, ...(inhalte.faehigkeiten ?? [])],
     kampfkuenste: [...kern.kampfkuenste, ...(inhalte.kampfkuenste ?? [])],
+    figuren: ueberschreiben(kern.figuren ?? [], inhalte.figuren),
+    gegner: ueberschreiben(kern.gegner, inhalte.gegner),
   }
+}
+
+/** Einträge mit gleicher ID ersetzen den eingebauten (an seiner Stelle), neue kommen hinten dazu (E-122). */
+function ueberschreiben(kern: readonly unknown[], eigene: readonly unknown[] | undefined): unknown[] {
+  if (!eigene?.length) return [...kern]
+  const id = (x: unknown) => (x as { id?: unknown }).id
+  const neu = new Map(eigene.map((x) => [id(x), x]))
+  return [...kern.map((x) => neu.get(id(x)) ?? x), ...eigene.filter((x) => !kern.some((k) => id(k) === id(x)))]
+}
+
+/**
+ * Erben bzw. Gegner, die von den eingebauten abweichen oder neu sind (Werkstatt, E-122) – das, was in inhalte/ liegt.
+ * `basis`: die geladenen Kerndaten ohne Werkstatt-Inhalte.
+ */
+export function abweichend<T extends { id: string }>(m: ReadonlyMap<string, T>, basis: ReadonlyMap<string, T>): T[] {
+  return [...m.values()].filter((x) => {
+    const b = basis.get(x.id)
+    return !b || JSON.stringify(b) !== JSON.stringify(x)
+  })
 }
 
 /** Nur die eigenen (Werkstatt-)Einträge einer Liste. */

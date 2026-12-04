@@ -1,10 +1,11 @@
-/** Werkstatt der SL: Karten und Begegnungen bauen (Meilenstein 2a). */
+/** Werkstatt der SL: Karten, Begegnungen, Szenen, Fähigkeiten, Erben und Gegner (Meilenstein 2a, E-114, E-122). */
 import { useState } from 'react'
 import { BegegnungsEditor } from './BegegnungsEditor.tsx'
 import { KartenEditor } from './KartenEditor.tsx'
 import { BilderEditor } from './BilderEditor.tsx'
 import { SzenenEditor } from './SzenenEditor.tsx'
 import { FaehigkeitenEditor } from './FaehigkeitenEditor.tsx'
+import { FigurenEditor } from './FigurenEditor.tsx'
 import type { MusikDaten } from '../verbindung.ts'
 import type { Befehl, Spielstand } from '@faden/game'
 
@@ -23,7 +24,7 @@ export function Werkstatt({
   musik: MusikDaten | null
   befehl: (b: Befehl) => Promise<string | null>
 }) {
-  const [bereich, setBereich] = useState<'karten' | 'begegnungen' | 'szenen' | 'faehigkeiten' | 'bilder'>('karten')
+  const [bereich, setBereich] = useState<'karten' | 'begegnungen' | 'szenen' | 'faehigkeiten' | 'figuren' | 'bilder'>('karten')
   return (
     <div className="werkstatt">
       <div role="tablist" className="reiter werkstatt-reiter">
@@ -39,6 +40,9 @@ export function Werkstatt({
         <button role="tab" aria-selected={bereich === 'faehigkeiten'} onClick={() => setBereich('faehigkeiten')}>
           Fähigkeiten
         </button>
+        <button role="tab" aria-selected={bereich === 'figuren'} onClick={() => setBereich('figuren')}>
+          Erben und Gegner
+        </button>
         <button role="tab" aria-selected={bereich === 'bilder'} onClick={() => setBereich('bilder')}>
           Bilder
         </button>
@@ -51,6 +55,8 @@ export function Werkstatt({
         <SzenenEditor inhaltVersion={inhaltVersion} bilder={bilder} musik={musik} />
       ) : bereich === 'faehigkeiten' ? (
         <FaehigkeitenEditor inhaltVersion={inhaltVersion} />
+      ) : bereich === 'figuren' ? (
+        <FigurenEditor inhaltVersion={inhaltVersion} />
       ) : (
         <BilderEditor stand={stand} bilder={bilder} befehl={befehl} />
       )}

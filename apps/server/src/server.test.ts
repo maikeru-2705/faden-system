@@ -520,3 +520,42 @@ describe('Werkstatt: eigene Fähigkeiten und Kampfkünste (E-114)', () => {
     }
   })
 })
+
+describe('Werkstatt: Erben und Gegner (E-122)', () => {
+  it('SL überschreibt einen Erben und einen Gegner, setzt zurück, legt neue an; Unsinn wird abgelehnt', async () => {
+    const { cpSync, existsSync, mkdtempSync } = await import('node:fs')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    const { INHALTE_ORDNER } = await import('@faden/content/dateien')
+    const ordner = mkdtempSync(join(tmpdir(), 'faden-figuren-'))
+    cpSync(INHALTE_ORDNER, ordner, { recursive: true })
+    const basis = loadCoreContent(ordner)
+    const w = await baueApp({ db, content: basis, inhalteOrdner: ordner })
+    try {
+      const sl = cookieAus(await w.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORT } }))
+      const speichern = (aenderungen: unknown[]) => w.inject({ method: 'POST', url: '/api/sl/inhalte', headers: { cookie: sl }, payload: { aenderungen } })
+      const tavi = { ...basis.figuren.get('tavi')!, stufe: 40, steckbrief: { ...basis.figuren.get('tavi')!.steckbrief!, geburtstag: '3. Sternmond' } }
+      expect((await speichern([{ art: 'figuren', id: 'tavi', daten: tavi }])).statusCode).toBe(200)
+      expect(existsSync(join(ordner, 'figuren', 'tavi.json'))).toBe(true)
+      const neu = loadCoreContent(ordner)
+      expect(neu.figuren.get('tavi')?.stufe).toBe(40)
+      expect(neu.figuren.get('tavi')?.steckbrief?.geburtstag).toBe('3. Sternmond')
+      expect(neu.figuren.size).toBe(basis.figuren.size)
+      // Gegner tunen und einen neuen anlegen
+      const vorlage = [...basis.gegner.values()][0]!
+      expect((await speichern([{ art: 'gegner', id: vorlage.id, daten: { ...vorlage, basis: { ...vorlage.basis, hp: vorlage.basis.hp + 5 } } }, { art: 'gegner', id: 'testgegner', daten: { ...vorlage, name: 'Testgegner' } }])).statusCode).toBe(200)
+      expect(loadCoreContent(ordner).gegner.get(vorlage.id)?.basis.hp).toBe(vorlage.basis.hp + 5)
+      expect(loadCoreContent(ordner).gegner.get('testgegner')?.name).toBe('Testgegner')
+      // Ungültig: unbekannte Klasse im Pfad → 400 mit Problemen
+      const kaputt = await speichern([{ art: 'figuren', id: 'tavi', daten: { ...tavi, pfad: ['gibtsnicht'] } }])
+      expect(kaputt.statusCode).toBe(400)
+      // Zurücksetzen: Datei weg, eingebauter Stand gilt wieder
+      expect((await speichern([{ art: 'figuren', id: 'tavi', daten: null }, { art: 'gegner', id: vorlage.id, daten: null }])).statusCode).toBe(200)
+      expect(existsSync(join(ordner, 'figuren', 'tavi.json'))).toBe(false)
+      expect(loadCoreContent(ordner).figuren.get('tavi')?.stufe).toBe(basis.figuren.get('tavi')?.stufe)
+      expect(loadCoreContent(ordner).gegner.get(vorlage.id)?.basis.hp).toBe(vorlage.basis.hp)
+    } finally {
+      await w.close()
+    }
+  })
+})

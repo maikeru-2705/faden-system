@@ -42,7 +42,7 @@ export const api = {
   spielerEinladen: (name: string) => anfrage<{ id: string; name: string; pfad: string }>('POST', '/api/sl/spieler', { name }),
   spielerWiderrufen: (id: string) => anfrage<{ ok: true }>('POST', `/api/sl/spieler/${encodeURIComponent(id)}/widerrufen`, {}),
   /** Werkstatt: mehrere Karten/Begegnungen auf einmal speichern (`daten: null` = löschen). */
-  inhalteSpeichern: (aenderungen: Array<{ art: 'karten' | 'begegnungen' | 'szenen' | 'faehigkeiten' | 'kampfkuenste'; id: string; daten: unknown | null }>) =>
+  inhalteSpeichern: (aenderungen: Array<{ art: 'karten' | 'begegnungen' | 'szenen' | 'faehigkeiten' | 'kampfkuenste' | 'figuren' | 'gegner'; id: string; daten: unknown | null }>) =>
     anfrage<{ ok: true }>('POST', '/api/sl/inhalte', { aenderungen }),
   szeneLoeschen: (id: string) => anfrage<{ ok: true }>('DELETE', `/api/sl/szenen/${encodeURIComponent(id)}`),
   karteLoeschen: (id: string) => anfrage<{ ok: true }>('DELETE', `/api/sl/karten/${encodeURIComponent(id)}`),

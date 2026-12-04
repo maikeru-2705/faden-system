@@ -13,7 +13,8 @@ import fastifyStatic from '@fastify/static'
 import fastifyWebsocket from '@fastify/websocket'
 import type { WebSocket } from 'ws'
 import { seededRng } from '@faden/shared'
-import { ContentError, EIGEN_PRAEFIX, eigene, kernDaten, loadContent, mitEigenenInhalten, type Begegnung, type Content, type Karte, type Szene } from '@faden/content'
+import { abweichend, ContentError, EIGEN_PRAEFIX, eigene, kernDaten, loadContent, mitEigenenInhalten, type Begegnung, type Content, type Karte, type Szene } from '@faden/content'
+
 import { ID_MUSTER, inhaltLoeschen, inhaltSchreiben, type InhaltArt, type Inhalte, INHALT_ARTEN } from '@faden/content/dateien'
 import {
   anwenden,
@@ -31,6 +32,9 @@ import { KlaengeDienst } from './klaenge.ts'
 import type { Readable } from 'node:stream'
 import type { MusikAktion } from '@faden/game'
 import { geheimnis, geheimnisHash, kurzeId, passwortHash, passwortPruefen } from './sicherheit.ts'
+
+/** Eingebaute Daten ohne Werkstatt-Inhalte – Vergleichsbasis für geänderte Erben und Gegner (E-122). */
+const KERN = loadContent(mitEigenenInhalten(kernDaten(), {}))
 
 export const COOKIE = 'faden_sitzung'
 const SITZUNG_TAGE = 30
@@ -189,13 +193,16 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     szenen: [...content.szenen.values()],
     faehigkeiten: eigene(content.faehigkeiten),
     kampfkuenste: eigene(content.kampfkuenste),
+    figuren: abweichend(content.figuren, KERN.figuren),
+    gegner: abweichend(content.gegner, KERN.gegner),
   })
   /** Spieler sehen keine SL-Notizen (E-68) und nur die Szene, die ihnen gerade gezeigt wird (E-102). */
-  const inhaltFuer = (ich: Ich): { karten: Karte[]; begegnungen: Begegnung[]; szenen: Szene[]; faehigkeiten: unknown[]; kampfkuenste: unknown[] } => {
+  const inhaltFuer = (ich: Ich): { karten: Karte[]; begegnungen: Begegnung[]; szenen: Szene[]; faehigkeiten: unknown[]; kampfkuenste: unknown[]; figuren: unknown[]; gegner: unknown[] } => {
     const karten = [...content.karten.values()]
     const begegnungen = [...content.begegnungen.values()]
     // Eigene Fähigkeiten und Künste brauchen alle (Bogen, Vorhersage); sie sind keine SL-Geheimnisse
-    const regeln = { faehigkeiten: eigene(content.faehigkeiten), kampfkuenste: eigene(content.kampfkuenste) }
+    // Werte der Erben und Gegner aus der Werkstatt ebenso (Statusbild, Vorhersage, Bögen)
+    const regeln = { faehigkeiten: eigene(content.faehigkeiten), kampfkuenste: eigene(content.kampfkuenste), figuren: abweichend(content.figuren, KERN.figuren), gegner: abweichend(content.gegner, KERN.gegner) }
     if (ich.rolle === 'sl') return { karten, begegnungen, szenen: [...content.szenen.values()], ...regeln }
     const gezeigt = stand.szene && (stand.szene.an === null || (ich.id !== null && stand.szene.an.includes(ich.id))) ? content.szenen.get(stand.szene.id) : undefined
     return {
@@ -237,11 +244,18 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
       szenen: roh.szenen as Array<{ id: string }>,
       faehigkeiten: roh.faehigkeiten as Array<{ id: string }>,
       kampfkuenste: roh.kampfkuenste as Array<{ id: string }>,
+      figuren: roh.figuren as Array<{ id: string }>,
+      gegner: roh.gegner as Array<{ id: string }>,
     }
     for (const { art, id, daten } of aenderungen) {
       if (!(INHALT_ARTEN as readonly string[]).includes(art)) return { ok: false, code: 400, fehler: 'Unbekannte Inhaltsart.' }
       if (typeof id !== 'string' || !ID_MUSTER.test(id)) return { ok: false, code: 400, fehler: 'Ungültige ID: nur a–z, 0–9 und _ (höchstens 60 Zeichen).' }
       if ((art === 'faehigkeiten' || art === 'kampfkuenste') && !id.startsWith(EIGEN_PRAEFIX)) return { ok: false, code: 400, fehler: `Eigene Fähigkeiten und Künste beginnen mit „${EIGEN_PRAEFIX}“; eingebaute lassen sich nicht ändern.` }
+      // Erben und Gegner: nicht, solange sie in der laufenden Begegnung stehen (Werte, HP, Waffen gelten ab Kampfbeginn)
+      if ((art === 'figuren' || art === 'gegner') && stand.begegnung && Object.values(stand.einheiten).some((e) => (art === 'figuren' ? e.quelle.kind === 'figur' && e.quelle.id === id : e.quelle.kind === 'gegner' && e.quelle.vorlage === id))) {
+        return { ok: false, code: 409, fehler: `„${id}“ steht in der laufenden Begegnung. Erst die Begegnung beenden, dann ändern.` }
+      }
+      if (art === 'figuren' && daten !== null && stand.figuren[id]) return { ok: false, code: 409, fehler: 'Diese ID gehört einer Spielerfigur.' }
       if (daten === null && (art === 'karten' ? stand.karte === id : art === 'begegnungen' ? stand.begegnung === id : stand.szene?.id === id)) {
         return { ok: false, code: 409, fehler: art === 'karten' ? 'Auf dieser Karte läuft gerade eine Begegnung.' : art === 'begegnungen' ? 'Diese Begegnung läuft gerade.' : 'Diese Szene wird gerade gezeigt.' }
       }

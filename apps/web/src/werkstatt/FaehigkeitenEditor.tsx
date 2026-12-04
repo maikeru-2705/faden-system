@@ -9,6 +9,49 @@ import { api, ApiFehler } from '../api.ts'
 import { content } from '../inhalt.ts'
 import { WAFFENART_NAME, WERT_NAME } from '../figuren/bogen.ts'
 import { idAusName } from './werkzeuge.ts'
+import { Symbol } from '../Symbol.tsx'
+
+/** Gruppen der Liste: Fähigkeiten nach Herkunft (Waffenrang je Waffenart), Kampftechniken nach Waffenart; Eigene zuerst. */
+const QUELLE_TITEL: Record<string, [titel: string, hinweis: string]> = {
+  persoenlich: ['Persönlich', 'Wählt man bei der Erschaffung; gilt immer.'],
+  lore: ['Lore und Story', 'Verleiht die SL; gilt immer, ohne Slot.'],
+  meisterung: ['Meisterung', 'Lernt man, wenn man eine Klasse meistert.'],
+  gegner: ['Gegner', 'Nur für Gegnervorlagen.'],
+}
+type Eintrag = Faehigkeit | Kampfkunst
+function gruppieren(xs: Eintrag[]): Array<{ key: string; titel: string; hinweis?: string; eintraege: Eintrag[] }> {
+  const m = new Map<string, { key: string; titel: string; hinweis?: string; eintraege: Eintrag[] }>()
+  const rein = (key: string, titel: string, x: Eintrag, hinweis?: string) => {
+    if (!m.has(key)) m.set(key, { key, titel, ...(hinweis ? { hinweis } : {}), eintraege: [] })
+    m.get(key)!.eintraege.push(x)
+  }
+  for (const x of xs) {
+    if (x.id.startsWith(EIGEN_PRAEFIX)) rein('eigen', 'Eigene', x, 'In der Werkstatt angelegt; änderbar.')
+    else if ('quelle' in x) {
+      if (x.quelle === 'waffenrang' && x.waffenrang) rein(`rang:${x.waffenrang.art}`, `Waffenrang · ${WAFFENART_NAME[x.waffenrang.art]}`, x)
+      else {
+        const [titel, hinweis] = QUELLE_TITEL[x.quelle] ?? [x.quelle, '']
+        rein(x.quelle, titel, x, hinweis)
+      }
+    } else rein(`art:${x.art}`, WAFFENART_NAME[x.art], x)
+  }
+  const rangIndex = (x: Eintrag) => ('quelle' in x ? (x.waffenrang ? RANKS.indexOf(x.waffenrang.rang) : 0) : RANKS.indexOf(x.rang))
+  const reihenfolge = ['eigen', 'persoenlich', 'lore', 'meisterung', ...WEAPON_TYPES.map((a) => `rang:${a}`), ...WEAPON_TYPES.map((a) => `art:${a}`), 'gegner']
+  return [...m.values()]
+    .map((g) => ({ ...g, eintraege: g.eintraege.sort((a, b) => rangIndex(a) - rangIndex(b) || a.name.localeCompare(b.name, 'de')) }))
+    .sort((a, b) => reihenfolge.indexOf(a.key) - reihenfolge.indexOf(b.key))
+}
+/** Kleine Marken an einem Listeneintrag: Rang, Klasse, Nutzung, Vorbild. */
+function marken(x: Eintrag): string[] {
+  if ('quelle' in x) {
+    return [
+      x.waffenrang ? `Rang ${x.waffenrang.rang}` : '',
+      x.nutzung?.proBegegnung ? `${x.nutzung.proBegegnung}× je Kampf` : x.nutzung?.abklingen ? `alle ${x.nutzung.abklingen} Runden` : '',
+      x.effekte.some((e) => e.typ === 'aktion') ? 'Aktion' : x.effekte.some((e) => e.typ === 'aura') ? 'Aura' : '',
+    ].filter(Boolean)
+  }
+  return [`Rang ${x.rang}`, `−${x.hb} Hb`, x.klasse ? (content.klassen.get(x.klasse)?.name ?? x.klasse) : ''].filter(Boolean)
+}
 
 type Art = 'faehigkeiten' | 'kampfkuenste'
 type Meldung = { text: string; probleme?: string[]; gut?: boolean } | null
@@ -124,7 +167,7 @@ function kunstDaten(k: Kampfkunst) {
 export function FaehigkeitenEditor({ inhaltVersion }: { inhaltVersion: number }) {
   const [art, setArt] = useState<Art>('faehigkeiten')
   const [suche, setSuche] = useState('')
-  const [nurEigene, setNurEigene] = useState(false)
+  const [gruppe, setGruppe] = useState<string | null>(null)
   const [id, setId] = useState<string | null>(null)
   const [neu, setNeu] = useState(false)
   const [f, setF] = useState<Faehigkeit>(leereFaehigkeit())
@@ -137,9 +180,9 @@ export function FaehigkeitenEditor({ inhaltVersion }: { inhaltVersion: number })
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [art, inhaltVersion],
   )
-  const liste = alle
-    .filter((x) => (!nurEigene || x.id.startsWith(EIGEN_PRAEFIX)) && (!suche || `${x.name} ${x.beschreibung}`.toLowerCase().includes(suche.toLowerCase())))
-    .sort((a, b) => Number(b.id.startsWith(EIGEN_PRAEFIX)) - Number(a.id.startsWith(EIGEN_PRAEFIX)) || a.name.localeCompare(b.name, 'de'))
+  const treffer = alle.filter((x) => !suche || `${x.name} ${x.beschreibung}`.toLowerCase().includes(suche.toLowerCase()))
+  const gruppenAlle = gruppieren(treffer)
+  const gruppen = gruppenAlle.filter((g) => gruppe === null || g.key === gruppe)
   const aktuell = art === 'faehigkeiten' ? f : k
   const eigen = neu || aktuell.id.startsWith(EIGEN_PRAEFIX)
   const geaendert = neu || JSON.stringify(aktuell) !== gespeichert
@@ -162,6 +205,7 @@ export function FaehigkeitenEditor({ inhaltVersion }: { inhaltVersion: number })
 
   const wechsleArt = (a: Art) => {
     setArt(a)
+    setGruppe(null)
     setId(null)
     setNeu(false)
     setMeldung(null)
@@ -209,28 +253,51 @@ export function FaehigkeitenEditor({ inhaltVersion }: { inhaltVersion: number })
             Kampftechniken
           </button>
         </div>
-        <div className="zeile">
-          <input placeholder="Suchen …" value={suche} onChange={(e) => setSuche(e.target.value)} aria-label="Suchen" />
-          <label className="zeile">
-            <input type="checkbox" checked={nurEigene} onChange={(e) => setNurEigene(e.target.checked)} /> nur eigene
-          </label>
-          <button disabled={geaendert && !neu && !!id} onClick={() => anlegen()}>
-            {art === 'faehigkeiten' ? 'Neue Fähigkeit …' : 'Neue Technik …'}
+        <div className="faeh-suche">
+          <input type="search" placeholder="Name oder Regeltext suchen …" value={suche} onChange={(e) => setSuche(e.target.value)} aria-label="Suchen" />
+          <button className="primaer" disabled={geaendert && !neu && !!id} onClick={() => anlegen()}>
+            <Symbol name="plus" /> {art === 'faehigkeiten' ? 'Neue Fähigkeit' : 'Neue Technik'}
           </button>
         </div>
-        <ul className="liste klein">
-          {liste.map((x) => (
-            <li key={x.id}>
-              <button className={`zonen-knopf ${x.id === id && !neu ? 'gewaehlt' : ''}`} disabled={geaendert && !neu && !!id && x.id !== id} onClick={() => (setNeu(false), setId(x.id), setMeldung(null))}>
-                {x.name}
-              </button>{' '}
-              <span className="abzeichen">{'quelle' in x ? x.quelle : `${WAFFENART_NAME[x.art]} ${x.rang}${x.klasse ? ` · ${content.klassen.get(x.klasse)?.name}` : ''}`}</span>
-              {x.id.startsWith(EIGEN_PRAEFIX) && <span className="abzeichen gold">eigen</span>}
-              <br />
-              <span className="hinweis">{x.beschreibung}</span>
-            </li>
+        <div className="filter-chips" role="group" aria-label="Gruppe">
+          <button className={gruppe === null ? 'gewaehlt' : ''} onClick={() => setGruppe(null)}>
+            Alle <span>{treffer.length}</span>
+          </button>
+          {gruppenAlle.map((g) => (
+            <button key={g.key} className={gruppe === g.key ? 'gewaehlt' : ''} onClick={() => setGruppe(gruppe === g.key ? null : g.key)}>
+              {g.titel} <span>{g.eintraege.length}</span>
+            </button>
           ))}
-        </ul>
+        </div>
+        <div className="faeh-gruppen">
+          {gruppen.length === 0 && <p className="hinweis">Nichts gefunden.</p>}
+          {gruppen.map((g) => (
+            <section key={g.key} className="faeh-gruppe">
+              <h3>
+                {g.titel} <span className="faeh-zaehler">{g.eintraege.length}</span>
+              </h3>
+              {g.hinweis && <p className="hinweis klein">{g.hinweis}</p>}
+              <ul className="faeh-eintraege">
+                {g.eintraege.map((x) => (
+                  <li key={x.id}>
+                    <button className={`faeh-eintrag ${x.id === id && !neu ? 'gewaehlt' : ''}`} disabled={geaendert && !neu && !!id && x.id !== id} onClick={() => (setNeu(false), setId(x.id), setMeldung(null))}>
+                      <span className="faeh-eintrag-kopf">
+                        <strong>{x.name}</strong>
+                        {marken(x).map((m) => (
+                          <span key={m} className="abzeichen">
+                            {m}
+                          </span>
+                        ))}
+                        {x.id.startsWith(EIGEN_PRAEFIX) && <span className="abzeichen gold">eigen</span>}
+                      </span>
+                      <span className="faeh-eintrag-text">{x.beschreibung}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
       </section>
       <aside className="seite werkstatt-seite">
         {!neu && !id ? (
@@ -239,6 +306,12 @@ export function FaehigkeitenEditor({ inhaltVersion }: { inhaltVersion: number })
           </section>
         ) : (
           <section className="panel">
+            <header className="faeh-editor-kopf">
+              <span className="hinweis klein">{art === 'faehigkeiten' ? 'Fähigkeit' : 'Kampftechnik'} · {neu ? 'neu' : eigen ? 'eigen' : 'eingebaut'}</span>
+              <h2>{aktuell.name || 'Ohne Namen'}</h2>
+              {aktuell.beschreibung && <p>{aktuell.beschreibung}</p>}
+              {'herkunft' in aktuell && aktuell.herkunft && <p className="hinweis klein">Vorbild: {aktuell.herkunft}</p>}
+            </header>
             <div className="knopf-reihe">
               {eigen ? (
                 <>

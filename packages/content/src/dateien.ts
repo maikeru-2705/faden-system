@@ -11,7 +11,7 @@ import { kernDaten, loadContent, mitEigenenInhalten, type Content } from './regi
 /** `inhalte/` im Repo. */
 export const INHALTE_ORDNER = resolve(dirname(fileURLToPath(import.meta.url)), '../../../inhalte')
 
-export const INHALT_ARTEN = ['karten', 'begegnungen', 'szenen', 'faehigkeiten', 'kampfkuenste'] as const
+export const INHALT_ARTEN = ['karten', 'begegnungen', 'szenen', 'faehigkeiten', 'kampfkuenste', 'figuren', 'gegner'] as const
 export type InhaltArt = (typeof INHALT_ARTEN)[number]
 
 /** Erlaubte IDs – zugleich Dateinamen, daher keine Pfadzeichen. */
@@ -24,6 +24,9 @@ export interface Inhalte {
   /** Eigene Fähigkeiten und Kampfkünste (E-114), zusätzlich zu den eingebauten. */
   faehigkeiten: unknown[]
   kampfkuenste: unknown[]
+  /** Erben und Gegner aus der Werkstatt (E-122): überschreiben eingebaute mit derselben ID oder kommen dazu. */
+  figuren: unknown[]
+  gegner: unknown[]
 }
 
 const datei = (ordner: string, art: InhaltArt, id: string) => {
@@ -46,7 +49,7 @@ export function ladeInhalte(ordner = INHALTE_ORDNER): Inhalte {
         return daten
       })
   }
-  return { karten: lies('karten'), begegnungen: lies('begegnungen'), szenen: lies('szenen'), faehigkeiten: lies('faehigkeiten'), kampfkuenste: lies('kampfkuenste') }
+  return { karten: lies('karten'), begegnungen: lies('begegnungen'), szenen: lies('szenen'), faehigkeiten: lies('faehigkeiten'), kampfkuenste: lies('kampfkuenste'), figuren: lies('figuren'), gegner: lies('gegner') }
 }
 
 /** Kerndaten + Inhalte aus `inhalte/`, geprüft. */

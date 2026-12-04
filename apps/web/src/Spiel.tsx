@@ -264,7 +264,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
       <Kampfszene protokoll={spiel.protokoll} stand={stand} bilder={spiel.bilder} />
       <SzenenVorwaermen bild={vorwaermBild} />
       {ansicht === 'spiel' && <PhasenBanner stand={stand} />}
-      {ansicht === 'spiel' && stand.begegnung && stand.zielAnsage && <ZielAnsage stand={stand} titel={spiel.musik?.titel ?? []} befehl={befehl} />}
+      {ansicht === 'spiel' && stand.begegnung && stand.zielAnsage && <ZielAnsage stand={stand} befehl={befehl} />}
       <Randhinweise protokoll={spiel.protokoll} stand={stand} ichName={ich?.name} />
       {ansicht !== 'werkstatt' && (
         <SzenenAnzeige stand={stand} bilder={spiel.bilder} istSl={istSl} namen={Object.fromEntries(spiel.anwesenheit.spieler.map((p) => [p.id, p.name]))} />

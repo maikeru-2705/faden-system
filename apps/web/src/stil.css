@@ -839,8 +839,8 @@ a.knopf { color: var(--ink); text-decoration: none; }
 .barriere-anzeige .kreis.gebrochen { border-style: dashed; opacity: 0.35; }
 .barriere-anzeige .kreis.versiegelt { background: color-mix(in srgb, var(--gold) 35%, transparent); }
 
-/* Zielansage zu Kampfbeginn (E-125): erscheint nach dem Phasenbanner */
-.zielansage-hintergrund { position: fixed; inset: 0; z-index: 55; display: grid; place-items: center; padding: 16px; background: rgba(10, 12, 18, 0.55); animation: zielansage-ein 450ms 1100ms both; }
+/* Zielansage zu Kampfbeginn (E-125): vor dem Phasenbanner; das kommt erst nach dem Schließen */
+.zielansage-hintergrund { position: fixed; inset: 0; z-index: 55; display: grid; place-items: center; padding: 16px; background: rgba(10, 12, 18, 0.55); animation: zielansage-ein 300ms both; }
 .zielansage { width: min(520px, 100%); display: grid; gap: 14px; padding: 22px 26px; background: var(--panel); border: 2px solid var(--gold); border-radius: 10px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45); text-align: center; }
 .zielansage-ort { margin: 0; color: var(--muted); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
 .zielansage h2 { margin: -6px 0 4px; font-family: var(--titel, inherit); font-size: 1.5rem; letter-spacing: 0.02em; text-transform: none; color: var(--ink); }
@@ -854,6 +854,6 @@ a.knopf { color: var(--ink); text-decoration: none; }
 .zielansage-zeile .oder { color: var(--muted); font-weight: 400; }
 .zielansage button { justify-self: center; min-width: 160px; }
 @keyframes zielansage-ein { from { opacity: 0; } to { opacity: 1; } }
-.zielansage-hintergrund .zielansage { animation: zielansage-rein 450ms 1100ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.zielansage-hintergrund .zielansage { animation: zielansage-rein 400ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
 @keyframes zielansage-rein { from { transform: scale(0.85); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .zielansage-hintergrund, .zielansage-hintergrund .zielansage { animation-duration: 1ms; animation-delay: 0ms; } }

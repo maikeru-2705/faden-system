@@ -3,12 +3,12 @@
  * sobald die Aufstellung vorbei ist. Wer sie schließt, schließt sie für alle; danach startet die Musik der Begegnung.
  */
 import { useEffect, useState } from 'react'
-import { siegStand, type Befehl, type MusikTitel, type Spielstand } from '@faden/game'
+import { siegStand, type Befehl, type Spielstand } from '@faden/game'
 import { inhaltFuer } from './inhalt.ts'
 
 const NIEDERLAGE_STANDARD = 'Alle eure Figuren fallen.'
 
-export function ZielAnsage({ stand, titel, befehl }: { stand: Spielstand; titel: MusikTitel[]; befehl: (b: Befehl) => Promise<string | null> }) {
+export function ZielAnsage({ stand, befehl }: { stand: Spielstand; befehl: (b: Befehl) => Promise<string | null> }) {
   const c = inhaltFuer(stand)
   const beg = stand.begegnung ? c.begegnungen.get(stand.begegnung) : undefined
   const sieg = siegStand(c, stand)
@@ -38,7 +38,6 @@ export function ZielAnsage({ stand, titel, befehl }: { stand: Spielstand; titel:
 
   if (!beg) return null
   const niederlage = beg.niederlage.length ? beg.niederlage : [NIEDERLAGE_STANDARD]
-  const musik = beg.musik?.titel ? titel.find((t) => t.id === beg.musik!.titel)?.name : beg.musik?.liste
 
   return (
     <div className="zielansage-hintergrund">
@@ -70,7 +69,7 @@ export function ZielAnsage({ stand, titel, befehl }: { stand: Spielstand; titel:
         </div>
         {fehler && <p className="warn">{fehler}</p>}
         <button className="primaer" autoFocus disabled={warte} onClick={() => void schliessen()}>
-          Los!{musik ? ` ♪ ${musik}` : ''}
+          Los!
         </button>
       </div>
     </div>

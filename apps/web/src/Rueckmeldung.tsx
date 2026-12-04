@@ -11,13 +11,14 @@ export function PhasenBanner({ stand }: { stand: Spielstand }) {
   const vorher = useRef<string | null | undefined>(undefined)
   const [banner, setBanner] = useState<{ phase: string; runde: number; n: number } | null>(null)
   useEffect(() => {
-    const jetzt = stand.begegnung && !stand.aufstellung ? `${stand.begegnung}:${stand.runde}:${stand.phase}` : null
+    // Erst nach Aufstellung und Zielansage (E-125): das Banner kommt mit der Musik
+    const jetzt = stand.begegnung && !stand.aufstellung && !stand.zielAnsage ? `${stand.begegnung}:${stand.runde}:${stand.phase}` : null
     if (vorher.current !== undefined && jetzt && jetzt !== vorher.current) {
       setBanner((b) => ({ phase: stand.phase, runde: stand.runde, n: (b?.n ?? 0) + 1 }))
       sfx(stand.phase === 'spieler' ? 'phase_spieler' : 'phase_gegner')
     }
     vorher.current = jetzt
-  }, [stand.begegnung, stand.runde, stand.phase, stand.aufstellung])
+  }, [stand.begegnung, stand.runde, stand.phase, stand.aufstellung, stand.zielAnsage])
   useEffect(() => {
     if (!banner) return
     const t = setTimeout(() => setBanner(null), 1700)

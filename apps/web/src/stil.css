@@ -42,8 +42,11 @@
   --b-angriff: rgba(210, 50, 50, 0.3);
   --b-bedrohung: rgba(130, 60, 170, 0.28);
   --b-heilung: rgba(40, 160, 80, 0.32);
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  /* Schriften: Cinzel (gravierte Versalien wie in Fire Emblem) für Titel, Alegreya Sans für Text; Zahlen in Tabellenziffern */
+  --font: "Alegreya Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --titel: "Cinzel", "Trajan Pro", Georgia, serif;
+  --mono: "Alegreya Sans", system-ui, sans-serif;
+  --code: ui-monospace, "Cascadia Mono", Consolas, monospace;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -63,11 +66,12 @@
 
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--font); -webkit-font-smoothing: antialiased; }
-h1, h2, h3 { margin: 0; text-wrap: balance; }
-h1 { font-size: 1.5rem; letter-spacing: -0.01em; }
-h2 { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
-h3 { font-size: 0.95rem; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 var(--font); -webkit-font-smoothing: antialiased; font-variant-numeric: lining-nums tabular-nums; }
+h1, h2, h3 { margin: 0; text-wrap: balance; font-family: var(--titel); }
+h1 { font-size: 1.55rem; font-weight: 700; letter-spacing: 0.02em; }
+h2 { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+h3 { font-size: 0.95rem; font-weight: 600; letter-spacing: 0.03em; }
+.einheit-name, .faeh-name strong, .figur-knopf strong, .details-seiten button { font-family: var(--titel); letter-spacing: 0.02em; }
 button, input, select, textarea { font: inherit; color: inherit; }
 
 /* Knöpfe: normal · primär (Gold) · leise · Gefahr · Symbol */
@@ -317,7 +321,7 @@ button.gewaehlt, button[aria-checked=true] { border-color: var(--gold); box-shad
 .verstaerkung-zeile { display: grid; gap: 6px; padding-bottom: 8px; border-bottom: 1px dashed var(--line); }
 .budget { display: grid; gap: 4px; font-size: 0.9rem; }
 .budget p { margin: 0; font-variant-numeric: tabular-nums; }
-code { font: 0.85em var(--mono); }
+code { font: 0.85em var(--code); }
 
 /* Figuren (Meilenstein 2b) */
 .figuren-ansicht { display: grid; grid-template-columns: 280px minmax(0, 1fr); min-height: 0; }
@@ -326,7 +330,7 @@ code { font: 0.85em var(--mono); }
 .figuren-liste > section { flex: none; overflow: visible; }
 .figuren-inhalt { overflow-y: auto; padding: 16px max(16px, env(safe-area-inset-right, 0px)) 32px 16px; min-width: 0; }
 .figuren-inhalt > .panel { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); max-width: 1100px; }
-.figur-knopf { display: grid; gap: 2px; width: 100%; text-align: left; padding: 8px 10px; }
+.figur-knopf { display: grid; gap: 2px; width: 100%; text-align: left; padding: 8px 10px; justify-content: stretch; justify-items: start; }
 .status-marke { font-size: 0.75rem; justify-self: start; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--muted) 18%, transparent); color: var(--muted); }
 .status-marke.eingereicht { background: color-mix(in srgb, var(--gold) 20%, transparent); color: var(--gold); }
 .status-marke.zurueck { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
@@ -681,3 +685,136 @@ a.knopf { color: var(--ink); text-decoration: none; }
 .details-liste li.aus { opacity: 0.65; }
 .details-liste strong.gut { color: var(--ok); }
 .details-liste strong.schlecht { color: var(--warn); }
+
+/* Statusbild mit Seiten (Fortune's Weave): Kopf mit Typ-Marken, Seitenreiter, Statusbalken, Klassen, Steckbrief */
+.details-kopf { align-items: flex-start; }
+.details-bild-spalte { display: grid; gap: 6px; justify-items: start; }
+.details-marken { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 0.78rem; }
+.details-marken li { display: flex; align-items: center; gap: 5px; padding: 1px 8px 1px 5px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--gold) 8%, transparent); white-space: nowrap; cursor: help; }
+.details-marken li.leise { background: none; color: var(--muted); }
+.details-marken .symbol-svg { width: 16px; height: 16px; }
+.details-seiten { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+.details-seiten button { padding: 4px 10px; font-size: 0.82rem; }
+.details-seiten button.leise { border-color: var(--line); }
+.seiten-nr { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font-size: 0.7rem; background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.details-seiten button.gewaehlt .seiten-nr { background: var(--gold); color: var(--auf-gold); }
+.details-fuss { margin: 0; text-align: right; }
+.details { min-height: min(720px, calc(100vh - 32px)); align-content: start; }
+.statusbalken { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.statusbalken li { display: grid; grid-template-columns: 3.2em 3.6em 1fr; align-items: center; gap: 8px; }
+.statusbalken li > span:first-child { font-size: 0.85rem; color: var(--muted); }
+.statusbalken strong { font-size: 1.05rem; display: flex; gap: 3px; align-items: baseline; }
+.statusbalken .delta { font-size: 0.68rem; padding: 0 3px; }
+.statusbalken .balken { height: 7px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 10%, transparent); overflow: hidden; }
+.statusbalken .balken > span { display: block; height: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--spieler) 70%, transparent), var(--spieler)); }
+.statusbalken li.am-limit .balken > span { background: var(--gold); }
+.gesamtwert { margin: 10px 0 0; display: flex; justify-content: space-between; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font-family: var(--titel); font-size: 0.85rem; text-decoration: none; }
+.gesamtwert strong { font-family: var(--font); font-size: 1.1rem; }
+.ausgeruestet-karte { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--gold) 55%, var(--line)); border-radius: 6px; background: color-mix(in srgb, var(--gold) 8%, transparent); }
+.ausgeruestet-karte > div { display: grid; gap: 2px; }
+.ausgeruestet-karte .hinweis { font-size: 0.8rem; }
+.rang-raster { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 4px 12px; }
+.rang-raster li { display: flex; justify-content: space-between; align-items: baseline; padding: 3px 0; border-bottom: 1px solid var(--line); font-size: 0.88rem; }
+.rang { font-family: var(--titel); font-size: 1rem; }
+.rang-S, .rang-A { color: var(--gold); }
+.details-zustand { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+.details-zustand > p { grid-column: 1 / -1; }
+@media (max-width: 900px) { .details-zustand { grid-template-columns: 1fr; } }
+.details-liste li .symbol-svg { align-self: center; color: var(--gold); }
+.tabelle-rahmen { overflow-x: auto; }
+.klassen-tabelle { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.klassen-tabelle th, .klassen-tabelle td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.klassen-tabelle thead th { font-family: var(--titel); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.klassen-tabelle tbody th { font-family: var(--titel); }
+.klassen-tabelle tr.aktiv { background: color-mix(in srgb, var(--gold) 12%, transparent); }
+.klassen-tabelle tr.gemeistert th { color: var(--ok); }
+.mit-symbol { display: inline-flex; align-items: center; gap: 5px; }
+.steckbrief-zitat { margin: 0 0 12px; padding: 8px 14px; border-left: 3px solid var(--gold); font-style: italic; color: var(--muted); }
+.steckbrief-raster { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 20px; }
+@media (max-width: 900px) { .steckbrief-raster { grid-template-columns: 1fr; } }
+.steckbrief h3, .wichtiges h3, .details-klassen h3 { margin: 4px 0 6px; font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.steckbrief-daten { margin: 0 0 8px; display: grid; gap: 2px; }
+.steckbrief-daten > div { display: grid; grid-template-columns: 7em 1fr; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--line); }
+.steckbrief-daten dt { color: var(--muted); font-size: 0.85rem; }
+.steckbrief-daten dd { margin: 0; }
+.zeitleiste { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 2px solid color-mix(in srgb, var(--gold) 50%, var(--line)); display: grid; gap: 10px; }
+.zeitleiste li { position: relative; display: grid; gap: 1px; }
+.zeitleiste li::before { content: ''; position: absolute; left: -20px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--gold); }
+.zeitleiste .wann { font-family: var(--titel); font-size: 0.78rem; color: var(--gold); }
+.steckbrief-vorlieben { display: grid; gap: 6px; align-content: start; }
+.schlagworte { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.schlagworte li { padding: 1px 9px; border-radius: 999px; border: 1px solid var(--line); font-size: 0.85rem; }
+.wichtig-gitter { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.wichtig-gitter li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--ink) 3%, transparent); }
+.wichtig-gitter li .symbol-svg { color: var(--gold); margin-top: 2px; }
+.wichtig-gitter p { margin: 2px 0 0; font-size: 0.85rem; }
+.wichtig-gitter strong { font-family: var(--titel); margin-right: 6px; }
+
+.details { height: min(800px, calc(100vh - 32px)); }
+.details-liste .stufen-liste li { display: list-item; border: 0; padding: 0; border-radius: 0; }
+/* Werkstatt Fähigkeiten: Gruppen, Filterchips, Karten */
+.faeh-suche { display: flex; gap: 8px; }
+.faeh-suche input { flex: 1; }
+.filter-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.filter-chips button { padding: 2px 10px; font-size: 0.82rem; border-radius: 999px; border-color: var(--line); background: none; }
+.filter-chips button span { color: var(--muted); font-size: 0.75rem; }
+.filter-chips button.gewaehlt { background: color-mix(in srgb, var(--gold) 18%, transparent); border-color: var(--gold); box-shadow: none; }
+.faeh-gruppen { display: grid; gap: 18px; overflow-y: auto; min-height: 0; padding-right: 4px; }
+.faeh-gruppe h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 4px; padding-bottom: 4px; border-bottom: 1px solid var(--line); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.faeh-gruppe > .hinweis { margin: 0 0 6px; }
+.faeh-eintraege { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; }
+.faeh-eintrag { display: grid; gap: 3px; justify-content: stretch; justify-items: start; width: 100%; height: 100%; text-align: left; padding: 8px 10px; background: color-mix(in srgb, var(--ink) 3%, transparent); border-color: var(--line); align-content: start; }
+.faeh-eintrag.gewaehlt { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 10%, transparent); }
+.faeh-eintrag-kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; }
+.faeh-eintrag-kopf strong { font-family: var(--titel); font-size: 0.92rem; margin-right: 2px; }
+.faeh-eintrag-kopf .abzeichen { font-size: 0.68rem; }
+.faeh-eintrag-text { font-size: 0.82rem; line-height: 1.35; color: var(--muted); font-weight: 400; }
+.faeh-editor-kopf { display: grid; gap: 2px; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.faeh-editor-kopf h2 { font-size: 1.15rem; text-transform: none; letter-spacing: 0.02em; color: var(--ink); }
+.faeh-editor-kopf p { margin: 2px 0 0; }
+
+/* Werkstatt: Erben und Gegner (E-122) – Liste · Formular · Vorschau */
+.figuren-werkstatt { display: grid; grid-template-columns: 280px minmax(0, 1fr) 300px; gap: 12px; padding: 12px; min-height: 0; overflow: hidden; }
+@media (max-width: 1250px) { .figuren-werkstatt { grid-template-columns: 240px minmax(0, 1fr); } .figuren-werkstatt-vorschau { grid-column: 2; } }
+.figuren-werkstatt > .panel { margin: 0; min-height: 0; overflow-y: auto; }
+.figuren-werkstatt-liste { display: flex; flex-direction: column; gap: 8px; }
+.werkstatt-eintraege { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.figuren-werkstatt-leer { grid-column: 2 / -1; }
+.werkstatt-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); position: sticky; top: -12px; background: var(--panel); z-index: 2; padding-top: 4px; }
+.werkstatt-kopf h2 { font-size: 1.25rem; text-transform: none; letter-spacing: 0.02em; color: var(--ink); }
+.werkstatt-formular { display: grid; gap: 12px; margin-top: 12px; }
+.werkstatt-karte { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px 14px; display: grid; gap: 8px; }
+.werkstatt-karte legend { font-family: var(--titel); font-weight: 700; font-size: 0.85rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); padding: 0 6px; }
+.werkstatt-karte h4 { margin: 6px 0 0; font-size: 0.85rem; color: var(--muted); }
+.werkstatt-karte > .hinweis { margin: 0; }
+.feld-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px 12px; }
+.feld-raster.schmal { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+.feld-raster label, .rang-editor label { display: grid; gap: 2px; font-size: 0.82rem; color: var(--muted); }
+.feld-raster label.breit { grid-column: 1 / -1; }
+.feld-raster input, .feld-raster select, .feld-raster textarea { color: var(--ink); }
+.werte-editor { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
+.werte-editor th, .werte-editor td { padding: 2px 3px; text-align: center; }
+.werte-editor tbody th { text-align: left; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.werte-editor input { width: 100%; min-width: 3.2em; text-align: center; padding: 3px 2px; }
+.werte-ergebnis td { font-weight: 700; border-top: 1px solid var(--line); padding-top: 5px; }
+.werte-ergebnis td.am-limit { color: var(--gold); }
+.rang-editor { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px 10px; }
+.pfad-liste, .inventar-editor { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
+.pfad-liste li, .inventar-editor li { display: flex; align-items: center; gap: 8px; }
+.inventar-editor li { justify-content: space-between; padding: 2px 0; border-bottom: 1px solid var(--line); }
+.mehrfach-wahl { display: grid; gap: 4px; }
+.mehrfach-wahl ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px; max-height: 260px; overflow-y: auto; }
+.mehrfach-wahl li label { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 0 6px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; font-size: 0.85rem; }
+.mehrfach-wahl li.an label { border-color: color-mix(in srgb, var(--gold) 60%, var(--line)); background: color-mix(in srgb, var(--gold) 9%, transparent); }
+.mehrfach-wahl li label .hinweis { grid-column: 2 / -1; font-size: 0.78rem; }
+.mehrfach-wahl li label .abzeichen { font-size: 0.66rem; }
+.zeilen-liste { display: grid; gap: 4px; }
+.zeilen-zeile { display: grid; grid-template-columns: 9em 1fr auto; gap: 6px; }
+.linie-editor { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+.linie-editor th { text-align: left; font-weight: 500; color: var(--muted); padding: 2px 4px; }
+.linie-editor td { padding: 2px 4px; }
+.linie-editor input { width: 5em; }
+.linie-editor select { width: 100%; }
+.figuren-werkstatt-vorschau { display: grid; gap: 6px; align-content: start; }
+.figuren-werkstatt-vorschau h3 { margin: 6px 0 2px; font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.figuren-werkstatt-vorschau .details-werte { grid-template-columns: repeat(2, 1fr); }

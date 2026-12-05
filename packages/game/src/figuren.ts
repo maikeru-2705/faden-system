@@ -10,6 +10,7 @@ import {
   RANKS,
   STAT_KEYS,
   WEAPON_TYPES,
+  type MovementRankType,
   type Rank,
   type Stats,
   type WeaponType,
@@ -72,7 +73,7 @@ export interface FigurState {
   /** Persönliche Werte (gewürfelt). */
   werte: Stats
   klasse: string
-  rangEp: Partial<Record<WeaponType, number>>
+  rangEp: Partial<Record<WeaponType | MovementRankType, number>>
   klassenEp: Record<string, number>
   /** Gegenstände; die erste Waffe ist ausgerüstet. */
   inventar: string[]

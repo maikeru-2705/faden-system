@@ -2,7 +2,7 @@
  * Befehle rund um Spielerfiguren (Meilenstein 2b) und der automatische Fortschritt nach Kämpfen.
  */
 import type { Rng } from '@faden/shared'
-import { expForDefeat, expForExchange, expForSupport, WEAPON_TYPES, type Stats, type WeaponType } from '@faden/rules'
+import { expForDefeat, expForExchange, expForSupport, MOVEMENT_RANK_TYPES, WEAPON_TYPES, type MovementRankType, type Stats, type WeaponType } from '@faden/rules'
 import type { Content } from '@faden/content'
 import { anwenden, type Ereignis } from './events.ts'
 import { SLOTS, kunstSlotsVon } from '@faden/content'
@@ -37,7 +37,7 @@ export type FigurBefehl =
   | { typ: 'figur_freigeben'; figur: string; persoenlich?: string }
   | { typ: 'figur_loeschen'; figur: string }
   | { typ: 'ep_vergeben'; figuren: string[]; menge: number; grund?: string }
-  | { typ: 'training'; figur: string; art: WeaponType; menge: number }
+  | { typ: 'training'; figur: string; art: WeaponType | MovementRankType; menge: number }
   | { typ: 'klasse_wechseln'; figur: string; klasse: string }
   | { typ: 'story_freigeben'; figur: string; klasse: string }
   | { typ: 'inventar'; figur: string; aktion: 'ausruesten' | 'ablegen' | 'nehmen'; index: number }
@@ -113,7 +113,7 @@ const darfFigur = (akteur: Akteur, f: FigurState) => akteur.rolle === 'sl' || f.
 export function fortschritt(
   c: Content,
   f: FigurState,
-  gewinn: { ep: number; rangEp?: Partial<Record<WeaponType, number>>; klassenEp?: number },
+  gewinn: { ep: number; rangEp?: Partial<Record<WeaponType | MovementRankType, number>>; klassenEp?: number },
   grund: string,
   rng: Rng,
 ): Ereignis[] {
@@ -158,11 +158,13 @@ export function kampfFortschritt(c: Content, stand: Spielstand, kampf: Extract<E
     // Waffe der Figur in diesem Schlagabtausch
     const waffe = rolle === 'attacker' ? kampf.waffe : stand.einheiten[eigeneId]!.waffe
     const art = c.waffen.get(waffe)?.art
-    const rangEp: Partial<Record<WeaponType, number>> = {}
+    const rangEp: Partial<Record<WeaponType | MovementRankType, number>> = {}
     if (art) {
       const k = c.klassen.get(f.klasse)
       rangEp[art] = 1 + (f.erschaffung.talente.includes(art) ? 2 : 0) + (k?.waffen.haupt.includes(art) ? 1 : 0)
     }
+    const bewegungsart = c.klassen.get(f.klasse)?.bewegungsart
+    if (bewegungsart && MOVEMENT_RANK_TYPES.includes(bewegungsart as MovementRankType)) rangEp[bewegungsart as MovementRankType] = 1
     const grund = besiegt ? `${gegner.name} besiegt` : `Schlagabtausch mit ${gegner.name}`
     out.push(...fortschritt(c, f, { ep, rangEp, klassenEp: 1 }, grund, rng))
   }
@@ -268,7 +270,7 @@ export function figurBefehl(c: Content, stand: Spielstand, akteur: Akteur, b: Fi
       if (nein) return nein
       const f = stand.figuren[b.figur]
       if (!f || f.status !== 'freigegeben') return fehler('Diese Figur ist nicht freigegeben.')
-      if (!WEAPON_TYPES.includes(b.art)) return fehler('Unbekannte Waffenart.')
+      if (!WEAPON_TYPES.includes(b.art as WeaponType) && !MOVEMENT_RANK_TYPES.includes(b.art as MovementRankType)) return fehler('Unbekannte Waffen- oder Bewegungsart.')
       if (!Number.isInteger(b.menge) || b.menge < 1 || b.menge > 20) return fehler('Training: 1 bis 20 Rang-EP (02 §6: üblich 5–10).')
       return ok(...mitLernen(c, f, [{ typ: 'figur/fortschritt', figur: f.id, ep: 0, rangEp: { [b.art]: b.menge }, klassenEp: 0, grund: 'Training im Lager' }], 'Training im Lager'))
     }

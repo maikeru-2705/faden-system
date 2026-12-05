@@ -7,9 +7,11 @@ import {
   critAvoid,
   critRate,
   hitRate,
+  MOVEMENT_RANK_TYPES,
   RANKS,
   STAT_KEYS,
   WEAPON_TYPES,
+  type MovementRankType,
   type Stats,
 } from '@faden/rules'
 import { classCap, FERTIGKEITEN, figurEinheit, figurMental, figurPersonalStats, HINTERGRUENDE, HERKUENFTE, kunstSlotsVon, RANG_EP, type Content } from '@faden/content'
@@ -20,6 +22,12 @@ export const WERT_NAME: Record<(typeof STAT_KEYS)[number], string> = {
 }
 export const WAFFENART_NAME: Record<(typeof WEAPON_TYPES)[number], string> = {
   schwert: 'Schwert', lanze: 'Lanze', axt: 'Axt', bogen: 'Bogen', faust: 'Faust', wunschmagie: 'Wunschmagie', willensmagie: 'Willensmagie', stab: 'Stab',
+}
+export const BEWEGUNGSART_NAME: Record<MovementRankType, string> = {
+  infanterie: 'Infanterie',
+  gepanzert: 'Schwere Rüstung',
+  beritten: 'Reiten',
+  flieger: 'Fliegen',
 }
 
 export interface BogenDaten {
@@ -34,6 +42,7 @@ export interface BogenDaten {
   mental: Array<[string, number]>
   fertigkeiten: string[]
   raenge: Array<{ art: (typeof WEAPON_TYPES)[number]; rang: string; ep: number; naechste: number | null; talent: boolean; freischaltung: string | null }>
+  bewegungsraenge: Array<{ art: MovementRankType; rang: string; ep: number; naechste: number | null }>
   /** Wirksame Fähigkeiten: persönlich, Klasse, ausgerüstet. */
   faehigkeiten: Array<{ name: string; beschreibung: string }>
   persoenlich: Eintrag
@@ -212,6 +221,10 @@ export function bogenDaten(c: Content, f: FigurState): BogenDaten {
     const rang = rangVon(ep)
     return { art, rang, ep, naechste: schwellen.find((x) => x > ep) ?? null, talent: f.erschaffung.talente.includes(art), freischaltung: freischaltung(c, f, art, rang) }
   })
+  const bewegungsraenge = MOVEMENT_RANK_TYPES.map((art) => {
+    const ep = f.rangEp[art] ?? 0
+    return { art, rang: rangVon(ep), ep, naechste: schwellen.find((x) => x > ep) ?? null }
+  })
   const g = figurGelernt(c, f)
   const { persoenlich, klassenFaehigkeit, weitere, kunstSlots, gelernt, kuenste } = faehigkeitenDaten(c, {
     persoenlich: f.erschaffung.persoenlich ?? 'eigene',
@@ -239,6 +252,7 @@ export function bogenDaten(c: Content, f: FigurState): BogenDaten {
     mental,
     fertigkeiten: fertigkeitenVon(f.erschaffung).map((id) => FERTIGKEITEN.find((x) => x.id === id)?.name ?? id),
     raenge,
+    bewegungsraenge,
     faehigkeiten,
     persoenlich,
     klassenFaehigkeit,

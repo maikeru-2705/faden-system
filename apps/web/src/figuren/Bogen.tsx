@@ -3,9 +3,9 @@ import { useState } from 'react'
 import { api } from '../api.ts'
 import { KritBildVerwaltung } from '../Ausschnitt.tsx'
 import { classCap, KLASSENSTUFEN, SLOTS, STUFE_AB, type Content, type Klasse } from '@faden/content'
-import { STAT_KEYS, WEAPON_TYPES, type WeaponType } from '@faden/rules'
+import { MOVEMENT_RANK_TYPES, STAT_KEYS, WEAPON_TYPES, type MovementRankType, type WeaponType } from '@faden/rules'
 import { klasseFrei, mitKlassenboden, type Befehl, type FigurState, type Spielstand } from '@faden/game'
-import { bogenDaten, bogenMarkdown, faehigkeitQuelle, WAFFENART_NAME, WERT_NAME, type Eintrag, type FaehigkeitenDaten } from './bogen.ts'
+import { BEWEGUNGSART_NAME, bogenDaten, bogenMarkdown, faehigkeitQuelle, WAFFENART_NAME, WERT_NAME, type Eintrag, type FaehigkeitenDaten } from './bogen.ts'
 import { erklaerung, erstarrungTooltip, WERT_ERKLAERUNG } from '../erklaerungen.ts'
 
 interface Props {
@@ -146,6 +146,18 @@ export function Bogen({ c, stand, f, istSl, istBesitzer, befehl, bild, bilder }:
             ))}
           </ul>
           <p className="hinweis">★ = Talent</p>
+          <h3>Bewegungsränge</h3>
+          <ul className="liste klein">
+            {d.bewegungsraenge.map((r) => (
+              <li key={r.art} className="rang-zeile">
+                <span>{BEWEGUNGSART_NAME[r.art]}</span>
+                <strong>{r.rang}</strong>
+                <span className="rang-balken" title={r.naechste ? `${r.ep}/${r.naechste} Rang-EP` : `${r.ep} Rang-EP (höchster Rang)`}>
+                  <span style={{ width: `${r.naechste ? Math.min(100, (r.ep / r.naechste) * 100) : 100}%` }} />
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <Faehigkeiten c={c} d={d} figur={f.id} darf={darf && f.status === 'freigegeben'} lager={lager} istSl={istSl} aus={aus} />
@@ -424,7 +436,7 @@ function Klassenwechsel({ c, f, darf, lager, istSl, aus }: { c: Content; f: Figu
 function SlWerkzeuge({ c, f, lager, aus }: { c: Content; f: FigurState; lager: boolean; aus: (b: Befehl) => void }) {
   const [ep, setEp] = useState(20)
   const [grund, setGrund] = useState('Meilenstein')
-  const [art, setArt] = useState<WeaponType>(f.erschaffung.talente[0] ?? 'schwert')
+  const [art, setArt] = useState<WeaponType | MovementRankType>(f.erschaffung.talente[0] ?? 'schwert')
   const [menge, setMenge] = useState(5)
   const [meister, setMeister] = useState('')
   const [loeschen, setLoeschen] = useState(false)
@@ -452,10 +464,15 @@ function SlWerkzeuge({ c, f, lager, aus }: { c: Content; f: FigurState; lager: b
           aus({ typ: 'training', figur: f.id, art, menge })
         }}
       >
-        <select value={art} onChange={(e) => setArt(e.target.value as WeaponType)} aria-label="Waffenart">
+        <select value={art} onChange={(e) => setArt(e.target.value as WeaponType | MovementRankType)} aria-label="Waffen- oder Bewegungsart">
           {WEAPON_TYPES.map((a) => (
             <option key={a} value={a}>
               {WAFFENART_NAME[a]}
+            </option>
+          ))}
+          {MOVEMENT_RANK_TYPES.map((a) => (
+            <option key={a} value={a}>
+              {BEWEGUNGSART_NAME[a]}
             </option>
           ))}
         </select>

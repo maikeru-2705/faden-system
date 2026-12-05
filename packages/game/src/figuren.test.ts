@@ -178,6 +178,16 @@ describe('Im Kampf: EP, Rang-EP, Aufstieg (02 §5–§7)', () => {
 })
 
 describe('Lager: Klassenwechsel und Inventar (E-73)', () => {
+  it('Bewegungsränge können wie Waffenränge trainiert werden', () => {
+    const { stand } = spiel([
+      ...freigegeben(),
+      [SL, { typ: 'training', figur: 'sf_mira_falk', art: 'beritten', menge: 20 }],
+      [SL, { typ: 'training', figur: 'sf_mira_falk', art: 'flieger', menge: 10 }],
+    ])
+    expect(stand.figuren.sf_mira_falk!.rangEp.beritten).toBe(20)
+    expect(stand.figuren.sf_mira_falk!.rangEp.flieger).toBe(10)
+  })
+
   it('Klassen sind erst mit Stufe und Rang frei; die SL darf trotzdem; nicht während einer Begegnung', () => {
     let { stand } = spiel(freigegeben())
     const f = () => stand.figuren.sf_mira_falk!

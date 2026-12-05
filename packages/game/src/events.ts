@@ -2,7 +2,7 @@
  * Ereignisse und Reducer. Ereignisse sind Fakten mit allen Würfelergebnissen;
  * der Reducer ist rein und deterministisch, damit Server und Browser denselben Stand haben.
  */
-import type { DownedState, Stats, Strike, WeaponType } from '@faden/rules'
+import type { DownedState, MovementRankType, Stats, Strike, WeaponType } from '@faden/rules'
 import type { Erschaffung, FigurState, Slots, SlotWahl } from './figuren.ts'
 import { SLOTS } from '@faden/content'
 import type { Ankuendigung, Ausschnitt, EinheitState, ProbenAnfrage, Seite, Spielstand } from './state.ts'
@@ -146,7 +146,7 @@ export type Ereignis =
   | { typ: 'figur/zurueckgegeben'; figur: string; kommentar: string }
   | { typ: 'figur/freigegeben'; figur: string; erschaffung: Erschaffung; start: Pick<FigurState, 'stufe' | 'ep' | 'werte' | 'klasse' | 'rangEp' | 'klassenEp' | 'inventar' | 'storyFrei'> }
   | { typ: 'figur/geloescht'; figur: string }
-  | { typ: 'figur/fortschritt'; figur: string; ep: number; rangEp: Partial<Record<WeaponType, number>>; klassenEp: number; grund: string }
+  | { typ: 'figur/fortschritt'; figur: string; ep: number; rangEp: Partial<Record<WeaponType | MovementRankType, number>>; klassenEp: number; grund: string }
   | { typ: 'figur/aufstieg'; figur: string; stufe: number; gewinne: Stats; versuche: number }
   | { typ: 'figur/klasse'; figur: string; klasse: string; werte: Stats }
   | { typ: 'figur/storyfrei'; figur: string; klasse: string }
@@ -505,7 +505,7 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
     case 'figur/fortschritt': {
       const next = mitFigur(s, ev.figur, (f) => {
         const rangEp = { ...f.rangEp }
-        for (const [art, n] of Object.entries(ev.rangEp) as [WeaponType, number][]) rangEp[art] = (rangEp[art] ?? 0) + n
+        for (const [art, n] of Object.entries(ev.rangEp) as [WeaponType | MovementRankType, number][]) rangEp[art] = (rangEp[art] ?? 0) + n
         return { ...f, ep: f.ep + ev.ep, rangEp, klassenEp: { ...f.klassenEp, [f.klasse]: (f.klassenEp[f.klasse] ?? 0) + ev.klassenEp } }
       })
       return next.begegnung ? { ...next, begegnungEp: { ...next.begegnungEp, [ev.figur]: (next.begegnungEp[ev.figur] ?? 0) + ev.ep } } : next

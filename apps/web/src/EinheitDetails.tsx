@@ -5,9 +5,9 @@
  * Nur ansehen, nichts ändern. ← → (oder 1–5) blättern; Esc und „R“ schließen (in Spiel.tsx).
  */
 import { useEffect, useState } from 'react'
-import { attackPower, attackSpeed, avoid, build, critAvoid, critRate, healAmount, healingBonus, hitRate, manhattan, protection, STAT_KEYS, type CombatBonus, type CombatUnit, type MovementType } from '@faden/rules'
+import { attackPower, attackSpeed, avoid, build, critAvoid, critRate, healAmount, healingBonus, hitRate, manhattan, MOVEMENT_RANK_TYPES, protection, STAT_KEYS, type CombatBonus, type CombatUnit, type MovementType } from '@faden/rules'
 import { classCap, enemyUnit, figurEinheit, figurFaehigkeiten, persoenlicheLinie, terrainAt, toWeapon, zauberVon, type Content, type Klasse, type Steckbrief } from '@faden/content'
-import { gemeisterteKlassen, istVorhersehbar, inventarVon, kampfEinheit, kuensteVon, movVon, waffenVon, zauberNutzungen, ZUSTAND_NAME, ZUSTAND_TEXT, type EinheitState, type Spielstand } from '@faden/game'
+import { gemeisterteKlassen, istVorhersehbar, inventarVon, kampfEinheit, kuensteVon, movVon, rangVon, waffenVon, zauberNutzungen, ZUSTAND_NAME, ZUSTAND_TEXT, type EinheitState, type Spielstand } from '@faden/game'
 import { inhaltFuer } from './inhalt.ts'
 import { ERSTARRUNG_LOESEN, ERSTARRUNG_STUFEN, erklaerung, erstarrungTooltip, erstarrungWirkung, WERT_ERKLAERUNG } from './erklaerungen.ts'
 import { kunstInfo, WAFFENART_NAME, WERT_NAME } from './figuren/bogen.ts'
@@ -267,6 +267,7 @@ function Uebersicht({ c, stand, e, jetzt, basis, klasse }: { c: Content; stand: 
     return { key: `${id}${i}`, name: w?.name ?? g?.name ?? id, info, aktiv: id === e.waffe, talisman: g?.art === 'talisman' }
   })
   const raenge = raengeDerEinheit(c, e, klasse)
+  const bewegungsraenge = bewegungsraengeDerEinheit(stand, e)
 
   return (
     <div className="details-raster">
@@ -351,6 +352,19 @@ function Uebersicht({ c, stand, e, jetzt, basis, klasse }: { c: Content; stand: 
         ) : (
           <p className="hinweis">Keine Ränge (Gegner führen ihre Waffen ohne Rang).</p>
         )}
+        {bewegungsraenge.length > 0 && (
+          <>
+            <h3>Bewegungsränge</h3>
+            <ul className="rang-raster">
+              {bewegungsraenge.map((r) => (
+                <li key={r.art}>
+                  <span>{r.name}</span>
+                  <strong className={`rang rang-${r.rang}`}>{r.rang}</strong>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
         {e.barriere && (
           <>
             <h3>Kreise aus Gold</h3>
@@ -423,6 +437,19 @@ function raengeDerEinheit(c: Content, e: EinheitState, klasse: Klasse | undefine
   if (!f) return []
   const klassenArten = new Set<string>([...(klasse?.waffen.haupt ?? []), ...(klasse?.waffen.neben ?? [])])
   return (Object.entries(f.raenge) as Array<[keyof typeof WAFFENART_NAME, string]>).filter(([art, rang]) => rang !== 'E' || klassenArten.has(art)).map(([art, rang]) => ({ art, rang }))
+}
+
+function bewegungsraengeDerEinheit(stand: Spielstand, e: EinheitState) {
+  if (e.quelle.kind !== 'figur') return []
+  const f = stand.figuren[e.quelle.id]
+  if (!f) return []
+  const name: Record<(typeof MOVEMENT_RANK_TYPES)[number], string> = {
+    infanterie: 'Infanterie',
+    gepanzert: 'Schwere Rüstung',
+    beritten: 'Reiten',
+    flieger: 'Fliegen',
+  }
+  return MOVEMENT_RANK_TYPES.map((art) => ({ art, name: name[art], rang: rangVon(f.rangEp[art] ?? 0) }))
 }
 
 // ── Seite 2: Kampftechniken, Angriffsmagie, Beistehmagie ─────────────────────

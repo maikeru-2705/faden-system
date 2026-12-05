@@ -15,6 +15,8 @@ export type MentalStats = Record<MentalKey, number>
 
 export const MOVEMENT_TYPES = ['infanterie', 'gepanzert', 'beritten', 'flieger', 'tier'] as const
 export type MovementType = (typeof MOVEMENT_TYPES)[number]
+export const MOVEMENT_RANK_TYPES = ['infanterie', 'gepanzert', 'beritten', 'flieger'] as const
+export type MovementRankType = (typeof MOVEMENT_RANK_TYPES)[number]
 
 export const WEAPON_TYPES = [
   'schwert',

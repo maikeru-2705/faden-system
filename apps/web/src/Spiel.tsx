@@ -38,6 +38,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
   const [menueOffen, setMenueOffen] = useState(false)
   const [modus, setModus] = useState<MenueModus>('menue')
   const [vorschau, setVorschau] = useState<string[] | null>(null)
+  const zielAnsageVorher = useRef<boolean | undefined>(undefined)
   const istSl = ich?.rolle === 'sl'
 
   const steuerbar = (e: EinheitState) => istSl || (e.seite === 'spieler' && e.spielerId === ich?.id)
@@ -196,6 +197,10 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
   const portraetSchluessel = Object.keys(spiel.bilder).find((k) => k.startsWith('figur_') || k.startsWith('gegner_'))
   const vorwaermBild = portraetSchluessel ? `/api/bilder/${portraetSchluessel}?v=${spiel.bilder[portraetSchluessel]}` : null
   useEreignisKlaenge(spiel.protokoll)
+  useEffect(() => {
+    if (stand.zielAnsage && zielAnsageVorher.current !== true) sfx('zielansage')
+    zielAnsageVorher.current = !!stand.zielAnsage
+  }, [stand.zielAnsage])
   useEffect(() => void ladeKlaenge(), [])
 
   const ansichten: Array<[Ansicht, string, SymbolName]> = [

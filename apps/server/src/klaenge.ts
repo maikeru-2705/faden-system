@@ -18,7 +18,7 @@ Lege hier Klangdateien ab und lade die Seite neu (F5). Der Dateiname ist der Kla
   schlag.mp3           Schwung für alle Waffen ohne eigene Datei
   phase_gegner.wav     Beginn der Gegnerphase
 
-Namen: kampf_start, schlag, schlag_schwert, schlag_lanze, schlag_axt, schlag_bogen, schlag_faust,
+Namen: kampf_start, zielansage, schlag, schlag_schwert, schlag_lanze, schlag_axt, schlag_bogen, schlag_faust,
 schlag_wunschmagie, schlag_willensmagie, schlag_stab, treffer, krit, krit_ansage, krit_aufladen, verfehlt, faellt, phase_spieler,
 phase_gegner, menue, waehlen, zurueck, schritt, heilen, tuer, verstaerkung, hinweis, aufstieg, sieg
 

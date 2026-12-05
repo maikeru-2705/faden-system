@@ -106,7 +106,7 @@ describe('Musik über Server und Verbindung', () => {
     expect((await app.inject({ url: '/api/musik/../../geheim', headers: { cookie: p } })).statusCode).toBe(404)
   })
 
-  it('SL startet einen Titel, alle bekommen den Zustand; Spieler dürfen nicht steuern', async () => {
+  it('SL steuert Musik; alle bekommen Zustandsänderungen und Begegnungsende stoppt den Titel', async () => {
     const s = await sl()
     const p = await spieler(s)
     const id = (await hochladen(s, MP3)).json().id as string
@@ -140,6 +140,9 @@ describe('Musik über Server und Verbindung', () => {
     const m = bei.musik as { zustand: { titel: string; start: number }; jetzt: number }
     expect(m.zustand.titel).toBe(id)
     expect(Math.abs(m.zustand.start - m.jetzt)).toBeLessThan(1000)
+    a.ws.send(JSON.stringify({ typ: 'befehl', befehl: { typ: 'begegnung_beenden' }, anfrage: 'a2' }))
+    const ende = await b.naechste('musik')
+    expect((ende.musik as { zustand: { titel: string; start: number | null } }).zustand).toMatchObject({ titel: null, start: null })
     a.ws.close()
     b.ws.close()
   })

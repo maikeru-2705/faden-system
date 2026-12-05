@@ -34,6 +34,7 @@ treffer-3.ogg
 | Dateiname | Wann es klingt | Länge (Richtwert) |
 |---|---|---|
 | `kampf_start` | Kampfszene öffnet sich | 1–3 s |
+| `zielansage` | Zielansage zu Begegnungsbeginn öffnet sich | ~1 s |
 | `schlag` | Schwung jeder Waffe ohne eigene Datei | < 0,5 s |
 | `schlag_schwert` | Schwung mit dem Schwert | < 0,5 s |
 | `schlag_lanze` | Lanzenstoß | < 0,5 s |

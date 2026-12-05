@@ -11,12 +11,9 @@
     {
       "vorlage": "omnis",
       "stufe": 40,
-      "feld": [
-        9,
-        7
-      ],
-      "verhalten": "ignoriert",
-      "name": "Omnis"
+      "feld": [9, 7],
+      "name": "Omnis",
+      "verhalten": "ignoriert"
     }
   ],
   "verstaerkung": [
@@ -40,6 +37,12 @@
       "nachBarriere": "omnis"
     }
   ],
+  "niederlage": [
+    "Die Helden fallen oder werden erstarrt."
+  ],
+  "musik": {
+    "titel": "rgoaWOvZ-hDn1GxD"
+  },
   "regeln": [
     "Omnis steht an der Naht und überall zugleich: Jeder kann ihn von jedem Feld aus angreifen; er kontert nie und verliert nie HP. Seine Kreise (6, bei 3 Erben bricht die SL zu Beginn einen) sind bis zur Wende versiegelt.",
     "Die Wende: SL → Eingreifen → Omnis → „Siegel lösen“. Danach trifft Schaden den äußeren Kreis (30 Punkte je Kreis); ein gesprochener Satz zerbricht einen Kreis sofort (SL: „Kreis brechen“, 1× je Erbe). Sind alle gebrochen, öffnet sich die Naht (Insel 5).",

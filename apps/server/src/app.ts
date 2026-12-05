@@ -575,6 +575,8 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
         const f = m && (m.titel || m.liste) ? musik.begegnungStarten(m) : null
         if (f) app.log.warn(f)
       }
+      // Begegnung beendet (E-125): auch die Musik der Begegnung für alle stoppen
+      if (musik && neu.some((e) => e.ereignis.typ === 'begegnung/beendet')) musik.aktion({ art: 'stopp' })
       // Szene gezeigt/beendet: zuerst den passenden Inhalt schicken (nur Berechtigte bekommen den Text, E-102)
       if (neu.some((e) => e.ereignis.typ.startsWith('szene/'))) inhaltSenden()
       for (const w of verbindungen) {

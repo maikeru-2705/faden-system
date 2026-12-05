@@ -8,6 +8,7 @@ import type { WeaponType } from '@faden/rules'
 
 export type Klang =
   | 'kampf_start'
+  | 'zielansage'
   | `schlag_${WeaponType}`
   | 'treffer'
   | 'krit'
@@ -230,6 +231,10 @@ const KLAENGE: Record<Klang, (c: AudioContext, t: number) => void> = {
     geraeusch(c, t, { filter: 'highpass', f: 3000, bis: 6000, q: 0.5, dauer: 0.7, laut: 0.12, angriff: 0.35 })
     for (const [f, l] of [[73.4, 0.12], [110, 0.1], [146.8, 0.08], [220, 0.05]] as const)
       ton(c, t, { typ: 'sawtooth', f, start: 0.08, dauer: 1.1, laut: l, angriff: 0.12, filter: { typ: 'lowpass', f: 900, q: 1.5 } })
+  },
+  zielansage: (c, t) => {
+    arpeggio(c, t, [392, 523, 659, 784], 0.09, 0.32, 'triangle', 0.14)
+    for (const f of [523, 659, 784]) ton(c, t, { typ: 'triangle', f, start: 0.42, dauer: 0.8, laut: 0.1 })
   },
   schlag_schwert: (c, t) => geraeusch(c, t, { filter: 'bandpass', f: 3200, bis: 700, q: 2, dauer: 0.18, laut: 0.35 }),
   schlag_lanze: (c, t) => geraeusch(c, t, { filter: 'highpass', f: 1500, bis: 4000, q: 0.7, dauer: 0.22, laut: 0.3, angriff: 0.08 }),

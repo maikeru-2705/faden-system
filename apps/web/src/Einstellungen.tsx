@@ -87,7 +87,7 @@ export function Einstellungen({ offen, istSl, schliessen }: { offen: boolean; is
         {(meldung || fehler) && <p className={fehler ? 'meldung-einstellung fehler' : 'meldung-einstellung'} role={fehler ? 'alert' : 'status'}>{fehler ?? meldung}</p>}
 
         <section className="einstellungen-abschnitt">
-          <h3>Lautstärke der Klangeffekte</h3>
+          <h3>Gesamtlautstärke</h3>
           <div className="zeile">
             <button
               className="symbol leise"
@@ -110,7 +110,38 @@ export function Einstellungen({ offen, istSl, schliessen }: { offen: boolean; is
             />
             <span className="hinweis">{Math.round(sfxEinstellung.laut * 100)}%</span>
           </div>
-          <p className="hinweis klein">Lautstärke und Stummschaltung gelten nur für diesen Browser.</p>
+          <p className="hinweis klein">Regelt alle Klangeffekte gemeinsam. Stummschaltung und Lautstärke gelten nur für diesen Browser.</p>
+        </section>
+
+        <section className="einstellungen-abschnitt">
+          <h3>Einzellautstärke</h3>
+          <ul className="klang-lautstaerken">
+            {KLANG_AUSWAHL.map((name) => {
+              const laut = sfxEinstellung.einzel[name] ?? 1
+              return (
+                <li key={name}>
+                  <label className="einzel-klang">
+                    <span>{klangName(name)}</span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={laut}
+                      aria-label={`${klangName(name)} Lautstärke`}
+                      onChange={(ev) => setzeSfx({ einzel: { ...sfxEinstellung.einzel, [name]: Number(ev.target.value) } })}
+                      onPointerUp={() => sfx(name)}
+                    />
+                    <span className="hinweis">{Math.round(laut * 100)}%</span>
+                  </label>
+                  <button className="symbol leise" aria-label={`${klangName(name)} probehören`} title="Probehören" onClick={() => sfx(name)}>
+                    <Symbol name="abspielen" groesse={14} />
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          <p className="hinweis klein">Jeder Regler ist unabhängig; 100 % entspricht der ursprünglichen Klanglautstärke. Werte werden lokal im Browser gespeichert.</p>
         </section>
 
         <section className="einstellungen-abschnitt">

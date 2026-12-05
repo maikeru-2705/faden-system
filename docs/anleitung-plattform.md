@@ -69,7 +69,7 @@ Reiter **SL** → Name eintragen → **Link erstellen** → **Kopieren** → den
    - **Zauber** (E-121) stehen nicht im Inventar, sondern kommen mit dem Waffenrang. Jeder Wirkversuch kostet eine Nutzung („Heilung (5/6 Nutzungen)“); zu Beginn jeder Begegnung sind alle wieder voll.
 4. **Karte:** Mausrad oder **+**/**−** zoomt, Ziehen verschiebt (Tablet: zwei Finger), das Rahmensymbol zeigt wieder alles. Das **Auge** zeigt die Bedrohung: wohin die Gegner kommen. Beim Überfahren zeigt ein Kärtchen Gelände, Boni und Einheit.
    - Beim Wechsel von Runde oder Phase fegt ein **Banner** über den Bildschirm; was andere tun (heilen, Truhen öffnen, Verstärkung …), erscheint kurz **oben rechts**. Treffer blitzen auf der Marke mit der Schadenszahl auf.
-   - Oben rechts: Musik, ein **Punkt** für die Verbindung (grün = verbunden) und dein **Name** mit **Abmelden** und dem Regler für die **Klangeffekte** (Kampf, Phasenwechsel, Menü, Schritte …; nur für dich).
+   - Oben rechts: Musik, ein **Punkt** für die Verbindung (grün = verbunden) und dein **Name** mit **Abmelden** und **Einstellungen**. Dort stellst du Gesamtlautstärke und Einzellautstärke je Klangeffekt für deinen Browser ein.
 5. SL: Der SL-Reiter hat vier Unterreiter: **Runde** (Phase beenden, Gegnerzug, Verstärkung, Sieg, zurücknehmen), **Eingreifen** (gewählte Einheit), **Begegnung** (wählen und starten) und **Spieler** (einladen, Erben zuteilen). **Spielerphase beenden** → Gegnerphase.
    - Unter „Runde“ steht der **Gegnerzug**: für jeden Gegner ein Vorschlag (wohin, wen er angreift, mit Schaden und Trefferchance), passend zu seinem Verhalten aus der Begegnung.
    - **Ausführen** zieht einen Gegner, **Alle ausführen** alle. Du kannst Gegner auch selbst anklicken und wie eigene Einheiten ziehen.
@@ -169,7 +169,7 @@ Bei jedem Angriff erscheint für alle eine kurze Szene im Fire-Emblem-Stil. Sie 
 
 ### Eigene Klangeffekte
 
-Ausführlich mit Tipps: [Eigene Klangeffekte](eigene-klaenge.md). Die Klangeffekte erzeugt der Browser selbst. Wer lieber eigene Aufnahmen will, legt Dateien in `daten/klaenge/` (der Ordner entsteht beim ersten Serverstart) und lädt die Seite neu. Der Dateiname bestimmt, wann die Datei klingt; was fehlt, bleibt synthetisch. Mehrere Varianten: `treffer-2.ogg`, `treffer-3.ogg` … (zufällig abwechselnd). Formate: OGG, MP3, WAV, M4A, FLAC. Kurze Dateien (unter 2 s, Kampfbeginn und Phasen bis etwa 3 s) und gleich laut gemischt wirken am besten.
+Ausführlich mit Tipps: [Eigene Klangeffekte](eigene-klaenge.md). Der Browser erzeugt Klangeffekte selbst. Die SL kann unter **Name → Einstellungen** einzelne Aufnahmen hochladen, ersetzen, probehören oder zur Synthese zurückkehren; die Auswahl gilt für alle. Formate: OGG, MP3, WAV, M4A, FLAC oder WebM (bis 10 MB). Dateien, die nicht ersetzt wurden, bleiben synthetisch.
 
 | Dateiname | Wann |
 |---|---|

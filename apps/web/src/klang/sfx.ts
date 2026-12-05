@@ -36,19 +36,30 @@ export const KLANG_NAMEN: Klang[] = [
   'tuer', 'verstaerkung', 'hinweis', 'aufstieg', 'sieg',
 ]
 export const KLANG_AUSWAHL = ['schlag', ...KLANG_NAMEN] as const
+type KlangEinstellung = (typeof KLANG_AUSWAHL)[number]
 
 const SCHLUESSEL = 'faden_sfx'
 interface Einstellung {
   laut: number
   stumm: boolean
+  einzel: Partial<Record<KlangEinstellung, number>>
 }
 
 function lies(): Einstellung {
   try {
     const v = JSON.parse(localStorage.getItem(SCHLUESSEL) ?? 'null') as Partial<Einstellung> | null
-    return { laut: typeof v?.laut === 'number' ? v.laut : 0.5, stumm: !!v?.stumm }
+    const einzel: Einstellung['einzel'] = {}
+    for (const name of KLANG_AUSWAHL) {
+      const wert = v?.einzel?.[name]
+      if (typeof wert === 'number' && Number.isFinite(wert)) einzel[name] = Math.max(0, Math.min(1, wert))
+    }
+    return {
+      laut: typeof v?.laut === 'number' ? Math.max(0, Math.min(1, v.laut)) : 0.5,
+      stumm: !!v?.stumm,
+      einzel,
+    }
   } catch {
-    return { laut: 0.5, stumm: false }
+    return { laut: 0.5, stumm: false, einzel: {} }
   }
 }
 
@@ -56,8 +67,10 @@ let einstellung = lies()
 const hoerer = new Set<(e: Einstellung) => void>()
 let ctx: AudioContext | null = null
 let master: GainNode | null = null
-/** Synthetische Klänge laufen über diesen Bus: trocken + Hall. */
+/** Zielbus für die gerade erzeugte synthetische Klangsequenz. */
 let synth: GainNode | null = null
+let hall: ConvolverNode | null = null
+let sequenzEnde = 0
 let rauschen: AudioBuffer | null = null
 /** Eigene Dateien: Klangname → Rohdaten (vor dem Dekodieren) bzw. dekodierte Puffer. */
 const roh = new Map<string, ArrayBuffer[]>()
@@ -81,13 +94,11 @@ function kontext(): AudioContext | null {
       const c = ir.getChannelData(k)
       for (let i = 0; i < laenge; i++) c[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / laenge, 3.2)
     }
-    const hall = ctx.createConvolver()
+    hall = ctx.createConvolver()
     hall.buffer = ir
     const hallAnteil = ctx.createGain()
     hallAnteil.gain.value = 0.32
-    synth = ctx.createGain()
-    synth.connect(master)
-    synth.connect(hall).connect(hallAnteil).connect(master)
+    hall.connect(hallAnteil).connect(master)
     dekodieren()
   }
   if (ctx.state === 'suspended') void ctx.resume()
@@ -181,6 +192,7 @@ interface Ton {
 }
 function ton(c: AudioContext, t0: number, o: Ton) {
   const start = t0 + (o.start ?? 0)
+  sequenzEnde = Math.max(sequenzEnde, start + o.dauer + 0.05)
   const osc = c.createOscillator()
   osc.type = o.typ ?? 'sine'
   osc.frequency.setValueAtTime(o.f, start)
@@ -216,6 +228,7 @@ interface Rauschen {
 }
 function geraeusch(c: AudioContext, t0: number, o: Rauschen) {
   const start = t0 + (o.start ?? 0)
+  sequenzEnde = Math.max(sequenzEnde, start + o.dauer + 0.05)
   const src = c.createBufferSource()
   src.buffer = rauschen
   const fi = c.createBiquadFilter()
@@ -350,14 +363,24 @@ export function sfx(name: Klang | 'schlag', verzoegerung = 0) {
   if (!c || c.state !== 'running' || !master) return
   try {
     const puffer = dateien.get(name) ?? (name.startsWith('schlag_') ? dateien.get('schlag') : undefined)
+    const lautKey = name.startsWith('schlag_') && !dateien.has(name) && dateien.has('schlag') ? 'schlag' : name
+    const bus = c.createGain()
+    bus.gain.setValueAtTime(einstellung.einzel[lautKey] ?? 1, c.currentTime)
+    bus.connect(master)
+    if (hall) bus.connect(hall)
+    synth = bus
     if (puffer?.length) {
       const src = c.createBufferSource()
       src.buffer = puffer[Math.floor(Math.random() * puffer.length)]!
-      src.connect(master)
+      src.connect(bus)
+      src.onended = () => bus.disconnect()
       src.start(c.currentTime + 0.01 + verzoegerung)
       return
     }
+    sequenzEnde = c.currentTime
     KLAENGE[name === 'schlag' ? 'schlag_schwert' : name]?.(c, c.currentTime + 0.01 + verzoegerung)
+    const timer = Math.max(100, (sequenzEnde - c.currentTime + 0.1) * 1000)
+    window.setTimeout(() => bus.disconnect(), timer)
   } catch {
     /* Klang ist Beiwerk */
   }

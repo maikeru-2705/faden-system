@@ -8,7 +8,7 @@ Die Plattform erzeugt alle Klangeffekte selbst im Browser (synthetisch). Jeden d
 
 Die Spielleitung verwaltet Klänge in **Einstellungen** (oben rechts → Einstellungen). Dort kann sie für jeden Klang eine Audiodatei hochladen, ersetzen, probehören oder zur Synthese zurückkehren. Die hochgeladene Datei gilt für alle Spieler und wird neben der Datenbank unter `daten/klaenge/` gespeichert.
 
-Jeder Spieler stellt Lautstärke und Stummschaltung dort individuell ein; diese Werte werden nur im jeweiligen Browser gespeichert. Ersetzte Klänge werden bei bereits geöffneten Seiten automatisch neu geladen.
+Jeder Spieler stellt dort Gesamtlautstärke und Lautstärke **für jeden einzelnen Effekt** individuell ein; die Werte werden nur im jeweiligen Browser gespeichert. Die Einzellautstärke-Regler lassen sich direkt probehören. Ersetzte Klänge werden bei bereits geöffneten Seiten automatisch neu geladen.
 
 ### Varianten
 Mehrere Dateien für denselben Klang lassen sich weiterhin direkt im Datenordner ablegen und werden zufällig abgewechselt:

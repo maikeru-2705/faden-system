@@ -100,6 +100,30 @@
 .art-willensmagie::before { width: 85%; height: 85%; border-radius: 50% 50% 40% 40%; background: radial-gradient(circle at 50% 65%, #fff 0%, #ffd27a 20%, #ff6a2a 45%, rgba(180, 30, 10, 0.5) 65%, transparent 72%); animation: szene-flamme 420ms ease-out forwards; }
 .art-stab::before { width: 70%; height: 70%; border-radius: 50%; background: radial-gradient(circle, #e9fff0, #6fe0a0 50%, transparent 70%); animation: szene-zauber 420ms ease-out forwards; }
 
+/* Alternative Attack visuals selectable per weapon type in personal settings. */
+.effekt.fx-aus { display: none; }
+.effekt.fx-schnitt::before, .effekt.fx-schnitt::after {
+  height: 4px; width: 110%; left: -5%; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #fff 30%, #fff 70%, transparent); box-shadow: 0 0 12px #bfe6ff;
+  rotate: -35deg; scale: 0 1; animation: szene-hieb 300ms ease-out forwards;
+}
+.effekt.fx-schnitt::after { rotate: 35deg; animation-delay: 90ms; }
+.effekt.fx-stich::before {
+  height: 6px; width: 190%; top: 0; bottom: 0; left: auto; right: 0;
+  background: linear-gradient(90deg, transparent, #e8f2ff 40%, #fff); box-shadow: 0 0 10px #9cc8ff;
+  transform-origin: right; animation: szene-stoss 240ms ease-out forwards;
+}
+.effekt.nach-links.fx-stich::before { right: auto; left: 0; transform-origin: left; background: linear-gradient(270deg, transparent, #e8f2ff 40%, #fff); }
+.effekt.fx-pfeil::before {
+  height: 3px; width: 40%; background: linear-gradient(90deg, #c8a96a, #fff); box-shadow: 0 0 6px #fff;
+  animation: szene-pfeil-rechts 260ms linear forwards;
+}
+.effekt.nach-links.fx-pfeil::before { background: linear-gradient(270deg, #c8a96a, #fff); animation-name: szene-pfeil-links; }
+.effekt.fx-magie::before { width: 80%; height: 80%; border-radius: 50%; background: radial-gradient(circle, #fff 0%, #ffe9a6 30%, rgba(255, 200, 80, 0.4) 60%, transparent 70%); animation: szene-zauber 420ms ease-out forwards; }
+.effekt.fx-magie::after { width: 100%; height: 100%; border-radius: 50%; border: 2px dashed #ffe08a; animation: szene-ring 420ms ease-out forwards; }
+.effekt.fx-impuls::before, .effekt.fx-impuls::after { width: 50%; height: 50%; border-radius: 50%; border: 4px solid #fff; animation: szene-einschlag 260ms ease-out forwards; }
+.effekt.fx-impuls::after { width: 35%; height: 35%; animation-delay: 130ms; opacity: 0; }
+
 @keyframes szene-hieb { 0% { opacity: 0; scale: 0 1; } 30% { opacity: 1; } 70% { opacity: 1; scale: 1 1; } 100% { opacity: 0; scale: 1 1; } }
 @keyframes szene-stoss { 0% { transform: scaleX(0); opacity: 1; } 70% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
 @keyframes szene-pfeil-rechts { 0% { translate: -260% 0; opacity: 1; } 90% { translate: 0 0; opacity: 1; } 100% { opacity: 0; } }

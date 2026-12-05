@@ -269,7 +269,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
       )}
       {ich && <ProbenAnfragen stand={stand} ich={ich} befehl={befehl} meldung={setMeldung} />}
       <Aufstieg protokoll={spiel.protokoll} stand={stand} />
-      <Kampfszene protokoll={spiel.protokoll} stand={stand} bilder={spiel.bilder} />
+      <Kampfszene protokoll={spiel.protokoll} stand={stand} bilder={spiel.bilder} kritAnimationen={spiel.kritAnimationen} />
       <SzenenVorwaermen bild={vorwaermBild} />
       {ansicht === 'spiel' && <PhasenBanner stand={stand} />}
       {ansicht === 'spiel' && stand.begegnung && stand.zielAnsage && <ZielAnsage stand={stand} befehl={befehl} />}

@@ -29,6 +29,7 @@ import { Datenbank } from './db.ts'
 import { MusikDienst } from './musik.ts'
 import { BilderDienst } from './bilder.ts'
 import { KlaengeDienst } from './klaenge.ts'
+import { KritAnimationenDienst } from './kritAnimationen.ts'
 import type { Readable } from 'node:stream'
 import type { MusikAktion } from '@faden/game'
 import { geheimnis, geheimnisHash, kurzeId, passwortHash, passwortPruefen } from './sicherheit.ts'
@@ -55,6 +56,8 @@ export interface Optionen {
   bilderOrdner?: string
   /** Eigene Klangdateien (E-92), z. B. daten/klaenge. */
   klaengeOrdner?: string
+  /** Gemeinsame kritische Animationen und deren Grafiken. */
+  kritAnimationenOrdner?: string
   /** Ordner der gebauten Web-App (apps/web/dist); fehlt er, liefert der Server nur die API. */
   webRoot?: string
   /** Cookies immer mit „Secure“ (hinter HTTPS, z. B. Tailscale Funnel). */
@@ -437,6 +440,38 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
         for (const v of verbindungen) senden(v, { typ: 'klaenge' })
       })
     : null
+  const kritAnimationen = opt.kritAnimationenOrdner
+    ? new KritAnimationenDienst(opt.kritAnimationenOrdner, () => {
+        for (const v of verbindungen) senden(v, { typ: 'kritAnimationen', ...kritAnimationen!.antwort() })
+      })
+    : null
+  app.put('/api/sl/krit-animationen', { preHandler: nurSl, bodyLimit: 512 * 1024 }, async (req, reply) => {
+    if (!kritAnimationen) return reply.code(503).send({ fehler: 'Kritische Animationen sind nicht eingerichtet.' })
+    const fehler = await kritAnimationen.speichern(req.body)
+    return fehler ? reply.code(400).send({ fehler }) : { ok: true }
+  })
+  app.put('/api/sl/krit-animationen/bilder/:id', { preHandler: nurSl, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
+    if (!kritAnimationen) return reply.code(503).send({ fehler: 'Kritische Animationen sind nicht eingerichtet.' })
+    if (!String(req.headers['content-type'] ?? '').startsWith('image/')) return reply.code(415).send({ fehler: 'Bitte ein Bild senden.' })
+    const fehler = await kritAnimationen.bildSpeichern((req.params as { id: string }).id, req.body as Readable)
+    return fehler ? reply.code(400).send({ fehler }) : { ok: true }
+  })
+  app.delete('/api/sl/krit-animationen/bilder/:id', { preHandler: nurSl }, async (req, reply) => {
+    if (!kritAnimationen) return reply.code(503).send({ fehler: 'Kritische Animationen sind nicht eingerichtet.' })
+    const fehler = kritAnimationen.bildLoeschen((req.params as { id: string }).id)
+    return fehler ? reply.code(400).send({ fehler }) : { ok: true }
+  })
+  app.get('/api/krit-animationen', async (req, reply) => {
+    if (!ichAus(req)) return reply.code(401).send({ fehler: 'Nicht angemeldet.' })
+    return kritAnimationen?.antwort() ?? { typen: {}, waffen: {}, bilder: [] }
+  })
+  app.get('/api/krit-animationen/bilder/:id', async (req, reply) => {
+    if (!ichAus(req)) return reply.code(401).send({ fehler: 'Nicht angemeldet.' })
+    const datei = kritAnimationen?.datei((req.params as { id: string }).id)
+    if (!datei) return reply.code(404).send({ fehler: 'Bild nicht gefunden.' })
+    reply.header('Content-Type', datei.mime).header('Content-Length', datei.groesse).header('Cache-Control', 'private, max-age=31536000, immutable')
+    return reply.send(kritAnimationen!.strom(datei.pfad))
+  })
   app.put('/api/sl/klaenge/:klang', { preHandler: nurSl, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
     if (!klaenge) return reply.code(503).send({ fehler: 'Klangeffekte sind nicht eingerichtet.' })
     if (!String(req.headers['content-type'] ?? '').startsWith('audio/')) return reply.code(415).send({ fehler: 'Bitte eine Audiodatei senden.' })
@@ -531,6 +566,7 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
       inhalt: inhaltFuer(ich),
       musik: musikDaten(),
       bilder: bilder?.liste() ?? {},
+      kritAnimationen: kritAnimationen?.antwort() ?? { typen: {}, waffen: {}, bilder: [] },
     })
     anwesenheitSenden()
 

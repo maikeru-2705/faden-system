@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from './api.ts'
 import { KLANG_AUSWAHL, sfx, setzeSfx, useSfxEinstellung } from './klang/sfx.ts'
+import { WEAPON_TYPES, type WeaponType } from '@faden/rules'
+import { WAFFENART_NAME } from './figuren/bogen.ts'
+import { setzeKampfszeneEinstellungen, setzeKampfszeneStandard, useKampfszeneEinstellungen, type Angriffseffekt } from './kampf/kampfszeneEinstellungen.ts'
+import { KritAnimationenEditor } from './kampf/KritAnimationenEditor.tsx'
 import { Symbol } from './Symbol.tsx'
 
 type KlangAuswahl = (typeof KLANG_AUSWAHL)[number]
@@ -16,6 +20,11 @@ export function Einstellungen({ offen, istSl, schliessen }: { offen: boolean; is
   const [laedt, setLaedt] = useState(false)
   const dateiRef = useRef<HTMLInputElement>(null)
   const sfxEinstellung = useSfxEinstellung()
+  const kampfEinstellungen = useKampfszeneEinstellungen()
+  const animationGeaendert = kampfEinstellungen.angriffTempo !== 1
+    || kampfEinstellungen.kritTempo !== 1
+    || WEAPON_TYPES.some((art) => kampfEinstellungen.angriffseffekte[art] !== 'waffenart')
+    || Object.values(kampfEinstellungen.kritTeile).some((an) => !an)
   const vorhandeneDatei = einstellung.some((x) => x.klang === klang)
 
   useEffect(() => {
@@ -111,6 +120,95 @@ export function Einstellungen({ offen, istSl, schliessen }: { offen: boolean; is
             <span className="hinweis">{Math.round(sfxEinstellung.laut * 100)}%</span>
           </div>
           <p className="hinweis klein">Regelt alle Klangeffekte gemeinsam. Stummschaltung und Lautstärke gelten nur für diesen Browser.</p>
+        </section>
+
+        <section className="einstellungen-abschnitt">
+          <h3>Kampfanimationen</h3>
+          <h4>Angriffseffekt je Waffenart</h4>
+          <div className="waffen-effekte">
+            {WEAPON_TYPES.map((art: WeaponType) => (
+              <label className="waffen-effekt" key={art}>
+                <span>{WAFFENART_NAME[art]}</span>
+                <select
+                  value={kampfEinstellungen.angriffseffekte[art]}
+                  aria-label={`${WAFFENART_NAME[art]} Angriffseffekt`}
+                  onChange={(ev) => setzeKampfszeneEinstellungen({ angriffseffekte: { [art]: ev.target.value as Angriffseffekt } })}
+                >
+                  <option value="waffenart">Waffenstandard</option>
+                  <option value="schnitt">Schnitt</option>
+                  <option value="stich">Stich</option>
+                  <option value="pfeil">Pfeil</option>
+                  <option value="magie">Magie</option>
+                  <option value="impuls">Impuls</option>
+                  <option value="aus">Aus</option>
+                </select>
+              </label>
+            ))}
+          </div>
+          <h4>Kritische Treffer</h4>
+          <div className="krit-optionen">
+            <label>
+              <input
+                type="checkbox"
+                checked={kampfEinstellungen.kritTeile.cutin}
+                onChange={(ev) => setzeKampfszeneEinstellungen({ kritTeile: { cutin: ev.target.checked } })}
+              />
+              Portrait-Einblendung
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={kampfEinstellungen.kritTeile.aufladen}
+                onChange={(ev) => setzeKampfszeneEinstellungen({ kritTeile: { aufladen: ev.target.checked } })}
+              />
+              Aufladen und Aura
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={kampfEinstellungen.kritTeile.einschlag}
+                onChange={(ev) => setzeKampfszeneEinstellungen({ kritTeile: { einschlag: ev.target.checked } })}
+              />
+              Einschlagseffekte
+            </label>
+          </div>
+          <label className="animation-tempo">
+            <span>Angriffe</span>
+            <input
+              type="range"
+              min={0.6}
+              max={1.6}
+              step={0.1}
+              value={kampfEinstellungen.angriffTempo}
+              aria-label="Tempo der Angriffsanimationen"
+              onChange={(ev) => setzeKampfszeneEinstellungen({ angriffTempo: Number(ev.target.value) })}
+            />
+            <span className="hinweis">{kampfEinstellungen.angriffTempo.toFixed(1)}×</span>
+          </label>
+          <label className="animation-tempo">
+            <span>Kritische Treffer</span>
+            <input
+              type="range"
+              min={0.6}
+              max={1.6}
+              step={0.1}
+              value={kampfEinstellungen.kritTempo}
+              aria-label="Tempo der Krit-Animationen"
+              onChange={(ev) => setzeKampfszeneEinstellungen({ kritTempo: Number(ev.target.value) })}
+            />
+            <span className="hinweis">{kampfEinstellungen.kritTempo.toFixed(1)}×</span>
+          </label>
+          <div className="zeile">
+            <span className="hinweis klein">Standard-Effekte und Tempo gelten nur in diesem Browser; eigene Krit-Animationen werden geteilt.</span>
+            {animationGeaendert && (
+              <button className="leise" onClick={setzeKampfszeneStandard}>Animationen zurücksetzen</button>
+            )}
+          </div>
+          {istSl ? (
+            <KritAnimationenEditor />
+          ) : (
+            <p className="hinweis klein">Eigene kritische Animationen für Waffenarten werden von der Spielleitung gestaltet und für alle geteilt.</p>
+          )}
         </section>
 
         <section className="einstellungen-abschnitt">

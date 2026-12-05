@@ -1,4 +1,5 @@
 /** Kleine Helfer für die HTTP-API des Servers. */
+import type { KritAnimationen, KritAnimationenAntwort } from '@faden/shared'
 
 export interface Ich {
   rolle: 'sl' | 'spieler'
@@ -75,6 +76,20 @@ export const api = {
   },
   bildLoeschen: (schluessel: string) => anfrage<{ ok: true }>('DELETE', `/api/bilder/${encodeURIComponent(schluessel)}`),
   klaenge: () => anfrage<Array<{ datei: string; klang: string; v: number }>>('GET', '/api/klaenge'),
+  kritAnimationen: () => anfrage<KritAnimationenAntwort>('GET', '/api/krit-animationen'),
+  kritAnimationenSpeichern: (animationen: KritAnimationen) => anfrage<{ ok: true }>('PUT', '/api/sl/krit-animationen', animationen),
+  kritAnimationsBildHochladen: async (id: string, datei: File) => {
+    const res = await fetch(`/api/sl/krit-animationen/bilder/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      credentials: 'same-origin',
+      headers: { 'content-type': datei.type.startsWith('image/') ? datei.type : 'image/x-unbekannt' },
+      body: datei,
+    })
+    const json = (await res.json().catch(() => ({}))) as { fehler?: string }
+    if (!res.ok) throw new ApiFehler(res.status, json.fehler ?? `Fehler ${res.status}`)
+    return json
+  },
+  kritAnimationsBildLoeschen: (id: string) => anfrage<{ ok: true }>('DELETE', `/api/sl/krit-animationen/bilder/${encodeURIComponent(id)}`),
   klangHochladen: async (klang: string, datei: File) => {
     const res = await fetch(`/api/sl/klaenge/${encodeURIComponent(klang)}`, {
       method: 'PUT',

@@ -69,7 +69,7 @@ Reiter **SL** → Name eintragen → **Link erstellen** → **Kopieren** → den
    - **Zauber** (E-121) stehen nicht im Inventar, sondern kommen mit dem Waffenrang. Jeder Wirkversuch kostet eine Nutzung („Heilung (5/6 Nutzungen)“); zu Beginn jeder Begegnung sind alle wieder voll.
 4. **Karte:** Mausrad oder **+**/**−** zoomt, Ziehen verschiebt (Tablet: zwei Finger), das Rahmensymbol zeigt wieder alles. Das **Auge** zeigt die Bedrohung: wohin die Gegner kommen. Beim Überfahren zeigt ein Kärtchen Gelände, Boni und Einheit.
    - Beim Wechsel von Runde oder Phase fegt ein **Banner** über den Bildschirm; was andere tun (heilen, Truhen öffnen, Verstärkung …), erscheint kurz **oben rechts**. Treffer blitzen auf der Marke mit der Schadenszahl auf.
-   - Oben rechts: Musik, ein **Punkt** für die Verbindung (grün = verbunden) und dein **Name** mit **Abmelden** und **Einstellungen**. Dort stellst du Gesamtlautstärke und Einzellautstärke je Klangeffekt für deinen Browser ein.
+   - Oben rechts: Musik, ein **Punkt** für die Verbindung (grün = verbunden) und dein **Name** mit **Abmelden** und **Einstellungen**. Dort stellst du Gesamtlautstärke und Einzellautstärke je Klangeffekt sowie das Tempo der Angriffs- und Krit-Animationen für deinen Browser ein.
 5. SL: Der SL-Reiter hat vier Unterreiter: **Runde** (Phase beenden, Gegnerzug, Verstärkung, Sieg, zurücknehmen), **Eingreifen** (gewählte Einheit), **Begegnung** (wählen und starten) und **Spieler** (einladen, Erben zuteilen). **Spielerphase beenden** → Gegnerphase.
    - Unter „Runde“ steht der **Gegnerzug**: für jeden Gegner ein Vorschlag (wohin, wen er angreift, mit Schaden und Trefferchance), passend zu seinem Verhalten aus der Begegnung.
    - **Ausführen** zieht einen Gegner, **Alle ausführen** alle. Du kannst Gegner auch selbst anklicken und wie eigene Einheiten ziehen.
@@ -160,6 +160,8 @@ Bei jedem Angriff erscheint für alle eine kurze Szene im Fire-Emblem-Stil. Sie 
 
 - **Überspringen:** Klick, Leertaste oder Esc.
 - **Einstellen** (gilt nur für dich): oben in der Szene oder im Reiter **Protokoll** unter „Kampfszenen“: immer zeigen / nur bei Bossen / nicht zeigen.
+- Unter **Name → Einstellungen → Kampfanimationen** kann jeder für sich normale Angriffseffekte je Waffenart wählen (Waffenstandard, Schnitt, Stich, Pfeil, Magie, Impuls oder aus), Krit-Teile ein-/ausschalten und das Tempo einstellen. Diese Anzeigeoptionen gelten nur im eigenen Browser.
+- **Krit-Moves** gestaltet die SL dort mit fertigen Stilen: Klingenschwung, Stoß, Schnellserie, Magie-Projektil, Magie-Strahl, Magie-Explosion, Pfeilschuss oder Faustschlag. Jede Waffenart bekommt einen Standard; einzelne Waffen können ihn überschreiben. Ein eingebautes Waffen-Icon ist voreingestellt, optional kann die SL dafür ein eigenes Waffenbild hochladen. Vorschau und Speichern verteilen den Move an alle. Er beginnt während des Ausholens und trifft am Ende der Animation; normale Angriffe bleiben unverändert. Bilder bis 8 MB; JPEG unterstützt keine Transparenz. Für transparente Grafiken ein PNG, WebP oder GIF mit echtem Alphakanal verwenden (ein Schachbrettmuster im Bild wird nicht automatisch entfernt). Presets und Bilder liegen neben der Datenbank in `krit-animationen/`; diesen Ordner beim Sichern mitkopieren.
 - **Bilder** (SL), unter **Werkstatt → Bilder**:
   - Je Erbe, Spielerfigur und Gegnervorlage ein Bild hochladen (PNG, JPEG, WebP, GIF, bis 10 MB), z. B. die Ganzkörper-Bilder aus dem Vault (`Art/Erben`, `Art/NPCs`).
   - Ohne Bild erscheint eine farbige Silhouette mit Kürzel.

@@ -3,6 +3,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { anwenden, leererStand, type Befehl, type GespeichertesEreignis, type MusikAktion, type MusikTitel, type MusikZustand, type Spielstand } from '@faden/game'
+import type { KritAnimationenAntwort } from '@faden/shared'
 import type { Ich } from './api.ts'
 import { inhaltSetzen } from './inhalt.ts'
 import { ladeKlaenge } from './klang/sfx.ts'
@@ -33,6 +34,8 @@ export interface Spiel {
   musikBefehl: (a: MusikAktion) => Promise<string | null>
   /** Bilder der Kampfszene: Schlüssel → Version (E-81). */
   bilder: Record<string, number>
+  /** Geteilte, von der SL gestaltete kritische Animationen. */
+  kritAnimationen: KritAnimationenAntwort
   /** Schickt einen Befehl; löst mit dem Fehlertext auf oder mit null bei Erfolg. */
   befehl: (b: Befehl) => Promise<string | null>
   rueckgaengig: () => void
@@ -53,6 +56,7 @@ export function useSpiel(): Spiel {
   const [musik, setMusik] = useState<MusikDaten | null>(null)
   const [uhrVersatz, setUhrVersatz] = useState(0)
   const [bilder, setBilder] = useState<Record<string, number>>({})
+  const [kritAnimationen, setKritAnimationen] = useState<KritAnimationenAntwort>({ typen: {}, waffen: {}, bilder: [] })
   const ws = useRef<WebSocket | null>(null)
   const warter = useRef(new Map<string, Warter>())
   const zaehler = useRef(0)
@@ -83,6 +87,7 @@ export function useSpiel(): Spiel {
             setInhaltVersion((n) => n + 1)
             musikUebernehmen(m.musik)
             setBilder((m.bilder as Record<string, number>) ?? {})
+            setKritAnimationen((m.kritAnimationen as KritAnimationenAntwort) ?? { typen: {}, waffen: {}, bilder: [] })
             setIch(m.ich as Ich)
             setStand(m.stand as Spielstand)
             setProtokoll(m.ereignisse as GespeichertesEreignis[])
@@ -105,6 +110,9 @@ export function useSpiel(): Spiel {
             break
           case 'bilder':
             setBilder((m.bilder as Record<string, number>) ?? {})
+            break
+          case 'kritAnimationen':
+            setKritAnimationen({ typen: m.typen as KritAnimationenAntwort['typen'], waffen: m.waffen as KritAnimationenAntwort['waffen'], bilder: m.bilder as KritAnimationenAntwort['bilder'] })
             break
           case 'musik':
             musikUebernehmen(m.musik)
@@ -177,5 +185,5 @@ export function useSpiel(): Spiel {
     ws.current?.send(JSON.stringify({ typ: 'rueckgaengig' }))
   }, [])
 
-  return { verbunden, ich, stand, protokoll, anwesenheit, fehler, inhaltVersion, musik, uhrVersatz, musikBefehl, bilder, befehl, rueckgaengig, fehlerLoeschen: () => setFehler(null) }
+  return { verbunden, ich, stand, protokoll, anwesenheit, fehler, inhaltVersion, musik, uhrVersatz, musikBefehl, bilder, kritAnimationen, befehl, rueckgaengig, fehlerLoeschen: () => setFehler(null) }
 }

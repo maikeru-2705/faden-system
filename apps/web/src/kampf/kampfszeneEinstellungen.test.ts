@@ -23,7 +23,7 @@ describe('persönliche Kampfszenen-Einstellungen', () => {
   })
 
   it('startet den Krit-Move vor dem Treffer und taktet den Einschlag ans Ende', () => {
-    expect(kritAblaufZeiten(1500, 1)).toEqual({ animationStart: 1500, treffer: 2420, naechsterSchlag: 2670 })
+    expect(kritAblaufZeiten(1500, 1)).toEqual({ animationStart: 1500, treffer: 1800, naechsterSchlag: 2650 })
     expect(kritAblaufZeiten(1500, 0.5).treffer).toBeGreaterThan(kritAblaufZeiten(1500, 1).treffer)
   })
 })

@@ -19,8 +19,14 @@ type Patch = Partial<Omit<KampfszeneEinstellungen, 'angriffseffekte' | 'kritTeil
 const SCHLUESSEL = 'faden_kampfszene_einstellungen'
 const ALTER_SCHLUESSEL = 'faden_kampfszene_tempo'
 const OPTIONEN: readonly Angriffseffekt[] = ['waffenart', 'schnitt', 'stich', 'pfeil', 'magie', 'impuls', 'aus']
-export const KRIT_MOVE_MS = 920
-export const KRIT_NACH_MS = 250
+/** Krit-Einblendung (Porträt, Schriftzug); muss zur Dauer in kampfszene.css passen. */
+export const KRIT_CUTIN_MS = 900
+/** Aufladen (Aura, Glanz) vor dem Krit-Move. */
+export const KRIT_AUFLADEN_MS = 360
+/** Krit-Move bis zum Einschlag: Bewegung bzw. Geschossflug enden genau hier (Treffer, Zahl, Blitz). */
+export const KRIT_TREFFER_MS = 300
+/** Krit-Move vom Start bis zum nächsten Schlag (Einschlag plus Nachwirkung). */
+export const KRIT_SCHLAG_MS = 1150
 const STANDARD: KampfszeneEinstellungen = {
   angriffTempo: 1,
   kritTempo: 1,
@@ -79,11 +85,11 @@ export function leseKampfszeneEinstellungen() {
 }
 
 export function kritAblaufZeiten(startMs: number, tempo: number) {
-  const moveDauer = KRIT_MOVE_MS / begrenzeTempo(tempo)
+  const t = begrenzeTempo(tempo)
   return {
     animationStart: startMs,
-    treffer: startMs + moveDauer,
-    naechsterSchlag: startMs + moveDauer + KRIT_NACH_MS / begrenzeTempo(tempo),
+    treffer: startMs + KRIT_TREFFER_MS / t,
+    naechsterSchlag: startMs + KRIT_SCHLAG_MS / t,
   }
 }
 

@@ -10,8 +10,8 @@ import type { Ausschnitt, EinheitState, GespeichertesEreignis, Spielstand } from
 import { KRIT_STANDARD, type KritAnimationenAntwort, type KritPreset } from '@faden/shared'
 import { content, trefferZustand } from '../inhalt.ts'
 import { ausschnittStil, kritBild } from '../Ausschnitt.tsx'
-import { KRIT_MOVE_MS, KRIT_NACH_MS, kritAblaufZeiten, useKampfszeneEinstellungen } from './kampfszeneEinstellungen.ts'
-import { KritAnimationEffekt } from './KritAnimationEffekt.tsx'
+import { KRIT_AUFLADEN_MS, KRIT_CUTIN_MS, kritAblaufZeiten, useKampfszeneEinstellungen } from './kampfszeneEinstellungen.ts'
+import { FERN_STILE, KritExplosion, KritGeschoss, KritWaffe, kritAngriffKlasse, useKritBilderVorladen } from './KritAnimationEffekt.tsx'
 import './kampfszene.css'
 
 export type SzenenEinstellung = 'an' | 'bosse' | 'aus'
@@ -133,10 +133,8 @@ export function szeneAus(ev: Extract<GespeichertesEreignis['ereignis'], { typ: '
 const SCHLAG_MS = 1150
 /** Auftakt (E-106): Zoom aus der Karte, Speedlines, Auftritt der Kämpfer. */
 const INTRO_MS = 1000
-/** Krit-Einblendung vor einem kritischen Treffer (E-106, E-108: wie bei Fire Emblem). */
-const CUTIN_MS = 1150
-/** Krit (E-108): Angreifer lädt auf (Aura, Glanz), bevor er zuschlägt; danach länger stehen lassen. */
-const AUFLADEN_MS = 520
+/** Krit ohne eigenen Krit-Move (Einschlag aus): nach dem Treffer etwas länger stehen lassen. */
+const KRIT_NACH_MS = 250
 /** Waffen, mit denen man bis zum Gegner vorstürmt; Bogen, Magie und Stab bleiben auf Abstand. */
 const NAH = new Set(['schwert', 'lanze', 'axt', 'faust'])
 /** Nach dem letzten Schlag kurz stehen lassen, dann zurück in die Karte (E-106). */
@@ -148,6 +146,7 @@ export function Kampfszene({ protokoll, stand, bilder, kritAnimationen }: { prot
   const [schlange, setSchlange] = useState<Szene[]>([])
   const [einstellung, setEinstellung] = useState<SzenenEinstellung>(leseSzenenEinstellung)
   const animationen = useKampfszeneEinstellungen()
+  useKritBilderVorladen([...Object.values(kritAnimationen.typen), ...Object.values(kritAnimationen.waffen)], kritAnimationen.bilder)
 
   useEffect(() => {
     const letzte = protokoll.at(-1)?.seq ?? 0
@@ -188,6 +187,9 @@ export function Kampfszene({ protokoll, stand, bilder, kritAnimationen }: { prot
   )
 }
 
+/** Krit-Move des Kämpfers: eigenes Preset der Waffe, sonst das der Waffenart, sonst der Standard. */
+const kritPresetVon = (k: Kaempfer, p: KritAnimationenAntwort): KritPreset | undefined => p.waffen[k.waffenId] ?? p.typen[k.art] ?? KRIT_STANDARD[k.art]
+
 type Phase = { i: number; teil: 'start' | 'cutin' | 'aufladen' | 'anlauf' | 'krit-animation' | 'treffer' | 'ende' | 'raus' }
 
 function Buehne({
@@ -218,15 +220,13 @@ function Buehne({
     szene.schlaege.forEach((s, i) => {
       if (s.krit && s.treffer && !ruhig && animationen.kritTeile.cutin) {
         timer.push(setTimeout(() => setPhase({ i, teil: 'cutin' }), t))
-        t += CUTIN_MS / animationen.kritTempo
+        t += KRIT_CUTIN_MS / animationen.kritTempo
       }
       if (s.krit && s.treffer && !ruhig && animationen.kritTeile.aufladen) {
         timer.push(setTimeout(() => setPhase({ i, teil: 'aufladen' }), t))
-        t += AUFLADEN_MS / animationen.kritTempo
+        t += KRIT_AUFLADEN_MS / animationen.kritTempo
       }
-      const preset = s.krit && s.treffer && !ruhig && animationen.kritTeile.einschlag
-        ? kritAnimationen.waffen[szene[s.von].waffenId] ?? kritAnimationen.typen[szene[s.von].art] ?? KRIT_STANDARD[szene[s.von].art]
-        : undefined
+      const preset = s.krit && s.treffer && !ruhig && animationen.kritTeile.einschlag ? kritPresetVon(szene[s.von], kritAnimationen) : undefined
       if (preset) {
         const ablauf = kritAblaufZeiten(t, animationen.kritTempo)
         timer.push(setTimeout(() => setPhase({ i, teil: 'krit-animation' }), ablauf.animationStart))
@@ -250,17 +250,25 @@ function Buehne({
   // Zoom aus der Karte (E-106): Die Szene wächst aus der Marke des Angreifers
   const huelle = useRef<HTMLDivElement>(null)
   const buehne = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
+  // Tempo (Einstellungen): jede Animation bekommt ihr Tempo genau einmal, sobald sie entsteht.
+  // Laufende Animationen werden nicht angefasst (sonst springen sie bei jedem Phasenwechsel).
+  const tempoGesetzt = useRef(new WeakSet<Animation>())
+  const tempoSetzen = useCallback(() => {
     const root = buehne.current
     if (!root) return
     for (const animation of root.getAnimations({ subtree: true })) {
+      if (tempoGesetzt.current.has(animation)) continue
+      tempoGesetzt.current.add(animation)
       const effect = animation.effect
       if (!(effect instanceof KeyframeEffect) || !(effect.target instanceof Element)) continue
-      const ziel = effect.target
-      const istKrit = !!ziel.closest('.krit-cutin, .krit-glanz, .krit-strahlen, .krit-welle, .krit-blitz, .kamera-krit, .laedt-auf, .krit-getroffen, .zahl-pop.krit')
+      const istKrit = !!effect.target.closest('.krit-cutin, .krit-glanz, .krit-strahlen, .krit-welle, .krit-explosion, .krit-geschoss, .krit-angriff, .krit-blitz, .laedt-auf, .krit-getroffen, .zahl-pop.krit')
       animation.playbackRate = istKrit ? animationen.kritTempo : animationen.angriffTempo
     }
-  }, [phase, animationen.angriffTempo, animationen.kritTempo])
+  }, [animationen.angriffTempo, animationen.kritTempo])
+  useLayoutEffect(() => {
+    tempoGesetzt.current = new WeakSet()
+  }, [tempoSetzen])
+  useLayoutEffect(tempoSetzen, [phase, tempoSetzen])
   useLayoutEffect(() => {
     const angreifer = szene[szene.schlaege[0]?.von ?? 'links'].id
     const marke = document.querySelector(`.marke[data-id="${CSS.escape(angreifer)}"]`)
@@ -282,7 +290,7 @@ function Buehne({
     if (phase.teil === 'anlauf' || phase.teil === 'krit-animation') {
       const s = szene.schlaege[phase.i]
       // Schwung setzt ein, wenn die Figur nach dem Ausholen losstürmt
-      if (s) sfx(`schlag_${szene[s.von].art}` as Parameters<typeof sfx>[0], 0.18 / animationen.angriffTempo)
+      if (s) sfx(`schlag_${szene[s.von].art}` as Parameters<typeof sfx>[0], phase.teil === 'krit-animation' ? 0.06 / animationen.kritTempo : 0.18 / animationen.angriffTempo)
     } else if (phase.teil === 'treffer') {
       const s = szene.schlaege[phase.i]
       if (s) sfx(s.treffer ? (s.krit ? 'krit' : 'treffer') : 'verfehlt')
@@ -294,7 +302,7 @@ function Buehne({
       const letzte = szene.schlaege.at(-1)
       if (letzte && letzte.hpDanach <= 0) sfx('faellt')
     }
-  }, [phase, szene, animationen.angriffTempo])
+  }, [phase, szene, animationen.angriffTempo, animationen.kritTempo])
 
   // Überspringen
   useEffect(() => {
@@ -318,19 +326,27 @@ function Buehne({
   const ziel = aktuell ? (aktuell.von === 'links' ? 'rechts' : 'links') : null
   const krit = aktuell?.krit && aktuell.treffer && phase.teil === 'treffer'
   const kritEinschlag = !!krit && animationen.kritTeile.einschlag
-  const customKrit: KritPreset | undefined = !ruhig && aktuell?.krit && aktuell.treffer && animationen.kritTeile.einschlag
-    ? kritAnimationen.waffen[szene[aktuell.von].waffenId] ?? kritAnimationen.typen[szene[aktuell.von].art] ?? KRIT_STANDARD[szene[aktuell.von].art]
-    : undefined
+  const customKrit: KritPreset | undefined = !ruhig && aktuell?.krit && aktuell.treffer && animationen.kritTeile.einschlag ? kritPresetVon(szene[aktuell.von], kritAnimationen) : undefined
+  const fernKrit = !!customKrit && FERN_STILE.has(customKrit.stil)
   const intro = phase.teil === 'start'
   // Kamera (E-106): beim Treffer zum Ziel, beim Krit näher; sonst ruhig
   const laedt = phase.teil === 'aufladen' ? szene.schlaege[phase.i] : undefined
-  const kamera = laedt ? `kamera-auf-${laedt.von}` : !aktuell ? '' : (phase.teil === 'krit-animation' || phase.teil === 'treffer') && aktuell.treffer ? (aktuell.krit && animationen.kritTeile.einschlag ? `kamera-krit kamera-zu-${ziel}` : `kamera-zu-${ziel}`) : phase.teil === 'anlauf' ? 'kamera-nah' : ''
+  // Krit-Move: Kamera bleibt beim Ausholen und Sturm ruhig (sonst läuft der Angreifer aus dem Bild), erst der Einschlag zoomt aufs Ziel
+  const kamera = laedt
+    ? `kamera-auf-${laedt.von}`
+    : !aktuell
+      ? ''
+      : phase.teil === 'krit-animation'
+        ? 'kamera-nah'
+        : phase.teil === 'treffer' && aktuell.treffer
+          ? aktuell.krit && animationen.kritTeile.einschlag ? `kamera-krit kamera-zu-${ziel}` : `kamera-zu-${ziel}`
+          : phase.teil === 'anlauf' ? 'kamera-nah' : ''
   const cutin = phase.teil === 'cutin' ? szene.schlaege[phase.i] : undefined
 
   const zustand = (s: 'links' | 'rechts') => {
     if (laedt) return laedt.von === s ? 'laedt-auf' : ''
     if (!aktuell) return (phase.teil === 'ende' || phase.teil === 'raus') && hp[s] <= 0 ? 'faellt' : ''
-    if (aktuell.von === s) return `angreift-${phase.i % 2 ? 'b' : 'a'}`
+    if (aktuell.von === s) return customKrit ? kritAngriffKlasse(customKrit.stil) : `angreift-${phase.i % 2 ? 'b' : 'a'}`
     if (ziel === s && phase.teil === 'treffer') return aktuell.treffer ? (aktuell.krit && animationen.kritTeile.einschlag ? 'krit-getroffen' : 'getroffen') : 'ausweichen'
     return ''
   }
@@ -345,13 +361,16 @@ function Buehne({
         <div className="szene-boden" />
         {(['links', 'rechts'] as const).map((s) => {
           const k = szene[s]
+          const kritMove = !!customKrit && aktuell?.von === s
+          // Eigener Schlüssel je Krit-Move: zwei Krits derselben Seite hintereinander starten die Bewegung neu
           return (
-            <div key={s} className={`kaempfer ${s} ${k.seite} ${NAH.has(k.art) ? 'nah' : 'fern'} ${zustand(s)} ${intro ? 'kommt' : ''}`}>
+            <div key={kritMove ? `${s}-krit${phase.i}` : s} className={`kaempfer ${s} ${k.seite} ${NAH.has(k.art) ? 'nah' : 'fern'} ${zustand(s)} ${intro ? 'kommt' : ''}`}>
               {k.bild ? <img src={k.bild} alt="" draggable={false} /> : <div className="silhouette">{k.kuerzel}</div>}
+              {kritMove && <KritWaffe preset={customKrit} bilder={kritAnimationen.bilder} />}
             </div>
           )
         })}
-        {aktuell && phase.teil === 'treffer' && !customKrit && (
+        {aktuell && phase.teil === 'treffer' && !fernKrit && (
           <div className={`effekt ${aktuell.von === 'links' ? 'nach-rechts' : 'nach-links'} art-${szene[aktuell.von].art} fx-${animationen.angriffseffekte[szene[aktuell.von].art]} ${aktuell.treffer ? '' : 'daneben'}`} key={`fx${phase.i}`} />
         )}
         {aktuell && phase.teil === 'treffer' && (
@@ -367,19 +386,9 @@ function Buehne({
             <div className={`krit-welle ${ziel}`} key={`w${phase.i}`} />
           </>
         )}
-        {customKrit && aktuell && phase.teil === 'krit-animation' && (
-          <KritAnimationEffekt
-            key={`custom-${szene.seq}-${phase.i}`}
-            preset={customKrit}
-            art={szene[aktuell.von].art}
-            bilder={kritAnimationen.bilder}
-            spiegeln={aktuell.von === 'rechts'}
-            start={szene.seq * 100 + phase.i + 1}
-            tempo={animationen.kritTempo}
-            dauerMs={KRIT_MOVE_MS}
-          />
-        )}
-        {aktuell && phase.teil === 'anlauf' && (aktuell.nachsetzen || aktuell.procs.length > 0) && (
+        {customKrit && aktuell && phase.teil === 'krit-animation' && <KritGeschoss key={`k${phase.i}`} stil={customKrit.stil} von={aktuell.von} art={szene[aktuell.von].art} />}
+        {customKrit?.stil === 'explosion' && aktuell && ziel && phase.teil === 'treffer' && <KritExplosion key={`x${phase.i}`} ziel={ziel} art={szene[aktuell.von].art} />}
+        {aktuell && (phase.teil === 'anlauf' || phase.teil === 'krit-animation') && (aktuell.nachsetzen || aktuell.procs.length > 0) && (
           <div className={`ansage ${aktuell.von}`} key={`a${phase.i}`}>
             {[aktuell.nachsetzen ? 'Nachsetzen!' : '', ...aktuell.procs].filter(Boolean).join(' · ')}
           </div>

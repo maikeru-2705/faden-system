@@ -4,7 +4,7 @@ import { KRIT_STANDARD, KRIT_STILE, type KritAnimationen, type KritAnimationsBil
 import { api } from '../api.ts'
 import { content } from '../inhalt.ts'
 import { WAFFENART_NAME } from '../figuren/bogen.ts'
-import { KritAnimationEffekt } from './KritAnimationEffekt.tsx'
+import { KritVorschau } from './KritAnimationEffekt.tsx'
 
 const STIL_NAME: Record<KritStil, string> = {
   schlag: 'Schlag / Klingenschwung',
@@ -129,7 +129,7 @@ export function KritAnimationenEditor() {
       {preset.bildId ? (
         <span className="hinweis klein">{bilder.find((bild) => bild.id === preset.bildId) ? 'Eigenes Waffenbild aktiv' : 'Waffenbild wird geladen …'}</span>
       ) : (
-        <span className="hinweis klein">Eingebautes Waffen-Icon</span>
+        <span className="hinweis klein">Ohne Waffenbild (nur die Bewegung)</span>
       )}
       <button type="button" className="leise" disabled={laedt} onClick={() => {
         setUploadZiel(ziel)
@@ -146,7 +146,7 @@ export function KritAnimationenEditor() {
     <section className="krit-animation-editor" aria-label="Krit-Presets für Waffen">
       <div>
         <h4>Krit-Moves je Waffenart und Waffe</h4>
-        <p className="hinweis klein">Wähle einen fertigen Move je Waffenart. Einzelne Waffen können diesen Stil überschreiben. Die Animation beginnt im Ausholen und landet beim kritischen Treffer.</p>
+        <p className="hinweis klein">Wähle einen fertigen Move je Waffenart. Einzelne Waffen können diesen Stil überschreiben. Der Kämpfer führt den Move selbst aus (Bogen und Magie schießen ein Geschoss); der Einschlag fällt genau auf den kritischen Treffer. Ein hochgeladenes Waffenbild schwingt in seiner Hand mit.</p>
       </div>
 
       {meldung && <p className="meldung-einstellung" role="status">{meldung}</p>}
@@ -202,11 +202,7 @@ export function KritAnimationenEditor() {
           {vorschau && (
             <div className="krit-animation-vorschau" key={vorschau.id}>
               <span>Krit-Vorschau · {STIL_NAME[vorschau.preset.stil]}</span>
-              <div className="krit-animation-vorschau-buehne">
-                <div className="krit-vorschau-kaempfer links">A</div>
-                <div className="krit-vorschau-kaempfer rechts">Z</div>
-                <KritAnimationEffekt preset={vorschau.preset} art={vorschau.art} bilder={bilder} start={vorschau.id} />
-              </div>
+              <KritVorschau preset={vorschau.preset} art={vorschau.art} bilder={bilder} start={vorschau.id} />
             </div>
           )}
 

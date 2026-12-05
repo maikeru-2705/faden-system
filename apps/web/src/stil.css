@@ -573,8 +573,8 @@ details.klappe > summary:hover { color: var(--ink); }
 .einstellungen-abschnitt h4 { margin: 4px 0 0; font-size: 0.8rem; }
 .einstellungen-abschnitt p { margin: 0; }
 .einstellungen .lautstaerke { flex: 1; width: auto; }
-.waffen-effekte { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 6px 10px; }
-.waffen-effekt { display: grid; grid-template-columns: minmax(75px, 1fr) minmax(105px, 1.3fr); align-items: center; gap: 8px; font-size: 0.82rem; }
+.waffen-effekte { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 6px 14px; }
+.waffen-effekt { display: grid; grid-template-columns: minmax(80px, auto) minmax(150px, 1fr); align-items: center; gap: 8px; font-size: 0.82rem; }
 .waffen-effekt select { min-width: 0; padding: 5px 7px; }
 .krit-optionen { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .krit-optionen label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; }
@@ -589,11 +589,6 @@ details.klappe > summary:hover { color: var(--ink); }
 .krit-bild-aktion { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .krit-animation-vorschau { border: 1px solid var(--gold); border-radius: 6px; overflow: hidden; }
 .krit-animation-vorschau > span { display: block; padding: 5px 8px; font-size: 0.78rem; color: var(--gold-hell); }
-.krit-animation-vorschau-buehne { position: relative; height: 210px; overflow: hidden; background: radial-gradient(ellipse at 50% 20%, #35425d, #171923); }
-.krit-vorschau-kaempfer { position: absolute; top: 50%; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; color: #fff; font-weight: 800; transform: translateY(-50%); }
-.krit-vorschau-kaempfer.links { left: 18%; background: #27877b; }
-.krit-vorschau-kaempfer.rechts { right: 18%; background: #a43d54; }
-.krit-animation-effekt { position: absolute; inset: 0; z-index: 4; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .animation-tempo { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(100px, 2fr) 3em; align-items: center; gap: 10px; font-size: 0.85rem; }
 .animation-tempo > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .klang-lautstaerken { list-style: none; margin: 0; padding: 2px 6px 2px 0; max-height: min(42vh, 340px); overflow: auto; display: grid; gap: 2px; }

@@ -1,187 +1,105 @@
-import { useLayoutEffect, useRef } from 'react'
+/**
+ * Krit-Moves je Waffe (Presets aus der Werkstatt): Der Angreifer selbst führt den Move aus (Ausholen, Sturm,
+ * Serie, Aufwärtshaken), Fernkampf und Magie schicken ein Geschoss von seiner Position zum Ziel.
+ * Der Einschlag fällt genau auf den Treffer der Szene (KRIT_TREFFER_MS), damit Zahl, Blitz und Bewegung zusammenpassen.
+ * Alles in Prozent der Bühne und nur über transform/opacity, damit es in jeder Größe gleich aussieht und flüssig läuft.
+ */
+import { useEffect, useState } from 'react'
+import type { WeaponType } from '@faden/rules'
 import type { KritAnimationsBild, KritPreset, KritStil } from '@faden/shared'
-
-const STIL_NAME: Record<KritStil, string> = {
-  schlag: 'Schlag',
-  stoss: 'Stoß',
-  schnell: 'Schnellserie',
-  projektil: 'Magie-Projektil',
-  strahl: 'Magie-Strahl',
-  explosion: 'Magie-Explosion',
-  pfeil: 'Pfeilschuss',
-  faustschlag: 'Faustschlag',
-}
+import { KRIT_SCHLAG_MS, KRIT_TREFFER_MS } from './kampfszeneEinstellungen.ts'
+import './kampfszene.css'
 
 export function kritBildUrl(id: string, bilder: KritAnimationsBild[]) {
   const bild = bilder.find((x) => x.id === id)
   return bild ? `/api/krit-animationen/bilder/${encodeURIComponent(id)}?v=${bild.v}` : ''
 }
 
-function WaffenIcon({ art }: { art: string }) {
-  switch (art) {
-    case 'schwert':
-    case 'axt':
-      return (
-        <g fill="none" stroke="#f1e4c4" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M-8 54 8 38 3-66 0-84-5-66z" fill="#cbd8e5" strokeWidth="5" />
-          <path d="M-34 25H34M0 25v15M-13 40H13" stroke="#d3a856" strokeWidth="9" />
-          <path d="M-7 54 7 40" stroke="#633f26" strokeWidth="13" />
-          {art === 'axt' && <path d="M0-70C-66-60-66 20 0 30 55 15 42-45 0-70Z" fill="#cbd8e5" strokeWidth="5" />}
-        </g>
-      )
-    case 'lanze':
-    case 'stab':
-      return <g strokeLinecap="round"><path d="M0 65V-70" stroke="#b48b50" strokeWidth="12" /><path d="M0-96 18-56H-18Z" fill="#e1e9f2" stroke="#fff" strokeWidth="4" /></g>
-    case 'bogen':
-      return <g fill="none" stroke="#dfc99e" strokeWidth="8" strokeLinecap="round"><path d="M0-72C-62-40-62 40 0 72M0-72V72" /><path d="M-35 0H82M65-14 82 0 65 14" stroke="#f3efe3" strokeWidth="5" /></g>
-    case 'faust':
-      return <g fill="#e5c4a4" stroke="#fff0df" strokeWidth="5" strokeLinejoin="round"><path d="M-48 18v-40q0-12 11-12t11 12v-21q0-13 12-13t12 13v15q0-13 12-13t12 13v12q3-11 13-7t6 19l-7 35q-3 20-26 20h-27q-24 0-28-23z" /></g>
-    default:
-      return <g fill="none" stroke="#ffe88a" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round"><path d="M0-65 12-15 58 0 12 15 0 65-12 15-58 0-12-15z" fill="#f3c94f" /><circle r="20" fill="#fff5c9" /></g>
-  }
+/** Stile, bei denen ein Geschoss fliegt; der Angreifer bleibt dabei stehen. */
+export const FERN_STILE: ReadonlySet<KritStil> = new Set(['pfeil', 'projektil', 'strahl', 'explosion'])
+
+/** Klassen für den Angreifer während des Krit-Moves. */
+export function kritAngriffKlasse(stil: KritStil) {
+  return `krit-angriff stil-${stil}`
 }
 
-function waehleKeyframes(stil: KritStil, breite: number, hoehe: number) {
-  const start = { x: breite * 0.28, y: hoehe * 0.54 }
-  const ziel = { x: breite * 0.74, y: hoehe * 0.5 }
-  const frame = (x: number, y: number, rotation: number, opacity: number, scale = 1) => ({
-    transform: `translate(${x}px, ${y}px) rotate(${rotation}deg) scale(${scale})`,
-    opacity,
-  })
-  if (stil === 'schlag') return [
-    frame(start.x, start.y, -60, 0, 0.7),
-    frame(start.x + breite * 0.12, start.y - hoehe * 0.06, -25, 1, 1),
-    frame(ziel.x, ziel.y - hoehe * 0.08, 65, 1, 1.15),
-    frame(ziel.x + breite * 0.04, ziel.y, 85, 0, 0.9),
-  ]
-  if (stil === 'stoss' || stil === 'pfeil' || stil === 'faustschlag' || stil === 'projektil') {
-    const scale = stil === 'faustschlag' ? 0.72 : stil === 'pfeil' ? 0.48 : stil === 'projektil' ? 0.62 : 0.9
-    return [
-      frame(start.x, start.y, stil === 'pfeil' ? 90 : 0, 0, scale),
-      frame(start.x + breite * 0.08, start.y, stil === 'pfeil' ? 90 : 0, 1, scale),
-      frame(ziel.x - breite * 0.05, ziel.y, stil === 'pfeil' ? 90 : 0, 1, scale),
-      frame(ziel.x, ziel.y, stil === 'pfeil' ? 90 : 0, 0, scale * 1.1),
-    ]
-  }
-  if (stil === 'schnell') return [
-    frame(start.x, start.y, -50, 0, 0.75),
-    frame(ziel.x - breite * 0.12, ziel.y, 45, 1, 1),
-    frame(ziel.x - breite * 0.04, ziel.y - hoehe * 0.05, -45, 0.4, 1),
-    frame(ziel.x + breite * 0.02, ziel.y + hoehe * 0.04, 55, 1, 1.1),
-    frame(ziel.x, ziel.y, 15, 0, 0.8),
-  ]
-  return [
-    frame(start.x, start.y, 0, stil === 'strahl' ? 0.2 : 0, 0.35),
-    frame(start.x + breite * 0.14, start.y, 0, 1, 0.7),
-    frame(ziel.x - breite * 0.06, ziel.y, 0, 1, 1.05),
-    frame(ziel.x, ziel.y, 0, 0, stil === 'explosion' ? 1.8 : 1.2),
-  ]
-}
-
-function WaffeOderEffekt({
-  art,
-  stil,
-  preset,
-  bilder,
-}: {
-  art: string
-  stil: KritStil
-  preset: KritPreset
-  bilder: KritAnimationsBild[]
-}) {
-  const fernkampf = stil === 'projektil' || stil === 'strahl' || stil === 'explosion' || stil === 'pfeil'
-  if (!fernkampf && preset.bildId) {
-    const url = kritBildUrl(preset.bildId, bilder)
-    if (url) return <image href={url} x="-48" y="-84" width="96" height="168" preserveAspectRatio="xMidYMid meet" />
-  }
-  if (stil === 'projektil') {
-    return <g><circle r="42" fill="#76dcff" opacity=".35" /><circle r="27" fill="#8cecff" /><circle cx="-8" cy="-9" r="8" fill="#fff" /></g>
-  }
-  if (stil === 'strahl') {
-    return <g><path d="M-60 0H60" stroke="#7eeaff" strokeWidth="26" opacity=".35" strokeLinecap="round" /><path d="M-60 0H60" stroke="#cfffff" strokeWidth="8" strokeLinecap="round" /></g>
-  }
-  if (stil === 'explosion') {
-    return <g><circle r="36" fill="#ffb940" opacity=".8" /><path d="M0-72 12-22 60-50 30-8 78 0 30 11 58 52 12 25 0 75-12 25-58 52-30 11-78 0-30-8-60-50-12-22z" fill="#fff1aa" /></g>
-  }
-  if (stil === 'pfeil') return <g fill="none" stroke="#f4e3ba" strokeWidth="7" strokeLinecap="round"><path d="M-60 0H65M45-18 65 0 45 18" /></g>
-  return <WaffenIcon art={art} />
-}
-
-function StatischeWaffe({ art, preset, bilder }: { art: string; preset: KritPreset; bilder: KritAnimationsBild[] }) {
+/** Hochgeladenes Waffenbild: wird in der Hand des Angreifers mitgeschwungen. */
+export function KritWaffe({ preset, bilder }: { preset: KritPreset; bilder: KritAnimationsBild[] }) {
   const url = preset.bildId ? kritBildUrl(preset.bildId, bilder) : ''
+  if (!url) return null
+  return <img className={`krit-waffe stil-${preset.stil}`} src={url} alt="" draggable={false} />
+}
+
+/** Geschoss von Angreifer zu Ziel (Pfeil, Kugel, Strahl, Feuerball); fliegt genau bis zum Treffer. */
+export function KritGeschoss({ stil, von, art }: { stil: KritStil; von: 'links' | 'rechts'; art: WeaponType }) {
+  if (!FERN_STILE.has(stil)) return null
   return (
-    <g transform="translate(280 292)" opacity=".9">
-      {url
-        ? <image href={url} x="-48" y="-84" width="96" height="168" preserveAspectRatio="xMidYMid meet" />
-        : <WaffenIcon art={art} />}
-    </g>
+    <div className={`krit-geschoss stil-${stil} von-${von} art-farbe-${art}`} aria-hidden="true">
+      <div className="krit-geschoss-kern" />
+    </div>
   )
 }
 
-export function KritAnimationEffekt({
-  preset,
-  art,
-  bilder,
-  spiegeln = false,
-  start,
-  tempo = 1,
-  dauerMs = 920,
-}: {
-  preset: KritPreset
-  art: string
-  bilder: KritAnimationsBild[]
-  spiegeln?: boolean
-  start: number | null
-  tempo?: number
-  dauerMs?: number
-}) {
-  const waffe = useRef<SVGGElement>(null)
-  const magie = useRef<SVGGElement>(null)
-  const beam = useRef<SVGPathElement>(null)
-  const einschlag = useRef<SVGGElement>(null)
-  const stil = preset.stil
+/** Einschlag eines Feuerballs: Explosion am Ziel, zusätzlich zu Strahlenkranz und Druckwelle. */
+export function KritExplosion({ ziel, art }: { ziel: 'links' | 'rechts'; art: WeaponType }) {
+  return <div className={`krit-explosion ${ziel} art-farbe-${art}`} aria-hidden="true" />
+}
 
-  useLayoutEffect(() => {
-    const root = waffe.current?.ownerSVGElement ?? magie.current?.ownerSVGElement ?? beam.current?.ownerSVGElement
-    if (!root || start === null) return
-    const box = root.getBoundingClientRect()
-    const timing: KeyframeAnimationOptions = { duration: dauerMs / tempo, easing: 'cubic-bezier(.2,.7,.25,1)', fill: 'both' }
-    const animations: Animation[] = []
-    const weaponFrames = waehleKeyframes(stil, box.width, box.height)
-    if (waffe.current) animations.push(waffe.current.animate(weaponFrames, timing))
-    if (magie.current) animations.push(magie.current.animate([
-      { transform: `translate(${box.width * 0.28}px, ${box.height * 0.52}px) scale(.3)`, opacity: 0 },
-      { transform: `translate(${box.width * 0.74}px, ${box.height * 0.5}px) scale(1.3)`, opacity: 1, offset: 0.8 },
-      { transform: `translate(${box.width * 0.74}px, ${box.height * 0.5}px) scale(2)`, opacity: 0 },
-    ], timing))
-    if (beam.current) animations.push(beam.current.animate([
-      { strokeDashoffset: 500, opacity: 0 },
-      { strokeDashoffset: 0, opacity: 1, offset: 0.75 },
-      { strokeDashoffset: 0, opacity: 0 },
-    ], timing))
-    if (einschlag.current) animations.push(einschlag.current.animate([
-      { transform: `translate(${box.width * 0.74}px, ${box.height * 0.5}px) scale(.2)`, opacity: 0 },
-      { transform: `translate(${box.width * 0.74}px, ${box.height * 0.5}px) scale(1.6)`, opacity: 1, offset: 0.82 },
-      { transform: `translate(${box.width * 0.74}px, ${box.height * 0.5}px) scale(2)`, opacity: 0 },
-    ], timing))
-    return () => {
-      animations.forEach((animation) => animation.cancel())
+/** Vorgeladene Waffenbilder; die Referenz hält sie im Cache des Browsers. */
+const vorgeladen = new Map<string, HTMLImageElement>()
+
+/** Bilder der Presets vorladen, damit der erste Krit nicht auf das Bild wartet. */
+export function useKritBilderVorladen(presets: Array<KritPreset | undefined>, bilder: KritAnimationsBild[]) {
+  const schluessel = [...new Set(presets.map((p) => (p?.bildId ? kritBildUrl(p.bildId, bilder) : '')).filter(Boolean))].sort().join('|')
+  useEffect(() => {
+    if (!schluessel) return
+    for (const url of schluessel.split('|')) {
+      if (vorgeladen.has(url)) continue
+      const img = new Image()
+      img.decoding = 'async'
+      img.src = url
+      vorgeladen.set(url, img)
     }
-  }, [stil, preset.bildId, start, tempo, dauerMs])
+  }, [schluessel])
+}
 
-  const flip = spiegeln ? 'translate(1000 0) scale(-1 1)' : undefined
-  const istMagie = stil === 'projektil' || stil === 'strahl' || stil === 'explosion'
+type VorschauTeil = 'bereit' | 'aufladen' | 'move' | 'treffer'
+
+/** Vorschau in der Werkstatt: dieselbe Mini-Bühne mit denselben Klassen wie die Kampfszene. */
+export function KritVorschau({ preset, art, bilder, start }: { preset: KritPreset; art: WeaponType; bilder: KritAnimationsBild[]; start: number }) {
+  const [teil, setTeil] = useState<VorschauTeil>('bereit')
+  useEffect(() => {
+    const t = [
+      setTimeout(() => setTeil('aufladen'), 120),
+      setTimeout(() => setTeil('move'), 480),
+      setTimeout(() => setTeil('treffer'), 480 + KRIT_TREFFER_MS),
+      setTimeout(() => setTeil('bereit'), 480 + KRIT_SCHLAG_MS + 200),
+    ]
+    return () => t.forEach(clearTimeout)
+  }, [start])
+  const nah = !FERN_STILE.has(preset.stil)
+  const angreifer = teil === 'aufladen' ? 'laedt-auf' : teil === 'move' || teil === 'treffer' ? kritAngriffKlasse(preset.stil) : ''
   return (
-    <svg className="krit-animation-effekt" viewBox="0 0 1000 560" preserveAspectRatio="none" aria-label={`Kritischer Treffer: ${STIL_NAME[stil]}`}>
-      <g transform={flip}>
-        {(stil === 'projektil' || stil === 'strahl' || stil === 'explosion' || stil === 'pfeil') && (
-          <StatischeWaffe art={art} preset={preset} bilder={bilder} />
+    <div className={`szene krit-vorschau-szene ${teil === 'treffer' ? 'krit-blitz' : ''}`}>
+      <div className="szene-kamera">
+        <div className="szene-boden" />
+        <div className={`kaempfer links spieler ${nah ? 'nah' : 'fern'} ${angreifer}`}>
+          <div className="silhouette">A</div>
+          {(teil === 'move' || teil === 'treffer') && <KritWaffe preset={preset} bilder={bilder} />}
+        </div>
+        <div className={`kaempfer rechts gegner fern ${teil === 'treffer' ? 'krit-getroffen' : ''}`}>
+          <div className="silhouette">Z</div>
+        </div>
+        {teil === 'move' && <KritGeschoss stil={preset.stil} von="links" art={art} />}
+        {teil === 'treffer' && (
+          <>
+            <div className="krit-strahlen rechts" />
+            <div className="krit-welle rechts" />
+            {preset.stil === 'explosion' && <KritExplosion ziel="rechts" art={art} />}
+            <div className="zahl-pop rechts krit">Kritisch!</div>
+          </>
         )}
-        {stil === 'strahl' && <path ref={beam} d="M280 292H740" fill="none" stroke="#a9f5ff" strokeWidth="42" strokeLinecap="round" strokeDasharray="460" strokeDashoffset="460" opacity="0" />}
-        {istMagie && stil !== 'strahl' && <g ref={magie} opacity="0"><WaffeOderEffekt art={art} stil={stil} preset={preset} bilder={bilder} /></g>}
-        {!istMagie && <g ref={waffe} opacity="0"><WaffeOderEffekt art={art} stil={stil} preset={preset} bilder={bilder} /></g>}
-        {stil !== 'strahl' && <g ref={einschlag} opacity="0"><circle r="42" fill="none" stroke={stil === 'projektil' ? '#a9f5ff' : '#ffe07a'} strokeWidth="8" /><circle r="25" fill="none" stroke="#fff" strokeWidth="4" /></g>}
-      </g>
-    </svg>
+      </div>
+    </div>
   )
 }

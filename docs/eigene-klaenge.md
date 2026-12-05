@@ -6,15 +6,12 @@ Die Plattform erzeugt alle Klangeffekte selbst im Browser (synthetisch). Jeden d
 
 ## So geht's
 
-1. **Ordner finden:** `daten/klaenge/` im Projektordner, neben `daten/musik/` und `daten/bilder/`.
-   - Der Server legt ihn beim Start an, zusammen mit einer kurzen `LIESMICH.md`. Fehlt er, einfach selbst anlegen.
-   - Wenn du `FADEN_DATEN` auf eine andere Datenbank zeigst, liegt der Ordner neben dieser Datenbank.
-2. **Datei hineinlegen und richtig benennen:** Der Dateiname ohne Endung ist der Klangname aus der Tabelle unten, z. B. `treffer.ogg` oder `phase_gegner.mp3`. Groß- und Kleinschreibung ist egal.
-3. **Seite neu laden** (F5). Der Server muss nicht neu starten. Jeder Spieler bekommt die Dateien beim nächsten Laden.
-4. **Ausprobieren:** Im Nutzermenü (dein Name oben rechts) den Regler „Klangeffekte“ kurz loslassen: Das spielt `treffer`. Alles andere hörst du im Spiel.
+Die Spielleitung verwaltet Klänge in **Einstellungen** (oben rechts → Einstellungen). Dort kann sie für jeden Klang eine Audiodatei hochladen, ersetzen, probehören oder zur Synthese zurückkehren. Die hochgeladene Datei gilt für alle Spieler und wird neben der Datenbank unter `daten/klaenge/` gespeichert.
+
+Jeder Spieler stellt Lautstärke und Stummschaltung dort individuell ein; diese Werte werden nur im jeweiligen Browser gespeichert. Ersetzte Klänge werden bei bereits geöffneten Seiten automatisch neu geladen.
 
 ### Varianten
-Mehrere Dateien für denselben Klang werden zufällig abgewechselt, damit zehn Treffer hintereinander nicht gleich klingen:
+Mehrere Dateien für denselben Klang lassen sich weiterhin direkt im Datenordner ablegen und werden zufällig abgewechselt:
 
 ```
 treffer.ogg
@@ -26,8 +23,9 @@ treffer-3.ogg
 `schlag.ogg` gilt für jede Waffenart, die keine eigene `schlag_<waffe>`-Datei hat. Du kannst also mit einem allgemeinen Schwung anfangen und später einzelne Waffen ersetzen.
 
 ### Austauschen und Entfernen
-- **Austauschen:** Datei überschreiben, Seite neu laden. Der Browser merkt die Änderung am Änderungsdatum.
-- **Zurück zur Synthese:** Datei löschen oder umbenennen (z. B. `_treffer.ogg`; Dateien, die nicht zum Muster passen, werden ignoriert).
+- **Über die Einstellungen:** pro Klang wird eine Datei verwaltet; Hochladen ersetzt vorhandene Varianten.
+- **Direkt im Datenordner:** Datei überschreiben oder löschen; bereits geöffnete Seiten müssen danach neu geladen werden.
+- **Zurück zur Synthese:** in den Einstellungen **Zur Synthese zurück** wählen oder die Datei(en) löschen.
 
 ## Alle Klangnamen
 
@@ -83,7 +81,7 @@ treffer-3.ogg
 - **Sichern:** `daten/` gehört nicht ins Git-Repo. Den Ordner `daten/klaenge/` beim Sichern mitkopieren (Anleitung, Abschnitt „Sichern“).
 
 ## Technisches
-- Der Server listet die Dateien unter `GET /api/klaenge` und liefert sie unter `GET /api/klaenge/<datei>`. Beides geht nur für angemeldete Spieler, und es werden nur Dateien ausgeliefert, die zum Namensmuster passen.
+- Der Server listet die Dateien unter `GET /api/klaenge` und liefert sie unter `GET /api/klaenge/<datei>`. Beides geht nur für angemeldete Spieler. Upload und Löschen unter `/api/sl/klaenge/<klang>` sind der SL vorbehalten.
 - Namensmuster: `name(_teil)*` aus Buchstaben, optional `-<zahl>`, dann die Endung.
 - Code: [`apps/server/src/klaenge.ts`](../apps/server/src/klaenge.ts) (Server) und [`apps/web/src/klang/sfx.ts`](../apps/web/src/klang/sfx.ts) (Wiedergabe, Synthese, Liste der Namen).
 - Ein neuer Klangname braucht dort einen Eintrag in `Klang` und `KLAENGE` und einen Aufruf von `sfx('…')` an der passenden Stelle.

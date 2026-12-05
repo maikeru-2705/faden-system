@@ -29,6 +29,14 @@ export type Klang =
   | 'aufstieg'
   | 'sieg'
 
+export const KLANG_NAMEN: Klang[] = [
+  'kampf_start', 'zielansage', 'schlag_schwert', 'schlag_lanze', 'schlag_axt', 'schlag_bogen', 'schlag_faust',
+  'schlag_wunschmagie', 'schlag_willensmagie', 'schlag_stab', 'treffer', 'krit', 'krit_ansage', 'krit_aufladen',
+  'verfehlt', 'faellt', 'phase_spieler', 'phase_gegner', 'menue', 'waehlen', 'zurueck', 'schritt', 'heilen',
+  'tuer', 'verstaerkung', 'hinweis', 'aufstieg', 'sieg',
+]
+export const KLANG_AUSWAHL = ['schlag', ...KLANG_NAMEN] as const
+
 const SCHLUESSEL = 'faden_sfx'
 interface Einstellung {
   laut: number
@@ -98,9 +106,14 @@ function dekodieren() {
   }
 }
 
-/** Eigene Klangdateien vom Server holen (einmal nach dem Anmelden; neue Dateien: Seite neu laden). */
+/** Eigene Klangdateien vom Server holen; Änderungen kommen live über die Spielverbindung. */
 let geladen = false
-export async function ladeKlaenge() {
+export async function ladeKlaenge(erneuern = false) {
+  if (erneuern) {
+    geladen = false
+    dateien.clear()
+    roh.clear()
+  }
   if (geladen) return
   geladen = true
   try {
@@ -329,7 +342,7 @@ const KLAENGE: Record<Klang, (c: AudioContext, t: number) => void> = {
 }
 
 /** Spielt einen Klang (still, wenn aus oder noch keine Geste erlaubt hat). */
-export function sfx(name: Klang, verzoegerung = 0) {
+export function sfx(name: Klang | 'schlag', verzoegerung = 0) {
   const w = window as unknown as { __sfxLog?: string[] }
   w.__sfxLog?.push(name)
   if (einstellung.stumm || einstellung.laut <= 0) return
@@ -344,7 +357,7 @@ export function sfx(name: Klang, verzoegerung = 0) {
       src.start(c.currentTime + 0.01 + verzoegerung)
       return
     }
-    KLAENGE[name]?.(c, c.currentTime + 0.01 + verzoegerung)
+    KLAENGE[name === 'schlag' ? 'schlag_schwert' : name]?.(c, c.currentTime + 0.01 + verzoegerung)
   } catch {
     /* Klang ist Beiwerk */
   }

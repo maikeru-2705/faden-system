@@ -20,8 +20,9 @@ import { Befehlsmenue, angreifbar, type MenueModus } from './Befehlsmenue.tsx'
 import { PhasenBanner, Randhinweise, useEreignisKlaenge } from './Rueckmeldung.tsx'
 import { SzenenAnzeige } from './Szenen.tsx'
 import { ProbenAnfragen } from './ProbenAnfragen.tsx'
-import { ladeKlaenge, sfx, setzeSfx, useSfxEinstellung } from './klang/sfx.ts'
+import { ladeKlaenge, sfx } from './klang/sfx.ts'
 import { Symbol, type SymbolName } from './Symbol.tsx'
+import { Einstellungen } from './Einstellungen.tsx'
 
 type Reiter = 'einheit' | 'protokoll' | 'sl'
 type Ansicht = 'spiel' | 'figuren' | 'werkstatt'
@@ -38,6 +39,8 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
   const [menueOffen, setMenueOffen] = useState(false)
   const [modus, setModus] = useState<MenueModus>('menue')
   const [vorschau, setVorschau] = useState<string[] | null>(null)
+  const [einstellungenOffen, setEinstellungenOffen] = useState(false)
+  const schliesseEinstellungen = useCallback(() => setEinstellungenOffen(false), [])
   const zielAnsageVorher = useRef<boolean | undefined>(undefined)
   const istSl = ich?.rolle === 'sl'
 
@@ -231,7 +234,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
         <div className="kopf-rechts">
           <MusikLeiste musik={spiel.musik} uhrVersatz={spiel.uhrVersatz} istSl={istSl} musikBefehl={spiel.musikBefehl} meldung={setMeldung} />
           <span className={`verbindungs-punkt ${spiel.verbunden ? 'an' : 'aus'}`} title={spiel.verbunden ? 'verbunden' : 'verbinde …'} aria-label={spiel.verbunden ? 'verbunden' : 'Verbindung wird aufgebaut'} role="status" />
-          <Nutzermenue name={ich?.name ?? ''} rolle={istSl ? 'Spielleitung' : 'Spieler'} />
+          <Nutzermenue name={ich?.name ?? ''} rolle={istSl ? 'Spielleitung' : 'Spieler'} einstellungen={() => setEinstellungenOffen(true)} />
         </div>
       </header>
 
@@ -274,6 +277,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
       {ansicht !== 'werkstatt' && (
         <SzenenAnzeige stand={stand} bilder={spiel.bilder} istSl={istSl} namen={Object.fromEntries(spiel.anwesenheit.spieler.map((p) => [p.id, p.name]))} />
       )}
+      <Einstellungen offen={einstellungenOffen} istSl={!!istSl} schliessen={schliesseEinstellungen} />
       {ansicht === 'figuren' && ich ? (
         <Figuren stand={stand} ich={ich} befehl={befehl} bilder={spiel.bilder} spielerNamen={Object.fromEntries(spiel.anwesenheit.spieler.map((p) => [p.id, p.name]))} />
       ) : ansicht === 'werkstatt' && istSl ? (
@@ -380,7 +384,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
 }
 
 /** Nutzermenü in der Kopfzeile: Name, Rolle, Abmelden. */
-function Nutzermenue({ name, rolle }: { name: string; rolle: string }) {
+function Nutzermenue({ name, rolle, einstellungen }: { name: string; rolle: string; einstellungen: () => void }) {
   const [offen, setOffen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -402,38 +406,14 @@ function Nutzermenue({ name, rolle }: { name: string; rolle: string }) {
             <br />
             <span className="hinweis">{rolle}</span>
           </p>
-          <SfxRegler />
+          <button role="menuitem" className="leise" onClick={() => { setOffen(false); einstellungen() }}>
+            <Symbol name="zahnrad" /> Einstellungen
+          </button>
           <button role="menuitem" className="leise" onClick={() => api.abmelden().finally(() => (location.href = '/'))}>
             <Symbol name="abmelden" /> Abmelden
           </button>
         </div>
       )}
-    </div>
-  )
-}
-
-/** Lautstärke der Klangeffekte, nur für diesen Browser (E-91). */
-function SfxRegler() {
-  const e = useSfxEinstellung()
-  return (
-    <div className="sfx-regler">
-      <span className="hinweis">Klangeffekte</span>
-      <div className="zeile">
-        <button className="symbol leise" aria-label={e.stumm ? 'Klangeffekte an' : 'Klangeffekte aus'} title={e.stumm ? 'Klangeffekte an' : 'Klangeffekte aus'} onClick={() => setzeSfx({ stumm: !e.stumm })}>
-          <Symbol name={e.stumm ? 'stumm' : 'laut'} />
-        </button>
-        <input
-          className="lautstaerke"
-          type="range"
-          min={0}
-          max={1}
-          step={0.05}
-          value={e.laut}
-          aria-label="Lautstärke der Klangeffekte"
-          onChange={(ev) => setzeSfx({ laut: Number(ev.target.value), stumm: false })}
-          onPointerUp={() => sfx('treffer')}
-        />
-      </div>
     </div>
   )
 }

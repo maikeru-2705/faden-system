@@ -432,7 +432,21 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     return reply.send(bilder!.strom(d.pfad))
   })
 
-  const klaenge = opt.klaengeOrdner ? new KlaengeDienst(opt.klaengeOrdner) : null
+  const klaenge = opt.klaengeOrdner
+    ? new KlaengeDienst(opt.klaengeOrdner, () => {
+        for (const v of verbindungen) senden(v, { typ: 'klaenge' })
+      })
+    : null
+  app.put('/api/sl/klaenge/:klang', { preHandler: nurSl, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
+    if (!klaenge) return reply.code(503).send({ fehler: 'Klangeffekte sind nicht eingerichtet.' })
+    if (!String(req.headers['content-type'] ?? '').startsWith('audio/')) return reply.code(415).send({ fehler: 'Bitte eine Audiodatei senden.' })
+    const f = await klaenge.speichern((req.params as { klang: string }).klang, req.body as Readable)
+    return f ? reply.code(400).send({ fehler: f }) : { ok: true }
+  })
+  app.delete('/api/sl/klaenge/:klang', { preHandler: nurSl }, async (req, reply) => {
+    if (!klaenge) return reply.code(503).send({ fehler: 'Klangeffekte sind nicht eingerichtet.' })
+    return klaenge.loeschen((req.params as { klang: string }).klang) ? { ok: true } : reply.code(404).send({ fehler: 'Für diesen Klang ist keine Datei hinterlegt.' })
+  })
   app.get('/api/klaenge', async (req, reply) => {
     if (!ichAus(req)) return reply.code(401).send({ fehler: 'Nicht angemeldet.' })
     return klaenge?.liste() ?? []

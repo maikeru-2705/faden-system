@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { anwenden, leererStand, type Befehl, type GespeichertesEreignis, type MusikAktion, type MusikTitel, type MusikZustand, type Spielstand } from '@faden/game'
 import type { Ich } from './api.ts'
 import { inhaltSetzen } from './inhalt.ts'
+import { ladeKlaenge } from './klang/sfx.ts'
 
 export interface Anwesenheit {
   online: Array<{ id: string; name: string }>
@@ -107,6 +108,9 @@ export function useSpiel(): Spiel {
             break
           case 'musik':
             musikUebernehmen(m.musik)
+            break
+          case 'klaenge':
+            void ladeKlaenge(true)
             break
           case 'ok': {
             const id = m.anfrage as string | undefined

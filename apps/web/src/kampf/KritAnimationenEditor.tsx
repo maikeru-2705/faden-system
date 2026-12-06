@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { WEAPON_TYPES, type WeaponType } from '@faden/rules'
-import { KRIT_STANDARD, KRIT_STILE, type KritAnimationen, type KritAnimationsBild, type KritPreset, type KritStil } from '@faden/shared'
+import { KRIT_BILD_LAGE_GRENZEN, KRIT_BILD_LAGE_STANDARD, KRIT_STANDARD, KRIT_STILE, type KritAnimationen, type KritAnimationsBild, type KritBildLage, type KritPreset, type KritStil } from '@faden/shared'
 import { api } from '../api.ts'
 import { content } from '../inhalt.ts'
 import { WAFFENART_NAME } from '../figuren/bogen.ts'
@@ -17,6 +17,13 @@ const STIL_NAME: Record<KritStil, string> = {
   faustschlag: 'Faustschlag',
 }
 
+const LAGE_NAME: Record<keyof KritBildLage, [string, string]> = {
+  drehung: ['Drehung', '°'],
+  x: ['Vor / zurück', '%'],
+  y: ['Runter / hoch', '%'],
+  groesse: ['Größe', '%'],
+}
+
 const LEER: KritAnimationen = { typen: {}, waffen: {} }
 const dateiId = () => `waffe-${crypto.randomUUID().replaceAll('-', '').slice(0, 20)}`
 
@@ -30,13 +37,15 @@ export function KritAnimationenEditor() {
   const [uploadZiel, setUploadZiel] = useState<'typ' | 'waffe'>('typ')
   const [meldung, setMeldung] = useState('')
   const [fehler, setFehler] = useState<string | null>(null)
-  const [vorschau, setVorschau] = useState<{ preset: KritPreset; art: WeaponType; id: number } | null>(null)
+  // Vorschau zeigt immer das gerade bearbeitete Preset (Lage live); id > 0 spielt Schlag und Krit ab
+  const [vorschau, setVorschau] = useState<{ ziel: 'typ' | 'waffe'; id: number }>({ ziel: 'typ', id: 0 })
   const typDatei = useRef<HTMLInputElement>(null)
   const waffeDatei = useRef<HTMLInputElement>(null)
 
   const waffen = [...content.waffen.values()].filter((waffe) => waffe.art === waffenart).sort((a, b) => a.name.localeCompare(b.name))
   const typPreset = daten.typen[waffenart] ?? KRIT_STANDARD[waffenart]!
   const waffenPreset = waffenId ? daten.waffen[waffenId] : undefined
+  const vorschauPreset = vorschau.ziel === 'waffe' ? (waffenPreset ?? typPreset) : typPreset
 
   useEffect(() => {
     let aktiv = true
@@ -64,7 +73,7 @@ export function KritAnimationenEditor() {
       if (!waffenId) return alt
       return { ...alt, waffen: { ...alt.waffen, [waffenId]: preset } }
     })
-    setVorschau(null)
+    setVorschau((v) => (v.ziel === ziel ? v : { ziel, id: 0 }))
     setFehler(null)
   }
 
@@ -136,17 +145,43 @@ export function KritAnimationenEditor() {
         ;(ziel === 'typ' ? typDatei : waffeDatei).current?.click()
       }}>{preset.bildId ? 'Waffenbild ersetzen' : 'Waffenbild hochladen'}</button>
       {preset.bildId && <button type="button" className="leise" onClick={() => {
-        const { bildId: _bildId, ...ohneBild } = preset
+        const { bildId: _bildId, bildLage: _lage, ...ohneBild } = preset
         presetSetzen(ziel, ohneBild)
-      }}>Icon verwenden</button>}
+      }}>Eingebaute Waffe verwenden</button>}
+      {preset.bildId && lageRegler(preset, ziel)}
     </div>
   )
+
+  // Lage des Waffenbilds in der Hand: so drehen und schieben, dass der Griff am Drehpunkt liegt und die Klinge nach oben zeigt
+  const lageRegler = (preset: KritPreset, ziel: 'typ' | 'waffe') => {
+    const lage = { ...KRIT_BILD_LAGE_STANDARD, ...preset.bildLage }
+    return (
+      <fieldset className="krit-lage" onFocus={() => setVorschau((v) => (v.ziel === ziel ? v : { ziel, id: 0 }))}>
+        <legend>Lage in der Hand <span className="hinweis klein">(Griff auf den pinken Drehpunkt legen, Klinge nach oben)</span></legend>
+        {(Object.keys(LAGE_NAME) as Array<keyof KritBildLage>).map((k) => (
+          <label key={k} className="krit-lage-regler">
+            <span>{LAGE_NAME[k][0]}</span>
+            <input
+              type="range"
+              min={KRIT_BILD_LAGE_GRENZEN[k][0]}
+              max={KRIT_BILD_LAGE_GRENZEN[k][1]}
+              step={k === 'drehung' ? 5 : 1}
+              value={k === 'y' ? -lage.y : lage[k]}
+              onChange={(ev) => presetSetzen(ziel, { ...preset, bildLage: { ...lage, [k]: k === 'y' ? -Number(ev.target.value) : Number(ev.target.value) } })}
+            />
+            <span className="hinweis klein">{k === 'y' ? -lage.y : lage[k]}{LAGE_NAME[k][1]}</span>
+          </label>
+        ))}
+        <button type="button" className="leise" onClick={() => presetSetzen(ziel, { ...preset, bildLage: { ...KRIT_BILD_LAGE_STANDARD } })}>Lage zurücksetzen</button>
+      </fieldset>
+    )
+  }
 
   return (
     <section className="krit-animation-editor" aria-label="Krit-Presets für Waffen">
       <div>
-        <h4>Krit-Moves je Waffenart und Waffe</h4>
-        <p className="hinweis klein">Wähle einen fertigen Move je Waffenart. Einzelne Waffen können diesen Stil überschreiben. Der Kämpfer führt den Move selbst aus (Bogen und Magie schießen ein Geschoss); der Einschlag fällt genau auf den kritischen Treffer. Ein hochgeladenes Waffenbild schwingt in seiner Hand mit.</p>
+        <h4>Waffen-Moves je Waffenart und Waffe</h4>
+        <p className="hinweis klein">Wähle einen fertigen Move je Waffenart. Einzelne Waffen können diesen Stil überschreiben. Der Kämpfer führt den Move selbst aus (Bogen und Magie schießen ein Geschoss); der Einschlag fällt genau auf den kritischen Treffer. Der Move gilt für jeden Schlag; beim Krit fällt er größer aus. Ohne eigenes Bild zeigt die Szene eine eingebaute Waffe; ein hochgeladenes Bild lässt sich unten drehen, verschieben und skalieren.</p>
       </div>
 
       {meldung && <p className="meldung-einstellung" role="status">{meldung}</p>}
@@ -155,7 +190,7 @@ export function KritAnimationenEditor() {
         <>
           <label className="krit-waffenwahl">
             Waffenart
-            <select value={waffenart} onChange={(ev) => { setWaffenart(ev.target.value as WeaponType); setVorschau(null) }}>
+            <select value={waffenart} onChange={(ev) => { setWaffenart(ev.target.value as WeaponType); setVorschau({ ziel: 'typ', id: 0 }) }}>
               {WEAPON_TYPES.map((art) => <option key={art} value={art}>{WAFFENART_NAME[art]}</option>)}
             </select>
           </label>
@@ -166,8 +201,8 @@ export function KritAnimationenEditor() {
               {presetAuswahl(typPreset, 'typ')}
               {bildAktion(typPreset, 'typ')}
             </div>
-            <button type="button" className="leise" onClick={() => setVorschau({ preset: typPreset, art: waffenart, id: Date.now() })}>
-              Standard-Move vorschauen
+            <button type="button" className="leise" onClick={() => setVorschau({ ziel: 'typ', id: Date.now() })}>
+              Standard abspielen (Schlag, dann Krit)
             </button>
           </div>
 
@@ -177,7 +212,7 @@ export function KritAnimationenEditor() {
               <>
                 <label className="krit-preset-feld">
                   Waffe
-                  <select value={waffenId} onChange={(ev) => { setWaffenId(ev.target.value); setVorschau(null) }}>
+                  <select value={waffenId} onChange={(ev) => { setWaffenId(ev.target.value); setVorschau({ ziel: 'waffe', id: 0 }) }}>
                     {waffen.map((waffe) => <option key={waffe.id} value={waffe.id}>{waffe.name}</option>)}
                   </select>
                 </label>
@@ -187,8 +222,8 @@ export function KritAnimationenEditor() {
                   {bildAktion(waffenPreset ?? typPreset, 'waffe')}
                 </div>
                 <div className="zeile">
-                  <button type="button" className="leise" onClick={() => setVorschau({ preset: waffenPreset ?? typPreset, art: waffenart, id: Date.now() })}>
-                    Waffen-Move vorschauen
+                  <button type="button" className="leise" onClick={() => setVorschau({ ziel: 'waffe', id: Date.now() })}>
+                    Waffe abspielen (Schlag, dann Krit)
                   </button>
                   {waffenPreset && <button type="button" className="leise" onClick={waffenPresetZuruecksetzen}>Standard verwenden</button>}
                 </div>
@@ -199,12 +234,10 @@ export function KritAnimationenEditor() {
           <input ref={typDatei} hidden type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={laedt} onChange={(ev) => void bildHochladen(ev.target.files?.[0])} />
           <input ref={waffeDatei} hidden type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={laedt} onChange={(ev) => void bildHochladen(ev.target.files?.[0])} />
 
-          {vorschau && (
-            <div className="krit-animation-vorschau" key={vorschau.id}>
-              <span>Krit-Vorschau · {STIL_NAME[vorschau.preset.stil]}</span>
-              <KritVorschau preset={vorschau.preset} art={vorschau.art} bilder={bilder} start={vorschau.id} />
-            </div>
-          )}
+          <div className="krit-animation-vorschau">
+            <span>Vorschau · {vorschau.ziel === 'waffe' && waffenId ? content.waffen.get(waffenId)?.name ?? waffenId : `Standard ${WAFFENART_NAME[waffenart]}`} · {STIL_NAME[vorschauPreset.stil]}</span>
+            <KritVorschau preset={vorschauPreset} art={waffenart} bilder={bilder} start={vorschau.id} />
+          </div>
 
           <button type="button" className="primaer" disabled={speichert || laedt} onClick={() => void speichern()}>
             {speichert ? 'Wird veröffentlicht …' : 'Krit-Presets für alle speichern'}

@@ -894,3 +894,9 @@ a.knopf { color: var(--ink); text-decoration: none; }
 .zielansage-hintergrund .zielansage { animation: zielansage-rein 400ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
 @keyframes zielansage-rein { from { transform: scale(0.85); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .zielansage-hintergrund, .zielansage-hintergrund .zielansage { animation-duration: 1ms; animation-delay: 0ms; } }
+/* Lage des Waffenbilds (Werkstatt, Waffen-Moves) */
+.krit-lage { flex-basis: 100%; display: grid; gap: 4px; margin: 4px 0 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; }
+.krit-lage legend { padding: 0 4px; font-size: 0.8rem; }
+.krit-lage-regler { display: grid; grid-template-columns: 110px 1fr 3.5em; align-items: center; gap: 8px; font-size: 0.8rem; }
+.krit-lage-regler input { width: auto; }
+.krit-lage button { justify-self: start; }

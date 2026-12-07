@@ -1,4 +1,4 @@
-/** Ansicht „Figuren“: eigene Figuren (Spieler) bzw. alle (SL), Erben (E-115), Erschaffung, Freigabe, Bogen. */
+/** Ansicht „Figuren“: eigene Figuren (Spieler) bzw. alle (SL), der eigene Erbe (E-115), Erschaffung, Freigabe, Bogen. Die SL pflegt Erben in der Werkstatt. */
 import { useEffect, useState } from 'react'
 import { pruefeErschaffung, type Befehl, type FigurState, type Spielstand } from '@faden/game'
 import type { Ich } from '../api.ts'
@@ -13,8 +13,8 @@ export function Figuren({ stand, ich, befehl, bilder, spielerNamen }: { stand: S
   const istSl = ich.rolle === 'sl'
   const alle = Object.values(stand.figuren)
   const sichtbar = istSl ? alle : [...alle.filter((f) => f.besitzer === ich.id), ...alle.filter((f) => f.besitzer !== ich.id && f.status === 'freigegeben')]
-  // Erben (E-115): die SL sieht alle, Spieler den, den sie spielen
-  const erben = [...content.figuren.values()].filter((x) => !stand.figuren[x.id] && (istSl || stand.zuteilung[x.id] === ich.id))
+  // Erben (E-115): Spieler sehen den, den sie spielen; die SL pflegt sie in der Werkstatt (Erben und Gegner → Im Spiel)
+  const erben = istSl ? [] : [...content.figuren.values()].filter((x) => !stand.figuren[x.id] && stand.zuteilung[x.id] === ich.id)
   const istErbe = (id: string | null) => !!id && erben.some((x) => x.id === id)
   const [auswahl, setAuswahl] = useState<string | null>(sichtbar[0]?.id ?? erben[0]?.id ?? null)
   const [neu, setNeu] = useState(false)
@@ -65,7 +65,7 @@ export function Figuren({ stand, ich, befehl, bilder, spielerNamen }: { stand: S
     inhalt = (
       <section className="panel figuren-leer">
         <h1>Figuren</h1>
-        <p>{istSl ? 'Noch keine Spielerfiguren. Die Spieler erschaffen ihre Figuren hier und reichen sie ein; du gibst sie frei.' : 'Du hast noch keine Figur. Leg los mit „Neue Figur“.'}</p>
+        <p>{istSl ? 'Noch keine Spielerfiguren. Die Spieler erschaffen ihre Figuren hier und reichen sie ein; du gibst sie frei. Die Erben findest du in der Werkstatt unter „Erben und Gegner“.' : 'Du hast noch keine Figur. Leg los mit „Neue Figur“.'}</p>
         {!istSl && (
           <button className="primaer" onClick={() => setNeu(true)}>
             Neue Figur erschaffen

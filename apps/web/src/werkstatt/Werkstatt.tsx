@@ -16,6 +16,7 @@ export function Werkstatt({
   bilder,
   musik,
   befehl,
+  spielerNamen,
 }: {
   inhaltVersion: number
   imSpielStarten: (begegnung: string) => void
@@ -23,6 +24,7 @@ export function Werkstatt({
   bilder: Record<string, number>
   musik: MusikDaten | null
   befehl: (b: Befehl) => Promise<string | null>
+  spielerNamen: Record<string, string>
 }) {
   const [bereich, setBereich] = useState<'karten' | 'begegnungen' | 'szenen' | 'faehigkeiten' | 'figuren' | 'bilder'>('karten')
   return (
@@ -56,7 +58,7 @@ export function Werkstatt({
       ) : bereich === 'faehigkeiten' ? (
         <FaehigkeitenEditor inhaltVersion={inhaltVersion} />
       ) : bereich === 'figuren' ? (
-        <FigurenEditor inhaltVersion={inhaltVersion} />
+        <FigurenEditor inhaltVersion={inhaltVersion} stand={stand} befehl={befehl} bilder={bilder} spielerNamen={spielerNamen} />
       ) : (
         <BilderEditor stand={stand} bilder={bilder} befehl={befehl} />
       )}

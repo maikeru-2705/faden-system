@@ -287,6 +287,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
           bilder={spiel.bilder}
           musik={spiel.musik}
           befehl={befehl}
+          spielerNamen={Object.fromEntries(spiel.anwesenheit.spieler.map((p) => [p.id, p.name]))}
           imSpielStarten={async (id) => {
             setAnsicht('spiel')
             setAuswahl(null)

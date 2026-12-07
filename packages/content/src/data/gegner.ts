@@ -223,6 +223,25 @@ export const gegner: In[] = [
     faehigkeiten: ['kristallwolke_zuenden'],
     alt5e: 'Cultist Fanatic (HG 2)', beschreibung: 'Seher und Prediger des Kults: lesen im Drehbuch, kämpfen ungern.',
   },
+  // ── Kampagne Arc 2 (E-131, eigen) ─────────────────────────────────────────
+  {
+    id: 'riss_echo', name: 'Riss-Echo', familie: 'einzigartig', rolle: 'standard',
+    basis: st(18, 0, 7, 6, 6, 2, 5, 1, 0), wachstum: st(60, 0, 50, 40, 40, 10, 40, 10, 0),
+    linie: [{ abStufe: 1, klasse: 'lore_traumfresser', waffe: 'sog' }],
+    faehigkeiten: ['koerperlos'],
+    alt5e: 'Wraith / Specter (umgefärbt)', beschreibung: 'Das Echo eines Kriegers, der vor Jahrhunderten im Riss fiel. Schwebt, zieht Kraft, kennt nur seine letzte Schlacht.',
+  },
+  {
+    id: 'fundamentwaechter', name: 'Fundament-Wächter', familie: 'einzigartig', rolle: 'elite',
+    basis: st(30, 9, 0, 2, 4, 10, 3, 0, 0), wachstum: st(110, 60, 0, 10, 30, 65, 20, 0, 0),
+    linie: [
+      { abStufe: 20, klasse: 'bastion', waffe: 'stahllanze' },
+      { abStufe: 35, klasse: 'unbeugsamer', waffe: 'silberlanze' },
+    ],
+    tags: ['gepanzert'],
+    alt5e: 'Stone Golem / Helmed Horror', beschreibung: 'Uraltes Konstrukt der Erbauer von Vireth-Korth. Greift nur an, wer den Boden der versiegelten Stadt betritt.',
+  },
+
 
   // ── Geschriebene (One-Shot; „Das Drehbuch kennt dich“) ────────────────────
   {

@@ -242,6 +242,42 @@ gegnerBloecke(
   'gegner-arc1.md',
 )
 
+// Kampagne, Arc 2 (Stufen 20–33, etwa 1,5 pro Session; E-131). Feste Liste wie Arc 1 und 3.
+gegnerBloecke(
+  'Gegner von Arc 2 – Werteblöcke',
+  [
+    { vorlage: 'erfahrene_stille_hand', stufe: 23, wo: 'Session 11' },
+    { vorlage: 'stille_hand', stufe: 20, wo: 'Session 11' },
+    { vorlage: 'soeldner', stufe: 20, wo: 'Session 11 (Späher in fremder Uniform)' },
+    { vorlage: 'eiferer', stufe: 24, wo: 'Session 12 (Selm Ardig)' },
+    { vorlage: 'erfahrene_stille_hand', stufe: 24, wo: 'Session 12' },
+    { vorlage: 'stille_hand', stufe: 21, wo: 'Session 12' },
+    { vorlage: 'geschriebener_soldat', stufe: 21, wo: 'Session 12' },
+    { vorlage: 'riss_echo', stufe: 23, wo: 'Session 13 (Krieger)' },
+    { vorlage: 'riss_echo', stufe: 26, wo: 'Session 13 (Feldherr)' },
+    { vorlage: 'geschriebener_soldat', stufe: 23, wo: 'Session 13 (Rückblende)' },
+    { vorlage: 'vollstrecker', stufe: 26, wo: 'Session 13 (Rückblende)' },
+    { vorlage: 'ritter', stufe: 27, wo: 'Session 14 (Wächter des Ordens, optional)' },
+    { vorlage: 'kaempfer', stufe: 24, wo: 'Session 14 (optional)' },
+    { vorlage: 'kaempfer', stufe: 26, wo: 'Session 15 (Unbeugsame, optional)' },
+    { vorlage: 'vollzieher', stufe: 27, wo: 'Session 16' },
+    { vorlage: 'ritter', stufe: 30, wo: 'Session 16 (Ordensritter mit Fesseln)' },
+    { vorlage: 'richter_torvek', stufe: 30, wo: 'Session 16 (nur Runde 1)' },
+    { vorlage: 'eiserner', stufe: 32, wo: 'Session 17' },
+    { vorlage: 'vollzieher', stufe: 29, wo: 'Session 17' },
+    { vorlage: 'fundamentwaechter', stufe: 33, wo: 'Session 18' },
+    { vorlage: 'kaempfer', stufe: 35, wo: 'Session 19 (Thessa Grimwald)' },
+    { vorlage: 'ritter', stufe: 35, wo: 'Session 19 (Unbeugsame)' },
+    { vorlage: 'vollstrecker', stufe: 35, wo: 'Session 19' },
+    { vorlage: 'geschriebener_soldat', stufe: 32, wo: 'Session 19' },
+    { vorlage: 'gewissheitswaechter', stufe: 36, wo: 'Session 20' },
+    { vorlage: 'vollstrecker', stufe: 36, wo: 'Session 20' },
+    { vorlage: 'geschriebener_soldat', stufe: 33, wo: 'Session 20 (die Schieber)' },
+    { vorlage: 'erfahrene_stille_hand', stufe: 36, wo: 'Session 20 (bedrängen Lio)' },
+  ],
+  'gegner-arc2.md',
+)
+
 // Kampagne, Arc 3 (Stufen 35–45; Gegnerstufe = Gruppenstufe ± Rolle, 08 §3). Noch ohne Karten, darum als feste Liste.
 gegnerBloecke(
   'Gegner von Arc 3 – Werteblöcke',

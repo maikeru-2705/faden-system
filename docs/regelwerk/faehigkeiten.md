@@ -232,4 +232,4 @@ Klassenfähigkeiten gelten, solange die Klasse aktiv ist. Meisterungen lernt man
 | **Feld der Stille** | Zu Beginn der Gegnerphase: jede gegnerische Einheit in 2 Feldern: Erstarrung +1, Chance 40 + (Mag − Res) / 2. *(Plattform)* | Richter Torvek |
 | **Die Routine ist beendet** | Bekommt Torvek eine Wahl statt eines Urteils (Aldeons Ring oder ein Brief, Aktion neben ihm, keine Probe), befiehlt er es: Alle Willenlosen scheiden aus der Begegnung aus. *(Plattform)* | Richter Torvek |
 | **Goreth Vael** | Benennt ihn seine Schwester (Aktion neben ihm), handelt er eine Runde nicht, gibt alle gestohlenen Träume frei und scheidet als gewöhnlicher Wunschloser aus. *(Plattform)* | Fürst Vael'goreth |
-| **Körperlos** | Physischer Schaden gegen ihn ist halbiert. | Traumfresser |
+| **Körperlos** | Physischer Schaden gegen ihn ist halbiert. | Riss-Echo, Traumfresser |

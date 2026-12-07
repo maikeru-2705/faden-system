@@ -36,7 +36,7 @@ Ermittelt per Suche nach 5e-Begriffen (Stand 2026-11-30). Zahlen = Treffer der S
 | `Kampagnen Arks/Arc 1/Arc 1 - Sessionplan.md` (20) | ✅ 2026-12-07 (E-130): Stufen 1–19 (etwa 2 pro Session), Budgets nach §5, Proben statt SG; Werte in der neuen Notiz `Arc 1 - Gegnerwerte.md`. |
 | `Kampagnen Arks/Arc 1/Session 1 - Der Tag der Brücke.md` (6) | ✅ 2026-12-07 (E-130): Stille Hand verweist auf die Vorlage, Kristallwolke und Einsturz nach E-128 in Feldern, Spielerphase zuerst. |
 | `Kampagnen Arks/Arc 1/Arc 1 - Das erste Erlöschen.md` | ✅ 2026-12-07: Stufenangaben. |
-| `Kampagnen Arks/Arc 2/Arc 2 - Sessionplan.md` (19), `Arc 2 - Der Riss zwischen den Welten.md` | wie Arc 1; Stufen 6–10 → 20–35. |
+| `Kampagnen Arks/Arc 2/Arc 2 - Sessionplan.md` (19), `Arc 2 - Der Riss zwischen den Welten.md` | ✅ 2026-12-07 (E-131): Stufen 20–33 (etwa 1,5 pro Session), Budgets nach §5, Proben statt SG, Erschöpfung → Wunde; Werte in der neuen Notiz `Arc 2 - Gegnerwerte.md`. |
 | `Kampagnen Arks/Arc 3/Arc 3 - Sessionplan.md` (21), `Arc 3 - Die Herkunft.md` | ✅ 2026-12-07 (E-127): Stufen 35–45, Budgets nach §5, Proben statt SG; Werte in der neuen Notiz `Arc 3 - Gegnerwerte.md`. |
 | `Kampagnen Arks/Arc 3/Arc 3 - Gegner des Finales.md` (18) | ✅ 2026-12-07 (E-127): Aldeon als Mehrphasen-Boss mit drei HP-Balken ([03](03-waffen-gegenstaende-faehigkeiten.md) §8). |
 | `Kampagne - Übersicht.md` | Stufentabelle der Arcs; Tracker bleiben. |
@@ -49,6 +49,8 @@ Ermittelt per Suche nach 5e-Begriffen (Stand 2026-11-30). Zahlen = Treffer der S
 Asha Maren · Brannoc Maren · Caelith Vey · Fürst Vael'goreth · Garreth Holm · Ilse und Ama Hald · **Jorin Hald** · Legat Asmund Krell · **Lio** · Maelis Orvane und Hedrik Varn · Muttchen Grau · Mutter Ilka · Mütterchen Korr · Orin Thal · Pip · Richter Torvek · Seher Ennor · Selm Ardig · Sennaya Vael · Thessa Grimwald · Vaskar Dûn · Veyra Lunn
 
 Muster: „*Guard* → *Warrior Veteran* → *Knight*“ (Werte je Arc) → **neu:** Klasse + Stufe je Arc, z. B. „Rekrut Lv 3 → Wächter Lv 22 → Bastion Lv 37“. Lio und Jorin bekommen volle Figurenbögen (Begleiter, [04](04-lore-mechaniken.md) §8): ✅ 2026-12-07 (E-129), Stufenplan in `packages/content/src/data/begleiter.ts`, Bögen in `docs/boegen/lio.md` und `jorin.md`.
+
+**Stand 2026-12-07:** Alle 22 Werte-Abschnitte sind umgestellt (Arc-1-NSCs mit E-130, Arc-2-NSCs mit E-131, Vael'goreth und Torvek für Arc 3 mit E-127). Wer nicht kämpft (Ilse, Ama, Korr, Pip), hat keine Kampfwerte mehr; NSC-Verbündete (Garreth, Vaskar) sind Ritter auf Gruppenstufe +3 und schützen nur.
 
 ## 3. Umrechnungsregeln 5e → neu
 

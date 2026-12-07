@@ -208,6 +208,14 @@ Vorgefertigte Figuren (`packages/content/src/data/erben.ts`) mit allen Fähigkei
 | Eiferer | 25 | Stille Hand | Flamme | 36 | 7 | 16 | 15 | 15 | 6 | 13 | 11 | 10 | 93 | 13 |
 | Eiferer | 38 | Stille Hand | Lohe | 45 | 10 | 22 | 20 | 20 | 9 | 17 | 15 | 14 | 92 | 22 |
 | Eiferer | 45 | Stille Hand | Lohe | 50 | 11 | 25 | 23 | 23 | 10 | 20 | 17 | 17 | 95 | 25 |
+| Riss-Echo | 1 | Traumfresser | Sog | 18 | 0 | 7 | 6 | 6 | 2 | 5 | 1 | 6 | 83 | 3 |
+| Riss-Echo | 10 | Traumfresser | Sog | 23 | 0 | 11 | 9 | 9 | 2 | 8 | 1 | 9 | 85 | 5 |
+| Riss-Echo | 25 | Traumfresser | Sog | 32 | 0 | 19 | 15 | 15 | 4 | 14 | 3 | 15 | 89 | 9 |
+| Riss-Echo | 38 | Traumfresser | Sog | 40 | 0 | 25 | 20 | 20 | 5 | 19 | 4 | 20 | 92 | 12 |
+| Riss-Echo | 45 | Traumfresser | Sog | 44 | 0 | 29 | 23 | 23 | 6 | 22 | 5 | 23 | 94 | 14 |
+| Fundament-Wächter | 25 | Bastion | Stahllanze | 66 | 28 | 0 | 1 | 14 | 34 | 9 | 0 | 0 | 89 | 7 |
+| Fundament-Wächter | 38 | Unbeugsamer | Silberlanze | 84 | 38 | 0 | 3 | 19 | 46 | 14 | 0 | 3 | 94 | 9 |
+| Fundament-Wächter | 45 | Unbeugsamer | Silberlanze | 92 | 42 | 0 | 4 | 21 | 50 | 15 | 0 | 4 | 96 | 10 |
 | Geschriebener Soldat | 1 | Geschriebener | Drehbuchklinge | 22 | 7 | 0 | 5 | 8 | 5 | 2 | 0 | 1 | 98 | 4 |
 | Geschriebener Soldat | 10 | Geschriebener | Drehbuchklinge | 28 | 11 | 0 | 8 | 12 | 8 | 3 | 0 | 5 | 102 | 6 |
 | Geschriebener Soldat | 25 | Geschriebener | Drehbuchklinge | 40 | 17 | 0 | 13 | 21 | 13 | 5 | 0 | 11 | 111 | 10 |

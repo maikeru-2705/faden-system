@@ -1,5 +1,5 @@
 /**
- * Waffen-Moves (Presets aus der Werkstatt) für jeden Schlag der Kampfszene, wie bei Fire Emblem:
+ * Waffen-Moves (Presets aus der Werkstatt) für jeden Schlag der Kampfszene:
  * Der Kämpfer tritt vor, die Waffe führt den Hieb, Stoß oder Schuss aus. Bogen und Magie schicken ein Geschoss
  * von seiner Position zum Ziel. Beim Krit derselbe Move größer: weiter Schwung mit Leuchtspur, Sturm, Kamerafahrt.
  * Der Einschlag fällt genau auf den Treffer der Szene, damit Zahl, Blitz und Bewegung zusammenpassen.

@@ -15,7 +15,7 @@ import { Symbol } from './Symbol.tsx'
 export interface Bereiche {
   bewegung: Set<string>
   angriff: Set<string>
-  /** Stabreichweite von allen erreichbaren Feldern (grün, wie in FE). */
+  /** Stabreichweite von allen erreichbaren Feldern (grün). */
   heilung?: Set<string>
   bedrohung: Set<string>
   ziele: Set<string>

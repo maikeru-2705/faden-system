@@ -224,7 +224,7 @@ function gerufeneEinheit(c: Content, stand: Spielstand, vorlage: string, stufe: 
 }
 
 /**
- * Auren mit Chance (FW „Regieanweisung“, E-123): zu Beginn der eigenen Phase würfelt jede Einheit der Seite einmal
+ * Auren mit Chance („Regieanweisung“, E-123): zu Beginn der eigenen Phase würfelt jede Einheit der Seite einmal
  * mit der höchsten Chance ihrer Auren; gelingt der Wurf, wirken diese Auren bis zum nächsten Wurf.
  */
 export function aurenWuerfe(c: Content, stand: Spielstand, seite: Seite, rng: Rng): Ereignis | null {

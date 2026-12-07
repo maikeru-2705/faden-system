@@ -45,7 +45,7 @@ export const UNTERSTUETZUNG_TEXTE: Record<Unterstuetzung, string> = {
 }
 
 /**
- * Unterstützende Befehle (E-110), wie in Fire Emblem: Was `e` mit dem benachbarten Verbündeten `z` tun kann und
+ * Unterstützende Befehle (E-110): Was `e` mit dem benachbarten Verbündeten `z` tun kann und
  * wohin dann wer kommt. Ziel müssen freie, für die jeweilige Einheit betretbare Felder sein (keine Abgründe).
  */
 export function unterstuetzungFelder(c: Content, stand: Spielstand, e: EinheitState, z: EinheitState, art: Unterstuetzung): Array<{ id: string; x: number; y: number }> | string {

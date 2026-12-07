@@ -128,7 +128,7 @@ Unter Windows braucht das Docker Desktop (mit WSL 2).
 
 ## 9. Übernahme aus `ttrpg-aldgrove`
 
-Pfade relativ zu `C:\Repos\VS Code\ttrpg-aldgrove\src\`.
+Pfade relativ zu `src/` im Aldgrove-Repo.
 
 | Was | Woher | Wohin | Anpassung |
 |---|---|---|---|

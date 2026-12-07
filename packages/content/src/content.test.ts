@@ -59,7 +59,7 @@ describe('Kerndaten', () => {
 describe('Fähigkeiten und Kampfkünste', () => {
   const c = loadCoreContent()
 
-  it('jede spielbare Klasse hat ein FW-Vorbild und eine Meisterung; Anfänger haben keine Klassenfähigkeit außer Lied/Tiergestalt (E-117)', () => {
+  it('jede spielbare Klasse hat ein Vorbild und eine Meisterung; Anfänger haben keine Klassenfähigkeit außer Lied/Tiergestalt (E-117)', () => {
     for (const k of [...c.klassen.values()].filter((k) => k.spielbar)) {
       expect(k.vorbild, k.id).toBeDefined()
       expect(k.meisterung ?? k.meisterKunst, k.id).toBeDefined()
@@ -70,7 +70,7 @@ describe('Fähigkeiten und Kampfkünste', () => {
     expect(c.klassen.get('unbeugsamer')?.vorbild).toContain('Schlossritter')
   })
 
-  it('Kampftechniken nach FW (E-117): nur physische Waffen, jede mit Herkunft; je Waffe D bis A vorhanden', () => {
+  it('Kampftechniken (E-117): nur physische Waffen, jede mit Herkunft; je Waffe D bis A vorhanden', () => {
     for (const k of c.kampfkuenste.values()) {
       expect(['schwert', 'lanze', 'axt', 'bogen', 'faust'], k.id).toContain(k.art)
       expect(k.herkunft, k.id).toMatch(/FW/)
@@ -83,7 +83,7 @@ describe('Fähigkeiten und Kampfkünste', () => {
     expect(c.kampfkuenste.get('astra')).toMatchObject({ schlaege: { anzahl: 5, prozent: 50 }, keinNachsetzen: true, nurMeisterung: true })
   })
 
-  it('Waffenrang-Fähigkeiten folgen der FW-Linie (Treffer +3 … Treffer/Ausweichen +10, Angriff +3)', () => {
+  it('Waffenrang-Fähigkeiten folgen der Linie (Treffer +3 … Treffer/Ausweichen +10, Angriff +3)', () => {
     expect(c.faehigkeiten.get('rang_schwert_d')?.effekte).toEqual([{ typ: 'kampf', bonus: { hit: 3 }, bedingung: { waffenart: ['schwert'] } }])
     expect(c.faehigkeiten.get('rang_axt_s')?.effekte).toEqual([{ typ: 'kampf', bonus: { hit: 10, avoid: 10, atk: 3 }, bedingung: { waffenart: ['axt'] } }])
   })
@@ -116,7 +116,7 @@ describe('Fähigkeiten und Kampfkünste', () => {
     expect(() => loadContent({ ...raw, figuren })).toThrow(/crescendo ist nicht gelernt/)
   })
 
-  it('Klassenfähigkeit wirkt: Klingentänzer-Söldner hat mit Schwert Krit +3 (Myrmidone)', () => {
+  it('Klassenfähigkeit wirkt: Klingentänzer-Söldner hat mit Schwert Krit +3', () => {
     const s = enemyUnit(c, 'soeldner', 25)
     const ohne = { ...s, effects: [] }
     const ziel = enemyUnit(c, 'soldat', 25)

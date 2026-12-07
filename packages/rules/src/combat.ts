@@ -33,7 +33,7 @@ export interface SideForecast {
   attacks: 1 | 2
   /** Schläge des ersten Angriffs (mehrere bei Techniken wie Astra). Nachsetzen nach einer Technik ist 1 Schlag ohne sie. */
   strikes: number
-  /** Nachsetzen nach einer Kampftechnik: ohne deren Boni (FW). Fehlt: wie der erste Angriff. */
+  /** Nachsetzen nach einer Kampftechnik: ohne deren Boni. Fehlt: wie der erste Angriff. */
   folge?: { damage: number; hit: number; crit: number }
   /** Auslöser der Kampftechnik: Angriff + atk mit dieser Chance. */
   kunstProc?: { chance: number; atk: number }
@@ -72,7 +72,7 @@ export interface Forecast {
 }
 
 export interface CombatOptions {
-  /** Kampftechnik des Angreifers: ihre Boni gelten für den ersten Angriff; Nachsetzen bleibt möglich (FW). */
+  /** Kampftechnik des Angreifers: ihre Boni gelten für den ersten Angriff; Nachsetzen bleibt möglich. */
   art?: CombatArt
 }
 
@@ -207,7 +207,7 @@ function forecastPrepared(A: Prepared, D: Prepared, distance: number) {
   }
   const counterBlocked = A.skills.rules.noCounterForEnemy || A.art?.keinGegenangriff === true
   const attacker = side(A, D)
-  // Nachsetzen nach einer Kampftechnik: ohne deren Boni (FW)
+  // Nachsetzen nach einer Kampftechnik: ohne deren Boni
   const folge = A.plain && attacker.attacks === 2 ? side({ unit: A.plain, skills: A.skills, art: undefined }, D) : null
   return {
     attacker,

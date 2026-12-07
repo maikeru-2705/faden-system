@@ -4,7 +4,7 @@
 
 ## Reihenfolge (Autor, 2026-12-01)
 1. **2c-1 Kampfablauf:** Gegnerzug-Vorschläge, Auren, Phasen-Effekte, Verstärkung, Sieg.
-2. **2c-2 Kampfszene:** Fire-Emblem-artige Szene bei jedem Schlagabtausch.
+2. **2c-2 Kampfszene:** Kampfszene bei jedem Schlagabtausch.
 3. **2c-3 Sonderaktionen:** Lied, Heilende Hand, Kristallwolke, Omnis' Seiten, Benennen … (eigene Runde mit Fragen).
 
 ## Entscheidungen
@@ -45,5 +45,5 @@
 | B | Oberfläche 2c-1 | im Browser: Gegnerphase mit Vorschlägen durchgespielt, Sieg-Hinweis | ✅ |
 | C | Kampfszene 2c-2 | Bilder in der Werkstatt, Szene für alle, Einstellung je Spieler, Überspringen | ✅ |
 | D | Doku | Anleitung, Spezifikation 06 M3 abgehakt | ✅ |
-| E | 2c-3a FE-Grundlagen | Gegenstände, Tauschen, Retten/Absetzen, Türen/Truhen/Hebel, Fähigkeiten als Knopf; Tests und Browser | ✅ |
+| E | 2c-3a Taktik-Grundlagen | Gegenstände, Tauschen, Retten/Absetzen, Türen/Truhen/Hebel, Fähigkeiten als Knopf; Tests und Browser | ✅ |
 | F | 2c-3b Fähigkeiten | nach der Überarbeitung der Heldinnen- und Gegnerfähigkeiten: Wirkungen, Flächen, Proben, KI-Vorschläge; Omnis’ Seiten, Benennen, Fäden | offen |

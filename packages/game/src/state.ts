@@ -67,9 +67,9 @@ export interface EinheitState {
   zuegeUebrig?: number
   /** Genutzte aktive Fähigkeiten dieser Begegnung (E-97): Anzahl und Runde des letzten Einsatzes. */
   nutzungen?: Record<string, { anzahl: number; runde: number }>
-  /** Besiegte Gegner in dieser Begegnung (FW „Beschleunigen“, E-123). */
+  /** Besiegte Gegner in dieser Begegnung („Beschleunigen“, E-123). */
   siege?: number
-  /** Auren mit Chance (FW „Regieanweisung“, E-123): beim letzten Wurf zu Beginn der eigenen Phase ausgelöst. */
+  /** Auren mit Chance („Regieanweisung“, E-123): beim letzten Wurf zu Beginn der eigenen Phase ausgelöst. */
   auraAktiv?: boolean
   /** Barriere (E-124): übrige Kreise, Punkte des äußeren, Punkte je Kreis, versiegelt. */
   barriere?: { kreise: number; punkte: number; max: number; versiegelt: boolean }

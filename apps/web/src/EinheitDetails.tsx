@@ -1,5 +1,5 @@
 /**
- * Statusbildschirm einer Einheit während der Begegnung (E-116), aufgeteilt in Seiten wie in Fortune's Weave:
+ * Statusbildschirm einer Einheit während der Begegnung (E-116), aufgeteilt in Seiten:
  * 1 Übersicht (Statuswerte mit Gesamtwert, Kampfwerte, Ausgerüstet und Inventar, Fähigkeitslevel, Fähigkeiten, Zustand),
  * 2 Techniken und Magie (Kampftechniken, Angriffsmagie, Beistehmagie), 3 Klassenübersicht, 4 Steckbrief, 5 Wichtiges.
  * Nur ansehen, nichts ändern. ← → (oder 1–5) blättern; Esc und „R“ schließen (in Spiel.tsx).
@@ -292,7 +292,7 @@ function Uebersicht({ c, stand, e, jetzt, basis, klasse }: { c: Content; stand: 
             )
           })}
         </ul>
-        <p className="gesamtwert erklaert" title="Summe aller Grundwerte (HP bis Cha) ohne Boni – in Fire Emblem „BST“ (Base Stat Total).">
+        <p className="gesamtwert erklaert" title="Summe aller Grundwerte (HP bis Cha) ohne Boni.">
           Macht (Gesamt) <strong>{gesamt}</strong>
         </p>
       </section>

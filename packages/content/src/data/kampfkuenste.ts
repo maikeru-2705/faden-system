@@ -1,10 +1,9 @@
 /**
  * Kampftechniken – docs/specs/03-waffen-gegenstaende-faehigkeiten.md §5 (E-117).
- * Werte 1:1 aus Fire Emblem: Fortune's Weave (FW); Namen: offizielle deutsche FW-Fassung, sonst die deutsche
- * Three-Houses-Fassung (3H), sonst eigene Übersetzung („übersetzt“). `herkunft` hält die Quelle fest.
- * Gelernt beim Erreichen des Waffenrangs, nach FW-Stufe: Grund (Hb 2) auf D, Effektiv/Krit auf C,
+ * `herkunft` hält die Quelle von Name und Werten fest.
+ * Gelernt beim Erreichen des Waffenrangs, nach Stufe: Grund (Hb 2) auf D, Effektiv/Krit auf C,
  * Auslöser und magische auf B, schwere (Mt +12) auf A und S. Astra lernt man nur mit der Meisterung der Klingenheiligen.
- * FW-Regeln: Der Bonus einer Technik gilt nur für den ersten Schlag; Nachsetzen ist erlaubt (normaler Schlag),
+ * Regeln: Der Bonus einer Technik gilt nur für den ersten Schlag; Nachsetzen ist erlaubt (normaler Schlag),
  * außer bei „kein Nachsetzen“. Stäbe und Magie haben keine Kampftechniken.
  */
 import type { z } from 'zod'

@@ -128,7 +128,7 @@ describe('Kampfkünste', () => {
   const schnell = unit('A', { stats: stats({ spd: 20 }) })
   const d = unit('D', { stats: stats({ hp: 60 }) })
 
-  it('mutig: zwei Schläge, danach Nachsetzen ohne die Technik (FW)', () => {
+  it('mutig: zwei Schläge, danach Nachsetzen ohne die Technik', () => {
     const fc = forecast(schnell, d, 1, { art: doppelhieb })
     expect(fc.attacker).toMatchObject({ strikes: 2, attacks: 2, damage: 15 + 3 - 5, folge: { damage: 15 + 5 - 5 } })
     expect(fc.art).toEqual({ id: 'doppelhieb', hb: 4 })

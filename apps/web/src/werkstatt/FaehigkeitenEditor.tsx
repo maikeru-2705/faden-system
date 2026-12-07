@@ -316,7 +316,6 @@ export function FaehigkeitenEditor({ inhaltVersion }: { inhaltVersion: number })
               <span className="hinweis klein">{art === 'faehigkeiten' ? 'Fähigkeit' : 'Kampftechnik'} · {neu ? 'neu' : eigen ? 'eigen' : 'eingebaut'}</span>
               <h2>{aktuell.name || 'Ohne Namen'}</h2>
               {aktuell.beschreibung && <p>{aktuell.beschreibung}</p>}
-              {'herkunft' in aktuell && aktuell.herkunft && <p className="hinweis klein">Vorbild: {aktuell.herkunft}</p>}
             </header>
             <div className="knopf-reihe">
               {eigen ? (

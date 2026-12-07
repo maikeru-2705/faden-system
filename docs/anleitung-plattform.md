@@ -9,7 +9,7 @@ Die Plattform läuft auf dem PC der Spielleitung. Die Spieler öffnen im Browser
 Voraussetzung: **Node.js 22.13 oder neuer** (die Datenbank ist das eingebaute `node:sqlite`).
 
 ```sh
-cd "C:\Repos\VS Code\faden-system"
+cd faden-system
 npm install
 npm run sl-passwort -- "ein langes Passwort"   # mindestens 10 Zeichen, in Anführungszeichen
 ```
@@ -61,7 +61,7 @@ Reiter **SL** → Name eintragen → **Link erstellen** → **Kopieren** → den
 2. **Begegnung** und **Startzone** wählen, unter **Es kämpfen mit** die Teilnehmer ankreuzen (vorausgewählt: alle freigegebenen Spielerfiguren, sonst die Erben) → **Starten**. Die Sonderregeln der Begegnung stehen aufklappbar darunter.
    - **Aufstellung vor dem Kampf** (Haken, Standard an): Die Spieler wählen eine eigene Einheit und klicken ein Startfeld oder eine andere eigene Einheit (tauschen). Danach drückst du **Kampf beginnen**, erst dann läuft das Phasenbanner.
    - Figuren mit 2 Wunden sind bis zum Lager ausgegraut.
-   - **Zielansage** (E-125): Nach „Kampf beginnen“ (ohne Aufstellung gleich beim Start) sehen alle Sieg und Niederlage, wie in Fire Emblem. Wer **Los!** drückt (oder Enter/Esc), schließt sie für alle; dann startet die Musik der Begegnung von selbst und stoppt, wenn die Begegnung endet. Niederlage und Musik (ein Titel in Schleife oder eine ganze Liste) stellst du in der Werkstatt bei der Begegnung unter **Zielansage und Musik** ein.
+   - **Zielansage** (E-125): Nach „Kampf beginnen“ (ohne Aufstellung gleich beim Start) sehen alle Sieg und Niederlage. Wer **Los!** drückt (oder Enter/Esc), schließt sie für alle; dann startet die Musik der Begegnung von selbst und stoppt, wenn die Begegnung endet. Niederlage und Musik (ein Titel in Schleife oder eine ganze Liste) stellst du in der Werkstatt bei der Begegnung unter **Zielansage und Musik** ein.
 3. **Spielerphase:** Jeder wählt seine Einheit (auf der Karte oder über die Namens-Chips oben links auf der Karte). Blau = Bewegung, rot = Angriffsreichweite, grün = Reichweite der Stäbe. Feld anklicken → die Einheit gleitet hin, und das **Befehlsmenü** öffnet sich am Kartenrand: **Angreifen** (rot umrandete Ziele, Gegner anklicken → Vorhersage → **Angreifen**), **Heilen**, **Gegenstand**, **Öffnen**, **Tragen**/**Absetzen**, **Wachrütteln**, **Unterstützen** (Stoßen, Umstellen, Platztausch, Zurückziehen mit einem benachbarten Verbündeten), **Warten**. **Mehr …** führt in die Seitenleiste (Tauschen, Fähigkeiten). Ohne zu ziehen: die gewählte Einheit noch einmal anklicken öffnet das Menü an Ort und Stelle. **Esc** geht einen Schritt zurück. **Zug zurück** (oder Esc im Befehlsmenü) stellt die Einheit wieder aufs alte Feld, solange sie noch nicht gehandelt hat – das können Spieler selbst, ohne die SL.
    - **Status** (im Befehlsmenü, oben im Einheiten-Reiter oder Taste **R**) zeigt das Statusbild der gewählten Einheit in fünf Seiten (Pfeiltasten **←/→** oder **1–5**): **Übersicht** (Statuswerte mit Obergrenzen und Macht, Kampfwerte samt Boni von Gelände und Auren, Ausgerüstet, Inventar, Fähigkeitslevel, Fähigkeiten, Stärkungen und Schwächungen), **Techniken und Magie** (Kampftechniken, Angriffs- und Beistandsmagie mit Nutzungen), **Klassen**, **Steckbrief** und **Wichtiges**. Oben links stehen Bewegungsart, Rüstung und Familie als Symbole. Esc oder R schließt es. Spieler sehen verbündete Einheiten, die SL alle (E-116, E-122).
    - **Erklärungen beim Überfahren:** Gepunktet unterstrichene Werte (Statusbild, Seitenleiste, Bögen) erklären sich beim Überfahren mit der Maus: Grundwerte, Kampfwerte mit Formel, mentale Werte. **Erstarrung** zeigt im Statusbild alle vier Stufen, die erreichten hervorgehoben, und wie man sie loswird.
@@ -107,7 +107,7 @@ Oben **Figuren** (für alle).
    3. 12 Punkte auf die Werte
    4. 350 % Wachstum
    5. 16 Anlagen-Punkte
-   6. persönliche Fähigkeit (aus der Liste oder eigene als Text). Jede aus der Liste ist eine **Linie** wie in Fire Emblem: mit Stufe 20 und 35 lernt die Figur dazu eine Stufenfähigkeit, die einen der 5 Plätze belegt (die höhere ersetzt die niedrigere). Die Liste zeigt beide gleich mit.
+   6. persönliche Fähigkeit (aus der Liste oder eigene als Text). Jede aus der Liste ist eine **Linie**: mit Stufe 20 und 35 lernt die Figur dazu eine Stufenfähigkeit, die einen der 5 Plätze belegt (die höhere ersetzt die niedrigere). Die Liste zeigt beide gleich mit.
    7. Übersicht
 
    Rechts zeigt die Vorschau, wohin sich die Figur bis Stufe 45 grob entwickelt. Was noch fehlt, steht in der Übersicht.
@@ -128,7 +128,7 @@ Oben **Figuren** (für alle).
 - **Im Lager** (solange keine Begegnung läuft):
   - **Klasse wechseln:** Freigeschaltet ist eine Klasse ab ihrer Stufe und mit dem nötigen Waffenrang. Meisterklassen brauchen zusätzlich die Story-Bedingung der SL. Vorher/Nachher wird angezeigt.
   - **Inventar:** ausrüsten (die erste Waffe ist ausgerüstet), in den Konvoi legen, aus dem Konvoi nehmen. Höchstens 5 Gegenstände pro Figur.
-  - **Fähigkeiten und Kampftechniken** (E-111, E-117): Persönliche Fähigkeit, Klassenfähigkeit, Lore und Talismane (z. B. Brams Laterne) gelten immer. Darunter steht alles Gelernte mit Häkchen: **5 Fähigkeiten** und **3 Kampftechniken plus Klassenbonus** (z. B. Bastion 5) lassen sich ausrüsten, dann **Ausrüstung übernehmen**. Gelernt wird von selbst – Waffenrang D bis S bringt Fähigkeiten und Techniken, Klassen-EP die Meisterung. Alles folgt Fire Emblem: Fortune's Weave. Unter jedem Rang steht, was beim nächsten dazukommt. Neues zeigt die Plattform allen an („Neu gelernt!“) und legt es in freie Slots.
+  - **Fähigkeiten und Kampftechniken** (E-111, E-117): Persönliche Fähigkeit, Klassenfähigkeit, Lore und Talismane (z. B. Brams Laterne) gelten immer. Darunter steht alles Gelernte mit Häkchen: **5 Fähigkeiten** und **3 Kampftechniken plus Klassenbonus** (z. B. Bastion 5) lassen sich ausrüsten, dann **Ausrüstung übernehmen**. Gelernt wird von selbst – Waffenrang D bis S bringt Fähigkeiten und Techniken, Klassen-EP die Meisterung. Unter jedem Rang steht, was beim nächsten dazukommt. Neues zeigt die Plattform allen an („Neu gelernt!“) und legt es in freie Slots.
   - Ausgerüstete Techniken erscheinen beim Angreifen in der Auswahl **Kampftechnik** (nur passend zur Waffe; kosten Haltbarkeit). Ihr Bonus gilt nur im ersten Schlag; die Vorhersage zeigt das Nachsetzen getrennt („(+12)“) und die Chance eines Auslösers.
 - **SL-Werkzeuge am Bogen:**
   - EP geben (z. B. Meilensteine)
@@ -156,7 +156,7 @@ Oben **Figuren** (für alle).
 
 ## 7. Kampfszene
 
-Bei jedem Angriff erscheint für alle eine kurze Szene im Fire-Emblem-Stil. Sie öffnet sich aus der Einheit auf der Karte (Zoom mit Speedlines, die Kämpfer stürmen herein); vor kritischen Treffern blendet „Kritisch!“ mit dem Porträt ein, und die Kamera rückt beim Treffer heran: links steht die Seite, deren Phase läuft (in der Spielerphase die Verbündeten, in der Gegnerphase die Gegner), mit Anlauf, Waffeneffekt, Schadenszahlen und HP-Leisten. Kritische Treffer blitzen.
+Bei jedem Angriff erscheint für alle eine kurze Kampfszene. Sie öffnet sich aus der Einheit auf der Karte (Zoom mit Speedlines, die Kämpfer stürmen herein); vor kritischen Treffern blendet „Kritisch!“ mit dem Porträt ein, und die Kamera rückt beim Treffer heran: links steht die Seite, deren Phase läuft (in der Spielerphase die Verbündeten, in der Gegnerphase die Gegner), mit Anlauf, Waffeneffekt, Schadenszahlen und HP-Leisten. Kritische Treffer blitzen.
 
 - **Überspringen:** Klick, Leertaste oder Esc.
 - **Einstellen** (gilt nur für dich): oben in der Szene oder im Reiter **Protokoll** unter „Kampfszenen“: immer zeigen / nur bei Bossen / nicht zeigen.

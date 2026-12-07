@@ -3,7 +3,7 @@
 > **Stand:** 2026-12-01 · Entscheidungen E-88 bis E-90 in [00](../specs/00-vision-und-entscheidungen.md)
 
 ## Ziel
-Die Oberfläche wirkt bisher „zusammengesetzt und chaotisch“ (Autor). Ziel ist eine ruhige, einheitliche Oberfläche, die beim Spielen sofort zeigt, was passiert. Vorbild ist das Gefühl von Fire Emblem: Befehlsmenü neben der Einheit, Vorhersagefenster, Phasenbanner, Bewegung, die man sieht.
+Die Oberfläche wirkt bisher „zusammengesetzt und chaotisch“ (Autor). Ziel ist eine ruhige, einheitliche Oberfläche, die beim Spielen sofort zeigt, was passiert. Vorbild ist das Gefühl klassischer Taktik-Rollenspiele: Befehlsmenü neben der Einheit, Vorhersagefenster, Phasenbanner, Bewegung, die man sieht.
 
 ## Entscheidungen (Autor, 2026-12-01)
 - **E-88 Ruhiges Dunkel mit Gold:**
@@ -11,7 +11,7 @@ Die Oberfläche wirkt bisher „zusammengesetzt und chaotisch“ (Autor). Ziel i
     - klare Knopfarten;
     - echte Symbole statt Emoji;
     - Karten und Abschnitte mit festen Abständen.
-  - Rahmen und Goldakzente erinnern an Fire-Emblem-Menüs, ohne schwere Verzierung.
+  - Rahmen und Goldakzente erinnern an klassische Spielmenüs, ohne schwere Verzierung.
   - Der helle Modus bleibt vollwertig.
 - **E-89 Desktop und Tablet:**
   - Laptop und Desktop sind das Hauptziel. Tablet im Querformat ist per Touch spielbar.

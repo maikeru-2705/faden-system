@@ -19,7 +19,7 @@
 - **E-103 Flüstern und Proben anfordern:**
   - **Flüstern:** Der Chat kann an einzelne Spieler gehen; nur sie und die SL sehen es.
   - **Proben anfordern:** Die SL fordert eine Probe an (Figur, Wert, Schwierigkeit). Der Spieler sieht die Chance und würfelt selbst; das Ergebnis steht im Protokoll.
-- **E-104 Aufstellung (FE-Vorbereitung):** Nach dem Start einer Begegnung stellen die Spieler ihre Einheiten innerhalb der Startzone um (Tauschen erlaubt). Die SL beginnt dann den Kampf, und das Phasenbanner läuft.
+- **E-104 Aufstellung (Vorbereitung):** Nach dem Start einer Begegnung stellen die Spieler ihre Einheiten innerhalb der Startzone um (Tauschen erlaubt). Die SL beginnt dann den Kampf, und das Phasenbanner läuft.
 - **E-105 Kartenbild:**
   - Eine Karte kann ein gemaltes Bild (PNG, JPEG, WebP) als Hintergrund bekommen. Es wird im Karten-Editor hochgeladen und liegt in `daten/bilder/` als `karte_<id>`.
   - Im Spiel liegt das Bild unter dem Raster, das Gelände wird dann nur noch angedeutet; Deckkraft einstellbar.

@@ -15,8 +15,8 @@
 | Tavi | unverändert; „Kein Drehbuch für Katzen“ heißt **Streuner** |
 | „Das Drehbuch kennt dich“ | heißt **Gleichtakt**, Vorhersage-Marke „im Takt“ |
 | Kristallwolke | nicht im One-Shot; volle Fassung beim Kampagnenumbau |
-| **Die Ersten** | Keine Erklär-Begegnungen mehr. Liora und Kael sind **Überreste, die prüfen** (wie die Embleme in FE Engage), wenige Worte, in verschiedenen Akten |
-| **Der Plan gegen Omnis** | ausdrücklicher Faden **„Die drei Fragen“** (Wer · Wo und wann · Wie), je Akt eine Antwort; Plattform-Log **„Was wir wissen“**; Akt 3 mit FE-Kartenzielen; Kaels drei Schritte nur noch als Rückfall-Hinweise |
+| **Die Ersten** | Keine Erklär-Begegnungen mehr. Liora und Kael sind **Überreste, die prüfen**, wenige Worte, in verschiedenen Akten |
+| **Der Plan gegen Omnis** | ausdrücklicher Faden **„Die drei Fragen“** (Wer · Wo und wann · Wie), je Akt eine Antwort; Plattform-Log **„Was wir wissen“**; Akt 3 mit Kartenzielen; Kaels drei Schritte nur noch als Rückfall-Hinweise |
 
 ## 2. Neuer Bogen
 

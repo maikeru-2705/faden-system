@@ -6,7 +6,6 @@
 
 ## 1. Grundprinzip: persönlicher Wert + Klassenmodifikator
 
-Wie in Fortune's Weave:
 
 - Jede Figur hat **persönliche Werte** (wachsen bei Stufenaufstiegen, gehören der Figur).
 - Jede Klasse hat **Klassenmodifikatoren** (feste Zu- oder Abschläge je Wert, z. B. Gepanzert: Def +6, Spd −3).
@@ -23,7 +22,7 @@ Damit ist Klassenwechsel jederzeit (im Lager) ohne Verlust möglich.
 | 2 | **Hintergrund** wählen | 2 Fertigkeiten ([01](01-kernregeln.md) §6). |
 | 3 | **Grundklasse** wählen | Rekrut oder Novize (§4). |
 | 4 | **Persönliche Basiswerte:** feste Grundlinie + Punkte verteilen | Grundlinie HP 18, sonst je 4; **12 Punkte** frei verteilen, höchstens +4 je Wert (HP-Punkte zählen ×2). |
-| 5 | **Wachstumsraten** verteilen (§5) | **350 %** auf HP, Str, Mag, Spd, Dex, Def, Res, Lck, Cha; je 5–90 % (E-51). Ein Stufenaufstieg bringt so im Schnitt etwa 4 Punkte, wie in Fire Emblem. |
+| 5 | **Wachstumsraten** verteilen (§5) | **350 %** auf HP, Str, Mag, Spd, Dex, Def, Res, Lck, Cha; je 5–90 % (E-51). Ein Stufenaufstieg bringt so im Schnitt etwa 4 Punkte. |
 | 6 | **Anlagen** verteilen ([01](01-kernregeln.md) §1.3) | 16 Punkte auf Wissen/Weisheit/Wille/Wunsch, je 2–8. |
 | 7 | **Persönliche Fähigkeit** wählen oder mit der SL entwerfen | Eine, fest, prägt die Figur. |
 | 8 | **Talente:** zwei Waffenarten mit Talent | Diese Waffen sammeln schneller Rang-EP (§6). |
@@ -41,7 +40,7 @@ Die Plattform führt durch diese Schritte und prüft die Grenzen.
 | **Meister** | 45 | Rang **A** in der Hauptwaffe **und** eine Story-Bedingung, die die SL setzt |
 
 - **Keine Prüfung, kein Wurf, keine Lizenz.** Sind die Voraussetzungen erfüllt, ist die Klasse im nächsten Lager freigeschaltet.
-- **Klassenboden:** Beim Freischalten werden persönliche Werte, die unter der Mindestbasis der Klasse liegen, auf diese angehoben (wie FW-Zertifizierung).
+- **Klassenboden:** Beim Freischalten werden persönliche Werte, die unter der Mindestbasis der Klasse liegen, auf diese angehoben.
 - **Wechseln:** in jedem Lager und in der Kampfvorbereitung, **nicht** während eines Kampfs. Kostet nichts.
 - **Kein Stufen-Reset:** Die Figurenstufe läuft durchgehend 1 → 45 (technisch bis 99).
 - **Ziel-Tempo der Kampagne (E-16):**
@@ -55,7 +54,7 @@ Die Plattform führt durch diese Schritte und prüft die Grenzen.
 
 ## 4. Klassen-Archetypen (Arbeitsnamen)
 
-Eigene Klassen auf FE-Archetypen (E-17). **Alle Namen sind Platzhalter** – endgültige Namen siehe [09](09-offene-fragen.md) O-02.
+Eigene Klassen auf Genre-Archetypen (E-17). **Alle Namen sind Platzhalter** – endgültige Namen siehe [09](09-offene-fragen.md) O-02.
 
 **Bewegungsarten:** Infanterie · Gepanzert · Beritten · Flieger. Mov, Geländekosten, Restbewegung und Schwächen stehen in [01](01-kernregeln.md) §4 (E-32).
 **Waffenarten:** Schwert · Lanze · Axt · Bogen · Faust · **Wunschmagie** · **Willensmagie** · Stab.
@@ -79,22 +78,22 @@ Eigene Klassen auf FE-Archetypen (E-17). **Alle Namen sind Platzhalter** – end
 | Sterne (Magie + Heilung) | Novize | Wunschlehrling | Sternendeuter | **Sternenleser** | – |
 
 - Fett = Ziel-Klassen der One-Shot-Erben ([08](08-umbau-kampagne.md)).
-- **Stimme:** FE-Tänzer-Archetyp. Ihre Kernaktion **Lied** lässt eine benachbarte Einheit, die schon gehandelt hat, noch einmal handeln. Das passt zu Ysoldes „Lied der Ersten“.
-- **FW-Vorbild** (E-117): Jede Klasse übernimmt Klassenfähigkeit, Meisterung und Kampftechnik-Slots einer Klasse aus Fire Emblem: Fortune's Weave (Liste im Regelwerk `docs/regelwerk/klassen.md`).
+- **Stimme:** Tänzer-Archetyp. Ihre Kernaktion **Lied** lässt eine benachbarte Einheit, die schon gehandelt hat, noch einmal handeln. Das passt zu Ysoldes „Lied der Ersten“.
+- **Vorbild** (E-117): Jede Klasse hat Klassenfähigkeit, Meisterung und Kampftechnik-Slots (Liste im Regelwerk `docs/regelwerk/klassen.md`).
 - Klassendaten je Klasse: Bewegungsart, Mov, Waffenarten (Haupt/Neben), Klassenmodifikatoren, Wachstumsmodifikatoren, Klassenobergrenzen, Mindestbasis, Mentalbonus (0–3 je mentalem Wert), Fertigkeiten, Klassenfähigkeit, Meisterungsfähigkeit, Effektivitäts-Tags (z. B. „beritten“).
 
 ## 5. Wachstum und Stufenaufstieg (E-15)
 
 - **Effektives Wachstum** = persönliches Wachstum + Klassen-Wachstumsmodifikator (−10 bis +20) + Boni.
 - **Stufenaufstieg:** Für jeden Wert ein Prozentwurf (W100 ≤ Wachstum → +1). Über 100 %: sicheres +1, Rest wird gewürfelt.
-- **Mindestgewinn:** Steigen weniger als 2 Werte, wird der ganze Aufstieg bis zu 3-mal neu gewürfelt; danach gilt das beste Ergebnis. (Wie FW, verhindert leere Aufstiege.)
+- **Mindestgewinn:** Steigen weniger als 2 Werte, wird der ganze Aufstieg bis zu 3-mal neu gewürfelt; danach gilt das beste Ergebnis. (Verhindert leere Aufstiege.)
 - **Obergrenze:** persönlicher Wert + Klassenmodifikator ≤ Klassenobergrenze. Richtwerte der Klassenobergrenze je Klassenstufe: Grund 20, Anfänger 25, Spezialist 35, Fortgeschritten 45, Meister 55 (HP jeweils ×2). Über der Grenze verfällt der Gewinn.
 - **Mov** wächst nicht. **Bld** wächst über Str.
 - Die Plattform würfelt serverseitig und zeigt den Aufstieg allen am Tisch.
 
 ## 6. Waffen- und Bewegungsränge
 
-Vereinfacht auf **6 Ränge:** E → D → C → B → A → S (statt 12 in FW).
+Vereinfacht auf **6 Ränge:** E → D → C → B → A → S.
 
 | Rang | kumulierte Rang-EP |
 |---|---|
@@ -130,7 +129,7 @@ Vereinfacht auf **6 Ränge:** E → D → C → B → A → S (statt 12 in FW).
 - **1 Klassenfähigkeit** (gehört zur aktuellen Klasse, wechselt mit ihr).
 - **5 frei belegbare Slots** für gelernte Fähigkeiten (Meisterung, Waffenrang-Fähigkeiten D–S, Verliehenes).
 - **Lore und Talismane** gelten immer, ohne Slot (E-118).
-- **Kampftechnik-Slots: 3 + Klassenbonus** (FW „Kampftechniken +1 bis +3“, E-117). Kampftechniken kommen von Waffenrängen, Astra von der Meisterung der Klingenheiligen ([03](03-waffen-gegenstaende-faehigkeiten.md) §5).
+- **Kampftechnik-Slots: 3 + Klassenbonus** (E-117). Kampftechniken kommen von Waffenrängen, Astra von der Meisterung der Klingenheiligen ([03](03-waffen-gegenstaende-faehigkeiten.md) §5).
 - **Belegen** im Lager auf dem Figurenbogen (die SL auch während einer Begegnung). Ohne eigene Wahl gelten die ersten gelernten, höchster Rang zuerst.
 - **Gelernt** ist alles, was die Figur gerade erfüllt: Meisterung mit genug Klassen-EP (bleibt nach dem Klassenwechsel), Waffenrang erreicht, Klassenkunst nur in ihrer Klasse; dazu, was die SL verleiht, ohne was sie entzieht. Neues wird gemeldet und rückt in freie Slots (E-112).
 

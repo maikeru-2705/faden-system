@@ -205,7 +205,7 @@ export function Erschaffung({ entwurf, befehl, fertig }: { entwurf?: FigurState;
           {schritt === 5 && (
             <fieldset>
               <legend>Persönliche Fähigkeit</legend>
-              <p className="hinweis">Eine, fest – sie prägt die Figur und gilt immer. Ab Stufe 20 und 35 lernt die Figur dazu je eine Stufenfähigkeit, die man ausrüstet (wie in Fortune's Weave). Oder selbst beschreiben; die SL macht bei der Freigabe eine Regel daraus.</p>
+              <p className="hinweis">Eine, fest – sie prägt die Figur und gilt immer. Ab Stufe 20 und 35 lernt die Figur dazu je eine Stufenfähigkeit, die man ausrüstet. Oder selbst beschreiben; die SL macht bei der Freigabe eine Regel daraus.</p>
               {persoenlicheAuswahl().map((f) => (
                 <label key={f.id} className="check">
                   <input type="radio" name="persoenlich" checked={e.persoenlich === f.id} onChange={() => setze({ persoenlich: f.id })} />

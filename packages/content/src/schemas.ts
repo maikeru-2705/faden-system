@@ -82,11 +82,11 @@ export const WaffeSchema = z.object({
   /** Nur für Gegner (natürliche Waffen), nicht im Handel. */
   natuerlich: z.boolean().default(false),
   /**
-   * Zauber (E-121, wie Three Houses/Fortune's Weave): nicht im Inventar, sondern über den Rang gelernt;
+   * Zauber (E-121): nicht im Inventar, sondern über den Rang gelernt;
    * `hb` = Nutzungen je Begegnung (füllen sich nach jedem Kampf auf). Stab-Zauber heilen (Beistehmagie).
    */
   zauber: z.boolean().default(false),
-  /** Vorbild des Zaubers (FE-Name), wie `herkunft` bei Fähigkeiten. */
+  /** Vorbild des Zaubers, wie `herkunft` bei Fähigkeiten. */
   herkunft: z.string().optional(),
   beschreibung: z.string().optional(),
 })
@@ -115,11 +115,11 @@ export const KlasseSchema = z.object({
   faehigkeit: id.optional(),
   /** Meisterungsfähigkeit (nach Klassen-EP gelernt, bleibt nach Klassenwechsel). */
   meisterung: id.optional(),
-  /** FW-Klasse, deren Fähigkeiten übernommen sind (E-117). */
+  /** Vorbild-Klasse, deren Fähigkeiten übernommen sind (E-117). */
   vorbild: z.string().optional(),
-  /** Kampftechnik, die man mit der Meisterung lernt (FW: Schwertmeister → Astra). */
+  /** Kampftechnik, die man mit der Meisterung lernt (z. B. Astra). */
   meisterKunst: id.optional(),
-  /** Zusätzliche Kampftechnik-Slots in dieser Klasse (FW „Kampftechniken +1/+2/+3“). */
+  /** Zusätzliche Kampftechnik-Slots in dieser Klasse („Kampftechniken +1/+2/+3“). */
   kunstSlots: z.number().int().min(0).max(3).default(0),
   tags: z.array(z.string()).default([]),
   spielbar: z.boolean().default(true),
@@ -145,7 +145,7 @@ export const GegnerSchema = z.object({
   /** Bosse handeln zweimal pro Gegnerphase (03 §8, ersetzt legendäre Aktionen). */
   aktionenProPhase: z.number().int().min(1).max(3).default(1),
   /**
-   * Barriere (E-124, wie die Barrieren der Monster in Three Houses): `kreise` Ringe zu je `punkte`. Die Einheit verliert
+   * Barriere (E-124): `kreise` Ringe zu je `punkte`. Die Einheit verliert
    * nie HP; Schaden trifft den äußeren Ring, ein leerer Ring zerbricht. `versiegelt`: anfangs wirkt kein Treffer, bis die SL sie öffnet.
    */
   barriere: z.object({ kreise: z.number().int().min(1), punkte: z.number().int().min(1), versiegelt: z.boolean().default(false) }).optional(),
@@ -259,14 +259,14 @@ export const FaehigkeitSchema = z.object({
   name: z.string(),
   quelle: z.enum(FAEHIGKEIT_QUELLEN),
   /** Regeltext fürs Regelwerk. Muss zu den Effekten passen. */
-  /** Vorbild und Namensquelle (FW = Fortune's Weave, 3H = Three Houses, eigen). */
+  /** Vorbild und Namensquelle (Kürzel, „eigen“ für eigene). */
   herkunft: z.string().optional(),
   beschreibung: z.string(),
   effekte: z.array(EffektSchema).default([]),
   /** Nur für quelle 'waffenrang'. */
   waffenrang: z.object({ art: weaponType, rang: rank }).optional(),
   /**
-   * Stufenfähigkeit einer persönlichen Linie (E-123, FW „Level Abilities“): gelernt ab Stufe `ab`, wenn die Figur die
+   * Stufenfähigkeit einer persönlichen Linie (E-123): gelernt ab Stufe `ab`, wenn die Figur die
    * persönliche Fähigkeit `von` hat; kommt in die Slots. Eine höhere Stufe derselben Linie ersetzt die niedrigere.
    */
   stufe: z.object({ von: id, ab: z.number().int().min(2) }).optional(),
@@ -280,7 +280,7 @@ export type Faehigkeit = z.infer<typeof FaehigkeitSchema>
 export const KampfkunstSchema = z.object({
   id,
   name: z.string(),
-  art: weaponType.refine((a) => !['stab', 'wunschmagie', 'willensmagie'].includes(a), 'Stäbe und Magie haben keine Kampftechniken (FW)'),
+  art: weaponType.refine((a) => !['stab', 'wunschmagie', 'willensmagie'].includes(a), 'Stäbe und Magie haben keine Kampftechniken'),
   /** Wird beim Erreichen dieses Rangs gelernt. */
   rang: rank,
   /** Klassenkunst (E-113): nur gelernt, solange die Figur diese Klasse hat (und den Rang erreicht). */
@@ -297,10 +297,10 @@ export const KampfkunstSchema = z.object({
   heilenSchaden: z.boolean().default(false),
   /** Spielfeld: Ziel n Felder vom Angreifer weg, wenn ein Schlag trifft und das Feld frei ist. */
   zurueckstossen: z.number().int().min(0).default(0),
-  /** Boni für den ganzen Kampf (FW „Ausw. +10 im Kampf“). */
+  /** Boni für den ganzen Kampf (z. B. „Ausw. +10 im Kampf“). */
   bonus: combatBonus.optional(),
   keinNachsetzen: z.boolean().default(false),
-  /** Nur über `meisterKunst` einer Klasse lernbar, nicht über den Waffenrang (FW: Astra). */
+  /** Nur über `meisterKunst` einer Klasse lernbar, nicht über den Waffenrang (z. B. Astra). */
   nurMeisterung: z.boolean().default(false),
   /** Mehrere Schläge mit je `prozent` % Schaden (Astra). */
   schlaege: z.object({ anzahl: z.number().int().min(1).max(5), prozent: z.number().int().min(1).max(100) }).optional(),
@@ -309,7 +309,7 @@ export const KampfkunstSchema = z.object({
   minSchaden: z.number().int().min(1).optional(),
   /** Auslöser: Angriff + atk mit Chance ⌊Wert / teiler⌋ %. */
   proc: z.object({ wert: statKey, teiler: z.number().int().min(1), atk: z.number().int() }).optional(),
-  /** Woher Name und Werte stammen (FW = Fortune's Weave, 3H = deutsche Three-Houses-Fassung, eigen). */
+  /** Woher Name und Werte stammen (Kürzel, „eigen“ für eigene). */
   herkunft: z.string().optional(),
   beschreibung: z.string(),
 })
@@ -334,7 +334,7 @@ export const ERSCHAFFUNG = {
 
 /** Fähigkeiten-Slots (02 §8, E-111): frei belegbare Fähigkeiten und Kampfkünste. */
 export const SLOTS = { faehigkeiten: 5, kuenste: 3 } as const
-/** Kampftechnik-Slots in einer Klasse: 3 + Klassenbonus (FW). */
+/** Kampftechnik-Slots in einer Klasse: 3 + Klassenbonus. */
 export const kunstSlotsVon = (k: Pick<Klasse, 'kunstSlots'> | undefined): number => SLOTS.kuenste + (k?.kunstSlots ?? 0)
 
 /** Steckbrief einer Figur: Grunddaten, Geschichte mit Zeitpunkten, Vorlieben, wichtige Gegenstände (Statusbild Seite 4/5). */

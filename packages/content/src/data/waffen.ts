@@ -72,7 +72,7 @@ export const waffen: In[] = [
   ]),
 
   // ── Wunschmagie (Angriffsmagie, Zauber E-121): Licht, Bilder, Möglichkeit ─
-  // hb = Nutzungen je Begegnung (Richtwert Three Houses: Feuer 10, Thoron 3 …).
+  // hb = Nutzungen je Begegnung.
   // Nur die starken Zauber (ab Rang B) sind effektiv gegen Geschriebene (E-53).
   ...reihe('wunschmagie', zauber12, [
     ['funke', 'Funke', 4, 90, 0, 3, 12, 'E'],
@@ -95,7 +95,7 @@ export const waffen: In[] = [
   ]),
 
   // ── Beistehmagie (Heilzauber, E-121): Rang Stab; Heilung = Macht + ⌊Mag / 3⌋ ─
-  // Wie Heilung/Genesung/Physis in Three Houses; heilen nur andere.
+  // Heilen nur andere.
   { id: 'heilung', name: 'Heilung', art: 'stab', mt: 10, hit: 0, krit: 0, wt: 0, hb: 6, rang: 'E', rw: [1, 1], schadensart: 'magisch', zauber: true, herkunft: 'Heal (FE3H)', beschreibung: 'Heilt einen benachbarten Verbündeten.' },
   { id: 'genesung', name: 'Genesung', art: 'stab', mt: 20, hit: 0, krit: 0, wt: 0, hb: 3, rang: 'C', rw: [1, 1], schadensart: 'magisch', zauber: true, herkunft: 'Recover (FE3H)', beschreibung: 'Heilt einen benachbarten Verbündeten stark.' },
   { id: 'fernheilung', name: 'Fernheilung', art: 'stab', mt: 8, hit: 0, krit: 0, wt: 0, hb: 3, rang: 'B', rw: [1, 3], schadensart: 'magisch', zauber: true, herkunft: 'Physic (FE3H)', beschreibung: 'Heilt einen Verbündeten bis 3 Felder entfernt.' },

@@ -1,5 +1,5 @@
 /**
- * Zielansage zu Kampfbeginn (E-125), wie in Fire Emblem: Sieg und Niederlage für alle,
+ * Zielansage zu Kampfbeginn (E-125): Sieg und Niederlage für alle,
  * sobald die Aufstellung vorbei ist. Wer sie schließt, schließt sie für alle; danach startet die Musik der Begegnung.
  */
 import { useEffect, useState } from 'react'

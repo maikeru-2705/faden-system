@@ -62,15 +62,15 @@ Die SVGs nutzen Ebenen wie „Immer“, „Startpositionen Session N“, „Mit 
 - Einheiten: runde Token mit Porträt (vorhandene Art aus `Art/Erben`, `Art/NPCs`) oder Kürzel wie in den Markern (SC, E, T, H …), Farbe nach Fraktion.
 - Hervorhebungen: blau Bewegung, rot Angriff, violett Bedrohung, gelb Auslöser-Zone, grau ausgegraut nach Zug.
 
-## 5. Maßstab – wichtig für FE-Tempo
+## 5. Maßstab – wichtig fürs Tempo
 
 Die vorhandenen Karten sind für 5e gebaut: 1 Feld = 1,5 m, Flächen von **24 × 22** bis **54 × 26** Feldern (z. B. Mittelbogen 54 × 26, Momentinseln 40 × 30, Schlachtfeld vor dem Kerker 50 × 38, Thronsaal 36 × 30).
 
-Fire-Emblem-Karten sind meist **etwa 15 × 10 bis 30 × 20 Felder** bei Mov 4–7. Mit Mov 5 bräuchte eine Infanterie auf einer 54-Felder-Brücke über 10 Züge von Ende zu Ende.
+Karten in Taktik-Rollenspielen sind meist **etwa 15 × 10 bis 30 × 20 Felder** bei Mov 4–7. Mit Mov 5 bräuchte eine Infanterie auf einer 54-Felder-Brücke über 10 Züge von Ende zu Ende.
 
-**Entschieden (E-31):** Beim Umbau gilt **1 Feld = 3 m**. Jede Kante wird halbiert, die Karte hat also nur noch ein Viertel der Felder. Dann wird der Mittelbogen ≈ 27 × 13, die Momentinseln ≈ 20 × 15, der Thronsaal ≈ 18 × 15 – FE-typische Größen. Reichweiten aus dem alten Text (Meter) werden durch 3 geteilt und gerundet; z. B. Aldeons Auren 6 m / 18 m → 2 / 6 Felder.
+**Entschieden (E-31):** Beim Umbau gilt **1 Feld = 3 m**. Jede Kante wird halbiert, die Karte hat also nur noch ein Viertel der Felder. Dann wird der Mittelbogen ≈ 27 × 13, die Momentinseln ≈ 20 × 15, der Thronsaal ≈ 18 × 15 – genretypische Größen. Reichweiten aus dem alten Text (Meter) werden durch 3 geteilt und gerundet; z. B. Aldeons Auren 6 m / 18 m → 2 / 6 Felder.
 
-- **FE-Gefühl prüfen:** Nach dem Umbau jeder Karte nachrechnen, wie viele Züge eine Infanterie (Mov 5) und ein Reiter (Mov 7) bis zum Ziel/Gegner brauchen. Richtwert: Erstkontakt in Runde 1–2, Karte in 4–6 Runden durchquerbar.
+- **Taktik-Gefühl prüfen:** Nach dem Umbau jeder Karte nachrechnen, wie viele Züge eine Infanterie (Mov 5) und ein Reiter (Mov 7) bis zum Ziel/Gegner brauchen. Richtwert: Erstkontakt in Runde 1–2, Karte in 4–6 Runden durchquerbar.
 - **Bewegungsarten bewusst einsetzen:** Jede Karte soll Gelände bieten, das die Bewegungsarten unterscheidet ([01](01-kernregeln.md) §4.2): Wald/Geröll bremst Reiter, Abgründe/Wasser lassen Flieger glänzen, Engstellen sind für Gepanzerte gemacht.
 - Der Editor kann pro Karte auch 1,5 m einstellen, für Sonderfälle (enge Innenräume). Standard ist 3 m.
 

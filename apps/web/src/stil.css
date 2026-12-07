@@ -42,7 +42,7 @@
   --b-angriff: rgba(210, 50, 50, 0.3);
   --b-bedrohung: rgba(130, 60, 170, 0.28);
   --b-heilung: rgba(40, 160, 80, 0.32);
-  /* Schriften: Cinzel (gravierte Versalien wie in Fire Emblem) für Titel, Alegreya Sans für Text; Zahlen in Tabellenziffern */
+  /* Schriften: Cinzel (gravierte Versalien) für Titel, Alegreya Sans für Text; Zahlen in Tabellenziffern */
   --font: "Alegreya Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --titel: "Cinzel", "Trajan Pro", Georgia, serif;
   --mono: "Alegreya Sans", system-ui, sans-serif;
@@ -723,7 +723,7 @@ a.knopf { color: var(--ink); text-decoration: none; }
 .details-liste strong.gut { color: var(--ok); }
 .details-liste strong.schlecht { color: var(--warn); }
 
-/* Statusbild mit Seiten (Fortune's Weave): Kopf mit Typ-Marken, Seitenreiter, Statusbalken, Klassen, Steckbrief */
+/* Statusbild mit Seiten: Kopf mit Typ-Marken, Seitenreiter, Statusbalken, Klassen, Steckbrief */
 .details-kopf { align-items: flex-start; }
 .details-bild-spalte { display: grid; gap: 6px; justify-items: start; }
 .details-marken { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 0.78rem; }

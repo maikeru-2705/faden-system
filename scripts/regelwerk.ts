@@ -85,7 +85,6 @@ const weaponsOf = (k: Klasse) =>
       out.push(`- **Obergrenzen:** ${STAT_KEYS.map((s) => `${STAT_NAME[s]} ${classCap(k, s)}`).join(', ')}`)
       const mb = Object.entries(k.mentalbonus).filter(([, v]) => v).map(([m, v]) => `${m[0]!.toUpperCase()}${m.slice(1)} +${v}`)
       if (mb.length) out.push(`- **Mentalbonus:** ${mb.join(', ')}`)
-      if (k.vorbild) out.push(`- **Vorbild (Fortune's Weave):** ${k.vorbild}`)
       if (k.faehigkeit) out.push(`- **Klassenfähigkeit:** ${skillText(k.faehigkeit)}`)
       if (k.kunstSlots) out.push(`- **Kampftechniken +${k.kunstSlots}** (${3 + k.kunstSlots} Slots)`)
       if (k.meisterung) out.push(`- **Meisterung:** ${skillText(k.meisterung)}`)
@@ -191,15 +190,15 @@ const weaponsOf = (k: Klasse) =>
     const list = [...c.faehigkeiten.values()].filter((f) => f.quelle === q)
     out.push(`## ${QUELLE[q]}\n`)
     if (q === 'waffenrang') {
-      out.push('| Fähigkeit | Waffenart | Rang | Wirkung | Herkunft |')
-      out.push('|---|---|---|---|---|')
-      for (const f of list) out.push(`| ${f.name} | ${ART_NAME[f.waffenrang!.art]} | ${f.waffenrang!.rang} | ${f.beschreibung} | ${f.herkunft ?? '–'} |`)
-    } else {
-      out.push(`| Fähigkeit | Wirkung | ${q === 'gegner' ? 'Gegner' : 'Klassen'} | Herkunft |`)
+      out.push('| Fähigkeit | Waffenart | Rang | Wirkung |')
       out.push('|---|---|---|---|')
+      for (const f of list) out.push(`| ${f.name} | ${ART_NAME[f.waffenrang!.art]} | ${f.waffenrang!.rang} | ${f.beschreibung} |`)
+    } else {
+      out.push(`| Fähigkeit | Wirkung | ${q === 'gegner' ? 'Gegner' : 'Klassen'} |`)
+      out.push('|---|---|---|')
       for (const f of list) {
         const board = isBoardSkill(f) ? ' *(Plattform)*' : ''
-        out.push(`| **${f.name}** | ${f.beschreibung}${board} | ${userOf.get(f.id)?.join(', ') ?? '–'} | ${f.herkunft ?? '–'} |`)
+        out.push(`| **${f.name}** | ${f.beschreibung}${board} | ${userOf.get(f.id)?.join(', ') ?? '–'} |`)
       }
     }
     out.push('')
@@ -211,12 +210,12 @@ const weaponsOf = (k: Klasse) =>
 {
   const out: string[] = [HEADER('Kampftechniken')]
   out.push(
-    'Werte 1:1 aus **Fire Emblem: Fortune\'s Weave** (FW), Namen nach der deutschen FW- bzw. Three-Houses-Fassung (3H), sonst übersetzt (Spalte Herkunft). Man lernt sie beim Erreichen des Waffenrangs; Astra nur mit der Meisterung der Klingenheiligen. Eine Kampftechnik ersetzt den normalen Angriff und kostet Haltbarkeit (Hb). **Ihr Bonus gilt nur für den ersten Schlag**; setzt der Angreifer nach, ist das ein normaler Schlag (außer „kein Nachsetzen“). **3 Slots + Klassenbonus** (FW „Kampftechniken +1 bis +3“), im Lager frei zu belegen (E-111). Stäbe und Magie haben keine Kampftechniken.\n',
+    'Man lernt sie beim Erreichen des Waffenrangs; Astra nur mit der Meisterung der Klingenheiligen. Eine Kampftechnik ersetzt den normalen Angriff und kostet Haltbarkeit (Hb). **Ihr Bonus gilt nur für den ersten Schlag**; setzt der Angreifer nach, ist das ein normaler Schlag (außer „kein Nachsetzen“). **3 Slots + Klassenbonus** („Kampftechniken +1 bis +3“), im Lager frei zu belegen (E-111). Stäbe und Magie haben keine Kampftechniken.\n',
   )
   for (const art of ['schwert', 'lanze', 'axt', 'bogen', 'faust'] as const) {
     out.push(`## ${ART_NAME[art]}\n`)
-    out.push('| Rang | Technik | Hb | Mt | Hit | Krit | Rw | Besonderes | Herkunft |')
-    out.push('|---|---|---|---|---|---|---|---|---|')
+    out.push('| Rang | Technik | Hb | Mt | Hit | Krit | Rw | Besonderes |')
+    out.push('|---|---|---|---|---|---|---|---|')
     const list = [...c.kampfkuenste.values()]
       .filter((k) => k.art === art && !k.klasse)
       .sort((a, b) => RANKS.indexOf(a.rang) - RANKS.indexOf(b.rang))
@@ -243,7 +242,7 @@ const weaponsOf = (k: Klasse) =>
           .filter(Boolean)
           .join(', ') || '–'
       out.push(
-        `| ${k.rang} | **${k.name}** | ${k.hb} | ${signed(k.mt)} | ${signed(k.hit)} | ${signed(k.krit)} | ${k.rwPlus ? `+${k.rwPlus}` : '–'} | ${extra} | ${k.herkunft ?? '–'} |`,
+        `| ${k.rang} | **${k.name}** | ${k.hb} | ${signed(k.mt)} | ${signed(k.hit)} | ${signed(k.krit)} | ${k.rwPlus ? `+${k.rwPlus}` : '–'} | ${extra} |`,
       )
     }
     out.push('')

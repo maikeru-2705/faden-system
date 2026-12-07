@@ -170,7 +170,7 @@ export function Vorhersage({ fc, a, d, kunst }: { fc: Forecast; a: EinheitState;
     </div>
   )
   const df = fc.defender
-  // FW: Der Technik-Bonus gilt nur im ersten Schlag – das Nachsetzen zeigt seinen eigenen Wert
+  // Der Technik-Bonus gilt nur im ersten Schlag – das Nachsetzen zeigt seinen eigenen Wert
   const schaden = (s: typeof fc.attacker) =>
     `${s.damage}${s.strikes > 1 ? ` ×${s.strikes}` : ''}${s.attacks === 2 ? (s.folge && s.folge.damage !== s.damage ? ` (+${s.folge.damage})` : ' (+)') : ''}`
   const treffer = (s: typeof fc.attacker) => `${s.hit} %${s.attacks === 2 && s.folge && s.folge.hit !== s.hit ? ` / ${s.folge.hit} %` : ''}`

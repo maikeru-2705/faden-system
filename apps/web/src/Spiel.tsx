@@ -60,7 +60,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
       setModus('menue')
     }
   }, [kannJetzt])
-  // Nach dem Ziehen öffnet das Menü von selbst (wie in Fire Emblem)
+  // Nach dem Ziehen öffnet das Menü von selbst
   const vorherBewegt = useRef(false)
   useEffect(() => {
     if (gewaehlt?.hatBewegt && !vorherBewegt.current && kannJetzt) setMenueOffen(true)
@@ -71,7 +71,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
   useEffect(() => {
     const taste = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement | null)?.closest?.('input, textarea, select')) return
-      // „R“ wie in Fire Emblem: Status der gewählten Einheit
+      // „R“: Status der gewählten Einheit
       if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey && !e.altKey && gewaehlt && darfAnsehen(gewaehlt)) {
         setDetails((d) => (d ? null : gewaehlt.id))
         return
@@ -81,7 +81,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
       else if (ziel) setZiel(null)
       else if (modus !== 'menue') setModus('menue')
       else if (gewaehlt && kannJetzt && gewaehlt.hatBewegt && gewaehlt.vorher) {
-        // Wie „B“ in Fire Emblem: Zug zurücknehmen (E-109)
+        // „B“: Zug zurücknehmen (E-109)
         setMenueOffen(false)
         void befehl({ typ: 'zug_zuruecknehmen', id: gewaehlt.id }).then(setMeldung)
       } else if (menueOffen) setMenueOffen(false)

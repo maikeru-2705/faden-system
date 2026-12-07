@@ -174,7 +174,7 @@ const mitEinheit = (s: Spielstand, id: string, f: (e: EinheitState) => EinheitSt
 
 const merkeAktion = (e: EinheitState, schluessel: string): string[] => [...e.aktionen, schluessel].slice(-2)
 
-/** Unterstützende Befehle wie in Fire Emblem (E-110). */
+/** Unterstützende Befehle (E-110). */
 export type Unterstuetzung = 'stossen' | 'umstellen' | 'platztausch' | 'zurueckziehen'
 
 export function anwenden(stand: Spielstand, ev: Ereignis): Spielstand {

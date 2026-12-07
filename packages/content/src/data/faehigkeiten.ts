@@ -1,8 +1,7 @@
 /**
  * Fähigkeiten – docs/specs/03-waffen-gegenstaende-faehigkeiten.md §6 (E-117).
  * Quellen: klasse (gilt in der Klasse), meisterung (gelernt, bleibt), waffenrang, persoenlich, lore, gegner.
- * Klassen-, Meisterungs-, Waffenrang- und persönliche Fähigkeiten folgen 1:1 Fire Emblem: Fortune's Weave (FW);
- * `herkunft` nennt das Vorbild. Namen: offizielle deutsche Fassung, sonst 3H, sonst übersetzt.
+ * Klassen-, Meisterungs-, Waffenrang- und persönliche Fähigkeiten; `herkunft` nennt die Quelle.
  * „Nur Text“: Die Wirkung kann die Plattform noch nicht auswerten; die SL handhabt sie.
  */
 import type { z } from 'zod'
@@ -17,7 +16,7 @@ type Bed = Extract<Fx, { typ: 'kampf' }>['bedingung']
 const f = (id: string, name: string, quelle: In['quelle'], beschreibung: string, ...effekte: Fx[]): In => ({
   id, name, quelle, beschreibung, effekte,
 })
-/** Fähigkeit mit FW-Vorbild (englischer Name) und Namensquelle. */
+/** Fähigkeit mit Vorbild und Namensquelle. */
 const fw = (en: string, name: 'übersetzt' | '3H' | 'FW' = 'übersetzt') => (s: In): In => ({ ...s, herkunft: `FW (${en}), Name ${name}` })
 const kampf = (bonus: Bonus, bedingung?: Bed): Fx => ({ typ: 'kampf', bonus, ...(bedingung ? { bedingung } : {}) })
 const mit = (...waffenart: WeaponType[]) => ({ waffenart })
@@ -27,7 +26,7 @@ const MAGIE: WeaponType[] = ['wunschmagie', 'willensmagie']
 const K = 'klasse'
 const M = 'meisterung'
 
-// ── Klassenfähigkeiten (FW: gelten in der Klasse) ────────────────────────────
+// ── Klassenfähigkeiten (gelten in der Klasse) ────────────────────────────
 const klasse: In[] = [
   fw('Sword Crit +3')(f('schwert_krit_3', 'Schwert-Krit +3', K, 'Mit Schwert: Krit +3.', kampf({ crit: 3 }, mit('schwert')))),
   fw('Sword Crit +5')(f('schwert_krit_5', 'Schwert-Krit +5', K, 'Mit Schwert: Krit +5.', kampf({ crit: 5 }, mit('schwert')))),
@@ -57,7 +56,7 @@ const klasse: In[] = [
   },
 ]
 
-// ── Meisterungen (FW: einmal gelernt, belegen einen Slot) ────────────────────
+// ── Meisterungen (einmal gelernt, belegen einen Slot) ────────────────────
 const meisterung: In[] = [
   fw('Combat Basics')(f('kampfgrundlagen', 'Kampfgrundlagen', M, 'Treffer +3, Ausweichen +3.', kampf({ hit: 3, avoid: 3 }))),
   fw('Attack Basics')(f('angriffsgrundlagen', 'Angriffsgrundlagen', M, 'Str +1.', { typ: 'werte', werte: { str: 1 } })),
@@ -90,7 +89,7 @@ const meisterung: In[] = [
   fw('Barrier')(f('barriere', 'Barriere', M, 'Benachbarte Verbündete: Res +3.', { typ: 'aura', radius: 1, ziel: 'verbuendete', werte: { res: 3 } })),
   fw('Makeshift')(f('notbehelf', 'Notbehelf', M, 'Nur Text: Chance 10 %: Die Kampftechnik kostet keine Haltbarkeit.')),
   fw('Special Dance')(f('besonderes_lied', 'Besonderes Lied', M, 'Zusatz zum Singen: Wer das Lied hört, hat bis zum Ende der Phase Dex +3 und Spd +3.', { typ: 'lied', staerken: true })),
-  fw('Intercept')(f('abfangen', 'Abfangen', M, 'Wird die Einheit angegriffen: Schutz/Abwehr +5 (FW: Schaden −5).', kampf({ prot: 5 }, VERTEIDIGT))),
+  fw('Intercept')(f('abfangen', 'Abfangen', M, 'Wird die Einheit angegriffen: Schutz/Abwehr +5.', kampf({ prot: 5 }, VERTEIDIGT))),
   fw('Fierce Shield')(f('grimmiger_schild', 'Grimmiger Schild', M, 'Beim Angreifen, Chance 50 %: erlittenen Schaden halbieren.', { typ: 'ausloeser', chance: { fest: 50 }, wirkung: 'schaden_halbieren', bedingung: ANGRIFF })),
   fw('Sky Hunter')(f('himmelsjaeger', 'Himmelsjäger', M, 'Gegen Flieger: Treffer +50.', kampf({ hit: 50 }, { zielTags: ['flieger'] }))),
   fw('Dropshadow Blade')(f('schattenfall', 'Schattenfall', M, 'Ignoriert die Geländeboni des Gegners.', { typ: 'regel', regel: 'gelaende_ignorieren' })),
@@ -98,7 +97,7 @@ const meisterung: In[] = [
   fw('Dominate Magic')(f('magie_beherrschen', 'Magie beherrschen', M, 'Nur Text: Chance 10 %: Magiewirker können nicht kontern.')),
 ]
 
-// ── Waffenrang-Fähigkeiten (FW: „Schwert Lv. 1–5“, gleich für jede Waffe) ─────
+// ── Waffenrang-Fähigkeiten („Schwert Lv. 1–5“, gleich für jede Waffe) ─────
 const ART_NAME: Record<WeaponType, string> = {
   schwert: 'Schwert', lanze: 'Lanze', axt: 'Axt', bogen: 'Bogen', faust: 'Faust',
   wunschmagie: 'Wunschmagie', willensmagie: 'Willensmagie', stab: 'Stab',
@@ -139,8 +138,8 @@ const waffenrang: In[] = (Object.keys(ART_NAME) as WeaponType[]).flatMap((art): 
   )
 })
 
-// ── Persönliche Fähigkeiten (Auswahl bei der Erschaffung, 02 §2; Linien nach FW, E-123) ──
-/** Stufenfähigkeit einer persönlichen Linie (FW „Level Abilities“): ab Stufe 20 bzw. 35, kommt in die Slots. */
+// ── Persönliche Fähigkeiten (Auswahl bei der Erschaffung, 02 §2; Linien, E-123) ──
+/** Stufenfähigkeit einer persönlichen Linie: ab Stufe 20 bzw. 35, kommt in die Slots. */
 const ab = (von: string, stufe: number) => (s: In): In => ({ ...s, stufe: { von, ab: stufe } })
 /** Alte persönliche Fähigkeit: bleibt für bestehende Figuren, ist aber nicht mehr wählbar. */
 const alt = (s: In): In => ({ ...s, nichtWaehlbar: true })
@@ -162,7 +161,7 @@ const persoenlich: In[] = [
   ab('gnadenlicht', 20)(fw('Gift of Faith, Fianna')(f('gabe_des_glaubens', 'Gabe des Glaubens', P, 'Beim Heilen: Chance Lck %, dass die Heilung +20 HP bringt.', { typ: 'heilung', plus: 20, chance: { wert: 'lck', faktor: 1 } }))),
   ab('gnadenlicht', 35)(fw('Gift of Faith+, Fianna')(f('gabe_des_glaubens_plus', 'Gabe des Glaubens+', P, 'Beim Heilen: Chance Lck %, dass die Heilung +30 HP bringt.', { typ: 'heilung', plus: 30, chance: { wert: 'lck', faktor: 1 } }))),
 
-  // Auswahl für eigene Figuren (E-123): FW-Linien, die die Plattform ganz auswertet
+  // Auswahl für eigene Figuren (E-123): Linien, die die Plattform ganz auswertet
   fw('Expert Counter, Jasmine')(f('meisterkonter', 'Meisterkonter', P, 'Greift der Gegner an: Treffer +20.', kampf({ hit: 20 }, VERTEIDIGT))),
   ab('meisterkonter', 20)(fw('Raging Counter, Jasmine')(f('wuetender_konter', 'Wütender Konter', P, 'Greift der Gegner an: Angriff +3.', kampf({ atk: 3 }, VERTEIDIGT)))),
   ab('meisterkonter', 35)(fw('Raging Counter+, Jasmine')(f('wuetender_konter_plus', 'Wütender Konter+', P, 'Greift der Gegner an: Angriff +3, Krit +10.', kampf({ atk: 3, crit: 10 }, VERTEIDIGT)))),
@@ -274,11 +273,11 @@ const gegner: In[] = [
 export const faehigkeiten: In[] = [...klasse, ...meisterung, ...waffenrang, ...persoenlich, ...lore, ...gegner]
 
 /**
- * Klassen nach FW-Vorbild (E-117): Klassenfähigkeit (FW-Anfänger haben keine), Meisterung,
- * zusätzliche Kampftechnik-Slots (FW „Kampftechniken +n“) und Meisterungs-Technik.
+ * Klassen mit Vorbild (E-117): Klassenfähigkeit (Anfänger haben keine), Meisterung,
+ * zusätzliche Kampftechnik-Slots („Kampftechniken +n“) und Meisterungs-Technik.
  */
 export interface KlassenFw {
-  /** FW-Klasse, deren Fähigkeiten übernommen sind. */
+  /** Vorbild-Klasse, deren Fähigkeiten übernommen sind. */
   fw: string
   faehigkeit?: string
   meisterung?: string

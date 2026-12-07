@@ -1,6 +1,6 @@
 # Faden-System (Arbeitsname)
 
-Ein taktisches Rollenspiel nach dem Vorbild moderner Fire-Emblem-Spiele (Referenz: *Fire Emblem: Fortune's Weave*) für eine Gruppe am Tisch oder online – und die selbst gehostete Plattform, auf der man es spielt. Entstanden für die Kampagne **„Wunsch und Wille“** und ihren One-Shot **„Die letzte Seite“** (Obsidian-Vault: `C:\Repos\Obsidian\campaign-wish-and-will`).
+Ein taktisches Rollenspiel nach dem Vorbild klassischer Taktik-Rollenspiele für eine Gruppe am Tisch oder online – und die selbst gehostete Plattform, auf der man es spielt. Entstanden für die Kampagne **„Wunsch und Wille“** und ihren One-Shot **„Die letzte Seite“**.
 
 > **Stand 2026-12-01:** Regelkern mit Spieldaten, One-Shot umgebaut, **Plattform**: Kämpfe gemeinsam im Browser, jeder von zu Hause (Meilenstein 1); Karten und Begegnungen baut die SL in der **Werkstatt** (Meilenstein 2a); Spieler erschaffen ihre **Figuren** im Browser, sammeln EP und steigen auf (2b); die SL spielt **Musik** für alle im Gleichlauf. Einstieg: [`docs/specs/00-vision-und-entscheidungen.md`](docs/specs/00-vision-und-entscheidungen.md) · Einrichten und spielen: [`docs/anleitung-plattform.md`](docs/anleitung-plattform.md).
 
@@ -68,10 +68,14 @@ Hosting über Tailscale Funnel, Einladen und Spielablauf: [`docs/anleitung-platt
 
 - **Regelwerk lesen:** [Klassen](docs/regelwerk/klassen.md) · [Waffen](docs/regelwerk/waffen.md) · [Gelände](docs/regelwerk/gelaende.md) · [Gegner](docs/regelwerk/gegner.md) · [Fähigkeiten](docs/regelwerk/faehigkeiten.md) · [Kampfkünste](docs/regelwerk/kampfkuenste.md)
 - **Balance:** [Bericht](docs/balance/bericht.md)
-- **Vorhersage-Rechner** für den Papier-Playtest: `tools/rechner/` → `docs/rechner/vorhersage.html`, veröffentlicht als Artifact (privat): https://claude.ai/artifact/MmYrTpGfpsnu66NFs9eE3r
+- **Vorhersage-Rechner** für den Papier-Playtest: `tools/rechner/` → `docs/rechner/vorhersage.html`
 - Karten und Begegnungen baut man in der Werkstatt (oder in `inhalte/*.json`). Andere Zahlen ändert man in `packages/content/src/data/*.ts`, danach `npm run regelwerk` und `npm run balance` neu laufen lassen.
 
 ## Arbeitsweise
 - Sprache: Deutsch (Regeln, UI, Doku).
 - Jede neue Grundsatzentscheidung → Zeile in `00` (E-xx) + Änderungsprotokoll.
 - Offene Punkte → `09`; erledigt → nach `00` übertragen.
+
+## Lizenz
+
+Eigener Code und eigene Texte: [MIT](LICENSE).

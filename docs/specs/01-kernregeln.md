@@ -27,7 +27,7 @@
 | **Mov** | Bewegung | Aus der Bewegungsart der Klasse (§4.1), dazu Boni/Mali durch Fähigkeiten, Gegenstände und Zustände. |
 | **Bld** | Statur | **Abgeleitet:** `Bld = ⌊Str / 5⌋ + Bld-Boni` (Klasse, Gegenstände), mindestens 0. Wird im Bogen als eigener Wert angezeigt. |
 
-> Entscheidung zu einem Quellenwiderspruch: In FW ist Bld teils als eigener Wert, teils als abgeleitet beschrieben. **Wir leiten ab** und erlauben Boni – so bleibt er sichtbar, wächst aber von selbst mit Str.
+> Entscheidung zu einem Quellenwiderspruch: In den Quellen ist Bld teils als eigener Wert, teils als abgeleitet beschrieben. **Wir leiten ab** und erlauben Boni – so bleibt er sichtbar, wächst aber von selbst mit Str.
 
 ### 1.3 Mentale Werte (für Proben außerhalb des Kampfs)
 
@@ -79,7 +79,7 @@ Abgeleitet aus **Anlage** (bei der Erschaffung gewählt, fest) + **Klassenbonus*
 - **Mindestschaden:** Äxte machen bei Treffer mindestens 5 Schaden (vor Multiplikatoren).
 - **Grenzen:** Boni durch Verbündete auf einen Basiswert höchstens +10 (positive und negative Boni werden vorher verrechnet). Direkte Boni auf Kampfwerte (z. B. „+20 Ausweichen im Wald“) sind davon nicht betroffen.
 
-> Entscheidung zu einem Quellenwiderspruch: Für FW werden +4 und +5 als Nachsetz-Schwelle genannt. **Wir nehmen +4.**
+> Entscheidung zu einem Quellenwiderspruch: In den Quellen werden +4 und +5 als Nachsetz-Schwelle genannt. **Wir nehmen +4.**
 
 ### 2.2 Ablauf eines Kampfes (Schlagabtausch)
 
@@ -150,7 +150,7 @@ Die SL kann jederzeit: Werte ändern, Positionen setzen, Würfe ersetzen oder er
 **Maßstab:** 1 Feld = **3 m** (E-31). Reichweiten aus alten 5e-Texten in Metern werden durch 3 geteilt und gerundet.
 
 ### 4.1 Bewegungsarten (E-32)
-Die Bewegungsart gehört zur Klasse ([02](02-klassen-und-progression.md) §4). Sie bestimmt Grund-Mov, Geländekosten, Geländeboni und Schwächen. Das ist ein Kern des FE-Gefühls: Reiter sind schnell auf offenem Feld und langsam im Wald, Flieger ignorieren das Gelände, sind aber verwundbar.
+Die Bewegungsart gehört zur Klasse ([02](02-klassen-und-progression.md) §4). Sie bestimmt Grund-Mov, Geländekosten, Geländeboni und Schwächen. Das ist ein Kern des Taktik-Gefühls: Reiter sind schnell auf offenem Feld und langsam im Wald, Flieger ignorieren das Gelände, sind aber verwundbar.
 
 | Bewegungsart | Grund-Mov | Restbewegung nach Aktion | Geländeboni | Schwäche (Effektivität) |
 |---|---|---|---|---|
@@ -160,7 +160,7 @@ Die Bewegungsart gehört zur Klasse ([02](02-klassen-und-progression.md) §4). S
 | **Flieger** | 7 (Fortgeschritten/Meister 8) | **ja** (übrige Mov) | **nein** | `flieger` (Bögen, super-effektiv) |
 | *Tier (Lore)* | je Tier ([04](04-lore-mechaniken.md) §7) | nein | ja | – |
 
-- **Restbewegung:** Hat die Einheit nach ihrer Bewegung noch Mov übrig, darf sie diese nach der Aktion verbrauchen (FE: „Canto“). Ausnahme: nach Retten/Absetzen.
+- **Restbewegung:** Hat die Einheit nach ihrer Bewegung noch Mov übrig, darf sie diese nach der Aktion verbrauchen. Ausnahme: nach Retten/Absetzen.
 - **Mov-Änderungen:** Fähigkeiten und Gegenstände (z. B. Stiefel +1, Mov +1 als Meisterungsfähigkeit), Zustände (Erstarrung 2: halbiert; Festgesetzt: 0), Auren von Gegnern und Lore-Zonen (z. B. „Gewicht der Gewissheit“: −2 Mov). Mov sinkt nie unter 0; die Engine rechnet die Änderungen vor der Reichweitenanzeige ein.
 - **Absitzen** gibt es vorerst nicht ([09](09-offene-fragen.md) O-10).
 
@@ -198,7 +198,7 @@ Bei 0 HP gibt es genau einen Zustand: **Am Boden**. Was danach passiert, hängt 
    - **Heilen** (Stab, Heilfähigkeit oder ein Heilgegenstand, den die Helferin der Einheit am Boden gibt): Die Einheit steht mit der geheilten Menge HP auf (mindestens 1) und handelt ab ihrer nächsten eigenen Phase wieder. Das geht **einmal pro Kampf** je Einheit. Fällt sie danach noch einmal auf 0 HP, folgt sofort Rückzug.
    - **Retten (tragen):** Die Helferin nimmt die Einheit auf (§3.2). Der Countdown stoppt. Sie bleibt bis Kampfende am Boden, bekommt aber **keine Wunde**. Bei Kampfende steht sie mit 1 HP auf.
 4. **Kampfende:** Einheiten, die noch am Boden liegen und nicht getragen werden, gelten als zurückgezogen (Wunde).
-5. Die Plattform zeigt den Countdown groß am Token. So entsteht der FE-Rettungsdruck: Wer kommt rechtzeitig hin?
+5. Die Plattform zeigt den Countdown groß am Token. So entsteht Rettungsdruck: Wer kommt rechtzeitig hin?
 
 ### 5.2 Am Boden – an einem Todespunkt (E-37)
 Die SL markiert eine Einheit für einen Kampf oder einen Auslöser als **am Todespunkt** ([04](04-lore-mechaniken.md) §4). Bei 0 HP:

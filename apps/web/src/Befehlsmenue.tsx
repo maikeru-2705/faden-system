@@ -1,5 +1,5 @@
 /**
- * Befehlsmenü neben der Einheit (E-90), wie in Fire Emblem: nach dem Ziehen (oder bei erneutem Klick auf die
+ * Befehlsmenü neben der Einheit (E-90): nach dem Ziehen (oder bei erneutem Klick auf die
  * Einheit) erscheinen die möglichen Befehle. „Angreifen“ hebt die Ziele hervor; mit Ziel gleitet die Vorhersage ein.
  */
 import { useEffect, useState } from 'react'
@@ -101,7 +101,7 @@ export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl,
   const wach = nachbarn.filter((u) => u.erstarrung > 0)
   // Stoßen, Umstellen, Platztausch, Zurückziehen (E-110)
   const hilfen = moeglicheUnterstuetzungen(c, stand, e)
-  // Zug zurücknehmen (E-109), wie „B“ in Fire Emblem
+  // Zug zurücknehmen (E-109) mit „B“
   const zugZurueck = e.hatBewegt && !!e.vorher
   // Aktive Fähigkeiten mit Wirkung (E-98); ohne Ziel in Reichweite erscheinen sie nicht
   const faehig = aktiveFaehigkeiten(c, stand, e.id).filter((a) => a.automatisch && (a.ziele === 'selbst' || a.ziele.length > 0 || a.gesperrt))

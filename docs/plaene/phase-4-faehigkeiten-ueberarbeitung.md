@@ -18,7 +18,7 @@ Einiges ist nur Daten und wird nicht ausgewertet: Mov-Boni, Restbewegung, `aktio
   - Die Chance steht in der Vorhersage, z. B. „Erstarrung +1: 45 %“. Der Server würfelt sie mit dem Schlag (True Hit, ein Wurf).
   - **Formel:** Chance = Basis + ⌊(Mag des Verursachers − Res des Ziels) / 2⌋, begrenzt auf 0–100. (Halbe Differenz: Mit voller Differenz käme ein Treibender mit Mag 0 gegen Tavi mit Res 31 auf 0 %.)
   - **Schutz:** „Ungeschrieben“ und Brams Laterne senken die Chance um 20.
-- **E-96 Flächenangriffe als Gambits (FE Engage / Fortune's Weave).**
+- **E-96 Flächenangriffe als Gambits.**
   - **Form:** Linie, Kegel oder Kreis auf dem Raster; die Vorschau zeigt die getroffenen Felder.
   - **Treffer und Schaden:**
     - Jedes Ziel bekommt eine eigene Vorhersage mit Treffer % und festem Schaden, berechnet wie ein Angriff mit einer gedachten Waffe (Mt, Treffer; keine Krits).
@@ -58,7 +58,7 @@ Spalte „neu“ = Wirkung in der Engine. Zahlen sind ein erster Wurf und werden
 ### Erben und Spielerseite
 | Fähigkeit | bisher | neu |
 |---|---|---|
-| **Lied** (Klasse, Ysolde) | Nachbar darf noch einmal handeln (SL) | Befehl **Singen**: ein benachbarter Verbündeter, der schon gehandelt hat, darf noch einmal ziehen und handeln (wie Tanzen in FE). Nicht auf sich selbst, nicht auf Singende. |
+| **Lied** (Klasse, Ysolde) | Nachbar darf noch einmal handeln (SL) | Befehl **Singen**: ein benachbarter Verbündeter, der schon gehandelt hat, darf noch einmal ziehen und handeln. Nicht auf sich selbst, nicht auf Singende. |
 | **Mamas Lied** (Ysolde) | +1 Erstarrung weg (SL) | Zusatz zum Singen: Das Ziel verliert 1 Stufe Erstarrung. Mit Lied und Erstes Lied kombinierbar. |
 | **Erstes Lied** (Meisterung) | Ang +3, AT +3 (SL) | Zusatz zum Singen: Das Ziel ist bis zum Ende der Phase **gestärkt**. |
 | **Heilende Hand** (Meisterung) | 1× pro Kampf, SL | Befehl: heilt einen Nachbarn um 10 + ⌊Mag/3⌋, **1× pro Begegnung**. |

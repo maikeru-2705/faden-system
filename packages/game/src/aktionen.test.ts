@@ -132,7 +132,7 @@ describe('Türen, Truhen, Hebel (E-86)', () => {
   it('verschlossene Truhe: ohne Schlüssel nein, mit Dietrich ja (eine Ladung), Inhalt ins Inventar; Schlossknacker braucht nichts', () => {
     let s = aendern(aendern(start(), B, { x: 1, y: 2 }), N, { x: 6, y: 6 })
     expect(versuch(s, { typ: 'interagieren', id: B, x: 1, y: 3 })).toMatchObject({ ok: false, fehler: expect.stringMatching(/verschlossen/) })
-    // Nima (Schattenklinge, FW-Ranger) hat Schlossknacker als Klassenfähigkeit
+    // Nima (Schattenklinge, Waldläufer) hat Schlossknacker als Klassenfähigkeit
     expect(versuch(aendern(aendern(s, B, { x: 6, y: 6 }), N, { x: 1, y: 2 }), { typ: 'interagieren', id: N, x: 1, y: 3 })).toMatchObject({ ok: true })
     s = aendern(s, B, { inventar: ['jorins_grossschwert', 'dietrich'], ladungen: { dietrich: 3 } })
     s = spiel([{ typ: 'interagieren', id: B, x: 1, y: 3 }], s).stand

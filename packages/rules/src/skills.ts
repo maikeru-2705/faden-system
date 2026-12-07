@@ -20,7 +20,7 @@ export interface Condition {
   hpUnterProzent?: number
   /** Eigene HP voll. */
   hpVoll?: boolean
-  /** Eigene HP mindestens x % der max HP (FW „Standhaft“). */
+  /** Eigene HP mindestens x % der max HP („Standhaft“). */
   hpAbProzent?: number
   /** Entfernung zum Gegner mindestens. */
   entfernungMin?: number
@@ -44,8 +44,8 @@ export type ProcEffect =
   | 'schaden_plus_50' // Schadensmultiplikator +0,5
   | 'krit_garantiert'
   | 'heilen_schaden' // Anwender heilt um den verursachten Schaden
-  | 'schaden_plus_30' // Schadensmultiplikator +0,3 (FW „×1,3“)
-  | 'ueberleben' // tödlicher Treffer: überlebt mit 1 HP (Verteidigung, FW „Knapp davongekommen“)
+  | 'schaden_plus_30' // Schadensmultiplikator +0,3 („×1,3“)
+  | 'ueberleben' // tödlicher Treffer: überlebt mit 1 HP (Verteidigung, „Knapp davongekommen“)
 
 /** Zustände, die ein Treffer auslösen kann (E-95); „zurueckstossen“ wirkt sofort. */
 export type Zustand = 'erstarrung' | 'festgesetzt' | 'handlungsunfaehig' | 'beschwert' | 'zurueckstossen'
@@ -59,9 +59,9 @@ export type RuleEffect =
   | { regel: 'effektivitaetsschutz'; tags: readonly string[] }
   | { regel: 'koerperlos' } // physischer Schaden halbiert (E-99)
   | { regel: 'unverrueckbar' } // immun gegen festgesetzt und Zurückstoßen (E-99)
-  | { regel: 'krit_schaden_plus'; wert: number } // kritischer Treffer: Schaden + wert (FW „Verheerende Techniken“)
-  | { regel: 'gelaende_ignorieren' } // Geländeboni des Gegners zählen nicht (FW „Schattenklinge“)
-  | { regel: 'erlittener_schaden_prozent'; wert: number } // erlittener Schaden × wert % (FW „Wächterpflicht“: 90)
+  | { regel: 'krit_schaden_plus'; wert: number } // kritischer Treffer: Schaden + wert („Verheerende Techniken“)
+  | { regel: 'gelaende_ignorieren' } // Geländeboni des Gegners zählen nicht („Schattenklinge“)
+  | { regel: 'erlittener_schaden_prozent'; wert: number } // erlittener Schaden × wert % („Wächterpflicht“: 90)
 
 export type SkillEffect =
   | { typ: 'werte'; werte: Partial<Stats> }
@@ -71,7 +71,7 @@ export type SkillEffect =
   | { typ: 'ausloeser'; chance: { wert: StatKey; faktor: number } | { fest: number }; wirkung: ProcEffect; bedingung?: Condition }
   /**
    * Heilbonus; `selbstProzent`: der Heiler heilt sich um diesen Anteil mit (Fürsorge).
-   * `chance`: gilt nur, wenn der Wurf gelingt (FW „Gabe des Glaubens“); `kostenlos`: Heilzauber verbraucht dann keine Nutzung (FW „Gnadenlicht“).
+   * `chance`: gilt nur, wenn der Wurf gelingt („Gabe des Glaubens“); `kostenlos`: Heilzauber verbraucht dann keine Nutzung („Gnadenlicht“).
    */
   | { typ: 'heilung'; plus: number; selbstProzent?: number; chance?: Chance; kostenlos?: boolean }
   /** Zusatz zum Singen (Mamas Lied, Erstes Lied, E-98). */
@@ -91,15 +91,15 @@ export type SkillEffect =
       zielTags?: readonly string[]
       /** Mov-Änderung im Radius (Gewissheit, Hohl). */
       mov?: number
-      /** Wertänderung im Radius (FW „Bindung“, „Barriere“, „Mutiger Beistand“); die Plattform rechnet sie ein. */
+      /** Wertänderung im Radius („Bindung“, „Barriere“, „Mutiger Beistand“); die Plattform rechnet sie ein. */
       werte?: Partial<Stats>
       /** Zustandsschutz im Radius (Laterne); `selbst`: wirkt auch auf die Quelle. */
       schutz?: { minus?: number; immun?: readonly Zustand[] }
       selbst?: boolean
-      /** Wirkt nur, wenn der Wurf zu Beginn der eigenen Phase gelingt; gilt bis zur nächsten (FW „Regieanweisung“, E-123). */
+      /** Wirkt nur, wenn der Wurf zu Beginn der eigenen Phase gelingt; gilt bis zur nächsten („Regieanweisung“, E-123). */
       chance?: Chance
     }
-  /** Je besiegtem Gegner in dieser Begegnung (FW „Beschleunigen“, „Teufelsglück“), höchstens `max` je Wert. */
+  /** Je besiegtem Gegner in dieser Begegnung („Beschleunigen“, „Teufelsglück“), höchstens `max` je Wert. */
   | { typ: 'pro_sieg'; werte: Partial<Stats>; max: number }
   | { typ: 'bewegung'; mov?: number; restbewegung?: number; klettern?: boolean }
   | {
@@ -163,7 +163,7 @@ export interface CombatArt {
   heilenSchaden?: boolean
   /** Spielfeld: Ziel n Felder zurückstoßen (die Plattform setzt es um). */
   zurueckstossen?: number
-  /** Boni für den ganzen Kampf (FW: „Ausw. +10 im Kampf“, „Schutz +7 im Kampf“). */
+  /** Boni für den ganzen Kampf („Ausw. +10 im Kampf“, „Schutz +7 im Kampf“). */
   bonus?: Partial<CombatBonus>
   /** Kein Nachsetzen mit dieser Technik. */
   keinNachsetzen?: boolean
@@ -173,7 +173,7 @@ export interface CombatArt {
   magisch?: boolean
   /** Mindestschaden je Schlag. */
   minSchaden?: number
-  /** Auslöser: Angriff + atk mit Chance ⌊Wert / teiler⌋ % (FW „Flammenhieb“). */
+  /** Auslöser: Angriff + atk mit Chance ⌊Wert / teiler⌋ % („Flammenhieb“). */
   proc?: { wert: StatKey; teiler: number; atk: number }
 }
 

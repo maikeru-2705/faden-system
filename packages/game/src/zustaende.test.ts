@@ -136,7 +136,7 @@ describe('Zustände mit Dauer, Mov und Auren (E-99)', () => {
     expect(fc.attacker.damage).toBe(Math.floor(voll.attacker.damage / 2))
   })
 
-  it('Auren mit Werten (FW Bindung): Gegner neben Tavi hat Dex −3, sonst nicht', () => {
+  it('Auren mit Werten (Bindung): Gegner neben Tavi hat Dex −3, sonst nicht', () => {
     const weit = setze(setze(start(), 'g1', 8, 8), 'figur:tavi', 5, 1)
     const nah = setze(setze(start(), 'g1', 5, 2), 'figur:tavi', 5, 1)
     expect(kampfEinheit(c, nah, 'g1').stats.dex).toBe(Math.max(0, kampfEinheit(c, weit, 'g1').stats.dex - 3))

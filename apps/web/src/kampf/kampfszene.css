@@ -272,7 +272,7 @@
 .cutin-band.gegner .cutin-gesicht.ohne-bild { background: radial-gradient(circle at 35% 30%, #f29ab0, #a5364f 70%); }
 @keyframes gesicht-zoom { 0% { transform: skewY(5deg) scale(0.6); opacity: 0; } 20% { transform: skewY(5deg) scale(1); opacity: 1; } 85% { transform: skewY(5deg) scale(1.12); } 100% { transform: skewY(5deg) scale(1.14); opacity: 0.9; } }
 
-/* ── Krit wie bei Fire Emblem (E-108) ───────────────────────────────────────
+/* ── Krit (E-108) ───────────────────────────────────────
    Einblendung: Abdunkeln, Zierstreifen, deckendes Band mit Tempolinien, Gesicht fährt ein,
    Glanz läuft darüber, Schriftzug knallt herein, weißer Blitz. Dann Aufladen, dann der Schlag
    mit Strahlenkranz, Druckwelle und starkem Wackeln. Nur transform/opacity (ohne Grafikbeschleunigung billig). */
@@ -392,7 +392,7 @@
 .ruhig .krit-strahlen, .ruhig .krit-welle, .ruhig .krit-glanz { display: none; }
 
 /* ── Waffen-Moves (Presets) ───────────────────────────────────────────────────
-   Wie bei Fire Emblem führt die Waffe den Schlag: Der Körper tritt nur vor (szene-angriff),
+   Die Waffe führt den Schlag: Der Körper tritt nur vor (szene-angriff),
    die Waffe schwingt bzw. stößt, Bogen und Magie schießen ein Geschoss.
    Normal: 900 ms, Einschlag bei 36 % (330 ms, wie der Treffer). Krit: 820 ms, Einschlag bei 37 % (300 ms),
    größerer Schwung mit Leuchtspur, Sturm bzw. Sprung zum Ziel, Kamerafahrt und Zoom-Stoß.

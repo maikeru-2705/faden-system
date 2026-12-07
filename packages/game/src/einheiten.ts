@@ -173,10 +173,10 @@ export function kampfEinheit(c: Content, stand: Spielstand, id: string, waffeId?
   const bonus: Partial<CombatBonus> = { ...u.bonus, hit: (u.bonus?.hit ?? 0) + (e.erstarrung >= 1 ? -10 : 0) + (inWolke ? -10 : 0) }
   const auren = aurenWirkung(c, stand, id, tags)
   for (const [k, v] of Object.entries(auren.bonus) as [keyof CombatBonus, number][]) bonus[k] = (bonus[k] ?? 0) + v
-  // Werte aus Auren (FW „Bindung“, „Barriere“, „Mutiger Beistand“) und gestärkt (FW „Besonderer Tanz“: Dex/Spd +3)
+  // Werte aus Auren („Bindung“, „Barriere“, „Mutiger Beistand“) und gestärkt („Besonderer Tanz“: Dex/Spd +3)
   const werte = { ...u.stats }
   for (const [k, v] of Object.entries(auren.werte) as [keyof Stats, number][]) werte[k] = Math.max(0, werte[k] + v)
-  // Je Sieg in dieser Begegnung (FW „Beschleunigen“, E-123)
+  // Je Sieg in dieser Begegnung („Beschleunigen“, E-123)
   if (e.siege) for (const fx of u.effects ?? []) if (fx.typ === 'pro_sieg') for (const [k, v] of Object.entries(fx.werte) as [keyof Stats, number][]) werte[k] += Math.min(fx.max, v * e.siege)
   if (hatZustand(e, 'gestaerkt')) {
     werte.dex += 3
@@ -270,7 +270,7 @@ export function restNachAktion(c: Content, e: EinheitState): Ereignis[] {
   return rest > 0 ? [{ typ: 'einheit/rest', id: e.id, rest }] : []
 }
 
-/** Felder, auf die die Einheit von ihren erreichbaren Feldern aus einen Stab oder Heilzauber wirken kann (grün auf der Karte, wie in FE). */
+/** Felder, auf die die Einheit von ihren erreichbaren Feldern aus einen Stab oder Heilzauber wirken kann (grün auf der Karte). */
 export function stabbereich(c: Content, stand: Spielstand, id: string): Set<string> {
   const e = stand.einheiten[id]
   if (!e || !stand.karte) return new Set()
@@ -286,7 +286,7 @@ export function stabbereich(c: Content, stand: Spielstand, id: string): Set<stri
 
 /**
  * Wen die Einheit von ihrem Feld aus mit einem Stab heilen kann – und wenn niemand, warum nicht.
- * Stäbe heilen nur andere (wie in FE); Ziele: verwundet oder am Boden.
+ * Stäbe heilen nur andere; Ziele: verwundet oder am Boden.
  */
 export function heilZiele(c: Content, stand: Spielstand, id: string): { ziele: Array<{ stab: string; ziel: EinheitState }>; grund: string | null; hatStab: boolean } {
   const e = stand.einheiten[id]

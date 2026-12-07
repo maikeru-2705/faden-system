@@ -1,7 +1,7 @@
 /**
  * Gegnervorlagen – docs/specs/02 §9, 03 §8, 08 §3.
  * Wert auf Stufe L = Basis + ⌊(L − 1) × Wachstum / 100⌋ + Klassenmodifikator der Klasse aus `linie`.
- * Menschliche Gegner wachsen etwas schwächer als Spielerfiguren (FE: viele, einzeln schwächere Gegner).
+ * Menschliche Gegner wachsen etwas schwächer als Spielerfiguren (viele, einzeln schwächere Gegner).
  */
 import type { z } from 'zod'
 import type { GegnerSchema } from '../schemas.ts'

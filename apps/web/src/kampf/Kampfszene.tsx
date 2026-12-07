@@ -1,5 +1,5 @@
 /**
- * Kampfszene im Stil von Fire Emblem (2c-2, E-81, E-82): erscheint bei jedem live eintreffenden Schlagabtausch.
+ * Kampfszene (2c-2, E-81, E-82): erscheint bei jedem live eintreffenden Schlagabtausch.
  * Links steht die Seite, deren Phase läuft (Spielerphase: Verbündete links, Gegnerphase: Gegner links), E-91. Jeder Schlag: Anlauf, Waffeneffekt, Treffer/Ausweichen, Schaden, HP-Leiste.
  * Die Würfe stehen schon im Ereignis – die Szene spielt sie nur ab. Überspringen per Klick, Leertaste oder Esc.
  */

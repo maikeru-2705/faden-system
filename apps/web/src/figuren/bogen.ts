@@ -49,7 +49,7 @@ export interface BogenDaten {
   klassenFaehigkeit: Eintrag | null
   /** Lore und Talismane: gelten immer, ohne Slot (E-118). */
   weitere: Eintrag[]
-  /** Kampftechnik-Slots der Klasse (3 + FW-Bonus, E-117). */
+  /** Kampftechnik-Slots der Klasse (3 + Klassenbonus, E-117). */
   kunstSlots: number
   /** Alles Gelernte mit Slot-Status (E-111). */
   gelernt: Eintrag[]

@@ -2,7 +2,7 @@
 
 > **Status:** Entwurf · **Stand:** 2026-11-30 · Entscheidungen: E-16, E-20, E-27, E-28 in [00](00-vision-und-entscheidungen.md)
 >
-> **Vault:** `C:\Repos\Obsidian\campaign-wish-and-will`, Branch **`system-rework`**. Umschreiben **an Ort und Stelle**; die 5e-Fassung bleibt in der Git-Historie (`main` vor dem Merge).
+> **Vault:** privates Kampagnen-Repo (Obsidian), Branch **`system-rework`**. Umschreiben **an Ort und Stelle**; die 5e-Fassung bleibt in der Git-Historie (`main` vor dem Merge).
 
 ## 1. Grundsätze
 1. **Geschichte bleibt, Werte wechseln.** Handlung, NSC-Persönlichkeiten, Lore, Szenenaufbau bleiben. Ersetzt werden Werteblöcke, Würfe, Begegnungsbudgets und 5e-Begriffe.
@@ -91,7 +91,7 @@ Erstentwurf, im One-Shot-Playtest eichen:
 - **Kampfkraft einer Einheit (KK)** ≈ Stufe × Rollenfaktor (Fußvolk 0,7 · Standard 1 · Elite 1,5 · Boss 3).
 - **Gruppenkraft** = Summe der Stufen aller Helden (+ Begleiter × 0,5).
 - **Schwierigkeit** = Summe KK der Gegner / Gruppenkraft: **leicht ≈ 0,8**, **mittel ≈ 1,2**, **schwer ≈ 1,6**, **Bosskampf ≈ 2,0** (Verstärkungswellen mitzählen).
-- FE-Faustregel: lieber **mehr, schwächere Gegner** (FE-Gefühl, Taktik über Positionierung) als wenige zähe.
+- Faustregel: lieber **mehr, schwächere Gegner** ( Taktik über Positionierung) als wenige zähe.
 
 ## 6. Umbau-Entscheidungen (U-xx)
 

@@ -91,7 +91,7 @@ const basis: In[] = [
   { id: 'lore_tier', name: 'Tier', stufe: 'lore', rolle: 'Tiergestalt', bewegungsart: 'tier', mov: 5, waffen: { haupt: ['faust'] }, spielbar: false, beschreibung: 'Tiergestalt der Erben (04 §7). Werte je Tier folgen in Phase 3.' },
 ]
 
-/** Klassen mit FW-Vorbild, Klassenfähigkeit, Meisterung und Kampftechnik-Slots (Zuordnung in faehigkeiten.ts, E-117). */
+/** Klassen mit Vorbild, Klassenfähigkeit, Meisterung und Kampftechnik-Slots (Zuordnung in faehigkeiten.ts, E-117). */
 export const klassen: In[] = basis.map((k) => {
   const f = KLASSEN_FAEHIGKEITEN[k.id]
   if (!f) return k

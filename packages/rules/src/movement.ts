@@ -1,6 +1,6 @@
 /**
  * Bewegungsbereich und Angriffsbereich – docs/specs/01-kernregeln.md §3.2, §4.
- * Gitter mit orthogonaler Bewegung (FE), Kosten je Bewegungsart.
+ * Gitter mit orthogonaler Bewegung, Kosten je Bewegungsart.
  */
 import type { MovementType } from './types.ts'
 

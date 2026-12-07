@@ -18,8 +18,8 @@ Ermittelt per Suche nach 5e-Begriffen (Stand 2026-11-30). Zahlen = Treffer der S
 ### 2.1 Regeln
 | Datei | Was ändert sich |
 |---|---|
-| `Regeln (Homebrew)/Homebrew-Regeln.md` | Komplett auf [04](04-lore-mechaniken.md) umschreiben (Proben statt Rettungswürfe, Lager statt Rast, neue Stufeneffekte). |
-| `Regeln (Homebrew)/Gegner der Kampagne.md` | 10 Werteblöcke → Gegnervorlagen (Wunschlose-/Willenlose-Leiter, Erfahrene Stille Hand, Verhüllter Mund) als Daten; Datei wird Übersicht mit Kurzprofilen. |
+| `Regeln (Homebrew)/Homebrew-Regeln.md` | ✅ 2026-12-07 (E-128): schlanke Erstarrung, Kristallwolke mit Chance, Todespunkte nach 04 §4, Lio und Jorin nach 04 §8. |
+| `Regeln (Homebrew)/Gegner der Kampagne.md` | ✅ 2026-12-07: Übersicht mit Kurzprofilen, Verweis auf die Gegnervorlagen; Werteblöcke je Arc. |
 
 ### 2.2 One-Shot (Priorität 1)
 | Datei | Was ändert sich |

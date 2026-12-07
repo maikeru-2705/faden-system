@@ -7,6 +7,8 @@
 
 ## 1. Erstarrung (stapelbarer Zustand, 0–4)
 
+> **Ersetzt durch E-128 (2026-12-07):** schlanke Erstarrung mit 3 Stufen, nur im Kampf, nur mit Chance; Stille-Zonen werden Stille-Gelände mit fester Chance. Der Text unten ist der ältere Stand; maßgeblich für den Tisch ist der Vault (`Homebrew-Regeln`). Engine-Umbau: Phase 5.
+
 **Auslöser (neu):** Beim Betreten einer Stille-Zone, zu Beginn jedes Akts im One-Shot und wenn eine Figur dort 10 Minuten ohne starkes Gefühl verharrt: **Weisheit-Probe** ([01](01-kernregeln.md) §6). Bei Misserfolg +1 Stufe.
 
 | alter SG | neue Schwierigkeit | Ort |
@@ -41,6 +43,8 @@ Effekte sind kumulativ (Stufe 3 hat auch die Effekte von 1 und 2).
 **Traumfresser (alt: *Shadow*):** Trifft er, macht er Schaden und kann Erstarrung +1 auslösen (Erstarrender Griff, siehe oben); physischer Schaden gegen ihn ist halbiert (Körperlos).
 
 ## 2. Kristallwolke (Gelände-Effekt, wächst)
+
+> **Entschieden mit E-128 (2026-12-07):** Treffer mit Chance statt Wille-Probe (40 + (Mag − Res) / 2, Warten −20, Ungeschriebene −20); erster Treffer festgesetzt, Treffer während festgesetzt = Kristalltod am Todespunkt, sonst am Boden mit Erstarrung 3. Wachstum wie unten.
 
 > **Stand Plattform (E-98), offen:** Umgesetzt ist vorerst eine vereinfachte Wolke für den One-Shot: „Kristallwolke zünden“ legt 3×3 Felder für 3 Runden; wer darin eine Phase beginnt oder sie betritt, bekommt Erstarrung +1 mit Chance 40 + ⌊(Mag der Hand − Res)/2⌋; Treffer darin −10. Die volle Fassung unten (Wachstum, festgesetzt, Kristalltod) ist noch nicht umgesetzt – entschieden wird beim Umbau des One-Shots (Autor, 2026-12-02).
 

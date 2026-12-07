@@ -4,7 +4,7 @@ import { KRIT_BILD_LAGE_GRENZEN, KRIT_BILD_LAGE_STANDARD, KRIT_STANDARD, KRIT_ST
 import { api } from '../api.ts'
 import { content } from '../inhalt.ts'
 import { WAFFENART_NAME } from '../figuren/bogen.ts'
-import { KritVorschau } from './KritAnimationEffekt.tsx'
+import { KritVorschau, wirdGeworfen } from './KritAnimationEffekt.tsx'
 
 const STIL_NAME: Record<KritStil, string> = {
   schlag: 'Schlag / Klingenschwung',
@@ -39,6 +39,7 @@ export function KritAnimationenEditor() {
   const [fehler, setFehler] = useState<string | null>(null)
   // Vorschau zeigt immer das gerade bearbeitete Preset (Lage live); id > 0 spielt Schlag und Krit ab
   const [vorschau, setVorschau] = useState<{ ziel: 'typ' | 'waffe'; id: number }>({ ziel: 'typ', id: 0 })
+  const [wurfVorschau, setWurfVorschau] = useState(false)
   const typDatei = useRef<HTMLInputElement>(null)
   const waffeDatei = useRef<HTMLInputElement>(null)
 
@@ -236,7 +237,13 @@ export function KritAnimationenEditor() {
 
           <div className="krit-animation-vorschau">
             <span>Vorschau · {vorschau.ziel === 'waffe' && waffenId ? content.waffen.get(waffenId)?.name ?? waffenId : `Standard ${WAFFENART_NAME[waffenart]}`} · {STIL_NAME[vorschauPreset.stil]}</span>
-            <KritVorschau preset={vorschauPreset} art={waffenart} bilder={bilder} start={vorschau.id} />
+            <KritVorschau preset={vorschauPreset} art={waffenart} bilder={bilder} start={vorschau.id} wurf={wurfVorschau} />
+            {wirdGeworfen(vorschauPreset.stil, 2) && (
+              <label className="zeile klein">
+                <input type="checkbox" checked={wurfVorschau} onChange={(ev) => setWurfVorschau(ev.target.checked)} />
+                Auf Abstand (2 Felder): Waffe wird geworfen
+              </label>
+            )}
           </div>
 
           <button type="button" className="primaer" disabled={speichert || laedt} onClick={() => void speichern()}>

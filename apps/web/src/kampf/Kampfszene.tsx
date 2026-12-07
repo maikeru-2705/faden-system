@@ -11,7 +11,7 @@ import type { KritAnimationenAntwort, KritPreset } from '@faden/shared'
 import { content, trefferZustand } from '../inhalt.ts'
 import { ausschnittStil, kritBild } from '../Ausschnitt.tsx'
 import { KRIT_AUFLADEN_MS, KRIT_CUTIN_MS, kritAblaufZeiten, useKampfszeneEinstellungen } from './kampfszeneEinstellungen.ts'
-import { FERN_STILE, Geschoss, KritEinschlag, WaffeInHand, kritAngriffKlasse, presetVon, useKritBilderVorladen } from './KritAnimationEffekt.tsx'
+import { FERN_STILE, Geschoss, wirdGeworfen, KritEinschlag, WaffeInHand, kritAngriffKlasse, presetVon, useKritBilderVorladen } from './KritAnimationEffekt.tsx'
 import './kampfszene.css'
 
 export type SzenenEinstellung = 'an' | 'bosse' | 'aus'
@@ -59,6 +59,8 @@ interface Schlag {
 }
 interface Szene {
   seq: number
+  /** Abstand der Kämpfer in Feldern: ab 2 wird eine Nahkampfwaffe geworfen. */
+  distanz: number
   links: Kaempfer
   rechts: Kaempfer
   schlaege: Schlag[]
@@ -114,6 +116,7 @@ export function szeneAus(ev: Extract<GespeichertesEreignis['ereignis'], { typ: '
   const seiteVon = (by: Strike['by']): 'links' | 'rechts' => ((by === 'attacker') === angreiferLinks ? 'links' : 'rechts')
   return {
     seq,
+    distanz: ev.distanz,
     links: angreiferLinks ? ka : kd,
     rechts: angreiferLinks ? kd : ka,
     schlaege: ev.schlaege.map((s: Strike) => ({
@@ -326,6 +329,8 @@ function Buehne({
   const kritEinschlag = !!krit && animationen.kritTeile.einschlag
   const customKrit: KritPreset | undefined = !ruhig && aktuell?.krit && aktuell.treffer && animationen.kritTeile.einschlag ? movePreset(szene[aktuell.von], kritAnimationen) : undefined
   const fernKrit = !!customKrit && FERN_STILE.has(customKrit.stil)
+  // Nahkampfwaffe auf Abstand (Wurfspeer, Handaxt …): wird geworfen, der Kämpfer bleibt stehen
+  const wirft = (p: KritPreset) => wirdGeworfen(p.stil, szene.distanz)
   const intro = phase.teil === 'start'
   // Angriffseffekt beim Treffer; fliegt schon ein Pfeil (Geschoss), zeigt der Standard nur den Einschlag
   const effektVon = (von: 'links' | 'rechts') => {
@@ -350,7 +355,7 @@ function Buehne({
   const zustand = (s: 'links' | 'rechts') => {
     if (laedt) return laedt.von === s ? 'laedt-auf' : ''
     if (!aktuell) return (phase.teil === 'ende' || phase.teil === 'raus') && hp[s] <= 0 ? 'faellt' : ''
-    if (aktuell.von === s) return customKrit ? kritAngriffKlasse(customKrit.stil) : `angreift-${phase.i % 2 ? 'b' : 'a'}`
+    if (aktuell.von === s) return customKrit ? (wirft(customKrit) ? 'krit-angriff stil-wurf' : kritAngriffKlasse(customKrit.stil)) : `angreift-${phase.i % 2 ? 'b' : 'a'}`
     if (ziel === s && phase.teil === 'treffer') return aktuell.treffer ? (aktuell.krit && animationen.kritTeile.einschlag ? 'krit-getroffen' : 'getroffen') : 'ausweichen'
     return ''
   }
@@ -370,9 +375,9 @@ function Buehne({
           const preset = movePreset(k, kritAnimationen)
           // Eigener Schlüssel je Krit-Move: zwei Krits derselben Seite hintereinander starten die Bewegung neu
           return (
-            <div key={kritMove ? `${s}-krit${phase.i}` : s} className={`kaempfer ${s} ${k.seite} ${FERN_STILE.has(preset.stil) ? 'fern' : 'nah'} ${zustand(s)} ${intro ? 'kommt' : ''}`}>
+            <div key={kritMove ? `${s}-krit${phase.i}` : s} className={`kaempfer ${s} ${k.seite} ${FERN_STILE.has(preset.stil) || wirft(preset) ? 'fern' : 'nah'} ${zustand(s)} ${intro ? 'kommt' : ''}`}>
               {k.bild ? <img src={k.bild} alt="" draggable={false} /> : <div className="silhouette">{k.kuerzel}</div>}
-              {schlaegt && !ruhig && <WaffeInHand key={`w${phase.i}`} preset={preset} art={k.art} bilder={kritAnimationen.bilder} modus={kritMove ? 'krit' : 'normal'} />}
+              {schlaegt && !ruhig && <WaffeInHand key={`w${phase.i}`} preset={preset} art={k.art} bilder={kritAnimationen.bilder} modus={kritMove ? 'krit' : 'normal'} wurf={wirft(preset)} />}
             </div>
           )
         })}

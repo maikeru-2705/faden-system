@@ -172,7 +172,7 @@ describe('Erben (One-Shot, E-52)', () => {
     const s = (id: string) => figurEinheit(c, id).stats
     expect(s('ysolde')).toMatchObject({ hp: 49, cha: 45 })
     expect(s('bram')).toMatchObject({ hp: 68, def: 42 }) // E-123: Wächterpflicht statt Unerschütterlich (kein Def +5); Verteidigungsgrundlagen Def +1
-    expect(s('nima')).toMatchObject({ spd: 41, dex: 38 })
+    expect(s('nima')).toMatchObject({ str: 21, spd: 36, dex: 42 }) // E-126: Scharfschützin statt Schattenklinge
     expect(s('tavi')).toMatchObject({ hp: 51, mag: 40, res: 32, lck: 35 }) // E-120: wieder Sternenleser; Magiegrundlagen; E-123: Gnadenlicht statt Glück des Abenteurers (kein Lck +3)
   })
 

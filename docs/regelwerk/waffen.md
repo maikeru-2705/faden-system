@@ -55,6 +55,7 @@ Haltbarkeit (Hb) verbrauchen nur Kampfkünste (E-13). Eigenschaften der Arten: S
 | Meisterbogen | 15 | 80 | 10 | 7 | 2 | 15 | A | flieger ×3 |
 | Killerbogen | 8 | 80 | 30 | 6 | 2 | 15 | C | flieger ×3 |
 | Langbogen | 8 | 65 | 0 | 9 | 2–3 | 15 | C | flieger ×3 |
+| Seelenbogen | 10 | 90 | 15 | 1 | 2–3 | 25 | B | flieger ×3 |
 
 ## Faust
 

@@ -75,7 +75,7 @@ Vorgefertigte Figuren (`packages/content/src/data/erben.ts`) mit allen Fähigkei
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Ysolde | Erste Stimme | 49 | 5 | 28 | 27 | 20 | 11 | 22 | 20 | 45 | 21 | 31 | 20 | 18 | 7 | 31 |
 | Bram | Bastion | 68 | 35 | 5 | 7 | 21 | 42 | 15 | 13 | 15 | 5 | 11 | 10 | 12 | 33 | 12 |
-| Nima | Schattenklinge | 47 | 18 | 20 | 41 | 38 | 11 | 11 | 27 | 9 | 41 | 54 | 23 | 19 | 14 | 14 |
+| Nima | Scharfschütze | 47 | 21 | 17 | 36 | 42 | 12 | 11 | 24 | 9 | 36 | 48 | 23 | 16 | 16 | 13 |
 | Tavi | Sternenleser | 51 | 5 | 40 | 17 | 17 | 13 | 32 | 35 | 15 | 11 | 28 | 24 | 32 | 8 | 19 |
 
 | Erbe | Waffe | Gegner | Treffer % | Schaden | ×2 | Tausche bis Sieg | Gegner-Treffer % | Tausche bis Niederlage |
@@ -90,11 +90,11 @@ Vorgefertigte Figuren (`packages/content/src/data/erben.ts`) mit allen Fähigkei
 | Bram | Jorins Großschwert | Vollstrecker Lv 40 | 82 | 27 | – | 3.0 | 99 | ∞ |
 | Bram | Jorins Großschwert | Gewissheitswächter Lv 41 | 92 | 14 | – | 6.0 | 85 | 7.0 |
 | Bram | Jorins Großschwert | Der Herold der Stille Lv 43 | 69 | 22 | – | 5.0 | 98 | 2.0 |
-| Nima | Seelenklinge | Geschriebener Soldat Lv 35 | 100 | 22 | ja | 2.0 | 54 | 3.0 |
-| Nima | Seelenklinge | Geschriebener Brecher Lv 36 | 100 | 21 | ja | 2.0 | 27 | 2.0 |
-| Nima | Seelenklinge | Vollstrecker Lv 40 | 100 | 17 | ja | 2.0 | 53 | 2.0 |
-| Nima | Seelenklinge | Gewissheitswächter Lv 41 | 100 | 4 | ja | 11.0 | 39 | 2.0 |
-| Nima | Seelenklinge | Der Herold der Stille Lv 43 | 100 | 12 | ja | 4.0 | 52 | 2.0 |
+| Nima | Seelenbogen | Geschriebener Soldat Lv 35 | 100 | 25 | ja | 1.0 | 60 | 3.0 |
+| Nima | Seelenbogen | Geschriebener Brecher Lv 36 | 100 | 24 | ja | 2.0 | 33 | 2.0 |
+| Nima | Seelenbogen | Vollstrecker Lv 40 | 100 | 20 | ja | 2.0 | 59 | 2.0 |
+| Nima | Seelenbogen | Gewissheitswächter Lv 41 | 100 | 7 | ja | 6.0 | 45 | 2.0 |
+| Nima | Seelenbogen | Der Herold der Stille Lv 43 | 100 | 15 | ja | 3.0 | 58 | 2.0 |
 | Tavi | Morgenlicht | Geschriebener Soldat Lv 35 | 100 | 55 | – | 1.0 | 83 | 2.0 |
 | Tavi | Morgenlicht | Geschriebener Brecher Lv 36 | 100 | 55 | – | 1.0 | 56 | 2.0 |
 | Tavi | Morgenlicht | Vollstrecker Lv 40 | 97 | 52 | – | 2.0 | 82 | 1.0 |

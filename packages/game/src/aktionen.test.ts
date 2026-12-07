@@ -10,8 +10,15 @@ import { angeforderteProbe } from './proben.ts'
 import { leererStand, type EinheitState, type Spielstand } from './state.ts'
 
 // Halle: Spalte 3 ist Mauer bis auf eine geschlossene Tür bei [3,1]; Truhe (verschlossen, Elixier) bei [1,3]
+// Nima als Schattenklinge (wie vor E-126): Schlossknacker als Klassenfähigkeit
+const kern = kernDaten()
 const c = loadContent({
-  ...kernDaten(),
+  ...kern,
+  figuren: (kern.figuren ?? []).map((f) =>
+    (f as { id: string }).id === 'nima'
+      ? { ...(f as object), pfad: ['rekrut', 'klingenlaeufer', 'spaeher', 'schattenklinge'], raenge: { schwert: 'B', wunschmagie: 'C' }, inventar: ['seelenklinge'], kampfkuenste: [], ausgeruestet: ['beschleunigen_plus'] }
+      : f,
+  ),
   karten: [
     {
       id: 'halle', name: 'Halle', legende: { '.': 'ebene', '#': 'mauer' }, beschreibung: '-',
@@ -132,7 +139,7 @@ describe('Türen, Truhen, Hebel (E-86)', () => {
   it('verschlossene Truhe: ohne Schlüssel nein, mit Dietrich ja (eine Ladung), Inhalt ins Inventar; Schlossknacker braucht nichts', () => {
     let s = aendern(aendern(start(), B, { x: 1, y: 2 }), N, { x: 6, y: 6 })
     expect(versuch(s, { typ: 'interagieren', id: B, x: 1, y: 3 })).toMatchObject({ ok: false, fehler: expect.stringMatching(/verschlossen/) })
-    // Nima (Schattenklinge, Waldläufer) hat Schlossknacker als Klassenfähigkeit
+    // Nima hat hier Schlossknacker (siehe oben)
     expect(versuch(aendern(aendern(s, B, { x: 6, y: 6 }), N, { x: 1, y: 2 }), { typ: 'interagieren', id: N, x: 1, y: 3 })).toMatchObject({ ok: true })
     s = aendern(s, B, { inventar: ['jorins_grossschwert', 'dietrich'], ladungen: { dietrich: 3 } })
     s = spiel([{ typ: 'interagieren', id: B, x: 1, y: 3 }], s).stand

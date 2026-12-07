@@ -147,41 +147,75 @@ for (const f of c.figuren.values()) {
   writeFileSync(resolve(dir, `${f.id}.md`), out.join('\n'), 'utf8')
 }
 
-// ── Gegner des One-Shots auf ihrer Begegnungsstufe ──────────────────────────
-{
-  const out: string[] = ['# Gegner des One-Shots – Werteblöcke', '', HEADER]
+// ── Gegnerblöcke auf ihrer Begegnungsstufe ──────────────────────────────────
+function gegnerBloecke(titel: string, eintraege: { vorlage: string; stufe: number; wo?: string }[], datei: string) {
+  const out: string[] = [`# ${titel}`, '', HEADER]
   const seen = new Set<string>()
-  for (const b of c.begegnungen.values()) {
-    if (!b.ort.startsWith('One-Shot')) continue
-    for (const e of [...b.gegner, ...b.verstaerkung]) {
-      const key = `${e.vorlage}@${e.stufe}`
-      if (seen.has(key)) continue
-      seen.add(key)
-      const g: Gegner = c.gegner.get(e.vorlage)!
-      const u = enemyUnit(c, g.id, e.stufe)
-      const step = [...g.linie].reverse().find((s) => s.abStufe <= e.stufe)!
-      const k = c.klassen.get(step.klasse)!
-      movOf = () => k.mov
-      out.push(`## ${g.name} – Stufe ${e.stufe}`)
+  for (const e of eintraege) {
+    const key = `${e.vorlage}@${e.stufe}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    const g: Gegner = c.gegner.get(e.vorlage)!
+    const u = enemyUnit(c, g.id, e.stufe)
+    const step = [...g.linie].reverse().find((s) => s.abStufe <= e.stufe)!
+    const k = c.klassen.get(step.klasse)!
+    movOf = () => k.mov
+    out.push(`## ${g.name} – Stufe ${e.stufe}`)
+    out.push('')
+    if (e.wo) out.push(`*Kommt vor in:* ${e.wo}`, '')
+    out.push(`*${g.beschreibung}*`)
+    out.push('')
+    out.push(`**Rolle:** ${g.rolle}${g.aktionenProPhase > 1 ? ` · **${g.aktionenProPhase} Aktionen pro Gegnerphase**` : ''} · **Bewegung:** ${ART[k.bewegungsart]} · **Tags:** ${u.tags.join(', ')}`)
+    out.push('')
+    out.push(statTable(u))
+    out.push('')
+    if (canAttackWith(u.weapon)) {
+      out.push(`**Kampf:** ${u.weapon.name} (${ART[u.weapon.type]}, Rw ${u.weapon.range[0] === u.weapon.range[1] ? u.weapon.range[0] : u.weapon.range.join('–')}) · Angriff ${attackStatValue(u, u.weapon) + u.weapon.mt} · Treffer ${hitRate(u)} · Krit ${critRate(u)} · Angriffstempo ${attackSpeed(u)} · Ausweichen ${avoid(u)} · Krit-Ausweichen ${critAvoid(u)}`)
       out.push('')
-      out.push(`*${g.beschreibung}*`)
+    }
+    if (g.faehigkeiten.length) {
+      out.push('**Fähigkeiten:**')
+      for (const fid of g.faehigkeiten) out.push(skillLine(fid))
       out.push('')
-      out.push(`**Rolle:** ${g.rolle}${g.aktionenProPhase > 1 ? ` · **${g.aktionenProPhase} Aktionen pro Gegnerphase**` : ''} · **Bewegung:** ${ART[k.bewegungsart]} · **Tags:** ${u.tags.join(', ')}`)
-      out.push('')
-      out.push(statTable(u))
-      out.push('')
-      if (canAttackWith(u.weapon)) {
-        out.push(`**Kampf:** ${u.weapon.name} (${ART[u.weapon.type]}, Rw ${u.weapon.range[0] === u.weapon.range[1] ? u.weapon.range[0] : u.weapon.range.join('–')}) · Angriff ${attackStatValue(u, u.weapon) + u.weapon.mt} · Treffer ${hitRate(u)} · Krit ${critRate(u)} · Angriffstempo ${attackSpeed(u)} · Ausweichen ${avoid(u)} · Krit-Ausweichen ${critAvoid(u)}`)
-        out.push('')
-      }
-      if (g.faehigkeiten.length) {
-        out.push('**Fähigkeiten:**')
-        for (const fid of g.faehigkeiten) out.push(skillLine(fid))
-        out.push('')
-      }
     }
   }
-  writeFileSync(resolve(dir, 'gegner-oneshot.md'), out.join('\n'), 'utf8')
+  writeFileSync(resolve(dir, datei), out.join('\n'), 'utf8')
 }
+
+// One-Shot: aus den Begegnungen, deren Ort mit „One-Shot“ beginnt
+gegnerBloecke(
+  'Gegner des One-Shots – Werteblöcke',
+  [...c.begegnungen.values()].filter((b) => b.ort.startsWith('One-Shot')).flatMap((b) => [...b.gegner, ...b.verstaerkung]),
+  'gegner-oneshot.md',
+)
+
+// Kampagne, Arc 3 (Stufen 35–45; Gegnerstufe = Gruppenstufe ± Rolle, 08 §3). Noch ohne Karten, darum als feste Liste.
+gegnerBloecke(
+  'Gegner von Arc 3 – Werteblöcke',
+  [
+    { vorlage: 'vollstrecker', stufe: 38, wo: 'Session 21' },
+    { vorlage: 'soldat', stufe: 35, wo: 'Session 21 (Unbeugsame)' },
+    { vorlage: 'eiserner', stufe: 38, wo: 'Session 21 (Willensbrecher)' },
+    { vorlage: 'stille_hand', stufe: 35, wo: 'Session 21, 22, 23' },
+    { vorlage: 'kaempfer', stufe: 38, wo: 'Session 21 (Thessa, wenn sie frei ist)' },
+    { vorlage: 'gewissheitswaechter', stufe: 38, wo: 'Session 22' },
+    { vorlage: 'geschriebener_soldat', stufe: 35, wo: 'Session 22' },
+    { vorlage: 'verhuellter_mund', stufe: 40, wo: 'Session 23 (optional)' },
+    { vorlage: 'vollstrecker', stufe: 41, wo: 'Session 24' },
+    { vorlage: 'geschriebener_soldat', stufe: 38, wo: 'Session 24' },
+    { vorlage: 'vaelgoreth', stufe: 41, wo: 'Session 25' },
+    { vorlage: 'richter_torvek', stufe: 41, wo: 'Session 25' },
+    { vorlage: 'traumfresser', stufe: 38, wo: 'Session 25' },
+    { vorlage: 'willenloser_rekrut', stufe: 35, wo: 'Session 25' },
+    { vorlage: 'traumfresser', stufe: 41, wo: 'Session 26 (optional: Erstarrte Erwachte)' },
+    { vorlage: 'geschriebener_soldat', stufe: 41, wo: 'Session 27' },
+    { vorlage: 'vollstrecker', stufe: 44, wo: 'Session 27' },
+    { vorlage: 'gewissheitswaechter', stufe: 44, wo: 'Session 27' },
+    { vorlage: 'aldeon', stufe: 50, wo: 'Session 29 (Endkampf)' },
+    { vorlage: 'vollstrecker', stufe: 48, wo: 'Session 29' },
+    { vorlage: 'geschriebener_soldat', stufe: 45, wo: 'Session 29 (Phase 2)' },
+  ],
+  'gegner-arc3.md',
+)
 
 console.log(`Bögen geschrieben: ${dir}`)

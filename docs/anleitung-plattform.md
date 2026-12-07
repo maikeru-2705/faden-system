@@ -98,7 +98,7 @@ Neu laden oder Verbindungsabbruch ist harmlos: Der Stand kommt vollständig vom 
 
 Oben **Figuren** (für alle).
 
-**Erben (E-115):** Links unter **Erben** stehen die vier Erben – für die SL alle, für Spieler der zugeteilte. Ihr Bogen zeigt Werte, Kampfwerte, Ränge und Inventar (fest aus dem One-Shot) und das Fähigkeiten-Panel: Slots umbelegen wie bei Spielerfiguren (Spieler im Lager, SL immer), die SL verleiht und entzieht.
+**Erben (E-115):** Spieler sehen links unter **Erben** den Erben, den sie spielen. Die SL findet die Erben in der **Werkstatt → Erben und Gegner → Im Spiel**. Der Bogen zeigt Werte, Kampfwerte, Ränge und Inventar (fest aus dem One-Shot) und das Fähigkeiten-Panel: Slots umbelegen wie bei Spielerfiguren (Spieler im Lager, SL immer), die SL verleiht und entzieht.
 
 **Spieler: Figur erschaffen**
 1. **Neue Figur …** führt durch sieben Schritte:
@@ -251,10 +251,13 @@ Spieler sehen weder Sonderregeln noch Notizen (E-68).
 
 **Erben und Gegner** (E-122)
 1. Unterreiter **Erben** oder **Gegner**, links einen Eintrag wählen.
-2. Erben: Grunddaten, Klassenweg (der letzte ist aktiv), Werte (Basis und Wachstum; darunter der Wert auf der Stufe, gold = an der Obergrenze), Ränge, Inventar mit „Ausgerüstet zu Kampfbeginn“, Fähigkeiten, Kampftechniken und der Steckbrief fürs Statusbild. Gegner: Werte, Linie, Fähigkeiten.
-3. Rechts zeigt die **Vorschau** die Kampfwerte mit allen Fähigkeiten.
-4. **Speichern** legt eine Datei in `inhalte/figuren/` bzw. `inhalte/gegner/` an, die den eingebauten Eintrag ersetzt; die Liste zeigt dann „geändert“. **Zurücksetzen** stellt den eingebauten wieder her. **Neuer … (Kopie)** legt einen neuen Eintrag an.
-5. Wer gerade in der laufenden Begegnung steht, lässt sich erst nach ihrem Ende ändern.
+2. Oben wählt man den **Abschnitt**. Erben: **Grunddaten**, **Klasse & Werte** (Klassenweg – jede Stufe bietet nur an, was auf die vorige folgen kann –, Basis und Wachstum mit dem Wert auf der Stufe, gold = an der Obergrenze, Ränge; gold umrandet = Waffenarten der aktiven Klasse), **Waffen** (Inventar, Waffe zu Kampfbeginn), **Fähigkeiten** (persönlich, ausgerüstete Fähigkeiten, Kampftechniken, Lore) und **Steckbrief**. Gegner: **Grunddaten**, **Werte**, **Klassen & Waffen**, **Fähigkeiten**.
+3. Fähigkeiten und Techniken stehen als **Kärtchen** da (× entfernt). Zum Hinzufügen ins Suchfeld darunter tippen (Name oder Wirkung) und einen Treffer anklicken oder Enter drücken; der Zähler zeigt die belegten Plätze.
+4. Beim Tippen prüft die Werkstatt den Entwurf mit denselben Regeln wie beim Speichern. Passt etwas nicht, steht es oben; ein roter Punkt markiert den Abschnitt, ein Klick auf den Eintrag springt hin.
+5. Rechts zeigt die **Vorschau** Bild, Klasse, Ränge, Kampfwerte, Waffen und die Fähigkeiten, die im Kampf gelten.
+6. **Im Spiel** (nur Erben): der Bogen im laufenden Spiel. Hier belegst du Plätze, verleihst und entziehst Fähigkeiten; das gilt sofort, ohne Speichern.
+7. **Speichern** legt eine Datei in `inhalte/figuren/` bzw. `inhalte/gegner/` an, die den eingebauten Eintrag ersetzt; die Liste zeigt dann „geändert“. **Zurücksetzen** stellt den eingebauten wieder her. **Neuer … (Kopie)** legt einen neuen Eintrag an.
+8. Wer gerade in der laufenden Begegnung steht, lässt sich erst nach ihrem Ende ändern.
 
 Von Hand bearbeiten geht auch: `inhalte/*.json` ändern, Server neu starten. `npm run check` prüft die Dateien.
 

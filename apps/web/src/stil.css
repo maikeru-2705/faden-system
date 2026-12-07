@@ -839,12 +839,6 @@ a.knopf { color: var(--ink); text-decoration: none; }
 .pfad-liste, .inventar-editor { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
 .pfad-liste li, .inventar-editor li { display: flex; align-items: center; gap: 8px; }
 .inventar-editor li { justify-content: space-between; padding: 2px 0; border-bottom: 1px solid var(--line); }
-.mehrfach-wahl { display: grid; gap: 4px; }
-.mehrfach-wahl ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px; max-height: 260px; overflow-y: auto; }
-.mehrfach-wahl li label { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 0 6px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; font-size: 0.85rem; }
-.mehrfach-wahl li.an label { border-color: color-mix(in srgb, var(--gold) 60%, var(--line)); background: color-mix(in srgb, var(--gold) 9%, transparent); }
-.mehrfach-wahl li label .hinweis { grid-column: 2 / -1; font-size: 0.78rem; }
-.mehrfach-wahl li label .abzeichen { font-size: 0.66rem; }
 .zeilen-liste { display: grid; gap: 4px; }
 .zeilen-zeile { display: grid; grid-template-columns: 9em 1fr auto; gap: 6px; }
 .linie-editor { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
@@ -855,6 +849,45 @@ a.knopf { color: var(--ink); text-decoration: none; }
 .figuren-werkstatt-vorschau { display: grid; gap: 6px; align-content: start; }
 .figuren-werkstatt-vorschau h3 { margin: 6px 0 2px; font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
 .figuren-werkstatt-vorschau .details-werte { grid-template-columns: repeat(2, 1fr); }
+
+/* Werkstatt Erben/Gegner: Abschnitte als Reiter, Prüfung, Kärtchen-Auswahl, Vorschau-Karte */
+.werkstatt-kopf .abschnitt-reiter { flex-basis: 100%; margin: 4px -4px -9px; overflow-x: auto; }
+.abschnitt-reiter [role=tab] { flex: 0 0 auto; padding: 8px 14px; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.problem-punkt { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--warn); color: #fff; font-size: 0.7rem; font-weight: 700; }
+.pruefung { margin-top: 10px; border-radius: var(--r2); padding: 6px 10px; }
+.pruefung summary { cursor: pointer; font-weight: 600; }
+.pruefung .regeln { margin: 6px 0 0; }
+.pruefung .verweis { padding: 0; text-align: left; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
+.werte-editor-huelle { overflow-x: auto; }
+.rang-editor select.fuehrbar { border-color: color-mix(in srgb, var(--gold) 70%, var(--line)); background: color-mix(in srgb, var(--gold) 8%, var(--panel-2)); }
+.abzeichen.warn { background: color-mix(in srgb, var(--warn) 15%, transparent); color: var(--warn); margin-left: 6px; }
+.inventar-editor li > span:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+.chip-wahl { display: grid; gap: 8px; }
+.chip-kopf:empty { display: none; }
+.chips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+.chip { position: relative; display: grid; gap: 2px; padding: 6px 30px 6px 10px; border: 1px solid color-mix(in srgb, var(--gold) 55%, var(--line)); border-radius: var(--r2); background: color-mix(in srgb, var(--gold) 7%, var(--panel-2)); font-size: 0.85rem; }
+.chip.unbekannt { border-color: var(--warn); background: color-mix(in srgb, var(--warn) 6%, var(--panel-2)); }
+.chip > button { position: absolute; top: 3px; right: 3px; }
+.chip-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.chip-name .abzeichen { font-size: 0.66rem; }
+.chip-text { color: var(--muted); font-size: 0.78rem; line-height: 1.3; }
+.chip-suche { position: relative; display: flex; align-items: center; gap: 6px; border: 1px dashed var(--line-strong); border-radius: var(--r2); padding: 2px 8px; color: var(--muted); }
+.chip-suche input { flex: 1; border: 0; background: transparent; padding: 6px 0; }
+.chip-suche input:focus { outline: none; }
+.chip-suche:focus-within { border-style: solid; border-color: var(--gold); }
+.chip-treffer { position: absolute; left: -1px; right: -1px; top: calc(100% + 2px); z-index: 5; list-style: none; margin: 0; padding: 4px; max-height: 320px; overflow-y: auto; background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: var(--r2); box-shadow: var(--schatten-hoch); }
+.chip-treffer li > button { display: grid; gap: 2px; width: 100%; text-align: left; padding: 6px 8px; border: 0; border-radius: var(--r1); background: none; color: var(--ink); font-size: 0.85rem; }
+.chip-treffer li > button:hover, .chip-treffer li > button:focus-visible { background: color-mix(in srgb, var(--gold) 12%, transparent); }
+.chip-treffer li.hinweis { padding: 6px 8px; }
+.vorschau-kopf { display: grid; grid-template-columns: 56px 1fr; gap: 10px; align-items: center; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.vorschau-kopf > div:last-child { display: grid; gap: 1px; min-width: 0; }
+.vorschau-bild { width: 56px; height: 56px; border-radius: var(--r2); overflow: hidden; background: var(--bg-2); display: grid; place-items: center; font: 700 1.4rem var(--titel); color: var(--muted); }
+.vorschau-bild img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.vorschau-marken { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.vorschau-marken li { padding: 1px 8px; border-radius: 999px; font-size: 0.76rem; background: color-mix(in srgb, var(--muted) 12%, transparent); cursor: default; }
+.vorschau-marken li.an { background: color-mix(in srgb, var(--gold) 20%, transparent); color: var(--gold); font-weight: 600; }
+.figuren-werkstatt-vorschau input.schmal { width: 5em; }
+.werkstatt-im-spiel { margin-top: 12px; display: grid; gap: 8px; }
 
 /* Persönliche Linie im Statusbild (E-123) */
 .linie-liste { list-style: none; margin: 4px 0 8px; padding: 0 0 0 10px; border-left: 2px solid color-mix(in srgb, var(--gold) 50%, var(--line)); display: grid; gap: 4px; font-size: 0.88rem; }

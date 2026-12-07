@@ -573,6 +573,35 @@
 .krit-explosion.rechts { left: 76%; }
 @keyframes krit-explosion { 0% { scale: 0.2; opacity: 1; } 55% { opacity: 0.9; } 100% { scale: 1.35; opacity: 0; } }
 
+/* Wurf: Nahkampfwaffe auf Abstand (2 Felder). Ausholen, dann fliegt die Waffe bis zum Ziel (Treffer bei 36,7 % = 330 ms);
+   Lanzen mit der Spitze voran, Klingen und Äxte drehen sich. */
+.kaempfer.krit-angriff.stil-wurf { animation-name: krit-move-fern; }
+.waffe.wurf::before { display: none; }
+.waffe.normal.wurf .waffe-schwung { animation-name: waffe-wurf-dreh; }
+.waffe.normal.wurf.stil-stoss .waffe-schwung { animation-name: waffe-wurf-stoss; }
+.waffe.krit-waffe.wurf .waffe-schwung { animation-name: waffe-krit-wurf-dreh; }
+.waffe.krit-waffe.wurf.stil-stoss .waffe-schwung { animation-name: waffe-krit-wurf-stoss; }
+@keyframes waffe-wurf-stoss {
+  0% { rotate: 80deg; translate: 0 0; opacity: 0; } 6% { opacity: 1; }
+  18% { rotate: 76deg; translate: -10cqw -3cqh; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  36.7% { rotate: 90deg; translate: 118cqw 0; } 52% { translate: 115cqw 0; opacity: 1; } 64%, 100% { translate: 115cqw 0; opacity: 0; }
+}
+@keyframes waffe-wurf-dreh {
+  0% { rotate: -10deg; translate: 0 0; opacity: 0; } 6% { opacity: 1; }
+  18% { rotate: -80deg; translate: -8cqw 0; animation-timing-function: cubic-bezier(0.45, 0, 0.85, 0.6); }
+  36.7% { rotate: 1000deg; translate: 116cqw -4cqh; } 52% { rotate: 1010deg; translate: 114cqw -4cqh; opacity: 1; } 64%, 100% { rotate: 1010deg; translate: 114cqw -4cqh; opacity: 0; }
+}
+@keyframes waffe-krit-wurf-stoss {
+  0% { rotate: 80deg; translate: 0 0; scale: 1; opacity: 0; } 6% { opacity: 1; }
+  20% { rotate: 70deg; translate: -16cqw -6cqh; scale: 1.25; animation-timing-function: cubic-bezier(0.6, 0, 1, 0.5); }
+  37% { rotate: 90deg; translate: 120cqw 0; scale: 1.25; } 50% { translate: 116cqw 0; opacity: 1; } 66%, 100% { translate: 116cqw 0; scale: 1.25; opacity: 0; }
+}
+@keyframes waffe-krit-wurf-dreh {
+  0% { rotate: -20deg; translate: 0 0; scale: 1; opacity: 0; } 6% { opacity: 1; }
+  20% { rotate: -110deg; translate: -12cqw -4cqh; scale: 1.25; animation-timing-function: cubic-bezier(0.55, 0, 0.95, 0.55); }
+  37% { rotate: 1420deg; translate: 118cqw -4cqh; scale: 1.25; } 50% { rotate: 1430deg; translate: 115cqw -4cqh; opacity: 1; } 66%, 100% { rotate: 1430deg; translate: 115cqw -4cqh; scale: 1.25; opacity: 0; }
+}
+
 .ruhig .waffe, .ruhig .geschoss, .ruhig .krit-sturm-linien, .ruhig .krit-schnitt { display: none; }
 
 /* Vorschau in der Werkstatt: dieselbe Bühne, kleiner */

@@ -1,5 +1,5 @@
 /** Spieldaten im Browser (dieselben wie auf dem Server) und kleine Anzeige-Helfer. */
-import { kernDaten, loadContent, mitEigenenInhalten, type Content } from '@faden/content'
+import { ContentError, kernDaten, loadContent, mitEigenenInhalten, type Content } from '@faden/content'
 import { mitFiguren, trefferZustand, UNTERSTUETZUNG_NAMEN, WERT_NAMEN, ZUSTAND_NAME, type EinheitState, type Ereignis, type GespeichertesEreignis, type Spielstand } from '@faden/game'
 
 /**
@@ -12,7 +12,28 @@ export let content: Content = loadContent(mitEigenenInhalten(KERN, {}))
 /** Spieldaten inkl. freigegebener Spielerfiguren dieses Stands (für alle Regel-Aufrufe mit Spielstand). */
 export const inhaltFuer = (s: Spielstand): Content => mitFiguren(content, s.figuren, s.erbenSlots)
 
-export function inhaltSetzen(inhalt: { karten: unknown[]; begegnungen: unknown[]; szenen?: unknown[]; faehigkeiten?: unknown[]; kampfkuenste?: unknown[]; figuren?: unknown[]; gegner?: unknown[] }) {
+type EigeneInhalte = { karten: unknown[]; begegnungen: unknown[]; szenen?: unknown[]; faehigkeiten?: unknown[]; kampfkuenste?: unknown[]; figuren?: unknown[]; gegner?: unknown[] }
+/** Zuletzt geladene eigene Inhalte der Werkstatt (für die Prüfung von Entwürfen). */
+let eigene: EigeneInhalte = { karten: [], begegnungen: [] }
+
+/**
+ * Prüft einen Entwurf der Werkstatt mit denselben Regeln wie der Server, bevor er gespeichert wird.
+ * Liefert die Probleme, die diesen Eintrag betreffen (leer = passt).
+ */
+export function pruefeEntwurf(art: 'figuren' | 'gegner', daten: { id: string }): string[] {
+  const alt = (eigene[art] ?? []).filter((x) => (x as { id?: string }).id !== daten.id)
+  try {
+    loadContent(mitEigenenInhalten(KERN, { ...eigene, [art]: [...alt, daten] }))
+    return []
+  } catch (err) {
+    if (!(err instanceof ContentError)) return [(err as Error).message]
+    const eigeneProbleme = err.problems.filter((p) => p.includes(daten.id))
+    return eigeneProbleme.length ? eigeneProbleme : err.problems
+  }
+}
+
+export function inhaltSetzen(inhalt: EigeneInhalte) {
+  eigene = inhalt
   try {
     content = loadContent(mitEigenenInhalten(KERN, inhalt))
   } catch (err) {

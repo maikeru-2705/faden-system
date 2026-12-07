@@ -235,8 +235,8 @@ export const gegner: In[] = [
     id: 'fundamentwaechter', name: 'Fundament-Wächter', familie: 'einzigartig', rolle: 'elite',
     basis: st(30, 9, 0, 2, 4, 10, 3, 0, 0), wachstum: st(110, 60, 0, 10, 30, 65, 20, 0, 0),
     linie: [
-      { abStufe: 20, klasse: 'bastion', waffe: 'stahllanze' },
-      { abStufe: 35, klasse: 'unbeugsamer', waffe: 'silberlanze' },
+      { abStufe: 20, klasse: 'waechter', waffe: 'stahllanze' },
+      { abStufe: 35, klasse: 'bastion', waffe: 'silberlanze' },
     ],
     tags: ['gepanzert'],
     alt5e: 'Stone Golem / Helmed Horror', beschreibung: 'Uraltes Konstrukt der Erbauer von Vireth-Korth. Greift nur an, wer den Boden der versiegelten Stadt betritt.',

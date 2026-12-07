@@ -40,7 +40,7 @@ Ermittelt per Suche nach 5e-Begriffen (Stand 2026-11-30). Zahlen = Treffer der S
 | `Kampagnen Arks/Arc 3/Arc 3 - Sessionplan.md` (21), `Arc 3 - Die Herkunft.md` | ✅ 2026-12-07 (E-127): Stufen 35–45, Budgets nach §5, Proben statt SG; Werte in der neuen Notiz `Arc 3 - Gegnerwerte.md`. |
 | `Kampagnen Arks/Arc 3/Arc 3 - Gegner des Finales.md` (18) | ✅ 2026-12-07 (E-127): Aldeon als Mehrphasen-Boss mit drei HP-Balken ([03](03-waffen-gegenstaende-faehigkeiten.md) §8). |
 | `Kampagne - Übersicht.md` | Stufentabelle der Arcs; Tracker bleiben. |
-| `Sessions/Session 0 - Leitfaden.md`, `Handouts/Session 0 - Spielerinfo.md` | Figurenerschaffung nach [02](02-klassen-und-progression.md) §2 statt PHB 2024. |
+| `Sessions/Session 0 - Leitfaden.md`, `Handouts/Session 0 - Spielerinfo.md` | ✅ 2026-12-07: Figurenerschaffung nach [02](02-klassen-und-progression.md) §2 auf der Plattform; die acht Hintergründe aus `erschaffung.ts` mit Beispielen für beide Reiche; keine Spezies-Werte (Völker nur beschrieben). |
 | `Handouts/Kampfkarten.md` (29) | Maßstab, Marker-/Größenregeln, Reichweiten in Feldern; Verweis auf Plattformkarten ([07](07-karten-tile-editor.md)). |
 | `Glossar.md`, `Lore/Das Mysterium/Zeitlinien, Todespunkte und die Ungeschriebenen.md`, `Lore/Das Mysterium/Die Linie des Ungeschriebenen Kindes.md`, `Lore/Fraktionen und Organisationen/Die Gilde des Ersten Wunsches.md` | Einzelne Regelbegriffe (Werte der Tiere, „Stufe 10“ der Erben, Zauber). |
 | `Review/Kampagnen-Review 2026-10.md` (63) | **Nicht umschreiben** (historisches Dokument). Die Tabelle „Gegner-Ersetzungen“ dient als Eingabe für die neuen Begegnungen; oben einen Hinweis setzen, dass Werte/EP darin 5e sind. |

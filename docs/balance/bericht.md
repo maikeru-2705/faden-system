@@ -213,9 +213,9 @@ Vorgefertigte Figuren (`packages/content/src/data/erben.ts`) mit allen Fähigkei
 | Riss-Echo | 25 | Traumfresser | Sog | 32 | 0 | 19 | 15 | 15 | 4 | 14 | 3 | 15 | 89 | 9 |
 | Riss-Echo | 38 | Traumfresser | Sog | 40 | 0 | 25 | 20 | 20 | 5 | 19 | 4 | 20 | 92 | 12 |
 | Riss-Echo | 45 | Traumfresser | Sog | 44 | 0 | 29 | 23 | 23 | 6 | 22 | 5 | 23 | 94 | 14 |
-| Fundament-Wächter | 25 | Bastion | Stahllanze | 66 | 28 | 0 | 1 | 14 | 34 | 9 | 0 | 0 | 89 | 7 |
-| Fundament-Wächter | 38 | Unbeugsamer | Silberlanze | 84 | 38 | 0 | 3 | 19 | 46 | 14 | 0 | 3 | 94 | 9 |
-| Fundament-Wächter | 45 | Unbeugsamer | Silberlanze | 92 | 42 | 0 | 4 | 21 | 50 | 15 | 0 | 4 | 96 | 10 |
+| Fundament-Wächter | 25 | Wächter | Stahllanze | 62 | 26 | 0 | 2 | 13 | 31 | 6 | 0 | 0 | 88 | 6 |
+| Fundament-Wächter | 38 | Bastion | Silberlanze | 80 | 36 | 0 | 2 | 18 | 43 | 12 | 0 | 2 | 93 | 9 |
+| Fundament-Wächter | 45 | Bastion | Silberlanze | 88 | 40 | 0 | 3 | 20 | 45 | 13 | 0 | 3 | 95 | 10 |
 | Geschriebener Soldat | 1 | Geschriebener | Drehbuchklinge | 22 | 7 | 0 | 5 | 8 | 5 | 2 | 0 | 1 | 98 | 4 |
 | Geschriebener Soldat | 10 | Geschriebener | Drehbuchklinge | 28 | 11 | 0 | 8 | 12 | 8 | 3 | 0 | 5 | 102 | 6 |
 | Geschriebener Soldat | 25 | Geschriebener | Drehbuchklinge | 40 | 17 | 0 | 13 | 21 | 13 | 5 | 0 | 11 | 111 | 10 |

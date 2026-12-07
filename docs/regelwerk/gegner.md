@@ -251,7 +251,7 @@ Uraltes Konstrukt der Erbauer von Vireth-Korth. Greift nur an, wer den Boden der
 
 - **Basis:** HP 30, Str 9, Mag 0, Spd 2, Dex 4, Def 10, Res 3, Lck 0, Cha 0
 - **Wachstum:** HP 110 %, Str 60 %, Mag 0 %, Spd 10 %, Dex 30 %, Def 65 %, Res 20 %, Lck 0 %, Cha 0 %
-- **Linie:** ab Lv 20: Bastion mit Stahllanze → ab Lv 35: Unbeugsamer mit Silberlanze
+- **Linie:** ab Lv 20: Wächter mit Stahllanze → ab Lv 35: Bastion mit Silberlanze
 - **Tags:** gepanzert
 
 ### Der Herold der Stille (boss)

@@ -337,9 +337,9 @@
 
 | HP | Str | Mag | Spd | Dex | Def | Res | Lck | Cha | Mov |
 |---|---|---|---|---|---|---|---|---|---|
-| 75 | 33 | 0 | 2 | 16 | 39 | 11 | 0 | 0 | 4 |
+| 70 | 31 | 0 | 3 | 15 | 35 | 8 | 0 | 0 | 4 |
 
-**Kampf:** Stahllanze (Lanze, Rw 1) · Angriff 42 · Treffer 91 · Krit 8 · Angriffstempo 1 · Ausweichen 1 · Krit-Ausweichen 0
+**Kampf:** Stahllanze (Lanze, Rw 1) · Angriff 40 · Treffer 90 · Krit 7 · Angriffstempo 1 · Ausweichen 1 · Krit-Ausweichen 0
 
 ## Kämpfer – Stufe 35
 

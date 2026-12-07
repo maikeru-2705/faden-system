@@ -37,8 +37,8 @@ Ermittelt per Suche nach 5e-Begriffen (Stand 2026-11-30). Zahlen = Treffer der S
 | `Kampagnen Arks/Arc 1/Session 1 - Der Tag der Brücke.md` (6) | Stille Hand (Werteblock), Kristallwolke, Todespunkt 0. |
 | `Kampagnen Arks/Arc 1/Arc 1 - Das erste Erlöschen.md` | Stufenangaben. |
 | `Kampagnen Arks/Arc 2/Arc 2 - Sessionplan.md` (19), `Arc 2 - Der Riss zwischen den Welten.md` | wie Arc 1; Stufen 6–10 → 20–35. |
-| `Kampagnen Arks/Arc 3/Arc 3 - Sessionplan.md` (21), `Arc 3 - Die Herkunft.md` | wie Arc 1; Stufen 11–14 → 35–45. |
-| `Kampagnen Arks/Arc 3/Arc 3 - Gegner des Finales.md` (18) | Aldeon (HG 17, legendäre Aktionen, 3 Phasen) → Mehrphasen-Boss ([03](03-waffen-gegenstaende-faehigkeiten.md) §8). |
+| `Kampagnen Arks/Arc 3/Arc 3 - Sessionplan.md` (21), `Arc 3 - Die Herkunft.md` | ✅ 2026-12-07 (E-127): Stufen 35–45, Budgets nach §5, Proben statt SG; Werte in der neuen Notiz `Arc 3 - Gegnerwerte.md`. |
+| `Kampagnen Arks/Arc 3/Arc 3 - Gegner des Finales.md` (18) | ✅ 2026-12-07 (E-127): Aldeon als Mehrphasen-Boss mit drei HP-Balken ([03](03-waffen-gegenstaende-faehigkeiten.md) §8). |
 | `Kampagne - Übersicht.md` | Stufentabelle der Arcs; Tracker bleiben. |
 | `Sessions/Session 0 - Leitfaden.md`, `Handouts/Session 0 - Spielerinfo.md` | Figurenerschaffung nach [02](02-klassen-und-progression.md) §2 statt PHB 2024. |
 | `Handouts/Kampfkarten.md` (29) | Maßstab, Marker-/Größenregeln, Reichweiten in Feldern; Verweis auf Plattformkarten ([07](07-karten-tile-editor.md)). |
@@ -92,6 +92,7 @@ Erstentwurf, im One-Shot-Playtest eichen:
 - **Gruppenkraft** = Summe der Stufen aller Helden (+ Begleiter × 0,5).
 - **Schwierigkeit** = Summe KK der Gegner / Gruppenkraft: **leicht ≈ 0,8**, **mittel ≈ 1,2**, **schwer ≈ 1,6**, **Bosskampf ≈ 2,0** (Verstärkungswellen mitzählen).
 - Faustregel: lieber **mehr, schwächere Gegner** ( Taktik über Positionierung) als wenige zähe.
+- **Bosse mit mehreren HP-Balken** zählen mit der Zahl ihrer Balken (E-127; Aldeon: voll, voll, halb → KK × 2,5).
 
 ## 6. Umbau-Entscheidungen (U-xx)
 

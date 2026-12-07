@@ -233,6 +233,21 @@ Vorgefertigte Figuren (`packages/content/src/data/erben.ts`) mit allen Fähigkei
 | Der Herold der Stille | 25 | Herold | Berührung der Stille | 62 | 4 | 23 | 14 | 16 | 11 | 15 | 16 | 14 | 106 | 16 |
 | Der Herold der Stille | 38 | Herold | Berührung der Stille | 82 | 5 | 32 | 18 | 22 | 15 | 20 | 22 | 18 | 112 | 22 |
 | Der Herold der Stille | 45 | Herold | Berührung der Stille | 93 | 6 | 36 | 21 | 25 | 17 | 23 | 25 | 21 | 115 | 25 |
+| Aldeon, Stimme der Herkunft | 1 | Herold | Berührung der Stille | 27 | 2 | 9 | 6 | 6 | 4 | 7 | 6 | 6 | 96 | 6 |
+| Aldeon, Stimme der Herkunft | 10 | Herold | Berührung der Stille | 41 | 2 | 15 | 9 | 10 | 7 | 11 | 10 | 9 | 100 | 10 |
+| Aldeon, Stimme der Herkunft | 25 | Herold | Berührung der Stille | 66 | 4 | 25 | 15 | 16 | 12 | 17 | 16 | 15 | 106 | 16 |
+| Aldeon, Stimme der Herkunft | 38 | Herold | Berührung der Stille | 88 | 5 | 34 | 20 | 22 | 16 | 23 | 22 | 20 | 112 | 22 |
+| Aldeon, Stimme der Herkunft | 45 | Herold | Berührung der Stille | 99 | 6 | 39 | 23 | 25 | 19 | 26 | 25 | 23 | 115 | 25 |
+| Fürst Vael'goreth | 1 | Traumfresser | Sog | 22 | 1 | 8 | 7 | 7 | 3 | 7 | 4 | 7 | 85 | 5 |
+| Fürst Vael'goreth | 10 | Traumfresser | Sog | 29 | 1 | 13 | 11 | 11 | 4 | 11 | 6 | 11 | 88 | 8 |
+| Fürst Vael'goreth | 25 | Traumfresser | Sog | 41 | 2 | 22 | 17 | 17 | 7 | 19 | 11 | 17 | 94 | 14 |
+| Fürst Vael'goreth | 38 | Traumfresser | Sog | 51 | 2 | 30 | 23 | 23 | 10 | 25 | 15 | 23 | 99 | 19 |
+| Fürst Vael'goreth | 45 | Traumfresser | Sog | 57 | 3 | 34 | 26 | 26 | 11 | 29 | 17 | 26 | 101 | 21 |
+| Richter Torvek | 1 | Novize | Glut | 17 | 1 | 6 | 5 | 5 | 2 | 4 | 3 | 1 | 89 | 4 |
+| Richter Torvek | 10 | Willenslehrling | Glut | 22 | 1 | 12 | 8 | 8 | 5 | 9 | 5 | 4 | 91 | 6 |
+| Richter Torvek | 25 | Flammenrufer | Flamme | 37 | 2 | 22 | 13 | 14 | 12 | 16 | 9 | 7 | 91 | 11 |
+| Richter Torvek | 38 | Willensschmied | Lohe | 49 | 6 | 30 | 17 | 17 | 18 | 23 | 12 | 10 | 89 | 19 |
+| Richter Torvek | 45 | Willensschmied | Lohe | 53 | 7 | 33 | 20 | 20 | 20 | 26 | 14 | 13 | 92 | 22 |
 | Omnis | 1 | Die Herkunft | Feder des Erzählers | 99 | 0 | 40 | 12 | 30 | 30 | 30 | 30 | 12 | 130 | 30 |
 | Omnis | 10 | Die Herkunft | Feder des Erzählers | 99 | 0 | 40 | 12 | 30 | 30 | 30 | 30 | 12 | 130 | 30 |
 | Omnis | 25 | Die Herkunft | Feder des Erzählers | 99 | 0 | 40 | 12 | 30 | 30 | 30 | 30 | 12 | 130 | 30 |

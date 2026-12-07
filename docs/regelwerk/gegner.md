@@ -79,6 +79,18 @@ Heilt andere Gegner. Zuerst ausschalten. *Alt (5e): Acolyte / Priest.*
 - **Wachstum:** HP 60 %, Str 5 %, Mag 40 %, Spd 35 %, Dex 35 %, Def 15 %, Res 45 %, Lck 25 %, Cha 15 %
 - **Linie:** ab Lv 1: Novize mit Heilstab → ab Lv 5: Pfleger mit Heilstab → ab Lv 20: Heiler mit Genesungsstab → ab Lv 35: Lichtträger mit Fernheilstab
 
+### Richter Torvek (elite)
+
+Richter der Willensbrecher. Flieht nie vor einem Urteil, und ein Kampf ist keins. *Alt (5e): War Priest / Priest, umgefärbt.*
+
+- **Basis:** HP 17, Str 1, Mag 6, Spd 5, Dex 5, Def 2, Res 4, Lck 3, Cha 3
+- **Wachstum:** HP 60 %, Str 5 %, Mag 45 %, Spd 35 %, Dex 35 %, Def 25 %, Res 45 %, Lck 25 %, Cha 15 %
+- **Linie:** ab Lv 1: Novize mit Glut → ab Lv 5: Willenslehrling mit Glut → ab Lv 20: Flammenrufer mit Flamme → ab Lv 35: Willensschmied mit Lohe
+- **Fähigkeiten:**
+  - **Feld der Stille** – Zu Beginn der Gegnerphase: jede gegnerische Einheit in 2 Feldern: Erstarrung +1, Chance 40 + (Mag − Res) / 2. *(Plattform)*
+  - **Befehlsträger** – Willenlose im Umkreis von 3 Feldern: Treffer +10. *(Plattform)*
+  - **Die Routine ist beendet** – Bekommt Torvek eine Wahl statt eines Urteils (Aldeons Ring oder ein Brief, Aktion neben ihm, keine Probe), befiehlt er es: Alle Willenlosen scheiden aus der Begegnung aus. *(Plattform)*
+
 ## Wunschlose
 
 ### Treibender (fussvolk)
@@ -278,6 +290,18 @@ Ein Schatten, der Träume frisst. *Alt (5e): Shadow (umgefärbt).*
   - **Erstarrender Griff** – Beim Treffer: Erstarrung +1, Chance 30 + (Mag − Res des Ziels) / 2 (E-95).
   - **Körperlos** – Physischer Schaden gegen ihn ist halbiert.
 
+### Fürst Vael'goreth (elite)
+
+Sennayas Bruder, der Fürst der Traumfresser. Lacht zu laut, frisst die letzten Träume. *Alt (5e): Night Hag, umgefärbt.*
+
+- **Basis:** HP 22, Str 1, Mag 8, Spd 7, Dex 7, Def 3, Res 7, Lck 4, Cha 5
+- **Wachstum:** HP 80 %, Str 5 %, Mag 60 %, Spd 45 %, Dex 45 %, Def 20 %, Res 50 %, Lck 30 %, Cha 30 %
+- **Linie:** ab Lv 1: Traumfresser mit Sog
+- **Fähigkeiten:**
+  - **Tiefer Griff** – Beim Treffer: Erstarrung +1, Chance 50 + (Mag − Res des Ziels) / 2 (E-95).
+  - **Zehren** – Heilt sich um den verursachten Schaden.
+  - **Goreth Vael** – Benennt ihn seine Schwester (Aktion neben ihm), handelt er eine Runde nicht, gibt alle gestohlenen Träume frei und scheidet als gewöhnlicher Wunschloser aus. *(Plattform)*
+
 ## Einzigartig
 
 ### Der Herold der Stille (boss)
@@ -298,6 +322,28 @@ Weiße Robe, Maske aus weißem Kristall, ein goldener Kreis auf der Stirn. Er wi
   - **Wir sehen uns am Anfang** – Bei 0 HP stirbt der Herold nicht. Er sinkt auf die Knie, und die Prozession trägt ihn nach Norden. *(Plattform)*
   - **Die Maske** – Sie lässt sich durch nichts lösen. Gefragt, wer er ist, schweigt er; er lügt nie. *(Plattform)*
 
+### Aldeon, Stimme der Herkunft (boss)
+
+Der Herold aus dem One-Shot, dreißig Jahre früher und ohne Maske: ein alter Heiler, der traurig kämpft und die Erben beim Namen nennt. Zielt auf Erstarrung, nicht auf Schaden. *Alt (5e): Aldeon, Stimme der Herkunft (HG 17).*
+
+- **Basis:** HP 27, Str 2, Mag 9, Spd 6, Dex 6, Def 4, Res 7, Lck 6, Cha 11
+- **Wachstum:** HP 165 %, Str 10 %, Mag 70 %, Spd 40 %, Dex 45 %, Def 35 %, Res 45 %, Lck 45 %, Cha 75 %
+- **Linie:** ab Lv 1: Herold mit Berührung der Stille
+- **Tags:** stille
+- **Fähigkeiten:**
+  - **Drei Phasen** – Drei HP-Balken (Phase 1 und 2 je voll, Phase 3 halb). Fällt ein Balken auf 0, verfällt jeder weitere Schaden gegen ihn bis zum Ende dieser Spielerphase, und die nächste Phase beginnt. Phase 1 „Der Prediger“: Predigt der Erlösung höchstens einmal. Phase 2 „Der Herold“: Maske, er schwebt (bewegt sich wie ein Flieger), Predigt alle zwei Runden, und zu Beginn jeder Gegnerphase zusätzlich eine Seite (Ende des Absatzes, Die Geschriebenen kommen oder Die Seite füllt sich). Phase 3 „Der Mensch“: nur noch 1 Aktion, keine Predigt, keine Seiten. *(Plattform)*
+  - **Gewicht der Gewissheit** – Wer seine Phase neben dem Herold beginnt, ist bis zum Ende dieser Phase beschwert (halbe Mov, kein Gegenangriff), Chance 50 + (Mag − Res) / 2. („Setz dich doch. Du bist so müde.“) *(Plattform)*
+  - **Stille berührt Erstarrte** – Gegen Ziele mit mindestens 1 Stufe Erstarrung: Angriff +8.
+  - **Wort der Ruhe** – Aktion: ein Ziel in 1–6 Feldern: Erstarrung +1, Chance 70 + (Mag − Res des Ziels) / 2. *(Plattform)*
+  - **Predigt der Erlösung** – Aktion, 1× alle zwei Runden: Gambit im Kegel von 3 Feldern, Mt 10 magisch, Treffer 85; Treffer: bis zum Ende seiner nächsten Phase handlungsunfähig, lächelnd, Chance 40 + (Mag − Res) / 2. Brams Laterne schützt ihn und seine Nachbarn davor. Kein Gegenangriff. *(Plattform)*
+  - **Tröstende Hand** – Aktion: ein Geschriebener in 1–3 Feldern heilt 15 HP. Wirkt nicht auf den Gewissheitswächter. *(Plattform)*
+  - **Ich vergebe dir** – Beim Verteidigen: Schutz/Abwehr +10. Hat der Angreifer in diesem Zug mit ihm gesprochen, gilt es gegen ihn nicht (SL schaltet es ab).
+  - **Das Drehbuch kennt dich** – +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kampftechnik oder denselben Zauber genutzt haben (04 §3).
+  - **Ende des Absatzes** – Seite (wird angekündigt): um einen Erben herum 2 Felder; leuchten bis zur nächsten Gegnerphase. Wer dann dort steht: festgesetzt bis zum Ende seiner nächsten Phase, Chance 60 + (Mag − Res) / 2. Kein Schaden. *(Plattform)*
+  - **Die Geschriebenen kommen** – Seite: Zwei Geschriebene Soldaten erscheinen auf freien Feldern nach Wahl der SL (Verstärkung „Jetzt“; im One-Shot Stufe 35 auf einer Insel, im Finale von Arc 3 auf der Stufe der Gruppe). Höchstens 4 gleichzeitig. *(Plattform)*
+  - **Die Seite füllt sich** – Seite (nur Phase 2): Jede gegnerische Einheit mit mindestens 1 Stufe Erstarrung erhält eine weitere. *(Plattform)*
+  - **Das Fenster der Erlösung** – Phase 3, nur mit mindestens 4 Zweifeln: Wer ihn erreichen will, nutzt seine Aktion für einen Zweifel-Moment und eine Cha- oder Weisheit-Probe. 3 Erfolge in zwei Runden: Er lebt. Sonst spricht er die Letzte Predigt (Kampagne: Arc 3 – Gegner des Finales). *(Plattform)*
+
 ### Omnis (boss)
 
 Wo ein Gesicht sein sollte, ist eine leere Seite. Um ihn drehen sich Kreise aus Gold, und in jedem Kreis steht ein Satz, und jeder Satz ist wahr. Kann nicht besiegt werden; seine Kreise schon. *Alt (5e): Omnis, die Hand des Erzählers (keine Einheit).*
@@ -311,5 +357,5 @@ Wo ein Gesicht sein sollte, ist eine leere Seite. Um ihn drehen sich Kreise aus 
   - **Überall zugleich** – Omnis steht an der Naht und auf jeder Insel. Jeder kann ihn von jedem Feld aus angreifen (Reichweite egal). Er kontert nie. *(Plattform)*
   - **Satz der Gewissheit** – Seite (wird angekündigt): ein Erbe irgendwo auf der Karte; das Feld und seine Nachbarn leuchten bis zur nächsten Gegnerphase. Wer dann dort steht: Mt 10 magisch, Treffer 100; Erstarrung +1, Chance 40 + (Mag − Res) / 2. Der Spieler hört einen wahren Satz über seine Figur. *(Plattform)*
   - **Ende des Absatzes** – Seite (wird angekündigt): um einen Erben herum 2 Felder; leuchten bis zur nächsten Gegnerphase. Wer dann dort steht: festgesetzt bis zum Ende seiner nächsten Phase, Chance 60 + (Mag − Res) / 2. Kein Schaden. *(Plattform)*
-  - **Die Geschriebenen kommen** – Seite: Zwei Geschriebene Soldaten (Stufe 35) erscheinen auf einer Insel nach Wahl der SL (Verstärkung „Jetzt“). Höchstens 4 gleichzeitig. *(Plattform)*
+  - **Die Geschriebenen kommen** – Seite: Zwei Geschriebene Soldaten erscheinen auf freien Feldern nach Wahl der SL (Verstärkung „Jetzt“; im One-Shot Stufe 35 auf einer Insel, im Finale von Arc 3 auf der Stufe der Gruppe). Höchstens 4 gleichzeitig. *(Plattform)*
   - **Das Drehbuch kennt dich** – +30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kampftechnik oder denselben Zauber genutzt haben (04 §3).

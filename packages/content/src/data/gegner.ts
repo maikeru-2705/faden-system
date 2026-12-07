@@ -269,6 +269,36 @@ export const gegner: In[] = [
     alt5e: 'Der Herold der Stille (CR 9)',
     beschreibung: 'Weiße Robe, Maske aus weißem Kristall, ein goldener Kreis auf der Stirn. Er will niemanden töten, er will aufhalten. Zielt auf Erstarrung, nicht auf Schaden.',
   },
+  // ── Kampagne, Arc 3 (eigen; Stufen nach 08 §3, Werte im Spiel eichen) ──────
+  {
+    id: 'aldeon', name: 'Aldeon, Stimme der Herkunft', familie: 'einzigartig', rolle: 'boss', aktionenProPhase: 2,
+    basis: st(27, 2, 9, 6, 6, 4, 7, 6, 11), wachstum: st(165, 10, 70, 40, 45, 35, 45, 45, 75),
+    linie: [{ abStufe: 1, klasse: 'lore_herold', waffe: 'beruehrung_der_stille' }],
+    tags: ['stille'],
+    faehigkeiten: ['aldeon_drei_phasen', 'gewicht_der_gewissheit', 'stille_beruehrt_erstarrte', 'wort_der_ruhe', 'predigt_der_erloesung', 'troestende_hand', 'ich_vergebe_dir', 'drehbuch_kennt_dich', 'ende_des_absatzes', 'die_geschriebenen_kommen', 'die_seite_fuellt_sich', 'fenster_der_erloesung'],
+    alt5e: 'Aldeon, Stimme der Herkunft (HG 17)',
+    beschreibung: 'Der Herold aus dem One-Shot, dreißig Jahre früher und ohne Maske: ein alter Heiler, der traurig kämpft und die Erben beim Namen nennt. Zielt auf Erstarrung, nicht auf Schaden.',
+  },
+  {
+    id: 'vaelgoreth', name: "Fürst Vael'goreth", familie: 'traumfresser', rolle: 'elite',
+    basis: st(22, 1, 8, 7, 7, 3, 7, 4, 5), wachstum: st(80, 5, 60, 45, 45, 20, 50, 30, 30),
+    linie: [{ abStufe: 1, klasse: 'lore_traumfresser', waffe: 'sog' }],
+    faehigkeiten: ['erstarrung_bei_treffer_schwer', 'zehren', 'benannt_werden'],
+    alt5e: 'Night Hag, umgefärbt',
+    beschreibung: 'Sennayas Bruder, der Fürst der Traumfresser. Lacht zu laut, frisst die letzten Träume.',
+  },
+  {
+    id: 'richter_torvek', name: 'Richter Torvek', familie: 'mensch', rolle: 'elite', basis: MAG_BASIS, wachstum: { ...MAG_WACHSTUM, def: 25, res: 45 },
+    linie: [
+      { abStufe: 1, klasse: 'novize', waffe: 'glut' },
+      { abStufe: 5, klasse: 'willenslehrling', waffe: 'glut' },
+      { abStufe: 20, klasse: 'flammenrufer', waffe: 'flamme' },
+      { abStufe: 35, klasse: 'willensschmied', waffe: 'lohe' },
+    ],
+    faehigkeiten: ['feld_der_stille', 'befehlstraeger', 'die_routine_ist_beendet'],
+    alt5e: 'War Priest / Priest, umgefärbt',
+    beschreibung: 'Richter der Willensbrecher. Flieht nie vor einem Urteil, und ein Kampf ist keins.',
+  },
   {
     id: 'omnis', name: 'Omnis', familie: 'einzigartig', rolle: 'boss', aktionenProPhase: 2,
     basis: st(99, 0, 40, 12, 30, 30, 30, 30, 60), wachstum: st(0, 0, 0, 0, 0, 0, 0, 0, 0),

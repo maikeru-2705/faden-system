@@ -155,13 +155,15 @@ const ERBEN_GEGNER: Array<[string, number]> = [
   ['herold_der_stille', 43],
 ]
 out()
+// Begleiter (Lio, Jorin, E-129) haben Stufen der Kampagne, nicht des One-Shots
+const erbenFiguren = [...c.figuren.values()].filter((f) => !f.begleiter)
 out('## Erben (One-Shot) gegen die Gegner des One-Shots')
 out()
 out(`Vorgefertigte Figuren (\`packages/content/src/data/erben.ts\`) mit allen Fähigkeiten, gegen die Gegner des One-Shots auf ihrer Begegnungsstufe. Erben sind nicht vorhersehbar (sonst wirkt „Das Drehbuch kennt dich“: +30 Treffer).`)
 out()
 out('| Erbe | Klasse | HP | Str | Mag | Spd | Dex | Def | Res | Lck | Cha | AT | Ausw. | Wissen | Weisheit | Wille | Wunsch |')
 out('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|')
-for (const f of c.figuren.values()) {
+for (const f of erbenFiguren) {
   const u = figurEinheit(c, f.id)
   const m = figurMental(c, f.id)
   const s = u.stats
@@ -173,7 +175,7 @@ for (const f of c.figuren.values()) {
 out()
 out('| Erbe | Waffe | Gegner | Treffer % | Schaden | ×2 | Tausche bis Sieg | Gegner-Treffer % | Tausche bis Niederlage |')
 out('|---|---|---|---|---|---|---|---|---|')
-for (const f of c.figuren.values()) {
+for (const f of erbenFiguren) {
   const u = figurEinheit(c, f.id)
   for (const [gid, lvl] of ERBEN_GEGNER) {
     const e = enemyUnit(c, gid, lvl)

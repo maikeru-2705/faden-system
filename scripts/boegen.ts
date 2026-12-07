@@ -211,6 +211,37 @@ gegnerBloecke(
   'gegner-oneshot.md',
 )
 
+// Kampagne, Arc 1 (Stufen 1–19, etwa 2 pro Session; E-130). Feste Liste wie Arc 3.
+gegnerBloecke(
+  'Gegner von Arc 1 – Werteblöcke',
+  [
+    { vorlage: 'stille_hand', stufe: 1, wo: 'Session 1 (die Attentäter)' },
+    { vorlage: 'stille_hand', stufe: 3, wo: 'Session 2' },
+    { vorlage: 'soeldner', stufe: 1, wo: 'Session 2 (Schmuggler)' },
+    { vorlage: 'kaempfer', stufe: 3, wo: 'Session 2 (Anführer der Schmuggler)' },
+    { vorlage: 'stille_hand', stufe: 5, wo: 'Session 3' },
+    { vorlage: 'eiferer', stufe: 8, wo: 'Session 3 (Seher Ennor)' },
+    { vorlage: 'ritter', stufe: 5, wo: 'Session 3 (Caelith, nur wenn man sie angreift)' },
+    { vorlage: 'traumfresser', stufe: 9, wo: 'Session 5' },
+    { vorlage: 'treibender', stufe: 6, wo: 'Session 5 (Inselbewohner)' },
+    { vorlage: 'treibender', stufe: 8, wo: "Session 6 (Vael'goreths „Ware“)" },
+    { vorlage: 'soeldner', stufe: 11, wo: "Session 6 (Vael'goreths Späher)" },
+    { vorlage: 'traumfresser', stufe: 11, wo: 'Session 6' },
+    { vorlage: 'wunschbrunnen', stufe: 16, wo: 'Session 6 (Muttchen Grau, nur wenn es doch zum Kampf kommt)' },
+    { vorlage: 'soldat', stufe: 13, wo: 'Session 7 (Gildenwächter, optional)' },
+    { vorlage: 'kaempfer', stufe: 13, wo: 'Session 7 (ihr Hauptmann, optional)' },
+    { vorlage: 'wunschmagier', stufe: 15, wo: 'Session 8 (Klarträumer, falls es eskaliert)' },
+    { vorlage: 'soldat', stufe: 15, wo: 'Session 8 (Wachen der Werkstatt, falls es eskaliert)' },
+    { vorlage: 'stille_hand', stufe: 15, wo: 'Session 8' },
+    { vorlage: 'eiferer', stufe: 18, wo: 'Session 8 (Seher Ennor)' },
+    { vorlage: 'ritter', stufe: 20, wo: 'Session 9 (Sternwacht, optional)' },
+    { vorlage: 'stille_hand', stufe: 19, wo: 'Session 10' },
+    { vorlage: 'eiferer', stufe: 22, wo: 'Session 10 (Veyra Lunn, Seher Ennor)' },
+    { vorlage: 'geschriebener_soldat', stufe: 19, wo: 'Session 10 (ab Runde 3)' },
+  ],
+  'gegner-arc1.md',
+)
+
 // Kampagne, Arc 3 (Stufen 35–45; Gegnerstufe = Gruppenstufe ± Rolle, 08 §3). Noch ohne Karten, darum als feste Liste.
 gegnerBloecke(
   'Gegner von Arc 3 – Werteblöcke',

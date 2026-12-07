@@ -211,6 +211,18 @@ export const gegner: In[] = [
     faehigkeiten: ['stille_predigt', 'kristallwolke_zuenden'],
     alt5e: 'Verhüllter Mund (HG 8)', beschreibung: 'Stimme des Kults; spricht, damit andere verstummen.',
   },
+  {
+    // Eigen (E-130): Seher und Zellenführer des Kults in Arc 1 (Seher Ennor, Veyra Lunn).
+    id: 'eiferer', name: 'Eiferer', familie: 'stille_haende', rolle: 'elite',
+    basis: st(20, 3, 6, 6, 6, 2, 5, 4, 3), wachstum: st(70, 20, 45, 40, 40, 20, 35, 30, 20),
+    linie: [
+      { abStufe: 1, klasse: 'lore_stille_hand', waffe: 'glut' },
+      { abStufe: 20, klasse: 'lore_stille_hand', waffe: 'flamme' },
+      { abStufe: 35, klasse: 'lore_stille_hand', waffe: 'lohe' },
+    ],
+    faehigkeiten: ['kristallwolke_zuenden'],
+    alt5e: 'Cultist Fanatic (HG 2)', beschreibung: 'Seher und Prediger des Kults: lesen im Drehbuch, kämpfen ungern.',
+  },
 
   // ── Geschriebene (One-Shot; „Das Drehbuch kennt dich“) ────────────────────
   {

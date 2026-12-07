@@ -205,7 +205,7 @@ Klassenfähigkeiten gelten, solange die Klasse aktiv ist. Meisterungen lernt man
 | **Schwer befehligbar** | Kann mit Cha- oder Wille-Probe (Schwer) befehligt werden (04 §6). *(Plattform)* | Eiserner |
 | **Befehlsträger** | Willenlose im Umkreis von 3 Feldern: Treffer +10. *(Plattform)* | Gefäß, Richter Torvek |
 | **Fallender Befehl** | Fällt das Gefäß, werden nahe Willenlose zur Drittpartei. *(Plattform)* | Gefäß |
-| **Kristallwolke zünden** | Aktion, 1× pro Begegnung, Reichweite 3: Kristallwolke auf 3×3 Feldern für 3 Runden. Wer darin eine Phase beginnt oder sie betritt: Erstarrung +1, Chance 40 + (Mag der Hand − Res) / 2. Treffer in der Wolke −10 (04 §2). *(Plattform)* | Stille Hand, Erfahrene Stille Hand, Verhüllter Mund |
+| **Kristallwolke zünden** | Aktion, 1× pro Begegnung, Reichweite 3: Kristallwolke auf 3×3 Feldern für 3 Runden. Wer darin eine Phase beginnt oder sie betritt: Erstarrung +1, Chance 40 + (Mag der Hand − Res) / 2. Treffer in der Wolke −10 (04 §2). *(Plattform)* | Stille Hand, Erfahrene Stille Hand, Verhüllter Mund, Eiferer |
 | **Verschwinden** | Nach dem Angriff: 2 Felder Restbewegung. *(Plattform)* | Erfahrene Stille Hand |
 | **Stille Predigt** | Aktion, 1× pro Runde: Gambit im Kreis von 3 Feldern um ihn, ohne Schaden: Erstarrung +1, Chance 50 + (Mag − Res) / 2. *(Plattform)* | Verhüllter Mund |
 | **Kristallzerfall** | Bei 0 HP erstarrt der Geschriebene zu weißem Kristall und zerspringt. *(Plattform)* | Geschriebener Soldat, Vollstrecker, Geschriebener Brecher |

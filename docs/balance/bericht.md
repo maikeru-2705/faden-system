@@ -203,6 +203,11 @@ Vorgefertigte Figuren (`packages/content/src/data/erben.ts`) mit allen Fähigkei
 | Verhüllter Mund | 25 | Stille Hand | Flamme | 43 | 5 | 21 | 14 | 16 | 7 | 17 | 13 | 9 | 94 | 14 |
 | Verhüllter Mund | 38 | Stille Hand | Lohe | 53 | 7 | 28 | 18 | 21 | 10 | 23 | 17 | 11 | 94 | 24 |
 | Verhüllter Mund | 45 | Stille Hand | Lohe | 59 | 8 | 32 | 21 | 24 | 11 | 26 | 20 | 14 | 97 | 27 |
+| Eiferer | 1 | Stille Hand | Glut | 20 | 3 | 6 | 6 | 6 | 2 | 5 | 4 | 2 | 90 | 5 |
+| Eiferer | 10 | Stille Hand | Glut | 26 | 4 | 10 | 9 | 9 | 3 | 8 | 6 | 5 | 92 | 7 |
+| Eiferer | 25 | Stille Hand | Flamme | 36 | 7 | 16 | 15 | 15 | 6 | 13 | 11 | 10 | 93 | 13 |
+| Eiferer | 38 | Stille Hand | Lohe | 45 | 10 | 22 | 20 | 20 | 9 | 17 | 15 | 14 | 92 | 22 |
+| Eiferer | 45 | Stille Hand | Lohe | 50 | 11 | 25 | 23 | 23 | 10 | 20 | 17 | 17 | 95 | 25 |
 | Geschriebener Soldat | 1 | Geschriebener | Drehbuchklinge | 22 | 7 | 0 | 5 | 8 | 5 | 2 | 0 | 1 | 98 | 4 |
 | Geschriebener Soldat | 10 | Geschriebener | Drehbuchklinge | 28 | 11 | 0 | 8 | 12 | 8 | 3 | 0 | 5 | 102 | 6 |
 | Geschriebener Soldat | 25 | Geschriebener | Drehbuchklinge | 40 | 17 | 0 | 13 | 21 | 13 | 5 | 0 | 11 | 111 | 10 |

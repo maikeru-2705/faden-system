@@ -223,6 +223,16 @@ Stimme des Kults; spricht, damit andere verstummen. *Alt (5e): Verhüllter Mund 
   - **Stille Predigt** – Aktion, 1× pro Runde: Gambit im Kreis von 3 Feldern um ihn, ohne Schaden: Erstarrung +1, Chance 50 + (Mag − Res) / 2. *(Plattform)*
   - **Kristallwolke zünden** – Aktion, 1× pro Begegnung, Reichweite 3: Kristallwolke auf 3×3 Feldern für 3 Runden. Wer darin eine Phase beginnt oder sie betritt: Erstarrung +1, Chance 40 + (Mag der Hand − Res) / 2. Treffer in der Wolke −10 (04 §2). *(Plattform)*
 
+### Eiferer (elite)
+
+Seher und Prediger des Kults: lesen im Drehbuch, kämpfen ungern. *Alt (5e): Cultist Fanatic (HG 2).*
+
+- **Basis:** HP 20, Str 3, Mag 6, Spd 6, Dex 6, Def 2, Res 5, Lck 4, Cha 3
+- **Wachstum:** HP 70 %, Str 20 %, Mag 45 %, Spd 40 %, Dex 40 %, Def 20 %, Res 35 %, Lck 30 %, Cha 20 %
+- **Linie:** ab Lv 1: Stille Hand mit Glut → ab Lv 20: Stille Hand mit Flamme → ab Lv 35: Stille Hand mit Lohe
+- **Fähigkeiten:**
+  - **Kristallwolke zünden** – Aktion, 1× pro Begegnung, Reichweite 3: Kristallwolke auf 3×3 Feldern für 3 Runden. Wer darin eine Phase beginnt oder sie betritt: Erstarrung +1, Chance 40 + (Mag der Hand − Res) / 2. Treffer in der Wolke −10 (04 §2). *(Plattform)*
+
 ## Geschriebene
 
 ### Geschriebener Soldat (standard)

@@ -33,9 +33,9 @@ Ermittelt per Suche nach 5e-Begriffen (Stand 2026-11-30). Zahlen = Treffer der S
 ### 2.3 Kampagne
 | Datei | Was ändert sich |
 |---|---|
-| `Kampagnen Arks/Arc 1/Arc 1 - Sessionplan.md` (20) | Begegnungen: MM-Kreaturen → Gegnervorlagen, EP-Budgets → neues Budget (§5), Stufen 1–5 → 1–20. |
-| `Kampagnen Arks/Arc 1/Session 1 - Der Tag der Brücke.md` (6) | Stille Hand (Werteblock), Kristallwolke, Todespunkt 0. |
-| `Kampagnen Arks/Arc 1/Arc 1 - Das erste Erlöschen.md` | Stufenangaben. |
+| `Kampagnen Arks/Arc 1/Arc 1 - Sessionplan.md` (20) | ✅ 2026-12-07 (E-130): Stufen 1–19 (etwa 2 pro Session), Budgets nach §5, Proben statt SG; Werte in der neuen Notiz `Arc 1 - Gegnerwerte.md`. |
+| `Kampagnen Arks/Arc 1/Session 1 - Der Tag der Brücke.md` (6) | ✅ 2026-12-07 (E-130): Stille Hand verweist auf die Vorlage, Kristallwolke und Einsturz nach E-128 in Feldern, Spielerphase zuerst. |
+| `Kampagnen Arks/Arc 1/Arc 1 - Das erste Erlöschen.md` | ✅ 2026-12-07: Stufenangaben. |
 | `Kampagnen Arks/Arc 2/Arc 2 - Sessionplan.md` (19), `Arc 2 - Der Riss zwischen den Welten.md` | wie Arc 1; Stufen 6–10 → 20–35. |
 | `Kampagnen Arks/Arc 3/Arc 3 - Sessionplan.md` (21), `Arc 3 - Die Herkunft.md` | ✅ 2026-12-07 (E-127): Stufen 35–45, Budgets nach §5, Proben statt SG; Werte in der neuen Notiz `Arc 3 - Gegnerwerte.md`. |
 | `Kampagnen Arks/Arc 3/Arc 3 - Gegner des Finales.md` (18) | ✅ 2026-12-07 (E-127): Aldeon als Mehrphasen-Boss mit drei HP-Balken ([03](03-waffen-gegenstaende-faehigkeiten.md) §8). |

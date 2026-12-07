@@ -70,7 +70,7 @@ Reiter **SL** → Name eintragen → **Link erstellen** → **Kopieren** → den
 4. **Karte:** Mausrad oder **+**/**−** zoomt, Ziehen verschiebt (Tablet: zwei Finger), das Rahmensymbol zeigt wieder alles. Das **Auge** zeigt die Bedrohung: wohin die Gegner kommen. Beim Überfahren zeigt ein Kärtchen Gelände, Boni und Einheit.
    - Beim Wechsel von Runde oder Phase fegt ein **Banner** über den Bildschirm; was andere tun (heilen, Truhen öffnen, Verstärkung …), erscheint kurz **oben rechts**. Treffer blitzen auf der Marke mit der Schadenszahl auf.
    - Oben rechts: Musik, ein **Punkt** für die Verbindung (grün = verbunden) und dein **Name** mit **Abmelden** und **Einstellungen**. Dort stellst du Gesamtlautstärke und Einzellautstärke je Klangeffekt sowie das Tempo der Angriffs- und Krit-Animationen für deinen Browser ein.
-5. SL: Der SL-Reiter hat vier Unterreiter: **Runde** (Phase beenden, Gegnerzug, Verstärkung, Sieg, zurücknehmen), **Eingreifen** (gewählte Einheit), **Begegnung** (wählen und starten) und **Spieler** (einladen, Erben zuteilen). **Spielerphase beenden** → Gegnerphase.
+5. SL: Der SL-Reiter hat diese Unterreiter: **Runde** (Phase beenden, Gegnerzug, Verstärkung, Sieg, zurücknehmen), **Erkundung** (siehe 5b), **Eingreifen** (gewählte Einheit), **Begegnung** (wählen und starten), **Szene** und **Spieler** (einladen, Erben zuteilen). **Spielerphase beenden** → Gegnerphase.
    - Unter „Runde“ steht der **Gegnerzug**: für jeden Gegner ein Vorschlag (wohin, wen er angreift, mit Schaden und Trefferchance), passend zu seinem Verhalten aus der Begegnung.
    - **Ausführen** zieht einen Gegner, **Alle ausführen** alle. Du kannst Gegner auch selbst anklicken und wie eigene Einheiten ziehen.
    - Danach **Gegnerphase beenden**. Der Countdown am Boden läuft dabei automatisch; am Todespunkt entscheidest du über die Todesproben.
@@ -93,6 +93,19 @@ Reiter **SL** → Name eintragen → **Link erstellen** → **Kopieren** → den
 8. SL-Werkzeuge bei gewählter Einheit (Unterreiter „Eingreifen“): HP und Erstarrung setzen, versetzen, Zug zurückgeben, zu Boden schicken / aufstehen lassen, vom Feld nehmen, Verstärkung aufs Feld. **Letzten Schritt zurücknehmen** macht das letzte Ereignis rückgängig.
 
 Neu laden oder Verbindungsabbruch ist harmlos: Der Stand kommt vollständig vom Server zurück. Auch ein Neustart des Servers verliert nichts.
+
+## 5b. Erkundung: frei ziehen, aufdecken, Kampf auf derselben Karte (E-132)
+
+Für Dungeons, Gebäude und Orte, an denen nicht sofort gekämpft wird. Die Karte muss in der Werkstatt die Art **Erkundungskarte** haben (siehe 9).
+
+1. **Beginnen:** SL-Reiter → **Erkundung** → Karte, Startzone und wer dabei ist → **Erkundung beginnen**. Oben steht der Kartenname mit „Erkundung“.
+2. **Ziehen:** Jeder Spieler wählt seine Figur und klickt ein blaues Feld, so oft er will, ohne Züge und ohne Bewegungsgrenze. Wände, Abgründe, geschlossene Türen und Gegner sperren. Steht die Figur neben einer Tür, Truhe oder einem Hebel, erscheint in der Leiste oben **„Tor öffnen“** o. Ä. Gegenstände benutzen und tauschen geht auch; Angreifen nicht.
+   - Du ziehst jede Einheit (auch in verdeckte Bereiche) und kannst mit **Bewegung anhalten** alle Spieler stoppen, etwa während du beschreibst.
+3. **Aufdecken:** Unter **Bereiche** stehen alle Zonen der Art „Bereich“ mit deinem Hinweis. Haken setzen deckt auf, Haken weg deckt wieder zu. Die Spieler sehen verdeckte Felder dunkel, ohne Türen, Truhen und Einheiten darauf; du siehst sie schraffiert.
+4. **Marken:** Vorlage und Stufe wählen, optional einen Namen, **Marke setzen**, dann ein Feld anklicken (bleibt an, bis du abbrichst). **Figur dazunehmen** stellt einen Begleiter oder Nachzügler aufs Feld. **Entfernen** nimmt eine Marke weg.
+5. **Kampf hier beginnen:** Gegner wählen, entweder „Nur die Marken auf der Karte“ oder eine Begegnung dieser Karte, deren Gegner dazukommen. Dann wählst du, wer beginnt: die Spieler oder ein **Hinterhalt**. Beim Hinterhalt läuft zuerst die Gegnerphase („Hinterhalt · Gegnerphase“), danach Runde 1. Alle bleiben, wo sie stehen. Bereiche, in denen gekämpft wird, werden aufgedeckt. Dann läuft der Kampf wie in Abschnitt 5.
+6. **Nach dem Kampf** (Runde → „Sieg?“ bzw. Begegnung → **Kampf beenden**) geht die Erkundung auf derselben Karte weiter. Positionen und HP bleiben, Besiegte verschwinden, Erstarrung endet, wer am Boden lag, steht mit 1 HP.
+7. **Lager** (Unterreiter Begegnung) geht auch während der Erkundung und füllt die Figuren auf der Karte. **Erkundung beenden** räumt die Karte; HP und Wunden der Spielerfiguren bleiben bis zum Lager.
 
 ## 6. Figuren: erschaffen, freigeben, aufsteigen
 
@@ -123,7 +136,7 @@ Oben **Figuren** (für alle).
 **Im Spiel**
 - EP, Rang-EP und Klassen-EP kommen nach jedem Schlagabtausch mit Schaden und nach jedem Heilen automatisch (Formeln: [02](specs/02-klassen-und-progression.md) §6–7). Bei 100 EP würfelt der Server den Aufstieg, und **alle sehen die Aufstiegsanzeige**.
 - Wer bei einer Begegnung nicht mitkämpft, bekommt beim **Beenden** die Hälfte der durchschnittlichen EP.
-- **Kapitel und Lager (E-100):** HP, Haltbarkeit und Erstarrung bleiben von Begegnung zu Begegnung. Wer am Kampfende am Boden liegt, steht mit 1 HP auf. **Rückzug** bringt 1 **Wunde** (−20 % max HP); mit 2 Wunden kann die Figur bis zum Lager nicht kämpfen. Der Bogen zeigt den Stand seit dem letzten Lager.
+- **Kapitel und Lager (E-100):** HP und Haltbarkeit bleiben von Begegnung zu Begegnung; Erstarrung endet mit jedem Kampf (E-128). Wer am Kampfende am Boden liegt, steht mit 1 HP auf. **Rückzug** bringt 1 **Wunde** (−20 % max HP); mit 2 Wunden kann die Figur bis zum Lager nicht kämpfen. Der Bogen zeigt den Stand seit dem letzten Lager.
 - **Lager aufschlagen** (SL, Reiter SL → Begegnung, wenn keine läuft): alle wieder voll, Wunden und Erstarrung weg – etwa einmal pro Session.
 - **Im Lager** (solange keine Begegnung läuft):
   - **Klasse wechseln:** Freigeschaltet ist eine Klasse ab ihrer Stufe und mit dem nötigen Waffenrang. Meisterklassen brauchen zusätzlich die Story-Bedingung der SL. Vorher/Nachher wird angezeigt.
@@ -234,6 +247,7 @@ Oben rechts **Werkstatt** (nur für die SL). Was du hier speicherst, landet als 
 
    **Strg+Z** und **Strg+Y** (oder die Pfeile in der Leiste) nehmen zurück und wiederholen. **Zoomen:** Mausrad, **+**/**−**, **0** zeigt alles; **verschieben** mit der mittleren Maustaste (Tablet: zwei Finger; ein Finger malt). Größe, Vorlagebild und Beschreibung sind aufklappbar.
 4. **Zonen** (Taste Z): Zone anlegen (Name + Art, z. B. „Start der Helden“, „Verstärkung“, „Ziel“), dann Felder anklicken oder überstreichen. Jede Begegnung braucht mindestens eine Startzone; für 4 Erben mindestens 4 Felder.
+   - **Erkundungskarte** (unter dem Namen: **Art**): Zeichne jeden Raum, den die Spieler erst sehen sollen, als Zone der Art **Bereich**. Ein Hinweis am Bereich („Wache schläft“) ist nur für dich. Begegnungen auf dieser Karte startest du im Spiel mit „Kampf hier beginnen“ (5b).
 5. **Objekte** (Taste O): Tür, Truhe, Hebel, Luke … auf ein Feld setzen; erneuter Klick entfernt. Türen können **geschlossen** sein (sperren das Feld, bis jemand sie öffnet) und **verschlossen**; Truhen bekommen einen **Inhalt**.
 6. **Größe ändern:** Reihen und Spalten an jedem Rand anfügen (positiv) oder abschneiden (negativ). Gegner der Begegnungen auf dieser Karte wandern mit; wer danach außerhalb liegt, wird entfernt und gemeldet.
 7. **Kartenbild** (aufklappbar): ein gemaltes Bild der Karte (PNG, JPEG, WebP) hochladen. Es liegt im Spiel unter dem Raster, auf die Kartengröße gestreckt (am besten gleiches Seitenverhältnis). Der Regler stellt ein, wie deutlich die Geländefarben darüber bleiben.

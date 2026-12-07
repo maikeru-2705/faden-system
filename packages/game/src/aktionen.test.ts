@@ -204,15 +204,15 @@ describe('Kapitel, Wunden und Lager (E-33, E-100)', () => {
     return { lauf, get: () => stand, set: (s: Spielstand) => (stand = s) }
   }
 
-  it('HP und Erstarrung bleiben zwischen Begegnungen; das Lager stellt alles wieder her', () => {
+  it('HP bleiben zwischen Begegnungen, Erstarrung endet mit dem Kampf (E-128); das Lager stellt alles wieder her', () => {
     const p = mitPia()
     p.lauf(SL, { typ: 'begegnung_starten', begegnung: 'halle' })
     const max = p.get().einheiten['figur:sf_pia']!.maxHp
     p.set(aendern(p.get(), 'figur:sf_pia', { hp: 7, erstarrung: 1 }))
     p.lauf(SL, { typ: 'begegnung_beenden' })
-    expect(p.get().figuren.sf_pia!.kapitel).toMatchObject({ hp: 7, erstarrung: 1, wunden: 0 })
+    expect(p.get().figuren.sf_pia!.kapitel).toMatchObject({ hp: 7, erstarrung: 0, wunden: 0 })
     p.lauf(SL, { typ: 'begegnung_starten', begegnung: 'halle' })
-    expect(p.get().einheiten['figur:sf_pia']).toMatchObject({ hp: 7, erstarrung: 1, maxHp: max })
+    expect(p.get().einheiten['figur:sf_pia']).toMatchObject({ hp: 7, erstarrung: 0, maxHp: max })
     expect(versuch(p.get(), { typ: 'lager_aufschlagen' })).toMatchObject({ ok: false })
     p.lauf(SL, { typ: 'begegnung_beenden' })
     p.lauf(SL, { typ: 'lager_aufschlagen' })

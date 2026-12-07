@@ -26,17 +26,19 @@ import { bewegungsbereich, geschlosseneTueren, kampfDistanz, restNachAktion, kam
 import { angekuendigtWirken, gambitAnkuendbar } from './faehigkeiten.ts'
 import { hatZustand, mitZustand, naechstesPhasenende, type ZustandArt } from './zustaende.ts'
 import { aurenWuerfe, phasenBeginn, wolkeAuf, wolkenWurf } from './flaeche.ts'
-import { kannHandeln, type Ausschnitt, type EinheitState, type Seite, type Spielstand } from './state.ts'
+import { erkundetFrei, kannHandeln, type Ausschnitt, type EinheitState, type Seite, type Spielstand } from './state.ts'
 import { angeforderteProbe } from './proben.ts'
 import { FIGUR_BEFEHLE, figurBefehl, heilFortschritt, kampfFortschritt, nichtEingesetztFortschritt, type FigurBefehl } from './figurBefehle.ts'
 import { maxHpMitWunden, mitFiguren, WUNDEN_GRENZE } from './figuren.ts'
 import { gegnerVorschlag, offeneGegner } from './gegnerKi.ts'
 import { AKTIONS_BEFEHLE, aktionsBefehl, getrageneFallenLassen, type AktionsBefehl } from './aktionen.ts'
+import { ERKUNDUNGS_BEFEHLE, erkundungsBefehl, IN_ERKUNDUNG_ERLAUBT, lagerHp, type ErkundungsBefehl } from './erkundung.ts'
 
 export type Akteur = { rolle: 'sl'; name: string } | { rolle: 'spieler'; id: string; name: string }
 
 export type Befehl =
-  | { typ: 'begegnung_starten'; begegnung: string; startzone?: string; teilnehmer?: string[]; aufstellung?: boolean }
+  /** beginnt: 'gegner' = Hinterhalt (E-132), die Gegnerphase kommt zuerst. */
+  | { typ: 'begegnung_starten'; begegnung: string; startzone?: string; teilnehmer?: string[]; aufstellung?: boolean; beginnt?: 'spieler' | 'gegner' }
   | { typ: 'aufstellen'; id: string; x: number; y: number }
   | { typ: 'kampf_beginnen' }
   /** Zielansage schließen (E-125): SL oder ein Spieler; startet die Musik der Begegnung. */
@@ -71,6 +73,7 @@ export type Befehl =
   | { typ: 'gegner_zug'; id?: string }
   | FigurBefehl
   | AktionsBefehl
+  | ErkundungsBefehl
 
 export type Ergebnis = { ok: true; ereignisse: Ereignis[] } | { ok: false; fehler: string }
 
@@ -100,42 +103,34 @@ export function standardTeilnehmer(c: Content, stand: Spielstand): string[] {
   return [...c.figuren.values()].filter((f) => !stand.figuren[f.id] && !f.begleiter).map((f) => f.id)
 }
 
-export function begegnungEinheiten(c: Content, stand: Spielstand, begegnungId: string, startzone?: string, teilnehmer?: string[]): EinheitState[] | string {
-  const b = c.begegnungen.get(begegnungId)
-  if (!b) return `Begegnung ${begegnungId} gibt es nicht.`
-  const karte = c.karten.get(b.karte)!
-  const zoneId = startzone ?? b.startzonen[0]!
-  const zone = karte.zonen.find((z) => z.id === zoneId)
-  if (!zone || !b.startzonen.includes(zoneId)) return `Startzone ${zoneId} passt nicht zu dieser Begegnung.`
-
-  const basis = (id: string, name: string, kuerzel: string, seite: Seite, x: number, y: number, hp: number, waffe: string, quelle: EinheitState['quelle']): EinheitState => {
-    const haltbarkeit: Record<string, number> = {}
-    return {
-      id, name, kuerzel, quelle, seite, aktiv: true, x, y, hp, maxHp: hp, waffe, haltbarkeit,
-      erstarrung: 0, amBoden: null, aufgestandenGenutzt: false, hatBewegt: false, hatGehandelt: false, bewegt: 0,
-      aktionen: [], spielerId: null, status: 'kampfbereit',
-    }
+/** Grundgerüst einer Einheit. */
+function basisEinheit(id: string, name: string, kuerzel: string, seite: Seite, x: number, y: number, hp: number, waffe: string, quelle: EinheitState['quelle']): EinheitState {
+  return {
+    id, name, kuerzel, quelle, seite, aktiv: true, x, y, hp, maxHp: hp, waffe, haltbarkeit: {},
+    erstarrung: 0, amBoden: null, aufgestandenGenutzt: false, hatBewegt: false, hatGehandelt: false, bewegt: 0,
+    aktionen: [], spielerId: null, status: 'kampfbereit',
   }
-  const einheiten: EinheitState[] = []
-  // Teilnehmer in die Startzone
-  const ids = teilnehmer ?? standardTeilnehmer(c, stand)
+}
+
+/** Heldeneinheiten auf die Felder (Begegnung oder Erkundung, E-132); Kapitel (E-100) und Wunden zählen. */
+export function heldenEinheiten(c: Content, stand: Spielstand, ids: string[], felder: Array<[number, number]>): EinheitState[] | string {
   if (ids.length === 0) return 'Niemand kämpft mit: erst eine Figur freigeben oder Teilnehmer wählen.'
-  if (ids.length > zone.felder.length) return `Die Startzone hat nur ${zone.felder.length} Felder für ${ids.length} Figuren.`
+  if (ids.length > felder.length) return `Die Startzone hat nur ${felder.length} Felder für ${ids.length} Figuren.`
   const figuren = ids.map((id) => c.figuren.get(id))
   if (figuren.some((f) => !f)) return 'Unbekannte Figur unter den Teilnehmern.'
   const verwundet = ids.find((id) => (stand.figuren[id]?.kapitel?.wunden ?? 0) >= WUNDEN_GRENZE)
   if (verwundet) return `${c.figuren.get(verwundet)!.name} hat ${WUNDEN_GRENZE} Wunden und kann bis zum Lager nicht kämpfen.`
-  ;(figuren as NonNullable<(typeof figuren)[number]>[]).forEach((f, i) => {
-    const feld = zone.felder[i % zone.felder.length]!
+  return (figuren as NonNullable<(typeof figuren)[number]>[]).map((f, i) => {
+    const feld = felder[i]!
     const u = figurEinheit(c, f.id)
     const ersteWaffe = standardWaffe(c, f) ?? f.inventar[0]!
-    const e = basis(`figur:${f.id}`, f.name.split(' ')[0]!, f.name[0]!, 'spieler', feld[0], feld[1], u.stats.hp, ersteWaffe, { kind: 'figur', id: f.id })
+    const e = basisEinheit(`figur:${f.id}`, f.name.split(' ')[0]!, f.name[0]!, 'spieler', feld[0], feld[1], u.stats.hp, ersteWaffe, { kind: 'figur', id: f.id })
     // Waffen im Inventar und gelernte Zauber (Nutzungen je Begegnung, E-121)
     for (const wid of figurWaffen(c, f)) e.haltbarkeit[wid] = c.waffen.get(wid)?.hb ?? 0
     // Inventar und Ladungen leben während der Begegnung an der Einheit (Tauschen, Verbrauch)
     e.inventar = [...f.inventar]
     const pc = stand.figuren[f.id]
-    // Kapitel (E-100): HP, Haltbarkeit, Erstarrung seit dem letzten Lager; Wunden senken max HP
+    // Kapitel (E-100): HP und Haltbarkeit seit dem letzten Lager (Erstarrung endet mit dem Kampf, E-128); Wunden senken max HP
     if (pc?.kapitel) {
       e.maxHp = maxHpMitWunden(e.maxHp, pc.kapitel.wunden)
       e.hp = Math.max(1, Math.min(e.maxHp, pc.kapitel.hp))
@@ -150,29 +145,47 @@ export function begegnungEinheiten(c: Content, stand: Spielstand, begegnungId: s
     e.traegt = null
     e.getragenVon = null
     e.spielerId = stand.zuteilung[f.id] ?? null
-    einheiten.push(e)
-  })
-  // Gegner
-  const zaehler: Record<string, number> = {}
-  const gegnerEinheit = (vorlage: string, stufe: number, x: number, y: number, name: string | undefined, aktiv: boolean, idx: number) => {
-    const g = c.gegner.get(vorlage)!
-    zaehler[vorlage] = (zaehler[vorlage] ?? 0) + 1
-    const step = [...g.linie].reverse().find((l) => l.abStufe <= stufe) ?? g.linie[0]!
-    const hp = enemyUnit(c, vorlage, stufe).stats.hp
-    const e = basis(`g${idx}`, name ?? `${g.name} ${zaehler[vorlage]}`, kuerzelVon(vorlage), 'gegner', x, y, hp, step.waffe, { kind: 'gegner', vorlage, stufe })
-    for (const wid of new Set(g.linie.map((l) => l.waffe))) e.haltbarkeit[wid] = c.waffen.get(wid)?.hb ?? 0
-    if (g.barriere) e.barriere = { kreise: g.barriere.kreise, punkte: g.barriere.punkte, max: g.barriere.punkte, versiegelt: g.barriere.versiegelt }
-    if (g.ueberall) e.ueberall = true
-    if (!aktiv) {
-      e.aktiv = false
-      e.status = 'wartet_auf_einsatz'
-    }
-    einheiten.push(e)
     return e
-  }
+  })
+}
+
+/** Gegnereinheit aus einer Vorlage (Begegnung, Marke auf der Erkundungskarte). */
+export function gegnerEinheit(c: Content, id: string, vorlage: string, stufe: number, x: number, y: number, name: string): EinheitState {
+  const g = c.gegner.get(vorlage)!
+  const step = [...g.linie].reverse().find((l) => l.abStufe <= stufe) ?? g.linie[0]!
+  const hp = enemyUnit(c, vorlage, stufe).stats.hp
+  const e = basisEinheit(id, name, kuerzelVon(vorlage), 'gegner', x, y, hp, step.waffe, { kind: 'gegner', vorlage, stufe })
+  for (const wid of new Set(g.linie.map((l) => l.waffe))) e.haltbarkeit[wid] = c.waffen.get(wid)?.hb ?? 0
+  if (g.barriere) e.barriere = { kreise: g.barriere.kreise, punkte: g.barriere.punkte, max: g.barriere.punkte, versiegelt: g.barriere.versiegelt }
+  if (g.ueberall) e.ueberall = true
+  return e
+}
+
+/** Nächste freie Gegner-ID und Namensnummern, wenn schon Einheiten auf der Karte stehen (E-132). */
+function gegnerZaehler(stand: Spielstand) {
   let idx = 1
+  const zaehler: Record<string, number> = {}
+  for (const e of Object.values(stand.einheiten)) {
+    const m = /^g(\d+)$/.exec(e.id)
+    if (m) idx = Math.max(idx, Number(m[1]) + 1)
+    if (e.quelle.kind === 'gegner') zaehler[e.quelle.vorlage] = (zaehler[e.quelle.vorlage] ?? 0) + 1
+  }
+  return { idx, zaehler }
+}
+
+/** Die Gegner einer Begegnung (samt Verstärkung). Mit stand: IDs und Nummern nach den schon vorhandenen (E-132). */
+export function begegnungsGegner(c: Content, begegnungId: string, stand?: Spielstand): EinheitState[] {
+  const b = c.begegnungen.get(begegnungId)!
+  const karte = c.karten.get(b.karte)!
+  const z = stand ? gegnerZaehler(stand) : { idx: 1, zaehler: {} as Record<string, number> }
+  let idx = z.idx
+  const neu = (vorlage: string, stufe: number, x: number, y: number, name?: string) => {
+    z.zaehler[vorlage] = (z.zaehler[vorlage] ?? 0) + 1
+    return gegnerEinheit(c, `g${idx++}`, vorlage, stufe, x, y, name ?? `${c.gegner.get(vorlage)!.name} ${z.zaehler[vorlage]}`)
+  }
+  const einheiten: EinheitState[] = []
   for (const g of b.gegner) {
-    const e = gegnerEinheit(g.vorlage, g.stufe, g.feld[0], g.feld[1], g.name, true, idx++)
+    const e = neu(g.vorlage, g.stufe, g.feld[0], g.feld[1], g.name)
     e.verhalten = g.verhalten
     e.start = [g.feld[0], g.feld[1]]
     const zuege = c.gegner.get(g.vorlage)?.aktionenProPhase ?? 1
@@ -180,16 +193,39 @@ export function begegnungEinheiten(c: Content, stand: Spielstand, begegnungId: s
       e.zuegeProPhase = zuege
       e.zuegeUebrig = zuege - 1
     }
+    einheiten.push(e)
   }
   for (const v of b.verstaerkung) {
     for (let n = 0; n < v.anzahl; n++) {
-      const feld = v.felder[n] ?? v.felder[0] ?? karte.zonen.find((z) => z.id === v.zone)?.felder[n] ?? [0, 0]
-      const e = gegnerEinheit(v.vorlage, v.stufe, feld[0], feld[1], undefined, false, idx++)
+      const feld = v.felder[n] ?? v.felder[0] ?? karte.zonen.find((zz) => zz.id === v.zone)?.felder[n] ?? [0, 0]
+      const e = neu(v.vorlage, v.stufe, feld[0], feld[1])
+      e.aktiv = false
+      e.status = 'wartet_auf_einsatz'
       e.start = [feld[0], feld[1]]
       e.einsatz = { runde: v.runde, ...(v.bedingung ? { bedingung: v.bedingung } : {}) }
+      einheiten.push(e)
     }
   }
   return einheiten
+}
+
+/** Neue Marke aus einer Gegnervorlage (E-132), mit fortlaufender ID und Nummer. */
+export function neueMarke(c: Content, stand: Spielstand, vorlage: string, stufe: number, x: number, y: number, name?: string): EinheitState {
+  const z = gegnerZaehler(stand)
+  return gegnerEinheit(c, `g${z.idx}`, vorlage, stufe, x, y, name ?? `${c.gegner.get(vorlage)!.name} ${(z.zaehler[vorlage] ?? 0) + 1}`)
+}
+
+export function begegnungEinheiten(c: Content, stand: Spielstand, begegnungId: string, startzone?: string, teilnehmer?: string[]): EinheitState[] | string {
+  const b = c.begegnungen.get(begegnungId)
+  if (!b) return `Begegnung ${begegnungId} gibt es nicht.`
+  const karte = c.karten.get(b.karte)!
+  const zoneId = startzone ?? b.startzonen[0]!
+  const zone = karte.zonen.find((z) => z.id === zoneId)
+  if (!zone || !b.startzonen.includes(zoneId)) return `Startzone ${zoneId} passt nicht zu dieser Begegnung.`
+  // Teilnehmer in die Startzone
+  const helden = heldenEinheiten(c, stand, teilnehmer ?? standardTeilnehmer(c, stand), zone.felder)
+  if (typeof helden === 'string') return helden
+  return [...helden, ...begegnungsGegner(c, begegnungId)]
 }
 
 // ── Prüfungen ────────────────────────────────────────────────────────────────
@@ -216,19 +252,33 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
   // Freigegebene Spielerfiguren gehören ab hier zu den Spieldaten (E-70)
   const c = mitFiguren(inhalt, stand.figuren, stand.erbenSlots)
   const nurSl = () => (akteur.rolle === 'sl' ? null : fehler('Das darf nur die Spielleitung.'))
+  // Erkundung ohne Kampf (E-132): keine Züge, keine Angriffe – nur freie Handlungen
+  if (erkundetFrei(stand) && 'id' in b && !IN_ERKUNDUNG_ERLAUBT.has(b.typ) && !ERKUNDUNGS_BEFEHLE.has(b.typ) && !['sl_einheit', 'probe_abbrechen', 'bild_ausschnitt'].includes(b.typ))
+    return fehler('Das geht nur im Kampf.')
+  if (erkundetFrei(stand) && ['phase_beenden', 'gegner_zug', 'kampf_beginnen', 'aufstellen'].includes(b.typ)) return fehler('Das geht nur im Kampf.')
+  if (ERKUNDUNGS_BEFEHLE.has(b.typ)) return erkundungsBefehl(c, stand, akteur, b as ErkundungsBefehl, rng, { standardTeilnehmer, heldenEinheiten, begegnungsGegner, neueMarke })
   switch (b.typ) {
     case 'begegnung_starten': {
       const nein = nurSl()
       if (nein) return nein
+      if (stand.erkundung) return fehler('Während der Erkundung beginnt der Kampf auf der Karte („Kampf hier beginnen“).')
       const einheiten = begegnungEinheiten(c, stand, b.begegnung, b.startzone, b.teilnehmer)
       if (typeof einheiten === 'string') return fehler(einheiten)
       const beg = c.begegnungen.get(b.begegnung)!
       // Aufstellung (E-104): Startfelder der gewählten Zone; die Spieler stellen um, die SL beginnt den Kampf
       const zone = c.karten.get(beg.karte)!.zonen.find((z) => z.id === (b.startzone ?? beg.startzonen[0]))
       const aufstellung = b.aufstellung && zone ? zone.felder.map(([x, y]) => `${x},${y}`) : undefined
-      const start: Ereignis = { typ: 'begegnung/gestartet', begegnung: b.begegnung, karte: beg.karte, einheiten, keinRueckzug: b.begegnung.startsWith('oneshot'), ...(aufstellung ? { aufstellung } : {}) }
-      // Ohne Aufstellung beginnt der Kampf sofort: Auren mit Chance für die erste Spielerphase (E-123)
-      const auren = aufstellung ? null : aurenWuerfe(c, anwenden(stand, start), 'spieler', rng)
+      const start: Ereignis = {
+        typ: 'begegnung/gestartet',
+        begegnung: b.begegnung,
+        karte: beg.karte,
+        einheiten,
+        keinRueckzug: b.begegnung.startsWith('oneshot'),
+        ...(aufstellung ? { aufstellung } : {}),
+        ...(b.beginnt === 'gegner' ? { beginnt: 'gegner' as const } : {}),
+      }
+      // Ohne Aufstellung beginnt der Kampf sofort: Auren mit Chance für die erste Phase (E-123)
+      const auren = aufstellung ? null : aurenWuerfe(c, anwenden(stand, start), b.beginnt ?? 'spieler', rng)
       return ok(start, ...(auren ? [auren] : []))
     }
     case 'aufstellen': {
@@ -302,7 +352,7 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
       const nein = nurSl()
       if (nein) return nein
       if (!stand.aufstellung) return fehler('Der Kampf läuft schon.')
-      const auren = aurenWuerfe(c, stand, 'spieler', rng)
+      const auren = aurenWuerfe(c, stand, stand.phase, rng)
       return ok({ typ: 'kampf/begonnen' }, ...(auren ? [auren] : []))
     }
     case 'probe_anfordern': {
@@ -348,7 +398,8 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
       const nein = nurSl()
       if (nein) return nein
       if (stand.begegnung) return fehler('Erst die Begegnung beenden, dann das Lager aufschlagen.')
-      return ok({ typ: 'lager/aufgeschlagen' })
+      const hp = lagerHp(c, stand)
+      return ok({ typ: 'lager/aufgeschlagen', ...(hp ? { hp } : {}) })
     }
     case 'begegnung_beenden':
       return nurSl() ?? ok(...nichtEingesetztFortschritt(c, stand, rng), { typ: 'begegnung/beendet' })

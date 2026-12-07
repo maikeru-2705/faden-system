@@ -20,6 +20,7 @@ import {
   anwenden,
   aufbauen,
   befehlAusfuehren,
+  karteImNebel,
   type Akteur,
   type Befehl,
   type GespeichertesEreignis,
@@ -208,10 +209,13 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     const regeln = { faehigkeiten: eigene(content.faehigkeiten), kampfkuenste: eigene(content.kampfkuenste), figuren: abweichend(content.figuren, KERN.figuren), gegner: abweichend(content.gegner, KERN.gegner) }
     if (ich.rolle === 'sl') return { karten, begegnungen, szenen: [...content.szenen.values()], ...regeln }
     const gezeigt = stand.szene && (stand.szene.an === null || (ich.id !== null && stand.szene.an.includes(ich.id))) ? content.szenen.get(stand.szene.id) : undefined
+    // Erkundungskarten im Nebel (E-132): Zonen, auf die Begegnungen verweisen, bleiben
+    const gebraucht = new Set(begegnungen.flatMap((b) => [...b.startzonen, ...b.verstaerkung.flatMap((v) => (v.zone ? [v.zone] : [])), ...b.sieg.flatMap((s) => (s.art === 'feld_erreichen' ? [s.zone] : []))]))
+    const aufgedeckt = (id: string) => (stand.erkundung?.karte === id ? stand.erkundung.aufgedeckt : [])
     return {
       ...regeln,
       szenen: gezeigt ? [{ ...gezeigt, notiz: undefined }] : [],
-      karten: karten.map((k) => ({
+      karten: karten.map((k) => karteImNebel(k, aufgedeckt(k.id), gebraucht)).map((k) => ({
         ...k,
         vorlage: undefined,
         vorlageAusrichtung: undefined,
@@ -628,7 +632,9 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
       // Begegnung beendet (E-125): auch die Musik der Begegnung für alle stoppen
       if (musik && neu.some((e) => e.ereignis.typ === 'begegnung/beendet')) musik.aktion({ art: 'stopp' })
       // Szene gezeigt/beendet: zuerst den passenden Inhalt schicken (nur Berechtigte bekommen den Text, E-102)
-      if (neu.some((e) => e.ereignis.typ.startsWith('szene/'))) inhaltSenden()
+      // Erkundung (E-132): Bereich aufgedeckt, Erkundung begonnen/beendet – die Spieler bekommen die Karte neu
+      const nebel = (t: string) => t.startsWith('szene/') || t.startsWith('bereich/') || t === 'erkundung/gestartet' || t === 'erkundung/beendet' || (t === 'begegnung/gestartet' && !!stand.erkundung)
+      if (neu.some((e) => nebel(e.ereignis.typ))) inhaltSenden()
       for (const w of verbindungen) {
         const liste = neu.filter((e) => sichtbar(w.ich, e))
         // Wer nichts davon sehen darf, bekommt auch keine (leere) Nachricht.

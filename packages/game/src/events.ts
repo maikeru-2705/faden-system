@@ -6,7 +6,7 @@ import type { DownedState, MovementRankType, Stats, Strike, WeaponType } from '@
 import type { Erschaffung, FigurState, Slots, SlotWahl } from './figuren.ts'
 import { SLOTS } from '@faden/content'
 import type { Ankuendigung, Ausschnitt, EinheitState, ProbenAnfrage, Seite, Spielstand } from './state.ts'
-import { leererStand } from './state.ts'
+import { erkundetFrei, leererStand } from './state.ts'
 import { nachPhasenende, type ZustandEintrag } from './zustaende.ts'
 import type { Wolke } from './flaeche.ts'
 
@@ -26,7 +26,26 @@ export interface KampfFolge {
 }
 
 export type Ereignis =
-  | { typ: 'begegnung/gestartet'; begegnung: string; karte: string; einheiten: EinheitState[]; keinRueckzug: boolean; aufstellung?: string[] }
+  | {
+      typ: 'begegnung/gestartet'
+      begegnung: string
+      karte: string
+      einheiten: EinheitState[]
+      keinRueckzug: boolean
+      aufstellung?: string[]
+      /** Hinterhalt (E-132): Der Kampf beginnt mit der Gegnerphase (Runde 0, danach Runde 1 mit der Spielerphase). */
+      beginnt?: 'gegner'
+      /** Auf der Erkundungskarte begonnen (E-132): Diese Bereiche werden dabei aufgedeckt. */
+      aufdecken?: string[]
+    }
+  /** Erkundung (E-132): beginnen, frei ziehen, Bereiche aufdecken, Bewegung sperren, Marken setzen, beenden. */
+  | { typ: 'erkundung/gestartet'; karte: string; einheiten: EinheitState[] }
+  | { typ: 'einheit/gezogen'; id: string; x: number; y: number }
+  | { typ: 'bereich/aufgedeckt'; bereich: string; aufgedeckt: boolean }
+  | { typ: 'erkundung/gesperrt'; gesperrt: boolean }
+  | { typ: 'marke/gesetzt'; einheit: EinheitState }
+  | { typ: 'marke/entfernt'; id: string }
+  | { typ: 'erkundung/beendet' }
   /** Aufstellung (E-104): eine Einheit auf ein Startfeld, ggf. Tausch mit einer anderen; Kampfbeginn. */
   | { typ: 'einheit/aufgestellt'; id: string; x: number; y: number; tausch?: { id: string; x: number; y: number } }
   | { typ: 'kampf/begonnen' }
@@ -38,8 +57,8 @@ export type Ereignis =
   | { typ: 'probe/angefordert'; anfrage: ProbenAnfrage }
   | { typ: 'probe/abgebrochen'; id: string }
   | { typ: 'begegnung/beendet' }
-  /** Lager (E-33, E-100): alle Spielerfiguren wieder voll, Wunden und Erstarrung weg. */
-  | { typ: 'lager/aufgeschlagen' }
+  /** Lager (E-33, E-100): alle Spielerfiguren wieder voll, Wunden und Erstarrung weg. hp: volle HP der Einheiten auf der Erkundungskarte (E-132). */
+  | { typ: 'lager/aufgeschlagen'; hp?: Record<string, number> }
   /** Szene/Handout zeigen und beenden (E-102). */
   | { typ: 'szene/gezeigt'; szene: string; an: string[] | null }
   | { typ: 'szene/beendet' }
@@ -178,7 +197,64 @@ const merkeAktion = (e: EinheitState, schluessel: string): string[] => [...e.akt
 export type Unterstuetzung = 'stossen' | 'umstellen' | 'platztausch' | 'zurueckziehen'
 
 export function anwenden(stand: Spielstand, ev: Ereignis): Spielstand {
-  return weitereZuege(stand, anwendenRoh(stand, ev))
+  const out = weitereZuege(stand, anwendenRoh(stand, ev))
+  return erkundetFrei(out) ? ohneZuege(out) : out
+}
+
+/** Erkundung (E-132): keine Züge – wer etwas getan hat (Tür geöffnet, gezogen), darf gleich weiter. */
+function ohneZuege(s: Spielstand): Spielstand {
+  let geaendert = false
+  const einheiten: Record<string, EinheitState> = {}
+  for (const [id, e] of Object.entries(s.einheiten)) {
+    if (e.hatBewegt || e.hatGehandelt || e.bewegt || e.vorher) {
+      geaendert = true
+      einheiten[id] = { ...e, hatBewegt: false, hatGehandelt: false, bewegt: 0, vorher: null }
+    } else einheiten[id] = e
+  }
+  return geaendert ? { ...s, einheiten } : s
+}
+
+/** Einheit für die Erkundung (E-132): alles, was nur im Kampf gilt, zurückgesetzt; HP bleiben. */
+function frischeEinheit(e: EinheitState): EinheitState {
+  return {
+    ...e,
+    aktiv: true,
+    status: 'kampfbereit',
+    amBoden: null,
+    hp: e.amBoden || e.hp <= 0 || e.status === 'zurueckgezogen' ? 1 : e.hp,
+    erstarrung: 0,
+    zustaende: [],
+    aktionen: [],
+    hatBewegt: false,
+    hatGehandelt: false,
+    bewegt: 0,
+    rest: 0,
+    vorher: null,
+    traegt: null,
+    getragenVon: null,
+    aufgestandenGenutzt: false,
+    auraAktiv: false,
+  }
+}
+
+/** Kapitel (E-100) aus den Spielereinheiten: HP, Haltbarkeit, Inventar; Rückzug = 1 Wunde. Erstarrung endet mit dem Kampf (E-128). */
+function kapitelAusEinheiten(s: Spielstand): Spielstand['figuren'] {
+  const figuren = { ...s.figuren }
+  for (const e of Object.values(s.einheiten)) {
+    if (e.quelle.kind !== 'figur' || !e.inventar) continue
+    const f = figuren[e.quelle.id]
+    if (!f || f.status !== 'freigegeben') continue
+    const zurueck = e.status === 'zurueckgezogen'
+    const wunden = (f.kapitel?.wunden ?? 0) + (zurueck ? 1 : 0)
+    const hp = zurueck || e.amBoden || e.hp <= 0 ? 1 : e.hp
+    figuren[f.id] = {
+      ...f,
+      inventar: e.inventar.length ? e.inventar : f.inventar,
+      ladungen: { ...(e.ladungen ?? {}) },
+      kapitel: { hp, haltbarkeit: { ...e.haltbarkeit }, erstarrung: 0, wunden },
+    }
+  }
+  return figuren
 }
 
 /**
@@ -203,37 +279,65 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
         ...s,
         begegnung: ev.begegnung,
         karte: ev.karte,
-        runde: 1,
-        phase: 'spieler',
+        runde: ev.beginnt === 'gegner' ? 0 : 1,
+        phase: ev.beginnt === 'gegner' ? 'gegner' : 'spieler',
         einheiten: Object.fromEntries(ev.einheiten.map((e) => [e.id, e])),
         regeln: { keinRueckzug: ev.keinRueckzug },
         begegnungEp: {},
-        geoeffnet: [],
+        // Auf der Erkundungskarte bleiben geöffnete Türen offen (E-132)
+        geoeffnet: s.erkundung ? s.geoeffnet : [],
+        ...(s.erkundung && ev.aufdecken?.length ? { erkundung: { ...s.erkundung, aufgedeckt: [...new Set([...s.erkundung.aufgedeckt, ...ev.aufdecken])] } } : {}),
         wolken: [],
         aufstellung: ev.aufstellung ?? null,
         // Ohne Aufstellung beginnt der Kampf sofort: dann gleich die Zielansage (E-125)
         zielAnsage: !ev.aufstellung,
       }
     case 'begegnung/beendet': {
-      // Inventar und Ladungen der Spielerfiguren aus der Begegnung übernehmen
-      const figuren = { ...s.figuren }
-      for (const e of Object.values(s.einheiten)) {
-        if (e.quelle.kind !== 'figur' || !e.inventar) continue
-        const f = figuren[e.quelle.id]
-        if (!f || f.status !== 'freigegeben') continue
-        // Kapitel (E-100): HP, Haltbarkeit, Erstarrung bleiben; Rückzug = 1 Wunde und 1 HP; am Boden = 1 HP
-        const zurueck = e.status === 'zurueckgezogen'
-        const wunden = (f.kapitel?.wunden ?? 0) + (zurueck ? 1 : 0)
-        const hp = zurueck || e.amBoden || e.hp <= 0 ? 1 : e.hp
-        figuren[f.id] = {
-          ...f,
-          inventar: e.inventar.length ? e.inventar : f.inventar,
-          ladungen: { ...(e.ladungen ?? {}) },
-          kapitel: { hp, haltbarkeit: { ...e.haltbarkeit }, erstarrung: e.erstarrung, wunden },
+      // Kapitel (E-100): Inventar, Ladungen, HP, Haltbarkeit bleiben; Rückzug = 1 Wunde und 1 HP; am Boden = 1 HP
+      const figuren = kapitelAusEinheiten(s)
+      const ende = { ...s, figuren, begegnung: null, runde: 0, phase: 'spieler' as const, wolken: [], aufstellung: null, zielAnsage: false, ankuendigungen: [] }
+      if (s.erkundung) {
+        // Zurück in die Erkundung auf derselben Karte (E-132): Helden bleiben stehen, wer noch steht, auch
+        const einheiten: Record<string, EinheitState> = {}
+        for (const e of Object.values(s.einheiten)) {
+          const bleibt = e.seite === 'spieler' ? e.status !== 'wartet_auf_einsatz' : e.aktiv && e.status === 'kampfbereit' && e.erstarrung < 4
+          if (bleibt) einheiten[e.id] = frischeEinheit(e)
         }
+        return { ...ende, einheiten }
       }
-      return { ...s, figuren, begegnung: null, karte: null, runde: 0, einheiten: {}, geoeffnet: [], wolken: [], aufstellung: null, zielAnsage: false }
+      return { ...ende, karte: null, einheiten: {}, geoeffnet: [] }
     }
+    case 'erkundung/gestartet':
+      return {
+        ...s,
+        begegnung: null,
+        karte: ev.karte,
+        runde: 0,
+        phase: 'spieler',
+        einheiten: Object.fromEntries(ev.einheiten.map((e) => [e.id, e])),
+        geoeffnet: [],
+        wolken: [],
+        aufstellung: null,
+        zielAnsage: false,
+        erkundung: { karte: ev.karte, aufgedeckt: [], gesperrt: false },
+      }
+    case 'einheit/gezogen':
+      return mitEinheit(s, ev.id, (e) => ({ ...e, x: ev.x, y: ev.y }))
+    case 'bereich/aufgedeckt': {
+      if (!s.erkundung) return s
+      const rest = s.erkundung.aufgedeckt.filter((b) => b !== ev.bereich)
+      return { ...s, erkundung: { ...s.erkundung, aufgedeckt: ev.aufgedeckt ? [...rest, ev.bereich] : rest } }
+    }
+    case 'erkundung/gesperrt':
+      return s.erkundung ? { ...s, erkundung: { ...s.erkundung, gesperrt: ev.gesperrt } } : s
+    case 'marke/gesetzt':
+      return { ...s, einheiten: { ...s.einheiten, [ev.einheit.id]: ev.einheit } }
+    case 'marke/entfernt': {
+      const { [ev.id]: _weg, ...einheiten } = s.einheiten
+      return { ...s, einheiten }
+    }
+    case 'erkundung/beendet':
+      return { ...s, figuren: kapitelAusEinheiten(s), begegnung: null, karte: null, runde: 0, einheiten: {}, geoeffnet: [], wolken: [], erkundung: null }
     case 'einheit/aufgestellt': {
       const next = mitEinheit(s, ev.id, (e) => ({ ...e, x: ev.x, y: ev.y }))
       return ev.tausch ? mitEinheit(next, ev.tausch.id, (e) => ({ ...e, x: ev.tausch!.x, y: ev.tausch!.y })) : next
@@ -262,7 +366,10 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
         const { kapitel: _weg, ...rest } = f
         figuren[id] = rest
       }
-      return { ...s, figuren }
+      // Auf der Erkundungskarte (E-132): Die Helden dort sind wieder voll
+      const einheiten = { ...s.einheiten }
+      for (const [id, hp] of Object.entries(ev.hp ?? {})) if (einheiten[id]) einheiten[id] = { ...einheiten[id]!, hp, maxHp: hp, erstarrung: 0 }
+      return { ...s, figuren, einheiten }
     }
     case 'zuteilung/gesetzt': {
       const einheiten = { ...s.einheiten }

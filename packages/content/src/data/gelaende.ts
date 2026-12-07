@@ -17,6 +17,9 @@ const k = (inf: number | null, gep: number | null, ber: number | null, fl: numbe
 const kein = { ausweichen: 0, def: 0, res: 0 }
 
 export const gelaende: In[] = [
+  // Verdeckte Felder einer Erkundungskarte (E-132): So sehen Spieler, was die SL noch nicht aufgedeckt hat.
+  // Betreten sperrt die Engine über die Bereiche (verdeckteFelder), nicht über die Kosten.
+  { id: 'unbekannt', name: 'Unbekannt', kategorie: 'boden', kosten: k(1, 1, 1, 1), bonus: kein, hinweis: 'Noch nicht aufgedeckt.' },
   { id: 'ebene', name: 'Ebene', kategorie: 'boden', kosten: k(1, 1, 1, 1), bonus: kein, hinweis: 'Auch Straße, Boden, Brücke.' },
   { id: 'wald', name: 'Wald', kategorie: 'deckung', kosten: k(2, 2, 3, 1), bonus: { ausweichen: 20, def: 0, res: 0 } },
   { id: 'truemmer', name: 'Trümmer', kategorie: 'deckung', kosten: k(2, 2, 3, 1), bonus: { ausweichen: 10, def: 0, res: 0 }, hinweis: 'Auch Ruine.' },

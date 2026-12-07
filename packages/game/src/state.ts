@@ -115,7 +115,25 @@ export interface Spielstand {
   ankuendigungen?: Ankuendigung[]
   /** Bildausschnitte für die Krit-Einblendung (E-107), je Bildschlüssel. */
   ausschnitte?: Record<string, Ausschnitt>
+  /**
+   * Erkundung (E-132): Die Gruppe steht auf einer Erkundungskarte. Bleibt während eines Kampfs auf derselben
+   * Karte bestehen; nach dem Kampf geht es dort weiter. Fehlt: keine Erkundung.
+   */
+  erkundung?: Erkundung | null
 }
+
+/** Erkundung (E-132): Karte, aufgedeckte Bereiche (Zonen der Art „bereich“), Bewegung gesperrt? */
+export interface Erkundung {
+  karte: string
+  aufgedeckt: string[]
+  gesperrt: boolean
+}
+
+/** Spontaner Kampf auf einer Erkundungskarte ohne vorbereitete Begegnung (E-132). */
+export const SPONTAN = 'spontan'
+
+/** Erkundung ohne laufenden Kampf (E-132): Figuren bewegen sich frei, ohne Züge. */
+export const erkundetFrei = (s: Spielstand): boolean => !!s.erkundung && !s.begegnung
 
 /** Ein angekündigtes Gambit (E-124): Wer, welche Fähigkeit, welche Option (Richtung oder Feld) und die Felder. */
 export interface Ankuendigung {

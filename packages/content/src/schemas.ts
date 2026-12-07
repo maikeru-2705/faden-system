@@ -405,6 +405,11 @@ export const KarteSchema = z
   .object({
     id,
     name: z.string(),
+    /**
+     * Kampfkarte (nur Begegnungen) oder Erkundungskarte (E-132): Auf einer Erkundungskarte bewegt sich die Gruppe frei,
+     * die SL deckt Bereiche auf, und ein Kampf beginnt dort, wo alle gerade stehen.
+     */
+    art: z.enum(['kampf', 'erkundung']).default('kampf'),
     /** Maßstab: Meter pro Feld (Standard 3, E-31). */
     feldMeter: z.union([z.literal(3), z.literal(1.5)]).default(3),
     /** Bezug zur alten SVG-Karte im Vault (Vorlage). */
@@ -440,7 +445,8 @@ export const KarteSchema = z
         z.object({
           id,
           name: z.string(),
-          art: z.enum(['start', 'verstaerkung', 'ausloeser', 'stille', 'kristallwolke', 'riss', 'ziel', 'notiz']),
+          /** bereich (E-132): auf Erkundungskarten verdeckt, bis die SL ihn aufdeckt. */
+          art: z.enum(['start', 'verstaerkung', 'ausloeser', 'stille', 'kristallwolke', 'riss', 'ziel', 'notiz', 'bereich']),
           felder: z.array(feld).min(1),
           hinweis: z.string().optional(),
         }),

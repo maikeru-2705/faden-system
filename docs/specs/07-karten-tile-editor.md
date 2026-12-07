@@ -9,6 +9,7 @@
 ```ts
 Karte {
   id, name, breite, hoehe,          // in Feldern
+  art: 'kampf' | 'erkundung',       // E-132, Standard kampf (siehe §7)
   feldMeter: 3 | 1.5,               // Maßstab, Standard 3 (siehe §5)
   kacheln: Kachel[hoehe][breite],   // Gelände je Feld
   objekte: Objekt[],                // Türen, Truhen, Hebel, Säulen, Statuen …
@@ -20,7 +21,7 @@ Karte {
 
 Kachel  { gelaende: GelaendeId, hoehe?: number, dekor?: DekorId, drehung?: 0|90|180|270 }
 Objekt  { id, art, felder, zustand (offen/zu, voll/leer …), interaktion?, sichtbarFuer: 'alle'|'sl' }
-Zone    { id, name, felder, art: 'start'|'verstaerkung'|'ausloeser'|'stille'|'kristallwolke'|'riss'|'ziel'|'notiz', daten }
+Zone    { id, name, felder, art: 'start'|'verstaerkung'|'ausloeser'|'stille'|'kristallwolke'|'riss'|'ziel'|'notiz'|'bereich', daten }
 ```
 
 - **Geländetypen** sind Daten in `packages/content` (Name, Bewegungskosten je Bewegungsart, Boni, Effekte, Kachelgrafik). Startwerte: [01](01-kernregeln.md) §4.
@@ -110,3 +111,11 @@ Reihenfolge nach Bedarf (One-Shot zuerst, siehe [08](08-umbau-kampagne.md)):
 **Vorgehen pro Karte:** Bauanleitung aus `Kampfkarten.md` lesen → Maßstab festlegen → SVG als Vorlage unterlegen → Gelände malen → Objekte/Zonen → Varianten je Session → Begegnungen aus dem Sessionplan anlegen. Für die Karten 5–9 und 11–16 fehlen in `Kampfkarten.md` noch die Bauanleitungen (nur das SVG existiert) – dort direkt vom SVG abpausen.
 
 **Session → Karte:** Tabelle in `Handouts/Kampfkarten.md` (Abschnitt „Session → Karte“) bleibt die Quelle.
+
+## 7. Erkundungskarten (E-132)
+
+- **Art „erkundung“:** Die Karte trägt eine Erkundung (SL-Reiter „Erkundung“). Sie braucht mindestens eine Zone der Art *Start*. Begegnungen dürfen auf ihr liegen; sie werden im Spiel mit „Kampf hier beginnen“ ausgelöst und bringen dann nur ihre Gegner mit (Startzone und Aufstellung entfallen). Über die Werkstatt lassen sie sich weiter wie eine normale Begegnung starten.
+- **Bereiche:** Zonen der Art *Bereich* sind verdeckt, bis die SL sie aufdeckt. Bereiche dürfen sich überlappen; ein Feld ist sichtbar, sobald einer seiner Bereiche aufgedeckt ist. Ein Hinweis am Bereich sieht nur die SL.
+- **Für Spieler** maskiert der Server die Karte: verdeckte Felder als Gelände `unbekannt` (eigenes Legendenzeichen, meist `?`), Objekte darauf fallen weg, verdeckte Bereiche heißen „Verdeckt“, andere Zonen zeigen nur sichtbare Felder (Zonen, auf die Begegnungen verweisen, bleiben ganz). Beim Aufdecken schickt der Server die Karte neu. Die Begegnungsdaten (Gegnerfelder) gehen wie bei Kampfkarten mit; die Oberfläche zeigt keine Einheiten auf verdeckten Feldern.
+- **Gelände „unbekannt“** kostet 1 Bewegungspunkt; gesperrt sind verdeckte Felder für Spieler über die Bereiche, nicht über die Kosten (so bleiben Begegnungen auf der maskierten Karte gültig).
+- **Kampfkarten** bleiben, wie sie sind; Bereiche auf ihnen haben keine Wirkung.

@@ -147,7 +147,7 @@ export function objektUmschalten(k: Karte, feld: Feld, neu: Omit<Objekt, 'feld'>
 }
 
 export function leereKarte(id: string, name: string, breite: number, hoehe: number, gelaende = 'ebene'): Karte {
-  const leer: Karte = { id, name, feldMeter: 3, legende: { ...STANDARD_LEGENDE }, zeilen: ['.'], objekte: [], zonen: [], beschreibung: '' }
+  const leer: Karte = { id, name, art: 'kampf', feldMeter: 3, legende: { ...STANDARD_LEGENDE }, zeilen: ['.'], objekte: [], zonen: [], beschreibung: '' }
   const { karte, zeichen } = zeichenFuer(leer, gelaende)
   return { ...karte, zeilen: Array.from({ length: hoehe }, () => zeichen.repeat(breite)) }
 }

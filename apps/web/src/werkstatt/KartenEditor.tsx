@@ -45,6 +45,7 @@ const ZONEN_ARTEN: Array<[Zone['art'], string]> = [
   ['kristallwolke', 'Kristallwolke'],
   ['riss', 'Riss'],
   ['notiz', 'Notiz (nur SL)'],
+  ['bereich', 'Bereich (Erkundung: verdeckt, bis die SL ihn aufdeckt)'],
 ]
 const OBJEKT_ARTEN: Array<[Karte['objekte'][number]['art'], string]> = [
   ['tuer', 'Tür/Tor'],
@@ -65,6 +66,7 @@ export const ZONEN_FARBE: Record<Zone['art'], string> = {
   kristallwolke: '#7fc8e8',
   riss: '#e0a030',
   notiz: 'var(--muted)',
+  bereich: '#6a7388',
 }
 
 /** Radierer = Ebene. */
@@ -421,6 +423,16 @@ export function KartenEditor({ inhaltVersion, bilder }: { inhaltVersion: number;
                 Name
                 <input value={karte.name} onChange={(e) => aendern((k) => ({ ...k, name: e.target.value }), false)} />
               </label>
+              <label title="Kampfkarte: nur für Begegnungen. Erkundungskarte: die Gruppe zieht frei, die SL deckt Bereiche auf und beginnt Kämpfe auf der Karte (E-132).">
+                Art
+                <select value={karte.art ?? 'kampf'} onChange={(e) => aendern((k) => ({ ...k, art: e.target.value as 'kampf' | 'erkundung' }), false)}>
+                  <option value="kampf">Kampfkarte</option>
+                  <option value="erkundung">Erkundungskarte</option>
+                </select>
+              </label>
+              {karte.art === 'erkundung' && (
+                <p className="hinweis">Erkundung: eine Startzone und Zonen der Art „Bereich“ für alles, was die Spieler erst sehen, wenn du es aufdeckst. Begegnungen auf dieser Karte startest du im Spiel mit „Kampf hier beginnen“.</p>
+              )}
               <p className="hinweis">
                 ID <code>{karte.id}</code> · {breiteVon(karte)} × {hoeheVon(karte)} Felder ({breiteVon(karte) * 3} × {hoeheVon(karte) * 3} m)
               </p>

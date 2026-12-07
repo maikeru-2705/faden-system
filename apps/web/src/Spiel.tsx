@@ -1,7 +1,7 @@
 /** Der Spielbildschirm: Kopfzeile, Karte mit Befehlsmenü, Seitenleiste (UI-Überarbeitung E-88 bis E-90). */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { manhattan, type Strike } from '@faden/rules'
-import { angriffsbereich, bedrohung, bewegungsbereich, stabbereich, kannHandeln, reichweite, siegStand, type EinheitState, type GespeichertesEreignis } from '@faden/game'
+import { angriffsbereich, bedrohung, bewegungsbereich, erkundetFrei, erkundungsbereich, stabbereich, kannHandeln, reichweite, siegStand, type EinheitState, type GespeichertesEreignis } from '@faden/game'
 import { api } from './api.ts'
 import { EinheitPanel } from './EinheitPanel.tsx'
 import { EinheitDetails } from './EinheitDetails.tsx'
@@ -33,6 +33,9 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
   const [ziel, setZiel] = useState<string | null>(null)
   const [bedrohungZeigen, setBedrohungZeigen] = useState(false)
   const [versetzen, setVersetzen] = useState(false)
+  // Marke setzen (E-132): der nächste Klick aufs Feld
+  const [platzieren, setPlatzierenRoh] = useState<{ f: (x: number, y: number) => void } | null>(null)
+  const setPlatzieren = useCallback((f: ((x: number, y: number) => void) | null) => setPlatzierenRoh(f ? { f } : null), [])
   const [meldung, setMeldung] = useState<string | null>(null)
   const [reiter, setReiter] = useState<Reiter>('einheit')
   const [ansicht, setAnsicht] = useState<Ansicht>('spiel')
@@ -51,7 +54,9 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
   const darfAnsehen = (u: EinheitState) => istSl || u.seite === 'spieler'
   const detailEinheit = details ? stand.einheiten[details] : undefined
   const schliesseDetails = useCallback(() => setDetails(null), [])
-  const kannJetzt = !!gewaehlt && !stand.aufstellung && steuerbar(gewaehlt) && kannHandeln(gewaehlt) && !gewaehlt.hatGehandelt && (istSl || stand.phase === 'spieler')
+  // Erkundung (E-132): frei ziehen, kein Befehlsmenü
+  const frei = erkundetFrei(stand)
+  const kannJetzt = !frei && !!gewaehlt && !stand.aufstellung && steuerbar(gewaehlt) && kannHandeln(gewaehlt) && !gewaehlt.hatGehandelt && (istSl || stand.phase === 'spieler')
 
   // Menü schließen, wenn die Einheit fertig ist oder die Auswahl wechselt
   useEffect(() => {
@@ -97,6 +102,13 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
     const c = inhaltFuer(stand)
     if (bedrohungZeigen) leer.bedrohung = bedrohung(c, stand, stand.phase === 'spieler' ? 'gegner' : 'spieler')
     if (!gewaehlt || !gewaehlt.aktiv) return leer
+    if (frei) {
+      if (steuerbar(gewaehlt) && (istSl || !stand.erkundung?.gesperrt)) {
+        leer.bewegung = new Set(erkundungsbereich(c, stand, gewaehlt.id, istSl).keys())
+        leer.bewegung.delete(`${gewaehlt.x},${gewaehlt.y}`)
+      }
+      return leer
+    }
     // Aufstellung (E-104): Startfelder zeigen
     if (stand.aufstellung) {
       if (steuerbar(gewaehlt) && gewaehlt.seite === 'spieler') leer.bewegung = new Set(stand.aufstellung.filter((k) => k !== `${gewaehlt.x},${gewaehlt.y}`))
@@ -168,6 +180,10 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
   }
 
   const onFeld = async (x: number, y: number) => {
+    if (platzieren && istSl) {
+      platzieren.f(x, y)
+      return
+    }
     if (versetzen && gewaehlt && istSl) {
       setVersetzen(false)
       setMeldung(await befehl({ typ: 'sl_einheit', id: gewaehlt.id, patch: { x, y } }))
@@ -180,7 +196,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
       return
     }
     if (gewaehlt && bereiche.bewegung.has(`${x},${y}`)) {
-      setMeldung(await befehl({ typ: 'bewegen', id: gewaehlt.id, x, y }))
+      setMeldung(await befehl(frei ? { typ: 'erkunden_ziehen', id: gewaehlt.id, x, y } : { typ: 'bewegen', id: gewaehlt.id, x, y }))
       return
     }
     if (menueOffen) {
@@ -194,6 +210,8 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
   }
 
   const begegnung = stand.begegnung ? content.begegnungen.get(stand.begegnung) : undefined
+  const erkundungsKarte = stand.erkundung ? content.karten.get(stand.erkundung.karte) : undefined
+  const titel = begegnung ? begegnung.name : stand.begegnung ? 'Kampf' : erkundungsKarte ? erkundungsKarte.name : 'Faden-System'
   const eigene = Object.values(stand.einheiten).filter((e) => e.aktiv && e.seite === 'spieler' && e.spielerId === ich?.id)
   const treffer = useTreffer(spiel.protokoll)
   // Ein Porträt für das Vorwärmen der Kampfszene (E-106)
@@ -216,12 +234,13 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
     <div className="spiel">
       <header className="kopf">
         <div className="titel">
-          <strong className="titel-name">{ansicht === 'werkstatt' ? 'Werkstatt' : ansicht === 'figuren' ? 'Figuren' : begegnung ? begegnung.name : 'Faden-System'}</strong>
-          {ansicht === 'spiel' && begegnung && (
+          <strong className="titel-name">{ansicht === 'werkstatt' ? 'Werkstatt' : ansicht === 'figuren' ? 'Figuren' : titel}</strong>
+          {ansicht === 'spiel' && stand.begegnung && (
             <span className={`phase ${stand.phase}`}>
-              Runde {stand.runde} · {stand.phase === 'spieler' ? 'Spielerphase' : 'Gegnerphase'}
+              {stand.runde === 0 ? 'Hinterhalt' : `Runde ${stand.runde}`} · {stand.phase === 'spieler' ? 'Spielerphase' : 'Gegnerphase'}
             </span>
           )}
+          {ansicht === 'spiel' && frei && <span className="phase erkundung">Erkundung</span>}
         </div>
         <nav className="umschalter" aria-label="Ansicht">
           {ansichten.map(([a, text, symbol]) => (
@@ -256,6 +275,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
       )}
 
       {ansicht === 'spiel' && stand.begegnung && <ZielLeiste stand={stand} />}
+      {ansicht === 'spiel' && frei && <ErkundungsLeiste stand={stand} gewaehlt={gewaehlt && steuerbar(gewaehlt) ? gewaehlt : null} istSl={istSl} befehl={befehl} meldung={setMeldung} />}
       {ansicht === 'spiel' && stand.aufstellung && (
         <div className="aufstellung-leiste" role="status">
           <strong>Aufstellung</strong>
@@ -310,6 +330,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
             eigene={eigene}
             treffer={treffer}
             vorschau={menueOffen ? vorschau : null}
+            istSl={istSl}
             leerText={istSl ? 'Noch keine Begegnung. Starte sie im Reiter „SL“ oder in der Werkstatt.' : 'Noch keine Begegnung. Die Spielleitung startet sie gleich.'}
             menue={
               menueOffen && gewaehlt && kannJetzt
@@ -364,7 +385,9 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
                 <section className="panel leer-hinweis">
                   <Symbol name="karte" groesse={28} />
                   <p className="hinweis">
-                    {stand.karte
+                    {frei
+                      ? 'Erkundung: Eine eigene Figur anklicken, dann ein blaues Feld – ohne Züge, so oft ihr wollt. Türen und Truhen öffnet ihr in der Leiste oben, wenn ihr daneben steht.'
+                      : stand.karte
                       ? 'Eine eigene Einheit anklicken: Blau zeigt, wohin sie kann, Rot, wen sie erreicht. Nach dem Ziehen erscheinen die Befehle neben ihr; noch einmal anklicken öffnet sie an Ort und Stelle.'
                       : istSl
                         ? 'Im Reiter „SL“ Spieler einladen, Erben zuteilen und eine Begegnung starten.'
@@ -374,7 +397,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
               ))}
             {reiter === 'protokoll' && ich && <ProtokollPanel stand={stand} protokoll={spiel.protokoll} ich={ich} befehl={befehl} meldung={setMeldung} anwesenheit={spiel.anwesenheit} />}
             {reiter === 'sl' && istSl && (
-              <SlPanel stand={stand} anwesenheit={spiel.anwesenheit} auswahl={gewaehlt} befehl={befehl} rueckgaengig={spiel.rueckgaengig} meldung={setMeldung} versetzen={versetzen} setVersetzen={setVersetzen} musikBefehl={spiel.musikBefehl} />
+              <SlPanel stand={stand} anwesenheit={spiel.anwesenheit} auswahl={gewaehlt} befehl={befehl} rueckgaengig={spiel.rueckgaengig} meldung={setMeldung} versetzen={versetzen} setVersetzen={setVersetzen} musikBefehl={spiel.musikBefehl} platzieren={platzieren?.f ?? null} setPlatzieren={setPlatzieren} />
             )}
           </aside>
           {detailEinheit && darfAnsehen(detailEinheit) && <EinheitDetails stand={stand} e={detailEinheit} bilder={spiel.bilder} schliessen={schliesseDetails} />}
@@ -470,6 +493,29 @@ function useTreffer(protokoll: GespeichertesEreignis[]) {
     return () => clearTimeout(t)
   }, [protokoll])
   return treffer
+}
+
+/** Erkundung (E-132): Hinweis, Sperre und Türen/Truhen/Hebel neben der gewählten Figur. */
+function ErkundungsLeiste({ stand, gewaehlt, istSl, befehl, meldung }: { stand: SpielZustand['stand']; gewaehlt: EinheitState | null; istSl: boolean; befehl: SpielZustand['befehl']; meldung: (m: string | null) => void }) {
+  const karte = stand.karte ? content.karten.get(stand.karte) : undefined
+  const nah = gewaehlt && karte
+    ? karte.objekte.filter((o) => ['tuer', 'truhe', 'hebel'].includes(o.art) && manhattan(gewaehlt, { x: o.feld[0], y: o.feld[1] }) <= 1 && !stand.geoeffnet.includes(`${o.feld[0]},${o.feld[1]}`) && (o.art !== 'tuer' || o.geschlossen))
+    : []
+  const tun = { tuer: 'öffnen', truhe: 'öffnen', hebel: 'umlegen' } as Record<string, string>
+  return (
+    <div className="erkundung-leiste" role="status">
+      <strong>Erkundung</strong>
+      <span className="wachsen">
+        {stand.erkundung?.gesperrt && !istSl ? 'Die Spielleitung hat die Bewegung angehalten.' : gewaehlt ? `${gewaehlt.name}: ein blaues Feld anklicken.` : 'Eigene Figur wählen und frei ziehen.'}
+      </span>
+      {gewaehlt &&
+        nah.map((o) => (
+          <button key={`${o.feld}`} onClick={async () => meldung(await befehl({ typ: 'interagieren', id: gewaehlt.id, x: o.feld[0], y: o.feld[1] }))}>
+            {o.name} {tun[o.art]}
+          </button>
+        ))}
+    </div>
+  )
 }
 
 /** Ziel der Begegnung für alle, mit Fortschritt (E-84). Der SL-Text mit Spoilern bleibt im SL-Reiter. */

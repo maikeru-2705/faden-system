@@ -60,10 +60,29 @@ export { trefferZustand }
 export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
   const ev: Ereignis = e.ereignis
   switch (ev.typ) {
-    case 'begegnung/gestartet':
-      return `Begegnung „${content.begegnungen.get(ev.begegnung)?.name ?? ev.begegnung}“ beginnt.`
+    case 'begegnung/gestartet': {
+      const name = content.begegnungen.get(ev.begegnung)?.name
+      const art = ev.beginnt === 'gegner' ? ' Hinterhalt – die Gegner sind zuerst dran!' : ''
+      return (name ? `Begegnung „${name}“ beginnt.` : 'Kampf!') + art
+    }
     case 'begegnung/beendet':
-      return 'Die Begegnung ist beendet.'
+      return s.erkundung ? 'Der Kampf ist vorbei – die Erkundung geht weiter.' : 'Die Begegnung ist beendet.'
+    case 'erkundung/gestartet':
+      return `Erkundung: ${content.karten.get(ev.karte)?.name ?? ev.karte}.`
+    case 'einheit/gezogen':
+      return `${name(s, ev.id)} geht weiter.`
+    case 'bereich/aufgedeckt': {
+      const z = s.erkundung ? content.karten.get(s.erkundung.karte)?.zonen.find((x) => x.id === ev.bereich) : undefined
+      return ev.aufgedeckt ? `Aufgedeckt: ${z && z.name !== 'Verdeckt' ? z.name : 'ein neuer Bereich'}.` : 'Ein Bereich liegt wieder im Dunkeln.'
+    }
+    case 'erkundung/gesperrt':
+      return ev.gesperrt ? 'Die Spielleitung hält die Bewegung an.' : 'Ihr könnt euch wieder frei bewegen.'
+    case 'marke/gesetzt':
+      return ev.einheit.seite === 'gegner' ? `${ev.einheit.name} taucht auf.` : `${ev.einheit.name} ist dabei.`
+    case 'marke/entfernt':
+      return `${name(s, ev.id)} ist nicht mehr auf der Karte.`
+    case 'erkundung/beendet':
+      return 'Die Erkundung ist beendet.'
     case 'einheit/aufgestellt':
       return `${name(s, ev.id)} stellt sich auf${ev.tausch ? ` (tauscht mit ${name(s, ev.tausch.id)})` : ''}.`
     case 'bild/ausschnitt':
@@ -250,6 +269,7 @@ export const GELAENDE_STIL: Record<string, { fill: string; label: string }> = {
   stillstaub: { fill: 'var(--t-stille)', label: '' },
   riss_rand: { fill: 'var(--t-riss)', label: '' },
   flachwasser: { fill: 'var(--t-wasser)', label: '' },
+  unbekannt: { fill: 'var(--t-nebel)', label: '' },
 }
 
 export const kurzStatus = (e: EinheitState) =>

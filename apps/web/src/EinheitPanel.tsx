@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { manhattan, type Forecast } from '@faden/rules'
 import {
   angriffVorhersage,
+  erkundetFrei,
   istVorhersehbar,
   kannHandeln,
   kuensteVon,
@@ -40,6 +41,8 @@ export function EinheitPanel({ stand, einheit: e, ziel, setZiel, steuerbar, befe
   const fc: Forecast | string | null =
     zielEinheit && zielEinheit.seite !== e.seite ? angriffVorhersage(c, stand, e.id, zielEinheit.id, e.waffe, kunst || undefined) : null
   const darf = steuerbar && kannHandeln(e) && !e.hatGehandelt
+  // Erkundung (E-132): keine Kampfbefehle
+  const frei = erkundetFrei(stand)
 
   const ausfuehren = async (b: Befehl) => {
     const f = await befehl(b)
@@ -104,7 +107,7 @@ export function EinheitPanel({ stand, einheit: e, ziel, setZiel, steuerbar, befe
               ))}
             </select>
           </label>
-          {kuenste.length > 0 && (
+          {kuenste.length > 0 && !frei && (
             <label>
               Kampfkunst
               <select value={kunst} onChange={(ev) => setKunst(ev.target.value)}>
@@ -118,7 +121,8 @@ export function EinheitPanel({ stand, einheit: e, ziel, setZiel, steuerbar, befe
             </label>
           )}
 
-          {!e.hatGehandelt && kannHandeln(e) && (
+          {frei && <p className="hinweis">Erkundung: blaues Feld anklicken zum Ziehen. Gegenstände benutzen und tauschen geht auch hier.</p>}
+          {!frei && !e.hatGehandelt && kannHandeln(e) && (
             <p className="hinweis">
               {e.hatBewegt ? 'Bewegt. Jetzt eine Aktion wählen oder warten.' : 'Blaues Feld anklicken zum Bewegen, rot markierten Gegner anklicken zum Angreifen.'}
             </p>
@@ -139,7 +143,7 @@ export function EinheitPanel({ stand, einheit: e, ziel, setZiel, steuerbar, befe
             </div>
           )}
 
-          <div className="knopf-reihe">
+          {!frei && <div className="knopf-reihe">
             {heilziele.map((h) => (
               <button key={`${h.stab}${h.ziel.id}`} disabled={!darf} onClick={() => ausfuehren({ typ: 'heilen', id: e.id, ziel: h.ziel.id, stab: h.stab })}>
                 {waffeName(h.stab)}: {h.ziel.name} heilen
@@ -153,7 +157,7 @@ export function EinheitPanel({ stand, einheit: e, ziel, setZiel, steuerbar, befe
             <button disabled={!darf} onClick={() => ausfuehren({ typ: 'warten', id: e.id })}>
               Warten
             </button>
-          </div>
+          </div>}
           <AktionenPanel stand={stand} e={e} darf={darf} ausfuehren={ausfuehren} />
         </div>
       )}

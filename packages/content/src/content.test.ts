@@ -19,7 +19,7 @@ describe('Kerndaten', () => {
   it('laden ohne Fehler', () => {
     expect(c.klassen.size).toBeGreaterThanOrEqual(45)
     expect(c.waffen.size).toBeGreaterThan(30)
-    expect(c.gelaende.size).toBe(14)
+    expect(c.gelaende.size).toBe(15)
     expect(c.gegner.size).toBeGreaterThan(15)
   })
 

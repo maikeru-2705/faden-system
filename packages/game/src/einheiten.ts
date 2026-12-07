@@ -20,6 +20,7 @@ import {
   figurWaffen,
   toWeapon,
   type Content,
+  type Karte,
 } from '@faden/content'
 import { belegung, istVorhersehbar, type EinheitState, type Spielstand } from './state.ts'
 import { hatZustand } from './zustaende.ts'
@@ -210,10 +211,23 @@ export function bewegungsbereich(c: Content, stand: Spielstand, id: string): Map
   const bes = belegung(stand, id)
   // Geschlossene Türen sperren das Feld für alle
   const tueren = geschlosseneTueren(c, stand)
-  const occ = e.seite === 'spieler' ? { enemies: new Set([...bes.gegner, ...tueren]), allies: bes.spieler } : { enemies: new Set([...bes.spieler, ...tueren]), allies: bes.gegner }
+  // Kampf auf einer Erkundungskarte (E-132): Spieler ziehen nicht in verdeckte Bereiche
+  const karte = stand.erkundung ? c.karten.get(stand.erkundung.karte) : undefined
+  const verdeckt = karte && stand.erkundung ? verdeckteFelderKarte(karte, stand.erkundung.aufgedeckt) : []
+  const occ = e.seite === 'spieler' ? { enemies: new Set([...bes.gegner, ...tueren, ...verdeckt]), allies: bes.spieler } : { enemies: new Set([...bes.spieler, ...tueren]), allies: bes.gegner }
   const art = kampfEinheit(c, stand, id).movement
   const mov = canto ? Math.min(e.rest ?? 0, movVon(c, e, stand)) : movVon(c, e, stand)
   return reachableCells(movementGrid(c, stand.karte), { x: e.x, y: e.y }, mov, art, occ)
+}
+
+/** Felder der noch verdeckten Bereiche einer Karte ("x,y"). */
+export function verdeckteFelderKarte(karte: Pick<Karte, 'zonen'>, aufgedeckt: readonly string[]): Set<string> {
+  const out = new Set<string>()
+  const auf = new Set(aufgedeckt)
+  for (const z of karte.zonen) if (z.art === 'bereich' && !auf.has(z.id)) for (const [x, y] of z.felder) out.add(`${x},${y}`)
+  // Was in einem aufgedeckten Bereich liegt, bleibt sichtbar, auch wenn ein verdeckter Bereich es überlappt
+  for (const z of karte.zonen) if (z.art === 'bereich' && auf.has(z.id)) for (const [x, y] of z.felder) out.delete(`${x},${y}`)
+  return out
 }
 
 /** Felder mit geschlossenen, noch nicht geöffneten Türen ("x,y"). */

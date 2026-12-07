@@ -5,7 +5,7 @@
  */
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { terrainAt } from '@faden/content'
-import { ZUSTAND_NAME, ZUSTAND_TEXT, type EinheitState, type Spielstand, type ZustandArt } from '@faden/game'
+import { verdeckteFelder, ZUSTAND_NAME, ZUSTAND_TEXT, type EinheitState, type Spielstand, type ZustandArt } from '@faden/game'
 import { erstarrungWirkung } from './erklaerungen.ts'
 import { content, GELAENDE_STIL } from './inhalt.ts'
 import { GelaendeFelder, kartenBildUrl, MusterDefs, Raster, Z } from './KartenGrafik.tsx'
@@ -40,6 +40,8 @@ interface Props {
   vorschau?: string[] | null
   /** Kurz eingeblendete Treffer (Blitz + Zahl) je Einheit (E-90). */
   treffer?: Record<string, { text: string; krit: boolean; n: number }>
+  /** SL sieht verdeckte Bereiche schraffiert und alles darauf; Spieler sehen dort nichts (E-132). */
+  istSl?: boolean
 }
 
 export const bildSchluessel = (e: EinheitState) => (e.quelle.kind === 'figur' ? `figur_${e.quelle.id}` : `gegner_${e.quelle.vorlage}`)
@@ -56,14 +58,16 @@ export function Karte(p: Props) {
   return <KartenFlaeche {...p} karte={karte} />
 }
 
-function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit, bilder, bedrohungZeigen, setBedrohungZeigen, eigene, menue, treffer, vorschau, karte }: Props & { karte: NonNullable<ReturnType<typeof content.karten.get>> }) {
+function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit, bilder, bedrohungZeigen, setBedrohungZeigen, eigene, menue, treffer, vorschau, karte, istSl }: Props & { karte: NonNullable<ReturnType<typeof content.karten.get>> }) {
   const breite = karte.zeilen[0]!.length
   const hoehe = karte.zeilen.length
   const ansicht = useKartenAnsicht(breite * Z, hoehe * Z, { minBreite: 6 * Z })
   const rahmen = useRef<HTMLDivElement>(null)
   const [hover, setHover] = useState<{ x: number; y: number; px: number; py: number } | null>(null)
   const [menuePos, setMenuePos] = useState<{ top: number; rechts: boolean } | null>(null)
-  const einheiten = Object.values(stand.einheiten).filter((e) => e.aktiv)
+  // Erkundung (E-132): verdeckte Felder; Spieler sehen dort keine Einheiten
+  const verdeckt = verdeckteFelder(content, stand)
+  const einheiten = Object.values(stand.einheiten).filter((e) => e.aktiv && (istSl || !verdeckt.has(`${e.x},${e.y}`)))
   const zielZonen = karte.zonen.filter((z) => z.art === 'ziel')
 
   // Befehlsmenü auf der Seite der Karte, die der Einheit gegenüberliegt (verdeckt keine Nachbarfelder), auf ihrer Höhe
@@ -105,6 +109,12 @@ function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit,
         <MusterDefs />
         <GelaendeFelder karte={karte} onFeld={onFeld} bild={kartenBildUrl(karte, bilder)} />
         <Raster breite={breite} hoehe={hoehe} />
+
+        {istSl &&
+          [...verdeckt].map((k) => {
+            const [x, y] = k.split(',').map(Number) as [number, number]
+            return <rect key={`n${k}`} className="nebel-sl" x={x * Z} y={y * Z} width={Z} height={Z} pointerEvents="none" />
+          })}
 
         {zielZonen.flatMap((z) =>
           z.felder.map(([x, y]) => <rect key={`z${z.id}${x},${y}`} className="zone-ziel" x={x * Z + 2} y={y * Z + 2} width={Z - 4} height={Z - 4} pointerEvents="none" />),
@@ -212,6 +222,7 @@ function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit,
           <div className="hinweis-gelaende">
             <span className="farbprobe" style={{ background: GELAENDE_STIL[hoverGelaende?.id ?? 'ebene']?.fill }} />
             {hoverGelaende?.name ?? '?'} <span className="hinweis">[{hover.x}, {hover.y}]</span>
+            {istSl && verdeckt.has(`${hover.x},${hover.y}`) && <span className="hinweis"> · verdeckt</span>}
             {stand.wolken?.some((w) => w.felder.includes(`${hover.x},${hover.y}`)) && <span className="hinweis-zustand"> · Kristallwolke</span>}
           </div>
           {hoverGelaende && (hoverGelaende.bonus.ausweichen || hoverGelaende.bonus.def || hoverGelaende.bonus.res) ? (

@@ -2,6 +2,8 @@
 import { useEffect, useState } from 'react'
 import {
   diesesPhasenende,
+  erkundetFrei,
+  SPONTAN,
   gegnerVorschlag,
   hatZustand,
   mitZustand,
@@ -23,7 +25,7 @@ import { content, inhaltFuer } from './inhalt.ts'
 import type { Anwesenheit } from './verbindung.ts'
 import { Symbol } from './Symbol.tsx'
 
-type Bereich = 'runde' | 'eingreifen' | 'begegnung' | 'szene' | 'spieler'
+type Bereich = 'runde' | 'erkundung' | 'eingreifen' | 'begegnung' | 'szene' | 'spieler'
 
 interface Props {
   /** Musik der Szene starten (E-102). */
@@ -36,9 +38,12 @@ interface Props {
   meldung: (t: string | null) => void
   versetzen: boolean
   setVersetzen: (v: boolean) => void
+  /** Nächster Klick auf ein Kartenfeld setzt eine Marke (E-132); null = aus. */
+  platzieren: ((x: number, y: number) => void) | null
+  setPlatzieren: (f: ((x: number, y: number) => void) | null) => void
 }
 
-export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, meldung, versetzen, setVersetzen, musikBefehl }: Props) {
+export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, meldung, versetzen, setVersetzen, musikBefehl, platzieren, setPlatzieren }: Props) {
   const [name, setName] = useState('')
   const [links, setLinks] = useState<Record<string, string>>({})
   const [begegnung, setBegegnung] = useState([...content.begegnungen.keys()][0] ?? '')
@@ -53,10 +58,11 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
   const zonenFelder = b ? (content.karten.get(b.karte)?.zonen.find((z) => z.id === zone)?.felder.length ?? 0) : 0
 
   // Unterreiter (E-88): während der Runde zuerst „Runde“, sonst „Begegnung“ bzw. „Spieler“, solange niemand eingeladen ist
-  const [bereich, setBereich] = useState<Bereich>(() => (stand.begegnung ? 'runde' : anwesenheit.spieler.length ? 'begegnung' : 'spieler'))
+  const [bereich, setBereich] = useState<Bereich>(() => (stand.begegnung ? 'runde' : stand.erkundung ? 'erkundung' : anwesenheit.spieler.length ? 'begegnung' : 'spieler'))
   useEffect(() => {
     if (stand.begegnung) setBereich('runde')
-  }, [stand.begegnung])
+    else if (stand.erkundung) setBereich('erkundung')
+  }, [stand.begegnung, !!stand.erkundung])
 
   const ausfuehren = async (x: Befehl) => meldung(await befehl(x))
   const linkZeigen = (id: string, pfad: string) => setLinks((l) => ({ ...l, [id]: `${location.origin}${pfad}` }))
@@ -67,6 +73,7 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
         {(
           [
             ['runde', 'Runde'],
+            ['erkundung', 'Erkundung'],
             ['eingreifen', 'Eingreifen'],
             ['begegnung', 'Begegnung'],
             ['szene', 'Szene'],
@@ -80,7 +87,7 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
       </nav>
       {bereich === 'runde' && !stand.begegnung && (
         <section className="panel leer-hinweis">
-          <p className="hinweis">Keine Begegnung läuft. Unter „Begegnung“ eine starten.</p>
+          <p className="hinweis">Kein Kampf läuft. Unter „Begegnung“ einen starten oder unter „Erkundung“ auf der Karte beginnen.</p>
         </section>
       )}
       {bereich === 'runde' && stand.begegnung && (stand.ankuendigungen?.length ?? 0) > 0 && (
@@ -92,6 +99,9 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
         <section className="panel">
           <Gegnerzug stand={stand} ausfuehren={ausfuehren} />
         </section>
+      )}
+      {bereich === 'erkundung' && (
+        <ErkundungSteuerung stand={stand} ausfuehren={ausfuehren} teilnehmer={teilnehmer} setTeilnehmer={setTeilnehmer} platzieren={platzieren} setPlatzieren={setPlatzieren} />
       )}
       {bereich === 'szene' && <SzenenSteuerung stand={stand} anwesenheit={anwesenheit} ausfuehren={ausfuehren} musikBefehl={musikBefehl} />}
       {bereich === 'spieler' && (<>
@@ -193,7 +203,7 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
       {bereich === 'begegnung' && !stand.begegnung && Object.values(stand.figuren).some((f) => f.status === 'freigegeben') && (
         <section className="panel">
           <h2>Kapitel und Lager</h2>
-          <p className="hinweis">HP, Haltbarkeit, Erstarrung und Wunden bleiben zwischen den Begegnungen. Das Lager (etwa einmal pro Session) stellt alles wieder her.</p>
+          <p className="hinweis">HP, Haltbarkeit und Wunden bleiben zwischen den Begegnungen; Erstarrung endet mit dem Kampf. Das Lager (etwa einmal pro Session) stellt alles wieder her.</p>
           <ul className="liste klein">
             {Object.values(stand.figuren)
               .filter((f) => f.status === 'freigegeben')
@@ -213,7 +223,7 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
               ))}
           </ul>
           <div className="knopf-reihe">
-            <button onClick={() => ausfuehren({ typ: 'lager_aufschlagen' })} disabled={!Object.values(stand.figuren).some((f) => f.kapitel)}>
+            <button onClick={() => ausfuehren({ typ: 'lager_aufschlagen' })} disabled={!Object.values(stand.figuren).some((f) => f.kapitel) && !Object.values(stand.einheiten).some((e) => e.seite === 'spieler' && e.hp < e.maxHp)}>
               Lager aufschlagen
             </button>
           </div>
@@ -279,17 +289,19 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
           <label className="check" title="Die Spieler stellen ihre Einheiten in der Startzone um; du beginnst dann den Kampf">
             <input type="checkbox" checked={mitAufstellung} onChange={(e) => setMitAufstellung(e.target.checked)} /> Aufstellung vor dem Kampf
           </label>
-          <button className="primaer" onClick={() => ausfuehren({ typ: 'begegnung_starten', begegnung, startzone: zone, teilnehmer, aufstellung: mitAufstellung })}>
+          {stand.erkundung && <p className="hinweis">Während der Erkundung beginnt der Kampf auf der Karte: Reiter „Erkundung“, „Kampf hier beginnen“.</p>}
+          <button className="primaer" disabled={!!stand.erkundung} onClick={() => ausfuehren({ typ: 'begegnung_starten', begegnung, startzone: zone, teilnehmer, aufstellung: mitAufstellung })}>
             {stand.begegnung ? 'Neu starten' : 'Starten'}
           </button>
-          {stand.begegnung && <button onClick={() => ausfuehren({ typ: 'begegnung_beenden' })}>Beenden</button>}
+          {stand.begegnung && <button onClick={() => ausfuehren({ typ: 'begegnung_beenden' })}>{stand.erkundung ? 'Kampf beenden' : 'Beenden'}</button>}
         </div>
       </section>
       )}
 
       {bereich === 'runde' && stand.begegnung && (
         <section className="panel">
-          <h2>Runde {stand.runde} · {stand.phase === 'spieler' ? 'Spielerphase' : 'Gegnerphase'}</h2>
+          <h2>{stand.runde === 0 ? 'Hinterhalt' : `Runde ${stand.runde}`} · {stand.phase === 'spieler' ? 'Spielerphase' : 'Gegnerphase'}</h2>
+          {stand.erkundung && <p className="hinweis">Kampf auf der Erkundungskarte: Nach „Begegnung beenden“ geht die Erkundung hier weiter.</p>}
           <Sieg stand={stand} ausfuehren={ausfuehren} />
           <div className="knopf-reihe">
             <button className="primaer" onClick={() => ausfuehren({ typ: 'phase_beenden' })}>
@@ -552,6 +564,241 @@ function Verstaerkung({ stand, ausfuehren }: { stand: Spielstand; ausfuehren: (b
         ))}
       </ul>
     </div>
+  )
+}
+
+/** Erkundung (E-132): beginnen, Bereiche aufdecken, Bewegung anhalten, Marken, Kampf hier beginnen, beenden. */
+function ErkundungSteuerung({
+  stand,
+  ausfuehren,
+  teilnehmer,
+  setTeilnehmer,
+  platzieren,
+  setPlatzieren,
+}: {
+  stand: Spielstand
+  ausfuehren: (b: Befehl) => Promise<void> | void
+  teilnehmer: string[]
+  setTeilnehmer: (t: string[]) => void
+  platzieren: ((x: number, y: number) => void) | null
+  setPlatzieren: (f: ((x: number, y: number) => void) | null) => void
+}) {
+  const c = inhaltFuer(stand)
+  const karten = [...content.karten.values()].filter((k) => k.art === 'erkundung')
+  const [karteId, setKarteId] = useState(karten[0]?.id ?? '')
+  const gewaehlteKarte = content.karten.get(karteId)
+  const starts = gewaehlteKarte?.zonen.filter((z) => z.art === 'start') ?? []
+  const [startzone, setStartzone] = useState('')
+  const zone = starts.find((z) => z.id === startzone) ?? starts[0]
+  const [vorlage, setVorlage] = useState([...content.gegner.keys()][0] ?? '')
+  const [stufe, setStufe] = useState(5)
+  const [markenName, setMarkenName] = useState('')
+  const [kampf, setKampf] = useState<string>(SPONTAN)
+  const [figurDazu, setFigurDazu] = useState('')
+  const [beginnt, setBeginnt] = useState<'spieler' | 'gegner'>('spieler')
+  // Platzieren beim Verlassen des Reiters beenden
+  useEffect(() => () => setPlatzieren(null), [setPlatzieren])
+
+  if (!stand.erkundung) {
+    return (
+      <section className="panel">
+        <h2>Erkundung beginnen</h2>
+        {karten.length === 0 ? (
+          <p className="hinweis">Noch keine Erkundungskarte. In der Werkstatt bei einer Karte „Art: Erkundung“ wählen und Bereiche zeichnen.</p>
+        ) : (
+          <>
+            <label>
+              Karte
+              <select id="sl-erkundung-karte" value={karteId} onChange={(e) => setKarteId(e.target.value)}>
+                {karten.map((k) => (
+                  <option key={k.id} value={k.id}>
+                    {k.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {starts.length > 1 && (
+              <label>
+                Startzone
+                <select value={zone?.id ?? ''} onChange={(e) => setStartzone(e.target.value)}>
+                  {starts.map((z) => (
+                    <option key={z.id} value={z.id}>
+                      {z.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {!zone && <p className="warn">Die Karte braucht eine Startzone.</p>}
+            <fieldset className="teilnehmer">
+              <legend>
+                Dabei ({teilnehmer.length}/{zone?.felder.length ?? 0} Startfelder)
+              </legend>
+              {[...c.figuren.values()].map((f) => (
+                <label key={f.id} className="check">
+                  <input type="checkbox" checked={teilnehmer.includes(f.id)} onChange={(e) => setTeilnehmer(e.target.checked ? [...teilnehmer, f.id] : teilnehmer.filter((x) => x !== f.id))} />
+                  {f.name.split(' ')[0]}
+                  {stand.figuren[f.id] ? ' (Spielerfigur)' : f.begleiter ? ' (Begleiter)' : ''}
+                </label>
+              ))}
+            </fieldset>
+            <div className="knopf-reihe">
+              <button className="primaer" disabled={!!stand.begegnung || !zone} onClick={() => ausfuehren({ typ: 'erkundung_starten', karte: karteId, ...(zone ? { startzone: zone.id } : {}), teilnehmer })}>
+                Erkundung beginnen
+              </button>
+            </div>
+            {stand.begegnung && <p className="hinweis">Erst die laufende Begegnung beenden.</p>}
+          </>
+        )}
+      </section>
+    )
+  }
+
+  const karte = content.karten.get(stand.erkundung.karte)
+  const bereiche = karte?.zonen.filter((z) => z.art === 'bereich') ?? []
+  const frei = erkundetFrei(stand)
+  const begegnungenHier = [...content.begegnungen.values()].filter((b) => b.karte === stand.erkundung!.karte)
+  const marken = Object.values(stand.einheiten).filter((e) => e.aktiv && (e.seite === 'gegner' || !e.spielerId))
+  const fehlende = [...c.figuren.values()].filter((f) => !stand.einheiten[`figur:${f.id}`])
+  const dazu = fehlende.find((f) => f.id === figurDazu) ?? fehlende[0]
+  return (
+    <>
+      <section className="panel">
+        <h2>Erkundung: {karte?.name ?? stand.erkundung.karte}</h2>
+        {!frei && <p className="hinweis">Es wird gekämpft. Nach dem Kampf („Runde“ → Begegnung beenden) geht die Erkundung hier weiter.</p>}
+        <label className="check" title="Spieler können ihre Figuren nicht mehr ziehen; du schon">
+          <input type="checkbox" checked={stand.erkundung.gesperrt} onChange={(e) => ausfuehren({ typ: 'erkundung_sperren', an: e.target.checked })} /> Bewegung anhalten
+        </label>
+        <h3>Bereiche</h3>
+        {bereiche.length === 0 ? (
+          <p className="hinweis">Die Karte hat keine verdeckten Bereiche – alles ist sichtbar.</p>
+        ) : (
+          <ul className="liste klein">
+            {bereiche.map((z) => (
+              <li key={z.id}>
+                <label className="check">
+                  <input type="checkbox" checked={stand.erkundung!.aufgedeckt.includes(z.id)} onChange={(e) => ausfuehren({ typ: 'bereich_aufdecken', bereich: z.id, aufgedeckt: e.target.checked })} />
+                  {z.name} <span className="hinweis">({z.felder.length} Felder)</span>
+                </label>
+                {z.hinweis && <div className="hinweis">{z.hinweis}</div>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      {frei && (
+        <section className="panel">
+          <h2>Marken und Figuren</h2>
+          <p className="hinweis">Gegner spontan aus einer Vorlage setzen. Verdeckte Felder sehen die Spieler nicht – auch keine Marken darauf.</p>
+          <div className="raster-2">
+            <label>
+              Vorlage
+              <select value={vorlage} onChange={(e) => setVorlage(e.target.value)}>
+                {[...content.gegner.values()].map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Stufe
+              <input type="number" min={1} max={50} value={stufe} onChange={(e) => setStufe(Number(e.target.value) || 1)} />
+            </label>
+          </div>
+          <label>
+            Name (optional)
+            <input value={markenName} maxLength={40} onChange={(e) => setMarkenName(e.target.value)} />
+          </label>
+          <div className="knopf-reihe">
+            <button
+              className={platzieren ? 'aktiv' : ''}
+              aria-pressed={!!platzieren}
+              onClick={() =>
+                setPlatzieren(
+                  platzieren ? null : (x: number, y: number) => void ausfuehren({ typ: 'marke_setzen', vorlage, stufe, x, y, ...(markenName.trim() ? { name: markenName.trim() } : {}) }),
+                )
+              }
+            >
+              {platzieren ? 'Feld auf der Karte anklicken … (abbrechen)' : 'Marke setzen'}
+            </button>
+          </div>
+          {dazu && (
+            <div className="zeile">
+              <label className="wachsen">
+                Figur dazunehmen (Begleiter, Nachzügler)
+                <select value={dazu.id} onChange={(e) => setFigurDazu(e.target.value)}>
+                  {fehlende.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button disabled={!!platzieren} onClick={() => setPlatzieren((x: number, y: number) => {
+                void ausfuehren({ typ: 'marke_setzen', figur: dazu.id, x, y })
+                setPlatzieren(null)
+              })}>
+                Aufs Feld …
+              </button>
+            </div>
+          )}
+          {marken.length > 0 && (
+            <ul className="liste klein">
+              {marken.map((e) => (
+                <li key={e.id} className="zeile">
+                  <span className="wachsen">
+                    {e.name} <span className="hinweis">[{e.x}, {e.y}]</span>
+                  </span>
+                  <button className="leise" onClick={() => ausfuehren({ typ: 'marke_entfernen', id: e.id })}>
+                    Entfernen
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+      {frei && (
+        <section className="panel">
+          <h2>Kampf hier beginnen</h2>
+          <p className="hinweis">Alle bleiben, wo sie stehen. Eine vorbereitete Begegnung dieser Karte bringt ihre Gegner mit; die Marken kämpfen immer mit.</p>
+          <label>
+            Gegner
+            <select value={kampf} onChange={(e) => setKampf(e.target.value)}>
+              <option value={SPONTAN}>Nur die Marken auf der Karte</option>
+              {begegnungenHier.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <fieldset className="teilnehmer">
+            <legend>Wer beginnt?</legend>
+            <label className="check">
+              <input type="radio" name="beginnt" checked={beginnt === 'spieler'} onChange={() => setBeginnt('spieler')} /> Die Spieler (Spielerphase)
+            </label>
+            <label className="check">
+              <input type="radio" name="beginnt" checked={beginnt === 'gegner'} onChange={() => setBeginnt('gegner')} /> Hinterhalt: die Gegner
+            </label>
+          </fieldset>
+          <div className="knopf-reihe">
+            <button className="primaer" onClick={() => ausfuehren({ typ: 'kampf_hier', ...(kampf !== SPONTAN ? { begegnung: kampf } : {}), beginnt })}>
+              Kampf beginnen
+            </button>
+          </div>
+        </section>
+      )}
+      {frei && (
+        <section className="panel">
+          <div className="knopf-reihe">
+            <button onClick={() => ausfuehren({ typ: 'erkundung_beenden' })}>Erkundung beenden</button>
+          </div>
+          <p className="hinweis">HP und Wunden der Spielerfiguren bleiben im Kapitel bis zum Lager.</p>
+        </section>
+      )}
+    </>
   )
 }
 

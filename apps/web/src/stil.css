@@ -36,6 +36,7 @@
   --t-stille: #f2e2c4;
   --t-riss: #d9b04a;
   --t-wasser: #9fc0cf;
+  --t-nebel: #3b3f4a;
   --t-schraffur: rgba(31, 36, 48, 0.28);
   --raster: rgba(31, 36, 48, 0.16);
   --b-bewegung: rgba(40, 110, 220, 0.38);
@@ -58,7 +59,7 @@
     --schatten-hoch: 0 16px 48px rgba(0, 0, 0, 0.55);
     --t-ebene: #5a5750; --t-beet: #4d5248; --t-truemmer: #5c5446; --t-sand: #6f664c; --t-wald: #3f5c3a;
     --t-deckung: #4a5a66; --t-festung: #4f4d60; --t-treppe: #615a4c; --t-steg: #6b5238; --t-abgrund: #24222a;
-    --t-mauer: #15171b; --t-stille: #6e6450; --t-riss: #8a6d22; --t-wasser: #3c5a66;
+    --t-mauer: #15171b; --t-stille: #6e6450; --t-riss: #8a6d22; --t-wasser: #3c5a66; --t-nebel: #0b0c0f;
     --t-schraffur: rgba(255, 255, 255, 0.18); --raster: rgba(255, 255, 255, 0.1);
     color-scheme: dark;
   }
@@ -191,6 +192,9 @@ button.symbol.aktiv { background: color-mix(in srgb, var(--gold) 22%, var(--pane
 .karte-leer { display: grid; place-items: center; padding: 32px; color: var(--muted); }
 .feld { cursor: pointer; }
 .raster line { stroke: var(--raster); stroke-width: 1; }
+/* Erkundung (E-132): verdeckte Bereiche für die SL */
+.nebel-sl { fill: url(#schraffur); stroke: none; opacity: 0.9; }
+.nebel-sl + .nebel-sl { opacity: 0.9; }
 .zone-ziel { fill: none; stroke: var(--gold); stroke-width: 2; stroke-dasharray: 5 4; }
 .bereich-bewegung { fill: var(--b-bewegung); cursor: pointer; }
 .bereich-angriff { fill: var(--b-angriff); pointer-events: none; }
@@ -657,6 +661,9 @@ a.knopf { color: var(--ink); text-decoration: none; }
 /* Aufstellung, Proben-Aufforderung (E-103, E-104) */
 .aufstellung-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 6px 16px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--spieler) 10%, var(--panel)); font-size: 0.88rem; }
 .aufstellung-leiste strong { color: var(--spieler); }
+.erkundung-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 6px 16px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--gold) 10%, var(--panel)); font-size: 0.88rem; }
+.erkundung-leiste strong { color: var(--gold); }
+.phase.erkundung { background: color-mix(in srgb, var(--gold) 18%, transparent); }
 .proben-anfragen { position: fixed; right: 16px; bottom: 16px; z-index: 46; display: grid; gap: 8px; width: min(320px, calc(100vw - 32px)); }
 .probe-anfrage { display: grid; gap: 6px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--gold); border-radius: var(--r2); box-shadow: var(--schatten-hoch); }
 .probe-anfrage p { margin: 0; }

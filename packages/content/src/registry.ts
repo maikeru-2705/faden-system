@@ -3,6 +3,7 @@
  * Fehler werden gesammelt und gemeinsam geworfen, damit man alle auf einmal sieht.
  */
 import { erben as erbenDaten } from './data/erben.ts'
+import { begleiter as begleiterDaten } from './data/begleiter.ts'
 import { gegenstaende as gegenstaendeDaten } from './data/gegenstaende.ts'
 import { faehigkeiten as faehigkeitenDaten } from './data/faehigkeiten.ts'
 import { gegner as gegnerDaten } from './data/gegner.ts'
@@ -355,6 +356,6 @@ export function kernDaten(): RawContent {
     gegner: gegnerDaten,
     faehigkeiten: faehigkeitenDaten,
     kampfkuenste: kampfkuensteDaten,
-    figuren: erbenDaten,
+    figuren: [...erbenDaten, ...begleiterDaten],
   }
 }

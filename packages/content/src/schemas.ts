@@ -384,6 +384,8 @@ export const FigurSchema = z.object({
    */
   ausgeruestet: z.array(id).max(5).optional(),
   tierform: z.string().optional(),
+  /** Begleiter (Lio, Jorin; E-05, 04 §8): kämpft nur mit, wenn die SL ihn zur Begegnung hinzunimmt (E-129). */
+  begleiter: z.boolean().optional(),
   /** Steckbrief für das Statusbild (Seite „Steckbrief“ und „Wichtiges“); alles optional, in der Werkstatt pflegbar. */
   steckbrief: SteckbriefSchema.optional(),
   /**

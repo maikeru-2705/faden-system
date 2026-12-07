@@ -90,13 +90,14 @@ export const kuerzelVon = (vorlage: string) => KUERZEL[vorlage] ?? vorlage.slice
 // ── Begegnung aufbauen ───────────────────────────────────────────────────────
 /**
  * Wer kämpft mit (E-74)? Ohne Angabe: alle freigegebenen Spielerfiguren; gibt es keine, die vorgefertigten Figuren (Erben).
+ * Begleiter (Lio, Jorin) nimmt die SL von Hand dazu (E-129).
  */
 export function standardTeilnehmer(c: Content, stand: Spielstand): string[] {
   const pcs = Object.values(stand.figuren)
     .filter((f) => f.status === 'freigegeben' && (f.kapitel?.wunden ?? 0) < WUNDEN_GRENZE)
     .map((f) => f.id)
   if (pcs.length) return pcs
-  return [...c.figuren.keys()].filter((id) => !stand.figuren[id])
+  return [...c.figuren.values()].filter((f) => !stand.figuren[f.id] && !f.begleiter).map((f) => f.id)
 }
 
 export function begegnungEinheiten(c: Content, stand: Spielstand, begegnungId: string, startzone?: string, teilnehmer?: string[]): EinheitState[] | string {

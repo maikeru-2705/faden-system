@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { forecast, reachableCells } from '@faden/rules'
 import { erben } from './data/erben.ts'
+import { begleiterAuf, begleiterStufen } from './data/begleiter.ts'
 import { faehigkeiten } from './data/faehigkeiten.ts'
 import { gegner } from './data/gegner.ts'
 import { kampfkuenste } from './data/kampfkuenste.ts'
@@ -165,7 +166,7 @@ describe('Erben (One-Shot, E-52)', () => {
   const c = loadCoreContent()
 
   it('alle vier laden und halten die Erschaffungsregeln ein', () => {
-    expect([...c.figuren.keys()]).toEqual(['ysolde', 'bram', 'nima', 'tavi'])
+    expect([...c.figuren.keys()]).toEqual(['ysolde', 'bram', 'nima', 'tavi', 'lio', 'jorin'])
   })
 
   it('Werte auf Stufe 38 entsprechen dem mit dem Autor abgestimmten Stand', () => {
@@ -290,4 +291,19 @@ describe('Inhalte als Dateien (E-66)', () => {
     writeFileSync(join(ordner, 'karten', 'a.json'), '{"id":"b"}')
     expect(() => lade(ordner)).toThrow(/passt nicht/)
   })
+})
+
+describe('Begleiter Lio und Jorin (E-129)', () => {
+  const raw = kernDaten()
+  for (const [id, staende] of Object.entries(begleiterStufen)) {
+    for (const stand of staende) {
+      it(`${id} auf Stufe ${stand.stufe} (${stand.wann}) ist regelgerecht`, () => {
+        const figuren = (raw.figuren as Array<{ id: string }>).map((f) => (f.id === id ? begleiterAuf(id, stand) : f))
+        const c = loadContent({ ...raw, figuren })
+        expect(c.figuren.get(id)!.stufe).toBe(stand.stufe)
+        expect(c.figuren.get(id)!.begleiter).toBe(true)
+        expect(figurFaehigkeiten(c, id)).toContain('halt_der_ersten')
+      })
+    }
+  }
 })

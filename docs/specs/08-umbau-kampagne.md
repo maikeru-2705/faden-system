@@ -48,7 +48,7 @@ Ermittelt per Suche nach 5e-Begriffen (Stand 2026-11-30). Zahlen = Treffer der S
 ### 2.4 NSCs mit `## Werte` (22 Dateien)
 Asha Maren · Brannoc Maren · Caelith Vey · Fürst Vael'goreth · Garreth Holm · Ilse und Ama Hald · **Jorin Hald** · Legat Asmund Krell · **Lio** · Maelis Orvane und Hedrik Varn · Muttchen Grau · Mutter Ilka · Mütterchen Korr · Orin Thal · Pip · Richter Torvek · Seher Ennor · Selm Ardig · Sennaya Vael · Thessa Grimwald · Vaskar Dûn · Veyra Lunn
 
-Muster: „*Guard* → *Warrior Veteran* → *Knight*“ (Werte je Arc) → **neu:** Klasse + Stufe je Arc, z. B. „Rekrut Lv 3 → Wächter Lv 22 → Bastion Lv 37“. Lio und Jorin bekommen volle Figurenbögen (Begleiter, [04](04-lore-mechaniken.md) §8).
+Muster: „*Guard* → *Warrior Veteran* → *Knight*“ (Werte je Arc) → **neu:** Klasse + Stufe je Arc, z. B. „Rekrut Lv 3 → Wächter Lv 22 → Bastion Lv 37“. Lio und Jorin bekommen volle Figurenbögen (Begleiter, [04](04-lore-mechaniken.md) §8): ✅ 2026-12-07 (E-129), Stufenplan in `packages/content/src/data/begleiter.ts`, Bögen in `docs/boegen/lio.md` und `jorin.md`.
 
 ## 3. Umrechnungsregeln 5e → neu
 

@@ -30,6 +30,10 @@ import {
   talismanFaehigkeiten,
   toWeapon,
   type Gegner,
+  type Content,
+  begleiterAuf,
+  begleiterStufen,
+  FigurSchema,
 } from '@faden/content'
 import { loadCoreContent } from '@faden/content/dateien'
 
@@ -101,15 +105,16 @@ const skillLine = (fid: string) => {
 }
 
 // ── Figuren ─────────────────────────────────────────────────────────────────
-for (const f of c.figuren.values()) {
+/** Werteblock einer Figur; `c` kann eine Kopie mit einem anderen Stand der Figur sein (Begleiter). */
+function figurBlock(c: Content, id: string, titel: string, tiefe = '##'): string[] {
+  const f = c.figuren.get(id)!
   const u = figurEinheit(c, f.id)
   const k = c.klassen.get(f.pfad.at(-1)!)!
   movOf = () => k.mov
   const m = figurMental(c, f.id)
   const out: string[] = []
-  out.push(`## Werte – ${f.name.split(' ')[0]}`)
+  out.push(`${tiefe} ${titel}`)
   out.push('')
-  out.push(HEADER)
   out.push(`**${k.name}** (${ART[k.bewegungsart]}) · **Stufe ${f.stufe}** · Klassenweg: ${f.pfad.map((id) => c.klassen.get(id)!.name).join(' → ')}`)
   out.push('')
   out.push(statTable(u))
@@ -118,7 +123,7 @@ for (const f of c.figuren.values()) {
   out.push(`**Mental:** Wissen ${m.wissen} · Weisheit ${m.weisheit} · Wille ${m.wille} · Wunsch ${m.wunsch}`)
   out.push(`**Waffenränge:** ${Object.entries(f.raenge).map(([a, r]) => `${ART[a]} ${r}`).join(' · ')}`)
   out.push('')
-  out.push('### Waffen')
+  out.push(`${tiefe}# Waffen`)
   out.push('')
   out.push(weaponRows(u, figurWaffen(c, f)))
   out.push('')
@@ -126,7 +131,7 @@ for (const f of c.figuren.values()) {
   out.push('')
   const sign = (n: number) => `${n > 0 ? '+' : ''}${n}`
   if (f.kampfkuenste.length) {
-    out.push(`### Kampftechniken (${kunstSlotsVon(k)} Slots)`)
+    out.push(`${tiefe}# Kampftechniken (${kunstSlotsVon(k)} Slots)`)
     out.push('')
     for (const kid of f.kampfkuenste) {
       const a = c.kampfkuenste.get(kid)!
@@ -137,14 +142,31 @@ for (const f of c.figuren.values()) {
     out.push('Der Bonus einer Kampftechnik gilt nur für den ersten Schlag; Nachsetzen ist ein normaler Schlag.')
     out.push('')
   }
-  out.push('### Fähigkeiten')
+  out.push(`${tiefe}# Fähigkeiten`)
   out.push('')
   const talisman = new Set(talismanFaehigkeiten(c, f.inventar))
   const herkunft = (fid: string) =>
     fid === f.persoenlich ? ' *(persönlich)*' : fid === k.faehigkeit ? ' *(Klasse)*' : talisman.has(fid) ? ' *(Talisman, solange getragen)*' : c.faehigkeiten.get(fid)?.quelle === 'lore' ? ' *(Lore, immer aktiv)*' : ''
   for (const fid of figurFaehigkeiten(c, f.id)) out.push(`${skillLine(fid)}${herkunft(fid)}`)
   out.push('')
-  writeFileSync(resolve(dir, `${f.id}.md`), out.join('\n'), 'utf8')
+  return out
+}
+
+for (const f of c.figuren.values()) {
+  if (f.begleiter) continue
+  const block = figurBlock(c, f.id, '', '##').slice(2)
+  writeFileSync(resolve(dir, `${f.id}.md`), [`## Werte – ${f.name.split(' ')[0]}`, '', HEADER, ...block].join('\n'), 'utf8')
+}
+
+// ── Begleiter: ein Abschnitt je Stand des Stufenplans (E-129) ───────────────
+for (const [id, staende] of Object.entries(begleiterStufen)) {
+  const out = [`## Werte – ${c.figuren.get(id)!.name.split(' ')[0]}`, '', HEADER]
+  for (const stand of staende) {
+    const figur = FigurSchema.parse(begleiterAuf(id, stand))
+    const kopie: Content = { ...c, figuren: new Map(c.figuren).set(id, figur) }
+    out.push(...figurBlock(kopie, id, `${stand.wann} – Stufe ${stand.stufe}`, '###'))
+  }
+  writeFileSync(resolve(dir, `${id}.md`), out.join('\n'), 'utf8')
 }
 
 // ── Gegnerblöcke auf ihrer Begegnungsstufe ──────────────────────────────────

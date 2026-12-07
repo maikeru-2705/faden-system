@@ -270,7 +270,7 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
                 onChange={(e) => setTeilnehmer(e.target.checked ? [...teilnehmer, f.id] : teilnehmer.filter((x) => x !== f.id))}
               />
               {f.name.split(' ')[0]}
-              {stand.figuren[f.id] ? ' (Spielerfigur)' : ''}
+              {stand.figuren[f.id] ? ' (Spielerfigur)' : f.begleiter ? ' (Begleiter)' : ''}
               {(stand.figuren[f.id]?.kapitel?.wunden ?? 0) >= WUNDEN_GRENZE && <span className="warn"> – {WUNDEN_GRENZE} Wunden, bis zum Lager nicht einsetzbar</span>}
             </label>
           ))}

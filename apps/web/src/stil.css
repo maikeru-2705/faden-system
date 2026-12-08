@@ -1001,3 +1001,12 @@ a.knopf { color: var(--ink); text-decoration: none; }
 .ausgang-steuerung { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--gold); border-radius: 6px; background: color-mix(in srgb, var(--gold) 10%, transparent); }
 .ausgang-steuerung.niederlage { border-color: var(--gegner); background: color-mix(in srgb, var(--gegner) 12%, transparent); }
 .ausgang-steuerung p { margin: 0; }
+
+/* Besiegte vergehen (E-139): kurz stehen (Trefferzahl), aufleuchten, durchsichtig werden */
+.marke.vergeht { pointer-events: none; animation: vergehen 1300ms ease-in forwards; }
+@keyframes vergehen {
+  0%, 22% { opacity: 1; filter: none; }
+  40% { opacity: 0.9; filter: brightness(2.2) saturate(0.4); }
+  100% { opacity: 0; filter: brightness(2.6) saturate(0); }
+}
+@media (prefers-reduced-motion: reduce) { .marke.vergeht { animation: none; opacity: 0.4; } }

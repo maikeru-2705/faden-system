@@ -70,9 +70,8 @@ export function useEreignisKlaenge(protokoll: GespeichertesEreignis[]) {
     if (letzte < gesehen.current) gesehen.current = letzte
     const neu = protokoll.filter((e) => e.seq > gesehen.current!)
     gesehen.current = Math.max(gesehen.current, letzte)
-    // Sieg/Niederlage (E-138): eigener Klang beim Ausgang; das Abschließen bzw. Abbrechen selbst klingt nicht
-    const klangVon = (e: GespeichertesEreignis): Klang | undefined => (e.ereignis.typ === 'begegnung/ausgang' ? (e.ereignis.ausgang ? (e.ereignis.ausgang.art === 'sieg' ? 'sieg' : 'niederlage') : undefined) : EREIGNIS_KLANG[e.ereignis.typ])
-    const klaenge = new Set(neu.map(klangVon).filter((k): k is Klang => !!k))
+    // Sieg/Niederlage klingen mit ihrer Einblendung (E-139, Spiel.tsx), nicht schon hier mitten in der Kampfszene
+    const klaenge = new Set(neu.map((e) => EREIGNIS_KLANG[e.ereignis.typ]).filter((k): k is Klang => !!k))
     // Phasenwechsel hat seinen eigenen Klang im Banner; Schritte der Gegnerphase nicht stapeln
     let i = 0
     for (const k of klaenge) sfx(k, i++ * 0.12)
@@ -83,7 +82,6 @@ export function useEreignisKlaenge(protokoll: GespeichertesEreignis[]) {
 const HINWEIS_TYPEN = new Set([
   'begegnung/gestartet',
   'begegnung/beendet',
-  'begegnung/ausgang',
   'heilung',
   'wachgeruettelt',
   'gegenstand/benutzt',

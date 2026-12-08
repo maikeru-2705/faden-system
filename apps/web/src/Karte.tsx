@@ -3,7 +3,7 @@
  * Zoomen/Verschieben, Hinweiskarte beim Überfahren, gleitende Marken, Porträts, Werkzeugleiste,
  * Platz für das Befehlsmenü neben einer Einheit.
  */
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { terrainAt } from '@faden/content'
 import { verdeckteFelder, ZUSTAND_NAME, ZUSTAND_TEXT, type EinheitState, type Spielstand, type ZustandArt } from '@faden/game'
 import { erstarrungWirkung } from './erklaerungen.ts'
@@ -48,6 +48,31 @@ interface Props {
   ueberlagerung?: ReactNode
 }
 
+/** Wie lange eine besiegte Einheit auf der Karte vergeht (E-139), in ms. */
+export const VERGEHEN_MS = 1300
+
+/**
+ * Besiegte vergehen (E-139), wie in Fire Emblem: Wer eben noch auf der Karte stand und jetzt vom Feld ist
+ * (gefallen, zurückgezogen), bleibt kurz als Geist stehen, leuchtet auf und wird durchsichtig.
+ * Nicht beim Kartenwechsel oder Ende der Begegnung (dann sind die Einheiten ganz weg).
+ */
+function useVergehende(stand: Spielstand, sichtbar: EinheitState[]) {
+  const vorher = useRef({ karte: stand.karte, einheiten: new Map(sichtbar.map((e) => [e.id, e])) })
+  const [geister, setGeister] = useState<EinheitState[]>([])
+  useEffect(() => {
+    const alt = vorher.current
+    vorher.current = { karte: stand.karte, einheiten: new Map(sichtbar.map((e) => [e.id, e])) }
+    if (alt.karte !== stand.karte) return
+    const weg = [...alt.einheiten.values()].filter((e) => stand.einheiten[e.id] && !stand.einheiten[e.id]!.aktiv)
+    if (!weg.length) return
+    const ids = new Set(weg.map((e) => e.id))
+    setGeister((g) => [...g.filter((x) => !ids.has(x.id)), ...weg.map((e) => ({ ...e, hp: 0 }))])
+    setTimeout(() => setGeister((g) => g.filter((x) => !ids.has(x.id))), VERGEHEN_MS)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stand])
+  return geister
+}
+
 export const bildSchluessel = (e: EinheitState) => (e.quelle.kind === 'figur' ? `figur_${e.quelle.id}` : `gegner_${e.quelle.vorlage}`)
 
 export function Karte(p: Props) {
@@ -88,6 +113,7 @@ function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit,
   }, [menue, ansicht.viewBox, ansicht.svgRef])
 
   const hoverEinheit = hover ? einheiten.find((e) => e.x === hover.x && e.y === hover.y) : undefined
+  const geister = useVergehende(stand, einheiten)
   const hoverGelaende = hover ? terrainAt(content, karte, hover.x, hover.y) : undefined
 
   return (
@@ -173,6 +199,9 @@ function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit,
         {[...bereiche.ziele].map((k) => overlay(k, 'bereich-ziel', onFeld))}
         {(vorschau ?? []).map((k) => overlay(k, 'bereich-gambit', onFeld))}
 
+        {geister.map((e) => (
+          <Marke key={`geist-${e.id}`} e={e} gewaehlt={false} steuerbar={false} vergeht bild={bilder[bildSchluessel(e)]} treffer={treffer?.[e.id]} onClick={() => {}} />
+        ))}
         {einheiten.map((e) => (
           <Marke key={e.id} e={e} gewaehlt={e.id === auswahl} steuerbar={steuerbar(e)} bild={bilder[bildSchluessel(e)]} treffer={treffer?.[e.id]} onClick={() => onEinheit(e.id)} />
         ))}
@@ -255,13 +284,13 @@ function overlay(k: string, klasse: string, onFeld: (x: number, y: number) => vo
 }
 
 /** Marke einer Einheit; gleitet beim Bewegen (CSS-Übergang auf transform). */
-function Marke({ e, gewaehlt, steuerbar, bild, treffer, onClick }: { e: EinheitState; gewaehlt: boolean; steuerbar: boolean; bild?: number; treffer?: { text: string; krit: boolean; n: number }; onClick: () => void }) {
+function Marke({ e, gewaehlt, steuerbar, bild, treffer, onClick, vergeht = false }: { e: EinheitState; gewaehlt: boolean; steuerbar: boolean; bild?: number; treffer?: { text: string; krit: boolean; n: number }; onClick: () => void; vergeht?: boolean }) {
   const anteil = Math.max(0, Math.min(1, e.hp / e.maxHp))
-  const klasse = ['marke', e.seite, e.hatGehandelt ? 'fertig' : '', e.amBoden ? 'am-boden' : '', gewaehlt ? 'gewaehlt' : '', steuerbar ? 'steuerbar' : ''].join(' ')
+  const klasse = ['marke', e.seite, e.hatGehandelt ? 'fertig' : '', e.amBoden ? 'am-boden' : '', gewaehlt ? 'gewaehlt' : '', steuerbar ? 'steuerbar' : '', vergeht ? 'vergeht' : ''].join(' ')
   const c = Z / 2
-  const clipId = `clip-${e.id.replace(/[^a-z0-9]/gi, '')}`
+  const clipId = `clip-${vergeht ? 'g' : ''}${e.id.replace(/[^a-z0-9]/gi, '')}`
   return (
-    <g className={klasse} data-id={e.id} style={{ transform: `translate(${e.x * Z}px, ${e.y * Z}px)` }} onClick={(ev) => (ev.stopPropagation(), onClick())} role="button" aria-label={`${e.name}, ${e.hp} von ${e.maxHp} HP`}>
+    <g className={klasse} data-id={e.id} style={{ transform: `translate(${e.x * Z}px, ${e.y * Z}px)` }} onClick={(ev) => (ev.stopPropagation(), onClick())} role={vergeht ? undefined : 'button'} aria-hidden={vergeht || undefined} aria-label={vergeht ? undefined : `${e.name}, ${e.hp} von ${e.maxHp} HP`}>
       <title>{`${e.name} – ${e.hp}/${e.maxHp} HP${e.erstarrung ? ` · Erstarrung ${e.erstarrung}` : ''}`}</title>
       <circle cx={c} cy={c - 2} r={15} className="marke-kreis" />
       {bild ? (

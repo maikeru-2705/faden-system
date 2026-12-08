@@ -6,7 +6,7 @@ import { api } from './api.ts'
 import { EinheitPanel } from './EinheitPanel.tsx'
 import { EinheitDetails } from './EinheitDetails.tsx'
 import { content, inhaltFuer } from './inhalt.ts'
-import { Karte, type Bereiche } from './Karte.tsx'
+import { VERGEHEN_MS, Karte, type Bereiche } from './Karte.tsx'
 import { ProtokollPanel } from './ProtokollPanel.tsx'
 import { SlPanel } from './SlPanel.tsx'
 import type { Spiel as SpielZustand } from './verbindung.ts'
@@ -239,6 +239,25 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
   if (!eingefroren) kartenStandVorher.current = stand
   const kartenStand = eingefroren ? kartenStandVorher.current : stand
   const treffer = useTreffer(spiel.protokoll, eingefroren ? null : gezeigtBis)
+  // Sieg/Niederlage (E-139): erst wenn die Karte nachgezogen hat und der Besiegte vergangen ist; dann Klang und Einblendung.
+  // Beim Laden einer schon entschiedenen Begegnung gleich, ohne Klang. Von der SL ausgerufen: sofort.
+  const kartenAusgang = kartenStand.ausgang ?? null
+  const [ausgangZeigen, setAusgangZeigen] = useState(!!kartenAusgang)
+  const ausgangVorher = useRef(kartenAusgang)
+  useEffect(() => {
+    const vorher = ausgangVorher.current
+    ausgangVorher.current = kartenAusgang
+    if (!kartenAusgang) return setAusgangZeigen(false)
+    if (vorher) return setAusgangZeigen(true)
+    const t = setTimeout(
+      () => {
+        setAusgangZeigen(true)
+        sfx(kartenAusgang.art === 'sieg' ? 'sieg' : 'niederlage')
+      },
+      kartenAusgang.auto ? VERGEHEN_MS + 150 : 0,
+    )
+    return () => clearTimeout(t)
+  }, [kartenAusgang])
   // Ein Porträt für das Vorwärmen der Kampfszene (E-106)
   const portraetSchluessel = Object.keys(spiel.bilder).find((k) => k.startsWith('figur_') || k.startsWith('gegner_'))
   const vorwaermBild = portraetSchluessel ? `/api/bilder/${portraetSchluessel}?v=${spiel.bilder[portraetSchluessel]}` : null
@@ -354,7 +373,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
             setBedrohungZeigen={setBedrohungZeigen}
             eigene={eigene}
             treffer={treffer}
-            ueberlagerung={kartenStand.ausgang ? <AusgangEinblendung ausgang={kartenStand.ausgang} istSl={!!istSl} abschliessen={async () => setMeldung(await befehl({ typ: 'begegnung_beenden' }))} /> : null}
+            ueberlagerung={kartenAusgang && ausgangZeigen ? <AusgangEinblendung ausgang={kartenAusgang} istSl={!!istSl} abschliessen={async () => setMeldung(await befehl({ typ: 'begegnung_beenden' }))} /> : null}
             vorschau={menueOffen ? vorschau : null}
             istSl={istSl}
             leerText={istSl ? 'Noch keine Begegnung. Starte sie im Reiter „SL“ oder in der Werkstatt.' : 'Noch keine Begegnung. Die Spielleitung startet sie gleich.'}

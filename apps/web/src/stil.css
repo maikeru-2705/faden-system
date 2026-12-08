@@ -940,3 +940,17 @@ a.knopf { color: var(--ink); text-decoration: none; }
 .krit-lage-regler { display: grid; grid-template-columns: 110px 1fr 3.5em; align-items: center; gap: 8px; font-size: 0.8rem; }
 .krit-lage-regler input { width: auto; }
 .krit-lage button { justify-self: start; }
+/* Kampfgespräche bearbeiten (E-133) */
+.gespraeche-editor { display: grid; gap: 10px; container-type: inline-size; }
+.gespraech-karte { border: 1px solid var(--line); border-radius: var(--r2); padding: 8px 12px 10px; display: grid; gap: 8px; }
+.gespraech-karte legend { padding: 0 6px; font-weight: 600; }
+.gespraech-zeile { display: grid; grid-template-columns: minmax(90px, 140px) 1fr auto; gap: 6px; align-items: start; }
+.gespraech-zeile textarea { min-height: 2.6em; resize: vertical; }
+.gespraech-zeile-knoepfe { display: flex; gap: 2px; }
+/* Schmal (Seitenleiste der Begegnung): Sprecher und Knöpfe oben, Text darunter in voller Breite */
+@container (max-width: 520px) {
+  .gespraech-zeile { grid-template-columns: 1fr auto; grid-template-areas: "sprecher knoepfe" "text text"; }
+  .gespraech-zeile > select { grid-area: sprecher; }
+  .gespraech-zeile > textarea { grid-area: text; }
+  .gespraech-zeile-knoepfe { grid-area: knoepfe; }
+}

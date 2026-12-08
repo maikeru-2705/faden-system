@@ -214,6 +214,8 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     const aufgedeckt = (id: string) => (stand.erkundung?.karte === id ? stand.erkundung.aufgedeckt : [])
     return {
       ...regeln,
+      // Kampfgespräche (E-133) erfahren Spieler erst, wenn sie laufen
+      gegner: regeln.gegner.map((g) => ({ ...(g as object), gespraeche: [] })),
       szenen: gezeigt ? [{ ...gezeigt, notiz: undefined }] : [],
       karten: karten.map((k) => karteImNebel(k, aufgedeckt(k.id), gebraucht)).map((k) => ({
         ...k,
@@ -227,7 +229,7 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
         ...b,
         regeln: [],
         alt5e: undefined,
-        gegner: b.gegner.map(({ notiz: _n, ...g }) => g),
+        gegner: b.gegner.map(({ notiz: _n, gespraeche: _g, ...g }) => g),
         verstaerkung: b.verstaerkung.map(({ bedingung: _b, ...v }) => v),
       })),
     }

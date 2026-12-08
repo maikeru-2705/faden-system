@@ -184,8 +184,9 @@ export function begegnungsGegner(c: Content, begegnungId: string, stand?: Spiels
     return gegnerEinheit(c, `g${idx++}`, vorlage, stufe, x, y, name ?? `${c.gegner.get(vorlage)!.name} ${z.zaehler[vorlage]}`)
   }
   const einheiten: EinheitState[] = []
-  for (const g of b.gegner) {
+  for (const [nr, g] of b.gegner.entries()) {
     const e = neu(g.vorlage, g.stufe, g.feld[0], g.feld[1], g.name)
+    if (g.gespraeche?.length) e.gegnerNr = nr
     e.verhalten = g.verhalten
     e.start = [g.feld[0], g.feld[1]]
     const zuege = c.gegner.get(g.vorlage)?.aktionenProPhase ?? 1
@@ -678,10 +679,32 @@ function angreifen(c: Content, stand: Spielstand, akteur: Akteur, b: Extract<Bef
   // Fällt jemand, der eine Einheit trägt, landet die getragene auf dem nächsten freien Feld
   const fallen = getrageneFallenLassen(c, anwenden(stand, kampf), [e.id, z.id])
   const rest = r.attackerHp > 0 ? restNachAktion(c, e) : []
-  return ok(kampf, ...(barriere ? [barriere] : []), ...fallen, ...rest, ...kampfFortschritt(c, stand, kampf, rng))
+  // Kampfgespräch (E-133): beim ersten Kampf dieses Paares, vor dem Kampf
+  const gespraech = kampfGespraech(c, stand, e, z)
+  return ok(...(gespraech ? [gespraech] : []), kampf, ...(barriere ? [barriere] : []), ...fallen, ...rest, ...kampfFortschritt(c, stand, kampf, rng))
 }
 
 /** Schaden gegen eine Barriere (E-124): äußerer Kreis verliert Punkte, ein leerer zerbricht (Überschuss verfällt). */
+/**
+ * Kampfgespräch für dieses Paar (E-133): eines mit genau diesem Helden vor dem allgemeinen; die Begegnung ersetzt
+ * die Vorlage mit gleichem `mit`. Nur beim ersten Kampf des Paares in dieser Begegnung.
+ */
+export function kampfGespraech(c: Content, stand: Spielstand, a: EinheitState, b: EinheitState): Extract<Ereignis, { typ: 'gespraech/gezeigt' }> | null {
+  const held = [a, b].find((u) => u.seite === 'spieler' && u.quelle.kind === 'figur')
+  const gegner = [a, b].find((u) => u.seite === 'gegner' && u.quelle.kind === 'gegner')
+  if (!held || !gegner || held.quelle.kind !== 'figur' || gegner.quelle.kind !== 'gegner') return null
+  const figur = held.quelle.id
+  const schluessel = `${gegner.id}|${figur}`
+  if (stand.gespraecheGefuehrt?.includes(schluessel)) return null
+  const vorlage = c.gegner.get(gegner.quelle.vorlage)?.gespraeche ?? []
+  const eigene = gegner.gegnerNr !== undefined && stand.begegnung ? (c.begegnungen.get(stand.begegnung)?.gegner[gegner.gegnerNr]?.gespraeche ?? []) : []
+  const finde = (mit: string | undefined) => eigene.find((g) => g.mit === mit) ?? vorlage.find((g) => g.mit === mit)
+  const g = finde(figur) ?? finde(undefined)
+  const zeilen = (g?.zeilen ?? []).filter((z) => z.text.trim()).map((z) => ({ sprecher: z.sprecher, text: z.text.trim() }))
+  if (!zeilen.length) return null
+  return { typ: 'gespraech/gezeigt', gegner: gegner.id, held: held.id, schluessel, zeilen }
+}
+
 function barriereTreffer(z: EinheitState, schaden: number): Extract<Ereignis, { typ: 'barriere/getroffen' }> {
   const b = z.barriere!
   if (b.versiegelt || b.kreise <= 0) return { typ: 'barriere/getroffen', id: z.id, schaden: 0, kreise: b.kreise, punkte: b.punkte, gebrochen: 0, versiegelt: b.versiegelt }

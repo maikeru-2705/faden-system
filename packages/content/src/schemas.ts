@@ -127,6 +127,18 @@ export const KlasseSchema = z.object({
 })
 export type Klasse = z.infer<typeof KlasseSchema>
 
+/**
+ * Kampfgespräch (E-133): Zeilen, die vor dem ersten Kampf eines Helden mit diesem Gegner erscheinen.
+ * `mit`: Figur-ID für ein besonderes Gespräch mit genau diesem Helden; fehlt es, gilt es für alle.
+ * `sprecher`: der Gegner oder der Held, der gerade mit ihm kämpft.
+ */
+export const GespraechSchema = z.object({
+  mit: id.optional(),
+  /** Leere Zeilen (noch im Entwurf) werden im Spiel übersprungen. */
+  zeilen: z.array(z.object({ sprecher: z.enum(['gegner', 'held']), text: z.string() })).min(1),
+})
+export type Gespraech = z.infer<typeof GespraechSchema>
+
 export const GegnerSchema = z.object({
   id,
   name: z.string(),
@@ -153,6 +165,8 @@ export const GegnerSchema = z.object({
   ueberall: z.boolean().optional(),
   /** IDs aus den Fähigkeiten (quelle 'gegner' oder 'lore'). */
   faehigkeiten: z.array(id).default([]),
+  /** Kampfgespräche (E-133), gelten überall, wo die Vorlage kämpft; die Begegnung kann sie je Gegner ersetzen. */
+  gespraeche: z.array(GespraechSchema).default([]),
   /** Bezug zur alten 5e-Fassung im Vault. */
   alt5e: z.string().optional(),
   beschreibung: z.string(),
@@ -556,6 +570,8 @@ export const BegegnungSchema = z.object({
         name: z.string().optional(),
         verhalten: z.enum(VERHALTEN).default('angreifen'),
         notiz: z.string().optional(),
+        /** Kampfgespräche nur in dieser Begegnung (E-133); ersetzen die der Vorlage mit gleichem `mit`. */
+        gespraeche: z.array(GespraechSchema).optional(),
       }),
     )
     .default([]),

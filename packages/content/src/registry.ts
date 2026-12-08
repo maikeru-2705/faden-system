@@ -258,6 +258,14 @@ export function loadContent(raw: RawContent): Content {
     for (const [ch, gid] of Object.entries(k.legende)) if (!gelaende.has(gid)) problems.push(`Karte ${k.id}: Zeichen „${ch}“ → unbekanntes Gelände ${gid}`)
     for (const o of k.objekte) if (o.inhalt && !gegenstaende.has(o.inhalt) && !waffen.has(o.inhalt)) problems.push(`Karte ${k.id}: ${o.name} enthält Unbekanntes (${o.inhalt})`)
   }
+  // Kampfgespräche (E-133): je Held höchstens eines, und höchstens ein allgemeines
+  const doppelt = (wo: string, gs: ReadonlyArray<{ mit?: string | undefined }> | undefined) => {
+    const schl = (gs ?? []).map((g) => g.mit ?? '')
+    const d = schl.find((x, i) => schl.indexOf(x) !== i)
+    if (d !== undefined) problems.push(`${wo}: zwei Kampfgespräche ${d ? `mit ${d}` : 'für alle'}`)
+  }
+  for (const g of gegner.values()) doppelt(`Gegner ${g.id}`, g.gespraeche)
+  for (const b of begegnungen.values()) b.gegner.forEach((g, i) => doppelt(`Begegnung ${b.id}, Gegner ${i + 1}`, g.gespraeche))
   // Begegnungen: Karte, Zonen, Gegner auf betretbaren, freien Feldern
   for (const b of begegnungen.values()) {
     const p = (msg: string) => problems.push(`Begegnung ${b.id}: ${msg}`)

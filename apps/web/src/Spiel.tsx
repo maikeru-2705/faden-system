@@ -16,6 +16,7 @@ import { Aufstieg } from './figuren/Aufstieg.tsx'
 import { MusikLeiste } from './musik/Musik.tsx'
 import { ZielAnsage } from './ZielAnsage.tsx'
 import { Kampfszene, leseSzenenEinstellung, SzenenVorwaermen } from './kampf/Kampfszene.tsx'
+import { Kampfgespraech, useKampfgespraeche } from './kampf/Kampfgespraech.tsx'
 import { Befehlsmenue, angreifbar, type MenueModus } from './Befehlsmenue.tsx'
 import { PhasenBanner, Randhinweise, useEreignisKlaenge } from './Rueckmeldung.tsx'
 import { SzenenAnzeige } from './Szenen.tsx'
@@ -218,6 +219,8 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
   const portraetSchluessel = Object.keys(spiel.bilder).find((k) => k.startsWith('figur_') || k.startsWith('gegner_'))
   const vorwaermBild = portraetSchluessel ? `/api/bilder/${portraetSchluessel}?v=${spiel.bilder[portraetSchluessel]}` : null
   useEreignisKlaenge(spiel.protokoll)
+  // Kampfgespräche (E-133): vor der Kampfszene
+  const gespraech = useKampfgespraeche(spiel.protokoll, stand, spiel.bilder)
   useEffect(() => {
     if (stand.zielAnsage && zielAnsageVorher.current !== true) sfx('zielansage')
     zielAnsageVorher.current = !!stand.zielAnsage
@@ -289,7 +292,8 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
       )}
       {ich && <ProbenAnfragen stand={stand} ich={ich} befehl={befehl} meldung={setMeldung} />}
       <Aufstieg protokoll={spiel.protokoll} stand={stand} />
-      <Kampfszene protokoll={spiel.protokoll} stand={stand} bilder={spiel.bilder} kritAnimationen={spiel.kritAnimationen} />
+      {gespraech.aktuell && <Kampfgespraech key={gespraech.aktuell.seq} gespraech={gespraech.aktuell} fertig={gespraech.weiter} />}
+      <Kampfszene protokoll={spiel.protokoll} stand={stand} bilder={spiel.bilder} kritAnimationen={spiel.kritAnimationen} pausiert={!!gespraech.aktuell} />
       <SzenenVorwaermen bild={vorwaermBild} />
       {ansicht === 'spiel' && <PhasenBanner stand={stand} />}
       {ansicht === 'spiel' && stand.begegnung && stand.zielAnsage && <ZielAnsage stand={stand} befehl={befehl} />}

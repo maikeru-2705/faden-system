@@ -38,6 +38,8 @@ export type Ereignis =
       /** Auf der Erkundungskarte begonnen (E-132): Diese Bereiche werden dabei aufgedeckt. */
       aufdecken?: string[]
     }
+  /** Kampfgespräch vor dem ersten Kampf eines Helden mit einem Gegner (E-133). */
+  | { typ: 'gespraech/gezeigt'; gegner: string; held: string; schluessel: string; zeilen: Array<{ sprecher: 'gegner' | 'held'; text: string }> }
   /** Erkundung (E-132): beginnen, frei ziehen, Bereiche aufdecken, Bewegung sperren, Marken setzen, beenden. */
   | { typ: 'erkundung/gestartet'; karte: string; einheiten: EinheitState[] }
   | { typ: 'einheit/gezogen'; id: string; x: number; y: number }
@@ -284,6 +286,7 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
         einheiten: Object.fromEntries(ev.einheiten.map((e) => [e.id, e])),
         regeln: { keinRueckzug: ev.keinRueckzug },
         begegnungEp: {},
+        gespraecheGefuehrt: [],
         // Auf der Erkundungskarte bleiben geöffnete Türen offen (E-132)
         geoeffnet: s.erkundung ? s.geoeffnet : [],
         ...(s.erkundung && ev.aufdecken?.length ? { erkundung: { ...s.erkundung, aufgedeckt: [...new Set([...s.erkundung.aufgedeckt, ...ev.aufdecken])] } } : {}),
@@ -308,6 +311,8 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
       }
       return { ...ende, karte: null, einheiten: {}, geoeffnet: [] }
     }
+    case 'gespraech/gezeigt':
+      return { ...s, gespraecheGefuehrt: [...(s.gespraecheGefuehrt ?? []), ev.schluessel] }
     case 'erkundung/gestartet':
       return {
         ...s,

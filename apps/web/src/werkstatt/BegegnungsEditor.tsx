@@ -1,10 +1,11 @@
 /** Begegnungs-Editor der Werkstatt (06 M4): Karte, Gegner, Verstärkung, Startzonen, Budget. */
 import { useEffect, useMemo, useState, type PointerEvent as RPointerEvent } from 'react'
 import { budgetVon, SCHWIERIGKEIT_ZIEL, VERHALTEN, type Begegnung, type Sieg } from '@faden/content'
-import { kuerzelVon } from '@faden/game'
+import { kuerzelVon, type Spielstand } from '@faden/game'
 import type { MusikDaten } from '../verbindung.ts'
 import { api, ApiFehler } from '../api.ts'
-import { content } from '../inhalt.ts'
+import { content, heldenAuswahl } from '../inhalt.ts'
+import { GespraecheEditor } from './GespraecheEditor.tsx'
 import { GelaendeFelder, kartenBildUrl, MusterDefs, Raster, Z } from '../KartenGrafik.tsx'
 import { ZONEN_FARBE } from './KartenEditor.tsx'
 import { useVerlauf } from './verlauf.ts'
@@ -37,7 +38,7 @@ function leereBegegnung(id: string, name: string, karte: string): Begegnung {
   return { id, name, ort: '', karte, schwierigkeit: 'mittel', startzonen: start.slice(0, 1), gegner: [], verstaerkung: [], siegbedingung: 'Alle Gegner sind besiegt.', sieg: [{ art: 'alle_besiegen' }], niederlage: [], regeln: [] }
 }
 
-export function BegegnungsEditor({ inhaltVersion, imSpielStarten, bilder, musik }: { inhaltVersion: number; imSpielStarten: (id: string) => void; bilder: Record<string, number>; musik: MusikDaten | null }) {
+export function BegegnungsEditor({ inhaltVersion, imSpielStarten, bilder, musik, stand }: { inhaltVersion: number; imSpielStarten: (id: string) => void; bilder: Record<string, number>; musik: MusikDaten | null; stand: Spielstand }) {
   const ids = useMemo(() => [...content.begegnungen.keys()], [inhaltVersion])
   const [id, setId] = useState<string | null>(ids[0] ?? null)
   const [neu, setNeu] = useState(false)
@@ -366,6 +367,7 @@ export function BegegnungsEditor({ inhaltVersion, imSpielStarten, bilder, musik 
                 <div className="aktionen">
                   <p className="hinweis">Ausgewählt. Freies Feld anklicken = versetzen, Entf = löschen, Esc = abwählen.</p>
                   <GegnerFelder
+                    stand={stand}
                     g={gw}
                     setzen={(neuG) => aendern((x) => ({ ...x, gegner: x.gegner.map((g, i) => (i === gewaehlt ? neuG : g)) }), false)}
                   />
@@ -525,8 +527,11 @@ export function BegegnungsEditor({ inhaltVersion, imSpielStarten, bilder, musik 
   )
 }
 
-function GegnerFelder({ g, setzen }: { g: Gegner; setzen: (g: Gegner) => void }) {
+function GegnerFelder({ g, setzen, stand }: { g: Gegner; setzen: (g: Gegner) => void; stand: Spielstand }) {
+  const vorlage = content.gegner.get(g.vorlage)
+  const eigeneName = g.name ?? vorlage?.name ?? g.vorlage
   return (
+    <>
     <div className="raster-2">
       <label>
         Vorlage
@@ -561,6 +566,17 @@ function GegnerFelder({ g, setzen }: { g: Gegner; setzen: (g: Gegner) => void })
         <input value={g.notiz ?? ''} onChange={(e) => setzen({ ...g, notiz: e.target.value || undefined })} />
       </label>
     </div>
+    <details className="klappe" open={(g.gespraeche?.length ?? 0) > 0 || undefined}>
+      <summary>Kampfgespräche ({g.gespraeche?.length ?? 0} eigene, {vorlage?.gespraeche.length ?? 0} aus der Vorlage)</summary>
+      <GespraecheEditor
+        wert={g.gespraeche ?? []}
+        setze={(gs) => setzen({ ...g, gespraeche: gs.length ? gs : undefined })}
+        figuren={heldenAuswahl(stand)}
+        gegnerName={eigeneName}
+        hinweis={`Nur in dieser Begegnung. Ersetzt das Gespräch der Vorlage mit demselben Helden (bzw. das allgemeine); die übrigen der Vorlage gelten weiter.${vorlage?.gespraeche.length ? ` Vorlage: ${vorlage.gespraeche.map((x) => (x.mit ? (content.figuren.get(x.mit)?.name ?? x.mit) : 'allgemein')).join(', ')}.` : ''}`}
+      />
+    </details>
+    </>
   )
 }
 

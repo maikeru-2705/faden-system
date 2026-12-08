@@ -609,3 +609,36 @@
 .krit-vorschau-szene .zahl-pop { top: 10%; }
 /* Drehpunkt (Griff) in der Vorschau, damit sich ein Waffenbild passend ausrichten lässt */
 .krit-vorschau-szene .waffe.ruhe::after { content: ""; position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: #ff4fa0; box-shadow: 0 0 0 2px #fff, 0 0 8px #ff4fa0; z-index: 3; }
+
+/* ── Kampfgespräch (E-133) ──────────────────────────────
+   Wie Fire Emblem: Gesicht neben der Sprechblase, Helden links, Gegner rechts. */
+.gespraech-hintergrund { position: fixed; inset: 0; z-index: 61; display: flex; align-items: flex-end; justify-content: center; padding: 24px 24px 5vh; background: linear-gradient(to top, rgba(5, 6, 10, 0.9), rgba(5, 6, 10, 0.72) 50%); cursor: pointer; }
+.gespraech { display: flex; align-items: flex-end; gap: 18px; width: min(920px, 100%); animation: gespraech-rein 260ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.gespraech.rechts { flex-direction: row-reverse; }
+.gespraech.links { --von: -40px; }
+.gespraech.rechts { --von: 40px; }
+.gespraech-gesicht { flex: none; width: clamp(120px, 17vw, 190px); aspect-ratio: 1; border: 3px solid var(--spieler); background-color: #0c1014; box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.45), 0 10px 30px rgba(0, 0, 0, 0.5); }
+.gespraech.gegner .gespraech-gesicht { border-color: var(--gegner); }
+.gespraech-gesicht.kreis { border-radius: 50%; }
+.gespraech-gesicht.quadrat { border-radius: 10px; }
+.gespraech-gesicht.ohne-bild { display: grid; place-items: center; font: 800 3rem var(--font); color: #fff; background: radial-gradient(circle at 35% 30%, #6fe0d4, #1e7a73 70%); }
+.gespraech.gegner .gespraech-gesicht.ohne-bild { background: radial-gradient(circle at 35% 30%, #f29ab0, #a5364f 70%); }
+.gespraech-blase { position: relative; flex: 1; min-height: 130px; padding: 14px 20px 10px; border-radius: 14px; border: 2px solid color-mix(in srgb, var(--spieler) 70%, #fff); background: rgba(250, 246, 236, 0.97); color: #1b1d24; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45); display: flex; flex-direction: column; }
+.gespraech.gegner .gespraech-blase { border-color: color-mix(in srgb, var(--gegner) 70%, #fff); }
+/* Zipfel zum Gesicht */
+.gespraech-blase::before { content: ''; position: absolute; bottom: 34px; width: 18px; height: 18px; background: inherit; border: inherit; border-width: 0 0 2px 2px; transform: rotate(45deg); }
+.gespraech.links .gespraech-blase::before { left: -11px; }
+.gespraech.rechts .gespraech-blase::before { right: -11px; transform: rotate(-135deg); }
+.gespraech-name { position: absolute; top: -15px; left: 18px; padding: 2px 12px; border-radius: 6px; font: 700 0.95rem var(--font); letter-spacing: 0.04em; color: #fff; background: var(--spieler-dunkel, #1e7a73); }
+.gespraech.gegner .gespraech-name { background: #a5364f; }
+.gespraech.rechts .gespraech-name { left: auto; right: 18px; }
+.gespraech-text { flex: 1; margin: 8px 0 4px; font-size: 1.15rem; line-height: 1.5; white-space: pre-wrap; }
+.gespraech-rest { visibility: hidden; }
+.gespraech-fuss { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; }
+.gespraech-fuss .hinweis { color: #6b6f7a; }
+.gespraech-weiter { opacity: 0; color: #a5364f; font-size: 0.95rem; }
+.gespraech-weiter.bereit { opacity: 1; animation: gespraech-wippen 900ms ease-in-out infinite; }
+@keyframes gespraech-rein { from { opacity: 0; transform: translateX(var(--von)); } to { opacity: 1; transform: none; } }
+@keyframes gespraech-wippen { 50% { transform: translateY(3px); } }
+@media (prefers-reduced-motion: reduce) { .gespraech, .gespraech-weiter.bereit { animation: none; } }
+@media (max-width: 640px) { .gespraech-gesicht { width: 84px; } .gespraech-text { font-size: 1rem; } }

@@ -75,6 +75,8 @@ export interface EinheitState {
   barriere?: { kreise: number; punkte: number; max: number; versiegelt: boolean }
   /** Steht überall zugleich (E-124). */
   ueberall?: boolean
+  /** Nummer in der Gegnerliste der Begegnung (für ihre Kampfgespräche, E-133). Die Texte selbst stehen nicht im Stand. */
+  gegnerNr?: number
 }
 
 export interface Spielstand {
@@ -120,6 +122,8 @@ export interface Spielstand {
    * Karte bestehen; nach dem Kampf geht es dort weiter. Fehlt: keine Erkundung.
    */
   erkundung?: Erkundung | null
+  /** Kampfgespräche dieser Begegnung, die schon liefen („Gegner-ID|Figur-ID“, E-133). */
+  gespraecheGefuehrt?: string[]
 }
 
 /** Erkundung (E-132): Karte, aufgedeckte Bereiche (Zonen der Art „bereich“), Bewegung gesperrt? */

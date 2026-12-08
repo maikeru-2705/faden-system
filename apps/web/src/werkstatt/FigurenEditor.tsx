@@ -32,7 +32,8 @@ import {
 import { attackPower, attackSpeed, avoid, critAvoid, critRate, hitRate, protection, RANKS, STAT_KEYS, WEAPON_TYPES, type CombatUnit, type Rank } from '@faden/rules'
 import type { Befehl, Spielstand } from '@faden/game'
 import { api, ApiFehler } from '../api.ts'
-import { content, inhaltFuer, pruefeEntwurf } from '../inhalt.ts'
+import { content, heldenAuswahl, inhaltFuer, pruefeEntwurf } from '../inhalt.ts'
+import { GespraecheEditor } from './GespraecheEditor.tsx'
 import { WAFFENART_NAME, WERT_NAME } from '../figuren/bogen.ts'
 import { ErbeBogen } from '../figuren/ErbeBogen.tsx'
 import { FAMILIE_NAME, ROLLE_NAME } from '../EinheitDetails.tsx'
@@ -58,13 +59,14 @@ const GEGNER_ABSCHNITTE = [
   { id: 'werte', name: 'Werte' },
   { id: 'linie', name: 'Klassen & Waffen' },
   { id: 'faehigkeiten', name: 'Fähigkeiten' },
+  { id: 'gespraeche', name: 'Gespräche' },
 ] as const
 type Abschnitt = (typeof ERBE_ABSCHNITTE)[number]['id'] | (typeof GEGNER_ABSCHNITTE)[number]['id']
 
 /** Welcher Abschnitt ein Problem der Prüfung betrifft (für die Markierung am Reiter). */
 function abschnittVonProblem(art: Art, p: string): Abschnitt {
   const t = p.toLowerCase()
-  if (art === 'gegner') return /linie|klasse|waffe/.test(t) ? 'linie' : /fähigkeit|faehigkeit/.test(t) ? 'faehigkeiten' : /basis|wachstum/.test(t) ? 'werte' : 'grund'
+  if (art === 'gegner') return /gespräch/.test(t) ? 'gespraeche' : /linie|klasse|waffe/.test(t) ? 'linie' : /fähigkeit|faehigkeit/.test(t) ? 'faehigkeiten' : /basis|wachstum/.test(t) ? 'werte' : 'grund'
   if (/technik|fähigkeit|faehigkeit|ausgerüstet|ausgeruestet|persoenlich/.test(t)) return 'faehigkeiten'
   if (/waffe|gegenstand|inventar|kann .* nicht führen|braucht rang/.test(t)) return 'waffen'
   if (/pfad|klasse|stufe|basis|wachstum|anlage|erschaffung|rang/.test(t)) return 'klasse'
@@ -337,7 +339,7 @@ export function FigurenEditor({
                 />
               </div>
             )}
-            {art === 'gegner' && gegner && <GegnerFormular g={gegner} setG={setGegner} abschnitt={gezeigt} />}
+            {art === 'gegner' && gegner && <GegnerFormular g={gegner} setG={setGegner} abschnitt={gezeigt} stand={stand} />}
           </section>
           <aside className="panel figuren-werkstatt-vorschau">
             {art === 'figuren' && figur && <ErbeVorschau f={{ ...figur, id: figur.id || '__neu' }} bild={figur.id ? bilder[`figur_${figur.id}`] : undefined} />}
@@ -984,7 +986,7 @@ function ErbeVorschau({ f, bild }: { f: Figur; bild?: number }) {
 
 // ── Gegner ───────────────────────────────────────────────────────────────────
 
-function GegnerFormular({ g, setG, abschnitt }: { g: Gegner; setG: (g: Gegner) => void; abschnitt: Abschnitt }) {
+function GegnerFormular({ g, setG, abschnitt, stand }: { g: Gegner; setG: (g: Gegner) => void; abschnitt: Abschnitt; stand: Spielstand }) {
   const c = content
   const set = <K extends keyof Gegner>(k: K, v: Gegner[K]) => setG({ ...g, [k]: v })
   const klassen = [...c.klassen.values()]
@@ -1058,6 +1060,15 @@ function GegnerFormular({ g, setG, abschnitt }: { g: Gegner; setG: (g: Gegner) =
             <Symbol name="plus" /> Stufe anhängen
           </button>
           <p className="hinweis klein">Die Waffenliste zeigt nur, was die gewählte Klasse führen kann (und natürliche Waffen).</p>
+        </Karte>
+      </div>
+    )
+
+  if (abschnitt === 'gespraeche')
+    return (
+      <div className="werkstatt-formular">
+        <Karte titel="Kampfgespräche" hinweis="Wie in Fire Emblem: Vor dem ersten Kampf mit einem Helden erscheint das Gesicht mit Sprechblase. Gilt überall, wo diese Vorlage kämpft; in einer Begegnung lässt es sich je Gegner ersetzen.">
+          <GespraecheEditor wert={g.gespraeche} setze={(gs) => set('gespraeche', gs)} figuren={heldenAuswahl(stand)} gegnerName={g.name} />
         </Karte>
       </div>
     )

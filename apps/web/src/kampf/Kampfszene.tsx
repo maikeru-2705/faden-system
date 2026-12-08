@@ -142,7 +142,7 @@ const KRIT_NACH_MS = 250
 const ENDE_MS = 520
 const RAUS_MS = 340
 
-export function Kampfszene({ protokoll, stand, bilder, kritAnimationen }: { protokoll: GespeichertesEreignis[]; stand: Spielstand; bilder: Record<string, number>; kritAnimationen: KritAnimationenAntwort }) {
+export function Kampfszene({ protokoll, stand, bilder, kritAnimationen, pausiert = false }: { protokoll: GespeichertesEreignis[]; stand: Spielstand; bilder: Record<string, number>; kritAnimationen: KritAnimationenAntwort; /** Wartet, solange ein Kampfgespräch läuft (E-133). */ pausiert?: boolean }) {
   const gesehen = useRef<number | null>(null)
   const [schlange, setSchlange] = useState<Szene[]>([])
   const [einstellung, setEinstellung] = useState<SzenenEinstellung>(leseSzenenEinstellung)
@@ -169,7 +169,7 @@ export function Kampfszene({ protokoll, stand, bilder, kritAnimationen }: { prot
 
   const weiter = useCallback(() => setSchlange((s) => s.slice(1)), [])
   const szene = schlange[0]
-  if (!szene) return null
+  if (!szene || pausiert) return null
   return (
     <Buehne
       key={szene.seq}

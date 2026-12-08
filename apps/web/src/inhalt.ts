@@ -11,6 +11,8 @@ const KERN = kernDaten()
 export let content: Content = loadContent(mitEigenenInhalten(KERN, {}))
 /** Spieldaten inkl. freigegebener Spielerfiguren dieses Stands (für alle Regel-Aufrufe mit Spielstand). */
 export const inhaltFuer = (s: Spielstand): Content => mitFiguren(content, s.figuren, s.erbenSlots)
+/** Helden für Kampfgespräche (E-133): Erben, Begleiter und freigegebene Spielerfiguren. */
+export const heldenAuswahl = (s: Spielstand) => [...inhaltFuer(s).figuren.values()].map((f) => ({ id: f.id, name: f.name }))
 
 type EigeneInhalte = { karten: unknown[]; begegnungen: unknown[]; szenen?: unknown[]; faehigkeiten?: unknown[]; kampfkuenste?: unknown[]; figuren?: unknown[]; gegner?: unknown[] }
 /** Zuletzt geladene eigene Inhalte der Werkstatt (für die Prüfung von Entwürfen). */
@@ -67,6 +69,10 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
     }
     case 'begegnung/beendet':
       return s.erkundung ? 'Der Kampf ist vorbei – die Erkundung geht weiter.' : 'Die Begegnung ist beendet.'
+    case 'gespraech/gezeigt': {
+      const wer = (sp: 'gegner' | 'held') => name(s, sp === 'gegner' ? ev.gegner : ev.held)
+      return ev.zeilen.map((z) => `${wer(z.sprecher)}: „${z.text}“`).join(' · ')
+    }
     case 'erkundung/gestartet':
       return `Erkundung: ${content.karten.get(ev.karte)?.name ?? ev.karte}.`
     case 'einheit/gezogen':

@@ -9,6 +9,19 @@ import type { MusikDaten } from '../verbindung.ts'
 
 const ABWEICHUNG = 0.75
 const UEBERBLENDEN_MS = 1500
+const RUHE_MS = 700
+
+/**
+ * Musik im Browser kurz verstummen lassen (E-140), z. B. während der Sieg-Einblendung: Die Musik läuft auf dem
+ * Server weiter (alle bleiben im Takt), hier wird sie nur ausgeblendet und später wieder eingeblendet.
+ */
+const ruheHoerer = new Set<(an: boolean) => void>()
+let ruhe = false
+export function musikRuhe(an: boolean) {
+  if (ruhe === an) return
+  ruhe = an
+  for (const h of ruheHoerer) h(an)
+}
 
 function lies<T>(schluessel: string, standard: T): T {
   try {
@@ -41,6 +54,9 @@ export function useMusikWiedergabe(musik: MusikDaten | null, uhrVersatz: number)
   const [blockiert, setBlockiert] = useState(false)
   const blende = useRef(1)
   const blendTimer = useRef<ReturnType<typeof setInterval>>()
+  // Ruhe (E-140): eigener Faktor mit eigener Blende, unabhängig vom Titelwechsel
+  const still = useRef(ruhe ? 0 : 1)
+  const stillTimer = useRef<ReturnType<typeof setInterval>>()
   const einstellung = useRef({ lautstaerke, stumm })
   einstellung.current = { lautstaerke, stumm }
 
@@ -48,8 +64,28 @@ export function useMusikWiedergabe(musik: MusikDaten | null, uhrVersatz: number)
     const a = audio.current
     if (!a) return
     const { lautstaerke: l, stumm: s } = einstellung.current
-    a.volume = Math.max(0, Math.min(1, (s ? 0 : l) * blende.current))
+    a.volume = Math.max(0, Math.min(1, (s ? 0 : l) * blende.current * still.current))
   }, [])
+
+  useEffect(() => {
+    const h = (an: boolean) => {
+      clearInterval(stillTimer.current)
+      const von = still.current
+      const nach = an ? 0 : 1
+      const t0 = performance.now()
+      stillTimer.current = setInterval(() => {
+        const f = Math.min(1, (performance.now() - t0) / RUHE_MS)
+        still.current = von + (nach - von) * f
+        lautAnwenden()
+        if (f >= 1) clearInterval(stillTimer.current)
+      }, 40)
+    }
+    ruheHoerer.add(h)
+    return () => {
+      ruheHoerer.delete(h)
+      clearInterval(stillTimer.current)
+    }
+  }, [lautAnwenden])
 
   const blenden = useCallback(
     (nach: 0 | 1, ms: number, danach?: () => void) => {

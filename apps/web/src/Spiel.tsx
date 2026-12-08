@@ -18,6 +18,7 @@ import { ZielAnsage } from './ZielAnsage.tsx'
 import { Kampfszene, leseSzenenEinstellung, SzenenVorwaermen } from './kampf/Kampfszene.tsx'
 import { Kampfgespraech, useKampfgespraeche } from './kampf/Kampfgespraech.tsx'
 import { AusgangEinblendung } from './Ausgang.tsx'
+import { musikRuhe } from './musik/wiedergabe.ts'
 import { Befehlsmenue, angreifbar, type MenueModus } from './Befehlsmenue.tsx'
 import { PhasenBanner, Randhinweise, useEreignisKlaenge } from './Rueckmeldung.tsx'
 import { SzenenAnzeige } from './Szenen.tsx'
@@ -247,10 +248,21 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
   useEffect(() => {
     const vorher = ausgangVorher.current
     ausgangVorher.current = kartenAusgang
-    if (!kartenAusgang) return setAusgangZeigen(false)
-    if (vorher) return setAusgangZeigen(true)
+    if (!kartenAusgang) {
+      setAusgangZeigen(false)
+      // Nach dem Abschließen: erst den Stopp bzw. die Musik von vor dem Kampf vom Server abwarten, dann wieder hörbar (E-140)
+      const t = setTimeout(() => musikRuhe(false), vorher ? 1000 : 0)
+      return () => clearTimeout(t)
+    }
+    if (vorher) {
+      // schon entschieden (z. B. Seite neu geladen): Einblendung gleich, Musik still, ohne Fanfare
+      musikRuhe(true)
+      return setAusgangZeigen(true)
+    }
     const t = setTimeout(
       () => {
+        // Musik verstummt, Fanfare und Einblendung kommen – alles im selben Moment (E-140)
+        musikRuhe(true)
         setAusgangZeigen(true)
         sfx(kartenAusgang.art === 'sieg' ? 'sieg' : 'niederlage')
       },

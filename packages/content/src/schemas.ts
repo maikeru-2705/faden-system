@@ -139,9 +139,24 @@ export const GespraechSchema = z.object({
 })
 export type Gespraech = z.infer<typeof GespraechSchema>
 
+/**
+ * Kategorie der SL (E-136): ordnet Figuren und Gegnervorlagen in der Figuren-Ansicht. Jede Figur bzw. Vorlage steht in genau einer.
+ * Art „figur“ = einzelne Person mit fester Stufe und Inventar (Erbe, Begleiter, NSC); „vorlage“ = Gegnertyp, der mit der Stufe wächst und beliebig oft auftritt.
+ */
+export const KategorieSchema = z.object({
+  id,
+  name: z.string().min(1),
+  art: z.enum(['figur', 'vorlage']),
+  farbe: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Farbe als #rrggbb').default('#8a8f98'),
+  reihenfolge: z.number().int().default(0),
+})
+export type Kategorie = z.infer<typeof KategorieSchema>
+
 export const GegnerSchema = z.object({
   id,
   name: z.string(),
+  /** Kategorie der SL (E-136), Art „vorlage“. */
+  kategorie: id.optional(),
   familie: z.enum(['mensch', 'wunschlose', 'willenlose', 'stille_haende', 'geschriebene', 'traumfresser', 'einzigartig']),
   rolle: z.enum(['fussvolk', 'standard', 'elite', 'boss']),
   /** Persönliche Werte auf Stufe 1. */
@@ -372,6 +387,8 @@ export type Steckbrief = z.infer<typeof SteckbriefSchema>
 export const FigurSchema = z.object({
   id,
   name: z.string(),
+  /** Kategorie der SL (E-136), Art „figur“. */
+  kategorie: id.optional(),
   titel: z.string(),
   beschreibung: z.string(),
   /** Klassen in der Reihenfolge, in der die Figur sie durchlaufen hat. Die letzte ist aktiv. */

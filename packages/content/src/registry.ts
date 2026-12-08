@@ -14,6 +14,7 @@ import { waffen as waffenDaten } from './data/waffen.ts'
 import {
   BegegnungSchema,
   SzeneSchema,
+  KategorieSchema,
   ERSCHAFFUNG,
   KarteSchema,
   FaehigkeitSchema,
@@ -30,6 +31,7 @@ import {
   WaffeSchema,
   type Begegnung,
   type Szene,
+  type Kategorie,
   type Faehigkeit,
   type Figur,
   type Gegenstand,
@@ -57,6 +59,8 @@ export interface Content {
   karten: ReadonlyMap<string, Karte>
   begegnungen: ReadonlyMap<string, Begegnung>
   szenen: ReadonlyMap<string, Szene>
+  /** Kategorien der SL für Figuren und Gegnervorlagen (E-136). */
+  kategorien: ReadonlyMap<string, Kategorie>
 }
 
 export interface RawContent {
@@ -71,6 +75,7 @@ export interface RawContent {
   karten?: unknown[]
   begegnungen?: unknown[]
   szenen?: unknown[]
+  kategorien?: unknown[]
 }
 
 export class ContentError extends Error {
@@ -115,6 +120,16 @@ export function loadContent(raw: RawContent): Content {
   const karten = parseAll('Karte', KarteSchema, raw.karten ?? [], problems)
   const begegnungen = parseAll('Begegnung', BegegnungSchema, raw.begegnungen ?? [], problems)
   const szenen = parseAll('Szene', SzeneSchema, raw.szenen ?? [], problems)
+  const kategorien = parseAll('Kategorie', KategorieSchema, raw.kategorien ?? [], problems)
+  // Kategorien (E-136): muss es geben und zur Art passen
+  const kategoriePruefen = (wer: string, k: string | undefined, art: 'figur' | 'vorlage') => {
+    if (k === undefined) return
+    const kat = kategorien.get(k)
+    if (!kat) problems.push(`${wer}: Kategorie ${k} gibt es nicht`)
+    else if (kat.art !== art) problems.push(`${wer}: Kategorie ${kat.name} ist für ${kat.art === 'figur' ? 'Figuren' : 'Gegnervorlagen'}`)
+  }
+  for (const g of gegner.values()) kategoriePruefen(`Gegner ${g.id}`, g.kategorie, 'vorlage')
+  for (const f of figuren.values()) kategoriePruefen(`Figur ${f.id}`, f.kategorie, 'figur')
 
   // Fähigkeiten der Klassen
   for (const k of klassen.values()) {
@@ -303,7 +318,7 @@ export function loadContent(raw: RawContent): Content {
   }
 
   if (problems.length > 0) throw new ContentError(problems)
-  return { klassen, waffen, gegenstaende, gelaende, gegner, faehigkeiten, kampfkuenste, figuren, karten, begegnungen, szenen }
+  return { klassen, waffen, gegenstaende, gelaende, gegner, faehigkeiten, kampfkuenste, figuren, karten, begegnungen, szenen, kategorien }
 }
 
 /** Präfix eigener Fähigkeiten und Kampftechniken aus der Werkstatt (E-114). */
@@ -315,13 +330,14 @@ export const EIGEN_PRAEFIX = 'eigen_'
  */
 export function mitEigenenInhalten(
   kern: RawContent,
-  inhalte: { karten?: unknown[]; begegnungen?: unknown[]; szenen?: unknown[]; faehigkeiten?: unknown[]; kampfkuenste?: unknown[]; figuren?: unknown[]; gegner?: unknown[] },
+  inhalte: { karten?: unknown[]; begegnungen?: unknown[]; szenen?: unknown[]; faehigkeiten?: unknown[]; kampfkuenste?: unknown[]; figuren?: unknown[]; gegner?: unknown[]; kategorien?: unknown[] },
 ): RawContent {
   return {
     ...kern,
     karten: inhalte.karten ?? [],
     begegnungen: inhalte.begegnungen ?? [],
     szenen: inhalte.szenen ?? [],
+    kategorien: inhalte.kategorien ?? [],
     faehigkeiten: [...kern.faehigkeiten, ...(inhalte.faehigkeiten ?? [])],
     kampfkuenste: [...kern.kampfkuenste, ...(inhalte.kampfkuenste ?? [])],
     figuren: ueberschreiben(kern.figuren ?? [], inhalte.figuren),

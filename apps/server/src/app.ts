@@ -199,14 +199,15 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     kampfkuenste: eigene(content.kampfkuenste),
     figuren: abweichend(content.figuren, KERN.figuren),
     gegner: abweichend(content.gegner, KERN.gegner),
+    kategorien: [...content.kategorien.values()],
   })
   /** Spieler sehen keine SL-Notizen (E-68) und nur die Szene, die ihnen gerade gezeigt wird (E-102). */
-  const inhaltFuer = (ich: Ich): { karten: Karte[]; begegnungen: Begegnung[]; szenen: Szene[]; faehigkeiten: unknown[]; kampfkuenste: unknown[]; figuren: unknown[]; gegner: unknown[] } => {
+  const inhaltFuer = (ich: Ich): { karten: Karte[]; begegnungen: Begegnung[]; szenen: Szene[]; faehigkeiten: unknown[]; kampfkuenste: unknown[]; figuren: unknown[]; gegner: unknown[]; kategorien: unknown[] } => {
     const karten = [...content.karten.values()]
     const begegnungen = [...content.begegnungen.values()]
     // Eigene Fähigkeiten und Künste brauchen alle (Bogen, Vorhersage); sie sind keine SL-Geheimnisse
     // Werte der Erben und Gegner aus der Werkstatt ebenso (Statusbild, Vorhersage, Bögen)
-    const regeln = { faehigkeiten: eigene(content.faehigkeiten), kampfkuenste: eigene(content.kampfkuenste), figuren: abweichend(content.figuren, KERN.figuren), gegner: abweichend(content.gegner, KERN.gegner) }
+    const regeln = { faehigkeiten: eigene(content.faehigkeiten), kampfkuenste: eigene(content.kampfkuenste), figuren: abweichend(content.figuren, KERN.figuren), gegner: abweichend(content.gegner, KERN.gegner), kategorien: [...content.kategorien.values()] }
     if (ich.rolle === 'sl') return { karten, begegnungen, szenen: [...content.szenen.values()], ...regeln }
     const gezeigt = stand.szene && (stand.szene.an === null || (ich.id !== null && stand.szene.an.includes(ich.id))) ? content.szenen.get(stand.szene.id) : undefined
     // Erkundungskarten im Nebel (E-132): Zonen, auf die Begegnungen verweisen, bleiben
@@ -255,6 +256,7 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
       kampfkuenste: roh.kampfkuenste as Array<{ id: string }>,
       figuren: roh.figuren as Array<{ id: string }>,
       gegner: roh.gegner as Array<{ id: string }>,
+      kategorien: roh.kategorien as Array<{ id: string }>,
     }
     for (const { art, id, daten } of aenderungen) {
       if (!(INHALT_ARTEN as readonly string[]).includes(art)) return { ok: false, code: 400, fehler: 'Unbekannte Inhaltsart.' }

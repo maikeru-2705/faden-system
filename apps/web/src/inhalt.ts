@@ -14,7 +14,7 @@ export const inhaltFuer = (s: Spielstand): Content => mitFiguren(content, s.figu
 /** Helden für Kampfgespräche (E-133): Erben, Begleiter und freigegebene Spielerfiguren. */
 export const heldenAuswahl = (s: Spielstand) => [...inhaltFuer(s).figuren.values()].map((f) => ({ id: f.id, name: f.name }))
 
-type EigeneInhalte = { karten: unknown[]; begegnungen: unknown[]; szenen?: unknown[]; faehigkeiten?: unknown[]; kampfkuenste?: unknown[]; figuren?: unknown[]; gegner?: unknown[] }
+type EigeneInhalte = { karten: unknown[]; begegnungen: unknown[]; szenen?: unknown[]; faehigkeiten?: unknown[]; kampfkuenste?: unknown[]; figuren?: unknown[]; gegner?: unknown[]; kategorien?: unknown[] }
 /** Zuletzt geladene eigene Inhalte der Werkstatt (für die Prüfung von Entwürfen). */
 let eigene: EigeneInhalte = { karten: [], begegnungen: [] }
 

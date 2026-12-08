@@ -826,6 +826,22 @@ a.knopf { color: var(--ink); text-decoration: none; }
 .figuren-werkstatt-liste { display: flex; flex-direction: column; gap: 8px; }
 .werkstatt-eintraege { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .figuren-werkstatt-leer { grid-column: 2 / -1; }
+/* Figuren-Ansicht der SL (E-136): Gruppen nach Kategorie, Spielerfigur über Mitte und Vorschau */
+.figuren-werkstatt-spieler { grid-column: 2 / -1; min-height: 0; overflow-y: auto; display: grid; align-content: start; }
+.figuren-werkstatt-liste { gap: 6px; overflow-x: hidden; }
+.kategorie-gruppe { --kat: var(--muted); border-left: 3px solid var(--kat); padding-left: 6px; display: grid; gap: 4px; }
+.kategorie-kopf { display: flex; align-items: center; gap: 2px; }
+.kategorie-umschalter { flex: 1; display: flex; align-items: center; gap: 6px; background: none; border: none; padding: 4px 2px; text-align: left; color: var(--ink); cursor: pointer; min-width: 0; }
+.kategorie-umschalter:hover .kategorie-name { color: var(--gold-hell); }
+.kategorie-pfeil { width: 1em; color: var(--muted); font-size: 0.8rem; }
+.kategorie-name { font-family: var(--titel); font-weight: 700; font-size: 0.86rem; letter-spacing: 0.05em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kategorie-zahl { margin-left: auto; font-size: 0.75rem; color: var(--muted); background: color-mix(in srgb, var(--kat) 22%, transparent); border-radius: 999px; padding: 0 7px; }
+.kategorie-leer { padding: 2px 4px 6px; }
+.kategorie-marke { display: inline-block; margin-right: 6px; padding: 0 7px; border-radius: 999px; background: color-mix(in srgb, var(--kat) 28%, transparent); border: 1px solid var(--kat); color: var(--ink); }
+.kategorie-formular { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: var(--r2); background: var(--panel-2, var(--panel)); }
+.kategorie-formular-zeile { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+.kategorie-formular input[type=color] { width: 3rem; height: 2rem; padding: 2px; }
+.werkstatt-kopf-art { display: flex; align-items: center; flex-wrap: wrap; }
 .werkstatt-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); position: sticky; top: -12px; background: var(--panel); z-index: 2; padding-top: 4px; }
 .werkstatt-kopf h2 { font-size: 1.25rem; text-transform: none; letter-spacing: 0.02em; color: var(--ink); }
 .werkstatt-formular { display: grid; gap: 12px; margin-top: 12px; align-content: start; }

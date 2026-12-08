@@ -317,7 +317,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
       )}
       <Einstellungen offen={einstellungenOffen} istSl={!!istSl} schliessen={schliesseEinstellungen} />
       {ansicht === 'figuren' && ich ? (
-        <Figuren stand={stand} ich={ich} befehl={befehl} bilder={spiel.bilder} spielerNamen={Object.fromEntries(spiel.anwesenheit.spieler.map((p) => [p.id, p.name]))} />
+        <Figuren stand={stand} ich={ich} befehl={befehl} bilder={spiel.bilder} inhaltVersion={spiel.inhaltVersion} spielerNamen={Object.fromEntries(spiel.anwesenheit.spieler.map((p) => [p.id, p.name]))} />
       ) : ansicht === 'werkstatt' && istSl ? (
         <Werkstatt
           inhaltVersion={spiel.inhaltVersion}
@@ -325,7 +325,6 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
           bilder={spiel.bilder}
           musik={spiel.musik}
           befehl={befehl}
-          spielerNamen={Object.fromEntries(spiel.anwesenheit.spieler.map((p) => [p.id, p.name]))}
           imSpielStarten={async (id) => {
             setAnsicht('spiel')
             setAuswahl(null)

@@ -1,4 +1,7 @@
-/** Ansicht „Figuren“: eigene Figuren (Spieler) bzw. alle (SL), der eigene Erbe (E-115), Erschaffung, Freigabe, Bogen. Die SL pflegt Erben in der Werkstatt. */
+/**
+ * Ansicht „Figuren“. Spieler: eigene Figuren, der eigene Erbe (E-115), Erschaffung, Bogen.
+ * SL: alles an einem Ort nach Kategorien (E-136) – Spielerfiguren, Erben, Begleiter, NSCs und Gegnervorlagen.
+ */
 import { useEffect, useState } from 'react'
 import { pruefeErschaffung, type Befehl, type FigurState, type Spielstand } from '@faden/game'
 import type { Ich } from '../api.ts'
@@ -6,11 +9,27 @@ import { content, inhaltFuer } from '../inhalt.ts'
 import { Bogen } from './Bogen.tsx'
 import { Erschaffung, Uebersicht } from './Erschaffung.tsx'
 import { ErbeBogen } from './ErbeBogen.tsx'
+import { FigurenEditor } from '../werkstatt/FigurenEditor.tsx'
 
 const STATUS: Record<FigurState['status'], string> = { eingereicht: 'wartet auf Freigabe', zurueck: 'zur Überarbeitung', freigegeben: 'spielt mit' }
 
-export function Figuren({ stand, ich, befehl, bilder, spielerNamen }: { stand: Spielstand; ich: Ich; befehl: (b: Befehl) => Promise<string | null>; bilder: Record<string, number>; spielerNamen: Record<string, string> }) {
+export function Figuren(props: { stand: Spielstand; ich: Ich; befehl: (b: Befehl) => Promise<string | null>; bilder: Record<string, number>; spielerNamen: Record<string, string>; inhaltVersion: number }) {
+  if (props.ich.rolle === 'sl') return <FigurenEditor {...props} />
+  return <SpielerFiguren {...props} />
+}
+
+/** Spielerfigur im Detail: Prüfen/Freigeben, Überarbeiten oder Bogen (für Spieler und SL). */
+export function SpielerfigurAnsicht({ f, stand, ich, befehl, bilder }: { f: FigurState; stand: Spielstand; ich: Ich; befehl: (b: Befehl) => Promise<string | null>; bilder: Record<string, number> }) {
+  const [bearbeiten, setBearbeiten] = useState(false)
   const istSl = ich.rolle === 'sl'
+  const c = inhaltFuer(stand)
+  if (f.status !== 'freigegeben' && (bearbeiten || (f.status === 'zurueck' && f.besitzer === ich.id))) return <Erschaffung key={f.id} entwurf={f} befehl={befehl} fertig={() => setBearbeiten(false)} />
+  if (f.status !== 'freigegeben') return <Pruefen f={f} istSl={istSl} istBesitzer={f.besitzer === ich.id} befehl={befehl} bearbeiten={() => setBearbeiten(true)} />
+  return <Bogen key={f.id} c={c} stand={stand} f={f} istSl={istSl} istBesitzer={f.besitzer === ich.id} befehl={befehl} bild={bilder[`figur_${f.id}`]} bilder={bilder} />
+}
+
+function SpielerFiguren({ stand, ich, befehl, bilder, spielerNamen }: { stand: Spielstand; ich: Ich; befehl: (b: Befehl) => Promise<string | null>; bilder: Record<string, number>; spielerNamen: Record<string, string> }) {
+  const istSl = false
   const alle = Object.values(stand.figuren)
   const sichtbar = istSl ? alle : [...alle.filter((f) => f.besitzer === ich.id), ...alle.filter((f) => f.besitzer !== ich.id && f.status === 'freigegeben')]
   // Erben (E-115): Spieler sehen den, den sie spielen; die SL pflegt sie in der Werkstatt (Erben und Gegner → Im Spiel)
@@ -18,7 +37,7 @@ export function Figuren({ stand, ich, befehl, bilder, spielerNamen }: { stand: S
   const istErbe = (id: string | null) => !!id && erben.some((x) => x.id === id)
   const [auswahl, setAuswahl] = useState<string | null>(sichtbar[0]?.id ?? erben[0]?.id ?? null)
   const [neu, setNeu] = useState(false)
-  const [bearbeiten, setBearbeiten] = useState(false)
+  const [, setBearbeiten] = useState(false)
   /** IDs vor dem Einreichen einer neuen Figur – die neue wird gewählt, sobald sie vom Server kommt. */
   const [warteAufNeue, setWarteAufNeue] = useState<Set<string> | null>(null)
   useEffect(() => {
@@ -73,12 +92,8 @@ export function Figuren({ stand, ich, befehl, bilder, spielerNamen }: { stand: S
         )}
       </section>
     )
-  } else if (f.status !== 'freigegeben' && (bearbeiten || (f.status === 'zurueck' && f.besitzer === ich.id))) {
-    inhalt = <Erschaffung key={f.id} entwurf={f} befehl={befehl} fertig={() => setBearbeiten(false)} />
-  } else if (f.status !== 'freigegeben') {
-    inhalt = <Pruefen f={f} istSl={istSl} istBesitzer={f.besitzer === ich.id} befehl={befehl} bearbeiten={() => setBearbeiten(true)} />
   } else {
-    inhalt = <Bogen key={f.id} c={c} stand={stand} f={f} istSl={istSl} istBesitzer={f.besitzer === ich.id} befehl={befehl} bild={bilder[`figur_${f.id}`]} bilder={bilder} />
+    inhalt = <SpielerfigurAnsicht key={f.id} f={f} stand={stand} ich={ich} befehl={befehl} bilder={bilder} />
   }
 
   return (

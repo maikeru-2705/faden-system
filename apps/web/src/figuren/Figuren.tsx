@@ -32,7 +32,7 @@ function SpielerFiguren({ stand, ich, befehl, bilder, spielerNamen }: { stand: S
   const istSl = false
   const alle = Object.values(stand.figuren)
   const sichtbar = istSl ? alle : [...alle.filter((f) => f.besitzer === ich.id), ...alle.filter((f) => f.besitzer !== ich.id && f.status === 'freigegeben')]
-  // Erben (E-115): Spieler sehen den, den sie spielen; die SL pflegt sie in der Werkstatt (Erben und Gegner → Im Spiel)
+  // Erben (E-115): Spieler sehen den, den sie spielen; die SL pflegt sie im FigurenEditor (E-136, Abschnitt „Im Spiel“)
   const erben = istSl ? [] : [...content.figuren.values()].filter((x) => !stand.figuren[x.id] && stand.zuteilung[x.id] === ich.id)
   const istErbe = (id: string | null) => !!id && erben.some((x) => x.id === id)
   const [auswahl, setAuswahl] = useState<string | null>(sichtbar[0]?.id ?? erben[0]?.id ?? null)
@@ -84,7 +84,7 @@ function SpielerFiguren({ stand, ich, befehl, bilder, spielerNamen }: { stand: S
     inhalt = (
       <section className="panel figuren-leer">
         <h1>Figuren</h1>
-        <p>{istSl ? 'Noch keine Spielerfiguren. Die Spieler erschaffen ihre Figuren hier und reichen sie ein; du gibst sie frei. Die Erben findest du in der Werkstatt unter „Erben und Gegner“.' : 'Du hast noch keine Figur. Leg los mit „Neue Figur“.'}</p>
+        <p>{istSl ? 'Noch keine Spielerfiguren. Die Spieler erschaffen ihre Figuren hier und reichen sie ein; du gibst sie frei.' : 'Du hast noch keine Figur. Leg los mit „Neue Figur“.'}</p>
         {!istSl && (
           <button className="primaer" onClick={() => setNeu(true)}>
             Neue Figur erschaffen

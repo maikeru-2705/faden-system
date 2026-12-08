@@ -111,7 +111,7 @@ Für Dungeons, Gebäude und Orte, an denen nicht sofort gekämpft wird. Die Kart
 
 Oben **Figuren** (für alle).
 
-**Erben (E-115):** Spieler sehen links unter **Erben** den Erben, den sie spielen. Die SL findet die Erben in der **Werkstatt → Erben und Gegner → Im Spiel**. Der Bogen zeigt Werte, Kampfwerte, Ränge und Inventar (fest aus dem One-Shot) und das Fähigkeiten-Panel: Slots umbelegen wie bei Spielerfiguren (Spieler im Lager, SL immer), die SL verleiht und entzieht.
+**Erben (E-115):** Spieler sehen links unter **Erben** den Erben, den sie spielen. Die SL findet die Erben in **Figuren** in ihrer Kategorie, Abschnitt **Im Spiel**. Der Bogen zeigt Werte, Kampfwerte, Ränge und Inventar (fest aus dem One-Shot) und das Fähigkeiten-Panel: Slots umbelegen wie bei Spielerfiguren (Spieler im Lager, SL immer), die SL verleiht und entzieht.
 
 **Spieler: Figur erschaffen**
 1. **Neue Figur …** führt durch sieben Schritte:
@@ -132,6 +132,23 @@ Oben **Figuren** (für alle).
 - Bei einer eigenen Fähigkeit (Freitext) kannst du eine vorhandene Regel zuordnen, oder sie ohne Regelwirkung lassen und am Tisch handhaben.
 - **Freigeben** oder mit Anmerkung **Zurückgeben**.
 - Nach der Freigabe sind die Werte fest, und der Spieler steuert die Figur.
+
+**SL: Figuren, NSCs und Gegner nach Kategorien (E-135, E-136)**
+
+Die SL sieht in **Figuren** alles an einem Ort. Links stehen die Einträge nach **Kategorien**; ganz oben die **Spielerfiguren** (prüfen, freigeben, Bogen, siehe oben). Das Suchfeld durchsucht alle Gruppen, der Pfeil klappt eine Gruppe zu.
+
+1. **Kategorien:** **+ Kategorie** unten in der Liste → Name, **Art**, Farbe → **Anlegen**. Die Art entscheidet, was hineinkommt:
+   - **Figur:** eine einzelne Gestalt mit fester Stufe und Inventar (Erben, Begleiter, NSCs).
+   - **Gegnervorlage:** ein Gegnertyp, der mit der Stufe skaliert und in Begegnungen beliebig oft vorkommt.
+
+   Das Zahnrad an einer Gruppe öffnet sie zum Umbenennen, Umfärben und Verschieben (↑/↓). **Löschen** und die Art ändern geht nur, solange sie leer ist.
+2. **Neu:** das **+** an einer Gruppe legt dort einen leeren, gültigen Eintrag an. Name eintragen, anpassen, **Speichern**. **Kopieren** legt eine Kopie des gewählten Eintrags an. Verschieben: im Abschnitt Grunddaten das Feld **Kategorie** ändern (nur Kategorien gleicher Art).
+3. Oben wählt man den **Abschnitt**. Figuren: **Grunddaten**, **Klasse & Werte** (Klassenweg – jede Stufe bietet nur an, was auf die vorige folgen kann –, Basis und Wachstum mit dem Wert auf der Stufe, gold = an der Obergrenze, Ränge; gold umrandet = Waffenarten der aktiven Klasse), **Waffen** (Inventar, Waffe zu Kampfbeginn), **Fähigkeiten** (persönlich, ausgerüstete Fähigkeiten, Kampftechniken, Lore), **Steckbrief** und bei Erben **Im Spiel**. Gegnervorlagen: **Grunddaten**, **Werte**, **Klassen & Waffen**, **Fähigkeiten**, **Gespräche** (Kampfgespräche, E-133: **+ Gespräch**, „Mit wem“ = alle oder ein bestimmter Held, je Zeile Sprecher und Text, **+ Zeile** wechselt den Sprecher; „Held“ ist, wer gerade kämpft).
+4. Fähigkeiten und Techniken stehen als **Kärtchen** da (× entfernt). Zum Hinzufügen ins Suchfeld darunter tippen (Name oder Wirkung) und einen Treffer anklicken oder Enter drücken; der Zähler zeigt die belegten Plätze.
+5. Beim Tippen prüft die Plattform den Entwurf mit denselben Regeln wie beim Speichern. Passt etwas nicht, steht es oben; ein roter Punkt markiert den Abschnitt, ein Klick auf den Eintrag springt hin. Rechts zeigt die **Vorschau** Bild, Klasse, Ränge, Kampfwerte, Waffen und die Fähigkeiten, die im Kampf gelten.
+6. **Im Spiel** (nur Erben): der Bogen im laufenden Spiel. Hier belegst du Plätze, verleihst und entziehst Fähigkeiten; das gilt sofort, ohne Speichern.
+7. **Speichern** schreibt `inhalte/figuren/<id>.json` bzw. `inhalte/gegner/<id>.json` (Kategorien: `inhalte/kategorien/`); danach mit git committen. **Verwerfen** stellt den gespeicherten Stand wieder her. **Löschen** entfernt den Eintrag; der Server lehnt ab, solange eine Begegnung, Verstärkung, ein Siegziel, eine Beschwörung oder eine Spielerzuteilung ihn braucht, und nennt die Stellen.
+8. Wer gerade in der laufenden Begegnung steht, lässt sich erst nach ihrem Ende ändern.
 
 **Im Spiel**
 - EP, Rang-EP und Klassen-EP kommen nach jedem Schlagabtausch mit Schaden und nach jedem Heilen automatisch (Formeln: [02](specs/02-klassen-und-progression.md) §6–7). Bei 100 EP würfelt der Server den Aufstieg, und **alle sehen die Aufstiegsanzeige**.
@@ -231,7 +248,7 @@ Tipp: Für einen Kampf die Liste „Kampf“ anspielen. Beim Wechsel zu einem an
 
 ## 9. Werkstatt: Karten und Begegnungen bauen
 
-Oben rechts **Werkstatt** (nur für die SL). Was du hier speicherst, landet als Datei in `inhalte/` im Repo (E-66). Danach mit git committen, dann ist es auch auf GitHub gesichert. Wer gerade spielt, sieht Änderungen sofort.
+Oben rechts **Werkstatt** (nur für die SL): Karten, Begegnungen, Szenen, Fähigkeiten und Bilder. Figuren, NSCs und Gegnervorlagen pflegst du in **Figuren** (§6). Was du hier speicherst, landet als Datei in `inhalte/` im Repo (E-66). Danach mit git committen, dann ist es auch auf GitHub gesichert. Wer gerade spielt, sieht Änderungen sofort.
 
 **Karten**
 1. **Neue Karte …** → Name, Breite, Höhe (Felder à 3 m), Grundgelände. Die ID wird zum Dateinamen und lässt sich später nicht ändern.
@@ -264,21 +281,11 @@ Oben rechts **Werkstatt** (nur für die SL). Was du hier speicherst, landet als 
 
 Spieler sehen weder Sonderregeln noch Notizen (E-68).
 
-**Erben und Gegner** (E-122)
-1. Unterreiter **Erben** oder **Gegner**, links einen Eintrag wählen.
-2. Oben wählt man den **Abschnitt**. Erben: **Grunddaten**, **Klasse & Werte** (Klassenweg – jede Stufe bietet nur an, was auf die vorige folgen kann –, Basis und Wachstum mit dem Wert auf der Stufe, gold = an der Obergrenze, Ränge; gold umrandet = Waffenarten der aktiven Klasse), **Waffen** (Inventar, Waffe zu Kampfbeginn), **Fähigkeiten** (persönlich, ausgerüstete Fähigkeiten, Kampftechniken, Lore) und **Steckbrief**. Gegner: **Grunddaten**, **Werte**, **Klassen & Waffen**, **Fähigkeiten**, **Gespräche** (Kampfgespräche, E-133: **+ Gespräch**, „Mit wem“ = alle oder ein bestimmter Held, je Zeile Sprecher und Text, **+ Zeile** wechselt den Sprecher; „Held“ ist, wer gerade kämpft).
-3. Fähigkeiten und Techniken stehen als **Kärtchen** da (× entfernt). Zum Hinzufügen ins Suchfeld darunter tippen (Name oder Wirkung) und einen Treffer anklicken oder Enter drücken; der Zähler zeigt die belegten Plätze.
-4. Beim Tippen prüft die Werkstatt den Entwurf mit denselben Regeln wie beim Speichern. Passt etwas nicht, steht es oben; ein roter Punkt markiert den Abschnitt, ein Klick auf den Eintrag springt hin.
-5. Rechts zeigt die **Vorschau** Bild, Klasse, Ränge, Kampfwerte, Waffen und die Fähigkeiten, die im Kampf gelten.
-6. **Im Spiel** (nur Erben): der Bogen im laufenden Spiel. Hier belegst du Plätze, verleihst und entziehst Fähigkeiten; das gilt sofort, ohne Speichern.
-7. **Speichern** legt eine Datei in `inhalte/figuren/` bzw. `inhalte/gegner/` an, die den eingebauten Eintrag ersetzt; die Liste zeigt dann „geändert“. **Zurücksetzen** stellt den eingebauten wieder her. **Neuer … (Kopie)** legt einen neuen Eintrag an.
-8. Wer gerade in der laufenden Begegnung steht, lässt sich erst nach ihrem Ende ändern.
-
 Von Hand bearbeiten geht auch: `inhalte/*.json` ändern, Server neu starten. `npm run check` prüft die Dateien.
 
 ## 10. Sichern
 
-Schnell zwischendurch: **SL → Spieler → Sicherung herunterladen** (eine Kopie des Spielstands, auch während des Spiels). Alles liegt in `daten/` (`faden.db` plus `faden.db-wal` / `-shm`, solange der Server läuft). Nach der Session den Server mit Strg+C beenden und den Ordner `daten/` kopieren (darin liegen auch Musik, Bilder und eigene Klänge). Karten und Begegnungen (`inhalte/`) sichert git.
+Schnell zwischendurch: **SL → Spieler → Sicherung herunterladen** (eine Kopie des Spielstands, auch während des Spiels). Alles liegt in `daten/` (`faden.db` plus `faden.db-wal` / `-shm`, solange der Server läuft). Nach der Session den Server mit Strg+C beenden und den Ordner `daten/` kopieren (darin liegen auch Musik, Bilder und eigene Klänge). Karten, Begegnungen, Figuren, Gegner und Kategorien (`inhalte/`) sichert git.
 
 ## 11. Wenn etwas hakt
 

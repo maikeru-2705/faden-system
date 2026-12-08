@@ -1,9 +1,14 @@
-# Inhalte: Karten und Begegnungen
+# Inhalte: Karten, Begegnungen, Figuren und Gegner
 
-Diese Dateien schreibt die **Werkstatt** der Plattform (SL-Ansicht im Browser). Man kann sie auch von Hand bearbeiten. Danach den Server neu starten. Geprüft wird beim Laden (`npm run check`).
+Diese Dateien schreibt die Plattform (SL-Ansicht im Browser: **Werkstatt** bzw. **Figuren**). Man kann sie auch von Hand bearbeiten. Danach den Server neu starten. Geprüft wird beim Laden (`npm run check`).
 
 - `karten/<id>.json`: Kampfkarten als Textraster (E-56; [07](../docs/specs/07-karten-tile-editor.md) §5b).
 - `begegnungen/<id>.json`: Begegnungen auf diesen Karten (E-57).
+- `szenen/<id>.json`: Szenen.
+- `faehigkeiten/`, `kampfkuenste/`: eigene Fähigkeiten und Kampftechniken (zu den eingebauten hinzu).
+- `figuren/<id>.json`: Erben, Begleiter, NSCs – einzelne Figuren mit fester Stufe (E-135).
+- `gegner/<id>.json`: Gegnervorlagen, skalieren mit der Stufe (E-135).
+- `kategorien/<id>.json`: Kategorien für Figuren und Gegnervorlagen (Name, Farbe, Reihenfolge, Art `figur` oder `vorlage`; E-136). Jede Figur und jede Vorlage nennt ihre `kategorie`.
 
 Die ID ist zugleich der Dateiname. Erlaubt sind `a–z`, `0–9` und `_`.
 

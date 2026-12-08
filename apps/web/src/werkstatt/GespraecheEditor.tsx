@@ -1,6 +1,6 @@
 /**
  * Kampfgespräche bearbeiten (E-133): je Gegner ein allgemeines Gespräch und besondere mit einzelnen Helden.
- * Genutzt in der Gegnervorlage (Erben und Gegner) und je Gegner in der Begegnung.
+ * Genutzt in der Gegnervorlage (Figuren, E-136) und je Gegner in der Begegnung.
  */
 import type { Gespraech } from '@faden/content'
 import { Symbol } from '../Symbol.tsx'

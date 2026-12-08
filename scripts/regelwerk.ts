@@ -144,10 +144,13 @@ const weaponsOf = (k: Klasse) =>
 {
   const out: string[] = [HEADER('Gegnervorlagen')]
   out.push('Wert auf Stufe L = Basis + ⌊(L − 1) × Wachstum / 100⌋ + Klassenmodifikator. Fertige Werte je Stufe: `docs/balance/bericht.md`.\n')
-  const families = [...new Set([...c.gegner.values()].map((g) => g.familie))]
-  for (const fam of families) {
-    out.push(`## ${fam.replace('_', ' ').replace(/^./, (m) => m.toUpperCase())}\n`)
-    for (const g of [...c.gegner.values()].filter((g) => g.familie === fam)) {
+  // nach den Kategorien der SL (E-136), in ihrer Reihenfolge
+  const kats = [...c.kategorien.values()].filter((k) => k.art === 'vorlage').sort((a, b) => a.reihenfolge - b.reihenfolge || a.name.localeCompare(b.name))
+  for (const kat of kats) {
+    const liste = [...c.gegner.values()].filter((g) => g.kategorie === kat.id)
+    if (!liste.length) continue
+    out.push(`## ${kat.name}\n`)
+    for (const g of liste) {
       out.push(`### ${g.name} (${g.rolle})\n`)
       out.push(`${g.beschreibung}${g.alt5e ? ` *Alt (5e): ${g.alt5e}.*` : ''}\n`)
       out.push(`- **Basis:** ${STAT_KEYS.map((s) => `${STAT_NAME[s]} ${g.basis[s]}`).join(', ')}`)

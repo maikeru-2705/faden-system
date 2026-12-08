@@ -7,6 +7,7 @@
 
 | Gelände | Infanterie | Gepanzert | Beritten | Flieger | Tier | Ausweichen | Def | Res | Heilung | Hinweis |
 |---|---|---|---|---|---|---|---|---|---|---|
+| Unbekannt | 1 | 1 | 1 | 1 | 1 | 0 | 0 | 0 | – | Noch nicht aufgedeckt. |
 | Ebene | 1 | 1 | 1 | 1 | 1 | 0 | 0 | 0 | – | Auch Straße, Boden, Brücke. |
 | Wald | 2 | 2 | 3 | 1 | 2 | +20 | 0 | 0 | – |  |
 | Trümmer | 2 | 2 | 3 | 1 | 2 | +10 | 0 | 0 | – | Auch Ruine. |

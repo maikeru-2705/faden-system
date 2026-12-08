@@ -31,6 +31,8 @@ type Ansicht = 'spiel' | 'figuren' | 'werkstatt'
 export function Spiel({ spiel }: { spiel: SpielZustand }) {
   const { stand, ich, befehl } = spiel
   const [auswahl, setAuswahl] = useState<string | null>(null)
+  /** Erkundung: zuletzt gezogene Figur, damit die Leiste Türen und Truhen neben ihr anbietet. */
+  const [zuletzt, setZuletzt] = useState<string | null>(null)
   const [ziel, setZiel] = useState<string | null>(null)
   const [bedrohungZeigen, setBedrohungZeigen] = useState(false)
   const [versetzen, setVersetzen] = useState(false)
@@ -47,9 +49,9 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
   const schliesseEinstellungen = useCallback(() => setEinstellungenOffen(false), [])
   const zielAnsageVorher = useRef<boolean | undefined>(undefined)
   const istSl = ich?.rolle === 'sl'
-
   const steuerbar = (e: EinheitState) => istSl || (e.seite === 'spieler' && e.spielerId === ich?.id)
   const gewaehlt = auswahl ? (stand.einheiten[auswahl] ?? null) : null
+  const leistenFigur = [gewaehlt, zuletzt ? stand.einheiten[zuletzt] : undefined].find((e): e is EinheitState => !!e && e.aktiv && steuerbar(e)) ?? null
   // Statusbild (E-116): Spieler sehen verbündete Einheiten an, die SL alle
   const [details, setDetails] = useState<string | null>(null)
   const darfAnsehen = (u: EinheitState) => istSl || u.seite === 'spieler'
@@ -107,6 +109,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
       if (steuerbar(gewaehlt) && (istSl || !stand.erkundung?.gesperrt)) {
         leer.bewegung = new Set(erkundungsbereich(c, stand, gewaehlt.id, istSl).keys())
         leer.bewegung.delete(`${gewaehlt.x},${gewaehlt.y}`)
+        leer.ohneFarbe = true
       }
       return leer
     }
@@ -166,6 +169,11 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
         return
       }
     }
+    // Erkundung (E-134): noch einmal anklicken hebt die Auswahl auf
+    if (frei && id === auswahl) {
+      setAuswahl(null)
+      return
+    }
     // Gewählte eigene Einheit noch einmal anklicken: Befehlsmenü an Ort und Stelle
     if (id === auswahl && kannJetzt) {
       setMenueOffen((o) => !o)
@@ -197,7 +205,13 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
       return
     }
     if (gewaehlt && bereiche.bewegung.has(`${x},${y}`)) {
-      setMeldung(await befehl(frei ? { typ: 'erkunden_ziehen', id: gewaehlt.id, x, y } : { typ: 'bewegen', id: gewaehlt.id, x, y }))
+      const m = await befehl(frei ? { typ: 'erkunden_ziehen', id: gewaehlt.id, x, y } : { typ: 'bewegen', id: gewaehlt.id, x, y })
+      setMeldung(m)
+      // Erkundung (E-134): ein Klick, ein Zug; danach ist die Figur wieder abgewählt (die Leiste bietet Türen usw. weiter an)
+      if (frei && !m) {
+        setZuletzt(gewaehlt.id)
+        setAuswahl(null)
+      }
       return
     }
     if (menueOffen) {
@@ -278,7 +292,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
       )}
 
       {ansicht === 'spiel' && stand.begegnung && <ZielLeiste stand={stand} />}
-      {ansicht === 'spiel' && frei && <ErkundungsLeiste stand={stand} gewaehlt={gewaehlt && steuerbar(gewaehlt) ? gewaehlt : null} istSl={istSl} befehl={befehl} meldung={setMeldung} />}
+      {ansicht === 'spiel' && frei && <ErkundungsLeiste stand={stand} gewaehlt={leistenFigur} istSl={istSl} befehl={befehl} meldung={setMeldung} />}
       {ansicht === 'spiel' && stand.aufstellung && (
         <div className="aufstellung-leiste" role="status">
           <strong>Aufstellung</strong>
@@ -390,7 +404,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
                   <Symbol name="karte" groesse={28} />
                   <p className="hinweis">
                     {frei
-                      ? 'Erkundung: Eine eigene Figur anklicken, dann ein blaues Feld – ohne Züge, so oft ihr wollt. Türen und Truhen öffnet ihr in der Leiste oben, wenn ihr daneben steht.'
+                      ? 'Erkundung: Eine eigene Figur anklicken, dann ein Feld – ohne Züge. Danach ist sie abgewählt; für den nächsten Zug wieder anklicken. Türen und Truhen öffnet ihr in der Leiste oben, wenn ihr daneben steht.'
                       : stand.karte
                       ? 'Eine eigene Einheit anklicken: Blau zeigt, wohin sie kann, Rot, wen sie erreicht. Nach dem Ziehen erscheinen die Befehle neben ihr; noch einmal anklicken öffnet sie an Ort und Stelle.'
                       : istSl
@@ -510,7 +524,7 @@ function ErkundungsLeiste({ stand, gewaehlt, istSl, befehl, meldung }: { stand: 
     <div className="erkundung-leiste" role="status">
       <strong>Erkundung</strong>
       <span className="wachsen">
-        {stand.erkundung?.gesperrt && !istSl ? 'Die Spielleitung hat die Bewegung angehalten.' : gewaehlt ? `${gewaehlt.name}: ein blaues Feld anklicken.` : 'Eigene Figur wählen und frei ziehen.'}
+        {stand.erkundung?.gesperrt && !istSl ? 'Die Spielleitung hat die Bewegung angehalten.' : gewaehlt ? `${gewaehlt.name}: ein Feld anklicken. Esc oder die Figur noch einmal anklicken hebt die Auswahl auf.` : 'Eigene Figur anklicken, dann ein Feld.'}
       </span>
       {gewaehlt &&
         nah.map((o) => (

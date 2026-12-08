@@ -121,7 +121,7 @@ export function EinheitPanel({ stand, einheit: e, ziel, setZiel, steuerbar, befe
             </label>
           )}
 
-          {frei && <p className="hinweis">Erkundung: blaues Feld anklicken zum Ziehen. Gegenstände benutzen und tauschen geht auch hier.</p>}
+          {frei && <p className="hinweis">Erkundung: ein Feld anklicken zum Ziehen (unter der Maus blau = geht, rot gestrichelt = gesperrt). Gegenstände benutzen und tauschen geht auch hier.</p>}
           {!frei && !e.hatGehandelt && kannHandeln(e) && (
             <p className="hinweis">
               {e.hatBewegt ? 'Bewegt. Jetzt eine Aktion wählen oder warten.' : 'Blaues Feld anklicken zum Bewegen, rot markierten Gegner anklicken zum Angreifen.'}

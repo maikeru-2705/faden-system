@@ -19,6 +19,8 @@ export interface Bereiche {
   heilung?: Set<string>
   bedrohung: Set<string>
   ziele: Set<string>
+  /** Erkundung (E-134): Zielfelder gelten, werden aber nicht eingefärbt; nur das Feld unter der Maus zeigt, ob es geht. */
+  ohneFarbe?: boolean
 }
 
 interface Props {
@@ -165,14 +167,14 @@ function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit,
         {[...bereiche.bedrohung].map((k) => overlay(k, 'bereich-bedrohung', onFeld))}
         {[...(bereiche.heilung ?? [])].filter((k) => !bereiche.bewegung.has(k) && !bereiche.angriff.has(k)).map((k) => overlay(k, 'bereich-heilung', onFeld))}
         {[...bereiche.angriff].filter((k) => !bereiche.bewegung.has(k)).map((k) => overlay(k, 'bereich-angriff', onFeld))}
-        {[...bereiche.bewegung].map((k) => overlay(k, 'bereich-bewegung', onFeld))}
+        {!bereiche.ohneFarbe && [...bereiche.bewegung].map((k) => overlay(k, 'bereich-bewegung', onFeld))}
         {[...bereiche.ziele].map((k) => overlay(k, 'bereich-ziel', onFeld))}
         {(vorschau ?? []).map((k) => overlay(k, 'bereich-gambit', onFeld))}
 
         {einheiten.map((e) => (
           <Marke key={e.id} e={e} gewaehlt={e.id === auswahl} steuerbar={steuerbar(e)} bild={bilder[bildSchluessel(e)]} treffer={treffer?.[e.id]} onClick={() => onEinheit(e.id)} />
         ))}
-        {hover && <rect className="karte-zeiger" x={hover.x * Z} y={hover.y * Z} width={Z} height={Z} pointerEvents="none" />}
+        {hover && <rect className={`karte-zeiger ${bereiche.ohneFarbe ? (bereiche.bewegung.has(`${hover.x},${hover.y}`) ? 'ziel' : 'gesperrt') : ''}`} x={hover.x * Z} y={hover.y * Z} width={Z} height={Z} pointerEvents="none" />}
       </svg>
 
       {/* Werkzeugleiste und Schnellwahl auf der Karte */}

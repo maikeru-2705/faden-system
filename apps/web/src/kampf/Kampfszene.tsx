@@ -142,9 +142,29 @@ const KRIT_NACH_MS = 250
 const ENDE_MS = 520
 const RAUS_MS = 340
 
-export function Kampfszene({ protokoll, stand, bilder, kritAnimationen, pausiert = false }: { protokoll: GespeichertesEreignis[]; stand: Spielstand; bilder: Record<string, number>; kritAnimationen: KritAnimationenAntwort; /** Wartet, solange ein Kampfgespräch läuft (E-133). */ pausiert?: boolean }) {
+export function Kampfszene({
+  protokoll,
+  stand,
+  bilder,
+  kritAnimationen,
+  pausiert = false,
+  gezeigtBis,
+}: {
+  protokoll: GespeichertesEreignis[]
+  stand: Spielstand
+  bilder: Record<string, number>
+  kritAnimationen: KritAnimationenAntwort
+  /** Wartet, solange ein Kampfgespräch läuft (E-133). */
+  pausiert?: boolean
+  /** Alles bis zu dieser Protokollnummer ist gezeigt (keine Szene mehr offen); die Karte zieht dann nach (E-137). */
+  gezeigtBis?: (seq: number) => void
+}) {
   const gesehen = useRef<number | null>(null)
   const [schlange, setSchlange] = useState<Szene[]>([])
+  const leer = useRef(true)
+  leer.current = schlange.length === 0
+  const melden = useRef(gezeigtBis)
+  melden.current = gezeigtBis
   const [einstellung, setEinstellung] = useState<SzenenEinstellung>(leseSzenenEinstellung)
   const animationen = useKampfszeneEinstellungen()
   useKritBilderVorladen([...Object.values(kritAnimationen.typen), ...Object.values(kritAnimationen.waffen)], kritAnimationen.bilder)
@@ -153,6 +173,7 @@ export function Kampfszene({ protokoll, stand, bilder, kritAnimationen, pausiert
     const letzte = protokoll.at(-1)?.seq ?? 0
     if (gesehen.current === null) {
       gesehen.current = letzte // nur, was ab jetzt live passiert
+      melden.current?.(letzte)
       return
     }
     // Nach „Zurücknehmen“ ist das Protokoll kürzer: dort weiterzählen
@@ -160,12 +181,17 @@ export function Kampfszene({ protokoll, stand, bilder, kritAnimationen, pausiert
     const neu = protokoll.filter((e) => e.seq > gesehen.current! && e.ereignis.typ === 'kampf')
     gesehen.current = Math.max(gesehen.current, letzte)
     const aktuell = leseSzenenEinstellung()
-    if (aktuell === 'aus' || neu.length === 0) return
-    const szenen = neu
-      .map((e) => szeneAus(e.ereignis as Extract<typeof e.ereignis, { typ: 'kampf' }>, e.seq, stand, bilder))
-      .filter((s): s is Szene => !!s && (aktuell === 'an' || s.boss))
+    const szenen =
+      aktuell === 'aus'
+        ? []
+        : neu.map((e) => szeneAus(e.ereignis as Extract<typeof e.ereignis, { typ: 'kampf' }>, e.seq, stand, bilder)).filter((s): s is Szene => !!s && (aktuell === 'an' || s.boss))
     if (szenen.length) setSchlange((s) => [...s, ...szenen])
+    else if (leer.current) melden.current?.(gesehen.current)
   }, [protokoll, stand, bilder])
+  // Letzte Szene vorbei (oder abgeschaltet): die Karte darf nachziehen
+  useEffect(() => {
+    if (schlange.length === 0 && gesehen.current !== null) melden.current?.(gesehen.current)
+  }, [schlange])
 
   const weiter = useCallback(() => setSchlange((s) => s.slice(1)), [])
   const szene = schlange[0]

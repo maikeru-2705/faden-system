@@ -228,13 +228,20 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
   const erkundungsKarte = stand.erkundung ? content.karten.get(stand.erkundung.karte) : undefined
   const titel = begegnung ? begegnung.name : stand.begegnung ? 'Kampf' : erkundungsKarte ? erkundungsKarte.name : 'Faden-System'
   const eigene = Object.values(stand.einheiten).filter((e) => e.aktiv && e.seite === 'spieler' && e.spielerId === ich?.id)
-  const treffer = useTreffer(spiel.protokoll)
+  // Kampfgespräche (E-133): vor der Kampfszene
+  const gespraech = useKampfgespraeche(spiel.protokoll, stand, spiel.bilder)
+  // Die Karte zeigt Schaden, Niederlagen usw. erst, wenn Gespräch und Kampfszene vorbei sind (E-137)
+  const [gezeigtBis, setGezeigtBis] = useState<number | null>(null)
+  const kartenStandVorher = useRef(stand)
+  const eingefroren =
+    !!gespraech.aktuell || (gezeigtBis !== null && spiel.protokoll.some((e) => e.seq > gezeigtBis && (e.ereignis.typ === 'kampf' || e.ereignis.typ === 'gespraech/gezeigt')))
+  if (!eingefroren) kartenStandVorher.current = stand
+  const kartenStand = eingefroren ? kartenStandVorher.current : stand
+  const treffer = useTreffer(spiel.protokoll, eingefroren ? null : gezeigtBis)
   // Ein Porträt für das Vorwärmen der Kampfszene (E-106)
   const portraetSchluessel = Object.keys(spiel.bilder).find((k) => k.startsWith('figur_') || k.startsWith('gegner_'))
   const vorwaermBild = portraetSchluessel ? `/api/bilder/${portraetSchluessel}?v=${spiel.bilder[portraetSchluessel]}` : null
   useEreignisKlaenge(spiel.protokoll)
-  // Kampfgespräche (E-133): vor der Kampfszene
-  const gespraech = useKampfgespraeche(spiel.protokoll, stand, spiel.bilder)
   useEffect(() => {
     if (stand.zielAnsage && zielAnsageVorher.current !== true) sfx('zielansage')
     zielAnsageVorher.current = !!stand.zielAnsage
@@ -307,7 +314,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
       {ich && <ProbenAnfragen stand={stand} ich={ich} befehl={befehl} meldung={setMeldung} />}
       <Aufstieg protokoll={spiel.protokoll} stand={stand} />
       {gespraech.aktuell && <Kampfgespraech key={gespraech.aktuell.seq} gespraech={gespraech.aktuell} fertig={gespraech.weiter} />}
-      <Kampfszene protokoll={spiel.protokoll} stand={stand} bilder={spiel.bilder} kritAnimationen={spiel.kritAnimationen} pausiert={!!gespraech.aktuell} />
+      <Kampfszene protokoll={spiel.protokoll} stand={stand} bilder={spiel.bilder} kritAnimationen={spiel.kritAnimationen} pausiert={!!gespraech.aktuell} gezeigtBis={setGezeigtBis} />
       <SzenenVorwaermen bild={vorwaermBild} />
       {ansicht === 'spiel' && <PhasenBanner stand={stand} />}
       {ansicht === 'spiel' && stand.begegnung && stand.zielAnsage && <ZielAnsage stand={stand} befehl={befehl} />}
@@ -335,7 +342,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
       ) : (
         <main className="buehne">
           <Karte
-            stand={stand}
+            stand={kartenStand}
             auswahl={auswahl}
             bereiche={bereiche}
             steuerbar={steuerbar}
@@ -459,8 +466,11 @@ function Nutzermenue({ name, rolle, einstellungen }: { name: string; rolle: stri
   )
 }
 
-/** Treffer der letzten Kämpfe kurz auf den Marken zeigen (Blitz und Zahl), wenn die Kampfszene aus ist (E-90). */
-function useTreffer(protokoll: GespeichertesEreignis[]) {
+/**
+ * Treffer kurz auf den Marken zeigen (Blitz und Zahl, E-90). Kämpfe erst, wenn Gespräch und Kampfszene vorbei sind
+ * (`bis` = bis dahin gezeigt, null = noch nicht), Gambits sofort.
+ */
+function useTreffer(protokoll: GespeichertesEreignis[], bis: number | null) {
   const gesehen = useRef<number | null>(null)
   const [treffer, setTreffer] = useState<Record<string, { text: string; krit: boolean; n: number }>>({})
   useEffect(() => {
@@ -483,11 +493,20 @@ function useTreffer(protokoll: GespeichertesEreignis[]) {
       sfx(Object.values(x).some((t) => t.text !== 'Verfehlt') ? 'treffer' : 'verfehlt')
       setTimeout(() => setTreffer({}), 1300)
     }
-    const neu = protokoll.filter((e) => e.seq > gesehen.current! && e.ereignis.typ === 'kampf')
     gesehen.current = Math.max(gesehen.current, letzte)
+  }, [protokoll])
+
+  // Kämpfe: sobald die Karte nachzieht (nach Gespräch und Kampfszene)
+  const kampfBis = useRef<number | null>(null)
+  useEffect(() => {
+    if (bis === null) return
+    const vorher = kampfBis.current
+    kampfBis.current = bis
+    if (vorher === null) return // erster Stand: nichts Altes zeigen
+    const neu = protokoll.filter((e) => e.seq > vorher && e.seq <= bis && e.ereignis.typ === 'kampf')
     if (neu.length === 0) return
-    // Mit Kampfszene sieht man es dort; danach trotzdem kurz auf der Karte
-    const warten = leseSzenenEinstellung() === 'aus' ? 0 : 2600
+    // Mit Kampfszene klang es dort; ohne klingt der Treffer auf der Karte
+    const ohneSzene = leseSzenenEinstellung() === 'aus'
     const t = setTimeout(() => {
       const x: Record<string, { text: string; krit: boolean; n: number }> = {}
       for (const e of neu) {
@@ -501,14 +520,15 @@ function useTreffer(protokoll: GespeichertesEreignis[]) {
       }
       setTreffer(x)
       // Ohne Kampfszene klingt der Treffer auf der Karte
-      if (warten === 0) {
+      if (ohneSzene) {
         const werte = Object.values(x)
         sfx(werte.some((w) => w.krit) ? 'krit' : werte.some((w) => w.text !== 'Verfehlt') ? 'treffer' : 'verfehlt')
       }
       setTimeout(() => setTreffer({}), 1300)
-    }, warten)
+    }, 0)
     return () => clearTimeout(t)
-  }, [protokoll])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bis])
   return treffer
 }
 

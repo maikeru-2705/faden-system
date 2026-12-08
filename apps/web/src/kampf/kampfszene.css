@@ -180,9 +180,11 @@
 .bilder-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; align-items: start; }
 .bild-karte { border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: grid; gap: 8px; align-content: start; background: var(--panel); min-width: 0; }
 .bild-karte-knoepfe { flex-wrap: wrap; gap: 6px; }
-.bild-karte .krit-verwaltung { align-items: flex-start; flex-wrap: nowrap; padding-top: 8px; border-top: 1px solid var(--line); }
+.bild-karte .krit-verwaltung { align-items: flex-start; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--line); }
 .bild-karte .krit-knoepfe { min-width: 0; }
 .bild-karte .krit-knoepfe .zeile { flex-wrap: wrap; gap: 4px; }
+.bild-karte .krit-knoepfe { flex: 1 1 0; }
+.bild-karte .krit-gesicht { align-items: flex-start; }
 .bild-vorschau { aspect-ratio: 3 / 4; border-radius: 6px; background: var(--bg); display: grid; place-items: center; overflow: hidden; color: var(--muted); font: 700 1.6rem var(--font); }
 .bild-vorschau img { width: 100%; height: 100%; object-fit: contain; }
 .bild-karte input[type=file] { font-size: 0.75rem; }

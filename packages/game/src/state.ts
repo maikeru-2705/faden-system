@@ -115,7 +115,7 @@ export interface Spielstand {
   zielAnsage?: boolean
   /** Angekündigte Gambits (E-124): für alle sichtbar, bis die SL sie ausführt oder verwirft. */
   ankuendigungen?: Ankuendigung[]
-  /** Bildausschnitte für die Krit-Einblendung (E-107), je Bildschlüssel. */
+  /** Bildausschnitte für die Krit-Einblendung (E-107), je Bildschlüssel; `gespraech_<basis>` = Gesicht im Kampfgespräch (E-137). */
   ausschnitte?: Record<string, Ausschnitt>
   /**
    * Erkundung (E-132): Die Gruppe steht auf einer Erkundungskarte. Bleibt während eines Kampfs auf derselben

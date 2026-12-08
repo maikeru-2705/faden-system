@@ -27,8 +27,21 @@ export function kritBild(basis: string, bilder: Record<string, number>, stand: P
   return { schluessel, url: `/api/bilder/${schluessel}?v=${bilder[schluessel]}`, ausschnitt: stand.ausschnitte?.[schluessel] ?? null }
 }
 
+/**
+ * Gesicht im Kampfgespräch (E-137): das Porträt wie auf der Marke, nicht die Krit-Nahaufnahme.
+ * Eigener Ausschnitt unter `gespraech_<basis>`; ohne ihn der obere Bildteil. Ohne Porträt: die Nahaufnahme.
+ */
+export function gespraechBild(basis: string, bilder: Record<string, number>, stand: Pick<Spielstand, 'ausschnitte'>) {
+  if (!bilder[basis]) {
+    const k = kritBild(basis, bilder, stand)
+    return k ? { ...k, ausschnittSchluessel: k.schluessel } : null
+  }
+  const ausschnittSchluessel = `gespraech_${basis}`
+  return { schluessel: basis, url: `/api/bilder/${basis}?v=${bilder[basis]}`, ausschnitt: stand.ausschnitte?.[ausschnittSchluessel] ?? null, ausschnittSchluessel }
+}
+
 /** Dialog: Rahmen ziehen, Größe ändern, Form wählen; rechts die Vorschau wie in der Einblendung. */
-export function AusschnittWaehler({ url, start, speichern, schliessen }: { url: string; start: Ausschnitt | null; speichern: (a: Ausschnitt | null) => void; schliessen: () => void }) {
+export function AusschnittWaehler({ url, start, speichern, schliessen, titel = 'Krit-Ausschnitt' }: { url: string; start: Ausschnitt | null; speichern: (a: Ausschnitt | null) => void; schliessen: () => void; titel?: string }) {
   const bildRef = useRef<HTMLImageElement>(null)
   const [mass, setMass] = useState<{ w: number; h: number } | null>(null)
   const [form, setForm] = useState<Ausschnitt['form']>(start?.form ?? 'kreis')
@@ -74,10 +87,10 @@ export function AusschnittWaehler({ url, start, speichern, schliessen }: { url: 
 
   const a = ergebnis()
   return (
-    <div className="ausschnitt-hintergrund" role="dialog" aria-modal="true" aria-label="Krit-Ausschnitt wählen" onClick={schliessen}>
+    <div className="ausschnitt-hintergrund" role="dialog" aria-modal="true" aria-label={`${titel} wählen`} onClick={schliessen}>
       <div className="ausschnitt-fenster" onClick={(e) => e.stopPropagation()}>
         <header className="zeile">
-          <h2 className="wachsen">Krit-Ausschnitt</h2>
+          <h2 className="wachsen">{titel}</h2>
           <button className="leise symbol" onClick={schliessen} aria-label="Schließen">
             <Symbol name="schliessen" />
           </button>
@@ -156,8 +169,11 @@ export function KritBildVerwaltung({
   meldung: (t: string | null) => void
 }) {
   const [offen, setOffen] = useState(false)
+  const [gesichtOffen, setGesichtOffen] = useState(false)
   const k = kritBild(basis, bilder, stand)
   const nah = `krit_${basis}`
+  // Gesicht im Kampfgespräch (E-137): nur mit Porträt einstellbar
+  const g = bilder[basis] ? gespraechBild(basis, bilder, stand) : null
   return (
     <div className="krit-verwaltung">
       {k ? (
@@ -202,6 +218,37 @@ export function KritBildVerwaltung({
           )}
         </div>
       </div>
+      {g && (
+        <div className="krit-gesicht">
+          <button
+            className={`krit-ausschnitt-knopf ${g.ausschnitt?.form ?? 'quadrat'}`}
+            style={ausschnittStil(g.url, g.ausschnitt)}
+            onClick={() => setGesichtOffen(true)}
+            title="Gesicht im Kampfgespräch wählen"
+            aria-label="Gesicht im Kampfgespräch wählen"
+          />
+          <div className="krit-knoepfe">
+            <span className="hinweis">Gesicht im Kampfgespräch (aus dem Porträt){g.ausschnitt ? ' · Ausschnitt gesetzt' : ' · automatisch (oben im Bild)'}</span>
+            <div className="zeile">
+              <button className="leise" onClick={() => setGesichtOffen(true)}>
+                Ausschnitt …
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {gesichtOffen && g && (
+        <AusschnittWaehler
+          url={g.url}
+          titel="Gesicht im Kampfgespräch"
+          start={g.ausschnitt}
+          schliessen={() => setGesichtOffen(false)}
+          speichern={async (a) => {
+            meldung(await befehl({ typ: 'bild_ausschnitt', schluessel: g.ausschnittSchluessel, ausschnitt: a }))
+            setGesichtOffen(false)
+          }}
+        />
+      )}
       {offen && k && (
         <AusschnittWaehler
           url={k.url}

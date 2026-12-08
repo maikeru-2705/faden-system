@@ -294,7 +294,7 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
     }
     case 'bild_ausschnitt': {
       // SL: jedes Bild; Spieler: nur Porträt/Nahaufnahme der eigenen Figur (wie beim Hochladen, E-94)
-      const m = /^(?:krit_)?(figur|gegner)_([a-z0-9_]{1,60})$/.exec(b.schluessel)
+      const m = /^(?:krit_|gespraech_)?(figur|gegner)_([a-z0-9_]{1,60})$/.exec(b.schluessel)
       if (!m) return fehler('Ausschnitte gibt es nur für Figuren- und Gegnerbilder.')
       if (akteur.rolle !== 'sl' && (m[1] !== 'figur' || stand.figuren[m[2]!]?.besitzer !== akteur.id)) return fehler('Nur das Bild deiner eigenen Figur.')
       const a = b.ausschnitt

@@ -290,6 +290,10 @@ describe('Krit-Ausschnitt (E-107)', () => {
     const a = { x: 0.3, y: 0.05, w: 0.4, h: 0.25, form: 'kreis' as const }
     let s = spiel([{ typ: 'bild_ausschnitt', schluessel: 'krit_figur_ysolde', ausschnitt: a }]).stand
     expect(s.ausschnitte?.krit_figur_ysolde).toEqual(a)
+    // Gesicht im Kampfgespräch (E-137): eigener Ausschnitt über dem Porträt
+    s = spiel([{ typ: 'bild_ausschnitt', schluessel: 'gespraech_gegner_soeldner', ausschnitt: { ...a, form: 'quadrat' } }], s).stand
+    expect(s.ausschnitte?.gespraech_gegner_soeldner?.form).toBe('quadrat')
+    expect(versuch(s, { typ: 'bild_ausschnitt', schluessel: 'gespraech_karte_halle', ausschnitt: a })).toMatchObject({ ok: false })
     expect(versuch(s, { typ: 'bild_ausschnitt', schluessel: 'karte_halle', ausschnitt: a })).toMatchObject({ ok: false })
     expect(versuch(s, { typ: 'bild_ausschnitt', schluessel: 'figur_ysolde', ausschnitt: { ...a, w: 0.9 } })).toMatchObject({ ok: false })
     const PIA: Akteur = { rolle: 'spieler', id: 'p9', name: 'Pia' }

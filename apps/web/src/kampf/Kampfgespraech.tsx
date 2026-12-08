@@ -2,11 +2,12 @@
  * Kampfgespräch (E-133): Vor dem ersten Kampf eines Helden mit einem Gegner spricht man – wie in Fire Emblem.
  * Gesicht neben der Sprechblase: Helden links, Gegner rechts; mit jedem Sprecher wechselt die Seite.
  * Klick, Enter oder Leertaste: Text ganz zeigen bzw. weiter; Esc überspringt das Gespräch.
- * Die Kampfszene wartet, bis das Gespräch vorbei ist.
+ * Die Kampfszene wartet, bis das Gespräch vorbei ist. Gesicht = Porträt wie auf der Marke (E-137);
+ * spricht dieselbe Figur weiter, bleibt die Blase stehen und nur der Text wechselt.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { EinheitState, GespeichertesEreignis, Spielstand } from '@faden/game'
-import { ausschnittStil, kritBild } from '../Ausschnitt.tsx'
+import { ausschnittStil, gespraechBild } from '../Ausschnitt.tsx'
 import { sfx } from '../klang/sfx.ts'
 
 type GespraechEreignis = Extract<GespeichertesEreignis['ereignis'], { typ: 'gespraech/gezeigt' }>
@@ -14,7 +15,7 @@ interface Sprecher {
   name: string
   kuerzel: string
   seite: 'spieler' | 'gegner'
-  bild: ReturnType<typeof kritBild>
+  bild: ReturnType<typeof gespraechBild>
 }
 export interface LaufendesGespraech {
   seq: number
@@ -25,7 +26,7 @@ const bildSchluessel = (e: EinheitState) => (e.quelle.kind === 'figur' ? `figur_
 
 function sprecher(e: EinheitState | undefined, bilder: Record<string, number>, stand: Spielstand, ersatz: string): Sprecher {
   if (!e) return { name: ersatz, kuerzel: ersatz.slice(0, 2), seite: 'gegner', bild: null }
-  return { name: e.name, kuerzel: e.kuerzel, seite: e.seite, bild: kritBild(bildSchluessel(e), bilder, stand) }
+  return { name: e.name, kuerzel: e.kuerzel, seite: e.seite, bild: gespraechBild(bildSchluessel(e), bilder, stand) }
 }
 
 /** Neue Gespräche aus dem Protokoll in eine Schlange (nur was ab jetzt live passiert). */
@@ -94,9 +95,12 @@ export function Kampfgespraech({ gespraech, fertig }: { gespraech: LaufendesGesp
   }, [weiter, fertig])
 
   const seite = zeile.wer.seite === 'spieler' ? 'links' : 'rechts'
+  // Erste Zeile dieses Sprechers in Folge: solange er spricht, bleibt die Blase (kein neues Hereinfahren)
+  let lauf = i
+  while (lauf > 0 && gespraech.zeilen[lauf - 1]!.wer === zeile.wer) lauf--
   return (
     <div className="gespraech-hintergrund" role="dialog" aria-modal="true" aria-label={`Gespräch: ${zeile.wer.name}`} onClick={weiter}>
-      <div className={`gespraech ${seite} ${zeile.wer.seite}`} key={i}>
+      <div className={`gespraech ${seite} ${zeile.wer.seite}`} key={lauf}>
         <div className={`gespraech-gesicht ${zeile.wer.bild?.ausschnitt?.form ?? 'quadrat'} ${zeile.wer.bild ? '' : 'ohne-bild'}`} style={zeile.wer.bild ? ausschnittStil(zeile.wer.bild.url, zeile.wer.bild.ausschnitt) : undefined}>
           {!zeile.wer.bild && zeile.wer.kuerzel}
         </div>

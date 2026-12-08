@@ -1,8 +1,8 @@
-# Inhalte: Karten, Begegnungen, Figuren und Gegner
+# Testdaten: Karten, Begegnungen, Figuren und Gegner
 
-Diese Dateien schreibt die Plattform (SL-Ansicht im Browser: **Werkstatt** bzw. **Figuren**). Man kann sie auch von Hand bearbeiten. Danach den Server neu starten. Geprüft wird beim Laden (`npm run check`).
+Die Inhalte des One-Shots, mit denen die Tests rechnen (E-141). **Die Plattform lädt sie nicht** – sie liest ihre Inhalte aus der Datenbank (`daten/faden.db`) und startet in einem frischen Klon leer. Änderungen hier betreffen nur die Tests (`npm run check`). Das Format (eine JSON-Datei je ID) ist dasselbe, das der Server beim ersten Start einmalig aus einem alten `inhalte/`-Ordner übernimmt.
 
-- `karten/<id>.json`: Kampfkarten als Textraster (E-56; [07](../docs/specs/07-karten-tile-editor.md) §5b).
+- `karten/<id>.json`: Kampfkarten als Textraster (E-56; [07](../../../docs/specs/07-karten-tile-editor.md) §5b).
 - `begegnungen/<id>.json`: Begegnungen auf diesen Karten (E-57).
 - `szenen/<id>.json`: Szenen.
 - `faehigkeiten/`, `kampfkuenste/`: eigene Fähigkeiten und Kampftechniken (zu den eingebauten hinzu).
@@ -37,5 +37,5 @@ Die ID ist zugleich der Dateiname. Erlaubt sind `a–z`, `0–9` und `_`.
 - `vorlage`: die alte SVG-Karte im Vault (`Art/Karten/Kampfkarten/…`). `vorlageAusrichtung` speichert, wie die Werkstatt sie unterlegt.
 
 ## Begegnungen
-- One-Shot: 4 Erben auf Stufe 38. Das Budget steht in [08](../docs/specs/08-umbau-kampagne.md) §5 (`begegnungsBudget`) und wird in der Werkstatt live angezeigt.
+- One-Shot: 4 Erben auf Stufe 38. Das Budget steht in [08](../../../docs/specs/08-umbau-kampagne.md) §5 (`begegnungsBudget`) und wird in der Werkstatt live angezeigt.
 - `regeln`, Gegner-`notiz` und `alt5e` sieht nur die SL (E-68).

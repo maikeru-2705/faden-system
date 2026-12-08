@@ -1,4 +1,4 @@
-/** Werkstatt: Szenen und Handouts vorbereiten (E-102). Gespeichert in inhalte/szenen/, Bilder in daten/bilder/. */
+/** Werkstatt: Szenen und Handouts vorbereiten (E-102). Gespeichert in der Datenbank (E-141), Bilder in daten/bilder/. */
 import { useEffect, useMemo, useState } from 'react'
 import type { Szene } from '@faden/content'
 import { api, ApiFehler } from '../api.ts'
@@ -37,7 +37,7 @@ export function SzenenEditor({ inhaltVersion, bilder, musik }: { inhaltVersion: 
       setId(sid)
       setS(daten)
       setGespeichert(JSON.stringify(daten))
-      setMeldung({ text: `Gespeichert: inhalte/szenen/${sid}.json`, gut: true })
+      setMeldung({ text: `Gespeichert: Szene „${sid}“`, gut: true })
     } catch (err) {
       setMeldung({ text: (err as Error).message, probleme: err instanceof ApiFehler ? err.probleme : undefined })
     }

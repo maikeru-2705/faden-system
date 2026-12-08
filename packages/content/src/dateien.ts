@@ -1,20 +1,24 @@
 /**
- * Inhalte als Dateien (E-66): Karten und Begegnungen liegen als JSON in `inhalte/karten/` und
- * `inhalte/begegnungen/`, eine Datei je ID. Nur für Node (Server, Skripte, Tests) – der Browser
- * bekommt die Inhalte vom Server.
+ * Inhalte (Karten, Begegnungen, Szenen, eigene Fähigkeiten, Figuren, Gegner, Kategorien).
+ * Seit E-141 liegen sie in der Datenbank (`daten/faden.db`), nicht mehr im Repo. Hier bleibt, was Node braucht:
+ * einen Ordner im alten Format lesen (eine JSON-Datei je ID, für den einmaligen Umzug und die Testdaten)
+ * und die Testdaten für Tests. Nur für Node – der Browser bekommt alles vom Server.
  */
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { kernDaten, loadContent, mitEigenenInhalten, type Content, type RawContent } from './registry.ts'
 
-/** `inhalte/` im Repo. */
-export const INHALTE_ORDNER = resolve(dirname(fileURLToPath(import.meta.url)), '../../../inhalte')
+/**
+ * Testdaten (E-141): die Inhalte des One-Shots, mit denen die Tests rechnen. Die Plattform lädt sie nicht;
+ * sie startet leer bzw. mit dem, was in der Datenbank steht.
+ */
+export const TESTDATEN_ORDNER = resolve(dirname(fileURLToPath(import.meta.url)), '../testdaten')
 
 export const INHALT_ARTEN = ['karten', 'begegnungen', 'szenen', 'faehigkeiten', 'kampfkuenste', 'figuren', 'gegner', 'kategorien'] as const
 export type InhaltArt = (typeof INHALT_ARTEN)[number]
 
-/** Erlaubte IDs – zugleich Dateinamen, daher keine Pfadzeichen. */
+/** Erlaubte IDs (a–z, 0–9, _), auch Teil von Bildschlüsseln. */
 export const ID_MUSTER = /^[a-z0-9_]{1,60}$/
 
 export interface Inhalte {
@@ -24,20 +28,17 @@ export interface Inhalte {
   /** Eigene Fähigkeiten und Kampfkünste (E-114), zusätzlich zu den eingebauten. */
   faehigkeiten: unknown[]
   kampfkuenste: unknown[]
-  /** Erben und Gegner aus der Werkstatt (E-122): überschreiben eingebaute mit derselben ID oder kommen dazu. */
+  /** Figuren und Gegnervorlagen (E-135). */
   figuren: unknown[]
   gegner: unknown[]
   /** Kategorien der SL (E-136). */
   kategorien: unknown[]
 }
 
-const datei = (ordner: string, art: InhaltArt, id: string) => {
-  if (!ID_MUSTER.test(id)) throw new Error(`Ungültige ID „${id}“ (erlaubt: a–z, 0–9, _).`)
-  return join(ordner, art, `${id}.json`)
-}
+export const leereInhalte = (): Inhalte => ({ karten: [], begegnungen: [], szenen: [], faehigkeiten: [], kampfkuenste: [], figuren: [], gegner: [], kategorien: [] })
 
-/** Liest alle Karten und Begegnungen, nach ID sortiert. Die ID in der Datei muss zum Dateinamen passen. */
-export function ladeInhalte(ordner = INHALTE_ORDNER): Inhalte {
+/** Liest einen Ordner im alten Format (`<art>/<id>.json`), nach ID sortiert. Die ID in der Datei muss zum Dateinamen passen. */
+export function ladeInhalte(ordner = TESTDATEN_ORDNER): Inhalte {
   const lies = (art: InhaltArt) => {
     const dir = join(ordner, art)
     if (!existsSync(dir)) return []
@@ -51,43 +52,26 @@ export function ladeInhalte(ordner = INHALTE_ORDNER): Inhalte {
         return daten
       })
   }
-  return { karten: lies('karten'), begegnungen: lies('begegnungen'), szenen: lies('szenen'), faehigkeiten: lies('faehigkeiten'), kampfkuenste: lies('kampfkuenste'), figuren: lies('figuren'), gegner: lies('gegner'), kategorien: lies('kategorien') }
+  const out = leereInhalte()
+  for (const art of INHALT_ARTEN) out[art] = lies(art)
+  return out
+}
+
+/** Gibt es in diesem Ordner Inhalte im alten Format? */
+export function hatInhalte(ordner: string): boolean {
+  return INHALT_ARTEN.some((art) => existsSync(join(ordner, art)) && readdirSync(join(ordner, art)).some((f) => f.endsWith('.json')))
 }
 
 /**
- * Regeldaten plus Figuren, Gegnervorlagen und Kategorien aus `inhalte/` (E-135), ohne Karten, Begegnungen und Szenen.
- * Für Tests und Skripte, die eigene Karten mitbringen, aber die Erben und Gegner der Kampagne brauchen.
+ * Regeldaten plus Figuren, Gegnervorlagen und Kategorien der Testdaten (E-135), ohne Karten, Begegnungen und Szenen.
+ * Für Tests, die eigene Karten mitbringen, aber die Erben und Gegner des One-Shots brauchen.
  */
-export function kernMitFiguren(ordner = INHALTE_ORDNER): RawContent {
+export function kernMitFiguren(ordner = TESTDATEN_ORDNER): RawContent {
   const { figuren, gegner, kategorien } = ladeInhalte(ordner)
   return { ...kernDaten(), figuren, gegner, kategorien }
 }
 
-/** Kerndaten + Inhalte aus `inhalte/`, geprüft. */
-export function loadCoreContent(ordner = INHALTE_ORDNER): Content {
+/** Kerndaten + Inhalte eines Ordners (Standard: Testdaten), geprüft. */
+export function loadCoreContent(ordner = TESTDATEN_ORDNER): Content {
   return loadContent(mitEigenenInhalten(kernDaten(), ladeInhalte(ordner)))
-}
-
-/**
- * JSON für Menschen: zwei Leerzeichen Einzug, Koordinaten [x, y] auf einer Zeile,
- * Kartenzeilen je eine Textzeile – so bleiben git-Diffs lesbar.
- */
-export function alsJson(daten: unknown): string {
-  return JSON.stringify(daten, null, 2).replace(/\[\s+(-?\d+(?:\.\d+)?),\s+(-?\d+(?:\.\d+)?)\s+\]/g, '[$1, $2]') + '\n'
-}
-
-/** Schreibt eine Datei atomar (erst Hilfsdatei, dann umbenennen). */
-export function inhaltSchreiben(ordner: string, art: InhaltArt, id: string, daten: unknown) {
-  const ziel = datei(ordner, art, id)
-  mkdirSync(dirname(ziel), { recursive: true })
-  const tmp = `${ziel}.tmp`
-  writeFileSync(tmp, alsJson(daten), 'utf8')
-  renameSync(tmp, ziel)
-}
-
-export function inhaltLoeschen(ordner: string, art: InhaltArt, id: string): boolean {
-  const ziel = datei(ordner, art, id)
-  if (!existsSync(ziel)) return false
-  unlinkSync(ziel)
-  return true
 }

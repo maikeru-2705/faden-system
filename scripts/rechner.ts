@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
-import { ladeInhalte } from '@faden/content/dateien'
+import { skriptInhalte } from './inhalte.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const result = await build({
@@ -18,8 +18,8 @@ const result = await build({
   write: false,
   platform: 'browser',
   legalComments: 'none',
-  // Karten und Begegnungen aus inhalte/ (E-66) fest einbauen
-  define: { __INHALTE__: JSON.stringify(ladeInhalte()) },
+  // Inhalte aus der Datenbank (E-141) fest einbauen
+  define: { __INHALTE__: JSON.stringify(skriptInhalte()) },
 })
 const js = result.outputFiles[0]!.text.replace(/<\/script/gi, '<\\/script')
 const page = readFileSync(resolve(root, 'tools/rechner/page.html'), 'utf8').replace('/*BUNDLE*/', () => js)

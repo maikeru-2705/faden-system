@@ -50,7 +50,7 @@ describe('Musik über Server und Verbindung', () => {
     db = new Datenbank(':memory:')
     await slPasswortSetzen(db, PASSWORT)
     ordner = mkdtempSync(join(tmpdir(), 'faden-musik-'))
-    app = await baueApp({ db, content: loadCoreContent(), musikOrdner: ordner, inhalteOrdner: mkdtempSync(join(tmpdir(), 'faden-musik-inhalte-')) })
+    app = await baueApp({ db, content: loadCoreContent(), musikOrdner: ordner })
     basis = await app.listen({ port: 0, host: '127.0.0.1' })
   })
   afterEach(async () => {

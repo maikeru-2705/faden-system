@@ -2,7 +2,7 @@
  * Der Server: Anmeldung (SL-Passwort, Einladungslinks), Live-Spiel über WebSocket, Auslieferung der Web-App.
  * Spezifikation: docs/specs/05, Plan: docs/plaene/phase-4-meilenstein-1.md
  */
-import { createReadStream, existsSync, mkdtempSync, rmSync, statSync } from 'node:fs'
+import { createReadStream, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomInt } from 'node:crypto'
@@ -15,7 +15,9 @@ import type { WebSocket } from 'ws'
 import { seededRng } from '@faden/shared'
 import { ContentError, EIGEN_PRAEFIX, eigene, kernDaten, loadContent, mitEigenenInhalten, type Begegnung, type Content, type Karte, type Szene } from '@faden/content'
 
-import { ID_MUSTER, inhaltLoeschen, inhaltSchreiben, type InhaltArt, type Inhalte, INHALT_ARTEN } from '@faden/content/dateien'
+import { ID_MUSTER, type InhaltArt, type Inhalte, INHALT_ARTEN } from '@faden/content/dateien'
+import { alleEintraege, anzeigeName, austauschLesen, bildSchluessel, datenUrlBytes, exportieren, mitAbhaengigkeiten, type Eintrag } from './austausch.ts'
+
 import {
   anwenden,
   aufbauen,
@@ -28,14 +30,19 @@ import {
 } from '@faden/game'
 import { Datenbank } from './db.ts'
 import { MusikDienst } from './musik.ts'
-import { BilderDienst } from './bilder.ts'
+import { BilderDienst, MAX_BILD_BYTES } from './bilder.ts'
 import { KlaengeDienst } from './klaenge.ts'
 import { KritAnimationenDienst } from './kritAnimationen.ts'
-import type { Readable } from 'node:stream'
+import { Readable } from 'node:stream'
 import type { MusikAktion } from '@faden/game'
 import { geheimnis, geheimnisHash, kurzeId, passwortHash, passwortPruefen } from './sicherheit.ts'
 
 /** Eingebaute Daten ohne Werkstatt-Inhalte – Vergleichsbasis für geänderte Erben und Gegner (E-122). */
+
+/** Inhalte aus der Datenbank (E-141), geprüft wie beim Speichern. */
+export function inhaltAusDatenbank(db: Datenbank): Content {
+  return loadContent(mitEigenenInhalten(kernDaten(), db.inhalteLaden()))
+}
 
 export const COOKIE = 'faden_sitzung'
 const SITZUNG_TAGE = 30
@@ -44,12 +51,11 @@ const PROTOKOLL_LAENGE = 300
 
 export interface Optionen {
   db: Datenbank
-  content: Content
   /**
-   * Ordner für Karten und Begegnungen (E-66, `inhalte/`). Ohne ihn kann die Werkstatt nicht speichern.
-   * `content` muss dann aus genau diesem Ordner geladen sein.
+   * Inhalte zum Start. Fehlt: aus der Datenbank (E-141), so startet der Server. Tests geben hier Testdaten
+   * mit; Änderungen aus der Werkstatt landen immer in der Datenbank.
    */
-  inhalteOrdner?: string
+  content?: Content
   /** Ordner für hochgeladene Musik (E-75). Ohne ihn gibt es keine Musik. */
   musikOrdner?: string
   /** Ordner für Bilder der Kampfszene (E-81). */
@@ -80,7 +86,7 @@ interface Verbindung {
 
 export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
   const { db } = opt
-  let content = opt.content
+  let content = opt.content ?? inhaltAusDatenbank(db)
   const app = Fastify({ logger: opt.logger ?? false, bodyLimit: 16 * 1024 })
 
   await app.register(fastifyCookie)
@@ -243,9 +249,8 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
    */
   type Aenderung = { art: InhaltArt; id: string; daten: unknown | null }
   type Ergebnis = { ok: true } | { ok: false; code: number; fehler: string; probleme?: string[] }
-  const inhaltAendern = (aenderungen: Aenderung[]): Ergebnis => {
-    if (!opt.inhalteOrdner) return { ok: false, code: 503, fehler: 'Die Werkstatt ist nicht eingerichtet (kein Inhalte-Ordner).' }
-    if (aenderungen.length === 0 || aenderungen.length > 100) return { ok: false, code: 400, fehler: 'Keine oder zu viele Änderungen.' }
+  const inhaltAendern = (aenderungen: Aenderung[], { hoechstens = 100, nurPruefen = false } = {}): Ergebnis => {
+    if (aenderungen.length === 0 || aenderungen.length > hoechstens) return { ok: false, code: 400, fehler: 'Keine oder zu viele Änderungen.' }
     const roh = rohInhalte()
     const listen: Record<InhaltArt, Array<{ id: string }>> = {
       karten: roh.karten as Array<{ id: string }>,
@@ -283,10 +288,9 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
       if (err instanceof ContentError) return { ok: false, code: 400, fehler: 'Die Prüfung hat Fehler gefunden.', probleme: err.problems }
       throw err
     }
-    for (const { art, id, daten } of aenderungen) {
-      if (daten === null) inhaltLoeschen(opt.inhalteOrdner, art, id)
-      else inhaltSchreiben(opt.inhalteOrdner, art, id, (neu[art] as ReadonlyMap<string, unknown>).get(id))
-    }
+    if (nurPruefen) return { ok: true }
+    // In die Datenbank (E-141): geprüft und normalisiert, alle Änderungen in einem Zug
+    db.inhalteSchreiben(aenderungen.map(({ art, id, daten }) => ({ art, id, daten: daten === null ? null : (neu[art] as ReadonlyMap<string, unknown>).get(id) })))
     content = neu
     inhaltSenden()
     return { ok: true }
@@ -524,6 +528,64 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     const { aenderungen } = (req.body ?? {}) as { aenderungen?: unknown }
     if (!Array.isArray(aenderungen)) return reply.code(400).send({ fehler: 'aenderungen fehlt.' })
     return antwort(reply, inhaltAendern(aenderungen as Aenderung[]))
+  })
+  // ── Austausch (E-141): Export als Datei, Import mit Vorschau ─────────────────
+  app.post('/api/sl/inhalte/export', { ...GROSS, preHandler: nurSl }, async (req, reply) => {
+    const { auswahl, bilder: mitBildern } = (req.body ?? {}) as { auswahl?: unknown; bilder?: unknown }
+    const gewaehlt = Array.isArray(auswahl)
+      ? (auswahl as Eintrag[]).filter((e) => e && (INHALT_ARTEN as readonly string[]).includes(e.art) && typeof e.id === 'string')
+      : alleEintraege(content)
+    if (gewaehlt.length === 0) return reply.code(400).send({ fehler: 'Nichts ausgewählt.' })
+    const eintraege = mitAbhaengigkeiten(content, gewaehlt)
+    const datei = exportieren(content, eintraege)
+    if (mitBildern === true && bilder) {
+      datei.bilder = {}
+      for (const k of eintraege.flatMap(bildSchluessel)) {
+        const d = bilder.datei(k)
+        if (d) datei.bilder[k] = `data:${d.mime};base64,${readFileSync(d.pfad).toString('base64')}`
+      }
+    }
+    const name = `faden-inhalte-${new Date().toISOString().slice(0, 10)}.json`
+    reply.header('Content-Type', 'application/json; charset=utf-8').header('Content-Disposition', `attachment; filename="${name}"`)
+    return reply.send(JSON.stringify(datei))
+  })
+  /**
+   * Import: erst „pruefen“ (Vorschau: neu, vorhanden, unverändert; Prüfung wie beim Speichern), dann „uebernehmen“
+   * mit der Auswahl. Vorhandenes wird nur ersetzt, wenn es ausgewählt ist. Bilder kommen mit ihren Einträgen.
+   */
+  app.post('/api/sl/inhalte/import', { bodyLimit: 200 * 1024 * 1024, preHandler: nurSl }, async (req, reply) => {
+    const { datei, uebernehmen, auswahl } = (req.body ?? {}) as { datei?: unknown; uebernehmen?: unknown; auswahl?: unknown }
+    const gelesen = austauschLesen(datei)
+    if (typeof gelesen === 'string') return reply.code(400).send({ fehler: gelesen })
+    const vorschau = gelesen.eintraege.map((e) => {
+      const vorhanden = (content[e.art] as ReadonlyMap<string, unknown>).get(e.id) as Record<string, unknown> | undefined
+      const status = !vorhanden ? 'neu' : JSON.stringify({ ...vorhanden }) === JSON.stringify({ ...e.daten }) ? 'gleich' : 'vorhanden'
+      return { art: e.art, id: e.id, name: anzeigeName(e.daten, e.id), status, bilder: bildSchluessel(e).filter((k) => gelesen.bilder[k]).length }
+    })
+    // Standard: Neues ja, Vorhandenes nur auf Wunsch, Unverändertes nie
+    const gewaehlt = new Set(Array.isArray(auswahl) ? (auswahl as string[]) : vorschau.filter((v) => v.status === 'neu').map((v) => `${v.art}:${v.id}`))
+    const aenderungen = gelesen.eintraege.filter((e) => gewaehlt.has(`${e.art}:${e.id}`) && vorschau.find((v) => v.art === e.art && v.id === e.id)!.status !== 'gleich').map((e) => ({ art: e.art, id: e.id, daten: e.daten }))
+    const pruefung = aenderungen.length ? inhaltAendern(aenderungen, { hoechstens: 5000, nurPruefen: true }) : ({ ok: true } as Ergebnis)
+    if (uebernehmen !== true) return { vorschau, auswahl: [...gewaehlt], pruefung }
+    if (!aenderungen.length) return reply.code(400).send({ fehler: 'Nichts zu übernehmen.' })
+    const r = inhaltAendern(aenderungen, { hoechstens: 5000 })
+    if (!r.ok) return antwort(reply, r)
+    // Bilder der übernommenen Einträge
+    const fehler: string[] = []
+    if (bilder)
+      for (const e of aenderungen)
+        for (const k of bildSchluessel(e)) {
+          const url = gelesen.bilder[k]
+          if (!url) continue
+          const bytes = datenUrlBytes(url)
+          if (!bytes || bytes.length > MAX_BILD_BYTES) {
+            fehler.push(`${k}: kein gültiges Bild`)
+            continue
+          }
+          const f = await bilder.speichern(k, Readable.from(bytes))
+          if (f) fehler.push(`${k}: ${f}`)
+        }
+    return { ok: true, uebernommen: aenderungen.length, bildFehler: fehler }
   })
   app.put('/api/sl/karten/:id', { ...GROSS, preHandler: nurSl }, async (req, reply) => {
     const { id } = req.params as { id: string }

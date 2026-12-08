@@ -114,7 +114,7 @@ Die vollständige Liste steht im generierten Regelwerk: [`docs/regelwerk/kampfku
 
 Vollständige Liste: [`docs/regelwerk/faehigkeiten.md`](../regelwerk/faehigkeiten.md).
 
-**Slots und Lernen:** siehe [02](02-klassen-und-progression.md) §8 (E-111, E-112). **Eigene Fähigkeiten und Künste** legt die SL in der Werkstatt an (E-114); sie liegen in `inhalte/faehigkeiten/` und `inhalte/kampfkuenste/` und kommen zu den eingebauten dazu.
+**Slots und Lernen:** siehe [02](02-klassen-und-progression.md) §8 (E-111, E-112). **Eigene Fähigkeiten und Künste** legt die SL in der Werkstatt an (E-114); sie liegen in der Datenbank (E-141) und kommen zu den eingebauten dazu.
 
 ### 6.1 Effekte (E-48)
 Fähigkeiten sind **Daten aus Effekten**. Der Regelkern (`packages/rules/src/skills.ts`) kennt diese Effekttypen:

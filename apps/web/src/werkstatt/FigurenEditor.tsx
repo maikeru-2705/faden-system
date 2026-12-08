@@ -1,7 +1,6 @@
 /**
  * Figuren-Ansicht der SL (E-122, E-135, E-136): alle Figuren und Gegnervorlagen an einem Ort, nach Kategorien der SL.
- * Figuren (Erben, Begleiter, NSCs) und Vorlagen liegen in inhalte/figuren/ bzw. inhalte/gegner/, die Kategorien in
- * inhalte/kategorien/. Oben stehen die Spielerfiguren (Erschaffung, Freigabe, Bogen).
+ * Figuren (Erben, Begleiter, NSCs) und Vorlagen liegen wie ihre Kategorien in der Datenbank (E-141). Oben stehen die Spielerfiguren (Erschaffung, Freigabe, Bogen).
  *
  * Aufbau: links die Liste, in der Mitte der Eintrag in Abschnitten (Reiter statt einer langen Seite),
  * rechts eine Karte mit dem Ergebnis (Werte, Waffen, Fähigkeiten). Fähigkeiten und Techniken wählt man als
@@ -237,7 +236,7 @@ export function FigurenEditor({
       await api.inhalteSpeichern([{ art, id: nid, daten: geprueft.data }])
       setNeu(false)
       setId(nid)
-      setMeldung({ text: `Gespeichert (inhalte/${art}/${nid}.json). Gilt ab der nächsten Begegnung.`, gut: true })
+      setMeldung({ text: `Gespeichert („${nid}“). Gilt ab der nächsten Begegnung.`, gut: true })
     } catch (err) {
       setMeldung({ text: (err as Error).message, probleme: err instanceof ApiFehler ? err.probleme : undefined })
     }

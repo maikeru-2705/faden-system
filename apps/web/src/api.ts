@@ -34,6 +34,22 @@ async function anfrage<T>(methode: 'GET' | 'POST' | 'PUT' | 'DELETE', pfad: stri
   return json as T
 }
 
+export interface ImportZeile {
+  art: string
+  id: string
+  name: string
+  status: 'neu' | 'vorhanden' | 'gleich'
+  bilder: number
+}
+export interface ImportAntwort {
+  vorschau?: ImportZeile[]
+  auswahl?: string[]
+  pruefung?: { ok: boolean; fehler?: string; probleme?: string[] }
+  ok?: boolean
+  uebernommen?: number
+  bildFehler?: string[]
+}
+
 export const api = {
   ich: () => anfrage<Ich>('GET', '/api/ich'),
   status: () => anfrage<{ slEingerichtet: boolean }>('GET', '/api/status'),
@@ -45,6 +61,19 @@ export const api = {
   /** Werkstatt: mehrere Karten/Begegnungen auf einmal speichern (`daten: null` = löschen). */
   inhalteSpeichern: (aenderungen: Array<{ art: 'karten' | 'begegnungen' | 'szenen' | 'faehigkeiten' | 'kampfkuenste' | 'figuren' | 'gegner' | 'kategorien'; id: string; daten: unknown | null }>) =>
     anfrage<{ ok: true }>('POST', '/api/sl/inhalte', { aenderungen }),
+  /** Austausch (E-141): Inhalte als Datei herunterladen (Abhängigkeiten kommen von selbst mit). */
+  inhalteExport: async (auswahl: Array<{ art: string; id: string }> | undefined, bilder: boolean): Promise<{ blob: Blob; name: string }> => {
+    const res = await fetch('/api/sl/inhalte/export', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ auswahl, bilder }) })
+    if (!res.ok) {
+      const json = (await res.json().catch(() => ({}))) as { fehler?: string }
+      throw new ApiFehler(res.status, json.fehler ?? `Fehler ${res.status}`)
+    }
+    const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'faden-inhalte.json'
+    return { blob: await res.blob(), name }
+  },
+  /** Austausch (E-141): ohne `uebernehmen` nur Vorschau und Prüfung. */
+  inhalteImport: (datei: unknown, auswahl?: string[], uebernehmen = false) =>
+    anfrage<ImportAntwort>('POST', '/api/sl/inhalte/import', { datei, ...(auswahl ? { auswahl } : {}), uebernehmen }),
   szeneLoeschen: (id: string) => anfrage<{ ok: true }>('DELETE', `/api/sl/szenen/${encodeURIComponent(id)}`),
   karteLoeschen: (id: string) => anfrage<{ ok: true }>('DELETE', `/api/sl/karten/${encodeURIComponent(id)}`),
   begegnungLoeschen: (id: string) => anfrage<{ ok: true }>('DELETE', `/api/sl/begegnungen/${encodeURIComponent(id)}`),

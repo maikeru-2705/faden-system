@@ -1,7 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { existsSync, mkdtempSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import type { FastifyInstance } from 'fastify'
 import { WebSocket } from 'ws'
 import { loadCoreContent } from '@faden/content/dateien'
@@ -13,13 +10,12 @@ const PASSWORT = 'ein-sicheres-sl-passwort'
 describe('Szenen (E-102)', () => {
   let app: FastifyInstance
   let basis: string
-  let ordner: string
+  let db: Datenbank
 
   beforeEach(async () => {
-    const db = new Datenbank(':memory:')
+    db = new Datenbank(':memory:')
     await slPasswortSetzen(db, PASSWORT)
-    ordner = mkdtempSync(join(tmpdir(), 'faden-szenen-'))
-    app = await baueApp({ db, content: loadCoreContent(), inhalteOrdner: ordner })
+    app = await baueApp({ db, content: loadCoreContent() })
     basis = await app.listen({ port: 0, host: '127.0.0.1' })
   })
   afterEach(async () => {
@@ -61,7 +57,7 @@ describe('Szenen (E-102)', () => {
     const ben = await einladen('Ben')
     const put = await app.inject({ method: 'PUT', url: '/api/sl/szenen/brief', payload: { titel: 'Ein Brief', text: 'Nur für Anna.', notiz: 'geheim' }, headers: { cookie: sl } })
     expect(put.statusCode).toBe(200)
-    expect(existsSync(join(ordner, 'szenen', 'brief.json'))).toBe(true)
+    expect(db.inhalteLaden().szenen.some((x) => (x as { id: string }).id === 'brief')).toBe(true)
 
     expect(await szenenBeimWillkommen(anna.c)).toEqual([])
     await befehl(sl, { typ: 'szene_zeigen', szene: 'brief', an: [anna.id] })

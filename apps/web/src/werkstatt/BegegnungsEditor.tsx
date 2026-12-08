@@ -134,7 +134,7 @@ export function BegegnungsEditor({ inhaltVersion, imSpielStarten, bilder, musik,
       setId(b.id)
       setGespeichertJson(JSON.stringify(b))
       verlauf.zuruecksetzen(b)
-      setMeldung({ text: `Gespeichert: inhalte/begegnungen/${b.id}.json.`, gut: true })
+      setMeldung({ text: `Gespeichert: Begegnung „${b.id}“.`, gut: true })
     } catch (err) {
       setMeldung({ text: (err as Error).message, probleme: err instanceof ApiFehler ? err.probleme : undefined })
     }
@@ -705,7 +705,7 @@ function BegegnungLoeschen({ id, onGeloescht, setMeldung }: { id: string; onGelo
     )
   return (
     <div className="knopf-reihe">
-      <span className="warn">Datei inhalte/begegnungen/{id}.json löschen? (Über git wiederherstellbar.)</span>
+      <span className="warn">Begegnung „{id}“ löschen? (Nicht rückgängig zu machen – vorher ggf. unter „Austausch“ exportieren.)</span>
       <button
         onClick={async () => {
           try {

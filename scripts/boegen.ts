@@ -35,12 +35,12 @@ import {
   begleiterStufen,
   FigurSchema,
 } from '@faden/content'
-import { loadCoreContent } from '@faden/content/dateien'
+import { skriptContent } from './inhalte.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const dir = resolve(root, 'docs/boegen')
 mkdirSync(dir, { recursive: true })
-const c = loadCoreContent()
+const c = skriptContent()
 
 const STAT_NAME: Record<string, string> = { hp: 'HP', str: 'Str', mag: 'Mag', spd: 'Spd', dex: 'Dex', def: 'Def', res: 'Res', lck: 'Lck', cha: 'Cha' }
 const ART: Record<string, string> = {

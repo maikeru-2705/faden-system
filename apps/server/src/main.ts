@@ -5,25 +5,34 @@
  *   FADEN_DATEN       Pfad der Datenbank (Standard ./daten/faden.db)
  *   FADEN_SECURE=1    Cookies immer mit „Secure“ (hinter HTTPS)
  *   FADEN_URSPRUNG    öffentliche Adresse(n), kommagetrennt, z. B. https://pc.tailnet.ts.net
- *   FADEN_INHALTE     Ordner für Karten und Begegnungen (Standard ./inhalte)
+ *   FADEN_INHALTE     alter Inhalte-Ordner (<art>/<id>.json), einmalig in die Datenbank übernehmen (E-141)
+ *
+ * Alle Inhalte (Karten, Begegnungen, Figuren, Gegner …) liegen in der Datenbank, Bilder und Musik daneben –
+ * der Ordner `daten/` ist alles, was eine Runde ausmacht.
  */
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { INHALTE_ORDNER, loadCoreContent } from '@faden/content/dateien'
 import { baueApp } from './app.ts'
 import { Datenbank } from './db.ts'
+import { inhalteUmziehen } from './umzug.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const port = Number(process.env.FADEN_PORT ?? 8080)
 const host = process.env.FADEN_HOST ?? '127.0.0.1'
-const inhalte = process.env.FADEN_INHALTE ? resolve(process.env.FADEN_INHALTE) : INHALTE_ORDNER
 const dbPfad = process.env.FADEN_DATEN ?? resolve(root, 'daten/faden.db')
 const db = new Datenbank(dbPfad)
 
+// Einmaliger Umzug (E-141): alte Inhalte-Ordner in die Datenbank
+const umzug = inhalteUmziehen(db, [
+  resolve(dirname(dbPfad), 'inhalte-alt'),
+  resolve(root, 'inhalte'),
+  process.env.FADEN_INHALTE ? resolve(process.env.FADEN_INHALTE) : undefined,
+])
+if (umzug.art === 'umgezogen') console.log(`Inhalte in die Datenbank übernommen: ${umzug.anzahl} Einträge aus ${umzug.quellen.join(', ')}`)
+if (umzug.art === 'fehler') console.error(`Inhalte NICHT übernommen (${umzug.quellen.join(', ')}):\n  ${umzug.probleme.join('\n  ')}`)
+
 const app = await baueApp({
   db,
-  content: loadCoreContent(inhalte),
-  inhalteOrdner: inhalte,
   // Musik liegt neben der Datenbank (E-75), nicht im Repo
   musikOrdner: resolve(dirname(dbPfad), 'musik'),
   bilderOrdner: resolve(dirname(dbPfad), 'bilder'),

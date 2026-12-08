@@ -16,12 +16,12 @@ import {
   type Faehigkeit,
   type Klasse,
 } from '@faden/content'
-import { loadCoreContent } from '@faden/content/dateien'
+import { skriptContent } from './inhalte.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const dir = resolve(root, 'docs/regelwerk')
 mkdirSync(dir, { recursive: true })
-const c = loadCoreContent()
+const c = skriptContent()
 
 const HEADER = (title: string) =>
   `# ${title}\n\n> Erzeugt aus \`packages/content\` mit \`npm run regelwerk\`. **Nicht von Hand bearbeiten** – Änderungen in den Daten vornehmen.\n> Alle Namen sind Arbeitsnamen (O-02), alle Zahlen Startwerte (E-35).\n`

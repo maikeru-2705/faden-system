@@ -9,6 +9,7 @@ import type { DatabaseSync as DatabaseSyncTyp } from 'node:sqlite'
 // node:sqlite zur Laufzeit laden: Vite (Tests) kennt das neue Modul noch nicht und würde den Import umschreiben.
 const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as typeof import('node:sqlite')
 import type { Ereignis, GespeichertesEreignis, MusikTitel } from '@faden/game'
+import { INHALT_ARTEN, leereInhalte, type InhaltArt, type Inhalte } from '@faden/content/dateien'
 
 export interface SpielerZeile {
   id: string
@@ -50,6 +51,10 @@ export class Datenbank {
       CREATE TABLE IF NOT EXISTS musik (
         id TEXT PRIMARY KEY, name TEXT NOT NULL, liste TEXT NOT NULL, dauer REAL NOT NULL DEFAULT 0,
         pos INTEGER NOT NULL DEFAULT 0, mime TEXT NOT NULL, groesse INTEGER NOT NULL, erstellt TEXT NOT NULL
+      );
+      -- Inhalte der SL (E-141): Karten, Begegnungen, Szenen, eigene Fähigkeiten, Figuren, Gegner, Kategorien
+      CREATE TABLE IF NOT EXISTS inhalte (
+        art TEXT NOT NULL, id TEXT NOT NULL, json TEXT NOT NULL, geaendert TEXT NOT NULL, PRIMARY KEY (art, id)
       );
     `)
   }
@@ -149,5 +154,34 @@ export class Datenbank {
       return r.seq
     }
     return null
+  }
+
+  // ── Inhalte (E-141) ──
+  /** Alle Inhalte, je Art nach ID sortiert. */
+  inhalteLaden(): Inhalte {
+    const out = leereInhalte()
+    const rows = this.db.prepare('SELECT art, json FROM inhalte ORDER BY art, id').all() as Array<{ art: string; json: string }>
+    for (const r of rows) if ((INHALT_ARTEN as readonly string[]).includes(r.art)) out[r.art as InhaltArt].push(JSON.parse(r.json))
+    return out
+  }
+  inhalteAnzahl(): number {
+    return (this.db.prepare('SELECT COUNT(*) AS n FROM inhalte').get() as { n: number }).n
+  }
+  /** Schreibt Änderungen in einem Zug (daten null = löschen): ganz oder gar nicht. */
+  inhalteSchreiben(aenderungen: Array<{ art: InhaltArt; id: string; daten: unknown | null }>) {
+    const jetzt = new Date().toISOString()
+    const setzen = this.db.prepare('INSERT INTO inhalte (art, id, json, geaendert) VALUES (?, ?, ?, ?) ON CONFLICT (art, id) DO UPDATE SET json = excluded.json, geaendert = excluded.geaendert')
+    const weg = this.db.prepare('DELETE FROM inhalte WHERE art = ? AND id = ?')
+    this.db.exec('BEGIN')
+    try {
+      for (const a of aenderungen) {
+        if (a.daten === null) weg.run(a.art, a.id)
+        else setzen.run(a.art, a.id, JSON.stringify(a.daten), jetzt)
+      }
+      this.db.exec('COMMIT')
+    } catch (err) {
+      this.db.exec('ROLLBACK')
+      throw err
+    }
   }
 }

@@ -16,6 +16,10 @@ npm run sl-passwort -- "ein langes Passwort"   # mindestens 10 Zeichen, in Anfü
 
 Das Passwort steht danach nur als scrypt-Hash in `daten/faden.db`. Ändern: denselben Befehl noch einmal.
 
+**Alles Eigene liegt in `daten/`** (E-141): die Datenbank `faden.db` mit Spielstand, Karten, Begegnungen, Szenen, Figuren, Gegnern und Kategorien, daneben `bilder/`, `musik/`, `klaenge/`. Im Repo selbst stehen keine Inhalte; eine frisch geklonte Plattform startet leer. Inhalte von anderen holst du über **Werkstatt → Austausch** (§9).
+
+Hattest du noch Inhalte im alten Ordner `inhalte/` (vor E-141), übernimmt der Server sie beim ersten Start einmalig in die Datenbank – aus `daten/inhalte-alt/`, aus `inhalte/` im Repo oder aus dem Ordner in `FADEN_INHALTE`. Das Log sagt, wie viele Einträge es waren.
+
 ## 2. Lokal ausprobieren
 
 ```sh
@@ -148,7 +152,7 @@ Die SL sieht in **Figuren** alles an einem Ort. Links stehen die Einträge nach 
 4. Fähigkeiten und Techniken stehen als **Kärtchen** da (× entfernt). Zum Hinzufügen ins Suchfeld darunter tippen (Name oder Wirkung) und einen Treffer anklicken oder Enter drücken; der Zähler zeigt die belegten Plätze.
 5. Beim Tippen prüft die Plattform den Entwurf mit denselben Regeln wie beim Speichern. Passt etwas nicht, steht es oben; ein roter Punkt markiert den Abschnitt, ein Klick auf den Eintrag springt hin. Rechts zeigt die **Vorschau** Bild, Klasse, Ränge, Kampfwerte, Waffen und die Fähigkeiten, die im Kampf gelten.
 6. **Im Spiel** (nur Erben): der Bogen im laufenden Spiel. Hier belegst du Plätze, verleihst und entziehst Fähigkeiten; das gilt sofort, ohne Speichern.
-7. **Speichern** schreibt `inhalte/figuren/<id>.json` bzw. `inhalte/gegner/<id>.json` (Kategorien: `inhalte/kategorien/`); danach mit git committen. **Verwerfen** stellt den gespeicherten Stand wieder her. **Löschen** entfernt den Eintrag; der Server lehnt ab, solange eine Begegnung, Verstärkung, ein Siegziel, eine Beschwörung oder eine Spielerzuteilung ihn braucht, und nennt die Stellen.
+7. **Speichern** schreibt den Eintrag in die Datenbank (E-141). **Verwerfen** stellt den gespeicherten Stand wieder her. **Löschen** entfernt den Eintrag; der Server lehnt ab, solange eine Begegnung, Verstärkung, ein Siegziel, eine Beschwörung oder eine Spielerzuteilung ihn braucht, und nennt die Stellen.
 8. Wer gerade in der laufenden Begegnung steht, lässt sich erst nach ihrem Ende ändern.
 
 **Im Spiel**
@@ -177,7 +181,7 @@ Die SL sieht in **Figuren** alles an einem Ort. Links stehen die Einträge nach 
 - **Werkstatt → Fähigkeiten**, oben zwischen Fähigkeiten und Kampftechniken wechseln. Links alle, gruppiert nach Herkunft (Eigene, Persönlich, Lore, Meisterung, Waffenrang je Waffenart, Gegner) als Karten mit Rang, Nutzungen und Aktion/Aura; die Chips oben filtern, die Suche geht über Name und Regeltext. Rechts das Formular.
 - **Neue Fähigkeit …**: Name, Quelle (Lore/Story, Persönlich, Waffenrang, Meisterung, Gegner), dann **Wirkung hinzufügen** – Kampfbonus mit Bedingung (beim Angreifen, mit Waffe, unter % HP …), Werte, Sonderregel, Auslöser mit Chance, Reichweite, Bewegung, Heilung, Zustandsschutz oder Aktion (die SL handhabt sie). Den Regeltext schlägt die Plattform vor (**übernehmen**). Seltene Effekte lassen sich über **JSON** eintragen.
 - **Neue Kunst …**: Waffenart, Rang, optional „nur Klasse X“, Hb, Mt, Treffer, Krit, Reichweite, Zurückstoßen und Schalter. Darunter rechnet ein Beispiel (Söldner gegen Soldat, Stufe 20) normal gegen mit Kunst.
-- Eingebautes lässt sich nur ansehen; **Als eigene kopieren** macht eine Vorlage daraus. Gespeichert wird nach `inhalte/faehigkeiten/` bzw. `inhalte/kampfkuenste/` (IDs `eigen_…`), geprüft wie Karten.
+- Eingebautes lässt sich nur ansehen; **Als eigene kopieren** macht eine Vorlage daraus. Gespeichert wird in der Datenbank (IDs `eigen_…`), geprüft wie Karten.
 - Wirkung bekommt eine Figur erst, wenn du sie ihr am Bogen **verleihst** (oder bei Waffenrang-Quelle: von selbst beim Rang). Eine eigene **persönliche** Fähigkeit steht bei der Freigabe als Regel für eine „Eigene Fähigkeit“ zur Wahl.
 
 **Szenen und Handouts (E-102)**
@@ -251,7 +255,7 @@ Tipp: Für einen Kampf die Liste „Kampf“ anspielen. Beim Wechsel zu einem an
 
 ## 9. Werkstatt: Karten und Begegnungen bauen
 
-Oben rechts **Werkstatt** (nur für die SL): Karten, Begegnungen, Szenen, Fähigkeiten und Bilder. Figuren, NSCs und Gegnervorlagen pflegst du in **Figuren** (§6). Was du hier speicherst, landet als Datei in `inhalte/` im Repo (E-66). Danach mit git committen, dann ist es auch auf GitHub gesichert. Wer gerade spielt, sieht Änderungen sofort.
+Oben rechts **Werkstatt** (nur für die SL): Karten, Begegnungen, Szenen, Fähigkeiten, Bilder und Austausch. Figuren, NSCs und Gegnervorlagen pflegst du in **Figuren** (§6). Was du speicherst, landet in der Datenbank (`daten/faden.db`, E-141). Wer gerade spielt, sieht Änderungen sofort. Löschen lässt sich nicht rückgängig machen – wer unsicher ist, exportiert vorher (siehe **Austausch**).
 
 **Karten**
 1. **Neue Karte …** → Name, Breite, Höhe (Felder à 3 m), Grundgelände. Die ID wird zum Dateinamen und lässt sich später nicht ändern.
@@ -284,11 +288,16 @@ Oben rechts **Werkstatt** (nur für die SL): Karten, Begegnungen, Szenen, Fähig
 
 Spieler sehen weder Sonderregeln noch Notizen (E-68).
 
-Von Hand bearbeiten geht auch: `inhalte/*.json` ändern, Server neu starten. `npm run check` prüft die Dateien.
+**Austausch** (E-141): Inhalte an andere Runden weitergeben oder von ihnen übernehmen.
+1. **Exportieren:** Einträge anhaken (oder **Alles exportieren**). Was sie brauchen – Karte, Gegnervorlagen, Kategorien, eigene Fähigkeiten –, kommt von selbst mit. **Bilder mitnehmen** packt Porträts, Kartenbilder und Szenenbilder dazu. Heraus kommt eine Datei `faden-inhalte-<Datum>.json`.
+2. **Importieren:** die Datei wählen. Die Vorschau zeigt jeden Eintrag als **neu**, **schon da (anders)** oder **schon da (gleich)**. Neues ist vorausgewählt; Vorhandenes ersetzt du nur, wenn du es anhakst. Passt etwas nicht zusammen (z. B. eine Begegnung ohne ihre Karte), steht die Liste der Probleme darunter und nichts wird übernommen.
+3. **Übernehmen.** Bilder kommen mit ihren Einträgen.
 
 ## 10. Sichern
 
-Schnell zwischendurch: **SL → Spieler → Sicherung herunterladen** (eine Kopie des Spielstands, auch während des Spiels). Alles liegt in `daten/` (`faden.db` plus `faden.db-wal` / `-shm`, solange der Server läuft). Nach der Session den Server mit Strg+C beenden und den Ordner `daten/` kopieren (darin liegen auch Musik, Bilder und eigene Klänge). Karten, Begegnungen, Figuren, Gegner und Kategorien (`inhalte/`) sichert git.
+Schnell zwischendurch: **SL → Spieler → Sicherung herunterladen** (eine Kopie des Spielstands, auch während des Spiels). Alles liegt in `daten/` (`faden.db` plus `faden.db-wal` / `-shm`, solange der Server läuft). Nach der Session den Server mit Strg+C beenden und den Ordner `daten/` kopieren – darin liegt alles: Spielstand, Karten, Begegnungen, Szenen, Figuren, Gegner, Kategorien (E-141), dazu Musik, Bilder und eigene Klänge.
+
+**Auf einen anderen PC umziehen:** dort das Repo klonen, `npm install`, dann bei beendetem Server den ganzen Ordner `daten/` hinüberkopieren (oder nur `faden.db` plus `bilder/`, `musik/`, `klaenge/`). Das SL-Passwort steckt in der Datenbank und zieht mit. Nur Inhalte ohne Spielstand weitergeben: **Werkstatt → Austausch** (§9).
 
 ## 11. Wenn etwas hakt
 

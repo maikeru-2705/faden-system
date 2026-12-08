@@ -267,7 +267,7 @@ export function KartenEditor({ inhaltVersion, bilder }: { inhaltVersion: number;
       setGespeichertJson(JSON.stringify(karte))
       verlauf.zuruecksetzen({ karte, versatz: { dx: 0, dy: 0 } })
       setMeldung({
-        text: `Gespeichert: inhalte/karten/${karte.id}.json${aenderungen.length > 1 ? ` und ${aenderungen.length - 1} Begegnung(en)` : ''}.`,
+        text: `Gespeichert: Karte „${karte.id}“${aenderungen.length > 1 ? ` und ${aenderungen.length - 1} Begegnung(en)` : ''}.`,
         probleme: entfernt.length ? entfernt.map((e) => `entfernt, lag außerhalb: ${e}`) : undefined,
         gut: true,
       })
@@ -817,7 +817,7 @@ function KarteLoeschen({ id, onGeloescht, setMeldung }: { id: string; onGeloesch
     )
   return (
     <div className="knopf-reihe">
-      <span className="warn">Datei inhalte/karten/{id}.json löschen? (Über git wiederherstellbar.)</span>
+      <span className="warn">Karte „{id}“ löschen? (Nicht rückgängig zu machen – vorher ggf. unter „Austausch“ exportieren.)</span>
       <button
         onClick={async () => {
           try {

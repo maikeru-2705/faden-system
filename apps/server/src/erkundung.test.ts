@@ -1,7 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { mkdtempSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import type { FastifyInstance } from 'fastify'
 import { WebSocket } from 'ws'
 import { loadCoreContent } from '@faden/content/dateien'
@@ -18,8 +15,7 @@ describe('Erkundung: Nebel für Spieler (E-132)', () => {
   beforeEach(async () => {
     const db = new Datenbank(':memory:')
     await slPasswortSetzen(db, PASSWORT)
-    const ordner = mkdtempSync(join(tmpdir(), 'faden-erkundung-'))
-    app = await baueApp({ db, content: loadCoreContent(), inhalteOrdner: ordner })
+    app = await baueApp({ db, content: loadCoreContent() })
     basis = await app.listen({ port: 0, host: '127.0.0.1' })
   })
   afterEach(async () => {

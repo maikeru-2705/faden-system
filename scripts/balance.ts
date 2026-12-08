@@ -21,10 +21,10 @@ import {
   type WeaponType,
 } from '@faden/rules'
 import { classCap, enemyUnit, figurEinheit, figurMental, unitFromClass, type Klasse } from '@faden/content'
-import { loadCoreContent } from '@faden/content/dateien'
+import { skriptContent } from './inhalte.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const c = loadCoreContent()
+const c = skriptContent()
 
 // ── Annahmen ────────────────────────────────────────────────────────────────
 const st = (hp: number, str: number, mag: number, spd: number, dex: number, def: number, res: number, lck: number, cha: number): Stats => ({

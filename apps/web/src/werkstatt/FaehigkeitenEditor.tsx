@@ -1,5 +1,5 @@
 /**
- * Werkstatt: eigene Fähigkeiten und Kampftechniken (E-114). Gespeichert in inhalte/faehigkeiten/ und inhalte/kampfkuenste/,
+ * Werkstatt: eigene Fähigkeiten und Kampftechniken (E-114). Gespeichert in der Datenbank (E-141),
  * IDs mit „eigen_“. Eingebaute sind nur zum Ansehen und Kopieren. Die SL verleiht sie auf dem Figurenbogen.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
@@ -233,7 +233,7 @@ export function FaehigkeitenEditor({ inhaltVersion }: { inhaltVersion: number })
       await api.inhalteSpeichern([{ art, id: nid, daten }])
       setNeu(false)
       setId(nid)
-      setMeldung({ text: `Gespeichert: inhalte/${art}/${nid}.json`, gut: true })
+      setMeldung({ text: `Gespeichert: „${nid}“`, gut: true })
     } catch (err) {
       setMeldung({ text: (err as Error).message, probleme: err instanceof ApiFehler ? err.probleme : undefined })
     }

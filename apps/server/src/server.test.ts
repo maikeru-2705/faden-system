@@ -2,13 +2,22 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import { WebSocket } from 'ws'
 import { loadCoreContent } from '@faden/content/dateien'
-import { baueApp, COOKIE, slPasswortSetzen } from './app.ts'
+import { INHALT_ARTEN, ladeInhalte } from '@faden/content/dateien'
+import { baueApp, COOKIE, inhaltAusDatenbank, slPasswortSetzen } from './app.ts'
 import { Datenbank } from './db.ts'
 
 const content = loadCoreContent()
 const PASSWORT = 'ein-sicheres-sl-passwort'
 let app: FastifyInstance
 let db: Datenbank
+
+/** Testdaten (E-141) in die Datenbank; die Werkstatt liest und schreibt dort. */
+const testdatenInDb = () => {
+  const t = ladeInhalte()
+  db.inhalteSchreiben(INHALT_ARTEN.flatMap((art) => (t[art] as Array<{ id: string }>).map((x) => ({ art, id: x.id, daten: x }))))
+}
+/** Ein Eintrag aus der Datenbank (oder undefined). */
+const ausDb = (art: (typeof INHALT_ARTEN)[number], id: string) => (db.inhalteLaden()[art] as Array<{ id: string } & Record<string, unknown>>).find((x) => x.id === id) as any
 
 beforeEach(async () => {
   db = new Datenbank(':memory:')
@@ -273,18 +282,12 @@ describe('Web-App ausliefern', () => {
 })
 
 describe('Werkstatt: Karten und Begegnungen speichern (E-66, E-68)', () => {
-  let ordner: string
   let werkstatt: FastifyInstance
   let werkstattBasis: string
 
   beforeEach(async () => {
-    const { cpSync, mkdtempSync } = await import('node:fs')
-    const { tmpdir } = await import('node:os')
-    const { join } = await import('node:path')
-    const { INHALTE_ORDNER } = await import('@faden/content/dateien')
-    ordner = mkdtempSync(join(tmpdir(), 'faden-werkstatt-'))
-    cpSync(INHALTE_ORDNER, ordner, { recursive: true })
-    werkstatt = await baueApp({ db, content: loadCoreContent(ordner), inhalteOrdner: ordner })
+    testdatenInDb()
+    werkstatt = await baueApp({ db })
     werkstattBasis = await werkstatt.listen({ port: 0, host: '127.0.0.1' })
   })
   afterEach(async () => {
@@ -316,9 +319,7 @@ describe('Werkstatt: Karten und Begegnungen speichern (E-66, E-68)', () => {
     await naechste(s, 'willkommen')
     const res = await werkstatt.inject({ method: 'PUT', url: '/api/sl/karten/testwiese', payload: neueKarte, headers: { cookie: sl } })
     expect(res.statusCode).toBe(200)
-    const { readFileSync } = await import('node:fs')
-    const { join } = await import('node:path')
-    const datei = JSON.parse(readFileSync(join(ordner, 'karten', 'testwiese.json'), 'utf8'))
+    const datei = ausDb('karten', 'testwiese')
     expect(datei).toMatchObject({ id: 'testwiese', feldMeter: 3, objekte: [], zeilen: neueKarte.zeilen })
     const inhalt = (await naechste(s, 'inhalt')).inhalt as { karten: Array<{ id: string }> }
     expect(inhalt.karten.map((k) => k.id)).toContain('testwiese')
@@ -335,9 +336,7 @@ describe('Werkstatt: Karten und Begegnungen speichern (E-66, E-68)', () => {
     expect(probleme).toMatch(/„\?“/)
     expect((await werkstatt.inject({ method: 'PUT', url: '/api/sl/karten/Böse..', payload: neueKarte, headers: { cookie: sl } })).statusCode).toBe(400)
     expect((await werkstatt.inject({ method: 'PUT', url: '/api/sl/karten/testwiese', payload: neueKarte })).statusCode).toBe(401)
-    const { existsSync } = await import('node:fs')
-    const { join } = await import('node:path')
-    expect(existsSync(join(ordner, 'karten', 'kaputt.json'))).toBe(false)
+    expect(ausDb('karten', 'kaputt')).toBeUndefined()
   })
 
   it('eine Karte, die eine Begegnung nutzt, lässt sich nicht löschen; eine ungenutzte schon', async () => {
@@ -400,25 +399,16 @@ describe('Werkstatt: Karten und Begegnungen speichern (E-66, E-68)', () => {
     expect((roh as { figuren?: unknown[] }).figuren?.length).toBeGreaterThan(0)
   })
 
-  it('ohne Inhalte-Ordner kann die Werkstatt nicht speichern', async () => {
-    const sl = await slAnmelden()
-    expect((await app.inject({ method: 'PUT', url: '/api/sl/karten/testwiese', payload: neueKarte, headers: { cookie: sl } })).statusCode).toBe(503)
-  })
 })
 
 describe('Werkstatt: mehrere Änderungen auf einmal', () => {
   it('Karte und Begegnung zusammen: nur wenn beides passt, wird gespeichert', async () => {
-    const { cpSync, mkdtempSync, readFileSync } = await import('node:fs')
-    const { tmpdir } = await import('node:os')
-    const { join } = await import('node:path')
-    const { INHALTE_ORDNER } = await import('@faden/content/dateien')
-    const ordner = mkdtempSync(join(tmpdir(), 'faden-stapel-'))
-    cpSync(INHALTE_ORDNER, ordner, { recursive: true })
-    const w = await baueApp({ db, content: loadCoreContent(ordner), inhalteOrdner: ordner })
+    testdatenInDb()
+    const w = await baueApp({ db })
     try {
       const sl = cookieAus(await w.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORT } }))
-      const karte = JSON.parse(readFileSync(join(ordner, 'karten', 'traeumergaerten.json'), 'utf8'))
-      const begegnung = JSON.parse(readFileSync(join(ordner, 'begegnungen', 'oneshot_akt1_geschriebene.json'), 'utf8'))
+      const karte = ausDb('karten', 'traeumergaerten')
+      const begegnung = ausDb('begegnungen', 'oneshot_akt1_geschriebene')
       // Eine Zeile oben einfügen, ohne die Begegnung zu verschieben → Gegner stehen falsch → abgelehnt
       const hoeher = {
         ...karte,
@@ -428,7 +418,7 @@ describe('Werkstatt: mehrere Änderungen auf einmal', () => {
       }
       const allein = await w.inject({ method: 'POST', url: '/api/sl/inhalte', payload: { aenderungen: [{ art: 'karten', id: 'traeumergaerten', daten: hoeher }] }, headers: { cookie: sl } })
       expect(allein.statusCode).toBe(400)
-      expect(JSON.parse(readFileSync(join(ordner, 'karten', 'traeumergaerten.json'), 'utf8')).zeilen.length).toBe(karte.zeilen.length)
+      expect(ausDb('karten', 'traeumergaerten').zeilen.length).toBe(karte.zeilen.length)
       const verschoben = { ...begegnung, gegner: begegnung.gegner.map((g: { feld: number[] }) => ({ ...g, feld: [g.feld[0], g.feld[1]! + 1] })) }
       const zusammen = await w.inject({
         method: 'POST',
@@ -437,7 +427,7 @@ describe('Werkstatt: mehrere Änderungen auf einmal', () => {
         headers: { cookie: sl },
       })
       expect(zusammen.statusCode).toBe(200)
-      expect(JSON.parse(readFileSync(join(ordner, 'karten', 'traeumergaerten.json'), 'utf8')).zeilen.length).toBe(karte.zeilen.length + 1)
+      expect(ausDb('karten', 'traeumergaerten').zeilen.length).toBe(karte.zeilen.length + 1)
       // PUT ohne Inhalt löscht nicht
       expect((await w.inject({ method: 'PUT', url: '/api/sl/karten/traeumergaerten', headers: { cookie: sl } })).statusCode).toBe(400)
     } finally {
@@ -491,21 +481,16 @@ describe('Sicherung (E-101)', () => {
 
 describe('Werkstatt: eigene Fähigkeiten und Kampfkünste (E-114)', () => {
   it('SL legt eigene an (Datei, geprüft), eingebaute bleiben unantastbar, Löschen geht', async () => {
-    const { cpSync, existsSync, mkdtempSync } = await import('node:fs')
-    const { tmpdir } = await import('node:os')
-    const { join } = await import('node:path')
-    const { INHALTE_ORDNER } = await import('@faden/content/dateien')
-    const ordner = mkdtempSync(join(tmpdir(), 'faden-faehigkeiten-'))
-    cpSync(INHALTE_ORDNER, ordner, { recursive: true })
-    const w = await baueApp({ db, content: loadCoreContent(ordner), inhalteOrdner: ordner })
+    testdatenInDb()
+    const w = await baueApp({ db })
     try {
       const sl = cookieAus(await w.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORT } }))
       const speichern = (aenderungen: unknown[]) => w.inject({ method: 'POST', url: '/api/sl/inhalte', headers: { cookie: sl }, payload: { aenderungen } })
       const faehigkeit = { name: 'Lied der Laterne', quelle: 'lore', beschreibung: 'Res +2.', effekte: [{ typ: 'werte', werte: { res: 2 } }] }
       const kunst = { name: 'Funkenhieb', art: 'schwert', rang: 'C', hb: 3, mt: 2, beschreibung: 'Ein Hieb voller Funken.' }
       expect((await speichern([{ art: 'faehigkeiten', id: 'eigen_lied_der_laterne', daten: faehigkeit }, { art: 'kampfkuenste', id: 'eigen_funkenhieb', daten: kunst }])).statusCode).toBe(200)
-      expect(existsSync(join(ordner, 'faehigkeiten', 'eigen_lied_der_laterne.json'))).toBe(true)
-      expect(loadCoreContent(ordner).kampfkuenste.get('eigen_funkenhieb')?.name).toBe('Funkenhieb')
+      expect(ausDb('faehigkeiten', 'eigen_lied_der_laterne')).toBeDefined()
+      expect(inhaltAusDatenbank(db).kampfkuenste.get('eigen_funkenhieb')?.name).toBe('Funkenhieb')
       // Eingebaute nicht überschreiben
       expect((await speichern([{ art: 'faehigkeiten', id: 'zorn', daten: faehigkeit }])).statusCode).toBe(400)
       // Ungültige Effekte → 400 mit Problemen
@@ -515,7 +500,7 @@ describe('Werkstatt: eigene Fähigkeiten und Kampfkünste (E-114)', () => {
       // Spieler dürfen nicht
       expect((await w.inject({ method: 'POST', url: '/api/sl/inhalte', payload: { aenderungen: [] } })).statusCode).toBe(401)
       expect((await speichern([{ art: 'kampfkuenste', id: 'eigen_funkenhieb', daten: null }])).statusCode).toBe(200)
-      expect(existsSync(join(ordner, 'kampfkuenste', 'eigen_funkenhieb.json'))).toBe(false)
+      expect(ausDb('kampfkuenste', 'eigen_funkenhieb')).toBeUndefined()
     } finally {
       await w.close()
     }
@@ -524,47 +509,42 @@ describe('Werkstatt: eigene Fähigkeiten und Kampfkünste (E-114)', () => {
 
 describe('Werkstatt: Figuren, Gegner und Kategorien (E-122, E-135, E-136)', () => {
   it('SL ändert, legt an und löscht; Gebrauchtes und Unsinn werden abgelehnt', async () => {
-    const { cpSync, existsSync, mkdtempSync } = await import('node:fs')
-    const { tmpdir } = await import('node:os')
-    const { join } = await import('node:path')
-    const { INHALTE_ORDNER } = await import('@faden/content/dateien')
-    const ordner = mkdtempSync(join(tmpdir(), 'faden-figuren-'))
-    cpSync(INHALTE_ORDNER, ordner, { recursive: true })
-    const basis = loadCoreContent(ordner)
-    const w = await baueApp({ db, content: basis, inhalteOrdner: ordner })
+    testdatenInDb()
+    const basis = inhaltAusDatenbank(db)
+    const w = await baueApp({ db })
     try {
       const sl = cookieAus(await w.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORT } }))
       const speichern = (aenderungen: unknown[]) => w.inject({ method: 'POST', url: '/api/sl/inhalte', headers: { cookie: sl }, payload: { aenderungen } })
       const tavi = { ...basis.figuren.get('tavi')!, stufe: 40, steckbrief: { ...basis.figuren.get('tavi')!.steckbrief!, geburtstag: '3. Sternmond' } }
       expect((await speichern([{ art: 'figuren', id: 'tavi', daten: tavi }])).statusCode).toBe(200)
-      expect(existsSync(join(ordner, 'figuren', 'tavi.json'))).toBe(true)
-      const neu = loadCoreContent(ordner)
+      expect(ausDb('figuren', 'tavi')).toBeDefined()
+      const neu = inhaltAusDatenbank(db)
       expect(neu.figuren.get('tavi')?.stufe).toBe(40)
       expect(neu.figuren.get('tavi')?.steckbrief?.geburtstag).toBe('3. Sternmond')
       expect(neu.figuren.size).toBe(basis.figuren.size)
       // Gegner tunen und einen neuen anlegen
       const vorlage = [...basis.gegner.values()][0]!
       expect((await speichern([{ art: 'gegner', id: vorlage.id, daten: { ...vorlage, basis: { ...vorlage.basis, hp: vorlage.basis.hp + 5 } } }, { art: 'gegner', id: 'testgegner', daten: { ...vorlage, name: 'Testgegner' } }])).statusCode).toBe(200)
-      expect(loadCoreContent(ordner).gegner.get(vorlage.id)?.basis.hp).toBe(vorlage.basis.hp + 5)
-      expect(loadCoreContent(ordner).gegner.get('testgegner')?.name).toBe('Testgegner')
+      expect(inhaltAusDatenbank(db).gegner.get(vorlage.id)?.basis.hp).toBe(vorlage.basis.hp + 5)
+      expect(inhaltAusDatenbank(db).gegner.get('testgegner')?.name).toBe('Testgegner')
       // Ungültig: unbekannte Klasse im Pfad → 400 mit Problemen
       const kaputt = await speichern([{ art: 'figuren', id: 'tavi', daten: { ...tavi, pfad: ['gibtsnicht'] } }])
       expect(kaputt.statusCode).toBe(400)
       // Neue Kategorie, Gegner hineinschieben; eine Kategorie der falschen Art geht nicht
       expect((await speichern([{ art: 'kategorien', id: 'banditen', daten: { name: 'Banditen', art: 'vorlage', farbe: '#336699' } }])).statusCode).toBe(200)
       expect((await speichern([{ art: 'gegner', id: 'testgegner', daten: { ...vorlage, name: 'Testgegner', kategorie: 'banditen' } }])).statusCode).toBe(200)
-      expect(loadCoreContent(ordner).gegner.get('testgegner')?.kategorie).toBe('banditen')
+      expect(inhaltAusDatenbank(db).gegner.get('testgegner')?.kategorie).toBe('banditen')
       expect((await speichern([{ art: 'gegner', id: 'testgegner', daten: { ...vorlage, kategorie: 'erben' } }])).statusCode).toBe(400)
       // Eine Kategorie mit Einträgen lässt sich nicht löschen
       expect((await speichern([{ art: 'kategorien', id: 'banditen', daten: null }])).statusCode).toBe(400)
       // Löschen: Datei weg; wer in einer Begegnung steht, bleibt
       expect((await speichern([{ art: 'gegner', id: 'testgegner', daten: null }, { art: 'kategorien', id: 'banditen', daten: null }])).statusCode).toBe(200)
-      expect(existsSync(join(ordner, 'gegner', 'testgegner.json'))).toBe(false)
+      expect(ausDb('gegner', 'testgegner')).toBeUndefined()
       const gebraucht = await speichern([{ art: 'gegner', id: 'geschriebener_soldat', daten: null }])
       expect(gebraucht.statusCode).toBe(400)
       expect(gebraucht.json().probleme.join(' ')).toContain('geschriebener_soldat')
       expect((await speichern([{ art: 'figuren', id: 'tavi', daten: null }])).statusCode).toBe(200)
-      expect(loadCoreContent(ordner).figuren.has('tavi')).toBe(false)
+      expect(inhaltAusDatenbank(db).figuren.has('tavi')).toBe(false)
     } finally {
       await w.close()
     }

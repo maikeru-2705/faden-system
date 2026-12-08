@@ -1,10 +1,11 @@
-/** Werkstatt der SL: Karten, Begegnungen, Szenen, Fähigkeiten, Bilder (Meilenstein 2a, E-114). Figuren und Gegner pflegt die SL in „Figuren“ (E-136). */
+/** Werkstatt der SL: Karten, Begegnungen, Szenen, Fähigkeiten, Bilder, Austausch (Meilenstein 2a, E-114, E-141). Figuren und Gegner pflegt die SL in „Figuren“ (E-136). */
 import { useState } from 'react'
 import { BegegnungsEditor } from './BegegnungsEditor.tsx'
 import { KartenEditor } from './KartenEditor.tsx'
 import { BilderEditor } from './BilderEditor.tsx'
 import { SzenenEditor } from './SzenenEditor.tsx'
 import { FaehigkeitenEditor } from './FaehigkeitenEditor.tsx'
+import { AustauschEditor } from './AustauschEditor.tsx'
 import type { MusikDaten } from '../verbindung.ts'
 import type { Befehl, Spielstand } from '@faden/game'
 
@@ -23,7 +24,7 @@ export function Werkstatt({
   musik: MusikDaten | null
   befehl: (b: Befehl) => Promise<string | null>
 }) {
-  const [bereich, setBereich] = useState<'karten' | 'begegnungen' | 'szenen' | 'faehigkeiten' | 'bilder'>('karten')
+  const [bereich, setBereich] = useState<'karten' | 'begegnungen' | 'szenen' | 'faehigkeiten' | 'bilder' | 'austausch'>('karten')
   return (
     <div className="werkstatt">
       <div role="tablist" className="reiter werkstatt-reiter">
@@ -42,6 +43,9 @@ export function Werkstatt({
         <button role="tab" aria-selected={bereich === 'bilder'} onClick={() => setBereich('bilder')}>
           Bilder
         </button>
+        <button role="tab" aria-selected={bereich === 'austausch'} onClick={() => setBereich('austausch')}>
+          Austausch
+        </button>
       </div>
       {bereich === 'karten' ? (
         <KartenEditor inhaltVersion={inhaltVersion} bilder={bilder} />
@@ -51,6 +55,8 @@ export function Werkstatt({
         <SzenenEditor inhaltVersion={inhaltVersion} bilder={bilder} musik={musik} />
       ) : bereich === 'faehigkeiten' ? (
         <FaehigkeitenEditor inhaltVersion={inhaltVersion} />
+      ) : bereich === 'austausch' ? (
+        <AustauschEditor inhaltVersion={inhaltVersion} />
       ) : (
         <BilderEditor stand={stand} bilder={bilder} befehl={befehl} />
       )}

@@ -40,11 +40,10 @@ npm-Workspaces (E-39), TypeScript strict, Node 22+.
 |---|---|
 | `packages/shared` | Zufall (seedbar, aus Aldgrove), Hilfsfunktionen |
 | `packages/rules` | Regelkern: Kampfwerte, Vorhersage, Schlagabtausch, Fähigkeiten-Effekte, Kampfkünste, Proben, Stufenaufstieg, EP, Bewegung, Am Boden / Todesproben |
-| `packages/content` | Spieldaten (Zod-geprüft): Klassen, Waffen, Gelände, Gegnervorlagen, Fähigkeiten, Kampfkünste, Erben, Karten, Begegnungen |
+| `packages/content` | Spieldaten (Zod-geprüft): Klassen, Waffen, Gelände, Fähigkeiten, Kampfkünste; Schemas und Prüfung für Karten, Begegnungen, Figuren, Gegner; `testdaten/` (One-Shot, nur für Tests) |
 | `packages/game` | Live-Spiel: Spielstand, Ereignisse + Reducer, Befehle mit Regelprüfung (Bewegung, Angriff, Heilen, Phasen, SL-Eingriffe), Spielerfiguren (Erschaffung, EP, Aufstieg, Klassen, Inventar) |
 | `apps/server` | Fastify + WebSocket, `node:sqlite`; Einladungslinks, SL-Passwort, Ereignisspeicher, Musik (Hochladen, Range, Gleichlauf), liefert die Web-App aus |
-| `apps/web` | React + Vite: SVG-Karte, Einheiten-Panel mit Vorhersage, Protokoll/Chat/Proben, SL-Reiter, **Werkstatt** (Karten- und Begegnungs-Editor) |
-| `inhalte/` | Karten und Begegnungen als JSON (E-66), geschrieben von der Werkstatt, [Erklärung](inhalte/README.md) |
+| `apps/web` | React + Vite: SVG-Karte, Einheiten-Panel mit Vorhersage, Protokoll/Chat/Proben, SL-Reiter, **Werkstatt** (Karten, Begegnungen, Szenen, Fähigkeiten, Bilder, Austausch) |
 
 ```sh
 npm install
@@ -61,7 +60,8 @@ npm run web:dev    # Entwicklung: Vite mit Hot Reload (Server separat: npm run s
 
 Hosting über Tailscale Funnel, Einladen und Spielablauf: [`docs/anleitung-plattform.md`](docs/anleitung-plattform.md).
 
-**Eigene Daten neben dem Code** (alles in `daten/`, nicht im Repo, beim Sichern mitkopieren):
+**Eigene Daten neben dem Code** (alles in `daten/`, nicht im Repo, beim Sichern mitkopieren). Das Repo enthält keine Inhalte – eine frisch geklonte Plattform startet leer (E-141):
+- `daten/faden.db`: Spielstand und alle Inhalte (Karten, Begegnungen, Szenen, Figuren, Gegner, Kategorien). Weitergeben über **Werkstatt → Austausch** (Export/Import als Datei).
 - `daten/musik/`: Musik, hochgeladen im Spiel über „Musik …“ (SL).
 - `daten/bilder/`: Bilder für Kampfszene und Marken, hochgeladen in **Werkstatt → Bilder** (SL).
 - `daten/klaenge/`: **eigene Klangeffekte**. Dateien einfach hineinlegen, z. B. `treffer.ogg`, `krit-2.mp3`, `phase_gegner.wav`, dann Seite neu laden. Alle Namen und Tipps: [`docs/eigene-klaenge.md`](docs/eigene-klaenge.md).
@@ -69,7 +69,7 @@ Hosting über Tailscale Funnel, Einladen und Spielablauf: [`docs/anleitung-platt
 - **Regelwerk lesen:** [Klassen](docs/regelwerk/klassen.md) · [Waffen](docs/regelwerk/waffen.md) · [Gelände](docs/regelwerk/gelaende.md) · [Gegner](docs/regelwerk/gegner.md) · [Fähigkeiten](docs/regelwerk/faehigkeiten.md) · [Kampfkünste](docs/regelwerk/kampfkuenste.md)
 - **Balance:** [Bericht](docs/balance/bericht.md)
 - **Vorhersage-Rechner** für den Papier-Playtest: `tools/rechner/` → `docs/rechner/vorhersage.html`
-- Karten und Begegnungen baut man in der Werkstatt (oder in `inhalte/*.json`). Andere Zahlen ändert man in `packages/content/src/data/*.ts`, danach `npm run regelwerk` und `npm run balance` neu laufen lassen.
+- Karten, Begegnungen, Figuren und Gegner baut man in der Plattform (Werkstatt, Figuren). Die Skripte lesen sie aus `daten/faden.db` (ohne Inhalte: die Testdaten). Regelzahlen stehen in `packages/content/src/data/*.ts`, danach `npm run regelwerk` und `npm run balance` neu laufen lassen.
 
 ## Arbeitsweise
 - Sprache: Deutsch (Regeln, UI, Doku).

@@ -822,20 +822,20 @@ a.knopf { color: var(--ink); text-decoration: none; }
 /* Werkstatt: Erben und Gegner (E-122) – Liste · Formular · Vorschau */
 .figuren-werkstatt { display: grid; grid-template-columns: 280px minmax(0, 1fr) 300px; gap: 12px; padding: 12px; min-height: 0; overflow: hidden; }
 @media (max-width: 1250px) { .figuren-werkstatt { grid-template-columns: 240px minmax(0, 1fr); } .figuren-werkstatt-vorschau { grid-column: 2; } }
-.figuren-werkstatt > .panel { margin: 0; min-height: 0; overflow-y: auto; }
+.figuren-werkstatt > .panel { margin: 0; min-height: 0; overflow-y: auto; align-content: start; }
 .figuren-werkstatt-liste { display: flex; flex-direction: column; gap: 8px; }
 .werkstatt-eintraege { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .figuren-werkstatt-leer { grid-column: 2 / -1; }
 .werkstatt-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); position: sticky; top: -12px; background: var(--panel); z-index: 2; padding-top: 4px; }
 .werkstatt-kopf h2 { font-size: 1.25rem; text-transform: none; letter-spacing: 0.02em; color: var(--ink); }
-.werkstatt-formular { display: grid; gap: 12px; margin-top: 12px; }
-.werkstatt-karte { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px 14px; display: grid; gap: 8px; }
+.werkstatt-formular { display: grid; gap: 12px; margin-top: 12px; align-content: start; }
+.werkstatt-karte { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px 14px; display: grid; gap: 8px; align-content: start; }
 .werkstatt-karte legend { font-family: var(--titel); font-weight: 700; font-size: 0.85rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); padding: 0 6px; }
 .werkstatt-karte h4 { margin: 6px 0 0; font-size: 0.85rem; color: var(--muted); }
 .werkstatt-karte > .hinweis { margin: 0; }
-.feld-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px 12px; }
+.feld-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px 12px; align-content: start; align-items: start; }
 .feld-raster.schmal { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
-.feld-raster label, .rang-editor label { display: grid; gap: 2px; font-size: 0.82rem; color: var(--muted); }
+.feld-raster label, .rang-editor label { display: grid; gap: 3px; align-content: start; font-size: 0.82rem; color: var(--muted); }
 .feld-raster label.breit { grid-column: 1 / -1; }
 .feld-raster input, .feld-raster select, .feld-raster textarea { color: var(--ink); }
 .werte-editor { border-collapse: collapse; width: 100%; font-size: 0.85rem; }

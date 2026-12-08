@@ -24,6 +24,14 @@ export function erkenneFormat(k: Buffer): { mime: string; endung: string } | nul
   return null
 }
 
+/** Musik vor einem Kampf auf der Erkundungskarte (E-132). */
+interface VorKampf {
+  titel: string
+  position: number
+  lief: boolean
+  wiederholen: MusikZustand['wiederholen']
+}
+
 export class MusikDienst {
   zustand: MusikZustand
   private timer: ReturnType<typeof setTimeout> | undefined
@@ -136,6 +144,26 @@ export class MusikDienst {
     if (!liste.length) return 'Die Musik dieser Begegnung gibt es nicht (mehr).'
     const t = this.zustand.zufall ? liste[Math.min(liste.length - 1, Math.floor(this.zufall() * liste.length))]! : liste[0]!
     return this.setzen({ ...this.zustand, titel: t.id, start: jetzt, position: 0, wiederholen: 'liste' })
+  }
+
+  /**
+   * Erkundung (E-132): Was vor dem Kampf lief, merken (Titel, Position, lief es?), damit es nach dem Kampf
+   * weitergeht. Übersteht einen Neustart (Konfiguration).
+   */
+  vorKampfMerken() {
+    const z = this.zustand
+    const v: VorKampf | null = z.titel ? { titel: z.titel, position: z.start === null ? z.position : musikPosition(z, this.jetzt()), lief: z.start !== null, wiederholen: z.wiederholen } : null
+    this.db.setzeKonfig('musik_vor_kampf', JSON.stringify(v))
+  }
+
+  /** Nach dem Kampf in der Erkundung: die gemerkte Musik dort fortsetzen, wo sie war (ohne gemerkte Musik: Stille). */
+  vorKampfFortsetzen(): string | null {
+    const roh = this.db.konfig('musik_vor_kampf')
+    this.db.setzeKonfig('musik_vor_kampf', 'null')
+    const v = roh ? (JSON.parse(roh) as VorKampf | null) : null
+    if (!v || !this.titel().some((t) => t.id === v.titel)) return this.aktion({ art: 'stopp' })
+    const jetzt = this.jetzt()
+    return this.setzen({ ...this.zustand, titel: v.titel, wiederholen: v.wiederholen, start: v.lief ? jetzt - v.position * 1000 : null, position: v.lief ? 0 : v.position })
   }
 
   /** Steuerung durch die SL. Gibt einen Fehlertext zurück oder null. */

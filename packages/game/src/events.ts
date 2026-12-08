@@ -6,7 +6,7 @@ import type { DownedState, MovementRankType, Stats, Strike, WeaponType } from '@
 import type { Erschaffung, FigurState, Slots, SlotWahl } from './figuren.ts'
 import { SLOTS } from '@faden/content'
 import type { Ankuendigung, Ausschnitt, EinheitState, ProbenAnfrage, Seite, Spielstand } from './state.ts'
-import { erkundetFrei, leererStand } from './state.ts'
+import { erkundetFrei, leererStand, SPONTAN } from './state.ts'
 import { nachPhasenende, type ZustandEintrag } from './zustaende.ts'
 import type { Wolke } from './flaeche.ts'
 
@@ -290,7 +290,8 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
         wolken: [],
         aufstellung: ev.aufstellung ?? null,
         // Ohne Aufstellung beginnt der Kampf sofort: dann gleich die Zielansage (E-125)
-        zielAnsage: !ev.aufstellung,
+        // Spontaner Kampf auf der Erkundungskarte (E-132): kein Ziel anzusagen, es geht sofort los
+        zielAnsage: !ev.aufstellung && ev.begegnung !== SPONTAN,
       }
     case 'begegnung/beendet': {
       // Kapitel (E-100): Inventar, Ladungen, HP, Haltbarkeit bleiben; Rückzug = 1 Wunde und 1 HP; am Boden = 1 HP

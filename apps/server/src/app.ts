@@ -616,6 +616,7 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
       if (!ergebnis) return senden(v, { typ: 'fehler', text: 'Unbekannter Befehl.', anfrage })
       if (!ergebnis.ok) return senden(v, { typ: 'fehler', text: ergebnis.fehler, anfrage })
       const neu: GespeichertesEreignis[] = []
+      const begegnungVorher = stand.begegnung
       for (const ev of ergebnis.ereignisse) {
         const g = db.ereignisAnhaengen(aktuell.name, ev)
         stand = anwenden(stand, ev)
@@ -629,8 +630,17 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
         const f = m && (m.titel || m.liste) ? musik.begegnungStarten(m) : null
         if (f) app.log.warn(f)
       }
-      // Begegnung beendet (E-125): auch die Musik der Begegnung für alle stoppen
-      if (musik && neu.some((e) => e.ereignis.typ === 'begegnung/beendet')) musik.aktion({ art: 'stopp' })
+      // Kampf auf der Erkundungskarte (E-132): die laufende Musik merken
+      if (musik && stand.erkundung && neu.some((e) => e.ereignis.typ === 'begegnung/gestartet')) musik.vorKampfMerken()
+      // Begegnung beendet (E-125): auch die Musik der Begegnung für alle stoppen.
+      // Auf der Erkundungskarte (E-132): Hatte der Kampf eigene Musik, läuft danach wieder die von vorher; sonst läuft sie einfach weiter.
+      if (musik && neu.some((e) => e.ereignis.typ === 'begegnung/beendet')) {
+        if (!stand.erkundung) musik.aktion({ art: 'stopp' })
+        else {
+          const m = begegnungVorher ? content.begegnungen.get(begegnungVorher)?.musik : undefined
+          if (m && (m.titel || m.liste)) musik.vorKampfFortsetzen()
+        }
+      }
       // Szene gezeigt/beendet: zuerst den passenden Inhalt schicken (nur Berechtigte bekommen den Text, E-102)
       // Erkundung (E-132): Bereich aufgedeckt, Erkundung begonnen/beendet – die Spieler bekommen die Karte neu
       const nebel = (t: string) => t.startsWith('szene/') || t.startsWith('bereich/') || t === 'erkundung/gestartet' || t === 'erkundung/beendet' || (t === 'begegnung/gestartet' && !!stand.erkundung)

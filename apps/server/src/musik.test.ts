@@ -50,7 +50,7 @@ describe('Musik über Server und Verbindung', () => {
     db = new Datenbank(':memory:')
     await slPasswortSetzen(db, PASSWORT)
     ordner = mkdtempSync(join(tmpdir(), 'faden-musik-'))
-    app = await baueApp({ db, content: loadCoreContent(), musikOrdner: ordner })
+    app = await baueApp({ db, content: loadCoreContent(), musikOrdner: ordner, inhalteOrdner: mkdtempSync(join(tmpdir(), 'faden-musik-inhalte-')) })
     basis = await app.listen({ port: 0, host: '127.0.0.1' })
   })
   afterEach(async () => {
@@ -146,6 +146,51 @@ describe('Musik über Server und Verbindung', () => {
     a.ws.close()
     b.ws.close()
   })
+
+  it('Erkundung (E-132): Kampfmusik endet mit dem Kampf, dann läuft die Musik von vorher; spontane Kämpfe lassen sie laufen', async () => {
+    const s = await sl()
+    const hoehle = (await hochladen(s, MP3)).json().id as string
+    const boss = (await hochladen(s, MP3)).json().id as string
+    const karte = {
+      name: 'Höhle', art: 'erkundung', legende: { '.': 'ebene' }, beschreibung: '-', zeilen: ['......', '......'],
+      zonen: [{ id: 'start', name: 'Start', art: 'start', felder: [[0, 0], [0, 1], [1, 0], [1, 1]] }], objekte: [],
+    }
+    expect((await app.inject({ method: 'PUT', url: '/api/sl/karten/hoehle', payload: karte, headers: { cookie: s } })).statusCode).toBe(200)
+    const beg = { name: 'Boss', ort: '-', karte: 'hoehle', schwierigkeit: 'leicht', startzonen: ['start'], siegbedingung: '-', gegner: [{ vorlage: 'geschriebener_soldat', stufe: 1, feld: [5, 1] }], musik: { titel: boss } }
+    expect((await app.inject({ method: 'PUT', url: '/api/sl/begegnungen/hoehle_boss', payload: beg, headers: { cookie: s } })).statusCode).toBe(200)
+    const ws = new WebSocket(basis.replace('http', 'ws') + '/ws', { headers: { cookie: s } })
+    await new Promise((r) => ws.once('open', r))
+    let n = 0
+    const schicke = (nachricht: Record<string, unknown>) =>
+      new Promise<void>((resolve, reject) => {
+        const anfrage = `e${++n}`
+        const f = (roh: Buffer) => {
+          const m = JSON.parse(roh.toString()) as { typ: string; anfrage?: string; text?: string }
+          if (m.anfrage !== anfrage) return
+          ws.off('message', f)
+          if (m.typ === 'fehler') reject(new Error(m.text))
+          else resolve()
+        }
+        ws.on('message', f)
+        ws.send(JSON.stringify({ ...nachricht, anfrage }))
+      })
+    const befehl = (b: Record<string, unknown>) => schicke({ typ: 'befehl', befehl: b })
+    const titel = () => (JSON.parse(db.konfig('musik_zustand') ?? '{}') as { titel: string | null }).titel
+    await schicke({ typ: 'musik', aktion: { art: 'spielen', titel: hoehle } })
+    await befehl({ typ: 'erkundung_starten', karte: 'hoehle', teilnehmer: ['bram'] })
+    await befehl({ typ: 'kampf_hier', begegnung: 'hoehle_boss', beginnt: 'spieler' })
+    expect(titel()).toBe(hoehle)
+    await befehl({ typ: 'ziel_ansage_schliessen' })
+    expect(titel()).toBe(boss)
+    await befehl({ typ: 'begegnung_beenden' })
+    expect(titel()).toBe(hoehle)
+    // Spontan: keine eigene Musik, die Höhlenmusik läuft einfach weiter
+    await befehl({ typ: 'marke_setzen', vorlage: 'geschriebener_soldat', stufe: 1, x: 4, y: 0 })
+    await befehl({ typ: 'kampf_hier', beginnt: 'gegner' })
+    await befehl({ typ: 'begegnung_beenden' })
+    expect(titel()).toBe(hoehle)
+    ws.close()
+  })
 })
 
 describe('Musikdienst: Ablauf', () => {
@@ -192,6 +237,27 @@ describe('Musikdienst: Ablauf', () => {
     expect(d.begegnungStarten({ liste: 'Boss' })).toBeNull()
     expect(d.zustand).toMatchObject({ titel: a.id, wiederholen: 'liste' })
     expect(d.begegnungStarten({ liste: 'Gibt es nicht' })).toMatch(/gibt es nicht/)
+    d.beenden()
+  })
+
+  it('Erkundung (E-132): Musik vor dem Kampf merken und danach dort fortsetzen', async () => {
+    const { d } = dienst()
+    const a = (await d.hochladen(Readable.from([MP3]), { name: 'Höhle', liste: 'Erkundung', dauer: 300 })) as MusikTitel
+    const b = (await d.hochladen(Readable.from([MP3]), { name: 'Kampf', liste: 'Boss', dauer: 300 })) as MusikTitel
+    d.aktion({ art: 'spielen', titel: a.id })
+    d.aktion({ art: 'springen', position: 42 })
+    d.vorKampfMerken()
+    d.begegnungStarten({ titel: b.id })
+    expect(d.zustand.titel).toBe(b.id)
+    expect(d.vorKampfFortsetzen()).toBeNull()
+    expect(d.zustand).toMatchObject({ titel: a.id, wiederholen: 'liste' })
+    expect(Date.now() - d.zustand.start!).toBeGreaterThanOrEqual(42000 - 50)
+    // Lief vorher nichts, ist nach dem Kampf Stille
+    d.aktion({ art: 'stopp' })
+    d.vorKampfMerken()
+    d.begegnungStarten({ titel: b.id })
+    d.vorKampfFortsetzen()
+    expect(d.zustand.titel).toBeNull()
     d.beenden()
   })
 

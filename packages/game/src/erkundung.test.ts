@@ -98,6 +98,7 @@ describe('Erkundung (E-132)', () => {
     expect(versuch(s, { typ: 'kampf_hier', begegnung: 'fremd', beginnt: 'spieler' })).toMatchObject({ ok: false })
     s = lauf(s, { typ: 'kampf_hier', begegnung: 'ueberfall', beginnt: 'gegner' })
     expect(s.begegnung).toBe('ueberfall')
+    expect(s.zielAnsage).toBe(true)
     expect(s.runde).toBe(0)
     expect(s.phase).toBe('gegner')
     expect(s.einheiten[B]).toMatchObject({ x: 0, y: 0 })
@@ -120,6 +121,8 @@ describe('Erkundung (E-132)', () => {
     s = lauf(s, { typ: 'marke_setzen', vorlage: 'geschriebener_soldat', stufe: 1, x: 3, y: 0 })
     s = lauf(s, { typ: 'kampf_hier', beginnt: 'spieler' })
     expect(s.begegnung).toBe(SPONTAN)
+    // Spontan: keine Zielansage, es geht sofort los
+    expect(s.zielAnsage).toBe(false)
     const [g1, g2] = Object.values(s.einheiten).filter((e) => e.seite === 'gegner')
     s = aendern(s, g1!.id, { aktiv: false, status: 'gefallen', hp: 0 })
     s = aendern(s, B, { x: 2, y: 2, hp: 5, erstarrung: 2, hatBewegt: true, hatGehandelt: true })

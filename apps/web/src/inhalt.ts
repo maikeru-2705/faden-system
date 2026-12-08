@@ -67,8 +67,13 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
       const art = ev.beginnt === 'gegner' ? ' Hinterhalt – die Gegner sind zuerst dran!' : ''
       return (name ? `Begegnung „${name}“ beginnt.` : 'Kampf!') + art
     }
-    case 'begegnung/beendet':
-      return s.erkundung ? 'Der Kampf ist vorbei – die Erkundung geht weiter.' : 'Die Begegnung ist beendet.'
+    case 'begegnung/ausgang':
+      if (!ev.ausgang) return 'Die Spielleitung nimmt den Ausgang zurück – weiter geht es.'
+      return (ev.ausgang.art === 'sieg' ? 'Sieg!' : 'Niederlage.') + (ev.ausgang.grund ? ' ' + ev.ausgang.grund : '')
+    case 'begegnung/beendet': {
+      const wie = ev.ausgang === 'sieg' ? 'gewonnen' : ev.ausgang === 'niederlage' ? 'verloren' : 'abgebrochen'
+      return s.erkundung ? `Der Kampf ist vorbei (${wie}) – die Erkundung geht weiter.` : `Die Begegnung ist beendet (${wie}).`
+    }
     case 'gespraech/gezeigt': {
       const wer = (sp: 'gegner' | 'held') => name(s, sp === 'gegner' ? ev.gegner : ev.held)
       return ev.zeilen.map((z) => `${wer(z.sprecher)}: „${z.text}“`).join(' · ')

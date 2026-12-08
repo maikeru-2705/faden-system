@@ -481,7 +481,7 @@ function SlWerkzeuge({ c, f, lager, aus }: { c: Content; f: FigurState; lager: b
           Training
         </button>
       </form>
-      {!lager && <p className="hinweis">Training (Rang-EP) geht nur im Lager. Erst die laufende Begegnung beenden (Spiel → SL → Beenden). „EP geben“ geht immer.</p>}
+      {!lager && <p className="hinweis">Training (Rang-EP) geht nur im Lager. Erst die laufende Begegnung abschließen (Spiel → SL → Runde). „EP geben“ geht immer.</p>}
       <form
         className="zeile"
         onSubmit={(e) => {

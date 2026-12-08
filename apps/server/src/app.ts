@@ -636,6 +636,11 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
       }
       // Kampf auf der Erkundungskarte (E-132): die laufende Musik merken
       if (musik && stand.erkundung && neu.some((e) => e.ereignis.typ === 'begegnung/gestartet')) musik.vorKampfMerken()
+      // Sieg/Niederlage (E-138): eigene Musik der Begegnung anhalten, damit der Klang des Ausgangs frei steht
+      if (musik && stand.begegnung && neu.some((e) => e.ereignis.typ === 'begegnung/ausgang' && e.ereignis.ausgang)) {
+        const m = content.begegnungen.get(stand.begegnung)?.musik
+        if (m && (m.titel || m.liste)) musik.aktion({ art: 'stopp' })
+      }
       // Begegnung beendet (E-125): auch die Musik der Begegnung für alle stoppen.
       // Auf der Erkundungskarte (E-132): Hatte der Kampf eigene Musik, läuft danach wieder die von vorher; sonst läuft sie einfach weiter.
       if (musik && neu.some((e) => e.ereignis.typ === 'begegnung/beendet')) {

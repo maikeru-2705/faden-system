@@ -44,6 +44,8 @@ interface Props {
   treffer?: Record<string, { text: string; krit: boolean; n: number }>
   /** SL sieht verdeckte Bereiche schraffiert und alles darauf; Spieler sehen dort nichts (E-132). */
   istSl?: boolean
+  /** Liegt über der ganzen Karte und sperrt sie (Sieg/Niederlage, E-138). */
+  ueberlagerung?: ReactNode
 }
 
 export const bildSchluessel = (e: EinheitState) => (e.quelle.kind === 'figur' ? `figur_${e.quelle.id}` : `gegner_${e.quelle.vorlage}`)
@@ -60,7 +62,7 @@ export function Karte(p: Props) {
   return <KartenFlaeche {...p} karte={karte} />
 }
 
-function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit, bilder, bedrohungZeigen, setBedrohungZeigen, eigene, menue, treffer, vorschau, karte, istSl }: Props & { karte: NonNullable<ReturnType<typeof content.karten.get>> }) {
+function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit, bilder, bedrohungZeigen, setBedrohungZeigen, eigene, menue, treffer, vorschau, karte, istSl, ueberlagerung }: Props & { karte: NonNullable<ReturnType<typeof content.karten.get>> }) {
   const breite = karte.zeilen[0]!.length
   const hoehe = karte.zeilen.length
   const ansicht = useKartenAnsicht(breite * Z, hoehe * Z, { minBreite: 6 * Z })
@@ -239,6 +241,7 @@ function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit,
           {menue.inhalt}
         </div>
       )}
+      {ueberlagerung}
     </div>
   )
 }

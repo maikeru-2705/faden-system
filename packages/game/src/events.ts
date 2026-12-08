@@ -6,7 +6,7 @@ import type { DownedState, MovementRankType, Stats, Strike, WeaponType } from '@
 import type { Erschaffung, FigurState, Slots, SlotWahl } from './figuren.ts'
 import { SLOTS } from '@faden/content'
 import type { Ankuendigung, Ausschnitt, EinheitState, ProbenAnfrage, Seite, Spielstand } from './state.ts'
-import { erkundetFrei, leererStand, SPONTAN } from './state.ts'
+import { type Ausgang, erkundetFrei, leererStand, SPONTAN } from './state.ts'
 import { nachPhasenende, type ZustandEintrag } from './zustaende.ts'
 import type { Wolke } from './flaeche.ts'
 
@@ -58,7 +58,10 @@ export type Ereignis =
   /** Angeforderte Probe (E-103) und ihr Abbruch. */
   | { typ: 'probe/angefordert'; anfrage: ProbenAnfrage }
   | { typ: 'probe/abgebrochen'; id: string }
-  | { typ: 'begegnung/beendet' }
+  /** Ausgang festgestellt bzw. zurückgenommen (E-138): ausgang null = weiterkämpfen. */
+  | { typ: 'begegnung/ausgang'; ausgang: Ausgang | null }
+  /** ausgang: so ging sie aus (E-138); fehlt = von der SL abgebrochen. */
+  | { typ: 'begegnung/beendet'; ausgang?: Ausgang['art'] }
   /** Lager (E-33, E-100): alle Spielerfiguren wieder voll, Wunden und Erstarrung weg. hp: volle HP der Einheiten auf der Erkundungskarte (E-132). */
   | { typ: 'lager/aufgeschlagen'; hp?: Record<string, number> }
   /** Szene/Handout zeigen und beenden (E-102). */
@@ -279,6 +282,8 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
     case 'begegnung/gestartet':
       return {
         ...s,
+        ausgang: null,
+        ausgangAus: false,
         begegnung: ev.begegnung,
         karte: ev.karte,
         runde: ev.beginnt === 'gegner' ? 0 : 1,
@@ -296,10 +301,12 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
         // Spontaner Kampf auf der Erkundungskarte (E-132): kein Ziel anzusagen, es geht sofort los
         zielAnsage: !ev.aufstellung && ev.begegnung !== SPONTAN,
       }
+    case 'begegnung/ausgang':
+      return { ...s, ausgang: ev.ausgang, ...(ev.ausgang ? {} : { ausgangAus: true }) }
     case 'begegnung/beendet': {
       // Kapitel (E-100): Inventar, Ladungen, HP, Haltbarkeit bleiben; Rückzug = 1 Wunde und 1 HP; am Boden = 1 HP
       const figuren = kapitelAusEinheiten(s)
-      const ende = { ...s, figuren, begegnung: null, runde: 0, phase: 'spieler' as const, wolken: [], aufstellung: null, zielAnsage: false, ankuendigungen: [] }
+      const ende = { ...s, figuren, begegnung: null, runde: 0, phase: 'spieler' as const, wolken: [], aufstellung: null, zielAnsage: false, ankuendigungen: [], ausgang: null, ausgangAus: false }
       if (s.erkundung) {
         // Zurück in die Erkundung auf derselben Karte (E-132): Helden bleiben stehen, wer noch steht, auch
         const einheiten: Record<string, EinheitState> = {}

@@ -293,7 +293,11 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
           <button className="primaer" disabled={!!stand.erkundung} onClick={() => ausfuehren({ typ: 'begegnung_starten', begegnung, startzone: zone, teilnehmer, aufstellung: mitAufstellung })}>
             {stand.begegnung ? 'Neu starten' : 'Starten'}
           </button>
-          {stand.begegnung && <button onClick={() => ausfuehren({ typ: 'begegnung_beenden' })}>{stand.erkundung ? 'Kampf beenden' : 'Beenden'}</button>}
+          {stand.begegnung && (
+            <button title="Abrupt beenden, ohne Sieg oder Niederlage" onClick={() => ausfuehren({ typ: 'begegnung_beenden' })}>
+              {stand.ausgang ? 'Abschließen' : stand.erkundung ? 'Kampf abbrechen' : 'Abbrechen'}
+            </button>
+          )}
         </div>
       </section>
       )}
@@ -301,7 +305,8 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
       {bereich === 'runde' && stand.begegnung && (
         <section className="panel">
           <h2>{stand.runde === 0 ? 'Hinterhalt' : `Runde ${stand.runde}`} · {stand.phase === 'spieler' ? 'Spielerphase' : 'Gegnerphase'}</h2>
-          {stand.erkundung && <p className="hinweis">Kampf auf der Erkundungskarte: Nach „Begegnung beenden“ geht die Erkundung hier weiter.</p>}
+          {stand.erkundung && <p className="hinweis">Kampf auf der Erkundungskarte: Nach dem Abschließen geht die Erkundung hier weiter.</p>}
+          <AusgangSteuerung stand={stand} ausfuehren={ausfuehren} />
           <Sieg stand={stand} ausfuehren={ausfuehren} />
           <div className="knopf-reihe">
             <button className="primaer" onClick={() => ausfuehren({ typ: 'phase_beenden' })}>
@@ -528,17 +533,56 @@ function Gegnerzug({ stand, ausfuehren }: { stand: Spielstand; ausfuehren: (b: B
   )
 }
 
-/** Sieg-Hinweis (E-80): alle Gegner besiegt und keine bedingungslose Verstärkung mehr ausstehend. */
+/**
+ * Sieg, Niederlage, Abbruch (E-138). Steht der Ausgang fest, sehen alle die Einblendung über der Karte;
+ * „Abschließen“ beendet die Begegnung damit, „Weiterkämpfen“ nimmt ihn zurück (dann nicht mehr von selbst).
+ */
+function AusgangSteuerung({ stand, ausfuehren }: { stand: Spielstand; ausfuehren: (b: Befehl) => void }) {
+  const a = stand.ausgang
+  if (a)
+    return (
+      <div className={`ausgang-steuerung ${a.art}`} role="status">
+        <p>
+          <strong>{a.art === 'sieg' ? 'Sieg' : 'Niederlage'}</strong>
+          {a.auto ? ' – von selbst erkannt' : ''}
+          {a.grund ? `: ${a.grund}` : ''}. Alle sehen die Einblendung; die Karte ist gesperrt.
+        </p>
+        <div className="knopf-reihe">
+          <button className="primaer" onClick={() => ausfuehren({ typ: 'begegnung_beenden' })}>
+            Abschließen
+          </button>
+          <button className="leise" title="Ausgang zurücknehmen; in dieser Begegnung dann nicht mehr von selbst" onClick={() => ausfuehren({ typ: 'begegnung_ausgang', art: null })}>
+            Zurücknehmen, weiterkämpfen
+          </button>
+        </div>
+      </div>
+    )
+  return (
+    <div className="knopf-reihe">
+      <button title="Sieg ausrufen: Einblendung für alle, dann abschließen" onClick={() => ausfuehren({ typ: 'begegnung_ausgang', art: 'sieg' })}>
+        Gewonnen
+      </button>
+      <button title="Niederlage ausrufen: Einblendung für alle, dann abschließen" onClick={() => ausfuehren({ typ: 'begegnung_ausgang', art: 'niederlage' })}>
+        Verloren
+      </button>
+      <button className="leise" title="Abrupt beenden, ohne Sieg oder Niederlage" onClick={() => ausfuehren({ typ: 'begegnung_beenden' })}>
+        Begegnung abbrechen
+      </button>
+    </div>
+  )
+}
+
+/** Sieg-Hinweis (E-80): Bedingung erfüllt, aber kein Ausgang (die SL hat ihn zurückgenommen, E-138). */
 function Sieg({ stand, ausfuehren }: { stand: Spielstand; ausfuehren: (b: Befehl) => void }) {
   const s = siegStand(inhaltFuer(stand), stand)
-  if (!s?.erfuellt) return null
+  if (!s?.erfuellt || stand.ausgang) return null
   const b = stand.begegnung ? content.begegnungen.get(stand.begegnung) : undefined
   return (
     <div className="sieg" role="status">
       <strong>Sieg? {s.zeilen.filter((z) => z.erfuellt).map((z) => z.text).join(' · ')} – erfüllt.</strong>
       {b && <p className="hinweis">Siegbedingung: {b.siegbedingung}</p>}
-      <button className="primaer" onClick={() => ausfuehren({ typ: 'begegnung_beenden' })}>
-        Begegnung beenden
+      <button className="primaer" onClick={() => ausfuehren({ typ: 'begegnung_ausgang', art: 'sieg', grund: s.zeilen.filter((z) => z.erfuellt).map((z) => z.text).join(' · ') })}>
+        Gewonnen
       </button>
     </div>
   )
@@ -665,7 +709,7 @@ function ErkundungSteuerung({
     <>
       <section className="panel">
         <h2>Erkundung: {karte?.name ?? stand.erkundung.karte}</h2>
-        {!frei && <p className="hinweis">Es wird gekämpft. Nach dem Kampf („Runde“ → Begegnung beenden) geht die Erkundung hier weiter.</p>}
+        {!frei && <p className="hinweis">Es wird gekämpft. Nach dem Kampf („Runde“ → Abschließen bzw. Abbrechen) geht die Erkundung hier weiter.</p>}
         <label className="check" title="Spieler können ihre Figuren nicht mehr ziehen; du schon">
           <input type="checkbox" checked={stand.erkundung.gesperrt} onChange={(e) => ausfuehren({ typ: 'erkundung_sperren', an: e.target.checked })} /> Bewegung anhalten
         </label>

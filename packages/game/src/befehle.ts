@@ -28,6 +28,7 @@ import { hatZustand, mitZustand, naechstesPhasenende, type ZustandArt } from './
 import { aurenWuerfe, phasenBeginn, wolkeAuf, wolkenWurf } from './flaeche.ts'
 import { erkundetFrei, kannHandeln, type Ausschnitt, type EinheitState, type Seite, type Spielstand } from './state.ts'
 import { angeforderteProbe } from './proben.ts'
+import { ausgangPruefen } from './sieg.ts'
 import { FIGUR_BEFEHLE, figurBefehl, heilFortschritt, kampfFortschritt, nichtEingesetztFortschritt, type FigurBefehl } from './figurBefehle.ts'
 import { maxHpMitWunden, mitFiguren, WUNDEN_GRENZE } from './figuren.ts'
 import { gegnerVorschlag, offeneGegner } from './gegnerKi.ts'
@@ -53,7 +54,10 @@ export type Befehl =
   | { typ: 'bild_ausschnitt'; schluessel: string; ausschnitt: Ausschnitt | null }
   | { typ: 'probe_anfordern'; figur: string; wert: string; schwierigkeit: Difficulty; fertigkeit?: string; bonus?: number; notiz?: string }
   | { typ: 'probe_abbrechen'; id: string }
+  /** Abschließen bzw. abbrechen: steht ein Ausgang fest, schließt das die Begegnung damit ab; sonst Abbruch ohne Sieg/Niederlage (E-138). */
   | { typ: 'begegnung_beenden' }
+  /** SL: Sieg oder Niederlage ausrufen; null = zurücknehmen und weiterkämpfen (E-138). */
+  | { typ: 'begegnung_ausgang'; art: 'sieg' | 'niederlage' | null; grund?: string }
   | { typ: 'lager_aufschlagen' }
   | { typ: 'szene_zeigen'; szene: string; an?: string[] }
   | { typ: 'szene_beenden' }
@@ -249,7 +253,21 @@ function handelnPruefen(stand: Spielstand, akteur: Akteur, id: string): EinheitS
 }
 
 // ── Befehl ausführen ─────────────────────────────────────────────────────────
+/** Was geht, wenn der Ausgang feststeht (E-138): nur noch abschließen, zurücknehmen und was nichts auf der Karte ändert. */
+const NACH_AUSGANG = new Set<Befehl['typ']>(['begegnung_beenden', 'begegnung_ausgang', 'bild_ausschnitt', 'szene_zeigen', 'szene_beenden', 'zuteilen', 'chat', 'probe_anfordern', 'probe_abbrechen', 'probe'])
+
 export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akteur, b: Befehl, rng: Rng): Ergebnis {
+  if (stand.ausgang && !NACH_AUSGANG.has(b.typ)) return fehler(stand.ausgang.art === 'sieg' ? 'Die Begegnung ist gewonnen – die Spielleitung schließt sie ab.' : 'Die Begegnung ist verloren – die Spielleitung schließt sie ab.')
+  const r = befehlRoh(inhalt, stand, akteur, b, rng)
+  if (!r.ok || b.typ === 'begegnung_ausgang') return r
+  // Sieg oder Niederlage von selbst erkennen (E-138)
+  let neu = stand
+  for (const ev of r.ereignisse) neu = anwenden(neu, ev)
+  const a = ausgangPruefen(mitFiguren(inhalt, neu.figuren, neu.erbenSlots), neu)
+  return a ? ok(...r.ereignisse, { typ: 'begegnung/ausgang', ausgang: a }) : r
+}
+
+function befehlRoh(inhalt: Content, stand: Spielstand, akteur: Akteur, b: Befehl, rng: Rng): Ergebnis {
   // Freigegebene Spielerfiguren gehören ab hier zu den Spieldaten (E-70)
   const c = mitFiguren(inhalt, stand.figuren, stand.erbenSlots)
   const nurSl = () => (akteur.rolle === 'sl' ? null : fehler('Das darf nur die Spielleitung.'))
@@ -403,7 +421,15 @@ export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akt
       return ok({ typ: 'lager/aufgeschlagen', ...(hp ? { hp } : {}) })
     }
     case 'begegnung_beenden':
-      return nurSl() ?? ok(...nichtEingesetztFortschritt(c, stand, rng), { typ: 'begegnung/beendet' })
+      return nurSl() ?? ok(...nichtEingesetztFortschritt(c, stand, rng), { typ: 'begegnung/beendet', ...(stand.ausgang ? { ausgang: stand.ausgang.art } : {}) })
+    case 'begegnung_ausgang': {
+      const nein = nurSl()
+      if (nein) return nein
+      if (!stand.begegnung) return fehler('Es läuft keine Begegnung.')
+      if (b.art === null) return stand.ausgang ? ok({ typ: 'begegnung/ausgang', ausgang: null }) : fehler('Es steht noch kein Ausgang fest.')
+      const grund = b.grund?.trim().slice(0, 200)
+      return ok({ typ: 'begegnung/ausgang', ausgang: { art: b.art, ...(grund ? { grund } : {}) } })
+    }
     case 'zuteilen': {
       const nein = nurSl()
       if (nein) return nein

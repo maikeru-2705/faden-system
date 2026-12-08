@@ -17,6 +17,7 @@ import { MusikLeiste } from './musik/Musik.tsx'
 import { ZielAnsage } from './ZielAnsage.tsx'
 import { Kampfszene, leseSzenenEinstellung, SzenenVorwaermen } from './kampf/Kampfszene.tsx'
 import { Kampfgespraech, useKampfgespraeche } from './kampf/Kampfgespraech.tsx'
+import { AusgangEinblendung } from './Ausgang.tsx'
 import { Befehlsmenue, angreifbar, type MenueModus } from './Befehlsmenue.tsx'
 import { PhasenBanner, Randhinweise, useEreignisKlaenge } from './Rueckmeldung.tsx'
 import { SzenenAnzeige } from './Szenen.tsx'
@@ -353,11 +354,12 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
             setBedrohungZeigen={setBedrohungZeigen}
             eigene={eigene}
             treffer={treffer}
+            ueberlagerung={kartenStand.ausgang ? <AusgangEinblendung ausgang={kartenStand.ausgang} istSl={!!istSl} abschliessen={async () => setMeldung(await befehl({ typ: 'begegnung_beenden' }))} /> : null}
             vorschau={menueOffen ? vorschau : null}
             istSl={istSl}
             leerText={istSl ? 'Noch keine Begegnung. Starte sie im Reiter „SL“ oder in der Werkstatt.' : 'Noch keine Begegnung. Die Spielleitung startet sie gleich.'}
             menue={
-              menueOffen && gewaehlt && kannJetzt
+              menueOffen && gewaehlt && kannJetzt && !stand.ausgang
                 ? {
                     x: gewaehlt.x,
                     y: gewaehlt.y,

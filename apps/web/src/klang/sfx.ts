@@ -28,12 +28,13 @@ export type Klang =
   | 'hinweis'
   | 'aufstieg'
   | 'sieg'
+  | 'niederlage'
 
 export const KLANG_NAMEN: Klang[] = [
   'kampf_start', 'zielansage', 'schlag_schwert', 'schlag_lanze', 'schlag_axt', 'schlag_bogen', 'schlag_faust',
   'schlag_wunschmagie', 'schlag_willensmagie', 'schlag_stab', 'treffer', 'krit', 'krit_ansage', 'krit_aufladen',
   'verfehlt', 'faellt', 'phase_spieler', 'phase_gegner', 'menue', 'waehlen', 'zurueck', 'schritt', 'heilen',
-  'tuer', 'verstaerkung', 'hinweis', 'aufstieg', 'sieg',
+  'tuer', 'verstaerkung', 'hinweis', 'aufstieg', 'sieg', 'niederlage',
 ]
 export const KLANG_AUSWAHL = ['schlag', ...KLANG_NAMEN] as const
 type KlangEinstellung = (typeof KLANG_AUSWAHL)[number]
@@ -351,6 +352,12 @@ const KLAENGE: Record<Klang, (c: AudioContext, t: number) => void> = {
   sieg: (c, t) => {
     arpeggio(c, t, [523, 659, 784], 0.12, 0.35, 'triangle', 0.16)
     arpeggio(c, t + 0.4, [1047, 1319, 1568], 0, 1.1, 'triangle', 0.12)
+  },
+  // Niederlage (E-138): fallende Moll-Linie, tief und gedämpft
+  niederlage: (c, t) => {
+    arpeggio(c, t, [392, 311, 262], 0.28, 0.6, 'triangle', 0.14)
+    ton(c, t + 0.84, { typ: 'sawtooth', f: 131, bis: 98, dauer: 1.6, laut: 0.1, angriff: 0.08, filter: { typ: 'lowpass', f: 500 } })
+    ton(c, t + 0.84, { f: 196, bis: 147, dauer: 1.6, laut: 0.07 })
   },
 }
 

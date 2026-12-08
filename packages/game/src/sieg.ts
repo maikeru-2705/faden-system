@@ -1,9 +1,10 @@
 /**
  * Siegbedingungen (E-84): für alle sichtbarer Text mit Fortschritt, automatisch geprüft.
- * Eine erfüllte Bedingung genügt („oder“). Beenden bleibt Sache der SL (E-80).
+ * Eine erfüllte Bedingung genügt („oder“). Ist eine erfüllt, steht der Sieg fest (E-138, `ausgangPruefen`);
+ * abschließen bleibt Sache der SL (E-80).
  */
 import type { Content, Sieg } from '@faden/content'
-import type { EinheitState, Spielstand } from './state.ts'
+import { SPONTAN, type Ausgang, type EinheitState, type Spielstand } from './state.ts'
 
 export interface SiegZeile {
   text: string
@@ -19,7 +20,7 @@ export interface SiegStand {
 }
 
 /** Besiegt = vom Feld (gefallen/zurückgezogen) oder ganz erstarrt; wartende Verstärkung zählt als noch nicht besiegt. */
-const besiegt = (e: EinheitState) => (!e.aktiv && e.status !== 'wartet_auf_einsatz') || e.erstarrung >= 4
+export const besiegt = (e: EinheitState) => (!e.aktiv && e.status !== 'wartet_auf_einsatz') || e.erstarrung >= 4
 
 export function siegStand(c: Content, stand: Spielstand): SiegStand | null {
   const b = stand.begegnung ? c.begegnungen.get(stand.begegnung) : undefined
@@ -69,4 +70,23 @@ export function siegStand(c: Content, stand: Spielstand): SiegStand | null {
   }
   const zeilen = b.sieg.map(zeile)
   return { zeilen, erfuellt: zeilen.some((z) => z.erfuellt), nurSl: zeilen.length === 0 }
+}
+
+/**
+ * Steht der Ausgang fest (E-138)? Sieg: eine Siegbedingung ist erfüllt (spontaner Kampf: alle Gegner besiegt).
+ * Niederlage: kein Held steht mehr (alle gefallen, am Boden, zurückgezogen oder ganz erstarrt).
+ * Nicht während der Aufstellung, nicht wenn die SL zurückgenommen hat.
+ */
+export function ausgangPruefen(c: Content, stand: Spielstand): Ausgang | null {
+  if (!stand.begegnung || stand.ausgang || stand.ausgangAus || stand.aufstellung) return null
+  const einheiten = Object.values(stand.einheiten)
+  const helden = einheiten.filter((e) => e.seite === 'spieler' && e.status !== 'wartet_auf_einsatz')
+  if (helden.length > 0 && helden.every((e) => !e.aktiv || e.amBoden !== null || e.erstarrung >= 4)) return { art: 'niederlage', grund: 'Keiner der Helden steht mehr.', auto: true }
+  const s = siegStand(c, stand)
+  if (s?.erfuellt) return { art: 'sieg', grund: s.zeilen.filter((z) => z.erfuellt).map((z) => z.text).join(' · '), auto: true }
+  if (!s && stand.begegnung === SPONTAN) {
+    const gegner = einheiten.filter((e) => e.seite === 'gegner')
+    if (gegner.length > 0 && gegner.every(besiegt)) return { art: 'sieg', grund: 'Alle Gegner besiegt', auto: true }
+  }
+  return null
 }

@@ -13,7 +13,7 @@ export const KLANG_NAMEN = [
   'kampf_start', 'zielansage', 'schlag', 'schlag_schwert', 'schlag_lanze', 'schlag_axt', 'schlag_bogen', 'schlag_faust',
   'schlag_wunschmagie', 'schlag_willensmagie', 'schlag_stab', 'treffer', 'krit', 'krit_ansage', 'krit_aufladen',
   'verfehlt', 'faellt', 'phase_spieler', 'phase_gegner', 'menue', 'waehlen', 'zurueck', 'schritt', 'heilen',
-  'tuer', 'verstaerkung', 'hinweis', 'aufstieg', 'sieg',
+  'tuer', 'verstaerkung', 'hinweis', 'aufstieg', 'sieg', 'niederlage',
 ] as const
 export type KlangName = (typeof KLANG_NAMEN)[number]
 

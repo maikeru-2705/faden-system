@@ -70,13 +70,14 @@ Reiter **SL** → Name eintragen → **Link erstellen** → **Kopieren** → den
 4. **Karte:** Mausrad oder **+**/**−** zoomt, Ziehen verschiebt (Tablet: zwei Finger), das Rahmensymbol zeigt wieder alles. Das **Auge** zeigt die Bedrohung: wohin die Gegner kommen. Beim Überfahren zeigt ein Kärtchen Gelände, Boni und Einheit.
    - Beim Wechsel von Runde oder Phase fegt ein **Banner** über den Bildschirm; was andere tun (heilen, Truhen öffnen, Verstärkung …), erscheint kurz **oben rechts**. Treffer blitzen auf der Marke mit der Schadenszahl auf.
    - Oben rechts: Musik, ein **Punkt** für die Verbindung (grün = verbunden) und dein **Name** mit **Abmelden** und **Einstellungen**. Dort stellst du Gesamtlautstärke und Einzellautstärke je Klangeffekt sowie das Tempo der Angriffs- und Krit-Animationen für deinen Browser ein.
-5. SL: Der SL-Reiter hat diese Unterreiter: **Runde** (Phase beenden, Gegnerzug, Verstärkung, Sieg, zurücknehmen), **Erkundung** (siehe 5b), **Eingreifen** (gewählte Einheit), **Begegnung** (wählen und starten), **Szene** und **Spieler** (einladen, Erben zuteilen). **Spielerphase beenden** → Gegnerphase.
+5. SL: Der SL-Reiter hat diese Unterreiter: **Runde** (Phase beenden, Gegnerzug, Verstärkung, Gewonnen/Verloren/Abbrechen, zurücknehmen), **Erkundung** (siehe 5b), **Eingreifen** (gewählte Einheit), **Begegnung** (wählen und starten), **Szene** und **Spieler** (einladen, Erben zuteilen). **Spielerphase beenden** → Gegnerphase.
    - Unter „Runde“ steht der **Gegnerzug**: für jeden Gegner ein Vorschlag (wohin, wen er angreift, mit Schaden und Trefferchance), passend zu seinem Verhalten aus der Begegnung.
    - **Ausführen** zieht einen Gegner, **Alle ausführen** alle. Du kannst Gegner auch selbst anklicken und wie eigene Einheiten ziehen.
    - Danach **Gegnerphase beenden**. Der Countdown am Boden läuft dabei automatisch; am Todespunkt entscheidest du über die Todesproben.
    - **Verstärkung** ohne Bedingung erscheint von selbst zu Beginn der Gegnerphase ihrer Runde. Wellen mit Bedingung stehen unter „Runde“ mit **Jetzt**.
    - **Auren** (z. B. „Gleichtakt“ der Geschriebenen) zählen automatisch in Vorhersage und Kampf. Phasen-Effekte (z. B. „Erneuerung“) wirken zu Beginn der Phase und stehen im Protokoll.
-   - **Ziel:** Über der Karte sehen alle das Ziel der Begegnung mit Fortschritt (z. B. „Alle Gegner besiegen (3/5 besiegt)“ oder „Alle Figuren: Insel 5 erreichen bis zum Ende von Runde 6“). Ist es erfüllt, erscheint bei dir **„Sieg?“** mit deinem Siegtext und dem Knopf zum Beenden.
+   - **Ziel:** Über der Karte sehen alle das Ziel der Begegnung mit Fortschritt (z. B. „Alle Gegner besiegen (3/5 besiegt)“ oder „Alle Figuren: Insel 5 erreichen bis zum Ende von Runde 6“). Ist es erfüllt, steht der Sieg von selbst fest (E-138).
+   - **Sieg und Niederlage (E-138):** Sieg, sobald eine Siegbedingung erfüllt ist; Niederlage, sobald kein Held mehr steht (alle gefallen, am Boden, zurückgezogen oder erstarrt). Du kannst beides auch selbst ausrufen: **Runde → Gewonnen** bzw. **Verloren**. Dann sehen alle über der Karte die Einblendung **Sieg** bzw. **Niederlage** mit Klang; die Musik der Begegnung hält an und auf der Karte geht nichts mehr. **Abschließen:** auf die Einblendung klicken oder im SL-Reiter **Abschließen** – erst dann endet die Begegnung. **Zurücknehmen, weiterkämpfen** hebt den Ausgang auf (danach nicht mehr von selbst). **Begegnung abbrechen** beendet sofort, ohne Einblendung und ohne Sieg oder Niederlage.
 6. **Alle Aktionen** stehen auch im Einheiten-Reiter (über **Mehr …** oder direkt), unter „Warten“:
    - **Gegenstände:** Heiltrank & Co. **benutzen** (für sich oder einen Nachbarn; wer am Boden liegt, steht damit auf, einmal pro Kampf). Ladungen stehen dahinter.
    - **Interagieren:** Türen und Truhen öffnen, Hebel umlegen (benachbart). Verschlossenes braucht Schlüssel, Dietrich oder „Schlösser öffnen“.
@@ -104,7 +105,7 @@ Für Dungeons, Gebäude und Orte, an denen nicht sofort gekämpft wird. Die Kart
 3. **Aufdecken:** Unter **Bereiche** stehen alle Zonen der Art „Bereich“ mit deinem Hinweis. Haken setzen deckt auf, Haken weg deckt wieder zu. Die Spieler sehen verdeckte Felder dunkel, ohne Türen, Truhen und Einheiten darauf; du siehst sie schraffiert.
 4. **Marken:** Vorlage und Stufe wählen, optional einen Namen, **Marke setzen**, dann ein Feld anklicken (bleibt an, bis du abbrichst). **Figur dazunehmen** stellt einen Begleiter oder Nachzügler aufs Feld. **Entfernen** nimmt eine Marke weg.
 5. **Kampf hier beginnen:** Gegner wählen, entweder „Nur die Marken auf der Karte“ oder eine Begegnung dieser Karte, deren Gegner dazukommen. Dann wählst du, wer beginnt: die Spieler oder ein **Hinterhalt**. Beim Hinterhalt läuft zuerst die Gegnerphase („Hinterhalt · Gegnerphase“), danach Runde 1. Alle bleiben, wo sie stehen. Bereiche, in denen gekämpft wird, werden aufgedeckt. Ein spontaner Kampf beginnt sofort (ohne Zielansage); mit einer Begegnung kommt ihre Zielansage und danach ihre Musik. Dann läuft der Kampf wie in Abschnitt 5.
-6. **Nach dem Kampf** (Runde → „Sieg?“ bzw. Begegnung → **Kampf beenden**) geht die Erkundung auf derselben Karte weiter. Positionen und HP bleiben, Besiegte verschwinden, Erstarrung endet, wer am Boden lag, steht mit 1 HP. Die Musik von vor dem Kampf spielt an derselben Stelle weiter (hatte der Kampf keine eigene Musik, lief sie ohnehin durch).
+6. **Nach dem Kampf** (Einblendung bzw. Runde → **Abschließen**, oder **Kampf abbrechen**) geht die Erkundung auf derselben Karte weiter. Positionen und HP bleiben, Besiegte verschwinden, Erstarrung endet, wer am Boden lag, steht mit 1 HP. Die Musik von vor dem Kampf spielt an derselben Stelle weiter (hatte der Kampf keine eigene Musik, lief sie ohnehin durch).
 7. **Lager** (Unterreiter Begegnung) geht auch während der Erkundung und füllt die Figuren auf der Karte. **Erkundung beenden** räumt die Karte; HP und Wunden der Spielerfiguren bleiben bis zum Lager.
 
 ## 6. Figuren: erschaffen, freigeben, aufsteigen
@@ -152,7 +153,7 @@ Die SL sieht in **Figuren** alles an einem Ort. Links stehen die Einträge nach 
 
 **Im Spiel**
 - EP, Rang-EP und Klassen-EP kommen nach jedem Schlagabtausch mit Schaden und nach jedem Heilen automatisch (Formeln: [02](specs/02-klassen-und-progression.md) §6–7). Bei 100 EP würfelt der Server den Aufstieg, und **alle sehen die Aufstiegsanzeige**.
-- Wer bei einer Begegnung nicht mitkämpft, bekommt beim **Beenden** die Hälfte der durchschnittlichen EP.
+- Wer bei einer Begegnung nicht mitkämpft, bekommt beim **Abschließen** (oder Abbrechen) die Hälfte der durchschnittlichen EP.
 - **Kapitel und Lager (E-100):** HP und Haltbarkeit bleiben von Begegnung zu Begegnung; Erstarrung endet mit jedem Kampf (E-128). Wer am Kampfende am Boden liegt, steht mit 1 HP auf. **Rückzug** bringt 1 **Wunde** (−20 % max HP); mit 2 Wunden kann die Figur bis zum Lager nicht kämpfen. Der Bogen zeigt den Stand seit dem letzten Lager.
 - **Lager aufschlagen** (SL, Reiter SL → Begegnung, wenn keine läuft): alle wieder voll, Wunden und Erstarrung weg – etwa einmal pro Session.
 - **Im Lager** (solange keine Begegnung läuft):
@@ -222,7 +223,8 @@ Ausführlich mit Tipps: [Eigene Klangeffekte](eigene-klaenge.md). Der Browser er
 | `verstaerkung` | Verstärkung trifft ein |
 | `hinweis` | Chat, Probe, Fähigkeit |
 | `aufstieg` | Stufenaufstieg |
-| `sieg` | Begegnung beendet |
+| `sieg` | Sieg steht fest (E-138) |
+| `niederlage` | Niederlage steht fest (E-138) |
 
 Freie Klänge gibt es z. B. auf freesound.org oder opengameart.org (Lizenz beachten, CC0 ist am einfachsten). Die Dateien gehören nicht ins Repo (`daten/` ist ausgenommen); beim Sichern den Ordner mitnehmen.
 

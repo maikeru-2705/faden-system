@@ -113,6 +113,13 @@ export interface Spielstand {
   aufstellung?: string[] | null
   /** Zielansage zu Kampfbeginn (E-125): Sieg und Niederlage für alle, bis jemand sie schließt. */
   zielAnsage?: boolean
+  /**
+   * Ausgang der Begegnung (E-138): Sieg oder Niederlage steht fest. Die Karte ist gesperrt, alle sehen die
+   * Einblendung, bis die SL die Begegnung abschließt. auto = von selbst erkannt (Siegbedingung bzw. kein Held mehr).
+   */
+  ausgang?: Ausgang | null
+  /** Die SL hat einen erkannten Ausgang zurückgenommen (E-138): in dieser Begegnung nicht mehr von selbst. */
+  ausgangAus?: boolean
   /** Angekündigte Gambits (E-124): für alle sichtbar, bis die SL sie ausführt oder verwirft. */
   ankuendigungen?: Ankuendigung[]
   /** Bildausschnitte für die Krit-Einblendung (E-107), je Bildschlüssel; `gespraech_<basis>` = Gesicht im Kampfgespräch (E-137). */
@@ -135,6 +142,13 @@ export interface Erkundung {
 
 /** Spontaner Kampf auf einer Erkundungskarte ohne vorbereitete Begegnung (E-132). */
 export const SPONTAN = 'spontan'
+
+/** Ausgang einer Begegnung (E-138). grund: die erfüllte Bedingung o. Ä., für die Einblendung. */
+export interface Ausgang {
+  art: 'sieg' | 'niederlage'
+  grund?: string
+  auto?: boolean
+}
 
 /** Erkundung ohne laufenden Kampf (E-132): Figuren bewegen sich frei, ohne Züge. */
 export const erkundetFrei = (s: Spielstand): boolean => !!s.erkundung && !s.begegnung

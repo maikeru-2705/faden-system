@@ -1,0 +1,46 @@
+{
+  "id": "hohlgaenger",
+  "name": "Hohlgänger",
+  "kategorie": "wunschlose",
+  "familie": "wunschlose",
+  "rolle": "elite",
+  "basis": {
+    "hp": 28,
+    "str": 8,
+    "mag": 4,
+    "spd": 5,
+    "dex": 6,
+    "def": 4,
+    "res": 3,
+    "lck": 0,
+    "cha": 0
+  },
+  "wachstum": {
+    "hp": 100,
+    "str": 45,
+    "mag": 25,
+    "spd": 25,
+    "dex": 35,
+    "def": 35,
+    "res": 20,
+    "lck": 0,
+    "cha": 0
+  },
+  "linie": [
+    {
+      "abStufe": 1,
+      "klasse": "lore_wunschlos",
+      "waffe": "sog"
+    }
+  ],
+  "tags": [],
+  "aktionenProPhase": 1,
+  "faehigkeiten": [
+    "erstarrung_bei_treffer_schwer",
+    "hohl",
+    "name_dringt_durch"
+  ],
+  "gespraeche": [],
+  "alt5e": "Hohlgänger (HG 6)",
+  "beschreibung": "Leere, die geht."
+}

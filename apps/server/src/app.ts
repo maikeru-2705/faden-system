@@ -13,7 +13,7 @@ import fastifyStatic from '@fastify/static'
 import fastifyWebsocket from '@fastify/websocket'
 import type { WebSocket } from 'ws'
 import { seededRng } from '@faden/shared'
-import { abweichend, ContentError, EIGEN_PRAEFIX, eigene, kernDaten, loadContent, mitEigenenInhalten, type Begegnung, type Content, type Karte, type Szene } from '@faden/content'
+import { ContentError, EIGEN_PRAEFIX, eigene, kernDaten, loadContent, mitEigenenInhalten, type Begegnung, type Content, type Karte, type Szene } from '@faden/content'
 
 import { ID_MUSTER, inhaltLoeschen, inhaltSchreiben, type InhaltArt, type Inhalte, INHALT_ARTEN } from '@faden/content/dateien'
 import {
@@ -36,7 +36,6 @@ import type { MusikAktion } from '@faden/game'
 import { geheimnis, geheimnisHash, kurzeId, passwortHash, passwortPruefen } from './sicherheit.ts'
 
 /** Eingebaute Daten ohne Werkstatt-Inhalte – Vergleichsbasis für geänderte Erben und Gegner (E-122). */
-const KERN = loadContent(mitEigenenInhalten(kernDaten(), {}))
 
 export const COOKIE = 'faden_sitzung'
 const SITZUNG_TAGE = 30
@@ -197,8 +196,8 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     szenen: [...content.szenen.values()],
     faehigkeiten: eigene(content.faehigkeiten),
     kampfkuenste: eigene(content.kampfkuenste),
-    figuren: abweichend(content.figuren, KERN.figuren),
-    gegner: abweichend(content.gegner, KERN.gegner),
+    figuren: [...content.figuren.values()],
+    gegner: [...content.gegner.values()],
     kategorien: [...content.kategorien.values()],
   })
   /** Spieler sehen keine SL-Notizen (E-68) und nur die Szene, die ihnen gerade gezeigt wird (E-102). */
@@ -207,7 +206,7 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     const begegnungen = [...content.begegnungen.values()]
     // Eigene Fähigkeiten und Künste brauchen alle (Bogen, Vorhersage); sie sind keine SL-Geheimnisse
     // Werte der Erben und Gegner aus der Werkstatt ebenso (Statusbild, Vorhersage, Bögen)
-    const regeln = { faehigkeiten: eigene(content.faehigkeiten), kampfkuenste: eigene(content.kampfkuenste), figuren: abweichend(content.figuren, KERN.figuren), gegner: abweichend(content.gegner, KERN.gegner), kategorien: [...content.kategorien.values()] }
+    const regeln = { faehigkeiten: eigene(content.faehigkeiten), kampfkuenste: eigene(content.kampfkuenste), figuren: [...content.figuren.values()], gegner: [...content.gegner.values()], kategorien: [...content.kategorien.values()] }
     if (ich.rolle === 'sl') return { karten, begegnungen, szenen: [...content.szenen.values()], ...regeln }
     const gezeigt = stand.szene && (stand.szene.an === null || (ich.id !== null && stand.szene.an.includes(ich.id))) ? content.szenen.get(stand.szene.id) : undefined
     // Erkundungskarten im Nebel (E-132): Zonen, auf die Begegnungen verweisen, bleiben
@@ -267,6 +266,7 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
         return { ok: false, code: 409, fehler: `„${id}“ steht in der laufenden Begegnung. Erst die Begegnung beenden, dann ändern.` }
       }
       if (art === 'figuren' && daten !== null && stand.figuren[id]) return { ok: false, code: 409, fehler: 'Diese ID gehört einer Spielerfigur.' }
+      if (art === 'figuren' && daten === null && stand.zuteilung[id]) return { ok: false, code: 409, fehler: 'Diese Figur ist einem Spieler zugeteilt. Erst die Zuteilung aufheben, dann löschen.' }
       if (daten === null && (art === 'karten' ? stand.karte === id : art === 'begegnungen' ? stand.begegnung === id : stand.szene?.id === id)) {
         return { ok: false, code: 409, fehler: art === 'karten' ? 'Auf dieser Karte läuft gerade eine Begegnung.' : art === 'begegnungen' ? 'Diese Begegnung läuft gerade.' : 'Diese Szene wird gerade gezeigt.' }
       }

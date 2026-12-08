@@ -1,0 +1,57 @@
+{
+  "id": "soldat",
+  "name": "Soldat",
+  "kategorie": "menschen",
+  "familie": "mensch",
+  "rolle": "standard",
+  "basis": {
+    "hp": 20,
+    "str": 6,
+    "mag": 1,
+    "spd": 5,
+    "dex": 5,
+    "def": 4,
+    "res": 1,
+    "lck": 2,
+    "cha": 2
+  },
+  "wachstum": {
+    "hp": 75,
+    "str": 45,
+    "mag": 5,
+    "spd": 35,
+    "dex": 40,
+    "def": 35,
+    "res": 15,
+    "lck": 20,
+    "cha": 5
+  },
+  "linie": [
+    {
+      "abStufe": 1,
+      "klasse": "rekrut",
+      "waffe": "eisenlanze"
+    },
+    {
+      "abStufe": 5,
+      "klasse": "speertraeger",
+      "waffe": "eisenlanze"
+    },
+    {
+      "abStufe": 20,
+      "klasse": "waechter",
+      "waffe": "stahllanze"
+    },
+    {
+      "abStufe": 35,
+      "klasse": "bastion",
+      "waffe": "silberlanze"
+    }
+  ],
+  "tags": [],
+  "aktionenProPhase": 1,
+  "faehigkeiten": [],
+  "gespraeche": [],
+  "alt5e": "Guard / Knight",
+  "beschreibung": "Lanzenträger; ab Stufe 20 gepanzert."
+}

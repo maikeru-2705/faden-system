@@ -1,0 +1,46 @@
+{
+  "id": "geschriebener_soldat",
+  "name": "Geschriebener Soldat",
+  "kategorie": "geschriebene",
+  "familie": "geschriebene",
+  "rolle": "standard",
+  "basis": {
+    "hp": 22,
+    "str": 7,
+    "mag": 0,
+    "spd": 5,
+    "dex": 8,
+    "def": 5,
+    "res": 2,
+    "lck": 0,
+    "cha": 0
+  },
+  "wachstum": {
+    "hp": 75,
+    "str": 45,
+    "mag": 0,
+    "spd": 35,
+    "dex": 55,
+    "def": 35,
+    "res": 15,
+    "lck": 0,
+    "cha": 0
+  },
+  "linie": [
+    {
+      "abStufe": 1,
+      "klasse": "lore_geschrieben",
+      "waffe": "drehbuchklinge"
+    }
+  ],
+  "tags": [],
+  "aktionenProPhase": 1,
+  "faehigkeiten": [
+    "drehbuch_kennt_dich",
+    "gleichtakt",
+    "kristallzerfall"
+  ],
+  "gespraeche": [],
+  "alt5e": "Geschriebener Soldat (CR 3)",
+  "beschreibung": "Marionette mit einer Rolle."
+}

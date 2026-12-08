@@ -1,0 +1,46 @@
+{
+  "id": "zehrer",
+  "name": "Zehrer",
+  "kategorie": "wunschlose",
+  "familie": "wunschlose",
+  "rolle": "standard",
+  "basis": {
+    "hp": 24,
+    "str": 7,
+    "mag": 0,
+    "spd": 4,
+    "dex": 5,
+    "def": 3,
+    "res": 1,
+    "lck": 0,
+    "cha": 0
+  },
+  "wachstum": {
+    "hp": 95,
+    "str": 45,
+    "mag": 0,
+    "spd": 20,
+    "dex": 35,
+    "def": 25,
+    "res": 15,
+    "lck": 0,
+    "cha": 0
+  },
+  "linie": [
+    {
+      "abStufe": 1,
+      "klasse": "lore_wunschlos",
+      "waffe": "leere_haende"
+    }
+  ],
+  "tags": [],
+  "aktionenProPhase": 1,
+  "faehigkeiten": [
+    "erstarrung_bei_treffer",
+    "zehren",
+    "name_dringt_durch"
+  ],
+  "gespraeche": [],
+  "alt5e": "Zehrer (HG 3)",
+  "beschreibung": "Zehrt an fremden Wünschen."
+}

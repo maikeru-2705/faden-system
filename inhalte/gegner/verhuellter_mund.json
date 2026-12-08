@@ -1,0 +1,50 @@
+{
+  "id": "verhuellter_mund",
+  "name": "Verhüllter Mund",
+  "kategorie": "stille_haende",
+  "familie": "stille_haende",
+  "rolle": "boss",
+  "basis": {
+    "hp": 24,
+    "str": 2,
+    "mag": 8,
+    "spd": 6,
+    "dex": 7,
+    "def": 3,
+    "res": 7,
+    "lck": 5,
+    "cha": 4
+  },
+  "wachstum": {
+    "hp": 80,
+    "str": 15,
+    "mag": 55,
+    "spd": 35,
+    "dex": 40,
+    "def": 20,
+    "res": 45,
+    "lck": 35,
+    "cha": 20
+  },
+  "linie": [
+    {
+      "abStufe": 1,
+      "klasse": "lore_stille_hand",
+      "waffe": "flamme"
+    },
+    {
+      "abStufe": 35,
+      "klasse": "lore_stille_hand",
+      "waffe": "lohe"
+    }
+  ],
+  "tags": [],
+  "aktionenProPhase": 1,
+  "faehigkeiten": [
+    "stille_predigt",
+    "kristallwolke_zuenden"
+  ],
+  "gespraeche": [],
+  "alt5e": "Verhüllter Mund (HG 8)",
+  "beschreibung": "Stimme des Kults; spricht, damit andere verstummen."
+}

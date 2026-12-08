@@ -1,0 +1,44 @@
+{
+  "id": "stille_hand",
+  "name": "Stille Hand",
+  "kategorie": "stille_haende",
+  "familie": "stille_haende",
+  "rolle": "standard",
+  "basis": {
+    "hp": 17,
+    "str": 5,
+    "mag": 2,
+    "spd": 7,
+    "dex": 7,
+    "def": 2,
+    "res": 2,
+    "lck": 3,
+    "cha": 0
+  },
+  "wachstum": {
+    "hp": 60,
+    "str": 40,
+    "mag": 15,
+    "spd": 45,
+    "dex": 45,
+    "def": 20,
+    "res": 20,
+    "lck": 25,
+    "cha": 0
+  },
+  "linie": [
+    {
+      "abStufe": 1,
+      "klasse": "lore_stille_hand",
+      "waffe": "stiller_dolch"
+    }
+  ],
+  "tags": [],
+  "aktionenProPhase": 1,
+  "faehigkeiten": [
+    "kristallwolke_zuenden"
+  ],
+  "gespraeche": [],
+  "alt5e": "Stille Hand (HG ½, Session 1)",
+  "beschreibung": "Unauffällig, schnell, tödlich."
+}

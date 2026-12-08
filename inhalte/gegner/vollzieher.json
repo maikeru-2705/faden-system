@@ -1,0 +1,56 @@
+{
+  "id": "vollzieher",
+  "name": "Vollzieher",
+  "kategorie": "willenlose",
+  "familie": "willenlose",
+  "rolle": "standard",
+  "basis": {
+    "hp": 23,
+    "str": 7,
+    "mag": 0,
+    "spd": 5,
+    "dex": 6,
+    "def": 5,
+    "res": 0,
+    "lck": 0,
+    "cha": 0
+  },
+  "wachstum": {
+    "hp": 80,
+    "str": 55,
+    "mag": 0,
+    "spd": 25,
+    "dex": 40,
+    "def": 40,
+    "res": 5,
+    "lck": 0,
+    "cha": 0
+  },
+  "linie": [
+    {
+      "abStufe": 1,
+      "klasse": "lore_willenlos",
+      "waffe": "eisenaxt"
+    },
+    {
+      "abStufe": 20,
+      "klasse": "lore_willenlos",
+      "waffe": "stahlaxt"
+    },
+    {
+      "abStufe": 35,
+      "klasse": "lore_willenlos",
+      "waffe": "silberaxt"
+    }
+  ],
+  "tags": [],
+  "aktionenProPhase": 1,
+  "faehigkeiten": [
+    "gehorsam",
+    "befehligbar",
+    "name_dringt_durch"
+  ],
+  "gespraeche": [],
+  "alt5e": "Vollzieher",
+  "beschreibung": "Führt aus, ohne zu zögern."
+}

@@ -32,7 +32,7 @@ function spiel(befehle: Array<[Akteur, Befehl]>, rng = seededRng(1), start: Spie
 const akt1: Array<[Akteur, Befehl]> = [
   [SL, { typ: 'zuteilen', figur: 'ysolde', spieler: 'p1' }],
   [SL, { typ: 'zuteilen', figur: 'bram', spieler: 'p2' }],
-  [SL, { typ: 'begegnung_starten', begegnung: 'oneshot_akt1_geschriebene', startzone: 'brueckenkopf_west' }],
+  [SL, { typ: 'begegnung_starten', begegnung: 'oneshot_akt1_geschriebene', startzone: 'brueckenkopf_west', teilnehmer: ['ysolde', 'bram', 'nima', 'tavi'] }],
 ]
 
 describe('Begegnung starten', () => {

@@ -141,7 +141,7 @@ export function phasenBeginn(c: Content, stand: Spielstand, seite: Seite, rng: R
   for (const q of Object.values(s.einheiten)) {
     if (!q.aktiv || q.amBoden || q.seite !== seite) continue
     for (const fx of (kampfEinheit(c, s, q.id).effects ?? []) as PhasenEffekt[]) {
-      if (fx.typ !== 'phase' || !fx.beschwoeren) continue
+      if (fx.typ !== 'phase' || !fx.beschwoeren || !c.gegner.has(fx.beschwoeren.vorlage)) continue
       const anzahl = s.runde % 2 === 0 && fx.beschwoeren.anzahlGerade ? fx.beschwoeren.anzahlGerade : fx.beschwoeren.anzahl
       for (let i = 0; i < anzahl; i++) {
         const feld = freiesNachbarfeld(c, s, q, fx.beschwoeren.vorlage)

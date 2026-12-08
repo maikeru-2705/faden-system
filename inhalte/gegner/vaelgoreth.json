@@ -1,0 +1,46 @@
+{
+  "id": "vaelgoreth",
+  "name": "Fürst Vael'goreth",
+  "kategorie": "traumfresser",
+  "familie": "traumfresser",
+  "rolle": "elite",
+  "basis": {
+    "hp": 22,
+    "str": 1,
+    "mag": 8,
+    "spd": 7,
+    "dex": 7,
+    "def": 3,
+    "res": 7,
+    "lck": 4,
+    "cha": 5
+  },
+  "wachstum": {
+    "hp": 80,
+    "str": 5,
+    "mag": 60,
+    "spd": 45,
+    "dex": 45,
+    "def": 20,
+    "res": 50,
+    "lck": 30,
+    "cha": 30
+  },
+  "linie": [
+    {
+      "abStufe": 1,
+      "klasse": "lore_traumfresser",
+      "waffe": "sog"
+    }
+  ],
+  "tags": [],
+  "aktionenProPhase": 1,
+  "faehigkeiten": [
+    "erstarrung_bei_treffer_schwer",
+    "zehren",
+    "benannt_werden"
+  ],
+  "gespraeche": [],
+  "alt5e": "Night Hag, umgefärbt",
+  "beschreibung": "Sennayas Bruder, der Fürst der Traumfresser. Lacht zu laut, frisst die letzten Träume."
+}

@@ -1,0 +1,57 @@
+{
+  "id": "kaempfer",
+  "name": "Kämpfer",
+  "kategorie": "menschen",
+  "familie": "mensch",
+  "rolle": "standard",
+  "basis": {
+    "hp": 23,
+    "str": 7,
+    "mag": 1,
+    "spd": 5,
+    "dex": 5,
+    "def": 4,
+    "res": 1,
+    "lck": 2,
+    "cha": 2
+  },
+  "wachstum": {
+    "hp": 95,
+    "str": 55,
+    "mag": 5,
+    "spd": 25,
+    "dex": 40,
+    "def": 25,
+    "res": 15,
+    "lck": 20,
+    "cha": 5
+  },
+  "linie": [
+    {
+      "abStufe": 1,
+      "klasse": "rekrut",
+      "waffe": "eisenaxt"
+    },
+    {
+      "abStufe": 5,
+      "klasse": "axtkaempfer",
+      "waffe": "eisenaxt"
+    },
+    {
+      "abStufe": 20,
+      "klasse": "sturmbrecher",
+      "waffe": "stahlaxt"
+    },
+    {
+      "abStufe": 35,
+      "klasse": "kriegsherr",
+      "waffe": "silberaxt"
+    }
+  ],
+  "tags": [],
+  "aktionenProPhase": 1,
+  "faehigkeiten": [],
+  "gespraeche": [],
+  "alt5e": "Thug / Berserker",
+  "beschreibung": "Viel HP, harte Axt."
+}

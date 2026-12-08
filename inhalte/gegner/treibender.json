@@ -1,0 +1,45 @@
+{
+  "id": "treibender",
+  "name": "Treibender",
+  "kategorie": "wunschlose",
+  "familie": "wunschlose",
+  "rolle": "fussvolk",
+  "basis": {
+    "hp": 22,
+    "str": 5,
+    "mag": 0,
+    "spd": 2,
+    "dex": 4,
+    "def": 2,
+    "res": 0,
+    "lck": 0,
+    "cha": 0
+  },
+  "wachstum": {
+    "hp": 95,
+    "str": 40,
+    "mag": 0,
+    "spd": 15,
+    "dex": 25,
+    "def": 20,
+    "res": 5,
+    "lck": 0,
+    "cha": 0
+  },
+  "linie": [
+    {
+      "abStufe": 1,
+      "klasse": "lore_wunschlos",
+      "waffe": "leere_haende"
+    }
+  ],
+  "tags": [],
+  "aktionenProPhase": 1,
+  "faehigkeiten": [
+    "erstarrung_bei_treffer",
+    "name_dringt_durch"
+  ],
+  "gespraeche": [],
+  "alt5e": "Treibender (HG ½)",
+  "beschreibung": "Langsam, zäh, viele. Jeder ein Mensch, den man zurückholen könnte."
+}

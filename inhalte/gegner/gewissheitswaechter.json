@@ -1,0 +1,50 @@
+{
+  "id": "gewissheitswaechter",
+  "name": "Gewissheitswächter",
+  "kategorie": "geschriebene",
+  "familie": "geschriebene",
+  "rolle": "elite",
+  "basis": {
+    "hp": 34,
+    "str": 9,
+    "mag": 0,
+    "spd": 3,
+    "dex": 8,
+    "def": 10,
+    "res": 5,
+    "lck": 0,
+    "cha": 0
+  },
+  "wachstum": {
+    "hp": 120,
+    "str": 55,
+    "mag": 0,
+    "spd": 15,
+    "dex": 45,
+    "def": 60,
+    "res": 25,
+    "lck": 0,
+    "cha": 0
+  },
+  "linie": [
+    {
+      "abStufe": 1,
+      "klasse": "lore_geschrieben_gepanzert",
+      "waffe": "kristallhieb"
+    }
+  ],
+  "tags": [
+    "gepanzert"
+  ],
+  "aktionenProPhase": 1,
+  "faehigkeiten": [
+    "drehbuch_kennt_dich",
+    "gewissheit",
+    "unverrueckbar",
+    "wegstossen",
+    "strahl_der_gewissheit"
+  ],
+  "gespraeche": [],
+  "alt5e": "Gewissheitswächter (CR 8)",
+  "beschreibung": "Bewacht die eine wahre Geschichte."
+}

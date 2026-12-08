@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { seededRng } from '@faden/shared'
-import { kernDaten, loadContent } from '@faden/content'
+import { loadContent } from '@faden/content'
+import { kernMitFiguren } from '@faden/content/dateien'
 import { anwenden } from './events.ts'
 import { befehlAusfuehren, type Akteur, type Befehl } from './befehle.ts'
 import { erkundungsbereich, karteImNebel, verdeckteFelder } from './erkundung.ts'
 import { leererStand, SPONTAN, type EinheitState, type Spielstand } from './state.ts'
 
 // Gang: Spalte 5 ist Mauer bis auf eine geschlossene Tür bei [5,1]; rechts davon der verdeckte Bereich „ost“
-const kern = kernDaten()
+const kern = kernMitFiguren()
 const c = loadContent({
   ...kern,
   karten: [

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { ContentError, kernDaten, loadContent, mitEigenenInhalten } from './registry.ts'
+import { ContentError, loadContent, mitEigenenInhalten } from './registry.ts'
+import { kernMitFiguren } from './dateien.ts'
 
 // Kategorien der SL (E-136)
-const kern = kernDaten()
+const kern = kernMitFiguren()
 const soldat = (kern.gegner as Array<{ id: string }>).find((g) => g.id === 'soldat')!
 const bram = (kern.figuren as Array<{ id: string }>).find((f) => f.id === 'bram')!
 const kategorien = [
@@ -36,5 +37,19 @@ describe('Kategorien (E-136)', () => {
 
   it('Farbe muss #rrggbb sein', () => {
     expect(() => loadContent(mitEigenenInhalten(kern, { kategorien: [{ id: 'x', name: 'X', art: 'figur', farbe: 'rot' }] }))).toThrow(ContentError)
+  })
+})
+
+describe('Ohne Inhalte (E-135)', () => {
+  it('lädt auch ohne Figuren, Gegner und Kategorien', async () => {
+    const { mkdtempSync } = await import('node:fs')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    const { loadCoreContent } = await import('./dateien.ts')
+    const c = loadCoreContent(mkdtempSync(join(tmpdir(), 'faden-leer-')))
+    expect(c.figuren.size).toBe(0)
+    expect(c.gegner.size).toBe(0)
+    expect(c.kategorien.size).toBe(0)
+    expect(c.klassen.size).toBeGreaterThan(0)
   })
 })

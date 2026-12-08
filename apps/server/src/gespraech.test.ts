@@ -4,8 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { FastifyInstance } from 'fastify'
 import { WebSocket } from 'ws'
-import { loadCoreContent } from '@faden/content/dateien'
-import { kernDaten } from '@faden/content'
+import { kernMitFiguren, loadCoreContent } from '@faden/content/dateien'
 import { baueApp, COOKIE, slPasswortSetzen } from './app.ts'
 import { Datenbank } from './db.ts'
 
@@ -44,7 +43,7 @@ describe('Kampfgespräche: erst beim Kampf für Spieler (E-133)', () => {
     const sl = cookie(await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORT } }))
     const r = (await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name: 'Anna' }, headers: { cookie: sl } })).json() as { pfad: string }
     const anna = cookie(await app.inject({ method: 'POST', url: '/api/einladung', payload: { token: r.pfad.split('/').pop() } }))
-    const soldat = (kernDaten().gegner ?? []).find((g) => (g as { id: string }).id === 'geschriebener_soldat') as Record<string, unknown>
+    const soldat = (kernMitFiguren().gegner ?? []).find((g) => (g as { id: string }).id === 'geschriebener_soldat') as Record<string, unknown>
     const { id: _id, ...daten } = soldat
     const geheim = { zeilen: [{ sprecher: 'gegner', text: 'Geheim!' }] }
     const k = { name: 'Gang', legende: { '.': 'ebene' }, beschreibung: '-', zeilen: ['....'], zonen: [{ id: 'start', name: 'Start', art: 'start', felder: [[0, 0]] }], objekte: [] }

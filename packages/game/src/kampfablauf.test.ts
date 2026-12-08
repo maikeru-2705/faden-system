@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { seededRng } from '@faden/shared'
-import { kernDaten, loadContent } from '@faden/content'
+import { loadContent } from '@faden/content'
+import { kernMitFiguren } from '@faden/content/dateien'
 import { anwenden, aufbauen, type Ereignis } from './events.ts'
 import { befehlAusfuehren, type Akteur, type Befehl } from './befehle.ts'
 import { aurenBonus, kampfEinheit } from './einheiten.ts'
 import { gegnerVorschlag, offeneGegner } from './gegnerKi.ts'
 import { leererStand, type Spielstand } from './state.ts'
 
-const kern = kernDaten()
+const kern = kernMitFiguren()
 const soldat = (kern.gegner as Array<{ id: string; faehigkeiten: string[] }>).find((g) => g.id === 'geschriebener_soldat')!
 const c = loadContent({
   ...kern,

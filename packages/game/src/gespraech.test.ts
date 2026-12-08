@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { seededRng } from '@faden/shared'
-import { kernDaten, loadContent } from '@faden/content'
+import { loadContent } from '@faden/content'
+import { kernMitFiguren } from '@faden/content/dateien'
 import { anwenden, type Ereignis } from './events.ts'
 import { befehlAusfuehren, type Akteur, type Befehl } from './befehle.ts'
 import { leererStand, type Spielstand } from './state.ts'
 
 // Kampfgespräche (E-133): Vorlage mit allgemeinem Gespräch und einem mit Bram; die Begegnung ersetzt das mit Bram
-const kern = kernDaten()
+const kern = kernMitFiguren()
 const c = loadContent({
   ...kern,
   gegner: (kern.gegner ?? []).map((g) =>

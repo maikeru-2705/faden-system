@@ -1,0 +1,80 @@
+{
+  "id": "lio",
+  "name": "Lio Maren",
+  "kategorie": "begleiter",
+  "titel": "Die Steinerne Träumerin",
+  "beschreibung": "Novizin der Gilde aus dem Fundamentviertel. Wunsch, mit verstecktem Willen. Weckt und repariert, statt zu kämpfen.",
+  "pfad": [
+    "novize"
+  ],
+  "stufe": 3,
+  "basis": {
+    "hp": 18,
+    "str": 4,
+    "mag": 7,
+    "spd": 6,
+    "dex": 5,
+    "def": 4,
+    "res": 7,
+    "lck": 4,
+    "cha": 7
+  },
+  "wachstum": {
+    "hp": 55,
+    "str": 20,
+    "mag": 50,
+    "spd": 40,
+    "dex": 35,
+    "def": 15,
+    "res": 50,
+    "lck": 35,
+    "cha": 50
+  },
+  "anlagen": {
+    "wissen": 3,
+    "weisheit": 3,
+    "wille": 3,
+    "wunsch": 7
+  },
+  "persoenlich": "heilwissen",
+  "zusatzFaehigkeiten": [
+    "halt_der_ersten"
+  ],
+  "raenge": {
+    "stab": "E",
+    "wunschmagie": "E"
+  },
+  "inventar": [
+    "heiltrank"
+  ],
+  "waffe": "funke",
+  "kampfkuenste": [],
+  "begleiter": true,
+  "steckbrief": {
+    "alter": "19 Jahre",
+    "herkunft": "Fundamentviertel, Vireth",
+    "familie": "Mutter Asha Maren (Wunschlose)",
+    "zitat": "Jeder in diesem Dom träumt von Türmen. Ich will wissen, warum sie dann immer einstürzen.",
+    "geschichte": [],
+    "mag": [
+      "Dinge, die bleiben",
+      "reparieren, während andere reden",
+      "das Wiegenlied ihrer Großmutter"
+    ],
+    "magNicht": [
+      "wie die Gilde über die Steinernen spricht",
+      "„tragische Erschöpfung“"
+    ],
+    "interessen": [],
+    "wichtig": [
+      {
+        "name": "Steinmetzhammer",
+        "text": "Hängt immer am Gürtel. Werkzeug, keine Waffe."
+      },
+      {
+        "name": "Kopftuch in Gildenblau",
+        "text": "Nimmt sie nie ab."
+      }
+    ]
+  }
+}

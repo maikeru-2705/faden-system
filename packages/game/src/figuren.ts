@@ -269,6 +269,9 @@ export function mitKlassenboden(werte: Stats, k: Klasse): Stats {
 
 // ── Als Inhalt für Kampf und Bogen ───────────────────────────────────────────
 
+/** Feste Gruppe der Spielerfiguren in der Figuren-Ansicht (keine Kategorie der SL, E-136). */
+export const SPIELERFIGUREN = 'spielerfiguren'
+
 /** Spielerfigur als `Figur` ohne Slots (Grundlage für das Gelernte). */
 function figurOhneSlots(c: Content, f: FigurState): Figur {
   const e = f.erschaffung
@@ -276,6 +279,7 @@ function figurOhneSlots(c: Content, f: FigurState): Figur {
   return {
     id: f.id,
     name: e.name,
+    kategorie: SPIELERFIGUREN,
     titel: hg?.name ?? '',
     beschreibung: e.beschreibung,
     pfad: [f.klasse],

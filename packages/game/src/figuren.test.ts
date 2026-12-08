@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { seededRng } from '@faden/shared'
-import { figurFaehigkeiten, kernDaten, loadContent } from '@faden/content'
+import { figurFaehigkeiten, loadContent } from '@faden/content'
+import { kernMitFiguren } from '@faden/content/dateien'
 import { ladeInhalte } from '@faden/content/dateien'
 import { anwenden, aufbauen, type Ereignis } from './events.ts'
 import { befehlAusfuehren, trefferZustaende, type Akteur, type Befehl } from './befehle.ts'
@@ -10,7 +11,7 @@ import { leererStand, type Spielstand } from './state.ts'
 
 // Spieldaten + eine kleine Testkarte mit schwachen Gegnern
 const c = loadContent({
-  ...kernDaten(),
+  ...kernMitFiguren(),
   karten: [
     ...ladeInhalte().karten,
     {

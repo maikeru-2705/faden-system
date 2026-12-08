@@ -1,0 +1,112 @@
+{
+  "id": "ysolde",
+  "name": "Ysolde Hald",
+  "kategorie": "erben",
+  "titel": "Die Stimme",
+  "beschreibung": "Die Älteste. Wunsch. Trägt die anderen und Lios Laute mit der gerissenen Saite.",
+  "pfad": [
+    "novize",
+    "saenger",
+    "stimme",
+    "erste_stimme"
+  ],
+  "stufe": 38,
+  "basis": {
+    "hp": 18,
+    "str": 4,
+    "mag": 6,
+    "spd": 6,
+    "dex": 6,
+    "def": 4,
+    "res": 6,
+    "lck": 4,
+    "cha": 8
+  },
+  "wachstum": {
+    "hp": 60,
+    "str": 5,
+    "mag": 50,
+    "spd": 40,
+    "dex": 40,
+    "def": 15,
+    "res": 40,
+    "lck": 35,
+    "cha": 65
+  },
+  "anlagen": {
+    "wissen": 4,
+    "weisheit": 3,
+    "wille": 2,
+    "wunsch": 7
+  },
+  "persoenlich": "regieanweisung",
+  "zusatzFaehigkeiten": [],
+  "raenge": {
+    "wunschmagie": "B",
+    "schwert": "C"
+  },
+  "inventar": [
+    "dolchpaar",
+    "heiltrank"
+  ],
+  "waffe": "morgenlicht",
+  "kampfkuenste": [
+    "zornesschlag",
+    "nebelschlitzer",
+    "tiefer_fall"
+  ],
+  "ausgeruestet": [
+    "dramatischer_effekt_plus",
+    "lied_des_mutes",
+    "magiegrundlagen",
+    "rang_wunschmagie_b",
+    "rang_schwert_c"
+  ],
+  "tierform": "Spatz",
+  "steckbrief": {
+    "alter": "24 Jahre",
+    "geburtstag": "21. März",
+    "groesse": "1,68 m",
+    "herkunft": "Haus Hald",
+    "familie": "Die Älteste; Tochter von Lio und Jorin",
+    "zitat": "Mama hat gesagt, solange einer singt, ist die Welt nicht fertig. Ich singe seit zwei Jahren allein.",
+    "geschichte": [
+      {
+        "wann": "Kindheit",
+        "text": "Lernt von Lio, Träumerin der Gilde, Stimme und Lieder."
+      },
+      {
+        "wann": "vor 2 Jahren",
+        "text": "Lio erstarrt auf einer Glasbrücke in Vireth, als sie Ysolde zurückhalten will. Ysolde läuft weiter und verzeiht es sich nie."
+      },
+      {
+        "wann": "heute",
+        "text": "Trägt die anderen und singt allein weiter."
+      }
+    ],
+    "mag": [
+      "Sonnenaufgänge, auch die erfundenen",
+      "wenn alle schlafen und keiner fehlt",
+      "Lios Laute"
+    ],
+    "magNicht": [
+      "Stille",
+      "Fragen, auf die sie keine gute Antwort hat",
+      "warten müssen"
+    ],
+    "interessen": [
+      "Lieder",
+      "Lios Wiegenlied"
+    ],
+    "wichtig": [
+      {
+        "name": "Lios Laute",
+        "text": "Eine Saite gerissen; Ysolde hat sie nie ersetzt."
+      },
+      {
+        "name": "Gepresstes Blatt",
+        "text": "Aus den Träumergärten."
+      }
+    ]
+  }
+}

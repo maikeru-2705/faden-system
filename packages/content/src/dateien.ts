@@ -6,7 +6,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { kernDaten, loadContent, mitEigenenInhalten, type Content } from './registry.ts'
+import { kernDaten, loadContent, mitEigenenInhalten, type Content, type RawContent } from './registry.ts'
 
 /** `inhalte/` im Repo. */
 export const INHALTE_ORDNER = resolve(dirname(fileURLToPath(import.meta.url)), '../../../inhalte')
@@ -52,6 +52,15 @@ export function ladeInhalte(ordner = INHALTE_ORDNER): Inhalte {
       })
   }
   return { karten: lies('karten'), begegnungen: lies('begegnungen'), szenen: lies('szenen'), faehigkeiten: lies('faehigkeiten'), kampfkuenste: lies('kampfkuenste'), figuren: lies('figuren'), gegner: lies('gegner'), kategorien: lies('kategorien') }
+}
+
+/**
+ * Regeldaten plus Figuren, Gegnervorlagen und Kategorien aus `inhalte/` (E-135), ohne Karten, Begegnungen und Szenen.
+ * Für Tests und Skripte, die eigene Karten mitbringen, aber die Erben und Gegner der Kampagne brauchen.
+ */
+export function kernMitFiguren(ordner = INHALTE_ORDNER): RawContent {
+  const { figuren, gegner, kategorien } = ladeInhalte(ordner)
+  return { ...kernDaten(), figuren, gegner, kategorien }
 }
 
 /** Kerndaten + Inhalte aus `inhalte/`, geprüft. */

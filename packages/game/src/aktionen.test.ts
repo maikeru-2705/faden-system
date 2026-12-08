@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { seededRng } from '@faden/shared'
-import { kernDaten, loadContent } from '@faden/content'
+import { loadContent } from '@faden/content'
+import { kernMitFiguren } from '@faden/content/dateien'
 import { anwenden, type Ereignis } from './events.ts'
 import { befehlAusfuehren, type Akteur, type Befehl } from './befehle.ts'
 import { aktionsFaehigkeiten, getrageneFallenLassen } from './aktionen.ts'
@@ -11,7 +12,7 @@ import { leererStand, type EinheitState, type Spielstand } from './state.ts'
 
 // Halle: Spalte 3 ist Mauer bis auf eine geschlossene Tür bei [3,1]; Truhe (verschlossen, Elixier) bei [1,3]
 // Nima als Schattenklinge (wie vor E-126): Schlossknacker als Klassenfähigkeit
-const kern = kernDaten()
+const kern = kernMitFiguren()
 const c = loadContent({
   ...kern,
   figuren: (kern.figuren ?? []).map((f) =>

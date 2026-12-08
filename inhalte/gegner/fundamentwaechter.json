@@ -1,0 +1,49 @@
+{
+  "id": "fundamentwaechter",
+  "name": "Fundament-Wächter",
+  "kategorie": "einzigartige",
+  "familie": "einzigartig",
+  "rolle": "elite",
+  "basis": {
+    "hp": 30,
+    "str": 9,
+    "mag": 0,
+    "spd": 2,
+    "dex": 4,
+    "def": 10,
+    "res": 3,
+    "lck": 0,
+    "cha": 0
+  },
+  "wachstum": {
+    "hp": 110,
+    "str": 60,
+    "mag": 0,
+    "spd": 10,
+    "dex": 30,
+    "def": 65,
+    "res": 20,
+    "lck": 0,
+    "cha": 0
+  },
+  "linie": [
+    {
+      "abStufe": 20,
+      "klasse": "waechter",
+      "waffe": "stahllanze"
+    },
+    {
+      "abStufe": 35,
+      "klasse": "bastion",
+      "waffe": "silberlanze"
+    }
+  ],
+  "tags": [
+    "gepanzert"
+  ],
+  "aktionenProPhase": 1,
+  "faehigkeiten": [],
+  "gespraeche": [],
+  "alt5e": "Stone Golem / Helmed Horror",
+  "beschreibung": "Uraltes Konstrukt der Erbauer von Vireth-Korth. Greift nur an, wer den Boden der versiegelten Stadt betritt."
+}

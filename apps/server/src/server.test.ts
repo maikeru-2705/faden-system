@@ -181,7 +181,7 @@ describe('Live-Spiel über WebSocket', () => {
 
     slWs.send(JSON.stringify({ typ: 'befehl', befehl: { typ: 'zuteilen', figur: 'ysolde', spieler: id } }))
     await naechste(slWs, 'ereignisse')
-    slWs.send(JSON.stringify({ typ: 'befehl', befehl: { typ: 'begegnung_starten', begegnung: 'oneshot_akt1_geschriebene' } }))
+    slWs.send(JSON.stringify({ typ: 'befehl', befehl: { typ: 'begegnung_starten', begegnung: 'oneshot_akt1_geschriebene', teilnehmer: ['ysolde', 'bram', 'nima', 'tavi'] } }))
     const gestartet = await naechste(slWs, 'ereignisse')
     expect((gestartet.liste as Array<{ ereignis: { typ: string } }>)[0]!.ereignis.typ).toBe('begegnung/gestartet')
 
@@ -397,6 +397,7 @@ describe('Werkstatt: Karten und Begegnungen speichern (E-66, E-68)', () => {
     s.close()
     const { kernDaten, loadContent, mitEigenenInhalten } = await import('@faden/content')
     expect(() => loadContent(mitEigenenInhalten(kernDaten(), roh))).not.toThrow()
+    expect((roh as { figuren?: unknown[] }).figuren?.length).toBeGreaterThan(0)
   })
 
   it('ohne Inhalte-Ordner kann die Werkstatt nicht speichern', async () => {
@@ -521,8 +522,8 @@ describe('Werkstatt: eigene Fähigkeiten und Kampfkünste (E-114)', () => {
   })
 })
 
-describe('Werkstatt: Erben und Gegner (E-122)', () => {
-  it('SL überschreibt einen Erben und einen Gegner, setzt zurück, legt neue an; Unsinn wird abgelehnt', async () => {
+describe('Werkstatt: Figuren, Gegner und Kategorien (E-122, E-135, E-136)', () => {
+  it('SL ändert, legt an und löscht; Gebrauchtes und Unsinn werden abgelehnt', async () => {
     const { cpSync, existsSync, mkdtempSync } = await import('node:fs')
     const { tmpdir } = await import('node:os')
     const { join } = await import('node:path')
@@ -549,11 +550,21 @@ describe('Werkstatt: Erben und Gegner (E-122)', () => {
       // Ungültig: unbekannte Klasse im Pfad → 400 mit Problemen
       const kaputt = await speichern([{ art: 'figuren', id: 'tavi', daten: { ...tavi, pfad: ['gibtsnicht'] } }])
       expect(kaputt.statusCode).toBe(400)
-      // Zurücksetzen: Datei weg, eingebauter Stand gilt wieder
-      expect((await speichern([{ art: 'figuren', id: 'tavi', daten: null }, { art: 'gegner', id: vorlage.id, daten: null }])).statusCode).toBe(200)
-      expect(existsSync(join(ordner, 'figuren', 'tavi.json'))).toBe(false)
-      expect(loadCoreContent(ordner).figuren.get('tavi')?.stufe).toBe(basis.figuren.get('tavi')?.stufe)
-      expect(loadCoreContent(ordner).gegner.get(vorlage.id)?.basis.hp).toBe(vorlage.basis.hp)
+      // Neue Kategorie, Gegner hineinschieben; eine Kategorie der falschen Art geht nicht
+      expect((await speichern([{ art: 'kategorien', id: 'banditen', daten: { name: 'Banditen', art: 'vorlage', farbe: '#336699' } }])).statusCode).toBe(200)
+      expect((await speichern([{ art: 'gegner', id: 'testgegner', daten: { ...vorlage, name: 'Testgegner', kategorie: 'banditen' } }])).statusCode).toBe(200)
+      expect(loadCoreContent(ordner).gegner.get('testgegner')?.kategorie).toBe('banditen')
+      expect((await speichern([{ art: 'gegner', id: 'testgegner', daten: { ...vorlage, kategorie: 'erben' } }])).statusCode).toBe(400)
+      // Eine Kategorie mit Einträgen lässt sich nicht löschen
+      expect((await speichern([{ art: 'kategorien', id: 'banditen', daten: null }])).statusCode).toBe(400)
+      // Löschen: Datei weg; wer in einer Begegnung steht, bleibt
+      expect((await speichern([{ art: 'gegner', id: 'testgegner', daten: null }, { art: 'kategorien', id: 'banditen', daten: null }])).statusCode).toBe(200)
+      expect(existsSync(join(ordner, 'gegner', 'testgegner.json'))).toBe(false)
+      const gebraucht = await speichern([{ art: 'gegner', id: 'geschriebener_soldat', daten: null }])
+      expect(gebraucht.statusCode).toBe(400)
+      expect(gebraucht.json().probleme.join(' ')).toContain('geschriebener_soldat')
+      expect((await speichern([{ art: 'figuren', id: 'tavi', daten: null }])).statusCode).toBe(200)
+      expect(loadCoreContent(ordner).figuren.has('tavi')).toBe(false)
     } finally {
       await w.close()
     }

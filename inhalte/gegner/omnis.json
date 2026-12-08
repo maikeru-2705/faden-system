@@ -1,0 +1,57 @@
+{
+  "id": "omnis",
+  "name": "Omnis",
+  "kategorie": "einzigartige",
+  "familie": "einzigartig",
+  "rolle": "boss",
+  "basis": {
+    "hp": 99,
+    "str": 0,
+    "mag": 40,
+    "spd": 12,
+    "dex": 30,
+    "def": 30,
+    "res": 30,
+    "lck": 30,
+    "cha": 60
+  },
+  "wachstum": {
+    "hp": 0,
+    "str": 0,
+    "mag": 0,
+    "spd": 0,
+    "dex": 0,
+    "def": 0,
+    "res": 0,
+    "lck": 0,
+    "cha": 0
+  },
+  "linie": [
+    {
+      "abStufe": 1,
+      "klasse": "lore_omnis",
+      "waffe": "feder_des_erzaehlers"
+    }
+  ],
+  "tags": [
+    "omnis"
+  ],
+  "aktionenProPhase": 2,
+  "barriere": {
+    "kreise": 6,
+    "punkte": 30,
+    "versiegelt": true
+  },
+  "ueberall": true,
+  "faehigkeiten": [
+    "kreise_aus_gold",
+    "ueberall_zugleich",
+    "satz_der_gewissheit",
+    "ende_des_absatzes",
+    "die_geschriebenen_kommen",
+    "drehbuch_kennt_dich"
+  ],
+  "gespraeche": [],
+  "alt5e": "Omnis, die Hand des Erzählers (keine Einheit)",
+  "beschreibung": "Wo ein Gesicht sein sollte, ist eine leere Seite. Um ihn drehen sich Kreise aus Gold, und in jedem Kreis steht ein Satz, und jeder Satz ist wahr. Kann nicht besiegt werden; seine Kreise schon."
+}

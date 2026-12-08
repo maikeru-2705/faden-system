@@ -1,0 +1,51 @@
+{
+  "id": "flieger",
+  "name": "Flieger",
+  "kategorie": "menschen",
+  "familie": "mensch",
+  "rolle": "standard",
+  "basis": {
+    "hp": 20,
+    "str": 6,
+    "mag": 1,
+    "spd": 5,
+    "dex": 5,
+    "def": 4,
+    "res": 1,
+    "lck": 2,
+    "cha": 2
+  },
+  "wachstum": {
+    "hp": 75,
+    "str": 45,
+    "mag": 5,
+    "spd": 45,
+    "dex": 40,
+    "def": 20,
+    "res": 35,
+    "lck": 20,
+    "cha": 5
+  },
+  "linie": [
+    {
+      "abStufe": 5,
+      "klasse": "speertraeger",
+      "waffe": "eisenlanze"
+    },
+    {
+      "abStufe": 20,
+      "klasse": "schwingenreiter",
+      "waffe": "stahllanze"
+    },
+    {
+      "abStufe": 35,
+      "klasse": "greifenreiter",
+      "waffe": "silberaxt"
+    }
+  ],
+  "tags": [],
+  "aktionenProPhase": 1,
+  "faehigkeiten": [],
+  "gespraeche": [],
+  "beschreibung": "Ignoriert Gelände; Bögen sind tödlich."
+}

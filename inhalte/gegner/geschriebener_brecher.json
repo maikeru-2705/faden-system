@@ -1,0 +1,50 @@
+{
+  "id": "geschriebener_brecher",
+  "name": "Geschriebener Brecher",
+  "kategorie": "geschriebene",
+  "familie": "geschriebene",
+  "rolle": "standard",
+  "basis": {
+    "hp": 24,
+    "str": 8,
+    "mag": 0,
+    "spd": 4,
+    "dex": 7,
+    "def": 5,
+    "res": 2,
+    "lck": 0,
+    "cha": 0
+  },
+  "wachstum": {
+    "hp": 80,
+    "str": 65,
+    "mag": 0,
+    "spd": 25,
+    "dex": 50,
+    "def": 35,
+    "res": 15,
+    "lck": 0,
+    "cha": 0
+  },
+  "linie": [
+    {
+      "abStufe": 1,
+      "klasse": "lore_geschrieben",
+      "waffe": "hammer"
+    },
+    {
+      "abStufe": 30,
+      "klasse": "lore_geschrieben",
+      "waffe": "kristallhammer"
+    }
+  ],
+  "tags": [],
+  "aktionenProPhase": 1,
+  "faehigkeiten": [
+    "drehbuch_kennt_dich",
+    "gleichtakt",
+    "kristallzerfall"
+  ],
+  "gespraeche": [],
+  "beschreibung": "Ein Schmied, umgeschrieben zum Brecher. Sein Hammer ist effektiv gegen Gepanzerte – das Gegenstück zu Bram."
+}

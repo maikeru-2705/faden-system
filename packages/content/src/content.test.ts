@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { forecast, reachableCells } from '@faden/rules'
-import { erben } from './data/erben.ts'
 import { begleiterAuf, begleiterStufen } from './data/begleiter.ts'
 import { faehigkeiten } from './data/faehigkeiten.ts'
-import { gegner } from './data/gegner.ts'
 import { kampfkuenste } from './data/kampfkuenste.ts'
 import { gelaende } from './data/gelaende.ts'
 import { klassen } from './data/klassen.ts'
 import { waffen } from './data/waffen.ts'
 import { begegnungsBudget, movementGrid } from './encounters.ts'
-import { ContentError, kernDaten, loadContent } from './registry.ts'
-import { ladeInhalte, loadCoreContent } from './dateien.ts'
+import { ContentError, loadContent } from './registry.ts'
+import { kernMitFiguren, ladeInhalte, loadCoreContent } from './dateien.ts'
 import { enemyUnit, figurEinheit, figurFaehigkeiten, gelernteFaehigkeiten, gelernteKuenste, toArt, unitFromClass } from './units.ts'
+
+// Erben, Begleiter, Gegnervorlagen und Kategorien liegen seit E-135 in inhalte/
+type Eintrag = { id: string; wachstum: Record<string, number> } & Record<string, unknown>
+const { figuren: erben, gegner, kategorien } = ladeInhalte() as unknown as { figuren: Eintrag[]; gegner: Eintrag[]; kategorien: unknown[] }
 
 describe('Kerndaten', () => {
   const c = loadCoreContent()
@@ -112,7 +114,7 @@ describe('Fähigkeiten und Kampfkünste', () => {
   })
 
   it('ausgerüstete Fähigkeit, die nicht gelernt ist, ist ein Datenfehler', () => {
-    const raw = kernDaten()
+    const raw = kernMitFiguren()
     const figuren = (raw.figuren as Array<Record<string, unknown>>).map((f) => (f.id === 'bram' ? { ...f, ausgeruestet: ['crescendo'] } : f))
     expect(() => loadContent({ ...raw, figuren })).toThrow(/crescendo ist nicht gelernt/)
   })
@@ -148,6 +150,7 @@ describe('Referenzprüfung', () => {
       gelaende,
       faehigkeiten,
       kampfkuenste,
+      kategorien,
       gegner: [...gegner, { ...gegner[0]!, id: 'falsch', linie: [{ abStufe: 1, klasse: 'rekrut', waffe: 'funke' }] }],
     }
     try {
@@ -166,7 +169,7 @@ describe('Erben (One-Shot, E-52)', () => {
   const c = loadCoreContent()
 
   it('alle vier laden und halten die Erschaffungsregeln ein', () => {
-    expect([...c.figuren.keys()]).toEqual(['ysolde', 'bram', 'nima', 'tavi', 'lio', 'jorin'])
+    expect([...c.figuren.keys()].sort()).toEqual(['bram', 'jorin', 'lio', 'nima', 'tavi', 'ysolde'])
   })
 
   it('Werte auf Stufe 38 entsprechen dem mit dem Autor abgestimmten Stand', () => {
@@ -200,7 +203,7 @@ describe('Erben (One-Shot, E-52)', () => {
 
   it('meldet Verstöße gegen die Erschaffungsregeln', () => {
     const kaputt = { ...erben[0]!, id: 'kaputt', wachstum: { ...erben[0]!.wachstum, cha: 95 } }
-    expect(() => loadContent({ klassen, waffen, gelaende, gegner, faehigkeiten, kampfkuenste, figuren: [kaputt] })).toThrow(/Wachstum/)
+    expect(() => loadContent({ klassen, waffen, gelaende, gegner, faehigkeiten, kampfkuenste, kategorien, figuren: [kaputt] })).toThrow(/Wachstum/)
   })
 })
 
@@ -247,7 +250,7 @@ describe('Karten und Begegnungen (One-Shot)', () => {
   it('meldet Gegner auf unbetretbaren Feldern', () => {
     const { karten, begegnungen } = ladeInhalte()
     const kaputt = { ...(begegnungen[0] as object), id: 'kaputt', gegner: [{ vorlage: 'geschriebener_soldat', stufe: 35, feld: [0, 0] as [number, number] }] }
-    expect(() => loadContent({ klassen, waffen, gelaende, gegner, faehigkeiten, kampfkuenste, karten, begegnungen: [kaputt] })).toThrow(/nicht betretbar/)
+    expect(() => loadContent({ klassen, waffen, gelaende, gegner, faehigkeiten, kampfkuenste, kategorien, karten, begegnungen: [kaputt] })).toThrow(/nicht betretbar/)
   })
 })
 
@@ -294,11 +297,11 @@ describe('Inhalte als Dateien (E-66)', () => {
 })
 
 describe('Begleiter Lio und Jorin (E-129)', () => {
-  const raw = kernDaten()
+  const raw = kernMitFiguren()
   for (const [id, staende] of Object.entries(begleiterStufen)) {
     for (const stand of staende) {
       it(`${id} auf Stufe ${stand.stufe} (${stand.wann}) ist regelgerecht`, () => {
-        const figuren = (raw.figuren as Array<{ id: string }>).map((f) => (f.id === id ? begleiterAuf(id, stand) : f))
+        const figuren = (raw.figuren as Array<{ id: string }>).map((f) => (f.id === id ? begleiterAuf(f as never, stand) : f))
         const c = loadContent({ ...raw, figuren })
         expect(c.figuren.get(id)!.stufe).toBe(stand.stufe)
         expect(c.figuren.get(id)!.begleiter).toBe(true)

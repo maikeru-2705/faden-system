@@ -1,0 +1,124 @@
+{
+  "id": "bram",
+  "name": "Bram Hald",
+  "kategorie": "erben",
+  "titel": "Der Schild",
+  "beschreibung": "Der Zweite. Wille. Jorins Rüstung, Jorins Schwert, die Laterne mit der letzten Glut von Korth.",
+  "pfad": [
+    "rekrut",
+    "speertraeger",
+    "waechter",
+    "bastion"
+  ],
+  "stufe": 38,
+  "basis": {
+    "hp": 22,
+    "str": 8,
+    "mag": 4,
+    "spd": 4,
+    "dex": 4,
+    "def": 8,
+    "res": 4,
+    "lck": 4,
+    "cha": 6
+  },
+  "wachstum": {
+    "hp": 90,
+    "str": 60,
+    "mag": 5,
+    "spd": 20,
+    "dex": 40,
+    "def": 60,
+    "res": 25,
+    "lck": 25,
+    "cha": 25
+  },
+  "anlagen": {
+    "wissen": 2,
+    "weisheit": 3,
+    "wille": 8,
+    "wunsch": 3
+  },
+  "persoenlich": "waechterpflicht",
+  "zusatzFaehigkeiten": [],
+  "raenge": {
+    "schwert": "B",
+    "lanze": "B",
+    "axt": "D"
+  },
+  "inventar": [
+    "jorins_grossschwert",
+    "silberlanze",
+    "wurfspeer",
+    "laterne"
+  ],
+  "kampfkuenste": [
+    "vorhutspeer",
+    "flammenhieb",
+    "ruestungsriss",
+    "sturmlanze",
+    "wendige_klinge"
+  ],
+  "ausgeruestet": [
+    "vergeltungsschlag_plus",
+    "grosser_konter",
+    "verteidigungsgrundlagen",
+    "rang_lanze_b",
+    "rang_schwert_b"
+  ],
+  "tierform": "Eichhörnchen",
+  "steckbrief": {
+    "alter": "22 Jahre",
+    "geburtstag": "9. November",
+    "groesse": "1,91 m",
+    "herkunft": "Korth",
+    "familie": "Der Zweite; Sohn von Lio und Jorin",
+    "zitat": "Vater hat gesagt: Halte, bis es nichts mehr zu halten gibt. Dann lauf. Ich bin gelaufen.",
+    "geschichte": [
+      {
+        "wann": "Kindheit",
+        "text": "Jorin, Wächter des Ordens in Korth, lehrt ihn zu stehen und zu schützen; Osric bringt ihm das Schwerthalten bei."
+      },
+      {
+        "wann": "vor 5 Jahren",
+        "text": "Jorin hält das letzte Tor von Korth und befiehlt Bram, mit der Glut zu fliehen. Bram gehorcht."
+      },
+      {
+        "wann": "heute",
+        "text": "Hält durch, weil jemand durchhalten muss, und hat vergessen, wofür."
+      }
+    ],
+    "mag": [
+      "klare Aufgaben",
+      "die Rüstung pflegen, Schraube für Schraube",
+      "Ysoldes Singen (sagt er nie)"
+    ],
+    "magNicht": [
+      "Fragen nach dem Warum",
+      "Türen, die er nicht halten kann",
+      "Osrics Namen hören"
+    ],
+    "interessen": [
+      "Schmieden und Ausbessern",
+      "Wachrunden"
+    ],
+    "wichtig": [
+      {
+        "name": "Jorins Rüstung",
+        "text": "An den Schultern grob umgeschmiedet, voller Schrammen."
+      },
+      {
+        "name": "Laterne der Ewigen Flamme",
+        "text": "Die letzte Glut von Korth."
+      },
+      {
+        "name": "Jorins Prüfungsabzeichen",
+        "text": "Zerbrochen."
+      },
+      {
+        "name": "Holzspatz",
+        "text": "Geschnitzt; ein Geschenk des Vaters, als Bram sechs war."
+      }
+    ]
+  }
+}

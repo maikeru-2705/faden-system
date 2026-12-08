@@ -1,0 +1,57 @@
+{
+  "id": "soeldner",
+  "name": "Söldner",
+  "kategorie": "menschen",
+  "familie": "mensch",
+  "rolle": "standard",
+  "basis": {
+    "hp": 20,
+    "str": 6,
+    "mag": 1,
+    "spd": 5,
+    "dex": 5,
+    "def": 4,
+    "res": 1,
+    "lck": 2,
+    "cha": 2
+  },
+  "wachstum": {
+    "hp": 75,
+    "str": 45,
+    "mag": 5,
+    "spd": 45,
+    "dex": 40,
+    "def": 25,
+    "res": 15,
+    "lck": 20,
+    "cha": 5
+  },
+  "linie": [
+    {
+      "abStufe": 1,
+      "klasse": "rekrut",
+      "waffe": "eisenschwert"
+    },
+    {
+      "abStufe": 5,
+      "klasse": "klingenlaeufer",
+      "waffe": "eisenschwert"
+    },
+    {
+      "abStufe": 20,
+      "klasse": "klingentaenzer",
+      "waffe": "stahlschwert"
+    },
+    {
+      "abStufe": 35,
+      "klasse": "schwertmeister",
+      "waffe": "silberschwert"
+    }
+  ],
+  "tags": [],
+  "aktionenProPhase": 1,
+  "faehigkeiten": [],
+  "gespraeche": [],
+  "alt5e": "Bandit / Thug / Warrior Veteran",
+  "beschreibung": "Schneller Schwertkämpfer."
+}

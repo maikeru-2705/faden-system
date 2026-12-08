@@ -1,0 +1,111 @@
+{
+  "id": "tavi",
+  "name": "Tavi Hald",
+  "kategorie": "erben",
+  "titel": "Der Sternenleser",
+  "beschreibung": "Der Jüngste. Weiß nicht, ob er Wunsch oder Wille ist. Kennt jeden Stern; will einmal etwas sehen, das niemand vorhergesagt hat.",
+  "pfad": [
+    "novize",
+    "wunschlehrling",
+    "sternendeuter",
+    "sternenleser"
+  ],
+  "stufe": 38,
+  "basis": {
+    "hp": 20,
+    "str": 4,
+    "mag": 8,
+    "spd": 5,
+    "dex": 4,
+    "def": 4,
+    "res": 7,
+    "lck": 7,
+    "cha": 4
+  },
+  "wachstum": {
+    "hp": 65,
+    "str": 5,
+    "mag": 60,
+    "spd": 35,
+    "dex": 35,
+    "def": 20,
+    "res": 45,
+    "lck": 55,
+    "cha": 30
+  },
+  "anlagen": {
+    "wissen": 4,
+    "weisheit": 7,
+    "wille": 2,
+    "wunsch": 3
+  },
+  "persoenlich": "gnadenlicht",
+  "zusatzFaehigkeiten": [],
+  "raenge": {
+    "wunschmagie": "B",
+    "stab": "B"
+  },
+  "inventar": [
+    "heiltrank"
+  ],
+  "waffe": "morgenlicht",
+  "kampfkuenste": [],
+  "ausgeruestet": [
+    "gabe_des_glaubens_plus",
+    "magiegrundlagen",
+    "bindung_dex",
+    "rang_wunschmagie_b",
+    "rang_stab_b"
+  ],
+  "tierform": "Streunerkatze",
+  "steckbrief": {
+    "alter": "15 Jahre",
+    "geburtstag": "14. August",
+    "groesse": "1,62 m",
+    "herkunft": "Haus Hald",
+    "familie": "Der Jüngste; Sohn von Lio und Jorin",
+    "zitat": "Die Sterne bewegen sich noch. Ich glaube, sie sind zu weit weg, als dass er sie erreichen könnte.",
+    "geschichte": [
+      {
+        "wann": "Geburt",
+        "text": "Geboren, als die Herkunft schon frei war. Hat nie einen Sonnenaufgang gesehen."
+      },
+      {
+        "wann": "Kindheit",
+        "text": "Versteckt sich als kleine graue Katze; die Geschriebenen finden ihn nie."
+      },
+      {
+        "wann": "vor 3 Nächten",
+        "text": "Sieht ein blaugrünes Glimmen auf der Spitze des Herzlichts."
+      }
+    ],
+    "mag": [
+      "Sternschnuppen",
+      "Dinge, die keiner vorhergesagt hat",
+      "Brams Schultern als Aussichtsturm"
+    ],
+    "magNicht": [
+      "den weißen Himmel bei Tag",
+      "Wiederholungen",
+      "wenn die anderen ihn schonen"
+    ],
+    "interessen": [
+      "Sterne",
+      "Sternbilder"
+    ],
+    "wichtig": [
+      {
+        "name": "Sternenkarte",
+        "text": "Auf Lios altem Gildenschal, von Tavi bestickt."
+      },
+      {
+        "name": "Stück Glas",
+        "text": "Spiegelt einen Stern, wenn man es dreht."
+      },
+      {
+        "name": "Holzschild",
+        "text": ""
+      }
+    ]
+  }
+}

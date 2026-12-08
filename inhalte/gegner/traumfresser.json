@@ -1,0 +1,45 @@
+{
+  "id": "traumfresser",
+  "name": "Traumfresser",
+  "kategorie": "traumfresser",
+  "familie": "traumfresser",
+  "rolle": "standard",
+  "basis": {
+    "hp": 16,
+    "str": 0,
+    "mag": 6,
+    "spd": 7,
+    "dex": 6,
+    "def": 1,
+    "res": 6,
+    "lck": 2,
+    "cha": 0
+  },
+  "wachstum": {
+    "hp": 55,
+    "str": 0,
+    "mag": 45,
+    "spd": 40,
+    "dex": 40,
+    "def": 5,
+    "res": 45,
+    "lck": 20,
+    "cha": 0
+  },
+  "linie": [
+    {
+      "abStufe": 1,
+      "klasse": "lore_traumfresser",
+      "waffe": "sog"
+    }
+  ],
+  "tags": [],
+  "aktionenProPhase": 1,
+  "faehigkeiten": [
+    "erstarrung_bei_treffer",
+    "koerperlos"
+  ],
+  "gespraeche": [],
+  "alt5e": "Shadow (umgefärbt)",
+  "beschreibung": "Ein Schatten, der Träume frisst."
+}

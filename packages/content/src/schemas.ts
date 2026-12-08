@@ -156,7 +156,7 @@ export const GegnerSchema = z.object({
   id,
   name: z.string(),
   /** Kategorie der SL (E-136), Art „vorlage“. */
-  kategorie: id.optional(),
+  kategorie: id,
   familie: z.enum(['mensch', 'wunschlose', 'willenlose', 'stille_haende', 'geschriebene', 'traumfresser', 'einzigartig']),
   rolle: z.enum(['fussvolk', 'standard', 'elite', 'boss']),
   /** Persönliche Werte auf Stufe 1. */
@@ -388,7 +388,7 @@ export const FigurSchema = z.object({
   id,
   name: z.string(),
   /** Kategorie der SL (E-136), Art „figur“. */
-  kategorie: id.optional(),
+  kategorie: id,
   titel: z.string(),
   beschreibung: z.string(),
   /** Klassen in der Reihenfolge, in der die Figur sie durchlaufen hat. Die letzte ist aktiv. */

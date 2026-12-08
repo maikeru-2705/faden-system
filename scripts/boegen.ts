@@ -162,7 +162,7 @@ for (const f of c.figuren.values()) {
 for (const [id, staende] of Object.entries(begleiterStufen)) {
   const out = [`## Werte – ${c.figuren.get(id)!.name.split(' ')[0]}`, '', HEADER]
   for (const stand of staende) {
-    const figur = FigurSchema.parse(begleiterAuf(id, stand))
+    const figur = FigurSchema.parse(begleiterAuf(c.figuren.get(id)! as never, stand))
     const kopie: Content = { ...c, figuren: new Map(c.figuren).set(id, figur) }
     out.push(...figurBlock(kopie, id, `${stand.wann} – Stufe ${stand.stufe}`, '###'))
   }

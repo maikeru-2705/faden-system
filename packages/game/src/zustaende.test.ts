@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { seededRng, type Rng } from '@faden/shared'
 import { forecast } from '@faden/rules'
-import { kernDaten, loadContent } from '@faden/content'
+import { loadContent } from '@faden/content'
+import { kernMitFiguren } from '@faden/content/dateien'
 import { anwenden, type Ereignis } from './events.ts'
 import { angriffVorhersage, befehlAusfuehren, type Akteur, type Befehl } from './befehle.ts'
 import { bewegungsbereich, kampfEinheit, movVon } from './einheiten.ts'
@@ -10,7 +11,7 @@ import { leererStand, type Spielstand } from './state.ts'
 import { hatZustand, naechstesPhasenende } from './zustaende.ts'
 import { aktiveFaehigkeiten } from './faehigkeiten.ts'
 
-const kern = kernDaten()
+const kern = kernMitFiguren()
 const c = loadContent({
   ...kern,
   karten: [

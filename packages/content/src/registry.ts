@@ -2,11 +2,8 @@
  * Lädt und prüft die Spieldaten: Zod-Schemas + Referenzprüfung (Muster aus ttrpg-aldgrove, src/content/).
  * Fehler werden gesammelt und gemeinsam geworfen, damit man alle auf einmal sieht.
  */
-import { erben as erbenDaten } from './data/erben.ts'
-import { begleiter as begleiterDaten } from './data/begleiter.ts'
 import { gegenstaende as gegenstaendeDaten } from './data/gegenstaende.ts'
 import { faehigkeiten as faehigkeitenDaten } from './data/faehigkeiten.ts'
-import { gegner as gegnerDaten } from './data/gegner.ts'
 import { kampfkuenste as kampfkuensteDaten } from './data/kampfkuenste.ts'
 import { gelaende as gelaendeDaten } from './data/gelaende.ts'
 import { klassen as klassenDaten } from './data/klassen.ts'
@@ -122,13 +119,17 @@ export function loadContent(raw: RawContent): Content {
   const szenen = parseAll('Szene', SzeneSchema, raw.szenen ?? [], problems)
   const kategorien = parseAll('Kategorie', KategorieSchema, raw.kategorien ?? [], problems)
   // Kategorien (E-136): muss es geben und zur Art passen
-  const kategoriePruefen = (wer: string, k: string | undefined, art: 'figur' | 'vorlage') => {
-    if (k === undefined) return
+  const kategoriePruefen = (wer: string, k: string, art: 'figur' | 'vorlage') => {
     const kat = kategorien.get(k)
     if (!kat) problems.push(`${wer}: Kategorie ${k} gibt es nicht`)
     else if (kat.art !== art) problems.push(`${wer}: Kategorie ${kat.name} ist für ${kat.art === 'figur' ? 'Figuren' : 'Gegnervorlagen'}`)
   }
   for (const g of gegner.values()) kategoriePruefen(`Gegner ${g.id}`, g.kategorie, 'vorlage')
+  // Beschwörungen (E-135): die gerufene Vorlage muss es geben
+  for (const g of gegner.values())
+    for (const fid of g.faehigkeiten)
+      for (const fx of faehigkeiten.get(fid)?.effekte ?? [])
+        if (fx.typ === 'phase' && fx.beschwoeren && !gegner.has(fx.beschwoeren.vorlage)) problems.push(`Gegner ${g.id}: ${fid} ruft ${fx.beschwoeren.vorlage}, diese Vorlage gibt es nicht`)
   for (const f of figuren.values()) kategoriePruefen(`Figur ${f.id}`, f.kategorie, 'figur')
 
   // Fähigkeiten der Klassen
@@ -325,8 +326,8 @@ export function loadContent(raw: RawContent): Content {
 export const EIGEN_PRAEFIX = 'eigen_'
 
 /**
- * Kerndaten plus Inhalte aus der Werkstatt (E-66, E-114): Karten, Begegnungen und Szenen kommen ganz aus den Dateien,
- * eigene Fähigkeiten und Kampftechniken kommen zu den eingebauten dazu, Erben und Gegner überschreiben sie (E-122).
+ * Kerndaten plus Inhalte aus der Werkstatt (E-66, E-114, E-135): Karten, Begegnungen, Szenen, Figuren, Gegnervorlagen und
+ * Kategorien kommen ganz aus den Dateien; eigene Fähigkeiten und Kampftechniken kommen zu den eingebauten dazu.
  */
 export function mitEigenenInhalten(
   kern: RawContent,
@@ -340,35 +341,17 @@ export function mitEigenenInhalten(
     kategorien: inhalte.kategorien ?? [],
     faehigkeiten: [...kern.faehigkeiten, ...(inhalte.faehigkeiten ?? [])],
     kampfkuenste: [...kern.kampfkuenste, ...(inhalte.kampfkuenste ?? [])],
-    figuren: ueberschreiben(kern.figuren ?? [], inhalte.figuren),
-    gegner: ueberschreiben(kern.gegner, inhalte.gegner),
+    figuren: inhalte.figuren ?? [],
+    gegner: inhalte.gegner ?? [],
   }
-}
-
-/** Einträge mit gleicher ID ersetzen den eingebauten (an seiner Stelle), neue kommen hinten dazu (E-122). */
-function ueberschreiben(kern: readonly unknown[], eigene: readonly unknown[] | undefined): unknown[] {
-  if (!eigene?.length) return [...kern]
-  const id = (x: unknown) => (x as { id?: unknown }).id
-  const neu = new Map(eigene.map((x) => [id(x), x]))
-  return [...kern.map((x) => neu.get(id(x)) ?? x), ...eigene.filter((x) => !kern.some((k) => id(k) === id(x)))]
-}
-
-/**
- * Erben bzw. Gegner, die von den eingebauten abweichen oder neu sind (Werkstatt, E-122) – das, was in inhalte/ liegt.
- * `basis`: die geladenen Kerndaten ohne Werkstatt-Inhalte.
- */
-export function abweichend<T extends { id: string }>(m: ReadonlyMap<string, T>, basis: ReadonlyMap<string, T>): T[] {
-  return [...m.values()].filter((x) => {
-    const b = basis.get(x.id)
-    return !b || JSON.stringify(b) !== JSON.stringify(x)
-  })
 }
 
 /** Nur die eigenen (Werkstatt-)Einträge einer Liste. */
 export const eigene = <T extends { id: string }>(m: ReadonlyMap<string, T>): T[] => [...m.values()].filter((x) => x.id.startsWith(EIGEN_PRAEFIX))
 
 /**
- * Die mitgelieferten Kerndaten ohne Karten und Begegnungen (die liegen als Dateien in `inhalte/`, E-66).
+ * Die mitgelieferten Regeldaten: Klassen, Waffen, Gegenstände, Gelände, Fähigkeiten, Kampftechniken.
+ * Karten, Begegnungen, Szenen, Figuren, Gegnervorlagen und Kategorien liegen als Dateien in `inhalte/` (E-66, E-135).
  * Browser-tauglich; in Node lädt `loadCoreContent` aus `@faden/content/dateien` alles zusammen.
  */
 export function kernDaten(): RawContent {
@@ -377,9 +360,9 @@ export function kernDaten(): RawContent {
     waffen: waffenDaten,
     gegenstaende: gegenstaendeDaten,
     gelaende: gelaendeDaten,
-    gegner: gegnerDaten,
+    gegner: [],
     faehigkeiten: faehigkeitenDaten,
     kampfkuenste: kampfkuensteDaten,
-    figuren: [...erbenDaten, ...begleiterDaten],
+    figuren: [],
   }
 }

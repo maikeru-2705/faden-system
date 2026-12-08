@@ -1,0 +1,77 @@
+{
+  "id": "jorin",
+  "name": "Jorin Hald",
+  "kategorie": "begleiter",
+  "titel": "Der Unbrechbare",
+  "beschreibung": "Geprüfter des Ordens aus Korth. Wille, mit verstecktem Wunsch. Deckt die Schwachen und schlägt nur zu, wenn jemand an ihm vorbei will.",
+  "pfad": [
+    "rekrut"
+  ],
+  "stufe": 3,
+  "basis": {
+    "hp": 22,
+    "str": 7,
+    "mag": 4,
+    "spd": 4,
+    "dex": 4,
+    "def": 8,
+    "res": 5,
+    "lck": 4,
+    "cha": 6
+  },
+  "wachstum": {
+    "hp": 85,
+    "str": 45,
+    "mag": 5,
+    "spd": 25,
+    "dex": 35,
+    "def": 60,
+    "res": 30,
+    "lck": 30,
+    "cha": 35
+  },
+  "anlagen": {
+    "wissen": 2,
+    "weisheit": 4,
+    "wille": 7,
+    "wunsch": 3
+  },
+  "persoenlich": "meisterkonter",
+  "zusatzFaehigkeiten": [
+    "halt_der_ersten"
+  ],
+  "raenge": {
+    "lanze": "D",
+    "schwert": "E"
+  },
+  "inventar": [
+    "eisenlanze",
+    "wurfspeer"
+  ],
+  "kampfkuenste": [
+    "sturmlanze"
+  ],
+  "begleiter": true,
+  "steckbrief": {
+    "alter": "20 Jahre",
+    "herkunft": "Untere Ebenen von Korth",
+    "familie": "Vater Arn († Grauhall), Mutter Ilse und Schwester Ama (verschwunden)",
+    "zitat": "Die Vorschrift sagt, ich soll ihn beschlagnahmen. Sie sagt nichts darüber, was danach passiert.",
+    "geschichte": [],
+    "mag": [
+      "Holz schnitzen, meistens Spatzen",
+      "Wache halten, damit es kein anderer tun muss"
+    ],
+    "magNicht": [
+      "lügen (kann er nicht)",
+      "Befehle ohne Grund"
+    ],
+    "interessen": [],
+    "wichtig": [
+      {
+        "name": "Holzspatzen",
+        "text": "Schnitzt sie heimlich und verschenkt sie an Kinder."
+      }
+    ]
+  }
+}

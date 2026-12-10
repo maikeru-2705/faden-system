@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": { "types": ["node"] },
-  "include": ["scripts", "vitest.config.ts", "eslint.config.js", "apps/web/vite.config.ts"]
+  "include": ["scripts", "tools/**/*.test.ts", "vitest.config.ts", "eslint.config.js", "apps/web/vite.config.ts"]
 }

@@ -14,11 +14,12 @@ import {
   type ProcEffect,
   type SkillEffect,
 } from './rules-bridge.ts'
-import { enemyUnit, figurEinheit, figurMental, kernDaten, loadContent, toArt, type Content } from '@faden/content'
+import { enemyUnit, figurEinheit, figurMental, toArt, type Content } from '@faden/content'
+import { calculatorContent, type InjectedContent } from './content.ts'
 
-/** Beim Bauen eingesetzt (scripts/rechner.ts). */
-declare const __INHALTE__: { karten: unknown[]; begegnungen: unknown[] }
-const c: Content = loadContent({ ...kernDaten(), ...__INHALTE__ })
+/** Injected at build time (scripts/rechner.ts). */
+declare const __INHALTE__: InjectedContent
+const c: Content = calculatorContent(__INHALTE__)
 
 // ── Helfer ───────────────────────────────────────────────────────────────────
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T

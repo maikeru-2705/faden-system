@@ -47,6 +47,14 @@ const app = await baueApp({
   logger: true,
 })
 
+// Last line of defense: log what slipped through instead of dying silently mid-session.
+// An uncaught exception leaves the process in an unknown state, so it still exits (a supervisor can restart it).
+process.on('unhandledRejection', (reason) => app.log.error({ err: reason }, 'unhandled promise rejection'))
+process.on('uncaughtException', (err) => {
+  app.log.fatal({ err }, 'uncaught exception; shutting down')
+  void app.close().finally(() => process.exit(1))
+})
+
 if (db.konfig('sl_passwort') === undefined) {
   app.log.warn('Noch kein SL-Passwort eingerichtet: npm run sl-passwort -- "<mindestens 10 Zeichen>"')
 }

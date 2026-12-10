@@ -24,6 +24,18 @@ export interface SitzungZeile {
   ablauf: string
 }
 
+/** Schema migrations, index + 1 = the user_version they lead to. */
+const MIGRATIONS: ReadonlyArray<(db: DatabaseSyncTyp) => void> = [
+  // 1: events remember the command that produced them, so undo can take back the whole command
+  (db) => db.exec('ALTER TABLE ereignisse ADD COLUMN command_id TEXT'),
+]
+
+/** A stored event row that could not be read back. */
+export interface CorruptEvent {
+  seq: number
+  error: unknown
+}
+
 export class Datenbank {
   readonly db: DatabaseSyncTyp
 
@@ -57,6 +69,26 @@ export class Datenbank {
         art TEXT NOT NULL, id TEXT NOT NULL, json TEXT NOT NULL, geaendert TEXT NOT NULL, PRIMARY KEY (art, id)
       );
     `)
+    this.migrate()
+  }
+
+  /**
+   * Ordered schema changes, tracked in PRAGMA user_version. Each one runs once, in its own transaction.
+   * Never edit or reorder an entry that has shipped; append a new one instead.
+   */
+  private migrate() {
+    const current = (this.db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version
+    for (let version = current; version < MIGRATIONS.length; version++) {
+      this.db.exec('BEGIN')
+      try {
+        MIGRATIONS[version]!(this.db)
+        this.db.exec(`PRAGMA user_version = ${version + 1}`)
+        this.db.exec('COMMIT')
+      } catch (err) {
+        this.db.exec('ROLLBACK')
+        throw err
+      }
+    }
   }
 
   // ── Konfiguration ──
@@ -136,29 +168,70 @@ export class Datenbank {
 
   // ── Ereignisse ──
   ereignisAnhaengen(von: string, e: Ereignis): GespeichertesEreignis {
-    const zeit = new Date().toISOString()
-    const r = this.db.prepare('INSERT INTO ereignisse (zeit, von, json) VALUES (?, ?, ?)').run(zeit, von, JSON.stringify(e))
-    return { seq: Number(r.lastInsertRowid), zeit, von, ereignis: e }
+    return this.appendEvents(von, [e], null)[0]!
   }
-  alleEreignisse(): GespeichertesEreignis[] {
+  /** Stores all events of one command in a single transaction: either all of them or none. */
+  appendEvents(von: string, events: readonly Ereignis[], commandId: string | null): GespeichertesEreignis[] {
+    const zeit = new Date().toISOString()
+    const insert = this.db.prepare('INSERT INTO ereignisse (zeit, von, json, command_id) VALUES (?, ?, ?, ?)')
+    const stored: GespeichertesEreignis[] = []
+    this.db.exec('BEGIN')
+    try {
+      for (const e of events) {
+        const r = insert.run(zeit, von, JSON.stringify(e), commandId)
+        stored.push({ seq: Number(r.lastInsertRowid), zeit, von, ereignis: e })
+      }
+      this.db.exec('COMMIT')
+    } catch (err) {
+      this.db.exec('ROLLBACK')
+      throw err
+    }
+    return stored
+  }
+  /** All events in order. Rows whose JSON cannot be read are skipped and reported through `onCorrupt`. */
+  alleEreignisse(onCorrupt?: (c: CorruptEvent) => void): GespeichertesEreignis[] {
     const rows = this.db.prepare('SELECT seq, zeit, von, json FROM ereignisse ORDER BY seq').all() as Array<{
       seq: number
       zeit: string
       von: string
       json: string
     }>
-    return rows.map((r) => ({ seq: r.seq, zeit: r.zeit, von: r.von, ereignis: JSON.parse(r.json) as Ereignis }))
-  }
-  /** Entfernt das letzte Ereignis, das nicht Chat oder Probe ist. Gibt seine seq zurück. */
-  letztesSpielereignisLoeschen(): number | null {
-    const rows = this.db.prepare('SELECT seq, json FROM ereignisse ORDER BY seq DESC LIMIT 200').all() as Array<{ seq: number; json: string }>
+    const out: GespeichertesEreignis[] = []
     for (const r of rows) {
-      const typ = (JSON.parse(r.json) as Ereignis).typ
-      if (typ === 'chat' || typ === 'probe') continue
-      this.db.prepare('DELETE FROM ereignisse WHERE seq = ?').run(r.seq)
-      return r.seq
+      try {
+        out.push({ seq: r.seq, zeit: r.zeit, von: r.von, ereignis: JSON.parse(r.json) as Ereignis })
+      } catch (error) {
+        onCorrupt?.({ seq: r.seq, error })
+      }
     }
-    return null
+    return out
+  }
+  /**
+   * Takes back the last command that changed the game (chat and free checks are skipped): every event it
+   * produced. Events stored before commands had an id are taken back one at a time.
+   * Returns how many events were removed (0 = nothing to undo).
+   */
+  undoLastCommand(): number {
+    const rows = this.db.prepare('SELECT seq, json, command_id FROM ereignisse ORDER BY seq DESC LIMIT 200').all() as Array<{
+      seq: number
+      json: string
+      command_id: string | null
+    }>
+    for (const r of rows) {
+      let typ: string | undefined
+      try {
+        typ = (JSON.parse(r.json) as Ereignis).typ
+      } catch {
+        typ = undefined
+      }
+      if (typ === 'chat' || typ === 'probe') continue
+      const result =
+        r.command_id === null
+          ? this.db.prepare('DELETE FROM ereignisse WHERE seq = ?').run(r.seq)
+          : this.db.prepare('DELETE FROM ereignisse WHERE command_id = ?').run(r.command_id)
+      return Number(result.changes)
+    }
+    return 0
   }
 
   // ── Inhalte (E-141) ──

@@ -734,6 +734,13 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
           ? { ...f, verliehen: ohne(f.verliehen), entzogen: mit(f.entzogen), ...(f.ausgeruestet ? { ausgeruestet: ohne(f.ausgeruestet) } : {}) }
           : { ...f, verliehen: mit(f.verliehen), entzogen: ohne(f.entzogen) }
       })
+    default: {
+      // Exhaustive: a new event type without a case here is a compile error.
+      // At runtime, an unknown type (e.g. from an older or newer log) changes nothing but the count.
+      const unknown: never = ev
+      void unknown
+      return s
+    }
   }
 }
 
@@ -752,4 +759,24 @@ function mitFigur(s: Spielstand, id: string, f: (alt: FigurState) => FigurState,
 /** Stand aus einer Ereignisfolge neu aufbauen (z. B. nach „Rückgängig“). */
 export function aufbauen(ereignisse: readonly Ereignis[], start: Spielstand = leererStand()): Spielstand {
   return ereignisse.reduce(anwenden, start)
+}
+
+/**
+ * Like `aufbauen`, but an event that throws is skipped and reported instead of stopping the replay,
+ * so one bad entry in a stored log cannot keep the server from starting.
+ */
+export function replayTolerant(
+  ereignisse: readonly Ereignis[],
+  onError: (index: number, error: unknown) => void,
+  start: Spielstand = leererStand(),
+): Spielstand {
+  let stand = start
+  ereignisse.forEach((ev, index) => {
+    try {
+      stand = anwenden(stand, ev)
+    } catch (error) {
+      onError(index, error)
+    }
+  })
+  return stand
 }

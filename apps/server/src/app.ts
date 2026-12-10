@@ -5,7 +5,7 @@
 import { createReadStream, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { randomInt } from 'node:crypto'
+import { randomInt, randomUUID } from 'node:crypto'
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify'
 import fastifyCookie from '@fastify/cookie'
 import fastifyRateLimit from '@fastify/rate-limit'
@@ -29,7 +29,17 @@ import {
 import { ID_MUSTER, type InhaltArt, type Inhalte, INHALT_ARTEN } from '@faden/content/dateien'
 import { alleEintraege, anzeigeName, austauschLesen, bildSchluessel, datenUrlBytes, exportieren, mitAbhaengigkeiten, type Eintrag } from './austausch.ts'
 
-import { anwenden, aufbauen, befehlAusfuehren, karteImNebel, type Akteur, type Befehl, type GespeichertesEreignis, type Spielstand } from '@faden/game'
+import {
+  anwenden,
+  befehlAusfuehren,
+  karteImNebel,
+  leererStand,
+  replayTolerant,
+  type Akteur,
+  type Befehl,
+  type GespeichertesEreignis,
+  type Spielstand,
+} from '@faden/game'
 import { Datenbank } from './db.ts'
 import { MusikDienst } from './musik.ts'
 import { BilderDienst, MAX_BILD_BYTES } from './bilder.ts'
@@ -152,8 +162,17 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
   }
 
   // ── Spielzustand ───────────────────────────────────────────────────────────
-  let ereignisse: GespeichertesEreignis[] = db.alleEreignisse()
-  let stand: Spielstand = aufbauen(ereignisse.map((e) => e.ereignis))
+  let ereignisse: GespeichertesEreignis[] = []
+  let stand: Spielstand = leererStand()
+  /** Rebuilds the state from the stored log. A broken entry is logged and skipped, so the game still starts. */
+  const replayLog = () => {
+    ereignisse = db.alleEreignisse(({ seq, error }) => app.log.error({ seq, err: error }, 'stored event is not valid JSON; skipped'))
+    stand = replayTolerant(
+      ereignisse.map((e) => e.ereignis),
+      (i, error) => app.log.error({ seq: ereignisse[i]?.seq, err: error }, 'stored event could not be applied; skipped'),
+    )
+  }
+  replayLog()
   const verbindungen = new Set<Verbindung>()
 
   /** Verdeckte Nachrichten nur für die SL (und den Absender); Flüstern nur für Empfänger, Absender und SL (E-103). */
@@ -702,7 +721,7 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     })
     anwesenheitSenden()
 
-    socket.on('message', (roh: Buffer) => {
+    const beiNachricht = (roh: Buffer) => {
       let nachricht: { typ?: unknown; befehl?: unknown; anfrage?: unknown }
       try {
         nachricht = JSON.parse(roh.toString('utf8'))
@@ -724,10 +743,12 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
       }
       if (nachricht.typ === 'rueckgaengig') {
         if (aktuell.rolle !== 'sl') return senden(v, { typ: 'fehler', text: 'Nur die Spielleitung kann zurücknehmen.', anfrage })
-        if (db.letztesSpielereignisLoeschen() === null) return senden(v, { typ: 'fehler', text: 'Nichts zum Zurücknehmen.', anfrage })
-        ereignisse = db.alleEreignisse()
-        stand = aufbauen(ereignisse.map((e) => e.ereignis))
+        if (db.undoLastCommand() === 0) return senden(v, { typ: 'fehler', text: 'Nichts zum Zurücknehmen.', anfrage })
+        replayLog()
+        // Undo can hide areas or a scene again: content first, then the state
+        inhaltSenden()
         standSenden()
+        if (anfrage) senden(v, { typ: 'ok', anfrage })
         return
       }
       if (nachricht.typ !== 'befehl' || typeof nachricht.befehl !== 'object' || nachricht.befehl === null) {
@@ -743,14 +764,18 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
       }
       if (!ergebnis) return senden(v, { typ: 'fehler', text: 'Unbekannter Befehl.', anfrage })
       if (!ergebnis.ok) return senden(v, { typ: 'fehler', text: ergebnis.fehler, anfrage })
-      const neu: GespeichertesEreignis[] = []
+      // Apply in memory first: only a command whose events all apply cleanly is stored, in one transaction
       const begegnungVorher = stand.begegnung
-      for (const ev of ergebnis.ereignisse) {
-        const g = db.ereignisAnhaengen(aktuell.name, ev)
-        stand = anwenden(stand, ev)
-        ereignisse.push(g)
-        neu.push(g)
+      let naechster = stand
+      try {
+        for (const ev of ergebnis.ereignisse) naechster = anwenden(naechster, ev)
+      } catch (err) {
+        app.log.error({ err, befehl: nachricht.befehl }, 'command produced events that cannot be applied; nothing stored')
+        return senden(v, { typ: 'fehler', text: 'Dieser Befehl ließ sich nicht anwenden; es wurde nichts gespeichert.', anfrage })
       }
+      const neu = db.appendEvents(aktuell.name, ergebnis.ereignisse, randomUUID())
+      stand = naechster
+      ereignisse.push(...neu)
       if (ereignisse.length > 5000) ereignisse = ereignisse.slice(-PROTOKOLL_LAENGE)
       // Zielansage geschlossen (E-125): Musik der Begegnung starten
       if (musik && neu.some((e) => e.ereignis.typ === 'ziel/ansage_weg')) {
@@ -783,6 +808,15 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
         // Wer nichts davon sehen darf, bekommt auch keine (leere) Nachricht.
         if (liste.length === 0 && w !== v) continue
         senden(w, { typ: 'ereignisse', liste, ...(w === v && anfrage ? { anfrage } : {}) })
+      }
+    }
+    socket.on('message', (roh: Buffer) => {
+      try {
+        beiNachricht(roh)
+      } catch (err) {
+        // Nothing may escape the listener: that would take the whole server down
+        app.log.error({ err }, 'websocket message failed')
+        senden(v, { typ: 'fehler', text: 'Interner Fehler – bitte noch einmal versuchen.' })
       }
     })
     socket.on('close', () => {

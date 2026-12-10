@@ -40,7 +40,7 @@ async function act1WithBramNextToEnemy() {
 }
 
 describe('undo', () => {
-  it.fails('undoes a whole command, not just its last event', async () => {
+  it('undoes a whole command, not just its last event', async () => {
     server = await startTestServer()
     const gm = await server.connect(await server.gmLogin())
     await gm.next('willkommen')
@@ -56,9 +56,10 @@ describe('undo', () => {
     // → enemy phase, round 2: one command, two events (phase change + reinforcements arrive)
     const end = await ok({ typ: 'phase_beenden' })
     expect((end.liste as Array<{ ereignis: { typ: string } }>).map((e) => e.ereignis.typ)).toEqual(['phase/gewechselt', 'verstaerkung/eingetroffen'])
-    gm.send({ typ: 'rueckgaengig' })
+    gm.send({ typ: 'rueckgaengig', anfrage: 'undo-1' })
     const after = (await gm.next('stand')).stand as typeof before
     expect(after).toEqual(before)
+    expect(await gm.next('ok')).toMatchObject({ anfrage: 'undo-1' })
   })
 })
 
@@ -98,7 +99,7 @@ describe('what players can see', () => {
 })
 
 describe('robustness of the stored log', () => {
-  it.fails('a server with an unknown event in its log still starts', async () => {
+  it('a server with an unknown event in its log still starts', async () => {
     const db = new Datenbank(':memory:')
     db.ereignisAnhaengen('SL', { typ: 'chat', text: 'davor' } as never)
     db.ereignisAnhaengen('SL', { typ: 'gibt_es_nicht' } as never)

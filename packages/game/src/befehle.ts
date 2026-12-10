@@ -694,7 +694,8 @@ function befehlRoh(inhalt: Content, stand: Spielstand, akteur: Akteur, b: Befehl
       const ids = b.id ? [b.id] : offeneGegner(stand).map((e) => e.id)
       let s = stand
       const out: Ereignis[] = []
-      for (const id of ids) {
+      // Once the encounter is decided (e.g. the last hero falls), the remaining enemies stop; what happened so far stays
+      gegner: for (const id of ids) {
         // Bosse mit mehreren Zügen (E-99): bei „Alle ausführen“ alle Züge, sonst einen
         const zuege = b.id ? 1 : (s.einheiten[id]?.zuegeProPhase ?? 1)
         for (let zug = 0; zug < zuege; zug++) {
@@ -714,6 +715,7 @@ function befehlRoh(inhalt: Content, stand: Spielstand, akteur: Akteur, b: Befehl
                 : { typ: 'warten', id },
           )
           for (const schritt of schritte) {
+            if (s.ausgang) break gegner
             const r = befehlAusfuehren(inhalt, s, akteur, schritt, rng)
             if (!r.ok) return fehler(`${e.name}: ${r.fehler}`)
             for (const ev of r.ereignisse) {
@@ -721,6 +723,7 @@ function befehlRoh(inhalt: Content, stand: Spielstand, akteur: Akteur, b: Befehl
               out.push(ev)
             }
           }
+          if (s.ausgang) break gegner
         }
       }
       return out.length ? ok(...out) : fehler('Kein Gegner kann in dieser Phase noch handeln.')

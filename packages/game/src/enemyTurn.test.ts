@@ -20,7 +20,7 @@ function run(state: Spielstand, command: Befehl): Spielstand {
 }
 
 describe('enemy turn: run all', () => {
-  it.fails('keeps the events when an enemy decides the fight mid-batch, and ends with the outcome', () => {
+  it('keeps the events when an enemy decides the fight mid-batch, and ends with the outcome', () => {
     let s = run(leererStand(), { typ: 'begegnung_starten', begegnung: 'oneshot_akt1_geschriebene', startzone: 'brueckenkopf_west', teilnehmer: ['nima'] })
     // Nima alone at 1 HP next to g1, the first enemy in turn order: g1 downs her → defeat while g2…g5 still have to act
     s = anwenden(s, { typ: 'sl/einheit', id: 'figur:nima', patch: { x: 9, y: 3, hp: 1 } })

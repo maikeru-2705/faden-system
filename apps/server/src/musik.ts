@@ -2,13 +2,14 @@
  * Musik am Tisch (E-75 bis E-77): Dateien in daten/musik, Titelliste in der Datenbank,
  * gemeinsamer Abspielzustand mit automatischem nächstem Titel.
  */
-import { createReadStream, createWriteStream, existsSync, mkdirSync, renameSync, statSync, unlinkSync } from 'node:fs'
+import { createReadStream, existsSync, mkdirSync, renameSync, statSync, unlinkSync } from 'node:fs'
 import { open } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Readable } from 'node:stream'
 import { musikPosition, naechsterTitel, stilleMusik, type MusikAktion, type MusikTitel, type MusikZustand } from '@faden/game'
 import type { Datenbank } from './db.ts'
 import { kurzeId } from './sicherheit.ts'
+import { streamToFile } from './upload.ts'
 
 export const MAX_MUSIK_BYTES = 60 * 1024 * 1024
 const ID = /^[A-Za-z0-9_-]{6,40}$/
@@ -68,27 +69,9 @@ export class MusikDienst {
   async hochladen(strom: Readable, meta: { name: string; liste: string; dauer: number }): Promise<MusikTitel | string> {
     const id = kurzeId() + kurzeId()
     const tmp = join(this.ordner, `${id}.upload`)
-    let groesse = 0
-    let zuGross = false
-    await new Promise<void>((resolve, reject) => {
-      const ziel = createWriteStream(tmp)
-      strom.on('data', (chunk: Buffer) => {
-        groesse += chunk.length
-        if (groesse > MAX_MUSIK_BYTES && !zuGross) {
-          zuGross = true
-          strom.unpipe(ziel)
-          strom.resume()
-          ziel.end()
-        }
-      })
-      strom.on('error', reject)
-      strom.on('end', () => (zuGross ? resolve() : undefined))
-      ziel.on('finish', resolve)
-      ziel.on('error', reject)
-      strom.pipe(ziel)
-    })
+    const { size: groesse, tooLarge } = await streamToFile(strom, tmp, MAX_MUSIK_BYTES)
     const weg = () => existsSync(tmp) && unlinkSync(tmp)
-    if (zuGross) return weg(), `Die Datei ist größer als ${MAX_MUSIK_BYTES / 1024 / 1024} MB.`
+    if (tooLarge) return `Die Datei ist größer als ${MAX_MUSIK_BYTES / 1024 / 1024} MB.`
     if (groesse === 0) return weg(), 'Die Datei ist leer.'
     const fh = await open(tmp, 'r')
     const kopf = Buffer.alloc(16)

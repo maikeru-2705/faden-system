@@ -23,7 +23,7 @@ const GM: Akteur = { rolle: 'sl', name: 'SL' }
  */
 function heroTurn(state: Spielstand, id: string): Befehl[] {
   const hero = state.einheiten[id]!
-  const enemies = Object.values(state.einheiten).filter((u) => u.seite === 'gegner' && u.aktiv && !u.gefallen)
+  const enemies = Object.values(state.einheiten).filter((u) => u.seite === 'gegner' && u.aktiv)
   const distance = (x: number, y: number) => Math.min(...enemies.map((u) => Math.abs(u.x - x) + Math.abs(u.y - y)))
   let best: { value: number; commands: Befehl[] } = { value: 0, commands: [{ typ: 'warten', id }] }
   let closest = { distance: distance(hero.x, hero.y), commands: [{ typ: 'warten', id }] as Befehl[] }

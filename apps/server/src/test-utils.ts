@@ -1,0 +1,112 @@
+/**
+ * Test kit for server tests: a real server on a random port with an in-memory database,
+ * GM login, player invites and WebSocket clients that can wait for a message type.
+ */
+import type { FastifyInstance } from 'fastify'
+import { WebSocket } from 'ws'
+import { INHALT_ARTEN, ladeInhalte } from '@faden/content/dateien'
+import { baueApp, COOKIE, inhaltAusDatenbank, slPasswortSetzen } from './app.ts'
+import { Datenbank } from './db.ts'
+
+export type Message = Record<string, unknown>
+
+const GM_PASSWORD = 'ein-sicheres-sl-passwort'
+
+/** Fixture content (packages/content/testdaten) written into the database, as a GM would have built it. */
+export function writeFixtureContent(db: Datenbank) {
+  const t = ladeInhalte()
+  db.inhalteSchreiben(INHALT_ARTEN.flatMap((art) => (t[art] as Array<{ id: string }>).map((x) => ({ art, id: x.id, daten: x }))))
+}
+
+export interface TestServer {
+  app: FastifyInstance
+  db: Datenbank
+  base: string
+  gmLogin(): Promise<string>
+  invitePlayer(gmCookie: string, name: string): Promise<{ id: string; cookie: string }>
+  connect(cookie: string): Promise<TestClient>
+  close(): Promise<void>
+}
+
+export interface TestClient {
+  ws: WebSocket
+  send(message: Message): void
+  /** The next message of this type (buffered messages first). */
+  next(typ: string): Promise<Message>
+  /** Sends a command and waits for the answer to it: 'ereignisse' (ok) or 'fehler'. */
+  command(befehl: Message): Promise<Message>
+  close(): void
+}
+
+/** Starts a server on a fresh in-memory database (or the given one) with the fixture content. */
+export async function startTestServer(db = new Datenbank(':memory:')): Promise<TestServer> {
+  if (db.inhalteAnzahl() === 0) writeFixtureContent(db)
+  if (!db.konfig('sl_passwort')) await slPasswortSetzen(db, GM_PASSWORD)
+  const app = await baueApp({ db, content: inhaltAusDatenbank(db) })
+  const base = await app.listen({ port: 0, host: '127.0.0.1' })
+  const cookieFrom = (res: { cookies: Array<{ name: string; value: string }> }) => {
+    const c = res.cookies.find((x) => x.name === COOKIE)
+    if (!c) throw new Error('no session cookie')
+    return `${COOKIE}=${c.value}`
+  }
+  const clients: TestClient[] = []
+  return {
+    app,
+    db,
+    base,
+    async gmLogin() {
+      return cookieFrom(await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: GM_PASSWORD } }))
+    },
+    async invitePlayer(gmCookie, name) {
+      const invite = (await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name }, headers: { cookie: gmCookie } })).json() as {
+        id: string
+        pfad: string
+      }
+      const res = await app.inject({ method: 'POST', url: '/api/einladung', payload: { token: invite.pfad.split('/').pop()! } })
+      return { id: invite.id, cookie: cookieFrom(res) }
+    },
+    async connect(cookie) {
+      const client = await connectClient(base, cookie)
+      clients.push(client)
+      return client
+    },
+    async close() {
+      for (const c of clients) c.close()
+      await app.close()
+    },
+  }
+}
+
+let requestCounter = 0
+
+function connectClient(base: string, cookie: string): Promise<TestClient> {
+  const ws = new WebSocket(base.replace('http', 'ws') + '/ws', { headers: { cookie } })
+  const buffer: Message[] = []
+  const waiting: Array<{ match: (m: Message) => boolean; resolve: (m: Message) => void }> = []
+  ws.on('message', (raw: Buffer) => {
+    const m = JSON.parse(raw.toString()) as Message
+    const i = waiting.findIndex((w) => w.match(m))
+    if (i >= 0) waiting.splice(i, 1)[0]!.resolve(m)
+    else buffer.push(m)
+  })
+  const nextMatching = (match: (m: Message) => boolean) => {
+    const i = buffer.findIndex(match)
+    if (i >= 0) return Promise.resolve(buffer.splice(i, 1)[0]!)
+    return new Promise<Message>((resolve) => waiting.push({ match, resolve }))
+  }
+  const client: TestClient = {
+    ws,
+    send: (message) => ws.send(JSON.stringify(message)),
+    next: (typ) => nextMatching((m) => m.typ === typ),
+    command(befehl) {
+      const anfrage = `t${++requestCounter}`
+      client.send({ typ: 'befehl', befehl, anfrage })
+      return nextMatching((m) => m.anfrage === anfrage && (m.typ === 'ereignisse' || m.typ === 'fehler'))
+    },
+    close: () => ws.terminate(),
+  }
+  return new Promise((resolve, reject) => {
+    ws.once('open', () => resolve(client))
+    ws.once('error', reject)
+  })
+}

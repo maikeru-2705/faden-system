@@ -198,3 +198,33 @@ describe('content migration from folders (umzug)', () => {
     }
   })
 })
+
+describe('editing content during a fight', () => {
+  it('the map and the encounter of the running fight cannot be changed; others can', async () => {
+    server = await startTestServer()
+    const gmCookie = await server.gmLogin()
+    const gm = await server.connect(gmCookie)
+    await gm.next('willkommen')
+    const begegnung = 'oneshot_akt1_geschriebene'
+    const r = await gm.command({ typ: 'begegnung_starten', begegnung, startzone: 'brueckenkopf_west', teilnehmer: ['bram', 'nima'] })
+    expect(r.typ).toBe('ereignisse')
+    const stand = (await stateOf()) as unknown as { karte: string }
+    const put = (url: string, payload: unknown) => server!.app.inject({ method: 'PUT', url, payload: payload as object, headers: { cookie: gmCookie } })
+    const inhalt = (await (await server.connect(gmCookie)).next('willkommen')).inhalt as {
+      karten: Array<{ id: string }>
+      begegnungen: Array<{ id: string }>
+    }
+    const karte = inhalt.karten.find((k) => k.id === stand.karte)!
+    const andere = inhalt.begegnungen.find((b) => b.id !== begegnung)!
+    expect((await put(`/api/sl/karten/${karte.id}`, karte)).statusCode).toBe(409)
+    expect(
+      (
+        await put(
+          `/api/sl/begegnungen/${begegnung}`,
+          inhalt.begegnungen.find((b) => b.id === begegnung),
+        )
+      ).statusCode,
+    ).toBe(409)
+    expect((await put(`/api/sl/begegnungen/${andere.id}`, andere)).statusCode).toBe(200)
+  })
+})

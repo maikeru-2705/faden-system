@@ -325,6 +325,18 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
       ) {
         return { ok: false, code: 409, fehler: `„${id}“ steht in der laufenden Begegnung. Erst die Begegnung beenden, dann ändern.` }
       }
+      // The running fight: its map and the encounter itself stay as they were when it started
+      // (otherwise walls, zones and reinforcements would change under the units)
+      if (daten !== null && stand.begegnung && ((art === 'karten' && stand.karte === id) || (art === 'begegnungen' && stand.begegnung === id))) {
+        return {
+          ok: false,
+          code: 409,
+          fehler:
+            art === 'karten'
+              ? 'Auf dieser Karte läuft gerade eine Begegnung. Erst die Begegnung beenden, dann ändern.'
+              : 'Diese Begegnung läuft gerade. Erst die Begegnung beenden, dann ändern.',
+        }
+      }
       if (art === 'figuren' && daten !== null && stand.figuren[id]) return { ok: false, code: 409, fehler: 'Diese ID gehört einer Spielerfigur.' }
       if (art === 'figuren' && daten === null && stand.zuteilung[id])
         return { ok: false, code: 409, fehler: 'Diese Figur ist einem Spieler zugeteilt. Erst die Zuteilung aufheben, dann löschen.' }

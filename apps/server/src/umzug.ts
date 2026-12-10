@@ -17,14 +17,23 @@ export function inhalteUmziehen(db: Datenbank, kandidaten: Array<string | undefi
   const quellen = kandidaten.filter((q): q is string => !!q && existsSync(q) && hatInhalte(q))
   if (quellen.length === 0) return { art: 'keiner' }
   const zusammen = leereInhalte()
+  const leseFehler: string[] = []
   for (const q of quellen) {
-    const inhalt = ladeInhalte(q)
+    let inhalt
+    try {
+      inhalt = ladeInhalte(q)
+    } catch (err) {
+      // Broken JSON or a file name that does not match its id: report it, never crash the server start
+      leseFehler.push(`${q}: ${err instanceof Error ? err.message : String(err)}`)
+      continue
+    }
     for (const art of INHALT_ARTEN) {
       const neu = inhalt[art] as Array<{ id: string }>
       const ids = new Set(neu.map((x) => x.id))
       zusammen[art] = [...(zusammen[art] as Array<{ id: string }>).filter((x) => !ids.has(x.id)), ...neu]
     }
   }
+  if (leseFehler.length) return { art: 'fehler', probleme: leseFehler, quellen }
   try {
     const c = loadContent(mitEigenenInhalten(kernDaten(), zusammen))
     const aenderungen = INHALT_ARTEN.flatMap((art) =>

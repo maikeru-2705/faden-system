@@ -169,7 +169,7 @@ describe('robustness of the stored log', () => {
 })
 
 describe('content migration from folders (umzug)', () => {
-  it.fails('a broken JSON file is reported, not thrown at startup', () => {
+  it('a broken JSON file is reported, not thrown at startup', () => {
     const dir = mkdtempSync(join(tmpdir(), 'umzug-'))
     try {
       mkdirSync(join(dir, 'karten'))

@@ -34,9 +34,9 @@ import {
   befehlAusfuehren,
   karteImNebel,
   leererStand,
+  parseCommand,
   replayTolerant,
   type Akteur,
-  type Befehl,
   type GespeichertesEreignis,
   type Spielstand,
 } from '@faden/game'
@@ -754,10 +754,13 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
       if (nachricht.typ !== 'befehl' || typeof nachricht.befehl !== 'object' || nachricht.befehl === null) {
         return senden(v, { typ: 'fehler', text: 'Unbekannte Nachricht.', anfrage })
       }
+      const geprueft = parseCommand(nachricht.befehl)
+      if (!geprueft.ok) return senden(v, { typ: 'fehler', text: geprueft.fehler, anfrage })
+      const befehl = geprueft.befehl
       const akteur: Akteur = aktuell.rolle === 'sl' ? { rolle: 'sl', name: aktuell.name } : { rolle: 'spieler', id: aktuell.id!, name: aktuell.name }
       let ergebnis
       try {
-        ergebnis = befehlAusfuehren(content, stand, akteur, nachricht.befehl as Befehl, seededRng(randomInt(2 ** 32)))
+        ergebnis = befehlAusfuehren(content, stand, akteur, befehl, seededRng(randomInt(2 ** 32)))
       } catch (err) {
         app.log.warn(err)
         return senden(v, { typ: 'fehler', text: 'Dieser Befehl ist ungültig.', anfrage })
@@ -770,7 +773,7 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
       try {
         for (const ev of ergebnis.ereignisse) naechster = anwenden(naechster, ev)
       } catch (err) {
-        app.log.error({ err, befehl: nachricht.befehl }, 'command produced events that cannot be applied; nothing stored')
+        app.log.error({ err, befehl }, 'command produced events that cannot be applied; nothing stored')
         return senden(v, { typ: 'fehler', text: 'Dieser Befehl ließ sich nicht anwenden; es wurde nichts gespeichert.', anfrage })
       }
       const neu = db.appendEvents(aktuell.name, ergebnis.ereignisse, randomUUID())

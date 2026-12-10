@@ -70,7 +70,7 @@ async function stateOf(): Promise<{ einheiten: Units }> {
 }
 
 describe('command validation', () => {
-  it.fails('rejects a move with non-numeric coordinates instead of storing them', async () => {
+  it('rejects a move with non-numeric coordinates instead of storing them', async () => {
     const { player } = await act1WithBramNextToEnemy()
     const p = await server!.connect(player.cookie)
     await p.next('willkommen')

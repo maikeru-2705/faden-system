@@ -32,8 +32,11 @@ describe('connection health', () => {
     server = await startTestServer()
     const gm = await server.connect(await server.gmLogin())
     await gm.next('willkommen')
-    gm.send({ typ: 'ping' })
-    expect(await gm.next('pong')).toEqual({ typ: 'pong' })
+    const before = Date.now()
+    gm.send({ typ: 'ping', t: 123 })
+    const pong = await gm.next('pong')
+    expect(pong).toMatchObject({ typ: 'pong', t: 123 })
+    expect(pong.jetzt).toBeGreaterThanOrEqual(before)
   })
 
   it('rate limits per client behind a trusted proxy, not for everyone at once', async () => {

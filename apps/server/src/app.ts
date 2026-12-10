@@ -821,7 +821,11 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
         return
       }
       // Client heartbeat: lets a browser notice a dead connection (it cannot see protocol-level pings)
-      if (nachricht.typ === 'ping') return senden(v, { typ: 'pong' })
+      if (nachricht.typ === 'ping') {
+        // Echo the client's send time and add ours: the client derives round trip and clock offset from it
+        const t = (nachricht as { t?: unknown }).t
+        return senden(v, { typ: 'pong', ...(typeof t === 'number' ? { t } : {}), jetzt: Date.now() })
+      }
       if (nachricht.typ === 'musik') {
         if (aktuell.rolle !== 'sl') return senden(v, { typ: 'fehler', text: 'Die Musik steuert die Spielleitung.', anfrage })
         if (!musik) return senden(v, { typ: 'fehler', text: 'Musik ist nicht eingerichtet.', anfrage })

@@ -85,10 +85,16 @@ export function useSpiel(): Spiel {
     let wachTimer: ReturnType<typeof setTimeout> | undefined
     /** When the server was last heard from. */
     let zuletzt = Date.now()
+    /**
+     * Clock offset samples from ping/pong (server time − own time, corrected by half the round trip).
+     * The sample with the shortest round trip is the most accurate one.
+     */
+    let uhrProben: Array<{ rtt: number; versatz: number }> = []
     const musikUebernehmen = (x: unknown) => {
       const d = x as (MusikDaten & { jetzt: number }) | null
       if (!d) return setMusik(null)
-      setUhrVersatz(d.jetzt - Date.now())
+      // Rough estimate until the first ping/pong measured the round trip
+      if (!uhrProben.length) setUhrVersatz(d.jetzt - Date.now())
       setMusik({ zustand: d.zustand, titel: d.titel })
     }
     const verbinden = () => {
@@ -98,7 +104,10 @@ export function useSpiel(): Spiel {
       sock.onopen = () => {
         versuch = 0
         zuletzt = Date.now()
+        uhrProben = []
         setVerbunden(true)
+        // A few quick samples for the clock offset right away
+        for (const ms of [0, 400, 1200]) setTimeout(ping, ms)
       }
       sock.onmessage = (msg) => {
         zuletzt = Date.now()
@@ -155,6 +164,16 @@ export function useSpiel(): Spiel {
           case 'klaenge':
             void ladeKlaenge(true)
             break
+          case 'pong': {
+            const t = m.t as number | undefined
+            if (typeof t !== 'number' || typeof m.jetzt !== 'number') break
+            const ankunft = Date.now()
+            const rtt = ankunft - t
+            uhrProben = [...uhrProben, { rtt, versatz: m.jetzt + rtt / 2 - ankunft }].slice(-8)
+            const beste = uhrProben.reduce((a, b) => (b.rtt < a.rtt ? b : a))
+            setUhrVersatz((alt) => (Math.abs(alt - beste.versatz) > 5 ? beste.versatz : alt))
+            break
+          }
           case 'ok': {
             const id = m.anfrage as string | undefined
             if (id) {
@@ -214,7 +233,7 @@ export function useSpiel(): Spiel {
     }
     const ping = () => {
       const sock = ws.current
-      if (sock?.readyState === WebSocket.OPEN) sock.send(JSON.stringify({ typ: 'ping' }))
+      if (sock?.readyState === WebSocket.OPEN) sock.send(JSON.stringify({ typ: 'ping', t: Date.now() }))
     }
     const herzschlag = setInterval(() => {
       const sock = ws.current

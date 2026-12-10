@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from 'react'
 import type { WeaponType } from '@faden/rules'
+import { audioContext, resumeAudio } from './audioContext.ts'
 
 export type Klang =
   | 'kampf_start'
@@ -103,9 +104,9 @@ const roh = new Map<string, ArrayBuffer[]>()
 const dateien = new Map<string, AudioBuffer[]>()
 
 function kontext(): AudioContext | null {
-  if (typeof window === 'undefined' || !('AudioContext' in window)) return null
   if (!ctx) {
-    ctx = new AudioContext()
+    ctx = audioContext()
+    if (!ctx) return null
     master = ctx.createGain()
     master.gain.value = einstellung.stumm ? 0 : einstellung.laut
     master.connect(ctx.destination)
@@ -127,7 +128,6 @@ function kontext(): AudioContext | null {
     hall.connect(hallAnteil).connect(master)
     dekodieren()
   }
-  if (ctx.state === 'suspended') void ctx.resume()
   return ctx
 }
 
@@ -143,44 +143,39 @@ function dekodieren() {
   }
 }
 
-/** Eigene Klangdateien vom Server holen; Änderungen kommen live über die Spielverbindung. */
+/**
+ * Eigene Klangdateien vom Server holen; Änderungen kommen live über die Spielverbindung.
+ * Only a load that finished counts as done (a failed one is retried next time), and a newer load
+ * (files changed meanwhile) wins over an older one still in flight.
+ */
 let geladen = false
+let ladung = 0
 export async function ladeKlaenge(erneuern = false) {
-  if (erneuern) {
-    geladen = false
-    dateien.clear()
-    roh.clear()
-  }
-  if (geladen) return
-  geladen = true
+  if (geladen && !erneuern) return
+  const meine = ++ladung
   try {
     const liste = (await (await fetch('/api/klaenge')).json()) as Array<{ datei: string; klang: string; v: number }>
+    const neu = new Map<string, ArrayBuffer[]>()
     await Promise.all(
       liste.map(async (k) => {
         const r = await fetch(`/api/klaenge/${encodeURIComponent(k.datei)}?v=${k.v}`)
         if (!r.ok) return
-        roh.set(k.klang, [...(roh.get(k.klang) ?? []), await r.arrayBuffer()])
+        neu.set(k.klang, [...(neu.get(k.klang) ?? []), await r.arrayBuffer()])
       }),
     )
+    if (meine !== ladung) return
+    dateien.clear()
+    roh.clear()
+    for (const [k, v] of neu) roh.set(k, v)
+    geladen = true
     dekodieren()
   } catch {
-    /* ohne eigene Dateien klingt es synthetisch */
+    /* ohne eigene Dateien klingt es synthetisch; beim nächsten Mal neuer Versuch */
   }
 }
 
 /** Welche Klänge kommen aus Dateien? (für die Anzeige im Nutzermenü) */
 export const eigeneKlaenge = () => [...dateien.keys()]
-
-// Browser erlauben Ton erst nach einer Geste: beim ersten Klick/Tastendruck freischalten
-if (typeof window !== 'undefined') {
-  const frei = () => {
-    kontext()
-    window.removeEventListener('pointerdown', frei)
-    window.removeEventListener('keydown', frei)
-  }
-  window.addEventListener('pointerdown', frei)
-  window.addEventListener('keydown', frei)
-}
 
 export function sfxEinstellung(): Einstellung {
   return einstellung
@@ -395,13 +390,43 @@ const KLAENGE: Record<Klang, (c: AudioContext, t: number) => void> = {
   },
 }
 
+/** At most this many sounds at once; more would only be noise (and cost CPU on phones). */
+const STIMMEN = 12
+/** The same sound again within this time is swallowed (e.g. one step sound per tile of a fast move). */
+const SPERRE_MS = 40
+/** A sound that has to wait for the audio to unlock is only worth playing if it is not late. */
+const HOECHSTENS_SPAET_MS = 250
+let stimmen = 0
+const zuletztGespielt = new Map<string, number>()
+
 /** Spielt einen Klang (still, wenn aus oder noch keine Geste erlaubt hat). */
 export function sfx(name: Klang | 'schlag', verzoegerung = 0) {
-  const w = window as unknown as { __sfxLog?: string[] }
-  w.__sfxLog?.push(name)
+  if (import.meta.env.DEV) {
+    const w = window as unknown as { __sfxLog?: string[] }
+    w.__sfxLog?.push(name)
+  }
   if (einstellung.stumm || einstellung.laut <= 0) return
+  const jetzt = performance.now()
+  if (jetzt - (zuletztGespielt.get(name) ?? -Infinity) < SPERRE_MS) return
+  zuletztGespielt.set(name, jetzt)
   const c = kontext()
-  if (!c || c.state !== 'running' || !master) return
+  if (!c || !master) return
+  if (c.state === 'running') return spielen(c, name, verzoegerung)
+  // First sound after a reload or after iOS suspended the audio: wait for it to resume instead of dropping it
+  void resumeAudio(HOECHSTENS_SPAET_MS).then((laeuft) => {
+    if (laeuft) spielen(c, name, verzoegerung)
+  })
+}
+
+function spielen(c: AudioContext, name: Klang | 'schlag', verzoegerung: number) {
+  if (!master || stimmen >= STIMMEN) return
+  stimmen++
+  let frei = false
+  const freigeben = () => {
+    if (frei) return
+    frei = true
+    stimmen--
+  }
   try {
     const puffer = dateien.get(name) ?? (name.startsWith('schlag_') ? dateien.get('schlag') : undefined)
     const lautKey = name.startsWith('schlag_') && !dateien.has(name) && dateien.has('schlag') ? 'schlag' : name
@@ -414,15 +439,22 @@ export function sfx(name: Klang | 'schlag', verzoegerung = 0) {
       const src = c.createBufferSource()
       src.buffer = puffer[Math.floor(Math.random() * puffer.length)]!
       src.connect(bus)
-      src.onended = () => bus.disconnect()
+      src.onended = () => {
+        bus.disconnect()
+        freigeben()
+      }
       src.start(c.currentTime + 0.01 + verzoegerung)
       return
     }
     sequenzEnde = c.currentTime
     KLAENGE[name === 'schlag' ? 'schlag_schwert' : name]?.(c, c.currentTime + 0.01 + verzoegerung)
     const timer = Math.max(100, (sequenzEnde - c.currentTime + 0.1) * 1000)
-    window.setTimeout(() => bus.disconnect(), timer)
+    window.setTimeout(() => {
+      bus.disconnect()
+      freigeben()
+    }, timer)
   } catch {
     /* Klang ist Beiwerk */
+    freigeben()
   }
 }

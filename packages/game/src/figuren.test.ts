@@ -19,14 +19,31 @@ const c = loadContent({
       name: 'Übungsplatz',
       legende: { '.': 'ebene' },
       zeilen: ['......', '......', '......'],
-      zonen: [{ id: 'start', name: 'Start', art: 'start', felder: [[0, 0], [0, 1], [0, 2], [1, 1]] }],
+      zonen: [
+        {
+          id: 'start',
+          name: 'Start',
+          art: 'start',
+          felder: [
+            [0, 0],
+            [0, 1],
+            [0, 2],
+            [1, 1],
+          ],
+        },
+      ],
       beschreibung: 'Test',
     },
   ],
   begegnungen: [
     ...ladeInhalte().begegnungen,
     {
-      id: 'uebung', name: 'Übung', ort: 'Test', karte: 'uebungsplatz', schwierigkeit: 'leicht', startzonen: ['start'],
+      id: 'uebung',
+      name: 'Übung',
+      ort: 'Test',
+      karte: 'uebungsplatz',
+      schwierigkeit: 'leicht',
+      startzonen: ['start'],
       gegner: [{ vorlage: 'geschriebener_soldat', stufe: 1, feld: [1, 0] }],
       siegbedingung: 'egal',
     },
@@ -88,7 +105,10 @@ describe('Einreichen und Freigeben (E-69)', () => {
     const f = stand.figuren.sf_mira_falk!
     expect(f).toMatchObject({ besitzer: 'p1', status: 'eingereicht' })
     // Ben darf Annas Figur nicht ändern
-    expect(versuch(stand, BEN, { typ: 'figur_einreichen', figur: f.id, erschaffung: mira() })).toMatchObject({ ok: false, fehler: 'Das ist nicht deine Figur.' })
+    expect(versuch(stand, BEN, { typ: 'figur_einreichen', figur: f.id, erschaffung: mira() })).toMatchObject({
+      ok: false,
+      fehler: 'Das ist nicht deine Figur.',
+    })
     // Nur die SL gibt zurück
     expect(versuch(stand, ANNA, { typ: 'figur_zurueckgeben', figur: f.id, kommentar: 'x' }).ok).toBe(false)
     ;({ stand } = spiel([[SL, { typ: 'figur_zurueckgeben', figur: f.id, kommentar: 'Bitte mehr Hintergrund.' }]], seededRng(1), stand))
@@ -130,11 +150,21 @@ describe('Im Kampf: EP, Rang-EP, Aufstieg (02 §5–§7)', () => {
   })
 
   it('Schlagabtausch mit Schaden gibt EP und Rang-EP (Talent +2, Hauptwaffe +1); 100 EP → Aufstieg', () => {
-    const { stand } = spiel([...freigegeben(), [SL, { typ: 'ep_vergeben', figuren: ['sf_mira_falk'], menge: 95 }], [SL, { typ: 'begegnung_starten', begegnung: 'uebung' }]])
+    const { stand } = spiel([
+      ...freigegeben(),
+      [SL, { typ: 'ep_vergeben', figuren: ['sf_mira_falk'], menge: 95 }],
+      [SL, { typ: 'begegnung_starten', begegnung: 'uebung' }],
+    ])
     const kampf: Extract<Ereignis, { typ: 'kampf' }> = {
-      typ: 'kampf', angreifer: 'figur:sf_mira_falk', verteidiger: 'g1', distanz: 1, kunst: null, waffe: 'eisenschwert',
+      typ: 'kampf',
+      angreifer: 'figur:sf_mira_falk',
+      verteidiger: 'g1',
+      distanz: 1,
+      kunst: null,
+      waffe: 'eisenschwert',
       schlaege: [{ by: 'attacker', followUp: false, hitRoll: 1, hit: true, critRoll: null, crit: false, procs: [], damage: 5, healed: 0, targetHpAfter: 10 }],
-      folgen: [], haltbarkeit: 0,
+      folgen: [],
+      haltbarkeit: 0,
     }
     const ev = kampfFortschritt(mitFiguren(c, stand.figuren), stand, kampf, seededRng(3))
     expect(ev[0]).toMatchObject({ typ: 'figur/fortschritt', ep: 10, rangEp: { schwert: 4 }, klassenEp: 1 })
@@ -195,7 +225,14 @@ describe('Lager: Klassenwechsel und Inventar (E-73)', () => {
     expect(klasseFrei(c, f(), 'klingenlaeufer')).toEqual({ frei: false, grund: 'ab Stufe 5' })
     expect(versuch(stand, ANNA, { typ: 'klasse_wechseln', figur: 'sf_mira_falk', klasse: 'klingenlaeufer' })).toMatchObject({ ok: false })
     // Stufe 5 und Rang D im Schwert
-    ;({ stand } = spiel([[SL, { typ: 'ep_vergeben', figuren: ['sf_mira_falk'], menge: 400 }], [SL, { typ: 'training', figur: 'sf_mira_falk', art: 'schwert', menge: 20 }]], seededRng(1), stand))
+    ;({ stand } = spiel(
+      [
+        [SL, { typ: 'ep_vergeben', figuren: ['sf_mira_falk'], menge: 400 }],
+        [SL, { typ: 'training', figur: 'sf_mira_falk', art: 'schwert', menge: 20 }],
+      ],
+      seededRng(1),
+      stand,
+    ))
     expect(f().stufe).toBe(5)
     expect(klasseFrei(c, f(), 'klingenlaeufer').frei).toBe(true)
     expect(klasseFrei(c, f(), 'jaeger')).toMatchObject({ frei: false, grund: expect.stringMatching(/Rang D in bogen/) })
@@ -206,7 +243,10 @@ describe('Lager: Klassenwechsel und Inventar (E-73)', () => {
     expect(f().klasse).toBe('jaeger')
     // Nicht im Kampf
     ;({ stand } = spiel([[SL, { typ: 'begegnung_starten', begegnung: 'uebung' }]], seededRng(1), stand))
-    expect(versuch(stand, ANNA, { typ: 'klasse_wechseln', figur: 'sf_mira_falk', klasse: 'klingenlaeufer' })).toMatchObject({ ok: false, fehler: expect.stringMatching(/Lager/) })
+    expect(versuch(stand, ANNA, { typ: 'klasse_wechseln', figur: 'sf_mira_falk', klasse: 'klingenlaeufer' })).toMatchObject({
+      ok: false,
+      fehler: expect.stringMatching(/Lager/),
+    })
   })
 
   it('Inventar: ablegen in den Konvoi, nehmen, ausrüsten; mindestens 1, höchstens 5', () => {
@@ -219,7 +259,10 @@ describe('Lager: Klassenwechsel und Inventar (E-73)', () => {
     expect(versuch(stand, ANNA, { typ: 'inventar', figur: 'sf_mira_falk', aktion: 'ablegen', index: 0 })).toMatchObject({ ok: false })
     ;({ stand } = spiel([[ANNA, { typ: 'inventar', figur: 'sf_mira_falk', aktion: 'nehmen', index: 0 }]], seededRng(1), stand))
     expect(stand.konvoi).toEqual([])
-    expect(versuch(stand, BEN, { typ: 'inventar', figur: 'sf_mira_falk', aktion: 'ablegen', index: 0 })).toMatchObject({ ok: false, fehler: 'Das ist nicht deine Figur.' })
+    expect(versuch(stand, BEN, { typ: 'inventar', figur: 'sf_mira_falk', aktion: 'ablegen', index: 0 })).toMatchObject({
+      ok: false,
+      fehler: 'Das ist nicht deine Figur.',
+    })
   })
 
   it('Rückgängig: Stand ohne das letzte Ereignis ist der Stand davor', () => {
@@ -235,9 +278,15 @@ describe('Lager: Klassenwechsel und Inventar (E-73)', () => {
 describe('Fähigkeiten und Kampfkünste lernen und ausrüsten (E-111, E-112)', () => {
   const gelernt = (alle: Ereignis[]) => alle.filter((e): e is Extract<Ereignis, { typ: 'figur/gelernt' }> => e.typ === 'figur/gelernt')
   const schlag: Extract<Ereignis, { typ: 'kampf' }> = {
-    typ: 'kampf', angreifer: 'figur:sf_mira_falk', verteidiger: 'g1', distanz: 1, kunst: null, waffe: 'eisenschwert',
+    typ: 'kampf',
+    angreifer: 'figur:sf_mira_falk',
+    verteidiger: 'g1',
+    distanz: 1,
+    kunst: null,
+    waffe: 'eisenschwert',
     schlaege: [{ by: 'attacker', followUp: false, hitRoll: 1, hit: true, critRoll: null, crit: false, procs: [], damage: 5, healed: 0, targetHpAfter: 10 }],
-    folgen: [], haltbarkeit: 0,
+    folgen: [],
+    haltbarkeit: 0,
   }
 
   it('Rang D und C im Training: Künste und Waffenrang-Fähigkeit werden gelernt und gemeldet; ohne Wahl automatisch ausgerüstet', () => {
@@ -245,7 +294,14 @@ describe('Fähigkeiten und Kampfkünste lernen und ausrüsten (E-111, E-112)', (
     expect(gelernt(alle)).toEqual([expect.objectContaining({ kuenste: ['zornesschlag', 'nebelschlitzer'], grund: 'Training im Lager' })])
     let fig = mitFiguren(c, stand.figuren).figuren.get('sf_mira_falk')!
     expect(fig.kampfkuenste).toEqual(['zornesschlag', 'nebelschlitzer'])
-    ;({ stand, alle } = spiel([[SL, { typ: 'training', figur: 'sf_mira_falk', art: 'schwert', menge: 20 }], [SL, { typ: 'training', figur: 'sf_mira_falk', art: 'schwert', menge: 10 }]], seededRng(1), stand))
+    ;({ stand, alle } = spiel(
+      [
+        [SL, { typ: 'training', figur: 'sf_mira_falk', art: 'schwert', menge: 20 }],
+        [SL, { typ: 'training', figur: 'sf_mira_falk', art: 'schwert', menge: 10 }],
+      ],
+      seededRng(1),
+      stand,
+    ))
     const neu = gelernt(alle)
     expect(neu).toHaveLength(1)
     expect(neu[0]!.faehigkeiten).toContain('rang_schwert_c')
@@ -258,7 +314,11 @@ describe('Fähigkeiten und Kampfkünste lernen und ausrüsten (E-111, E-112)', (
   })
 
   it('Ausrüsten: nur Gelerntes, keine Doppelten; Spieler nur im Lager, die SL immer; Neues füllt freie Slots', () => {
-    let { stand } = spiel([...freigegeben(), [SL, { typ: 'training', figur: 'sf_mira_falk', art: 'schwert', menge: 20 }], [SL, { typ: 'training', figur: 'sf_mira_falk', art: 'bogen', menge: 20 }]])
+    let { stand } = spiel([
+      ...freigegeben(),
+      [SL, { typ: 'training', figur: 'sf_mira_falk', art: 'schwert', menge: 20 }],
+      [SL, { typ: 'training', figur: 'sf_mira_falk', art: 'bogen', menge: 20 }],
+    ])
     const aus = (b: { faehigkeiten?: string[]; kuenste?: string[] }, a: Akteur = ANNA) =>
       versuch(stand, a, { typ: 'faehigkeiten_ausruesten', figur: 'sf_mira_falk', faehigkeiten: [], kuenste: [], ...b })
     expect(aus({ kuenste: ['rasender_hieb'] })).toMatchObject({ ok: false, fehler: expect.stringMatching(/nicht gelernt/) })
@@ -267,7 +327,14 @@ describe('Fähigkeiten und Kampfkünste lernen und ausrüsten (E-111, E-112)', (
     ;({ stand } = spiel([[ANNA, { typ: 'faehigkeiten_ausruesten', figur: 'sf_mira_falk', faehigkeiten: [], kuenste: ['schweifschuss'] }]], seededRng(1), stand))
     expect(mitFiguren(c, stand.figuren).figuren.get('sf_mira_falk')!.kampfkuenste).toEqual(['schweifschuss'])
     // Neu Gelerntes kommt in die freien Slots dazu
-    ;({ stand } = spiel([[SL, { typ: 'training', figur: 'sf_mira_falk', art: 'schwert', menge: 20 }], [SL, { typ: 'training', figur: 'sf_mira_falk', art: 'schwert', menge: 10 }]], seededRng(1), stand))
+    ;({ stand } = spiel(
+      [
+        [SL, { typ: 'training', figur: 'sf_mira_falk', art: 'schwert', menge: 20 }],
+        [SL, { typ: 'training', figur: 'sf_mira_falk', art: 'schwert', menge: 10 }],
+      ],
+      seededRng(1),
+      stand,
+    ))
     expect(stand.figuren.sf_mira_falk!.ausgeruestet!.kuenste).toEqual(['schweifschuss', 'tiefer_fall', 'ruestungsriss'])
     expect(stand.figuren.sf_mira_falk!.ausgeruestet!.faehigkeiten).toContain('rang_schwert_c')
     // Während einer Begegnung nur die SL
@@ -277,13 +344,20 @@ describe('Fähigkeiten und Kampfkünste lernen und ausrüsten (E-111, E-112)', (
   })
 
   it('Ausgerüstete Kunst ist im Angriff nutzbar, abgelegte nicht', () => {
-    let { stand } = spiel([...freigegeben(), [SL, { typ: 'training', figur: 'sf_mira_falk', art: 'schwert', menge: 20 }], [SL, { typ: 'begegnung_starten', begegnung: 'uebung' }]])
+    let { stand } = spiel([
+      ...freigegeben(),
+      [SL, { typ: 'training', figur: 'sf_mira_falk', art: 'schwert', menge: 20 }],
+      [SL, { typ: 'begegnung_starten', begegnung: 'uebung' }],
+    ])
     const r = befehlAusfuehren(c, stand, ANNA, { typ: 'angreifen', id: 'figur:sf_mira_falk', ziel: 'g1', kunst: 'zornesschlag' }, seededRng(4))
     expect(r).toMatchObject({ ok: true })
     const kampf = (r as { ereignisse: Ereignis[] }).ereignisse.find((e) => e.typ === 'kampf')
     expect(kampf).toMatchObject({ kunst: 'zornesschlag', haltbarkeit: 2 })
     ;({ stand } = spiel([[SL, { typ: 'faehigkeiten_ausruesten', figur: 'sf_mira_falk', faehigkeiten: [], kuenste: [] }]], seededRng(1), stand))
-    expect(versuch(stand, ANNA, { typ: 'angreifen', id: 'figur:sf_mira_falk', ziel: 'g1', kunst: 'zornesschlag' })).toMatchObject({ ok: false, fehler: expect.stringMatching(/kennt/) })
+    expect(versuch(stand, ANNA, { typ: 'angreifen', id: 'figur:sf_mira_falk', ziel: 'g1', kunst: 'zornesschlag' })).toMatchObject({
+      ok: false,
+      fehler: expect.stringMatching(/kennt/),
+    })
   })
 
   it('Die SL verleiht und entzieht; Klassenfähigkeiten nicht; Spieler dürfen es nicht; Lore gilt ohne Slot', () => {
@@ -298,11 +372,15 @@ describe('Fähigkeiten und Kampfkünste lernen und ausrüsten (E-111, E-112)', (
     ;({ stand } = spiel([[SL, { typ: 'faehigkeit_verleihen', figur: 'sf_mira_falk', art: 'kunst', id: 'rasender_sturm' }]], seededRng(1), stand))
     expect(figurGelernt(c, stand.figuren.sf_mira_falk!).kuenste).toContain('rasender_sturm')
     // Entziehen wirkt auch auf Abgeleitetes (Rang)
-    ;({ stand } = spiel([
-      [SL, { typ: 'training', figur: 'sf_mira_falk', art: 'schwert', menge: 20 }],
-      [SL, { typ: 'faehigkeit_verleihen', figur: 'sf_mira_falk', art: 'kunst', id: 'zornesschlag', entziehen: true }],
-      [SL, { typ: 'faehigkeit_verleihen', figur: 'sf_mira_falk', art: 'faehigkeit', id: 'crescendo', entziehen: true }],
-    ], seededRng(1), stand))
+    ;({ stand } = spiel(
+      [
+        [SL, { typ: 'training', figur: 'sf_mira_falk', art: 'schwert', menge: 20 }],
+        [SL, { typ: 'faehigkeit_verleihen', figur: 'sf_mira_falk', art: 'kunst', id: 'zornesschlag', entziehen: true }],
+        [SL, { typ: 'faehigkeit_verleihen', figur: 'sf_mira_falk', art: 'faehigkeit', id: 'crescendo', entziehen: true }],
+      ],
+      seededRng(1),
+      stand,
+    ))
     const g = figurGelernt(c, stand.figuren.sf_mira_falk!)
     expect(g.kuenste).not.toContain('zornesschlag')
     expect(g.faehigkeiten).not.toContain('crescendo')
@@ -317,7 +395,14 @@ describe('Fähigkeiten und Kampfkünste lernen und ausrüsten (E-111, E-112)', (
       alle.push(...ev)
     }
     expect(gelernt(alle).flatMap((e) => e.faehigkeiten)).toContain('kampfgrundlagen')
-    ;({ stand } = spiel([[SL, { typ: 'begegnung_beenden' }], [SL, { typ: 'klasse_wechseln', figur: 'sf_mira_falk', klasse: 'klingenlaeufer' }]], seededRng(1), stand))
+    ;({ stand } = spiel(
+      [
+        [SL, { typ: 'begegnung_beenden' }],
+        [SL, { typ: 'klasse_wechseln', figur: 'sf_mira_falk', klasse: 'klingenlaeufer' }],
+      ],
+      seededRng(1),
+      stand,
+    ))
     expect(figurGelernt(c, stand.figuren.sf_mira_falk!).faehigkeiten).toContain('kampfgrundlagen')
   })
 })
@@ -360,7 +445,9 @@ describe('Kampfkunst mit Zurückstoßen (Rammbock, Stoßfaust)', () => {
     let { stand } = spiel([...freigegeben(), [SL, { typ: 'begegnung_starten', begegnung: 'uebung' }]])
     stand = anwenden(stand, { typ: 'sl/einheit', id: 'figur:sf_mira_falk', patch: { x: 0, y: 0 } })
     const cc = mitFiguren(c, stand.figuren)
-    const treffer = [{ by: 'attacker' as const, followUp: false, hitRoll: 1, hit: true, critRoll: null, crit: false, procs: [], damage: 1, healed: 0, targetHpAfter: 10 }]
+    const treffer = [
+      { by: 'attacker' as const, followUp: false, hitRoll: 1, hit: true, critRoll: null, crit: false, procs: [], damage: 1, healed: 0, targetHpAfter: 10 },
+    ]
     const g1 = stand.einheiten.g1!
     expect(trefferZustaende(cc, stand, g1, stand.einheiten['figur:sf_mira_falk']!, treffer, 1)).toMatchObject({ x: 2, y: 0 })
     expect(trefferZustaende(cc, stand, g1, stand.einheiten['figur:sf_mira_falk']!, treffer, 0)).not.toHaveProperty('x')

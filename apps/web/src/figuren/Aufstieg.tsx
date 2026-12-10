@@ -43,7 +43,13 @@ export function Aufstieg({ protokoll, stand }: { protokoll: GespeichertesEreigni
       const id = (e.ereignis as Ev<'figur/aufstieg' | 'figur/gelernt'>).figur
       const f = stand.figuren[id]
       const erbe = f ? undefined : content.figuren.get(id)
-      const basis = { seq: e.seq, figur: id, name: f?.erschaffung.name ?? erbe?.name ?? id, stufe: f?.stufe ?? erbe?.stufe ?? 0, klasse: content.klassen.get(f?.klasse ?? erbe?.pfad.at(-1) ?? '')?.name ?? '' }
+      const basis = {
+        seq: e.seq,
+        figur: id,
+        name: f?.erschaffung.name ?? erbe?.name ?? id,
+        stufe: f?.stufe ?? erbe?.stufe ?? 0,
+        klasse: content.klassen.get(f?.klasse ?? erbe?.pfad.at(-1) ?? '')?.name ?? '',
+      }
       if (e.ereignis.typ === 'figur/gelernt') {
         const ev = e.ereignis as Ev<'figur/gelernt'>
         const namen = [...ev.faehigkeiten.map((id) => content.faehigkeiten.get(id)?.name ?? id), ...ev.kuenste.map((id) => `Technik: ${kunstName(id)}`)]
@@ -74,7 +80,11 @@ export function Aufstieg({ protokoll, stand }: { protokoll: GespeichertesEreigni
       <div className="aufstieg" onClick={(e) => e.stopPropagation()}>
         <p className="aufstieg-oben">{a.gewinne ? 'Stufenaufstieg!' : 'Neu gelernt!'}</p>
         <h2 id="aufstieg-titel">
-          {a.name} <span>· {a.klasse}{a.gewinne ? ` · Stufe ${a.stufe}` : ''}</span>
+          {a.name}{' '}
+          <span>
+            · {a.klasse}
+            {a.gewinne ? ` · Stufe ${a.stufe}` : ''}
+          </span>
         </h2>
         {a.gewinne && a.werte && (
           <ul className="aufstieg-werte">

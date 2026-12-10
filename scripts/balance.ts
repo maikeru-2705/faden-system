@@ -28,7 +28,15 @@ const c = skriptContent()
 
 // ── Annahmen ────────────────────────────────────────────────────────────────
 const st = (hp: number, str: number, mag: number, spd: number, dex: number, def: number, res: number, lck: number, cha: number): Stats => ({
-  hp, str, mag, spd, dex, def, res, lck, cha,
+  hp,
+  str,
+  mag,
+  spd,
+  dex,
+  def,
+  res,
+  lck,
+  cha,
 })
 /** Persönliche Werte Stufe 1 (02 §2: Grundlinie HP 18 / sonst 4, +12 Punkte). */
 const BASIS = { phys: st(22, 7, 4, 7, 6, 6, 4, 4, 4), mag: st(20, 4, 8, 6, 5, 4, 7, 5, 4) }
@@ -95,16 +103,30 @@ out('> Durchschnittsfiguren (Erwartungswert des Wachstums, ohne Fähigkeiten und
 out()
 out('## Annahmen')
 out()
-out('- **Stufe je Klassenstufe:** ' + Object.entries(PRUEF_STUFE).filter(([s]) => s !== 'lore').map(([s, l]) => `${s} Lv ${l}`).join(' · '))
+out(
+  '- **Stufe je Klassenstufe:** ' +
+    Object.entries(PRUEF_STUFE)
+      .filter(([s]) => s !== 'lore')
+      .map(([s, l]) => `${s} Lv ${l}`)
+      .join(' · '),
+)
 out('- **Persönliche Werte:** physische Klassen ' + JSON.stringify(BASIS.phys) + ', magische ' + JSON.stringify(BASIS.mag))
 out('- **Persönliches Wachstum (350 %):** physisch ' + JSON.stringify(WACHSTUM.phys) + ', magisch ' + JSON.stringify(WACHSTUM.mag) + ', plus Klassenwachstum')
 out('- **Waffen:** Eisen unter Lv 20, Stahl ab Lv 20, Silber ab Lv 35 (erste Waffenart der Klasse mit Angriff)')
-out('- **Gegner:** ' + GEGNER.join(', ') + ' (je auf derselben Stufe; nur Gegner, die es auf dieser Stufe schon gibt – Ritter und Flieger ab Lv 5). Helden und Gegner tragen ihre Klassenfähigkeit, Gegner zusätzlich ihre Vorlagen-Fähigkeiten; Meisterungen und Kampfkünste nicht.')
-out('- **Tausche** = Schlagabtausche bis zum Sieg, wenn alles trifft und nichts kritisch trifft. Ziel: Held besiegt Standard-Gegner in **1–2**, Gegner braucht gegen den Helden **3–5**.')
+out(
+  '- **Gegner:** ' +
+    GEGNER.join(', ') +
+    ' (je auf derselben Stufe; nur Gegner, die es auf dieser Stufe schon gibt – Ritter und Flieger ab Lv 5). Helden und Gegner tragen ihre Klassenfähigkeit, Gegner zusätzlich ihre Vorlagen-Fähigkeiten; Meisterungen und Kampfkünste nicht.',
+)
+out(
+  '- **Tausche** = Schlagabtausche bis zum Sieg, wenn alles trifft und nichts kritisch trifft. Ziel: Held besiegt Standard-Gegner in **1–2**, Gegner braucht gegen den Helden **3–5**.',
+)
 out()
 out('## Klassen gegen Standard-Gegner')
 out()
-out('| Klasse | Stufe | Lv | HP | Atk | AT | Treffer | Ausw. | Def/Res | Ø Treffer % | Ø Schaden | Ø Tausche bis Sieg | Ø Gegner-Treffer % | Ø Tausche bis Niederlage | Ungefährdet durch | ×2 gegen |')
+out(
+  '| Klasse | Stufe | Lv | HP | Atk | AT | Treffer | Ausw. | Def/Res | Ø Treffer % | Ø Schaden | Ø Tausche bis Sieg | Ø Gegner-Treffer % | Ø Tausche bis Niederlage | Ungefährdet durch | ×2 gegen |',
+)
 out('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|')
 
 const playable = [...c.klassen.values()].filter((k) => k.spielbar)
@@ -118,13 +140,22 @@ for (const k of playable) {
   const enemies = GEGNER.filter((id) => c.gegner.get(id)!.linie[0]!.abStufe <= lvl).map((id) => enemyUnit(c, id, lvl))
   const mine = enemies.map((e) => duel(h, e)!)
   const theirs = enemies.map((e) => duel(e, h)).filter((d): d is Duel => d !== null)
-  const doubles = enemies.filter((_, i) => mine[i]!.attacks === 2).map((e) => e.name.split(' ')[0]).join(', ')
+  const doubles = enemies
+    .filter((_, i) => mine[i]!.attacks === 2)
+    .map((e) => e.name.split(' ')[0])
+    .join(', ')
 
   const atk = h.weapon.damage === 'magisch' ? h.stats.mag + h.weapon.mt : h.stats.str + h.weapon.mt
   const killEx = avg(mine.map((d) => d.exchanges))
   const finite = theirs.filter((d) => Number.isFinite(d.exchanges))
   const dieEx = avg(finite.map((d) => d.exchanges))
-  const immune = enemies.filter((e) => { const d = duel(e, h); return d !== null && !Number.isFinite(d.exchanges) }).map((e) => e.name.split(' ')[0]).join(', ')
+  const immune = enemies
+    .filter((e) => {
+      const d = duel(e, h)
+      return d !== null && !Number.isFinite(d.exchanges)
+    })
+    .map((e) => e.name.split(' ')[0])
+    .join(', ')
   out(
     `| ${k.name} | ${k.stufe} | ${lvl} | ${h.stats.hp} | ${atk} | ${attackSpeed(h)} | ${hitRate(h)} | ${avoid(h)} | ${h.stats.def}/${h.stats.res} | ` +
       `${f0(avg(mine.map((d) => d.hit)))} | ${f1(avg(mine.map((d) => d.dmg)))} | ${f1(killEx)} | ${f0(avg(theirs.map((d) => d.hit)))} | ${f1(dieEx)} | ${immune || '–'} | ${doubles || '–'} |`,
@@ -159,7 +190,9 @@ out()
 const erbenFiguren = [...c.figuren.values()].filter((f) => !f.begleiter)
 out('## Erben (One-Shot) gegen die Gegner des One-Shots')
 out()
-out(`Vorgefertigte Figuren (\`inhalte/figuren/, Kategorie Erben\`) mit allen Fähigkeiten, gegen die Gegner des One-Shots auf ihrer Begegnungsstufe. Erben sind nicht vorhersehbar (sonst wirkt „Das Drehbuch kennt dich“: +30 Treffer).`)
+out(
+  `Vorgefertigte Figuren (\`inhalte/figuren/, Kategorie Erben\`) mit allen Fähigkeiten, gegen die Gegner des One-Shots auf ihrer Begegnungsstufe. Erben sind nicht vorhersehbar (sonst wirkt „Das Drehbuch kennt dich“: +30 Treffer).`,
+)
 out()
 out('| Erbe | Klasse | HP | Str | Mag | Spd | Dex | Def | Res | Lck | Cha | AT | Ausw. | Wissen | Weisheit | Wille | Wunsch |')
 out('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|')

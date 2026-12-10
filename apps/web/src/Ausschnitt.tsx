@@ -9,8 +9,7 @@ import { Symbol } from './Symbol.tsx'
 
 /** Hintergrund-Stil, der genau den Ausschnitt zeigt; ohne Ausschnitt: oberer Bildteil (Gesicht bei Ganzkörperbildern). */
 export function ausschnittStil(url: string, a: Ausschnitt | null | undefined): CSSProperties {
-  if (!a)
-    return { backgroundImage: `url("${url}")`, backgroundSize: '260% auto', backgroundPosition: '50% 4%', backgroundRepeat: 'no-repeat' }
+  if (!a) return { backgroundImage: `url("${url}")`, backgroundSize: '260% auto', backgroundPosition: '50% 4%', backgroundRepeat: 'no-repeat' }
   return {
     backgroundImage: `url("${url}")`,
     backgroundSize: `${100 / a.w}% ${100 / a.h}%`,
@@ -37,11 +36,28 @@ export function gespraechBild(basis: string, bilder: Record<string, number>, sta
     return k ? { ...k, ausschnittSchluessel: k.schluessel } : null
   }
   const ausschnittSchluessel = `gespraech_${basis}`
-  return { schluessel: basis, url: `/api/bilder/${basis}?v=${bilder[basis]}`, ausschnitt: stand.ausschnitte?.[ausschnittSchluessel] ?? null, ausschnittSchluessel }
+  return {
+    schluessel: basis,
+    url: `/api/bilder/${basis}?v=${bilder[basis]}`,
+    ausschnitt: stand.ausschnitte?.[ausschnittSchluessel] ?? null,
+    ausschnittSchluessel,
+  }
 }
 
 /** Dialog: Rahmen ziehen, Größe ändern, Form wählen; rechts die Vorschau wie in der Einblendung. */
-export function AusschnittWaehler({ url, start, speichern, schliessen, titel = 'Krit-Ausschnitt' }: { url: string; start: Ausschnitt | null; speichern: (a: Ausschnitt | null) => void; schliessen: () => void; titel?: string }) {
+export function AusschnittWaehler({
+  url,
+  start,
+  speichern,
+  schliessen,
+  titel = 'Krit-Ausschnitt',
+}: {
+  url: string
+  start: Ausschnitt | null
+  speichern: (a: Ausschnitt | null) => void
+  schliessen: () => void
+  titel?: string
+}) {
   const bildRef = useRef<HTMLImageElement>(null)
   const [mass, setMass] = useState<{ w: number; h: number } | null>(null)
   const [form, setForm] = useState<Ausschnitt['form']>(start?.form ?? 'kreis')
@@ -97,21 +113,18 @@ export function AusschnittWaehler({ url, start, speichern, schliessen, titel = '
         </header>
         <p className="hinweis">Rahmen auf das Gesicht ziehen; Größe mit dem Regler oder dem Mausrad. Die Einblendung zoomt genau hierauf.</p>
         <div className="ausschnitt-inhalt">
-          <div
-            className="ausschnitt-bild"
-            onWheel={(e) => r && setR(begrenzt({ ...r, g: r.g * (e.deltaY > 0 ? 0.92 : 1.08) }))}
-          >
+          <div className="ausschnitt-bild" onWheel={(e) => r && setR(begrenzt({ ...r, g: r.g * (e.deltaY > 0 ? 0.92 : 1.08) }))}>
             <div className="ausschnitt-flaeche">
-            <img ref={bildRef} src={url} alt="" onLoad={geladen} draggable={false} />
-            {r && (
-              <div
-                className={`ausschnitt-rahmen ${form}`}
-                style={{ left: r.cx - r.g / 2, top: r.cy - r.g / 2, width: r.g, height: r.g }}
-                onPointerDown={runter}
-                onPointerMove={bewegen}
-                onPointerUp={() => (ziehen.current = null)}
-              />
-            )}
+              <img ref={bildRef} src={url} alt="" onLoad={geladen} draggable={false} />
+              {r && (
+                <div
+                  className={`ausschnitt-rahmen ${form}`}
+                  style={{ left: r.cx - r.g / 2, top: r.cy - r.g / 2, width: r.g, height: r.g }}
+                  onPointerDown={runter}
+                  onPointerMove={bewegen}
+                  onPointerUp={() => (ziehen.current = null)}
+                />
+              )}
             </div>
           </div>
           <div className="ausschnitt-seite">
@@ -228,7 +241,9 @@ export function KritBildVerwaltung({
             aria-label="Gesicht im Kampfgespräch wählen"
           />
           <div className="krit-knoepfe">
-            <span className="hinweis">Gesicht im Kampfgespräch (aus dem Porträt){g.ausschnitt ? ' · Ausschnitt gesetzt' : ' · automatisch (oben im Bild)'}</span>
+            <span className="hinweis">
+              Gesicht im Kampfgespräch (aus dem Porträt){g.ausschnitt ? ' · Ausschnitt gesetzt' : ' · automatisch (oben im Bild)'}
+            </span>
             <div className="zeile">
               <button className="leise" onClick={() => setGesichtOffen(true)}>
                 Ausschnitt …

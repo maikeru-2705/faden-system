@@ -34,15 +34,31 @@ export function MusikLeiste({ musik, uhrVersatz, istSl, musikBefehl, meldung }: 
       </span>
       {istSl && (
         <>
-          <button className="symbol" aria-label={w.laeuft ? 'Pause' : 'Abspielen'} title={w.laeuft ? 'Pause' : 'Abspielen'} onClick={() => aus({ art: w.laeuft ? 'pause' : 'fortsetzen' })}>
+          <button
+            className="symbol"
+            aria-label={w.laeuft ? 'Pause' : 'Abspielen'}
+            title={w.laeuft ? 'Pause' : 'Abspielen'}
+            onClick={() => aus({ art: w.laeuft ? 'pause' : 'fortsetzen' })}
+          >
             {w.laeuft ? '❚❚' : '▶'}
           </button>
-          <button className="symbol" aria-label="Nächster Titel" title="Nächster Titel" onClick={() => aus({ art: 'naechster' })} disabled={musik.titel.length === 0}>
+          <button
+            className="symbol"
+            aria-label="Nächster Titel"
+            title="Nächster Titel"
+            onClick={() => aus({ art: 'naechster' })}
+            disabled={musik.titel.length === 0}
+          >
             ⏭
           </button>
         </>
       )}
-      <button className="symbol" aria-label={w.stumm ? 'Ton einschalten' : 'Stumm schalten'} title={w.stumm ? 'Ton einschalten' : 'Stumm'} onClick={() => w.setStumm(!w.stumm)}>
+      <button
+        className="symbol"
+        aria-label={w.stumm ? 'Ton einschalten' : 'Stumm schalten'}
+        title={w.stumm ? 'Ton einschalten' : 'Stumm'}
+        onClick={() => w.setStumm(!w.stumm)}
+      >
         {w.stumm || w.lautstaerke === 0 ? '🔇' : '🔈'}
       </button>
       <input
@@ -64,7 +80,18 @@ export function MusikLeiste({ musik, uhrVersatz, istSl, musikBefehl, meldung }: 
           Musik …
         </button>
       )}
-      {offen && istSl && <MusikFenster musik={musik} zustandPosition={w.position} titel={w.titel} laeuft={w.laeuft} aus={aus} schliessen={() => setOffen(false)} wiederholen={z.wiederholen} zufall={z.zufall} />}
+      {offen && istSl && (
+        <MusikFenster
+          musik={musik}
+          zustandPosition={w.position}
+          titel={w.titel}
+          laeuft={w.laeuft}
+          aus={aus}
+          schliessen={() => setOffen(false)}
+          wiederholen={z.wiederholen}
+          zufall={z.zufall}
+        />
+      )}
     </div>
   )
 }
@@ -204,8 +231,16 @@ function MusikFenster({
               ))}
             </datalist>
           </label>
-          <input type="file" accept="audio/*,.mp3,.ogg,.opus,.m4a,.wav,.flac" multiple aria-label="Musikdateien wählen" onChange={(e) => e.target.files && hochladen(e.target.files)} />
-          <p className="hinweis">MP3, OGG/Opus, M4A, WAV oder FLAC, je bis 60 MB. Die Dateien liegen auf deinem PC in daten/musik/ und gehen nur an angemeldete Spieler.</p>
+          <input
+            type="file"
+            accept="audio/*,.mp3,.ogg,.opus,.m4a,.wav,.flac"
+            multiple
+            aria-label="Musikdateien wählen"
+            onChange={(e) => e.target.files && hochladen(e.target.files)}
+          />
+          <p className="hinweis">
+            MP3, OGG/Opus, M4A, WAV oder FLAC, je bis 60 MB. Die Dateien liegen auf deinem PC in daten/musik/ und gehen nur an angemeldete Spieler.
+          </p>
           {status.length > 0 && (
             <ul className="liste klein">
               {status.map((s, i) => (

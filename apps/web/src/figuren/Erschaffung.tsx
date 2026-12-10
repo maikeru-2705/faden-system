@@ -24,10 +24,20 @@ const summe = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a
 /** Persönliche Fähigkeiten, die nicht schon einer vorgefertigten Figur gehören. */
 const persoenlicheAuswahl = () => {
   const vergeben = new Set([...content.figuren.values()].map((f) => f.persoenlich))
-  return [...content.faehigkeiten.values()].filter((f) => f.quelle === 'persoenlich' && !f.stufe && !f.nichtWaehlbar && f.id !== 'eigene' && !vergeben.has(f.id))
+  return [...content.faehigkeiten.values()].filter(
+    (f) => f.quelle === 'persoenlich' && !f.stufe && !f.nichtWaehlbar && f.id !== 'eigene' && !vergeben.has(f.id),
+  )
 }
 
-export function Erschaffung({ entwurf, befehl, fertig }: { entwurf?: FigurState; befehl: (b: Befehl) => Promise<string | null>; fertig: (id?: string, eingereicht?: boolean) => void }) {
+export function Erschaffung({
+  entwurf,
+  befehl,
+  fertig,
+}: {
+  entwurf?: FigurState
+  befehl: (b: Befehl) => Promise<string | null>
+  fertig: (id?: string, eingereicht?: boolean) => void
+}) {
   const [e, setE] = useState<ErschaffungT>(() => (entwurf ? structuredClone(entwurf.erschaffung) : leereErschaffung()))
   const [schritt, setSchritt] = useState(0)
   const [meldung, setMeldung] = useState<string | null>(null)
@@ -57,7 +67,11 @@ export function Erschaffung({ entwurf, befehl, fertig }: { entwurf?: FigurState;
         <ol className="schritte" aria-label="Schritte">
           {SCHRITTE.map((s, i) => (
             <li key={s}>
-              <button className={`schritt-knopf ${i < schritt ? 'erledigt' : ''} ${i === schritt ? 'aktiv' : ''}`} aria-current={i === schritt ? 'step' : undefined} onClick={() => setSchritt(i)}>
+              <button
+                className={`schritt-knopf ${i < schritt ? 'erledigt' : ''} ${i === schritt ? 'aktiv' : ''}`}
+                aria-current={i === schritt ? 'step' : undefined}
+                onClick={() => setSchritt(i)}
+              >
                 <span className="schritt-nr">{i < schritt ? <Symbol name="haken" groesse={14} /> : i + 1}</span>
                 <span className="schritt-name">{s}</span>
               </button>
@@ -79,7 +93,10 @@ export function Erschaffung({ entwurf, befehl, fertig }: { entwurf?: FigurState;
                 {HERKUENFTE.map((h) => (
                   <label key={h.id} className="check">
                     <input type="radio" name="herkunft" checked={e.herkunft === h.id} onChange={() => setze({ herkunft: h.id })} />
-                    {h.name} <span className="hinweis">(+1 {ANLAGE_NAME[h.anlage]}, Fertigkeit {FERTIGKEITEN.find((f) => f.id === h.fertigkeit)?.name})</span>
+                    {h.name}{' '}
+                    <span className="hinweis">
+                      (+1 {ANLAGE_NAME[h.anlage]}, Fertigkeit {FERTIGKEITEN.find((f) => f.id === h.fertigkeit)?.name})
+                    </span>
                   </label>
                 ))}
                 <p className="hinweis">Kampagnenregel: In der Gruppe soll mindestens eine Figur von jeder Seite sein.</p>
@@ -90,7 +107,8 @@ export function Erschaffung({ entwurf, befehl, fertig }: { entwurf?: FigurState;
                   <label key={h.id} className="check">
                     <input type="radio" name="hintergrund" checked={e.hintergrund === h.id} onChange={() => setze({ hintergrund: h.id })} />
                     <span>
-                      <strong>{h.name}</strong> – {h.beschreibung} <span className="hinweis">({h.fertigkeiten.map((f) => FERTIGKEITEN.find((x) => x.id === f)?.name).join(', ')})</span>
+                      <strong>{h.name}</strong> – {h.beschreibung}{' '}
+                      <span className="hinweis">({h.fertigkeiten.map((f) => FERTIGKEITEN.find((x) => x.id === f)?.name).join(', ')})</span>
                     </span>
                   </label>
                 ))}
@@ -112,7 +130,8 @@ export function Erschaffung({ entwurf, befehl, fertig }: { entwurf?: FigurState;
                     <label key={id} className="check">
                       <input type="radio" name="grundklasse" checked={e.grundklasse === id} onChange={() => setze({ grundklasse: id })} />
                       <span>
-                        <strong>{k.name}</strong> – {k.beschreibung} <span className="hinweis">({[...k.waffen.haupt, ...k.waffen.neben].map((a) => WAFFENART_NAME[a]).join(', ')})</span>
+                        <strong>{k.name}</strong> – {k.beschreibung}{' '}
+                        <span className="hinweis">({[...k.waffen.haupt, ...k.waffen.neben].map((a) => WAFFENART_NAME[a]).join(', ')})</span>
                       </span>
                     </label>
                   )
@@ -120,7 +139,10 @@ export function Erschaffung({ entwurf, befehl, fertig }: { entwurf?: FigurState;
               </fieldset>
               <fieldset>
                 <legend>Talente: zwei Waffenarten ({e.talente.length}/2)</legend>
-                <p className="hinweis">Mit Talent sammelt eine Waffenart schneller Rang-EP (+2 je Schlagabtausch). Mindestens ein Talent muss zur Grundklasse passen; daraus ergibt sich die Startwaffe.</p>
+                <p className="hinweis">
+                  Mit Talent sammelt eine Waffenart schneller Rang-EP (+2 je Schlagabtausch). Mindestens ein Talent muss zur Grundklasse passen; daraus ergibt
+                  sich die Startwaffe.
+                </p>
                 <div className="raster-2">
                   {WEAPON_TYPES.map((art) => (
                     <label key={art} className="check">
@@ -144,7 +166,8 @@ export function Erschaffung({ entwurf, befehl, fertig }: { entwurf?: FigurState;
           {schritt === 2 && (
             <>
               <p>
-                Grundlinie HP {ERSCHAFFUNG.grundlinie.hp}, alle anderen Werte {ERSCHAFFUNG.grundlinie.sonst}. Verteile <strong>{ERSCHAFFUNG.punkte} Punkte</strong>, höchstens {ERSCHAFFUNG.maxProWert} pro Wert. Ein Punkt in HP gibt +{ERSCHAFFUNG.hpPunktWert} HP.
+                Grundlinie HP {ERSCHAFFUNG.grundlinie.hp}, alle anderen Werte {ERSCHAFFUNG.grundlinie.sonst}. Verteile{' '}
+                <strong>{ERSCHAFFUNG.punkte} Punkte</strong>, höchstens {ERSCHAFFUNG.maxProWert} pro Wert. Ein Punkt in HP gibt +{ERSCHAFFUNG.hpPunktWert} HP.
               </p>
               <Rest wert={ERSCHAFFUNG.punkte - summe(e.punkte)} einheit="Punkte" />
               <table className="werte-tabelle">
@@ -160,7 +183,13 @@ export function Erschaffung({ entwurf, befehl, fertig }: { entwurf?: FigurState;
                     <tr key={k}>
                       <th>{WERT_NAME[k]}</th>
                       <td>
-                        <Zahl wert={e.punkte[k]} min={0} max={ERSCHAFFUNG.maxProWert} onChange={(fn) => setE((x) => ({ ...x, punkte: { ...x.punkte, [k]: fn(x.punkte[k]) } }))} label={`Punkte ${WERT_NAME[k]}`} />
+                        <Zahl
+                          wert={e.punkte[k]}
+                          min={0}
+                          max={ERSCHAFFUNG.maxProWert}
+                          onChange={(fn) => setE((x) => ({ ...x, punkte: { ...x.punkte, [k]: fn(x.punkte[k]) } }))}
+                          label={`Punkte ${WERT_NAME[k]}`}
+                        />
                       </td>
                       <td className="zahl">{start[k]}</td>
                     </tr>
@@ -173,7 +202,8 @@ export function Erschaffung({ entwurf, befehl, fertig }: { entwurf?: FigurState;
           {schritt === 3 && (
             <>
               <p>
-                Verteile <strong>{ERSCHAFFUNG.wachstumSumme} %</strong> Wachstum, je {ERSCHAFFUNG.wachstumMin}–{ERSCHAFFUNG.wachstumMax} %. Bei jedem Stufenaufstieg steigt ein Wert mit dieser Wahrscheinlichkeit um 1 (plus der Wachstumsbonus der jeweiligen Klasse).
+                Verteile <strong>{ERSCHAFFUNG.wachstumSumme} %</strong> Wachstum, je {ERSCHAFFUNG.wachstumMin}–{ERSCHAFFUNG.wachstumMax} %. Bei jedem
+                Stufenaufstieg steigt ein Wert mit dieser Wahrscheinlichkeit um 1 (plus der Wachstumsbonus der jeweiligen Klasse).
               </p>
               <Rest wert={ERSCHAFFUNG.wachstumSumme - summe(e.wachstum)} einheit="%" />
               <Wachstumstabelle e={e} setE={setE} />
@@ -183,7 +213,8 @@ export function Erschaffung({ entwurf, befehl, fertig }: { entwurf?: FigurState;
           {schritt === 4 && (
             <>
               <p>
-                Anlagen bestimmen die mentalen Werte (Proben außerhalb des Kampfs). Verteile <strong>{ERSCHAFFUNG.anlagenSumme} Punkte</strong>, je {ERSCHAFFUNG.anlageMin}–{ERSCHAFFUNG.anlageMax}. Die Herkunft gibt danach +1.
+                Anlagen bestimmen die mentalen Werte (Proben außerhalb des Kampfs). Verteile <strong>{ERSCHAFFUNG.anlagenSumme} Punkte</strong>, je{' '}
+                {ERSCHAFFUNG.anlageMin}–{ERSCHAFFUNG.anlageMax}. Die Herkunft gibt danach +1.
               </p>
               <Rest wert={ERSCHAFFUNG.anlagenSumme - summe(e.anlagen)} einheit="Punkte" />
               <table className="werte-tabelle">
@@ -192,7 +223,13 @@ export function Erschaffung({ entwurf, befehl, fertig }: { entwurf?: FigurState;
                     <tr key={k}>
                       <th>{ANLAGE_NAME[k]}</th>
                       <td>
-                        <Zahl wert={e.anlagen[k]} min={ERSCHAFFUNG.anlageMin} max={ERSCHAFFUNG.anlageMax} onChange={(fn) => setE((x) => ({ ...x, anlagen: { ...x.anlagen, [k]: fn(x.anlagen[k]) } }))} label={ANLAGE_NAME[k]} />
+                        <Zahl
+                          wert={e.anlagen[k]}
+                          min={ERSCHAFFUNG.anlageMin}
+                          max={ERSCHAFFUNG.anlageMax}
+                          onChange={(fn) => setE((x) => ({ ...x, anlagen: { ...x.anlagen, [k]: fn(x.anlagen[k]) } }))}
+                          label={ANLAGE_NAME[k]}
+                        />
                       </td>
                       <td className="zahl">mit Herkunft {anlagenMitHerkunft(e)[k]}</td>
                     </tr>
@@ -205,17 +242,22 @@ export function Erschaffung({ entwurf, befehl, fertig }: { entwurf?: FigurState;
           {schritt === 5 && (
             <fieldset>
               <legend>Persönliche Fähigkeit</legend>
-              <p className="hinweis">Eine, fest – sie prägt die Figur und gilt immer. Ab Stufe 20 und 35 lernt die Figur dazu je eine Stufenfähigkeit, die man ausrüstet. Oder selbst beschreiben; die SL macht bei der Freigabe eine Regel daraus.</p>
+              <p className="hinweis">
+                Eine, fest – sie prägt die Figur und gilt immer. Ab Stufe 20 und 35 lernt die Figur dazu je eine Stufenfähigkeit, die man ausrüstet. Oder selbst
+                beschreiben; die SL macht bei der Freigabe eine Regel daraus.
+              </p>
               {persoenlicheAuswahl().map((f) => (
                 <label key={f.id} className="check">
                   <input type="radio" name="persoenlich" checked={e.persoenlich === f.id} onChange={() => setze({ persoenlich: f.id })} />
                   <span>
                     <strong>{f.name}</strong> – {f.beschreibung}
-                    {persoenlicheLinie(content, f.id).slice(1).map((l) => (
-                      <span key={l.id} className="hinweis klein linie-vorschau">
-                        Stufe {l.ab}: <strong>{content.faehigkeiten.get(l.id)!.name}</strong> – {content.faehigkeiten.get(l.id)!.beschreibung}
-                      </span>
-                    ))}
+                    {persoenlicheLinie(content, f.id)
+                      .slice(1)
+                      .map((l) => (
+                        <span key={l.id} className="hinweis klein linie-vorschau">
+                          Stufe {l.ab}: <strong>{content.faehigkeiten.get(l.id)!.name}</strong> – {content.faehigkeiten.get(l.id)!.beschreibung}
+                        </span>
+                      ))}
                   </span>
                 </label>
               ))}
@@ -224,7 +266,13 @@ export function Erschaffung({ entwurf, befehl, fertig }: { entwurf?: FigurState;
                 <strong>Eigene Fähigkeit</strong>
               </label>
               {e.persoenlich === null && (
-                <textarea rows={3} placeholder="Was kann die Figur, was sonst niemand kann?" value={e.persoenlichText ?? ''} maxLength={500} onChange={(x) => setze({ persoenlichText: x.target.value })} />
+                <textarea
+                  rows={3}
+                  placeholder="Was kann die Figur, was sonst niemand kann?"
+                  value={e.persoenlichText ?? ''}
+                  maxLength={500}
+                  onChange={(x) => setze({ persoenlichText: x.target.value })}
+                />
               )}
             </fieldset>
           )}
@@ -278,7 +326,10 @@ export function Erschaffung({ entwurf, befehl, fertig }: { entwurf?: FigurState;
           </p>
           <ErwartetTabelle e={e} />
           <p className="hinweis">
-            Fertigkeiten: {fertigkeitenVon(e).map((id) => FERTIGKEITEN.find((f) => f.id === id)?.name).join(', ')}
+            Fertigkeiten:{' '}
+            {fertigkeitenVon(e)
+              .map((id) => FERTIGKEITEN.find((f) => f.id === id)?.name)
+              .join(', ')}
           </p>
           <p className="hinweis">{probleme.length === 0 ? '✓ bereit zum Einreichen' : `${probleme.length} Punkt(e) offen`}</p>
         </aside>
@@ -296,7 +347,21 @@ function Rest({ wert, einheit }: { wert: number; einheit: string }) {
 }
 
 /** Zahlenfeld mit −/+. `onChange` bekommt eine Funktion „alter Wert → neuer Wert“, damit schnelle Klicks nicht verloren gehen. */
-export function Zahl({ wert, min, max, schritt = 1, onChange, label }: { wert: number; min: number; max: number; schritt?: number; onChange: (f: (alt: number) => number) => void; label: string }) {
+export function Zahl({
+  wert,
+  min,
+  max,
+  schritt = 1,
+  onChange,
+  label,
+}: {
+  wert: number
+  min: number
+  max: number
+  schritt?: number
+  onChange: (f: (alt: number) => number) => void
+  label: string
+}) {
   const grenze = (v: number) => Math.max(min, Math.min(max, v))
   return (
     <span className="zahl-eingabe">
@@ -338,9 +403,19 @@ function Wachstumstabelle({ e, setE }: { e: ErschaffungT; setE: (f: (x: Erschaff
           <tr key={s}>
             <th>{WERT_NAME[s]}</th>
             <td>
-              <Zahl wert={e.wachstum[s]} min={ERSCHAFFUNG.wachstumMin} max={ERSCHAFFUNG.wachstumMax} schritt={5} onChange={(fn) => setE((x) => ({ ...x, wachstum: { ...x.wachstum, [s]: fn(x.wachstum[s]) } }))} label={`Wachstum ${WERT_NAME[s]}`} />
+              <Zahl
+                wert={e.wachstum[s]}
+                min={ERSCHAFFUNG.wachstumMin}
+                max={ERSCHAFFUNG.wachstumMax}
+                schritt={5}
+                onChange={(fn) => setE((x) => ({ ...x, wachstum: { ...x.wachstum, [s]: fn(x.wachstum[s]) } }))}
+                label={`Wachstum ${WERT_NAME[s]}`}
+              />
             </td>
-            <td className="zahl">{(k.wachstum[s] ?? 0) >= 0 ? '+' : ''}{k.wachstum[s] ?? 0} %</td>
+            <td className="zahl">
+              {(k.wachstum[s] ?? 0) >= 0 ? '+' : ''}
+              {k.wachstum[s] ?? 0} %
+            </td>
           </tr>
         ))}
       </tbody>
@@ -395,7 +470,8 @@ export function Uebersicht({ e }: { e: ErschaffungT }) {
       </dd>
       <dt>Grundklasse · Talente</dt>
       <dd>
-        {content.klassen.get(e.grundklasse)?.name} · {e.talente.map((t: WeaponType) => WAFFENART_NAME[t]).join(', ') || '–'} · Startwaffe {content.waffen.get(startwaffeVon(content.klassen.get(e.grundklasse)!, e) ?? '')?.name ?? '–'}
+        {content.klassen.get(e.grundklasse)?.name} · {e.talente.map((t: WeaponType) => WAFFENART_NAME[t]).join(', ') || '–'} · Startwaffe{' '}
+        {content.waffen.get(startwaffeVon(content.klassen.get(e.grundklasse)!, e) ?? '')?.name ?? '–'}
       </dd>
       <dt>Werte auf Stufe 1</dt>
       <dd>{STAT_KEYS.map((s) => `${WERT_NAME[s]} ${start[s]}`).join(' · ')}</dd>

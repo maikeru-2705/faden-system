@@ -4,7 +4,17 @@ import type { Ich } from './api.ts'
 import { inhaltFuer } from './inhalt.ts'
 import { Symbol } from './Symbol.tsx'
 
-export function ProbenAnfragen({ stand, ich, befehl, meldung }: { stand: Spielstand; ich: Ich; befehl: (b: Befehl) => Promise<string | null>; meldung: (t: string | null) => void }) {
+export function ProbenAnfragen({
+  stand,
+  ich,
+  befehl,
+  meldung,
+}: {
+  stand: Spielstand
+  ich: Ich
+  befehl: (b: Befehl) => Promise<string | null>
+  meldung: (t: string | null) => void
+}) {
   const offen = (stand.probenAnfragen ?? []).filter((a) => ich.rolle !== 'sl' && a.spieler === ich.id)
   if (offen.length === 0) return null
   const c = inhaltFuer(stand)
@@ -20,7 +30,12 @@ export function ProbenAnfragen({ stand, ich, befehl, meldung }: { stand: Spielst
               {p.notiz ? ` · ${p.notiz}` : ''}
             </p>
             <p className="probe-chance">Chance {p.chance} %</p>
-            <button className="primaer" onClick={async () => meldung(await befehl({ typ: 'probe', anfrage: a.id, wer: p.wer, wert: p.wertName, zahl: p.zahl, schwierigkeit: a.schwierigkeit }))}>
+            <button
+              className="primaer"
+              onClick={async () =>
+                meldung(await befehl({ typ: 'probe', anfrage: a.id, wer: p.wer, wert: p.wertName, zahl: p.zahl, schwierigkeit: a.schwierigkeit }))
+              }
+            >
               <Symbol name="stern" /> W100 würfeln
             </button>
           </div>

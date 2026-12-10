@@ -35,11 +35,7 @@
   ],
   "tags": [],
   "aktionenProPhase": 1,
-  "faehigkeiten": [
-    "gehorsam",
-    "befehligbar",
-    "name_dringt_durch"
-  ],
+  "faehigkeiten": ["gehorsam", "befehligbar", "name_dringt_durch"],
   "gespraeche": [],
   "alt5e": "Willenloser Rekrut",
   "beschreibung": "Marschiert, weil es ihm gesagt wurde."

@@ -227,7 +227,15 @@ export function figurFaehigkeiten(c: Content, figurId: string, inventar?: readon
   const f = get(c.figuren, figurId, 'Figur')
   const klasse = get(c.klassen, f.pfad.at(-1)!, 'Klasse').faehigkeit
   const lore = f.zusatzFaehigkeiten.filter((id) => istLore(c, id))
-  return [...new Set([f.persoenlich, ...(klasse ? [klasse] : []), ...lore, ...talismanFaehigkeiten(c, inventar ?? f.inventar), ...(f.ausgeruestet ?? gelernteFaehigkeiten(c, f))])]
+  return [
+    ...new Set([
+      f.persoenlich,
+      ...(klasse ? [klasse] : []),
+      ...lore,
+      ...talismanFaehigkeiten(c, inventar ?? f.inventar),
+      ...(f.ausgeruestet ?? gelernteFaehigkeiten(c, f)),
+    ]),
+  ]
 }
 
 /** Fähigkeiten der Talismane im Inventar (Brams Laterne): gelten, solange man sie trägt. */
@@ -252,12 +260,20 @@ export function zauberVon(c: Pick<Content, 'waffen' | 'klassen'>, f: Pick<Figur,
 }
 
 /** Alle Waffen einer Figur: Inventar und gelernte Zauber (ohne Doppelte). */
-export function figurWaffen(c: Pick<Content, 'waffen' | 'klassen'>, f: Pick<Figur, 'raenge' | 'pfad' | 'inventar'>, inventar: readonly string[] = f.inventar): string[] {
+export function figurWaffen(
+  c: Pick<Content, 'waffen' | 'klassen'>,
+  f: Pick<Figur, 'raenge' | 'pfad' | 'inventar'>,
+  inventar: readonly string[] = f.inventar,
+): string[] {
   return [...new Set([...inventar.filter((id) => c.waffen.has(id)), ...zauberVon(c, f)])]
 }
 
 /** Standardwaffe: erste Angriffswaffe im Inventar, sonst der stärkste Angriffszauber, sonst irgendeine Waffe. */
-export function standardWaffe(c: Pick<Content, 'waffen' | 'klassen'>, f: Pick<Figur, 'raenge' | 'pfad' | 'inventar' | 'waffe'>, inventar: readonly string[] = f.inventar): string | null {
+export function standardWaffe(
+  c: Pick<Content, 'waffen' | 'klassen'>,
+  f: Pick<Figur, 'raenge' | 'pfad' | 'inventar' | 'waffe'>,
+  inventar: readonly string[] = f.inventar,
+): string | null {
   const alle = figurWaffen(c, f, inventar)
   if (f.waffe && alle.includes(f.waffe)) return f.waffe
   const angriff = alle.filter((id) => c.waffen.get(id)?.art !== 'stab')

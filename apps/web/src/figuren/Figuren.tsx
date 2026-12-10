@@ -13,22 +13,67 @@ import { FigurenEditor } from '../werkstatt/FigurenEditor.tsx'
 
 const STATUS: Record<FigurState['status'], string> = { eingereicht: 'wartet auf Freigabe', zurueck: 'zur Überarbeitung', freigegeben: 'spielt mit' }
 
-export function Figuren(props: { stand: Spielstand; ich: Ich; befehl: (b: Befehl) => Promise<string | null>; bilder: Record<string, number>; spielerNamen: Record<string, string>; inhaltVersion: number }) {
+export function Figuren(props: {
+  stand: Spielstand
+  ich: Ich
+  befehl: (b: Befehl) => Promise<string | null>
+  bilder: Record<string, number>
+  spielerNamen: Record<string, string>
+  inhaltVersion: number
+}) {
   if (props.ich.rolle === 'sl') return <FigurenEditor {...props} />
   return <SpielerFiguren {...props} />
 }
 
 /** Spielerfigur im Detail: Prüfen/Freigeben, Überarbeiten oder Bogen (für Spieler und SL). */
-export function SpielerfigurAnsicht({ f, stand, ich, befehl, bilder }: { f: FigurState; stand: Spielstand; ich: Ich; befehl: (b: Befehl) => Promise<string | null>; bilder: Record<string, number> }) {
+export function SpielerfigurAnsicht({
+  f,
+  stand,
+  ich,
+  befehl,
+  bilder,
+}: {
+  f: FigurState
+  stand: Spielstand
+  ich: Ich
+  befehl: (b: Befehl) => Promise<string | null>
+  bilder: Record<string, number>
+}) {
   const [bearbeiten, setBearbeiten] = useState(false)
   const istSl = ich.rolle === 'sl'
   const c = inhaltFuer(stand)
-  if (f.status !== 'freigegeben' && (bearbeiten || (f.status === 'zurueck' && f.besitzer === ich.id))) return <Erschaffung key={f.id} entwurf={f} befehl={befehl} fertig={() => setBearbeiten(false)} />
-  if (f.status !== 'freigegeben') return <Pruefen f={f} istSl={istSl} istBesitzer={f.besitzer === ich.id} befehl={befehl} bearbeiten={() => setBearbeiten(true)} />
-  return <Bogen key={f.id} c={c} stand={stand} f={f} istSl={istSl} istBesitzer={f.besitzer === ich.id} befehl={befehl} bild={bilder[`figur_${f.id}`]} bilder={bilder} />
+  if (f.status !== 'freigegeben' && (bearbeiten || (f.status === 'zurueck' && f.besitzer === ich.id)))
+    return <Erschaffung key={f.id} entwurf={f} befehl={befehl} fertig={() => setBearbeiten(false)} />
+  if (f.status !== 'freigegeben')
+    return <Pruefen f={f} istSl={istSl} istBesitzer={f.besitzer === ich.id} befehl={befehl} bearbeiten={() => setBearbeiten(true)} />
+  return (
+    <Bogen
+      key={f.id}
+      c={c}
+      stand={stand}
+      f={f}
+      istSl={istSl}
+      istBesitzer={f.besitzer === ich.id}
+      befehl={befehl}
+      bild={bilder[`figur_${f.id}`]}
+      bilder={bilder}
+    />
+  )
 }
 
-function SpielerFiguren({ stand, ich, befehl, bilder, spielerNamen }: { stand: Spielstand; ich: Ich; befehl: (b: Befehl) => Promise<string | null>; bilder: Record<string, number>; spielerNamen: Record<string, string> }) {
+function SpielerFiguren({
+  stand,
+  ich,
+  befehl,
+  bilder,
+  spielerNamen,
+}: {
+  stand: Spielstand
+  ich: Ich
+  befehl: (b: Befehl) => Promise<string | null>
+  bilder: Record<string, number>
+  spielerNamen: Record<string, string>
+}) {
   const istSl = false
   const alle = Object.values(stand.figuren)
   const sichtbar = istSl ? alle : [...alle.filter((f) => f.besitzer === ich.id), ...alle.filter((f) => f.besitzer !== ich.id && f.status === 'freigegeben')]
@@ -84,7 +129,11 @@ function SpielerFiguren({ stand, ich, befehl, bilder, spielerNamen }: { stand: S
     inhalt = (
       <section className="panel figuren-leer">
         <h1>Figuren</h1>
-        <p>{istSl ? 'Noch keine Spielerfiguren. Die Spieler erschaffen ihre Figuren hier und reichen sie ein; du gibst sie frei.' : 'Du hast noch keine Figur. Leg los mit „Neue Figur“.'}</p>
+        <p>
+          {istSl
+            ? 'Noch keine Spielerfiguren. Die Spieler erschaffen ihre Figuren hier und reichen sie ein; du gibst sie frei.'
+            : 'Du hast noch keine Figur. Leg los mit „Neue Figur“.'}
+        </p>
         {!istSl && (
           <button className="primaer" onClick={() => setNeu(true)}>
             Neue Figur erschaffen
@@ -115,7 +164,12 @@ function SpielerFiguren({ stand, ich, befehl, bilder, spielerNamen }: { stand: S
                   <strong>{x.erschaffung.name}</strong>
                   <span className={`status-marke ${x.status}`}>{STATUS[x.status]}</span>
                   <span className="hinweis">
-                    {[x.status === 'freigegeben' ? `${content.klassen.get(x.klasse)?.name} · Stufe ${x.stufe}` : null, istSl || x.besitzer !== ich.id ? x.besitzerName : null].filter(Boolean).join(' · ')}
+                    {[
+                      x.status === 'freigegeben' ? `${content.klassen.get(x.klasse)?.name} · Stufe ${x.stufe}` : null,
+                      istSl || x.besitzer !== ich.id ? x.besitzerName : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </span>
                 </button>
               </li>
@@ -156,7 +210,19 @@ function SpielerFiguren({ stand, ich, befehl, bilder, spielerNamen }: { stand: S
   )
 }
 
-function Pruefen({ f, istSl, istBesitzer, befehl, bearbeiten }: { f: FigurState; istSl: boolean; istBesitzer: boolean; befehl: (b: Befehl) => Promise<string | null>; bearbeiten: () => void }) {
+function Pruefen({
+  f,
+  istSl,
+  istBesitzer,
+  befehl,
+  bearbeiten,
+}: {
+  f: FigurState
+  istSl: boolean
+  istBesitzer: boolean
+  befehl: (b: Befehl) => Promise<string | null>
+  bearbeiten: () => void
+}) {
   const [kommentar, setKommentar] = useState('')
   const [persoenlich, setPersoenlich] = useState('')
   const [meldung, setMeldung] = useState<string | null>(null)
@@ -199,7 +265,11 @@ function Pruefen({ f, istSl, istBesitzer, befehl, bearbeiten }: { f: FigurState;
             </label>
           )}
           <div className="knopf-reihe">
-            <button className="primaer" disabled={probleme.length > 0} onClick={async () => setMeldung(await befehl({ typ: 'figur_freigeben', figur: f.id, ...(persoenlich ? { persoenlich } : {}) }))}>
+            <button
+              className="primaer"
+              disabled={probleme.length > 0}
+              onClick={async () => setMeldung(await befehl({ typ: 'figur_freigeben', figur: f.id, ...(persoenlich ? { persoenlich } : {}) }))}
+            >
               Freigeben
             </button>
           </div>

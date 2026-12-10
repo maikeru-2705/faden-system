@@ -20,13 +20,31 @@ const c = loadContent({
       name: 'Feld',
       legende: { '.': 'ebene', A: 'abgrund' },
       zeilen: ['..........', '..........', 'A.........', '..........', '..........'],
-      zonen: [{ id: 'start', name: 'Start', art: 'start', felder: [[0, 0], [1, 0], [2, 0], [3, 0]] }],
+      zonen: [
+        {
+          id: 'start',
+          name: 'Start',
+          art: 'start',
+          felder: [
+            [0, 0],
+            [1, 0],
+            [2, 0],
+            [3, 0],
+          ],
+        },
+      ],
       beschreibung: 'Test',
     },
   ],
   begegnungen: [
     {
-      id: 'test', name: 'Test', ort: 'Test', karte: 'feld', schwierigkeit: 'leicht', startzonen: ['start'], siegbedingung: '-',
+      id: 'test',
+      name: 'Test',
+      ort: 'Test',
+      karte: 'feld',
+      schwierigkeit: 'leicht',
+      startzonen: ['start'],
+      siegbedingung: '-',
       gegner: [
         { vorlage: 'treibender', stufe: 30, feld: [9, 4] }, // g1
         { vorlage: 'gewissheitswaechter', stufe: 38, feld: [9, 3] }, // g2
@@ -81,7 +99,11 @@ describe('Zustände per Treffer (E-95)', () => {
 
   it('ein Treffer, der auslöst, erhöht die Erstarrung des Ziels', () => {
     const s = setze(setze(start(), 'g1', 5, 2), 'figur:ysolde', 5, 1)
-    const r = spiel([{ typ: 'angreifen', id: 'g1', ziel: 'figur:ysolde' }], anwenden(s, { typ: 'phase/gewechselt', phase: 'gegner', runde: 1, amBoden: [] }), IMMER)
+    const r = spiel(
+      [{ typ: 'angreifen', id: 'g1', ziel: 'figur:ysolde' }],
+      anwenden(s, { typ: 'phase/gewechselt', phase: 'gegner', runde: 1, amBoden: [] }),
+      IMMER,
+    )
     const kampf = r.alle.find((e) => e.typ === 'kampf') as Extract<Ereignis, { typ: 'kampf' }>
     expect(kampf.schlaege[0]!.status).toEqual([{ zustand: 'erstarrung', stufen: 1 }])
     expect(r.stand.einheiten['figur:ysolde']!.erstarrung).toBe(1)
@@ -202,7 +224,10 @@ describe('Aktive Fähigkeiten mit Wirkung und Nutzungen (E-97, E-98)', () => {
     s = spiel([{ typ: 'phase_beenden' }], s).stand // Runde 2, Spielerphase: Bram bleibt stehen
     const vorher = s.einheiten['figur:bram']!.hp
     const r = spiel([{ typ: 'phase_beenden' }], s)
-    expect(r.alle[0]).toMatchObject({ typ: 'phase/effekte', aenderungen: [expect.objectContaining({ id: 'figur:bram', grund: expect.stringMatching(/Vorbestimmter Schlag/) })] })
+    expect(r.alle[0]).toMatchObject({
+      typ: 'phase/effekte',
+      aenderungen: [expect.objectContaining({ id: 'figur:bram', grund: expect.stringMatching(/Vorbestimmter Schlag/) })],
+    })
     expect(r.stand.einheiten['figur:bram']!.hp).toBe(vorher - Math.floor((r.stand.einheiten['figur:bram']!.maxHp * 30) / 100))
     expect(hatZustand(r.stand.einheiten['figur:bram']!, 'markiert')).toBe(false)
     expect(aktiveFaehigkeiten(c, r.stand, 'g7').find((f) => f.id === 'vorbestimmter_schlag')?.gesperrt).toBe('wieder ab Runde 3')

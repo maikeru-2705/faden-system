@@ -54,11 +54,37 @@ describe('Erkundung: Nebel für Spieler (E-132)', () => {
     const r = (await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name: 'Anna' }, headers: { cookie: sl } })).json() as { pfad: string }
     const anna = cookie(await app.inject({ method: 'POST', url: '/api/einladung', payload: { token: r.pfad.split('/').pop() } }))
     const karte = {
-      name: 'Gewölbe', art: 'erkundung', legende: { '.': 'ebene', '#': 'mauer' }, beschreibung: '-',
+      name: 'Gewölbe',
+      art: 'erkundung',
+      legende: { '.': 'ebene', '#': 'mauer' },
+      beschreibung: '-',
       zeilen: ['...#...', '.......', '...#...'],
       zonen: [
-        { id: 'start', name: 'Eingang', art: 'start', felder: [[0, 0], [0, 1]] },
-        { id: 'schatz', name: 'Schatzkammer', art: 'bereich', felder: [[4, 0], [5, 0], [6, 0], [4, 1], [5, 1], [6, 1], [4, 2], [5, 2], [6, 2]] },
+        {
+          id: 'start',
+          name: 'Eingang',
+          art: 'start',
+          felder: [
+            [0, 0],
+            [0, 1],
+          ],
+        },
+        {
+          id: 'schatz',
+          name: 'Schatzkammer',
+          art: 'bereich',
+          felder: [
+            [4, 0],
+            [5, 0],
+            [6, 0],
+            [4, 1],
+            [5, 1],
+            [6, 1],
+            [4, 2],
+            [5, 2],
+            [6, 2],
+          ],
+        },
       ],
       objekte: [{ name: 'Goldtruhe', feld: [6, 1], art: 'truhe', inhalt: 'elixier', hinweis: 'Falle!' }],
     }

@@ -1,7 +1,19 @@
 /** Der Spielbildschirm: Kopfzeile, Karte mit Befehlsmenü, Seitenleiste (UI-Überarbeitung E-88 bis E-90). */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { manhattan, type Strike } from '@faden/rules'
-import { angriffsbereich, bedrohung, bewegungsbereich, erkundetFrei, erkundungsbereich, stabbereich, kannHandeln, reichweite, siegStand, type EinheitState, type GespeichertesEreignis } from '@faden/game'
+import {
+  angriffsbereich,
+  bedrohung,
+  bewegungsbereich,
+  erkundetFrei,
+  erkundungsbereich,
+  stabbereich,
+  kannHandeln,
+  reichweite,
+  siegStand,
+  type EinheitState,
+  type GespeichertesEreignis,
+} from '@faden/game'
 import { api } from './api.ts'
 import { EinheitPanel } from './EinheitPanel.tsx'
 import { EinheitDetails } from './EinheitDetails.tsx'
@@ -61,7 +73,8 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
   const schliesseDetails = useCallback(() => setDetails(null), [])
   // Erkundung (E-132): frei ziehen, kein Befehlsmenü
   const frei = erkundetFrei(stand)
-  const kannJetzt = !frei && !!gewaehlt && !stand.aufstellung && steuerbar(gewaehlt) && kannHandeln(gewaehlt) && !gewaehlt.hatGehandelt && (istSl || stand.phase === 'spieler')
+  const kannJetzt =
+    !frei && !!gewaehlt && !stand.aufstellung && steuerbar(gewaehlt) && kannHandeln(gewaehlt) && !gewaehlt.hatGehandelt && (istSl || stand.phase === 'spieler')
 
   // Menü schließen, wenn die Einheit fertig ist oder die Auswahl wechselt
   useEffect(() => {
@@ -236,7 +249,8 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
   const [gezeigtBis, setGezeigtBis] = useState<number | null>(null)
   const kartenStandVorher = useRef(stand)
   const eingefroren =
-    !!gespraech.aktuell || (gezeigtBis !== null && spiel.protokoll.some((e) => e.seq > gezeigtBis && (e.ereignis.typ === 'kampf' || e.ereignis.typ === 'gespraech/gezeigt')))
+    !!gespraech.aktuell ||
+    (gezeigtBis !== null && spiel.protokoll.some((e) => e.seq > gezeigtBis && (e.ereignis.typ === 'kampf' || e.ereignis.typ === 'gespraech/gezeigt')))
   if (!eingefroren) kartenStandVorher.current = stand
   const kartenStand = eingefroren ? kartenStandVorher.current : stand
   const treffer = useTreffer(spiel.protokoll, eingefroren ? null : gezeigtBis)
@@ -308,7 +322,12 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
         </nav>
         <div className="kopf-rechts">
           <MusikLeiste musik={spiel.musik} uhrVersatz={spiel.uhrVersatz} istSl={istSl} musikBefehl={spiel.musikBefehl} meldung={setMeldung} />
-          <span className={`verbindungs-punkt ${spiel.verbunden ? 'an' : 'aus'}`} title={spiel.verbunden ? 'verbunden' : 'verbinde …'} aria-label={spiel.verbunden ? 'verbunden' : 'Verbindung wird aufgebaut'} role="status" />
+          <span
+            className={`verbindungs-punkt ${spiel.verbunden ? 'an' : 'aus'}`}
+            title={spiel.verbunden ? 'verbunden' : 'verbinde …'}
+            aria-label={spiel.verbunden ? 'verbunden' : 'Verbindung wird aufgebaut'}
+            role="status"
+          />
           <Nutzermenue name={ich?.name ?? ''} rolle={istSl ? 'Spielleitung' : 'Spieler'} einstellungen={() => setEinstellungenOffen(true)} />
         </div>
       </header>
@@ -346,7 +365,14 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
       {ich && <ProbenAnfragen stand={stand} ich={ich} befehl={befehl} meldung={setMeldung} />}
       <Aufstieg protokoll={spiel.protokoll} stand={stand} />
       {gespraech.aktuell && <Kampfgespraech key={gespraech.aktuell.seq} gespraech={gespraech.aktuell} fertig={gespraech.weiter} />}
-      <Kampfszene protokoll={spiel.protokoll} stand={stand} bilder={spiel.bilder} kritAnimationen={spiel.kritAnimationen} pausiert={!!gespraech.aktuell} gezeigtBis={setGezeigtBis} />
+      <Kampfszene
+        protokoll={spiel.protokoll}
+        stand={stand}
+        bilder={spiel.bilder}
+        kritAnimationen={spiel.kritAnimationen}
+        pausiert={!!gespraech.aktuell}
+        gezeigtBis={setGezeigtBis}
+      />
       <SzenenVorwaermen bild={vorwaermBild} />
       {ansicht === 'spiel' && <PhasenBanner stand={stand} />}
       {ansicht === 'spiel' && stand.begegnung && stand.zielAnsage && <ZielAnsage stand={stand} befehl={befehl} />}
@@ -356,7 +382,14 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
       )}
       <Einstellungen offen={einstellungenOffen} istSl={!!istSl} schliessen={schliesseEinstellungen} />
       {ansicht === 'figuren' && ich ? (
-        <Figuren stand={stand} ich={ich} befehl={befehl} bilder={spiel.bilder} inhaltVersion={spiel.inhaltVersion} spielerNamen={Object.fromEntries(spiel.anwesenheit.spieler.map((p) => [p.id, p.name]))} />
+        <Figuren
+          stand={stand}
+          ich={ich}
+          befehl={befehl}
+          bilder={spiel.bilder}
+          inhaltVersion={spiel.inhaltVersion}
+          spielerNamen={Object.fromEntries(spiel.anwesenheit.spieler.map((p) => [p.id, p.name]))}
+        />
       ) : ansicht === 'werkstatt' && istSl ? (
         <Werkstatt
           inhaltVersion={spiel.inhaltVersion}
@@ -385,10 +418,16 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
             setBedrohungZeigen={setBedrohungZeigen}
             eigene={eigene}
             treffer={treffer}
-            ueberlagerung={kartenAusgang && ausgangZeigen ? <AusgangEinblendung ausgang={kartenAusgang} istSl={!!istSl} abschliessen={async () => setMeldung(await befehl({ typ: 'begegnung_beenden' }))} /> : null}
+            ueberlagerung={
+              kartenAusgang && ausgangZeigen ? (
+                <AusgangEinblendung ausgang={kartenAusgang} istSl={!!istSl} abschliessen={async () => setMeldung(await befehl({ typ: 'begegnung_beenden' }))} />
+              ) : null
+            }
             vorschau={menueOffen ? vorschau : null}
             istSl={istSl}
-            leerText={istSl ? 'Noch keine Begegnung. Starte sie im Reiter „SL“ oder in der Werkstatt.' : 'Noch keine Begegnung. Die Spielleitung startet sie gleich.'}
+            leerText={
+              istSl ? 'Noch keine Begegnung. Starte sie im Reiter „SL“ oder in der Werkstatt.' : 'Noch keine Begegnung. Die Spielleitung startet sie gleich.'
+            }
             menue={
               menueOffen && gewaehlt && kannJetzt && !stand.ausgang
                 ? {
@@ -437,7 +476,16 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
             </div>
             {reiter === 'einheit' &&
               (gewaehlt ? (
-                <EinheitPanel stand={stand} einheit={gewaehlt} ziel={ziel} setZiel={setZiel} steuerbar={steuerbar(gewaehlt)} befehl={befehl} meldung={setMeldung} {...(darfAnsehen(gewaehlt) ? { details: () => setDetails(gewaehlt.id) } : {})} />
+                <EinheitPanel
+                  stand={stand}
+                  einheit={gewaehlt}
+                  ziel={ziel}
+                  setZiel={setZiel}
+                  steuerbar={steuerbar(gewaehlt)}
+                  befehl={befehl}
+                  meldung={setMeldung}
+                  {...(darfAnsehen(gewaehlt) ? { details: () => setDetails(gewaehlt.id) } : {})}
+                />
               ) : (
                 <section className="panel leer-hinweis">
                   <Symbol name="karte" groesse={28} />
@@ -445,19 +493,35 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
                     {frei
                       ? 'Erkundung: Eine eigene Figur anklicken, dann ein Feld – ohne Züge. Danach ist sie abgewählt; für den nächsten Zug wieder anklicken. Türen und Truhen öffnet ihr in der Leiste oben, wenn ihr daneben steht.'
                       : stand.karte
-                      ? 'Eine eigene Einheit anklicken: Blau zeigt, wohin sie kann, Rot, wen sie erreicht. Nach dem Ziehen erscheinen die Befehle neben ihr; noch einmal anklicken öffnet sie an Ort und Stelle.'
-                      : istSl
-                        ? 'Im Reiter „SL“ Spieler einladen, Erben zuteilen und eine Begegnung starten.'
-                        : 'Warte, bis die Spielleitung die Begegnung startet.'}
+                        ? 'Eine eigene Einheit anklicken: Blau zeigt, wohin sie kann, Rot, wen sie erreicht. Nach dem Ziehen erscheinen die Befehle neben ihr; noch einmal anklicken öffnet sie an Ort und Stelle.'
+                        : istSl
+                          ? 'Im Reiter „SL“ Spieler einladen, Erben zuteilen und eine Begegnung starten.'
+                          : 'Warte, bis die Spielleitung die Begegnung startet.'}
                   </p>
                 </section>
               ))}
-            {reiter === 'protokoll' && ich && <ProtokollPanel stand={stand} protokoll={spiel.protokoll} ich={ich} befehl={befehl} meldung={setMeldung} anwesenheit={spiel.anwesenheit} />}
+            {reiter === 'protokoll' && ich && (
+              <ProtokollPanel stand={stand} protokoll={spiel.protokoll} ich={ich} befehl={befehl} meldung={setMeldung} anwesenheit={spiel.anwesenheit} />
+            )}
             {reiter === 'sl' && istSl && (
-              <SlPanel stand={stand} anwesenheit={spiel.anwesenheit} auswahl={gewaehlt} befehl={befehl} rueckgaengig={spiel.rueckgaengig} meldung={setMeldung} versetzen={versetzen} setVersetzen={setVersetzen} musikBefehl={spiel.musikBefehl} platzieren={platzieren?.f ?? null} setPlatzieren={setPlatzieren} />
+              <SlPanel
+                stand={stand}
+                anwesenheit={spiel.anwesenheit}
+                auswahl={gewaehlt}
+                befehl={befehl}
+                rueckgaengig={spiel.rueckgaengig}
+                meldung={setMeldung}
+                versetzen={versetzen}
+                setVersetzen={setVersetzen}
+                musikBefehl={spiel.musikBefehl}
+                platzieren={platzieren?.f ?? null}
+                setPlatzieren={setPlatzieren}
+              />
             )}
           </aside>
-          {detailEinheit && darfAnsehen(detailEinheit) && <EinheitDetails stand={stand} e={detailEinheit} bilder={spiel.bilder} schliessen={schliesseDetails} />}
+          {detailEinheit && darfAnsehen(detailEinheit) && (
+            <EinheitDetails stand={stand} e={detailEinheit} bilder={spiel.bilder} schliessen={schliesseDetails} />
+          )}
         </main>
       )}
     </div>
@@ -487,7 +551,14 @@ function Nutzermenue({ name, rolle, einstellungen }: { name: string; rolle: stri
             <br />
             <span className="hinweis">{rolle}</span>
           </p>
-          <button role="menuitem" className="leise" onClick={() => { setOffen(false); einstellungen() }}>
+          <button
+            role="menuitem"
+            className="leise"
+            onClick={() => {
+              setOffen(false)
+              einstellungen()
+            }}
+          >
             <Symbol name="zahnrad" /> Einstellungen
           </button>
           <button role="menuitem" className="leise" onClick={() => api.abmelden().finally(() => (location.href = '/'))}>
@@ -520,7 +591,8 @@ function useTreffer(protokoll: GespeichertesEreignis[], bis: number | null) {
       const x: Record<string, { text: string; krit: boolean; n: number }> = {}
       for (const e of gambits) {
         const w = e.ereignis as Extract<typeof e.ereignis, { typ: 'aktion/wirkung' }>
-        for (const t of w.treffer ?? []) x[t.id] = { text: t.getroffen ? (t.schaden > 0 ? `−${t.schaden}` : (t.zustand ?? 'Treffer')) : 'Verfehlt', krit: false, n: e.seq }
+        for (const t of w.treffer ?? [])
+          x[t.id] = { text: t.getroffen ? (t.schaden > 0 ? `−${t.schaden}` : (t.zustand ?? 'Treffer')) : 'Verfehlt', krit: false, n: e.seq }
       }
       setTreffer(x)
       sfx(Object.values(x).some((t) => t.text !== 'Verfehlt') ? 'treffer' : 'verfehlt')
@@ -544,7 +616,10 @@ function useTreffer(protokoll: GespeichertesEreignis[], bis: number | null) {
       const x: Record<string, { text: string; krit: boolean; n: number }> = {}
       for (const e of neu) {
         const k = e.ereignis as Extract<typeof e.ereignis, { typ: 'kampf' }>
-        for (const [wer, id] of [['attacker', k.verteidiger], ['defender', k.angreifer]] as const) {
+        for (const [wer, id] of [
+          ['attacker', k.verteidiger],
+          ['defender', k.angreifer],
+        ] as const) {
           const schlaege = k.schlaege.filter((s: Strike) => s.by === wer)
           if (!schlaege.length) continue
           const schaden = schlaege.reduce((a: number, s: Strike) => a + (s.hit ? s.damage : 0), 0)
@@ -566,17 +641,40 @@ function useTreffer(protokoll: GespeichertesEreignis[], bis: number | null) {
 }
 
 /** Erkundung (E-132): Hinweis, Sperre und Türen/Truhen/Hebel neben der gewählten Figur. */
-function ErkundungsLeiste({ stand, gewaehlt, istSl, befehl, meldung }: { stand: SpielZustand['stand']; gewaehlt: EinheitState | null; istSl: boolean; befehl: SpielZustand['befehl']; meldung: (m: string | null) => void }) {
+function ErkundungsLeiste({
+  stand,
+  gewaehlt,
+  istSl,
+  befehl,
+  meldung,
+}: {
+  stand: SpielZustand['stand']
+  gewaehlt: EinheitState | null
+  istSl: boolean
+  befehl: SpielZustand['befehl']
+  meldung: (m: string | null) => void
+}) {
   const karte = stand.karte ? content.karten.get(stand.karte) : undefined
-  const nah = gewaehlt && karte
-    ? karte.objekte.filter((o) => ['tuer', 'truhe', 'hebel'].includes(o.art) && manhattan(gewaehlt, { x: o.feld[0], y: o.feld[1] }) <= 1 && !stand.geoeffnet.includes(`${o.feld[0]},${o.feld[1]}`) && (o.art !== 'tuer' || o.geschlossen))
-    : []
+  const nah =
+    gewaehlt && karte
+      ? karte.objekte.filter(
+          (o) =>
+            ['tuer', 'truhe', 'hebel'].includes(o.art) &&
+            manhattan(gewaehlt, { x: o.feld[0], y: o.feld[1] }) <= 1 &&
+            !stand.geoeffnet.includes(`${o.feld[0]},${o.feld[1]}`) &&
+            (o.art !== 'tuer' || o.geschlossen),
+        )
+      : []
   const tun = { tuer: 'öffnen', truhe: 'öffnen', hebel: 'umlegen' } as Record<string, string>
   return (
     <div className="erkundung-leiste" role="status">
       <strong>Erkundung</strong>
       <span className="wachsen">
-        {stand.erkundung?.gesperrt && !istSl ? 'Die Spielleitung hat die Bewegung angehalten.' : gewaehlt ? `${gewaehlt.name}: ein Feld anklicken. Esc oder die Figur noch einmal anklicken hebt die Auswahl auf.` : 'Eigene Figur anklicken, dann ein Feld.'}
+        {stand.erkundung?.gesperrt && !istSl
+          ? 'Die Spielleitung hat die Bewegung angehalten.'
+          : gewaehlt
+            ? `${gewaehlt.name}: ein Feld anklicken. Esc oder die Figur noch einmal anklicken hebt die Auswahl auf.`
+            : 'Eigene Figur anklicken, dann ein Feld.'}
       </span>
       {gewaehlt &&
         nah.map((o) => (

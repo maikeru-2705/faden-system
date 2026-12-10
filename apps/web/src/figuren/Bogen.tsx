@@ -17,7 +17,13 @@ interface Props {
   befehl: (b: Befehl) => Promise<string | null>
 }
 
-const STUFE_NAME: Record<string, string> = { grund: 'Grund', anfaenger: 'Anfänger', spezialist: 'Spezialist', fortgeschritten: 'Fortgeschritten', meister: 'Meister' }
+const STUFE_NAME: Record<string, string> = {
+  grund: 'Grund',
+  anfaenger: 'Anfänger',
+  spezialist: 'Spezialist',
+  fortgeschritten: 'Fortgeschritten',
+  meister: 'Meister',
+}
 
 export function Bogen({ c, stand, f, istSl, istBesitzer, befehl, bild, bilder }: Props & { bild?: number; bilder: Record<string, number> }) {
   const d = bogenDaten(c, f)
@@ -39,7 +45,9 @@ export function Bogen({ c, stand, f, istSl, istBesitzer, befehl, bild, bilder }:
     <div className="bogen">
       <header className="bogen-kopf">
         <Portraet f={f} bild={bild} darf={darf && f.status === 'freigegeben'} meldung={setMeldung} />
-        {darf && f.status === 'freigegeben' && <KritBildVerwaltung basis={`figur_${f.id}`} bilder={bilder} stand={stand} befehl={befehl} meldung={setMeldung} />}
+        {darf && f.status === 'freigegeben' && (
+          <KritBildVerwaltung basis={`figur_${f.id}`} bilder={bilder} stand={stand} befehl={befehl} meldung={setMeldung} />
+        )}
         <div className="wachsen">
           <h1>{d.name}</h1>
           <p className="hinweis">
@@ -48,10 +56,16 @@ export function Bogen({ c, stand, f, istSl, istBesitzer, befehl, bild, bilder }:
           {f.kapitel && (
             <p className="kapitel-zeile">
               Seit dem letzten Lager: HP {f.kapitel.hp}
-              {f.kapitel.wunden > 0 && <span className="abzeichen gegner">{f.kapitel.wunden} {f.kapitel.wunden === 1 ? 'Wunde' : 'Wunden'} (−{f.kapitel.wunden * 20} % max HP)</span>}
-              {f.kapitel.erstarrung > 0 && <span className="abzeichen erklaert" title={erstarrungTooltip(f.kapitel.erstarrung)}>
+              {f.kapitel.wunden > 0 && (
+                <span className="abzeichen gegner">
+                  {f.kapitel.wunden} {f.kapitel.wunden === 1 ? 'Wunde' : 'Wunden'} (−{f.kapitel.wunden * 20} % max HP)
+                </span>
+              )}
+              {f.kapitel.erstarrung > 0 && (
+                <span className="abzeichen erklaert" title={erstarrungTooltip(f.kapitel.erstarrung)}>
                   Erstarrung {f.kapitel.erstarrung}
-                </span>}
+                </span>
+              )}
             </p>
           )}
         </div>
@@ -174,10 +188,27 @@ export function Bogen({ c, stand, f, istSl, istBesitzer, befehl, bild, bilder }:
  * Fähigkeiten und Kampftechniken (E-111): persönlich und Klasse gelten immer; aus dem Gelernten
  * belegt man im Lager 5 Fähigkeiten- und 3 Kunst-Slots. Die SL kann verleihen und entziehen.
  */
-export function Faehigkeiten({ c, d, figur, darf, lager, istSl, aus }: { c: Content; d: FaehigkeitenDaten; figur: string; darf: boolean; lager: boolean; istSl: boolean; aus: (b: Befehl) => Promise<void> }) {
+export function Faehigkeiten({
+  c,
+  d,
+  figur,
+  darf,
+  lager,
+  istSl,
+  aus,
+}: {
+  c: Content
+  d: FaehigkeitenDaten
+  figur: string
+  darf: boolean
+  lager: boolean
+  istSl: boolean
+  aus: (b: Befehl) => Promise<void>
+}) {
   const [wahl, setWahl] = useState<{ faehigkeiten: string[]; kuenste: string[] } | null>(null)
   const kannWaehlen = darf && (lager || istSl)
-  const aktiv = (art: 'faehigkeiten' | 'kuenste', id: string) => (wahl ? wahl[art].includes(id) : (art === 'faehigkeiten' ? d.gelernt : d.kuenste).find((x) => x.id === id)?.aus)
+  const aktiv = (art: 'faehigkeiten' | 'kuenste', id: string) =>
+    wahl ? wahl[art].includes(id) : (art === 'faehigkeiten' ? d.gelernt : d.kuenste).find((x) => x.id === id)?.aus
   const umschalten = (art: 'faehigkeiten' | 'kuenste', id: string) =>
     setWahl((w) => {
       const basis = w ?? { faehigkeiten: d.gelernt.filter((x) => x.aus).map((x) => x.id), kuenste: d.kuenste.filter((x) => x.aus).map((x) => x.id) }
@@ -210,7 +241,12 @@ export function Faehigkeiten({ c, d, figur, darf, lager, istSl, aus }: { c: Cont
           <div className="faeh-inhalt">{inhalt}</div>
         )}
         {istSl && art && (
-          <button className="leise klein faeh-entziehen" aria-label={`${x.name} entziehen`} title="Der Figur wegnehmen (rückgängig über „verleihen“)" onClick={() => void aus({ typ: 'faehigkeit_verleihen', figur, art: art === 'kuenste' ? 'kunst' : 'faehigkeit', id: x.id, entziehen: true })}>
+          <button
+            className="leise klein faeh-entziehen"
+            aria-label={`${x.name} entziehen`}
+            title="Der Figur wegnehmen (rückgängig über „verleihen“)"
+            onClick={() => void aus({ typ: 'faehigkeit_verleihen', figur, art: art === 'kuenste' ? 'kunst' : 'faehigkeit', id: x.id, entziehen: true })}
+          >
             Entziehen
           </button>
         )}
@@ -226,7 +262,10 @@ export function Faehigkeiten({ c, d, figur, darf, lager, istSl, aus }: { c: Cont
     return (
       <div className="faeh-spalte">
         <h3>
-          {titel} <span className={`faeh-zaehler ${drin.length > max[art] ? 'warn' : ''}`}>{drin.length}/{max[art]}</span>
+          {titel}{' '}
+          <span className={`faeh-zaehler ${drin.length > max[art] ? 'warn' : ''}`}>
+            {drin.length}/{max[art]}
+          </span>
         </h3>
         {alle.length === 0 ? (
           <p className="hinweis">{leer}</p>
@@ -330,7 +369,21 @@ function Verleihen({ c, figur, aus }: { c: Content; figur: string; aus: (b: Befe
   )
 }
 
-function Inventar({ c, stand, f, darf, lager, aus }: { c: Content; stand: Spielstand; f: FigurState; darf: boolean; lager: boolean; aus: (b: Befehl) => void }) {
+function Inventar({
+  c,
+  stand,
+  f,
+  darf,
+  lager,
+  aus,
+}: {
+  c: Content
+  stand: Spielstand
+  f: FigurState
+  darf: boolean
+  lager: boolean
+  aus: (b: Befehl) => void
+}) {
   const d = bogenDaten(c, f)
   return (
     <section className="panel">
@@ -361,7 +414,9 @@ function Inventar({ c, stand, f, darf, lager, aus }: { c: Content; stand: Spiels
           {stand.konvoi.map((id, i) => (
             <li key={`${id}${i}`} className="gegenstand">
               <span>{c.waffen.get(id)?.name ?? c.gegenstaende.get(id)?.name ?? id}</span>
-              {darf && lager && f.inventar.length < 5 && <button onClick={() => aus({ typ: 'inventar', figur: f.id, aktion: 'nehmen', index: i })}>Nehmen</button>}
+              {darf && lager && f.inventar.length < 5 && (
+                <button onClick={() => aus({ typ: 'inventar', figur: f.id, aktion: 'nehmen', index: i })}>Nehmen</button>
+              )}
             </li>
           ))}
         </ul>
@@ -371,7 +426,21 @@ function Inventar({ c, stand, f, darf, lager, aus }: { c: Content; stand: Spiels
   )
 }
 
-function Klassenwechsel({ c, f, darf, lager, istSl, aus }: { c: Content; f: FigurState; darf: boolean; lager: boolean; istSl: boolean; aus: (b: Befehl) => void }) {
+function Klassenwechsel({
+  c,
+  f,
+  darf,
+  lager,
+  istSl,
+  aus,
+}: {
+  c: Content
+  f: FigurState
+  darf: boolean
+  lager: boolean
+  istSl: boolean
+  aus: (b: Befehl) => void
+}) {
   const [vorschau, setVorschau] = useState<string | null>(null)
   const klassen = [...c.klassen.values()].filter((k) => k.stufe !== 'lore')
   const aktuell = c.klassen.get(f.klasse)!
@@ -417,7 +486,11 @@ function Klassenwechsel({ c, f, darf, lager, istSl, aus }: { c: Content; f: Figu
                 const frei = klasseFrei(c, f, k.id)
                 return (
                   <li key={k.id} className="klassen-zeile">
-                    <button className={`zonen-knopf ${k.id === f.klasse ? 'gewaehlt' : ''}`} disabled={k.id === f.klasse || (!frei.frei && !istSl)} onClick={() => setVorschau(k.id)}>
+                    <button
+                      className={`zonen-knopf ${k.id === f.klasse ? 'gewaehlt' : ''}`}
+                      disabled={k.id === f.klasse || (!frei.frei && !istSl)}
+                      onClick={() => setVorschau(k.id)}
+                    >
                       {k.name}
                     </button>
                     <span className="hinweis">{k.id === f.klasse ? 'aktuell' : frei.frei ? 'frei' : frei.grund}</span>
@@ -481,7 +554,9 @@ function SlWerkzeuge({ c, f, lager, aus }: { c: Content; f: FigurState; lager: b
           Training
         </button>
       </form>
-      {!lager && <p className="hinweis">Training (Rang-EP) geht nur im Lager. Erst die laufende Begegnung abschließen (Spiel → SL → Runde). „EP geben“ geht immer.</p>}
+      {!lager && (
+        <p className="hinweis">Training (Rang-EP) geht nur im Lager. Erst die laufende Begegnung abschließen (Spiel → SL → Runde). „EP geben“ geht immer.</p>
+      )}
       <form
         className="zeile"
         onSubmit={(e) => {
@@ -621,7 +696,8 @@ function KlassenVergleich({ f, aktuell, ziel }: { f: FigurState; aktuell: Klasse
         </tbody>
       </table>
       <p className="hinweis">
-        Wachstum = persönlich + Klasse. Waffen: {[...ziel.waffen.haupt, ...ziel.waffen.neben].map((a: WeaponType) => WAFFENART_NAME[a]).join(', ')} · {ziel.bewegungsart}
+        Wachstum = persönlich + Klasse. Waffen: {[...ziel.waffen.haupt, ...ziel.waffen.neben].map((a: WeaponType) => WAFFENART_NAME[a]).join(', ')} ·{' '}
+        {ziel.bewegungsart}
         {STAT_KEYS.some((st) => nachher[st] > f.werte[st]) ? ' · Klassenboden hebt Werte an' : ''}
       </p>
     </>
@@ -633,7 +709,9 @@ function Portraet({ f, bild, darf, meldung }: { f: Props['f']; bild?: number; da
   const schluessel = `figur_${f.id}`
   return (
     <div className="portraet">
-      <div className="portraet-bild">{bild ? <img src={`/api/bilder/${schluessel}?v=${bild}`} alt={`Bild von ${f.erschaffung.name}`} /> : <span>{f.erschaffung.name[0] ?? '?'}</span>}</div>
+      <div className="portraet-bild">
+        {bild ? <img src={`/api/bilder/${schluessel}?v=${bild}`} alt={`Bild von ${f.erschaffung.name}`} /> : <span>{f.erschaffung.name[0] ?? '?'}</span>}
+      </div>
       {darf && (
         <div className="portraet-knoepfe">
           <label className="knopf-datei">

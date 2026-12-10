@@ -61,7 +61,10 @@ export function AktionenPanel({ stand, e, darf, ausfuehren }: Props) {
               return (
                 <li key={`${id}${i}`} className="gegenstand">
                   <span title={g!.beschreibung}>
-                    {g!.name} <span className="hinweis">({rest}/{g!.ladungen})</span>
+                    {g!.name}{' '}
+                    <span className="hinweis">
+                      ({rest}/{g!.ladungen})
+                    </span>
                   </span>
                   {verbrauch && (
                     <span className="knopf-reihe">
@@ -69,7 +72,11 @@ export function AktionenPanel({ stand, e, darf, ausfuehren }: Props) {
                         Benutzen
                       </button>
                       {nachbarn
-                        .concat(Object.values(stand.einheiten).filter((u) => u.aktiv && u.amBoden && u.seite === e.seite && manhattan(u, e) === 1 && !nachbarn.includes(u)))
+                        .concat(
+                          Object.values(stand.einheiten).filter(
+                            (u) => u.aktiv && u.amBoden && u.seite === e.seite && manhattan(u, e) === 1 && !nachbarn.includes(u),
+                          ),
+                        )
                         .map((u) => (
                           <button key={u.id} disabled={!darf} onClick={() => ausfuehren({ typ: 'gegenstand_benutzen', id: e.id, gegenstand: id, ziel: u.id })}>
                             → {u.name}
@@ -90,7 +97,12 @@ export function AktionenPanel({ stand, e, darf, ausfuehren }: Props) {
           <h3>Interagieren</h3>
           <div className="knopf-reihe">
             {objekte.map((o) => (
-              <button key={`${o.feld}`} disabled={!darf} onClick={() => ausfuehren({ typ: 'interagieren', id: e.id, x: o.feld[0], y: o.feld[1] })} title={o.verschlossen ? 'Verschlossen: Schlüssel, Dietrich oder „Schlösser öffnen“' : undefined}>
+              <button
+                key={`${o.feld}`}
+                disabled={!darf}
+                onClick={() => ausfuehren({ typ: 'interagieren', id: e.id, x: o.feld[0], y: o.feld[1] })}
+                title={o.verschlossen ? 'Verschlossen: Schlüssel, Dietrich oder „Schlösser öffnen“' : undefined}
+              >
                 {o.art === 'hebel' ? `${o.name} umlegen` : `${o.name} öffnen`}
                 {o.verschlossen ? ' 🔒' : ''}
               </button>
@@ -142,7 +154,11 @@ export function AktionenPanel({ stand, e, darf, ausfuehren }: Props) {
                 ) : (
                   <div className="knopf-reihe">
                     {a.ziele.map((z) => (
-                      <button key={z.id} disabled={!darf || !!a.gesperrt} onClick={() => ausfuehren({ typ: 'faehigkeit_einsetzen', id: e.id, faehigkeit: a.id, ziel: z.id })}>
+                      <button
+                        key={z.id}
+                        disabled={!darf || !!a.gesperrt}
+                        onClick={() => ausfuehren({ typ: 'faehigkeit_einsetzen', id: e.id, faehigkeit: a.id, ziel: z.id })}
+                      >
                         {z.text}
                       </button>
                     ))}
@@ -166,7 +182,19 @@ export function AktionenPanel({ stand, e, darf, ausfuehren }: Props) {
 }
 
 /** Tauschen ist frei: vor der Aktion, beliebig oft. */
-function Tausch({ stand, e, mit, darf, ausfuehren }: { stand: Spielstand; e: EinheitState; mit: EinheitState; darf: boolean; ausfuehren: (b: Befehl) => Promise<void> }) {
+function Tausch({
+  stand,
+  e,
+  mit,
+  darf,
+  ausfuehren,
+}: {
+  stand: Spielstand
+  e: EinheitState
+  mit: EinheitState
+  darf: boolean
+  ausfuehren: (b: Befehl) => Promise<void>
+}) {
   const [offen, setOffen] = useState(false)
   const c = inhaltFuer(stand)
   if (!offen)
@@ -185,7 +213,11 @@ function Tausch({ stand, e, mit, darf, ausfuehren }: { stand: Spielstand; e: Ein
           {a.map((id, i) => (
             <li key={`${id}${i}`} className="gegenstand">
               <span>{name(id)}</span>
-              <button disabled={!darf || b.length >= 5} onClick={() => ausfuehren({ typ: 'tauschen', id: e.id, mit: mit.id, gib: i })} aria-label={`${name(id)} an ${mit.name} geben`}>
+              <button
+                disabled={!darf || b.length >= 5}
+                onClick={() => ausfuehren({ typ: 'tauschen', id: e.id, mit: mit.id, gib: i })}
+                aria-label={`${name(id)} an ${mit.name} geben`}
+              >
                 →
               </button>
             </li>
@@ -197,7 +229,11 @@ function Tausch({ stand, e, mit, darf, ausfuehren }: { stand: Spielstand; e: Ein
         <ul className="liste klein">
           {b.map((id, i) => (
             <li key={`${id}${i}`} className="gegenstand">
-              <button disabled={!darf || a.length >= 5} onClick={() => ausfuehren({ typ: 'tauschen', id: e.id, mit: mit.id, nimm: i })} aria-label={`${name(id)} von ${mit.name} nehmen`}>
+              <button
+                disabled={!darf || a.length >= 5}
+                onClick={() => ausfuehren({ typ: 'tauschen', id: e.id, mit: mit.id, nimm: i })}
+                aria-label={`${name(id)} von ${mit.name} nehmen`}
+              >
                 ←
               </button>
               <span>{name(id)}</span>
@@ -212,7 +248,19 @@ function Tausch({ stand, e, mit, darf, ausfuehren }: { stand: Spielstand; e: Ein
   )
 }
 
-function FaehigkeitKnopf({ stand, e, faehigkeit, darf, ausfuehren }: { stand: Spielstand; e: EinheitState; faehigkeit: string; darf: boolean; ausfuehren: (b: Befehl) => Promise<void> }) {
+function FaehigkeitKnopf({
+  stand,
+  e,
+  faehigkeit,
+  darf,
+  ausfuehren,
+}: {
+  stand: Spielstand
+  e: EinheitState
+  faehigkeit: string
+  darf: boolean
+  ausfuehren: (b: Befehl) => Promise<void>
+}) {
   const f = content.faehigkeiten.get(faehigkeit)
   const [ziel, setZiel] = useState('')
   const [verbraucht, setVerbraucht] = useState(true)
@@ -236,7 +284,10 @@ function FaehigkeitKnopf({ stand, e, faehigkeit, darf, ausfuehren }: { stand: Sp
         <label className="check">
           <input type="checkbox" checked={verbraucht} onChange={(ev) => setVerbraucht(ev.target.checked)} /> Aktion
         </label>
-        <button disabled={!darf && verbraucht} onClick={() => ausfuehren({ typ: 'faehigkeit_einsetzen', id: e.id, faehigkeit, ...(ziel ? { ziel } : {}), verbraucht })}>
+        <button
+          disabled={!darf && verbraucht}
+          onClick={() => ausfuehren({ typ: 'faehigkeit_einsetzen', id: e.id, faehigkeit, ...(ziel ? { ziel } : {}), verbraucht })}
+        >
           Einsetzen
         </button>
       </div>

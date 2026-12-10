@@ -13,15 +13,13 @@ export const WEAPON_TYPE_TRAITS: Partial<Record<WeaponType, { minDamage?: number
 const bonus = (u: CombatUnit, key: keyof CombatBonus): number => u.bonus?.[key] ?? 0
 
 /** Flieger bekommen keine Geländeboni (01 §4.1). */
-const terrainOf = (u: CombatUnit) =>
-  u.movement === 'flieger' || !u.terrain ? { avoid: 0, def: 0, res: 0 } : u.terrain
+const terrainOf = (u: CombatUnit) => (u.movement === 'flieger' || !u.terrain ? { avoid: 0, def: 0, res: 0 } : u.terrain)
 
 export const isMagic = (w: Weapon | null): boolean => w?.damage === 'magisch'
 export const canAttackWith = (w: Weapon | null): w is Weapon => w !== null && w.type !== 'stab'
 
 export const minDamageOf = (w: Weapon): number => w.minDamage ?? WEAPON_TYPE_TRAITS[w.type]?.minDamage ?? 0
-export const followUpBonusOf = (w: Weapon): number =>
-  w.followUpBonus ?? WEAPON_TYPE_TRAITS[w.type]?.followUpBonus ?? 0
+export const followUpBonusOf = (w: Weapon): number => w.followUpBonus ?? WEAPON_TYPE_TRAITS[w.type]?.followUpBonus ?? 0
 
 /** Bld = ⌊Str / 5⌋ + Bld-Boni, mindestens 0. */
 export function build(u: CombatUnit): number {
@@ -71,9 +69,7 @@ export function attackPower(u: CombatUnit, defender?: CombatUnit): number {
 /** Schutz (gegen physisch) bzw. Abwehr (gegen magisch), inkl. Gelände. */
 export function protection(u: CombatUnit, against: 'physisch' | 'magisch'): number {
   const t = terrainOf(u)
-  return against === 'physisch'
-    ? u.stats.def + t.def + bonus(u, 'prot')
-    : u.stats.res + t.res + bonus(u, 'prot')
+  return against === 'physisch' ? u.stats.def + t.def + bonus(u, 'prot') : u.stats.res + t.res + bonus(u, 'prot')
 }
 
 /** Treffer: physisch Hit + Dex, magisch Hit + ⌊(Dex + Lck) / 2⌋. */

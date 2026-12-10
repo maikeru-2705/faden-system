@@ -4,12 +4,7 @@
   "kategorie": "erben",
   "titel": "Die Sehne",
   "beschreibung": "Die Dritte. Wunsch und Wille, beides misstrauisch. Pfeile aus Gedanken, sich selbst beigebracht.",
-  "pfad": [
-    "rekrut",
-    "jaeger",
-    "schuetze",
-    "scharfschuetze"
-  ],
+  "pfad": ["rekrut", "jaeger", "schuetze", "scharfschuetze"],
   "stufe": 38,
   "basis": {
     "hp": 20,
@@ -40,31 +35,14 @@
     "wunsch": 2
   },
   "persoenlich": "rasanter_angriff",
-  "zusatzFaehigkeiten": [
-    "unberechenbar"
-  ],
+  "zusatzFaehigkeiten": ["unberechenbar"],
   "raenge": {
     "bogen": "B",
     "wunschmagie": "C"
   },
-  "inventar": [
-    "seelenbogen",
-    "killerbogen"
-  ],
-  "kampfkuenste": [
-    "magiepfeil",
-    "spiralschuss",
-    "vitalschuss",
-    "schweifschuss",
-    "warnschuss"
-  ],
-  "ausgeruestet": [
-    "beschleunigen_plus",
-    "kampfgrundlagen",
-    "jagdgrundlagen",
-    "rang_bogen_b",
-    "rang_wunschmagie_c"
-  ],
+  "inventar": ["seelenbogen", "killerbogen"],
+  "kampfkuenste": ["magiepfeil", "spiralschuss", "vitalschuss", "schweifschuss", "warnschuss"],
+  "ausgeruestet": ["beschleunigen_plus", "kampfgrundlagen", "jagdgrundlagen", "rang_bogen_b", "rang_wunschmagie_c"],
   "tierform": "Maus",
   "steckbrief": {
     "alter": "19 Jahre",
@@ -87,20 +65,9 @@
         "text": "Greift die Geschriebenen an, wenn die anderen sich verstecken."
       }
     ],
-    "mag": [
-      "das Dach bei Nacht",
-      "Tavis Fragen",
-      "Kämpfe, die keiner von ihr erwartet"
-    ],
-    "magNicht": [
-      "Verstecken",
-      "Vorsicht als Ausrede",
-      "wenn jemand ihre Narben zählt"
-    ],
-    "interessen": [
-      "Pfeile aus Gedanken",
-      "nachts auf dem Dach üben"
-    ],
+    "mag": ["das Dach bei Nacht", "Tavis Fragen", "Kämpfe, die keiner von ihr erwartet"],
+    "magNicht": ["Verstecken", "Vorsicht als Ausrede", "wenn jemand ihre Narben zählt"],
+    "interessen": ["Pfeile aus Gedanken", "nachts auf dem Dach üben"],
     "wichtig": [
       {
         "name": "Papas Wetzstein",

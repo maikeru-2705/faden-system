@@ -8,7 +8,16 @@ import { probeChance, rollProbe } from './probe.ts'
 import type { MovementType, Stats } from './types.ts'
 
 const s = (v: number, over: Partial<Stats> = {}): Stats => ({
-  hp: v, str: v, mag: v, spd: v, dex: v, def: v, res: v, lck: v, cha: v, ...over,
+  hp: v,
+  str: v,
+  mag: v,
+  spd: v,
+  dex: v,
+  def: v,
+  res: v,
+  lck: v,
+  cha: v,
+  ...over,
 })
 
 describe('Proben (01 §6)', () => {
@@ -78,7 +87,7 @@ describe('Bewegung (01 §4)', () => {
   const grid: MovementGrid = {
     width: 5,
     height: 1,
-    costAt: (x, _y, m: MovementType) => (x === 1 ? ({ infanterie: 2, beritten: 3, flieger: 1 } as Record<string, number>)[m] ?? 2 : 1),
+    costAt: (x, _y, m: MovementType) => (x === 1 ? (({ infanterie: 2, beritten: 3, flieger: 1 } as Record<string, number>)[m] ?? 2) : 1),
   }
 
   it('Wald kostet Reiter mehr als Infanterie, Flieger zahlen 1', () => {

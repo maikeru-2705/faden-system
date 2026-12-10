@@ -4,9 +4,7 @@
   "ort": "One-Shot, Akt 2, Szene 6 (Weg 2: unter der Brücke an den Hängestegen)",
   "karte": "kammer_unterbruecke",
   "schwierigkeit": "boss",
-  "startzonen": [
-    "plattform_b"
-  ],
+  "startzonen": ["plattform_b"],
   "gegner": [
     {
       "vorlage": "gewissheitswaechter",
@@ -34,9 +32,7 @@
       "vorlage": "herold_der_stille",
       "stufe": 43,
       "anzahl": 1,
-      "felder": [
-        [2, 2]
-      ],
+      "felder": [[2, 2]],
       "bedingung": "Wenn es kracht: Er steigt durch den Schacht herab."
     },
     {
@@ -44,9 +40,7 @@
       "vorlage": "geschriebener_soldat",
       "stufe": 35,
       "anzahl": 1,
-      "felder": [
-        [2, 3]
-      ]
+      "felder": [[2, 3]]
     }
   ],
   "siegbedingung": "Plattform C erreichen und absteigen – oder der Herold fällt auf 0 HP.",

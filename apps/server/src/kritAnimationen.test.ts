@@ -45,18 +45,24 @@ describe('Geteilte kritische Animationen', () => {
     const slCookie = await sl()
     const spielerCookie = await spieler(slCookie)
     const lesen = (cookie: string) => app.inject({ url: '/api/krit-animationen', headers: { cookie } })
-    const speichern = (daten: object, cookie = slCookie) => app.inject({
-      method: 'PUT',
-      url: '/api/sl/krit-animationen',
-      payload: daten,
-      headers: { cookie },
-    })
+    const speichern = (daten: object, cookie = slCookie) =>
+      app.inject({
+        method: 'PUT',
+        url: '/api/sl/krit-animationen',
+        payload: daten,
+        headers: { cookie },
+      })
 
     expect((await lesen(spielerCookie)).json()).toEqual({ typen: {}, waffen: {}, bilder: [] })
     expect((await speichern(DATEN, spielerCookie)).statusCode).toBe(401)
     expect((await speichern({ typen: { schwert: { stil: 'unbekannt' } }, waffen: {} })).statusCode).toBe(400)
     const bild = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x01])
-    await app.inject({ method: 'PUT', url: '/api/sl/krit-animationen/bilder/grafik-1', payload: bild, headers: { cookie: slCookie, 'content-type': 'image/png' } })
+    await app.inject({
+      method: 'PUT',
+      url: '/api/sl/krit-animationen/bilder/grafik-1',
+      payload: bild,
+      headers: { cookie: slCookie, 'content-type': 'image/png' },
+    })
     expect((await speichern(DATEN)).statusCode).toBe(200)
     expect((await lesen(spielerCookie)).json()).toMatchObject(DATEN)
     expect(readdirSync(ordner)).toContain('presets.json')
@@ -64,12 +70,13 @@ describe('Geteilte kritische Animationen', () => {
 
   it('prüft Bildsignaturen und verhindert das Löschen verwendeter Grafiken', async () => {
     const cookie = await sl()
-    const bild = (id: string, bytes: Buffer) => app.inject({
-      method: 'PUT',
-      url: `/api/sl/krit-animationen/bilder/${id}`,
-      payload: bytes,
-      headers: { cookie, 'content-type': 'image/png' },
-    })
+    const bild = (id: string, bytes: Buffer) =>
+      app.inject({
+        method: 'PUT',
+        url: `/api/sl/krit-animationen/bilder/${id}`,
+        payload: bytes,
+        headers: { cookie, 'content-type': 'image/png' },
+      })
     expect((await bild('bad!', Buffer.from([0x89, 0x50, 0x4e, 0x47]))).statusCode).toBe(400)
     expect((await bild('grafik-1', Buffer.from('not an image'))).statusCode).toBe(400)
     const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x01])

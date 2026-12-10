@@ -1,13 +1,4 @@
-export const KRIT_WAFFENARTEN = [
-  'schwert',
-  'lanze',
-  'axt',
-  'bogen',
-  'faust',
-  'wunschmagie',
-  'willensmagie',
-  'stab',
-] as const
+export const KRIT_WAFFENARTEN = ['schwert', 'lanze', 'axt', 'bogen', 'faust', 'wunschmagie', 'willensmagie', 'stab'] as const
 export type KritWaffenart = (typeof KRIT_WAFFENARTEN)[number]
 
 export const KRIT_STILE = ['schlag', 'stoss', 'schnell', 'projektil', 'strahl', 'explosion', 'pfeil', 'faustschlag'] as const
@@ -69,8 +60,7 @@ const BILD_ID = /^[a-z0-9_-]{1,60}$/
 const WAFFEN_ID = /^[a-z0-9_-]{1,60}$/
 const WAFFEN_SET = new Set<string>(KRIT_WAFFENARTEN)
 const STIL_SET = new Set<string>(KRIT_STILE)
-const istObjekt = (wert: unknown): wert is Record<string, unknown> =>
-  typeof wert === 'object' && wert !== null && !Array.isArray(wert)
+const istObjekt = (wert: unknown): wert is Record<string, unknown> => typeof wert === 'object' && wert !== null && !Array.isArray(wert)
 
 function pruefeLage(wert: unknown): KritBildLage | null {
   if (!istObjekt(wert)) return null

@@ -23,7 +23,15 @@ describe('Werkstatt-Werkzeuge', () => {
   })
 
   it('malen setzt Felder und nutzt die Standardlegende', () => {
-    const k = malen(basis(), [[0, 0], [3, 2], [9, 9]], 'mauer')
+    const k = malen(
+      basis(),
+      [
+        [0, 0],
+        [3, 2],
+        [9, 9],
+      ],
+      'mauer',
+    )
     expect(k.zeilen).toEqual(['#...', '....', '...#'])
     expect(gelaendeAuf(k, [3, 2])).toBe('mauer')
   })
@@ -43,11 +51,24 @@ describe('Werkstatt-Werkzeuge', () => {
   })
 
   it('Rechteck in beliebiger Richtung', () => {
-    expect(rechteckFelder([2, 1], [1, 0])).toEqual([[1, 0], [2, 0], [1, 1], [2, 1]])
+    expect(rechteckFelder([2, 1], [1, 0])).toEqual([
+      [1, 0],
+      [2, 0],
+      [1, 1],
+      [2, 1],
+    ])
   })
 
   it('Füllen bleibt innerhalb der zusammenhängenden Fläche', () => {
-    let k = malen(basis(), [[1, 0], [1, 1], [1, 2]], 'mauer') // Wand in Spalte 1
+    let k = malen(
+      basis(),
+      [
+        [1, 0],
+        [1, 1],
+        [1, 2],
+      ],
+      'mauer',
+    ) // Wand in Spalte 1
     const felder = fuellFelder(k, [0, 0])
     expect(felder).toHaveLength(3)
     k = malen(k, felder, 'abgrund')
@@ -56,10 +77,27 @@ describe('Werkstatt-Werkzeuge', () => {
 
   it('Größe ändern: oben/links anfügen verschiebt Zonen und Objekte, abschneiden entfernt sie', () => {
     let k = basis()
-    k = { ...k, zonen: [{ id: 'z', name: 'Z', art: 'start', felder: [[0, 0], [3, 2]] }], objekte: [{ name: 'Tür', feld: [3, 2], art: 'tuer' }] }
+    k = {
+      ...k,
+      zonen: [
+        {
+          id: 'z',
+          name: 'Z',
+          art: 'start',
+          felder: [
+            [0, 0],
+            [3, 2],
+          ],
+        },
+      ],
+      objekte: [{ name: 'Tür', feld: [3, 2], art: 'tuer' }],
+    }
     const groesser = groesseAendern(k, { oben: 1, unten: 0, links: 2, rechts: 0 }, 'abgrund')
     expect(groesser.zeilen).toEqual(['~~~~~~', '~~....', '~~....', '~~....'])
-    expect(groesser.zonen[0]!.felder).toEqual([[2, 1], [5, 3]])
+    expect(groesser.zonen[0]!.felder).toEqual([
+      [2, 1],
+      [5, 3],
+    ])
     expect(groesser.objekte[0]!.feld).toEqual([5, 3])
     const kleiner = groesseAendern(k, { oben: 0, unten: 0, links: 0, rechts: -1 }, 'ebene')
     expect(kleiner.zeilen).toEqual(['...', '...', '...'])
@@ -86,7 +124,10 @@ describe('Werkstatt-Werkzeuge', () => {
   it('Zonenfeld an/aus und Objekt setzen/entfernen', () => {
     let k: Karte = { ...basis(), zonen: [{ id: 'z', name: 'Z', art: 'start', felder: [[0, 0]] }] }
     k = zoneFeldUmschalten(k, 'z', [1, 1])
-    expect(k.zonen[0]!.felder).toEqual([[0, 0], [1, 1]])
+    expect(k.zonen[0]!.felder).toEqual([
+      [0, 0],
+      [1, 1],
+    ])
     k = zoneFeldUmschalten(k, 'z', [0, 0])
     expect(k.zonen[0]!.felder).toEqual([[1, 1]])
     k = objektUmschalten(k, [2, 2], { name: 'Truhe', art: 'gegenstand' })

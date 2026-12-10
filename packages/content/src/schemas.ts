@@ -147,7 +147,10 @@ export const KategorieSchema = z.object({
   id,
   name: z.string().min(1),
   art: z.enum(['figur', 'vorlage']),
-  farbe: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Farbe als #rrggbb').default('#8a8f98'),
+  farbe: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, 'Farbe als #rrggbb')
+    .default('#8a8f98'),
   reihenfolge: z.number().int().default(0),
 })
 export type Kategorie = z.infer<typeof KategorieSchema>
@@ -192,7 +195,15 @@ export type Gegner = z.infer<typeof GegnerSchema>
 
 const statsPartial = z.record(statKey, z.number().int())
 const combatBonus = z
-  .object({ atk: z.number().int(), prot: z.number().int(), hit: z.number().int(), avoid: z.number().int(), crit: z.number().int(), critAvoid: z.number().int(), as: z.number().int() })
+  .object({
+    atk: z.number().int(),
+    prot: z.number().int(),
+    hit: z.number().int(),
+    avoid: z.number().int(),
+    crit: z.number().int(),
+    critAvoid: z.number().int(),
+    as: z.number().int(),
+  })
   .partial()
 
 export const BedingungSchema = z
@@ -212,8 +223,29 @@ export const BedingungSchema = z
   })
   .partial()
 
-export const PROC_WIRKUNGEN = ['zweiter_schlag', 'schaden_halbieren', 'verteidigung_halbieren', 'schaden_plus_50', 'krit_garantiert', 'heilen_schaden', 'schaden_plus_30', 'ueberleben'] as const
-export const REGELN = ['nachsetzen_garantiert', 'nachsetz_schwelle', 'kein_gegenangriff_gegner', 'gegen_abwehr', 'unverwuestlich', 'effektivitaetsschutz', 'koerperlos', 'unverrueckbar', 'krit_schaden_plus', 'gelaende_ignorieren', 'erlittener_schaden_prozent'] as const
+export const PROC_WIRKUNGEN = [
+  'zweiter_schlag',
+  'schaden_halbieren',
+  'verteidigung_halbieren',
+  'schaden_plus_50',
+  'krit_garantiert',
+  'heilen_schaden',
+  'schaden_plus_30',
+  'ueberleben',
+] as const
+export const REGELN = [
+  'nachsetzen_garantiert',
+  'nachsetz_schwelle',
+  'kein_gegenangriff_gegner',
+  'gegen_abwehr',
+  'unverwuestlich',
+  'effektivitaetsschutz',
+  'koerperlos',
+  'unverrueckbar',
+  'krit_schaden_plus',
+  'gelaende_ignorieren',
+  'erlittener_schaden_prozent',
+] as const
 /** Zustände, die Treffer und Fähigkeiten auslösen können (E-95). */
 export const ZUSTAENDE = ['erstarrung', 'festgesetzt', 'handlungsunfaehig', 'beschwert', 'zurueckstossen'] as const
 const zustandSchema = z.enum(ZUSTAENDE)
@@ -221,64 +253,84 @@ const schutzSchema = z.object({ minus: z.number().int().min(0).optional(), immun
 
 const bedingung = BedingungSchema.optional()
 const chanceSchema = z.union([z.object({ wert: statKey, faktor: z.number().positive() }), z.object({ fest: z.number().int().min(0).max(100) })])
-export const EffektSchema = z.discriminatedUnion('typ', [
-  z.object({ typ: z.literal('werte'), werte: statsPartial }),
-  z.object({ typ: z.literal('mental'), werte: z.record(z.enum(MENTAL_KEYS), z.number().int()) }),
-  z.object({ typ: z.literal('kampf'), bonus: combatBonus, bedingung }),
-  z.object({ typ: z.literal('regel'), regel: z.enum(REGELN), wert: z.number().int().optional(), tags: z.array(z.string()).optional(), bedingung }),
-  z.object({ typ: z.literal('ausloeser'), chance: z.union([z.object({ wert: statKey, faktor: z.number().positive() }), z.object({ fest: z.number().int().min(0).max(100) })]), wirkung: z.enum(PROC_WIRKUNGEN), bedingung }),
-  z.object({ typ: z.literal('heilung'), plus: z.number().int(), selbstProzent: z.number().int().min(1).max(100).optional(), chance: chanceSchema.optional(), kostenlos: z.boolean().optional() }),
-  z.object({ typ: z.literal('lied'), erstarrungMinus: z.number().int().min(1).optional(), staerken: z.boolean().optional() }),
-  z.object({ typ: z.literal('reichweite'), waffenart: z.array(weaponType).min(1), plus: z.number().int() }),
-  z.object({ typ: z.literal('probe'), bonus: z.number().int(), gegen: z.string() }),
-  z.object({
-    typ: z.literal('aura'),
-    radius: z.number().int().min(1),
-    ziel: z.enum(['verbuendete', 'gegner']),
-    bonus: combatBonus.default({}),
-    zielTags: z.array(z.string()).optional(),
-    mov: z.number().int().optional(),
-    werte: statsPartial.optional(),
-    schutz: schutzSchema.optional(),
-    selbst: z.boolean().optional(),
-    chance: chanceSchema.optional(),
-  }),
-  z.object({ typ: z.literal('pro_sieg'), werte: statsPartial, max: z.number().int().min(1) }),
-  z.object({ typ: z.literal('beim_treffer'), zustand: zustandSchema, stufen: z.number().int().min(1).max(4).optional(), basis: z.number().int().min(0).max(100), fest: z.boolean().optional(), bedingung }),
-  z.object({ typ: z.literal('zustandsschutz'), minus: z.number().int().min(0).optional(), immun: z.array(zustandSchema).optional() }),
-  z.object({ typ: z.literal('bewegung'), mov: z.number().int().optional(), restbewegung: z.number().int().optional(), klettern: z.boolean().optional() }),
-  z.object({
-    typ: z.literal('phase'),
-    heilenProzent: z.number().int().optional(),
-    erstarrungMinus: z.number().int().optional(),
-    radius: z.number().int().optional(),
-    wann: z.enum(['eigene', 'gegnerische']).optional(),
-    zustand: z.object({ zustand: zustandSchema, basis: z.number().int().min(0).max(100), stufen: z.number().int().min(1).optional() }).optional(),
-    ziel: z.enum(['verbuendete', 'gegner']).optional(),
-    beschwoeren: z.object({ vorlage: z.string(), anzahl: z.number().int().min(1), anzahlGerade: z.number().int().min(1).optional() }).optional(),
-  }),
-  z.object({
-    typ: z.literal('gambit'),
-    form: z.enum(['linie', 'kegel', 'kreis', 'quadrat']),
-    groesse: z.number().int().min(1).max(8),
-    um: z.enum(['selbst', 'ziel']).optional(),
-    reichweite: z.number().int().min(1).optional(),
-    mt: z.number().int().optional(),
-    hit: z.number().int(),
-    schadensart: z.enum(['physisch', 'magisch']),
-    zustand: z.object({ zustand: zustandSchema, basis: z.number().int().min(0).max(100), stufen: z.number().int().min(1).optional() }).optional(),
-    ziele: z.enum(['gegner', 'alle']).optional(),
-    wolke: z.object({ runden: z.number().int().min(1), basis: z.number().int().min(0).max(100) }).optional(),
-  }),
-  z.object({ typ: z.literal('nach_kampf'), heilenProzent: z.number().int().optional() }),
-  z.object({ typ: z.literal('aktion'), aktion: z.string() }),
-  z.object({ typ: z.literal('ep'), prozent: z.number().int() }),
-]).superRefine((e, ctx) => {
-  if (e.typ !== 'regel') return
-  if (e.regel === 'nachsetz_schwelle' && e.wert === undefined) ctx.addIssue({ code: 'custom', message: 'nachsetz_schwelle braucht wert' })
-  if (e.regel === 'effektivitaetsschutz' && !e.tags?.length) ctx.addIssue({ code: 'custom', message: 'effektivitaetsschutz braucht tags' })
-  if (e.regel === 'erlittener_schaden_prozent' && e.wert === undefined) ctx.addIssue({ code: 'custom', message: 'erlittener_schaden_prozent braucht wert' })
-})
+export const EffektSchema = z
+  .discriminatedUnion('typ', [
+    z.object({ typ: z.literal('werte'), werte: statsPartial }),
+    z.object({ typ: z.literal('mental'), werte: z.record(z.enum(MENTAL_KEYS), z.number().int()) }),
+    z.object({ typ: z.literal('kampf'), bonus: combatBonus, bedingung }),
+    z.object({ typ: z.literal('regel'), regel: z.enum(REGELN), wert: z.number().int().optional(), tags: z.array(z.string()).optional(), bedingung }),
+    z.object({
+      typ: z.literal('ausloeser'),
+      chance: z.union([z.object({ wert: statKey, faktor: z.number().positive() }), z.object({ fest: z.number().int().min(0).max(100) })]),
+      wirkung: z.enum(PROC_WIRKUNGEN),
+      bedingung,
+    }),
+    z.object({
+      typ: z.literal('heilung'),
+      plus: z.number().int(),
+      selbstProzent: z.number().int().min(1).max(100).optional(),
+      chance: chanceSchema.optional(),
+      kostenlos: z.boolean().optional(),
+    }),
+    z.object({ typ: z.literal('lied'), erstarrungMinus: z.number().int().min(1).optional(), staerken: z.boolean().optional() }),
+    z.object({ typ: z.literal('reichweite'), waffenart: z.array(weaponType).min(1), plus: z.number().int() }),
+    z.object({ typ: z.literal('probe'), bonus: z.number().int(), gegen: z.string() }),
+    z.object({
+      typ: z.literal('aura'),
+      radius: z.number().int().min(1),
+      ziel: z.enum(['verbuendete', 'gegner']),
+      bonus: combatBonus.default({}),
+      zielTags: z.array(z.string()).optional(),
+      mov: z.number().int().optional(),
+      werte: statsPartial.optional(),
+      schutz: schutzSchema.optional(),
+      selbst: z.boolean().optional(),
+      chance: chanceSchema.optional(),
+    }),
+    z.object({ typ: z.literal('pro_sieg'), werte: statsPartial, max: z.number().int().min(1) }),
+    z.object({
+      typ: z.literal('beim_treffer'),
+      zustand: zustandSchema,
+      stufen: z.number().int().min(1).max(4).optional(),
+      basis: z.number().int().min(0).max(100),
+      fest: z.boolean().optional(),
+      bedingung,
+    }),
+    z.object({ typ: z.literal('zustandsschutz'), minus: z.number().int().min(0).optional(), immun: z.array(zustandSchema).optional() }),
+    z.object({ typ: z.literal('bewegung'), mov: z.number().int().optional(), restbewegung: z.number().int().optional(), klettern: z.boolean().optional() }),
+    z.object({
+      typ: z.literal('phase'),
+      heilenProzent: z.number().int().optional(),
+      erstarrungMinus: z.number().int().optional(),
+      radius: z.number().int().optional(),
+      wann: z.enum(['eigene', 'gegnerische']).optional(),
+      zustand: z.object({ zustand: zustandSchema, basis: z.number().int().min(0).max(100), stufen: z.number().int().min(1).optional() }).optional(),
+      ziel: z.enum(['verbuendete', 'gegner']).optional(),
+      beschwoeren: z.object({ vorlage: z.string(), anzahl: z.number().int().min(1), anzahlGerade: z.number().int().min(1).optional() }).optional(),
+    }),
+    z.object({
+      typ: z.literal('gambit'),
+      form: z.enum(['linie', 'kegel', 'kreis', 'quadrat']),
+      groesse: z.number().int().min(1).max(8),
+      um: z.enum(['selbst', 'ziel']).optional(),
+      reichweite: z.number().int().min(1).optional(),
+      mt: z.number().int().optional(),
+      hit: z.number().int(),
+      schadensart: z.enum(['physisch', 'magisch']),
+      zustand: z.object({ zustand: zustandSchema, basis: z.number().int().min(0).max(100), stufen: z.number().int().min(1).optional() }).optional(),
+      ziele: z.enum(['gegner', 'alle']).optional(),
+      wolke: z.object({ runden: z.number().int().min(1), basis: z.number().int().min(0).max(100) }).optional(),
+    }),
+    z.object({ typ: z.literal('nach_kampf'), heilenProzent: z.number().int().optional() }),
+    z.object({ typ: z.literal('aktion'), aktion: z.string() }),
+    z.object({ typ: z.literal('ep'), prozent: z.number().int() }),
+  ])
+  .superRefine((e, ctx) => {
+    if (e.typ !== 'regel') return
+    if (e.regel === 'nachsetz_schwelle' && e.wert === undefined) ctx.addIssue({ code: 'custom', message: 'nachsetz_schwelle braucht wert' })
+    if (e.regel === 'effektivitaetsschutz' && !e.tags?.length) ctx.addIssue({ code: 'custom', message: 'effektivitaetsschutz braucht tags' })
+    if (e.regel === 'erlittener_schaden_prozent' && e.wert === undefined) ctx.addIssue({ code: 'custom', message: 'erlittener_schaden_prozent braucht wert' })
+  })
 export type Effekt = z.infer<typeof EffektSchema>
 
 export const FAEHIGKEIT_QUELLEN = ['klasse', 'meisterung', 'waffenrang', 'persoenlich', 'lore', 'gegner'] as const
@@ -343,7 +395,6 @@ export const KampfkunstSchema = z.object({
   beschreibung: z.string(),
 })
 export type Kampfkunst = z.infer<typeof KampfkunstSchema>
-
 
 // ── Figuren (vorgefertigte Spielerfiguren, z. B. die One-Shot-Erben) ────────
 
@@ -446,9 +497,7 @@ export const KarteSchema = z
     /** Bezug zur alten SVG-Karte im Vault (Vorlage). */
     vorlage: z.string().optional(),
     /** Wie die Werkstatt das Vorlagebild unterlegt (E-67): Versatz und Breite in Feldern, Deckkraft 0–1. */
-    vorlageAusrichtung: z
-      .object({ x: z.number(), y: z.number(), breite: z.number().positive(), deckkraft: z.number().min(0).max(1) })
-      .optional(),
+    vorlageAusrichtung: z.object({ x: z.number(), y: z.number(), breite: z.number().positive(), deckkraft: z.number().min(0).max(1) }).optional(),
     /** Gemaltes Kartenbild (E-105): liegt als Bild „karte_<id>“ vor; `gelaende` = Sichtbarkeit der Geländefarben darüber (0–1). */
     bild: z.object({ gelaende: z.number().min(0).max(1).default(0.25) }).optional(),
     /** Zeichen → Gelände-ID. */
@@ -502,17 +551,17 @@ export const STANDARD_LEGENDE: Record<string, string> = {
   '.': 'ebene',
   ',': 'beet',
   ':': 'truemmer',
-  's': 'sand',
-  'W': 'wald',
-  'S': 'saeule',
-  'F': 'festung',
-  'T': 'treppe',
+  s: 'sand',
+  W: 'wald',
+  S: 'saeule',
+  F: 'festung',
+  T: 'treppe',
   '-': 'haengesteg',
   '~': 'abgrund',
   '#': 'mauer',
-  'x': 'stillstaub',
-  'r': 'riss_rand',
-  'w': 'flachwasser',
+  x: 'stillstaub',
+  r: 'riss_rand',
+  w: 'flachwasser',
 }
 
 // ── Begegnungen (06 M4, 08 §5) ──────────────────────────────────────────────
@@ -553,7 +602,7 @@ export const SiegSchema = z.discriminatedUnion('art', [
 ])
 export type Sieg = z.infer<typeof SiegSchema>
 
-export const VERHALTEN =['angreifen', 'halten', 'bereich_bewachen', 'ignoriert'] as const
+export const VERHALTEN = ['angreifen', 'halten', 'bereich_bewachen', 'ignoriert'] as const
 
 /** Szene oder Handout (E-102): Titel, Text, optional Bild „szene_<id>“ und Musiktitel. */
 export const SzeneSchema = z.object({

@@ -17,7 +17,8 @@ const testdatenInDb = () => {
   db.inhalteSchreiben(INHALT_ARTEN.flatMap((art) => (t[art] as Array<{ id: string }>).map((x) => ({ art, id: x.id, daten: x }))))
 }
 /** Ein Eintrag aus der Datenbank (oder undefined). */
-const ausDb = (art: (typeof INHALT_ARTEN)[number], id: string) => (db.inhalteLaden()[art] as Array<{ id: string } & Record<string, unknown>>).find((x) => x.id === id) as any
+const ausDb = (art: (typeof INHALT_ARTEN)[number], id: string) =>
+  (db.inhalteLaden()[art] as Array<{ id: string } & Record<string, unknown>>).find((x) => x.id === id) as any
 
 beforeEach(async () => {
   db = new Datenbank(':memory:')
@@ -190,7 +191,12 @@ describe('Live-Spiel über WebSocket', () => {
 
     slWs.send(JSON.stringify({ typ: 'befehl', befehl: { typ: 'zuteilen', figur: 'ysolde', spieler: id } }))
     await naechste(slWs, 'ereignisse')
-    slWs.send(JSON.stringify({ typ: 'befehl', befehl: { typ: 'begegnung_starten', begegnung: 'oneshot_akt1_geschriebene', teilnehmer: ['ysolde', 'bram', 'nima', 'tavi'] } }))
+    slWs.send(
+      JSON.stringify({
+        typ: 'befehl',
+        befehl: { typ: 'begegnung_starten', begegnung: 'oneshot_akt1_geschriebene', teilnehmer: ['ysolde', 'bram', 'nima', 'tavi'] },
+      }),
+    )
     const gestartet = await naechste(slWs, 'ereignisse')
     expect((gestartet.liste as Array<{ ereignis: { typ: string } }>)[0]!.ereignis.typ).toBe('begegnung/gestartet')
 
@@ -309,7 +315,17 @@ describe('Werkstatt: Karten und Begegnungen speichern (E-66, E-68)', () => {
     name: 'Testwiese',
     legende: { '.': 'ebene', '#': 'mauer' },
     zeilen: ['....', '.##.', '....'],
-    zonen: [{ id: 'start', name: 'Start', art: 'start', felder: [[0, 0], [0, 1]] }],
+    zonen: [
+      {
+        id: 'start',
+        name: 'Start',
+        art: 'start',
+        felder: [
+          [0, 0],
+          [0, 1],
+        ],
+      },
+    ],
     beschreibung: 'Eine kleine Wiese.',
   }
 
@@ -398,7 +414,6 @@ describe('Werkstatt: Karten und Begegnungen speichern (E-66, E-68)', () => {
     expect(() => loadContent(mitEigenenInhalten(kernDaten(), roh))).not.toThrow()
     expect((roh as { figuren?: unknown[] }).figuren?.length).toBeGreaterThan(0)
   })
-
 })
 
 describe('Werkstatt: mehrere Änderungen auf einmal', () => {
@@ -416,14 +431,24 @@ describe('Werkstatt: mehrere Änderungen auf einmal', () => {
         objekte: karte.objekte.map((o: { feld: number[] }) => ({ ...o, feld: [o.feld[0], o.feld[1]! + 1] })),
         zonen: karte.zonen.map((z: { felder: number[][] }) => ({ ...z, felder: z.felder.map(([x, y]) => [x, y! + 1]) })),
       }
-      const allein = await w.inject({ method: 'POST', url: '/api/sl/inhalte', payload: { aenderungen: [{ art: 'karten', id: 'traeumergaerten', daten: hoeher }] }, headers: { cookie: sl } })
+      const allein = await w.inject({
+        method: 'POST',
+        url: '/api/sl/inhalte',
+        payload: { aenderungen: [{ art: 'karten', id: 'traeumergaerten', daten: hoeher }] },
+        headers: { cookie: sl },
+      })
       expect(allein.statusCode).toBe(400)
       expect(ausDb('karten', 'traeumergaerten').zeilen.length).toBe(karte.zeilen.length)
       const verschoben = { ...begegnung, gegner: begegnung.gegner.map((g: { feld: number[] }) => ({ ...g, feld: [g.feld[0], g.feld[1]! + 1] })) }
       const zusammen = await w.inject({
         method: 'POST',
         url: '/api/sl/inhalte',
-        payload: { aenderungen: [{ art: 'karten', id: 'traeumergaerten', daten: hoeher }, { art: 'begegnungen', id: 'oneshot_akt1_geschriebene', daten: verschoben }] },
+        payload: {
+          aenderungen: [
+            { art: 'karten', id: 'traeumergaerten', daten: hoeher },
+            { art: 'begegnungen', id: 'oneshot_akt1_geschriebene', daten: verschoben },
+          ],
+        },
         headers: { cookie: sl },
       })
       expect(zusammen.statusCode).toBe(200)
@@ -488,7 +513,14 @@ describe('Werkstatt: eigene Fähigkeiten und Kampfkünste (E-114)', () => {
       const speichern = (aenderungen: unknown[]) => w.inject({ method: 'POST', url: '/api/sl/inhalte', headers: { cookie: sl }, payload: { aenderungen } })
       const faehigkeit = { name: 'Lied der Laterne', quelle: 'lore', beschreibung: 'Res +2.', effekte: [{ typ: 'werte', werte: { res: 2 } }] }
       const kunst = { name: 'Funkenhieb', art: 'schwert', rang: 'C', hb: 3, mt: 2, beschreibung: 'Ein Hieb voller Funken.' }
-      expect((await speichern([{ art: 'faehigkeiten', id: 'eigen_lied_der_laterne', daten: faehigkeit }, { art: 'kampfkuenste', id: 'eigen_funkenhieb', daten: kunst }])).statusCode).toBe(200)
+      expect(
+        (
+          await speichern([
+            { art: 'faehigkeiten', id: 'eigen_lied_der_laterne', daten: faehigkeit },
+            { art: 'kampfkuenste', id: 'eigen_funkenhieb', daten: kunst },
+          ])
+        ).statusCode,
+      ).toBe(200)
       expect(ausDb('faehigkeiten', 'eigen_lied_der_laterne')).toBeDefined()
       expect(inhaltAusDatenbank(db).kampfkuenste.get('eigen_funkenhieb')?.name).toBe('Funkenhieb')
       // Eingebaute nicht überschreiben
@@ -524,7 +556,14 @@ describe('Werkstatt: Figuren, Gegner und Kategorien (E-122, E-135, E-136)', () =
       expect(neu.figuren.size).toBe(basis.figuren.size)
       // Gegner tunen und einen neuen anlegen
       const vorlage = [...basis.gegner.values()][0]!
-      expect((await speichern([{ art: 'gegner', id: vorlage.id, daten: { ...vorlage, basis: { ...vorlage.basis, hp: vorlage.basis.hp + 5 } } }, { art: 'gegner', id: 'testgegner', daten: { ...vorlage, name: 'Testgegner' } }])).statusCode).toBe(200)
+      expect(
+        (
+          await speichern([
+            { art: 'gegner', id: vorlage.id, daten: { ...vorlage, basis: { ...vorlage.basis, hp: vorlage.basis.hp + 5 } } },
+            { art: 'gegner', id: 'testgegner', daten: { ...vorlage, name: 'Testgegner' } },
+          ])
+        ).statusCode,
+      ).toBe(200)
       expect(inhaltAusDatenbank(db).gegner.get(vorlage.id)?.basis.hp).toBe(vorlage.basis.hp + 5)
       expect(inhaltAusDatenbank(db).gegner.get('testgegner')?.name).toBe('Testgegner')
       // Ungültig: unbekannte Klasse im Pfad → 400 mit Problemen
@@ -538,7 +577,14 @@ describe('Werkstatt: Figuren, Gegner und Kategorien (E-122, E-135, E-136)', () =
       // Eine Kategorie mit Einträgen lässt sich nicht löschen
       expect((await speichern([{ art: 'kategorien', id: 'banditen', daten: null }])).statusCode).toBe(400)
       // Löschen: Datei weg; wer in einer Begegnung steht, bleibt
-      expect((await speichern([{ art: 'gegner', id: 'testgegner', daten: null }, { art: 'kategorien', id: 'banditen', daten: null }])).statusCode).toBe(200)
+      expect(
+        (
+          await speichern([
+            { art: 'gegner', id: 'testgegner', daten: null },
+            { art: 'kategorien', id: 'banditen', daten: null },
+          ])
+        ).statusCode,
+      ).toBe(200)
       expect(ausDb('gegner', 'testgegner')).toBeUndefined()
       const gebraucht = await speichern([{ art: 'gegner', id: 'geschriebener_soldat', daten: null }])
       expect(gebraucht.statusCode).toBe(400)

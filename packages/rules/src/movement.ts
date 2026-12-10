@@ -69,11 +69,7 @@ export function reachableCells(
 }
 
 /** Felder, die von den erreichbaren Feldern aus mit der Reichweite [min, max] angegriffen werden können. */
-export function attackCells(
-  grid: Pick<MovementGrid, 'width' | 'height'>,
-  standCells: Iterable<string>,
-  range: readonly [number, number],
-): Set<string> {
+export function attackCells(grid: Pick<MovementGrid, 'width' | 'height'>, standCells: Iterable<string>, range: readonly [number, number]): Set<string> {
   const out = new Set<string>()
   for (const k of standCells) {
     const [sx, sy] = k.split(',').map(Number) as [number, number]

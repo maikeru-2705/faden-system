@@ -4,9 +4,7 @@
   "kategorie": "begleiter",
   "titel": "Die Steinerne Träumerin",
   "beschreibung": "Novizin der Gilde aus dem Fundamentviertel. Wunsch, mit verstecktem Willen. Weckt und repariert, statt zu kämpfen.",
-  "pfad": [
-    "novize"
-  ],
+  "pfad": ["novize"],
   "stufe": 3,
   "basis": {
     "hp": 18,
@@ -37,16 +35,12 @@
     "wunsch": 7
   },
   "persoenlich": "heilwissen",
-  "zusatzFaehigkeiten": [
-    "halt_der_ersten"
-  ],
+  "zusatzFaehigkeiten": ["halt_der_ersten"],
   "raenge": {
     "stab": "E",
     "wunschmagie": "E"
   },
-  "inventar": [
-    "heiltrank"
-  ],
+  "inventar": ["heiltrank"],
   "waffe": "funke",
   "kampfkuenste": [],
   "begleiter": true,
@@ -56,15 +50,8 @@
     "familie": "Mutter Asha Maren (Wunschlose)",
     "zitat": "Jeder in diesem Dom träumt von Türmen. Ich will wissen, warum sie dann immer einstürzen.",
     "geschichte": [],
-    "mag": [
-      "Dinge, die bleiben",
-      "reparieren, während andere reden",
-      "das Wiegenlied ihrer Großmutter"
-    ],
-    "magNicht": [
-      "wie die Gilde über die Steinernen spricht",
-      "„tragische Erschöpfung“"
-    ],
+    "mag": ["Dinge, die bleiben", "reparieren, während andere reden", "das Wiegenlied ihrer Großmutter"],
+    "magNicht": ["wie die Gilde über die Steinernen spricht", "„tragische Erschöpfung“"],
     "interessen": [],
     "wichtig": [
       {

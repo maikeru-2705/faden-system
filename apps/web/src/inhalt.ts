@@ -1,6 +1,16 @@
 /** Spieldaten im Browser (dieselben wie auf dem Server) und kleine Anzeige-Helfer. */
 import { ContentError, kernDaten, loadContent, mitEigenenInhalten, type Content } from '@faden/content'
-import { mitFiguren, trefferZustand, UNTERSTUETZUNG_NAMEN, WERT_NAMEN, ZUSTAND_NAME, type EinheitState, type Ereignis, type GespeichertesEreignis, type Spielstand } from '@faden/game'
+import {
+  mitFiguren,
+  trefferZustand,
+  UNTERSTUETZUNG_NAMEN,
+  WERT_NAMEN,
+  ZUSTAND_NAME,
+  type EinheitState,
+  type Ereignis,
+  type GespeichertesEreignis,
+  type Spielstand,
+} from '@faden/game'
 
 /**
  * Klassen, Waffen usw. sind eingebaut; Karten und Begegnungen kommen live vom Server (E-66),
@@ -14,7 +24,16 @@ export const inhaltFuer = (s: Spielstand): Content => mitFiguren(content, s.figu
 /** Helden für Kampfgespräche (E-133): Erben, Begleiter und freigegebene Spielerfiguren. */
 export const heldenAuswahl = (s: Spielstand) => [...inhaltFuer(s).figuren.values()].map((f) => ({ id: f.id, name: f.name }))
 
-type EigeneInhalte = { karten: unknown[]; begegnungen: unknown[]; szenen?: unknown[]; faehigkeiten?: unknown[]; kampfkuenste?: unknown[]; figuren?: unknown[]; gegner?: unknown[]; kategorien?: unknown[] }
+type EigeneInhalte = {
+  karten: unknown[]
+  begegnungen: unknown[]
+  szenen?: unknown[]
+  faehigkeiten?: unknown[]
+  kampfkuenste?: unknown[]
+  figuren?: unknown[]
+  gegner?: unknown[]
+  kategorien?: unknown[]
+}
 /** Zuletzt geladene eigene Inhalte der Werkstatt (für die Prüfung von Entwürfen). */
 let eigene: EigeneInhalte = { karten: [], begegnungen: [] }
 
@@ -140,9 +159,7 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
         const zu = st.status?.length ? ` → ${st.status.map(trefferZustand).join(', ')}` : ''
         return `${wer} ${art}: ${st.crit ? 'KRIT! ' : ''}${st.damage} Schaden (${st.hitRoll})${zu}`
       })
-      const fall = ev.folgen
-        .filter((f) => f.hp === 0)
-        .map((f) => `${name(s, f.id)} ${f.gefallen ? 'fällt' : 'geht zu Boden'}.`)
+      const fall = ev.folgen.filter((f) => f.hp === 0).map((f) => `${name(s, f.id)} ${f.gefallen ? 'fällt' : 'geht zu Boden'}.`)
       return `${a} gegen ${d}${ev.kunst ? ` (${kunstName(ev.kunst)})` : ''}: ${teile.join(' · ')}.${fall.length ? ' ' + fall.join(' ') : ''}`
     }
     case 'heilung':
@@ -181,7 +198,9 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
       const wer = name(s, ev.id)
       if (ev.grund) return `${ev.grund}: ein Kreis von ${wer} zerbricht (${ev.kreise} übrig).`
       if (ev.versiegelt) return `Nichts davon geschieht: Die Kreise von ${wer} halten (versiegelt).`
-      return ev.gebrochen ? `Ein Kreis von ${wer} zerbricht (${ev.kreise} übrig).` : `Der äußere Kreis von ${wer} bekommt Risse: ${ev.punkte} Punkte übrig (${ev.kreise} Kreise).`
+      return ev.gebrochen
+        ? `Ein Kreis von ${wer} zerbricht (${ev.kreise} übrig).`
+        : `Der äußere Kreis von ${wer} bekommt Risse: ${ev.punkte} Punkte übrig (${ev.kreise} Kreise).`
     }
     case 'barriere/geoeffnet':
       return `Das Siegel fällt: Die Kreise von ${name(s, ev.id)} lassen sich jetzt brechen.`
@@ -190,9 +209,19 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
     case 'gambit/ankuendigung_weg':
       return 'Eine Ankündigung ist erledigt.'
     case 'aura/gewuerfelt':
-      return ev.wuerfe.map((w) => `${name(s, w.id)}: ${w.faehigkeit} ${w.chance === 0 ? 'erlischt' : w.aktiv ? `wirkt (${w.wurf} gegen ${w.chance} %)` : `wirkt nicht (${w.wurf} gegen ${w.chance} %)`}`).join(' · ')
+      return ev.wuerfe
+        .map(
+          (w) =>
+            `${name(s, w.id)}: ${w.faehigkeit} ${w.chance === 0 ? 'erlischt' : w.aktiv ? `wirkt (${w.wurf} gegen ${w.chance} %)` : `wirkt nicht (${w.wurf} gegen ${w.chance} %)`}`,
+        )
+        .join(' · ')
     case 'phase/effekte':
-      return ev.aenderungen.map((x) => `${name(s, x.id)}: ${x.grund} → ${x.hp} HP${x.erstarrung !== (s.einheiten[x.id]?.erstarrung ?? x.erstarrung) ? `, Erstarrung ${x.erstarrung}` : ''}`).join(' · ')
+      return ev.aenderungen
+        .map(
+          (x) =>
+            `${name(s, x.id)}: ${x.grund} → ${x.hp} HP${x.erstarrung !== (s.einheiten[x.id]?.erstarrung ?? x.erstarrung) ? `, Erstarrung ${x.erstarrung}` : ''}`,
+        )
+        .join(' · ')
     case 'verstaerkung/eingetroffen':
       return `Verstärkung trifft ein: ${ev.einheiten.map((x) => name(s, x.id)).join(', ')}.`
     case 'gegenstand/benutzt': {
@@ -209,7 +238,9 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
     case 'objekt/geoeffnet': {
       const was = ev.art === 'hebel' ? 'legt einen Hebel um' : ev.art === 'truhe' ? 'öffnet eine Truhe' : 'öffnet eine Tür'
       const mit = ev.verbraucht ? ` (mit ${content.gegenstaende.get(ev.verbraucht.gegenstand)?.name ?? ev.verbraucht.gegenstand})` : ''
-      const fund = ev.gegenstand ? `: ${content.gegenstaende.get(ev.gegenstand)?.name ?? content.waffen.get(ev.gegenstand)?.name ?? ev.gegenstand}${ev.ins === 'konvoi' ? ' (in den Konvoi)' : ''}` : ''
+      const fund = ev.gegenstand
+        ? `: ${content.gegenstaende.get(ev.gegenstand)?.name ?? content.waffen.get(ev.gegenstand)?.name ?? ev.gegenstand}${ev.ins === 'konvoi' ? ' (in den Konvoi)' : ''}`
+        : ''
       return `${name(s, ev.von)} ${was}${mit}${fund}.`
     }
     case 'einheit/gegenstand':
@@ -230,11 +261,16 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
     case 'figur/geloescht':
       return `Figur „${fname(s, ev.figur)}“ gelöscht.`
     case 'figur/fortschritt': {
-      const raenge = Object.entries(ev.rangEp).map(([a, n]) => `${a} +${n}`).join(', ')
+      const raenge = Object.entries(ev.rangEp)
+        .map(([a, n]) => `${a} +${n}`)
+        .join(', ')
       return `${fname(s, ev.figur)}: +${ev.ep} EP${raenge ? ` · Rang-EP ${raenge}` : ''} (${ev.grund}).`
     }
     case 'figur/aufstieg': {
-      const plus = (Object.entries(ev.gewinne) as [string, number][]).filter(([, n]) => n > 0).map(([k, n]) => `${k.toUpperCase()} +${n}`).join(', ')
+      const plus = (Object.entries(ev.gewinne) as [string, number][])
+        .filter(([, n]) => n > 0)
+        .map(([k, n]) => `${k.toUpperCase()} +${n}`)
+        .join(', ')
       return `${fname(s, ev.figur)} steigt auf Stufe ${ev.stufe}! ${plus || 'Keine Werte gestiegen.'}`
     }
     case 'figur/klasse':
@@ -244,10 +280,7 @@ export function beschreibe(e: GespeichertesEreignis, s: Spielstand): string {
     case 'figur/inventar':
       return `${fname(s, ev.figur)} ordnet das Inventar.`
     case 'figur/gelernt': {
-      const teile = [
-        ...ev.faehigkeiten.map((id) => content.faehigkeiten.get(id)?.name ?? id),
-        ...ev.kuenste.map((id) => `die Technik ${kunstName(id)}`),
-      ]
+      const teile = [...ev.faehigkeiten.map((id) => content.faehigkeiten.get(id)?.name ?? id), ...ev.kuenste.map((id) => `die Technik ${kunstName(id)}`)]
       return `${fname(s, ev.figur)} lernt ${aufzaehlen(teile)} (${ev.grund}).`
     }
     case 'figur/ausgeruestet':

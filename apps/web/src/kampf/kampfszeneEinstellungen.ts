@@ -57,9 +57,8 @@ function lies(): KampfszeneEinstellungen {
   try {
     const gespeicherterWert = localStorage.getItem(SCHLUESSEL)
     const v = JSON.parse(gespeicherterWert ?? 'null') as Partial<KampfszeneEinstellungen> | null
-    const alt = gespeicherterWert === null
-      ? JSON.parse(localStorage.getItem(ALTER_SCHLUESSEL) ?? 'null') as { angriff?: unknown; krit?: unknown } | null
-      : null
+    const alt =
+      gespeicherterWert === null ? (JSON.parse(localStorage.getItem(ALTER_SCHLUESSEL) ?? 'null') as { angriff?: unknown; krit?: unknown } | null) : null
     const angriffseffekte = { ...STANDARD.angriffseffekte }
     for (const art of WEAPON_TYPES) {
       const effekt = v?.angriffseffekte?.[art]

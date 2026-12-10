@@ -23,17 +23,19 @@ describe('Kampfgespräche: erst beim Kampf für Spieler (E-133)', () => {
 
   const cookie = (r: { cookies: Array<{ name: string; value: string }> }) => `${COOKIE}=${r.cookies.find((c) => c.name === COOKIE)!.value}`
   const willkommen = (c: string) =>
-    new Promise<{ gegner: Array<{ id: string; gespraeche?: unknown[] }>; begegnungen: Array<{ id: string; gegner: Array<{ gespraeche?: unknown[] }> }> }>((resolve, reject) => {
-      const ws = new WebSocket(basis.replace('http', 'ws') + '/ws', { headers: { cookie: c } })
-      ws.on('message', (roh: Buffer) => {
-        const m = JSON.parse(roh.toString()) as { typ: string; inhalt?: never }
-        if (m.typ === 'willkommen') {
-          ws.close()
-          resolve(m.inhalt!)
-        }
-      })
-      ws.once('error', reject)
-    })
+    new Promise<{ gegner: Array<{ id: string; gespraeche?: unknown[] }>; begegnungen: Array<{ id: string; gegner: Array<{ gespraeche?: unknown[] }> }> }>(
+      (resolve, reject) => {
+        const ws = new WebSocket(basis.replace('http', 'ws') + '/ws', { headers: { cookie: c } })
+        ws.on('message', (roh: Buffer) => {
+          const m = JSON.parse(roh.toString()) as { typ: string; inhalt?: never }
+          if (m.typ === 'willkommen') {
+            ws.close()
+            resolve(m.inhalt!)
+          }
+        })
+        ws.once('error', reject)
+      },
+    )
 
   it('Spieler bekommen die Texte weder mit der Vorlage noch mit der Begegnung; die SL schon', async () => {
     const sl = cookie(await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORT } }))
@@ -42,8 +44,23 @@ describe('Kampfgespräche: erst beim Kampf für Spieler (E-133)', () => {
     const soldat = (kernMitFiguren().gegner ?? []).find((g) => (g as { id: string }).id === 'geschriebener_soldat') as Record<string, unknown>
     const { id: _id, ...daten } = soldat
     const geheim = { zeilen: [{ sprecher: 'gegner', text: 'Geheim!' }] }
-    const k = { name: 'Gang', legende: { '.': 'ebene' }, beschreibung: '-', zeilen: ['....'], zonen: [{ id: 'start', name: 'Start', art: 'start', felder: [[0, 0]] }], objekte: [] }
-    const b = { name: 'Gang', ort: '-', karte: 'gang', schwierigkeit: 'leicht', startzonen: ['start'], siegbedingung: '-', gegner: [{ vorlage: 'geschriebener_soldat', stufe: 1, feld: [3, 0], gespraeche: [geheim] }] }
+    const k = {
+      name: 'Gang',
+      legende: { '.': 'ebene' },
+      beschreibung: '-',
+      zeilen: ['....'],
+      zonen: [{ id: 'start', name: 'Start', art: 'start', felder: [[0, 0]] }],
+      objekte: [],
+    }
+    const b = {
+      name: 'Gang',
+      ort: '-',
+      karte: 'gang',
+      schwierigkeit: 'leicht',
+      startzonen: ['start'],
+      siegbedingung: '-',
+      gegner: [{ vorlage: 'geschriebener_soldat', stufe: 1, feld: [3, 0], gespraeche: [geheim] }],
+    }
     const aenderungen = [
       { art: 'gegner', id: 'geschriebener_soldat', daten: { ...daten, gespraeche: [geheim] } },
       { art: 'karten', id: 'gang', daten: k },

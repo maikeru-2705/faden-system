@@ -14,15 +14,7 @@ import {
   type ProcEffect,
   type SkillEffect,
 } from './rules-bridge.ts'
-import {
-  enemyUnit,
-  figurEinheit,
-  figurMental,
-  kernDaten,
-  loadContent,
-  toArt,
-  type Content,
-} from '@faden/content'
+import { enemyUnit, figurEinheit, figurMental, kernDaten, loadContent, toArt, type Content } from '@faden/content'
 
 /** Beim Bauen eingesetzt (scripts/rechner.ts). */
 declare const __INHALTE__: { karten: unknown[]; begegnungen: unknown[] }
@@ -51,17 +43,18 @@ for (const b of c.begegnungen.values()) {
 
 const EINHEITEN: Array<[string, string]> = [
   ...[...c.figuren.values()].map((f): [string, string] => [`figur:${f.id}`, `${f.name.split(' ')[0]} – ${c.klassen.get(f.pfad.at(-1)!)!.name}`]),
-  ...[...c.gegner.values()]
-    .filter((g) => ONE_SHOT_STUFE[g.id] !== undefined)
-    .map((g): [string, string] => [`gegner:${g.id}`, `${g.name} (Gegner)`]),
-  ...[...c.gegner.values()]
-    .filter((g) => ONE_SHOT_STUFE[g.id] === undefined)
-    .map((g): [string, string] => [`gegner:${g.id}`, `${g.name} (Kampagne)`]),
+  ...[...c.gegner.values()].filter((g) => ONE_SHOT_STUFE[g.id] !== undefined).map((g): [string, string] => [`gegner:${g.id}`, `${g.name} (Gegner)`]),
+  ...[...c.gegner.values()].filter((g) => ONE_SHOT_STUFE[g.id] === undefined).map((g): [string, string] => [`gegner:${g.id}`, `${g.name} (Kampagne)`]),
 ]
 
 const GELAENDE: Array<[string, string]> = [...c.gelaende.values()]
   .filter((g) => g.kosten.infanterie !== null || g.kosten.flieger !== null)
-  .map((g) => [g.id, g.bonus.ausweichen || g.bonus.def || g.bonus.res ? `${g.name} (Ausw. ${g.bonus.ausweichen > 0 ? '+' : ''}${g.bonus.ausweichen}${g.bonus.def ? `, Def +${g.bonus.def}` : ''}${g.bonus.res ? `, Res +${g.bonus.res}` : ''})` : g.name])
+  .map((g) => [
+    g.id,
+    g.bonus.ausweichen || g.bonus.def || g.bonus.res
+      ? `${g.name} (Ausw. ${g.bonus.ausweichen > 0 ? '+' : ''}${g.bonus.ausweichen}${g.bonus.def ? `, Def +${g.bonus.def}` : ''}${g.bonus.res ? `, Res +${g.bonus.res}` : ''})`
+      : g.name,
+  ])
 
 const PROC_NAME: Record<ProcEffect, string> = {
   zweiter_schlag: 'Zusatzschlag',
@@ -345,7 +338,11 @@ function probeRoll() {
   const chance = probeUpdate()
   const r = rollProbe(chance, seededRngFromCrypto())
   const label = r.great ? 'Großer Erfolg' : r.success ? 'Erfolg' : r.fumble ? 'Patzer' : 'Misserfolg'
-  const li = el('li', { class: r.success ? 'hit' : 'miss' }, `${$<HTMLSelectElement>('p-figur').selectedOptions[0]?.text ?? ''} ${$<HTMLSelectElement>('p-wert').selectedOptions[0]?.text ?? ''}: Wurf ${r.roll} gegen ${chance} % – ${label}`)
+  const li = el(
+    'li',
+    { class: r.success ? 'hit' : 'miss' },
+    `${$<HTMLSelectElement>('p-figur').selectedOptions[0]?.text ?? ''} ${$<HTMLSelectElement>('p-wert').selectedOptions[0]?.text ?? ''}: Wurf ${r.roll} gegen ${chance} % – ${label}`,
+  )
   $<HTMLOListElement>('p-log').prepend(li)
 }
 
@@ -355,13 +352,37 @@ function init() {
     const r = sideRefs(s)
     fill(r.einheit, EINHEITEN, false)
     fill(r.gelaende, GELAENDE, false)
-    fill(r.erstarrung, [['0', 'keine'], ['1', 'Stufe 1'], ['2', 'Stufe 2'], ['3', 'Stufe 3'], ['4', 'Stufe 4']], false)
+    fill(
+      r.erstarrung,
+      [
+        ['0', 'keine'],
+        ['1', 'Stufe 1'],
+        ['2', 'Stufe 2'],
+        ['3', 'Stufe 3'],
+        ['4', 'Stufe 4'],
+      ],
+      false,
+    )
   }
   $<HTMLSelectElement>('a-einheit').value = 'figur:ysolde'
   $<HTMLSelectElement>('d-einheit').value = 'gegner:geschriebener_soldat'
-  fill($<HTMLSelectElement>('p-figur'), [...c.figuren.values()].map((f) => [f.id, f.name.split(' ')[0]!]), false)
+  fill(
+    $<HTMLSelectElement>('p-figur'),
+    [...c.figuren.values()].map((f) => [f.id, f.name.split(' ')[0]!]),
+    false,
+  )
   fill($<HTMLSelectElement>('p-wert'), WERTE, false)
-  fill($<HTMLSelectElement>('p-schwierigkeit'), [['leicht', 'Leicht (+30)'], ['normal', 'Normal (0)'], ['schwer', 'Schwer (−20)'], ['sehr_schwer', 'Sehr schwer (−40)'], ['heroisch', 'Heroisch (−60)']], false)
+  fill(
+    $<HTMLSelectElement>('p-schwierigkeit'),
+    [
+      ['leicht', 'Leicht (+30)'],
+      ['normal', 'Normal (0)'],
+      ['schwer', 'Schwer (−20)'],
+      ['sehr_schwer', 'Sehr schwer (−40)'],
+      ['heroisch', 'Heroisch (−60)'],
+    ],
+    false,
+  )
   $<HTMLSelectElement>('p-schwierigkeit').value = 'normal'
 
   document.querySelectorAll('#kampf select, #kampf input').forEach((e) => e.addEventListener('change', update))

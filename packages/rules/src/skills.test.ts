@@ -6,12 +6,26 @@ import type { CombatUnit, Stats, Weapon } from './types.ts'
 
 const stats = (s: Partial<Stats>): Stats => ({ hp: 40, str: 15, mag: 0, spd: 10, dex: 10, def: 5, res: 5, lck: 5, cha: 0, ...s })
 const schwert: Weapon = {
-  id: 'schwert', name: 'Schwert', type: 'schwert', mt: 5, hit: 90, crit: 0, wt: 0, range: [1, 1],
-  damage: 'physisch', effectiveAgainst: [], superEffectiveAgainst: [],
+  id: 'schwert',
+  name: 'Schwert',
+  type: 'schwert',
+  mt: 5,
+  hit: 90,
+  crit: 0,
+  wt: 0,
+  range: [1, 1],
+  damage: 'physisch',
+  effectiveAgainst: [],
+  superEffectiveAgainst: [],
 }
 const lanze: Weapon = { ...schwert, id: 'lanze', name: 'Lanze', type: 'lanze', effectiveAgainst: ['beritten'] }
 const unit = (name: string, over: Partial<CombatUnit> = {}): CombatUnit => ({
-  name, stats: stats({}), weapon: schwert, movement: 'infanterie', tags: ['infanterie'], ...over,
+  name,
+  stats: stats({}),
+  weapon: schwert,
+  movement: 'infanterie',
+  tags: ['infanterie'],
+  ...over,
 })
 const withFx = (u: CombatUnit, ...effects: SkillEffect[]): CombatUnit => ({ ...u, effects })
 
@@ -133,7 +147,12 @@ describe('Kampfkünste', () => {
     expect(fc.attacker).toMatchObject({ strikes: 2, attacks: 2, damage: 15 + 3 - 5, folge: { damage: 15 + 5 - 5 } })
     expect(fc.art).toEqual({ id: 'doppelhieb', hb: 4 })
     const r = resolveCombat(schnell, d, 1, scriptedRng([1, 99, 1, 99, 99, 1, 99]), { art: doppelhieb })
-    expect(r.strikes.map((s) => [s.by, s.followUp])).toEqual([['attacker', false], ['attacker', false], ['defender', false], ['attacker', true]])
+    expect(r.strikes.map((s) => [s.by, s.followUp])).toEqual([
+      ['attacker', false],
+      ['attacker', false],
+      ['defender', false],
+      ['attacker', true],
+    ])
     // Nachsetzen mit dem Schwert: Schaden × 1,2, ohne Technik-Mt
     expect(r.strikes[3]!.damage).toBe(Math.floor(15 * 1.2))
   })

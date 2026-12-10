@@ -126,7 +126,12 @@ function naechstesFreies(c: Content, stand: Spielstand, karteId: string, x: numb
   while (queue.length) {
     const [cx, cy] = queue.shift()!
     if (!belegt.has(k(cx, cy)) && feldFrei(c, stand, karteId, cx, cy)) return [cx, cy]
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ] as const) {
       const nx = cx + dx
       const ny = cy + dy
       if (nx < 0 || ny < 0 || nx >= w || ny >= h || gesehen.has(k(nx, ny))) continue
@@ -178,7 +183,8 @@ export function erkundungsBefehl(c: Content, stand: Spielstand, akteur: Akteur, 
       if (!stand.erkundung) return fehler('Gerade wird nicht erkundet.')
       const z = c.karten.get(stand.erkundung.karte)?.zonen.find((x) => x.id === b.bereich && x.art === 'bereich')
       if (!z) return fehler('Diesen Bereich gibt es nicht.')
-      if (stand.erkundung.aufgedeckt.includes(z.id) === b.aufgedeckt) return fehler(b.aufgedeckt ? 'Der Bereich ist schon aufgedeckt.' : 'Der Bereich ist schon verdeckt.')
+      if (stand.erkundung.aufgedeckt.includes(z.id) === b.aufgedeckt)
+        return fehler(b.aufgedeckt ? 'Der Bereich ist schon aufgedeckt.' : 'Der Bereich ist schon verdeckt.')
       return ok({ typ: 'bereich/aufgedeckt', bereich: z.id, aufgedeckt: b.aufgedeckt })
     }
     case 'erkundung_sperren':

@@ -48,7 +48,8 @@ export class MusikDienst {
     mkdirSync(ordner, { recursive: true })
     const gespeichert = db.konfig('musik_zustand')
     this.zustand = gespeichert ? { ...stilleMusik(), ...(JSON.parse(gespeichert) as MusikZustand) } : stilleMusik()
-    if (this.zustand.titel && !this.titel().some((t) => t.id === this.zustand.titel)) this.zustand = { ...stilleMusik(), wiederholen: this.zustand.wiederholen, zufall: this.zustand.zufall }
+    if (this.zustand.titel && !this.titel().some((t) => t.id === this.zustand.titel))
+      this.zustand = { ...stilleMusik(), wiederholen: this.zustand.wiederholen, zufall: this.zustand.zufall }
     this.planen()
   }
 
@@ -72,13 +73,13 @@ export class MusikDienst {
     const { size: groesse, tooLarge } = await streamToFile(strom, tmp, MAX_MUSIK_BYTES)
     const weg = () => existsSync(tmp) && unlinkSync(tmp)
     if (tooLarge) return `Die Datei ist größer als ${MAX_MUSIK_BYTES / 1024 / 1024} MB.`
-    if (groesse === 0) return weg(), 'Die Datei ist leer.'
+    if (groesse === 0) return (weg(), 'Die Datei ist leer.')
     const fh = await open(tmp, 'r')
     const kopf = Buffer.alloc(16)
     await fh.read(kopf, 0, 16, 0)
     await fh.close()
     const format = erkenneFormat(kopf)
-    if (!format) return weg(), 'Das ist keine unterstützte Audiodatei (MP3, OGG/Opus, M4A, WAV, FLAC).'
+    if (!format) return (weg(), 'Das ist keine unterstützte Audiodatei (MP3, OGG/Opus, M4A, WAV, FLAC).')
     renameSync(tmp, join(this.ordner, `${id}.${format.endung}`))
     const liste = meta.liste.trim().slice(0, 40) || 'Allgemein'
     const pos = this.titel().filter((t) => t.liste === liste).length
@@ -115,7 +116,7 @@ export class MusikDienst {
     return true
   }
 
-/**
+  /**
    * Musik einer Begegnung starten (E-125): fester Titel in Schleife, sonst die Liste
    * (erster Titel, bei Zufall ein beliebiger) mit Wiederholen der Liste. Fehlertext oder null.
    */
@@ -135,7 +136,9 @@ export class MusikDienst {
    */
   vorKampfMerken() {
     const z = this.zustand
-    const v: VorKampf | null = z.titel ? { titel: z.titel, position: z.start === null ? z.position : musikPosition(z, this.jetzt()), lief: z.start !== null, wiederholen: z.wiederholen } : null
+    const v: VorKampf | null = z.titel
+      ? { titel: z.titel, position: z.start === null ? z.position : musikPosition(z, this.jetzt()), lief: z.start !== null, wiederholen: z.wiederholen }
+      : null
     this.db.setzeKonfig('musik_vor_kampf', JSON.stringify(v))
   }
 
@@ -146,7 +149,13 @@ export class MusikDienst {
     const v = roh ? (JSON.parse(roh) as VorKampf | null) : null
     if (!v || !this.titel().some((t) => t.id === v.titel)) return this.aktion({ art: 'stopp' })
     const jetzt = this.jetzt()
-    return this.setzen({ ...this.zustand, titel: v.titel, wiederholen: v.wiederholen, start: v.lief ? jetzt - v.position * 1000 : null, position: v.lief ? 0 : v.position })
+    return this.setzen({
+      ...this.zustand,
+      titel: v.titel,
+      wiederholen: v.wiederholen,
+      start: v.lief ? jetzt - v.position * 1000 : null,
+      position: v.lief ? 0 : v.position,
+    })
   }
 
   /** Steuerung durch die SL. Gibt einen Fehlertext zurück oder null. */
@@ -229,4 +238,5 @@ export class MusikDienst {
   }
 }
 
-const erkenneEndung = (mime: string) => ({ 'audio/mpeg': 'mp3', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/mp4': 'm4a', 'audio/flac': 'flac' })[mime] ?? 'bin'
+const erkenneEndung = (mime: string) =>
+  ({ 'audio/mpeg': 'mp3', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/mp4': 'm4a', 'audio/flac': 'flac' })[mime] ?? 'bin'

@@ -45,10 +45,7 @@
   ],
   "tags": [],
   "aktionenProPhase": 1,
-  "faehigkeiten": [
-    "befehlstraeger",
-    "befehlstraeger_fall"
-  ],
+  "faehigkeiten": ["befehlstraeger", "befehlstraeger_fall"],
   "gespraeche": [],
   "alt5e": "Gefäß",
   "beschreibung": "Ein Mensch, durch den ein fremder Wille spricht."

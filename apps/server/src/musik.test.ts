@@ -152,11 +152,37 @@ describe('Musik über Server und Verbindung', () => {
     const hoehle = (await hochladen(s, MP3)).json().id as string
     const boss = (await hochladen(s, MP3)).json().id as string
     const karte = {
-      name: 'Höhle', art: 'erkundung', legende: { '.': 'ebene' }, beschreibung: '-', zeilen: ['......', '......'],
-      zonen: [{ id: 'start', name: 'Start', art: 'start', felder: [[0, 0], [0, 1], [1, 0], [1, 1]] }], objekte: [],
+      name: 'Höhle',
+      art: 'erkundung',
+      legende: { '.': 'ebene' },
+      beschreibung: '-',
+      zeilen: ['......', '......'],
+      zonen: [
+        {
+          id: 'start',
+          name: 'Start',
+          art: 'start',
+          felder: [
+            [0, 0],
+            [0, 1],
+            [1, 0],
+            [1, 1],
+          ],
+        },
+      ],
+      objekte: [],
     }
     expect((await app.inject({ method: 'PUT', url: '/api/sl/karten/hoehle', payload: karte, headers: { cookie: s } })).statusCode).toBe(200)
-    const beg = { name: 'Boss', ort: '-', karte: 'hoehle', schwierigkeit: 'leicht', startzonen: ['start'], siegbedingung: '-', gegner: [{ vorlage: 'geschriebener_soldat', stufe: 1, feld: [5, 1] }], musik: { titel: boss } }
+    const beg = {
+      name: 'Boss',
+      ort: '-',
+      karte: 'hoehle',
+      schwierigkeit: 'leicht',
+      startzonen: ['start'],
+      siegbedingung: '-',
+      gegner: [{ vorlage: 'geschriebener_soldat', stufe: 1, feld: [5, 1] }],
+      musik: { titel: boss },
+    }
     expect((await app.inject({ method: 'PUT', url: '/api/sl/begegnungen/hoehle_boss', payload: beg, headers: { cookie: s } })).statusCode).toBe(200)
     const ws = new WebSocket(basis.replace('http', 'ws') + '/ws', { headers: { cookie: s } })
     await new Promise((r) => ws.once('open', r))

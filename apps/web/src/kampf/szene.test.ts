@@ -3,9 +3,19 @@ import type { EinheitState, Spielstand } from '@faden/game'
 import { szeneAus } from './Kampfszene.tsx'
 
 const einheit = (id: string, seite: 'spieler' | 'gegner'): EinheitState =>
-  ({ id, name: id, kuerzel: id.slice(0, 2), seite, hp: 20, maxHp: 30, waffe: 'eisenschwert', quelle: seite === 'spieler' ? { kind: 'figur', id } : { kind: 'gegner', vorlage: id } }) as unknown as EinheitState
+  ({
+    id,
+    name: id,
+    kuerzel: id.slice(0, 2),
+    seite,
+    hp: 20,
+    maxHp: 30,
+    waffe: 'eisenschwert',
+    quelle: seite === 'spieler' ? { kind: 'figur', id } : { kind: 'gegner', vorlage: id },
+  }) as unknown as EinheitState
 
-const stand = (phase: 'spieler' | 'gegner') => ({ phase, einheiten: { held: einheit('held', 'spieler'), feind: einheit('feind', 'gegner') } }) as unknown as Spielstand
+const stand = (phase: 'spieler' | 'gegner') =>
+  ({ phase, einheiten: { held: einheit('held', 'spieler'), feind: einheit('feind', 'gegner') } }) as unknown as Spielstand
 const kampf = (angreifer: string, verteidiger: string) =>
   ({
     typ: 'kampf',

@@ -10,15 +10,12 @@ export const MAX_WOUNDS = 2
 export const DEATH_CHECKS_TO_RESOLVE = 3
 
 export type DownedState =
-  | { kind: 'countdown'; remaining: number; carried: boolean }
-  | { kind: 'todesproben'; successes: number; failures: number; carried: boolean }
+  { kind: 'countdown'; remaining: number; carried: boolean } | { kind: 'todesproben'; successes: number; failures: number; carried: boolean }
 
 export type DownedOutcome = 'still_down' | 'retreat' | 'stable' | 'stands_up' | 'dies'
 
 export function downed(atDeathPoint: boolean): DownedState {
-  return atDeathPoint
-    ? { kind: 'todesproben', successes: 0, failures: 0, carried: false }
-    : { kind: 'countdown', remaining: RESCUE_COUNTDOWN, carried: false }
+  return atDeathPoint ? { kind: 'todesproben', successes: 0, failures: 0, carried: false } : { kind: 'countdown', remaining: RESCUE_COUNTDOWN, carried: false }
 }
 
 /** Zu Beginn jeder Phase der eigenen Seite (Normalfall). Getragene Einheiten zählen nicht herunter. */
@@ -37,9 +34,7 @@ export function applyDeathCheck(
   r: Pick<ProbeResult, 'success' | 'great' | 'fumble'>,
 ): { state: Extract<DownedState, { kind: 'todesproben' }>; outcome: DownedOutcome } {
   if (r.great) return { state: s, outcome: 'stands_up' }
-  const next = r.success
-    ? { ...s, successes: s.successes + 1 }
-    : { ...s, failures: s.failures + (r.fumble ? 2 : 1) }
+  const next = r.success ? { ...s, successes: s.successes + 1 } : { ...s, failures: s.failures + (r.fumble ? 2 : 1) }
   return { state: next, outcome: resolveDeathChecks(next) }
 }
 

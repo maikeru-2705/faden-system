@@ -35,11 +35,7 @@
   ],
   "tags": [],
   "aktionenProPhase": 1,
-  "faehigkeiten": [
-    "erstarrung_bei_treffer",
-    "zehren",
-    "name_dringt_durch"
-  ],
+  "faehigkeiten": ["erstarrung_bei_treffer", "zehren", "name_dringt_durch"],
   "gespraeche": [],
   "alt5e": "Zehrer (HG 3)",
   "beschreibung": "Zehrt an fremden Wünschen."

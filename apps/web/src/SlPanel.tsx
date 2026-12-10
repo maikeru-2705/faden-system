@@ -43,14 +43,26 @@ interface Props {
   setPlatzieren: (f: ((x: number, y: number) => void) | null) => void
 }
 
-export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, meldung, versetzen, setVersetzen, musikBefehl, platzieren, setPlatzieren }: Props) {
+export function SlPanel({
+  stand,
+  anwesenheit,
+  auswahl,
+  befehl,
+  rueckgaengig,
+  meldung,
+  versetzen,
+  setVersetzen,
+  musikBefehl,
+  platzieren,
+  setPlatzieren,
+}: Props) {
   const [name, setName] = useState('')
   const [links, setLinks] = useState<Record<string, string>>({})
   const [begegnung, setBegegnung] = useState([...content.begegnungen.keys()][0] ?? '')
   const b = content.begegnungen.get(begegnung)
   const [startzone, setStartzone] = useState('')
   const zonen = b ? b.startzonen : []
-  const zone = zonen.includes(startzone) ? startzone : zonen[0] ?? ''
+  const zone = zonen.includes(startzone) ? startzone : (zonen[0] ?? '')
   const c = inhaltFuer(stand)
   const [teilnehmerWahl, setTeilnehmer] = useState<string[] | null>(null)
   const [mitAufstellung, setMitAufstellung] = useState(true)
@@ -58,7 +70,9 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
   const zonenFelder = b ? (content.karten.get(b.karte)?.zonen.find((z) => z.id === zone)?.felder.length ?? 0) : 0
 
   // Unterreiter (E-88): während der Runde zuerst „Runde“, sonst „Begegnung“ bzw. „Spieler“, solange niemand eingeladen ist
-  const [bereich, setBereich] = useState<Bereich>(() => (stand.begegnung ? 'runde' : stand.erkundung ? 'erkundung' : anwesenheit.spieler.length ? 'begegnung' : 'spieler'))
+  const [bereich, setBereich] = useState<Bereich>(() =>
+    stand.begegnung ? 'runde' : stand.erkundung ? 'erkundung' : anwesenheit.spieler.length ? 'begegnung' : 'spieler',
+  )
   useEffect(() => {
     if (stand.begegnung) setBereich('runde')
     else if (stand.erkundung) setBereich('erkundung')
@@ -101,109 +115,123 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
         </section>
       )}
       {bereich === 'erkundung' && (
-        <ErkundungSteuerung stand={stand} ausfuehren={ausfuehren} teilnehmer={teilnehmer} setTeilnehmer={setTeilnehmer} platzieren={platzieren} setPlatzieren={setPlatzieren} />
+        <ErkundungSteuerung
+          stand={stand}
+          ausfuehren={ausfuehren}
+          teilnehmer={teilnehmer}
+          setTeilnehmer={setTeilnehmer}
+          platzieren={platzieren}
+          setPlatzieren={setPlatzieren}
+        />
       )}
       {bereich === 'szene' && <SzenenSteuerung stand={stand} anwesenheit={anwesenheit} ausfuehren={ausfuehren} musikBefehl={musikBefehl} />}
-      {bereich === 'spieler' && (<>
-      <section className="panel">
-        <h2>Spieler einladen</h2>
-        <form
-          className="zeile"
-          onSubmit={async (ev) => {
-            ev.preventDefault()
-            if (!name.trim()) return
-            try {
-              const r = await api.spielerEinladen(name.trim())
-              linkZeigen(r.id, r.pfad)
-              setName('')
-              meldung(null)
-            } catch (err) {
-              meldung((err as Error).message)
-            }
-          }}
-        >
-          <input id="sl-einladen-name" placeholder="Name des Spielers" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
-          <button type="submit">Link erstellen</button>
-        </form>
-        <ul className="liste">
-          {anwesenheit.spieler.map((s) => {
-            const online = anwesenheit.online.some((o) => o.id === s.id)
-            return (
-              <li key={s.id}>
-                <div className="zeile">
-                  <span className={online ? 'punkt online' : 'punkt'} aria-label={online ? 'online' : 'offline'} />
-                  <strong>{s.name}</strong>
-                  {s.widerrufen && <span className="warn">widerrufen</span>}
-                  <span className="wachsen" />
-                  <button
-                    className="leise"
-                    onClick={async () => {
-                      try {
-                        const r = await api.neuerLink(s.id)
-                        linkZeigen(s.id, r.pfad)
-                      } catch (err) {
-                        meldung((err as Error).message)
-                      }
+      {bereich === 'spieler' && (
+        <>
+          <section className="panel">
+            <h2>Spieler einladen</h2>
+            <form
+              className="zeile"
+              onSubmit={async (ev) => {
+                ev.preventDefault()
+                if (!name.trim()) return
+                try {
+                  const r = await api.spielerEinladen(name.trim())
+                  linkZeigen(r.id, r.pfad)
+                  setName('')
+                  meldung(null)
+                } catch (err) {
+                  meldung((err as Error).message)
+                }
+              }}
+            >
+              <input id="sl-einladen-name" placeholder="Name des Spielers" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
+              <button type="submit">Link erstellen</button>
+            </form>
+            <ul className="liste">
+              {anwesenheit.spieler.map((s) => {
+                const online = anwesenheit.online.some((o) => o.id === s.id)
+                return (
+                  <li key={s.id}>
+                    <div className="zeile">
+                      <span className={online ? 'punkt online' : 'punkt'} aria-label={online ? 'online' : 'offline'} />
+                      <strong>{s.name}</strong>
+                      {s.widerrufen && <span className="warn">widerrufen</span>}
+                      <span className="wachsen" />
+                      <button
+                        className="leise"
+                        onClick={async () => {
+                          try {
+                            const r = await api.neuerLink(s.id)
+                            linkZeigen(s.id, r.pfad)
+                          } catch (err) {
+                            meldung((err as Error).message)
+                          }
+                        }}
+                      >
+                        Neuer Link
+                      </button>
+                      {!s.widerrufen && (
+                        <button className="leise" onClick={() => api.spielerWiderrufen(s.id).catch((e: Error) => meldung(e.message))}>
+                          Sperren
+                        </button>
+                      )}
+                    </div>
+                    {links[s.id] && <LinkKasten url={links[s.id]!} />}
+                  </li>
+                )
+              })}
+            </ul>
+            <p className="hinweis">Jeder Link ist ein Schlüssel. Nur an die richtige Person schicken. „Neuer Link“ macht den alten ungültig.</p>
+          </section>
+
+          <section className="panel">
+            <h2>Erben zuteilen</h2>
+            <p className="hinweis">Spielerfiguren steuert automatisch, wer sie erschaffen hat.</p>
+            <div className="raster-2">
+              {[...content.figuren.values()].map((f) => (
+                <label key={f.id}>
+                  {f.name.split(' ')[0]}
+                  <select
+                    value={stand.zuteilung[f.id] ?? ''}
+                    onChange={(ev) => {
+                      const sp = anwesenheit.spieler.find((s) => s.id === ev.target.value)
+                      ausfuehren({ typ: 'zuteilen', figur: f.id, spieler: ev.target.value || null, ...(sp ? { spielerName: sp.name } : {}) })
                     }}
                   >
-                    Neuer Link
-                  </button>
-                  {!s.widerrufen && (
-                    <button className="leise" onClick={() => api.spielerWiderrufen(s.id).catch((e: Error) => meldung(e.message))}>
-                      Sperren
-                    </button>
-                  )}
-                </div>
-                {links[s.id] && <LinkKasten url={links[s.id]!} />}
-              </li>
-            )
-          })}
-        </ul>
-        <p className="hinweis">Jeder Link ist ein Schlüssel. Nur an die richtige Person schicken. „Neuer Link“ macht den alten ungültig.</p>
-      </section>
-
-      <section className="panel">
-        <h2>Erben zuteilen</h2>
-        <p className="hinweis">Spielerfiguren steuert automatisch, wer sie erschaffen hat.</p>
-        <div className="raster-2">
-          {[...content.figuren.values()].map((f) => (
-            <label key={f.id}>
-              {f.name.split(' ')[0]}
-              <select
-                value={stand.zuteilung[f.id] ?? ''}
-                onChange={(ev) => {
-                  const sp = anwesenheit.spieler.find((s) => s.id === ev.target.value)
-                  ausfuehren({ typ: 'zuteilen', figur: f.id, spieler: ev.target.value || null, ...(sp ? { spielerName: sp.name } : {}) })
-                }}
-              >
-                <option value="">Spielleitung</option>
-                {anwesenheit.spieler
-                  .filter((s) => !s.widerrufen)
-                  .map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
-          ))}
-        </div>
-      </section>
-      <section className="panel">
-        <h2>Sicherung</h2>
-        <p className="hinweis">Kopie des Spielstands (Figuren, Protokoll, Spieler) als Datei. Musik, Bilder und Klänge liegen in daten/ und werden mit dem Ordner gesichert.</p>
-        <div className="knopf-reihe">
-          <a className="knopf" href="/api/sl/sicherung" download>
-            Sicherung herunterladen
-          </a>
-        </div>
-      </section>
-      </>)}
+                    <option value="">Spielleitung</option>
+                    {anwesenheit.spieler
+                      .filter((s) => !s.widerrufen)
+                      .map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+          </section>
+          <section className="panel">
+            <h2>Sicherung</h2>
+            <p className="hinweis">
+              Kopie des Spielstands (Figuren, Protokoll, Spieler) als Datei. Musik, Bilder und Klänge liegen in daten/ und werden mit dem Ordner gesichert.
+            </p>
+            <div className="knopf-reihe">
+              <a className="knopf" href="/api/sl/sicherung" download>
+                Sicherung herunterladen
+              </a>
+            </div>
+          </section>
+        </>
+      )}
 
       {bereich === 'begegnung' && !stand.begegnung && Object.values(stand.figuren).some((f) => f.status === 'freigegeben') && (
         <section className="panel">
           <h2>Kapitel und Lager</h2>
-          <p className="hinweis">HP, Haltbarkeit und Wunden bleiben zwischen den Begegnungen; Erstarrung endet mit dem Kampf. Das Lager (etwa einmal pro Session) stellt alles wieder her.</p>
+          <p className="hinweis">
+            HP, Haltbarkeit und Wunden bleiben zwischen den Begegnungen; Erstarrung endet mit dem Kampf. Das Lager (etwa einmal pro Session) stellt alles wieder
+            her.
+          </p>
           <ul className="liste klein">
             {Object.values(stand.figuren)
               .filter((f) => f.status === 'freigegeben')
@@ -223,88 +251,101 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
               ))}
           </ul>
           <div className="knopf-reihe">
-            <button onClick={() => ausfuehren({ typ: 'lager_aufschlagen' })} disabled={!Object.values(stand.figuren).some((f) => f.kapitel) && !Object.values(stand.einheiten).some((e) => e.seite === 'spieler' && e.hp < e.maxHp)}>
+            <button
+              onClick={() => ausfuehren({ typ: 'lager_aufschlagen' })}
+              disabled={
+                !Object.values(stand.figuren).some((f) => f.kapitel) && !Object.values(stand.einheiten).some((e) => e.seite === 'spieler' && e.hp < e.maxHp)
+              }
+            >
               Lager aufschlagen
             </button>
           </div>
         </section>
       )}
       {bereich === 'begegnung' && (
-      <section className="panel">
-        <h2>Begegnung</h2>
-        <label>
-          Begegnung
-          <select id="sl-begegnung" value={begegnung} onChange={(e) => setBegegnung(e.target.value)}>
-            {[...content.begegnungen.values()].map((x) => (
-              <option key={x.id} value={x.id}>
-                {x.ort} – {x.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        {zonen.length > 1 && (
+        <section className="panel">
+          <h2>Begegnung</h2>
           <label>
-            Startzone der Erben
-            <select id="sl-startzone" value={zone} onChange={(e) => setStartzone(e.target.value)}>
-              {zonen.map((z) => (
-                <option key={z} value={z}>
-                  {content.karten.get(b!.karte)!.zonen.find((x) => x.id === z)?.name ?? z}
+            Begegnung
+            <select id="sl-begegnung" value={begegnung} onChange={(e) => setBegegnung(e.target.value)}>
+              {[...content.begegnungen.values()].map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.ort} – {x.name}
                 </option>
               ))}
             </select>
           </label>
-        )}
-        {b && (
-          <details>
-            <summary>Sonderregeln ({b.regeln.length})</summary>
-            <ul className="regeln">
-              {b.regeln.map((r, i) => (
-                <li key={i}>{r}</li>
-              ))}
-              <li>
-                <strong>Sieg:</strong> {b.siegbedingung}
-              </li>
-            </ul>
-          </details>
-        )}
-        <fieldset className="teilnehmer">
-          <legend>
-            Es kämpfen mit ({teilnehmer.length}/{zonenFelder} Startfelder)
-          </legend>
-          {[...c.figuren.values()].map((f) => (
-            <label key={f.id} className="check">
-              <input
-                type="checkbox"
-                checked={teilnehmer.includes(f.id)}
-                disabled={(stand.figuren[f.id]?.kapitel?.wunden ?? 0) >= WUNDEN_GRENZE}
-                onChange={(e) => setTeilnehmer(e.target.checked ? [...teilnehmer, f.id] : teilnehmer.filter((x) => x !== f.id))}
-              />
-              {f.name.split(' ')[0]}
-              {stand.figuren[f.id] ? ' (Spielerfigur)' : f.begleiter ? ' (Begleiter)' : ''}
-              {(stand.figuren[f.id]?.kapitel?.wunden ?? 0) >= WUNDEN_GRENZE && <span className="warn"> – {WUNDEN_GRENZE} Wunden, bis zum Lager nicht einsetzbar</span>}
+          {zonen.length > 1 && (
+            <label>
+              Startzone der Erben
+              <select id="sl-startzone" value={zone} onChange={(e) => setStartzone(e.target.value)}>
+                {zonen.map((z) => (
+                  <option key={z} value={z}>
+                    {content.karten.get(b!.karte)!.zonen.find((x) => x.id === z)?.name ?? z}
+                  </option>
+                ))}
+              </select>
             </label>
-          ))}
-        </fieldset>
-        <div className="knopf-reihe">
-          <label className="check" title="Die Spieler stellen ihre Einheiten in der Startzone um; du beginnst dann den Kampf">
-            <input type="checkbox" checked={mitAufstellung} onChange={(e) => setMitAufstellung(e.target.checked)} /> Aufstellung vor dem Kampf
-          </label>
-          {stand.erkundung && <p className="hinweis">Während der Erkundung beginnt der Kampf auf der Karte: Reiter „Erkundung“, „Kampf hier beginnen“.</p>}
-          <button className="primaer" disabled={!!stand.erkundung} onClick={() => ausfuehren({ typ: 'begegnung_starten', begegnung, startzone: zone, teilnehmer, aufstellung: mitAufstellung })}>
-            {stand.begegnung ? 'Neu starten' : 'Starten'}
-          </button>
-          {stand.begegnung && (
-            <button title="Abrupt beenden, ohne Sieg oder Niederlage" onClick={() => ausfuehren({ typ: 'begegnung_beenden' })}>
-              {stand.ausgang ? 'Abschließen' : stand.erkundung ? 'Kampf abbrechen' : 'Abbrechen'}
-            </button>
           )}
-        </div>
-      </section>
+          {b && (
+            <details>
+              <summary>Sonderregeln ({b.regeln.length})</summary>
+              <ul className="regeln">
+                {b.regeln.map((r, i) => (
+                  <li key={i}>{r}</li>
+                ))}
+                <li>
+                  <strong>Sieg:</strong> {b.siegbedingung}
+                </li>
+              </ul>
+            </details>
+          )}
+          <fieldset className="teilnehmer">
+            <legend>
+              Es kämpfen mit ({teilnehmer.length}/{zonenFelder} Startfelder)
+            </legend>
+            {[...c.figuren.values()].map((f) => (
+              <label key={f.id} className="check">
+                <input
+                  type="checkbox"
+                  checked={teilnehmer.includes(f.id)}
+                  disabled={(stand.figuren[f.id]?.kapitel?.wunden ?? 0) >= WUNDEN_GRENZE}
+                  onChange={(e) => setTeilnehmer(e.target.checked ? [...teilnehmer, f.id] : teilnehmer.filter((x) => x !== f.id))}
+                />
+                {f.name.split(' ')[0]}
+                {stand.figuren[f.id] ? ' (Spielerfigur)' : f.begleiter ? ' (Begleiter)' : ''}
+                {(stand.figuren[f.id]?.kapitel?.wunden ?? 0) >= WUNDEN_GRENZE && (
+                  <span className="warn"> – {WUNDEN_GRENZE} Wunden, bis zum Lager nicht einsetzbar</span>
+                )}
+              </label>
+            ))}
+          </fieldset>
+          <div className="knopf-reihe">
+            <label className="check" title="Die Spieler stellen ihre Einheiten in der Startzone um; du beginnst dann den Kampf">
+              <input type="checkbox" checked={mitAufstellung} onChange={(e) => setMitAufstellung(e.target.checked)} /> Aufstellung vor dem Kampf
+            </label>
+            {stand.erkundung && <p className="hinweis">Während der Erkundung beginnt der Kampf auf der Karte: Reiter „Erkundung“, „Kampf hier beginnen“.</p>}
+            <button
+              className="primaer"
+              disabled={!!stand.erkundung}
+              onClick={() => ausfuehren({ typ: 'begegnung_starten', begegnung, startzone: zone, teilnehmer, aufstellung: mitAufstellung })}
+            >
+              {stand.begegnung ? 'Neu starten' : 'Starten'}
+            </button>
+            {stand.begegnung && (
+              <button title="Abrupt beenden, ohne Sieg oder Niederlage" onClick={() => ausfuehren({ typ: 'begegnung_beenden' })}>
+                {stand.ausgang ? 'Abschließen' : stand.erkundung ? 'Kampf abbrechen' : 'Abbrechen'}
+              </button>
+            )}
+          </div>
+        </section>
       )}
 
       {bereich === 'runde' && stand.begegnung && (
         <section className="panel">
-          <h2>{stand.runde === 0 ? 'Hinterhalt' : `Runde ${stand.runde}`} · {stand.phase === 'spieler' ? 'Spielerphase' : 'Gegnerphase'}</h2>
+          <h2>
+            {stand.runde === 0 ? 'Hinterhalt' : `Runde ${stand.runde}`} · {stand.phase === 'spieler' ? 'Spielerphase' : 'Gegnerphase'}
+          </h2>
           {stand.erkundung && <p className="hinweis">Kampf auf der Erkundungskarte: Nach dem Abschließen geht die Erkundung hier weiter.</p>}
           <AusgangSteuerung stand={stand} ausfuehren={ausfuehren} />
           <Sieg stand={stand} ausfuehren={ausfuehren} />
@@ -346,7 +387,11 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
             </label>
             <label>
               Erstarrung
-              <select id="sl-erstarrung" value={auswahl.erstarrung} onChange={(e) => ausfuehren({ typ: 'sl_einheit', id: auswahl.id, patch: { erstarrung: Number(e.target.value) } })}>
+              <select
+                id="sl-erstarrung"
+                value={auswahl.erstarrung}
+                onChange={(e) => ausfuehren({ typ: 'sl_einheit', id: auswahl.id, patch: { erstarrung: Number(e.target.value) } })}
+              >
                 {[0, 1, 2, 3, 4].map((n) => (
                   <option key={n} value={n}>
                     {n}
@@ -388,15 +433,25 @@ export function SlPanel({ stand, anwesenheit, auswahl, befehl, rueckgaengig, mel
             </button>
             <button onClick={() => ausfuehren({ typ: 'sl_einheit', id: auswahl.id, patch: { hatBewegt: false, hatGehandelt: false } })}>Zug zurückgeben</button>
             {auswahl.amBoden ? (
-              <button onClick={() => ausfuehren({ typ: 'sl_einheit', id: auswahl.id, patch: { amBoden: null, hp: Math.max(1, auswahl.hp) } })}>Aufstehen lassen</button>
+              <button onClick={() => ausfuehren({ typ: 'sl_einheit', id: auswahl.id, patch: { amBoden: null, hp: Math.max(1, auswahl.hp) } })}>
+                Aufstehen lassen
+              </button>
             ) : (
               auswahl.seite === 'spieler' && (
-                <button onClick={() => ausfuehren({ typ: 'sl_einheit', id: auswahl.id, patch: { hp: 0, amBoden: { kind: 'countdown', remaining: 2, carried: false } } })}>
+                <button
+                  onClick={() =>
+                    ausfuehren({ typ: 'sl_einheit', id: auswahl.id, patch: { hp: 0, amBoden: { kind: 'countdown', remaining: 2, carried: false } } })
+                  }
+                >
                   Zu Boden
                 </button>
               )
             )}
-            <button onClick={() => ausfuehren({ typ: 'sl_einheit', id: auswahl.id, patch: { aktiv: !auswahl.aktiv, status: auswahl.aktiv ? 'zurueckgezogen' : 'kampfbereit' } })}>
+            <button
+              onClick={() =>
+                ausfuehren({ typ: 'sl_einheit', id: auswahl.id, patch: { aktiv: !auswahl.aktiv, status: auswahl.aktiv ? 'zurueckgezogen' : 'kampfbereit' } })
+              }
+            >
               {auswahl.aktiv ? 'Vom Feld nehmen' : 'Aufs Feld'}
             </button>
           </div>
@@ -442,7 +497,12 @@ function BarriereWerkzeug({ e, stand, ausfuehren }: { e: EinheitState; stand: Sp
 /** Gambit ankündigen (E-124): Die Felder leuchten für alle, bis die SL die Seite ausführt. */
 function Ankuendigen({ e, stand, ausfuehren }: { e: EinheitState; stand: Spielstand; ausfuehren: (b: Befehl) => Promise<void> | void }) {
   const c = inhaltFuer(stand)
-  const gambits = [...c.faehigkeiten.values()].filter((f) => f.effekte.some((x) => x.typ === 'gambit')).filter((f) => gambitAnkuendbar(c, stand, e, f.id).length > 0 && (e.quelle.kind === 'gegner' ? c.gegner.get(e.quelle.vorlage)?.faehigkeiten.includes(f.id) : false))
+  const gambits = [...c.faehigkeiten.values()]
+    .filter((f) => f.effekte.some((x) => x.typ === 'gambit'))
+    .filter(
+      (f) =>
+        gambitAnkuendbar(c, stand, e, f.id).length > 0 && (e.quelle.kind === 'gegner' ? c.gegner.get(e.quelle.vorlage)?.faehigkeiten.includes(f.id) : false),
+    )
   if (!gambits.length) return null
   return (
     <details>
@@ -477,7 +537,12 @@ function Ankuendigungen({ stand, ausfuehren }: { stand: Spielstand; ausfuehren: 
               <span>
                 {von?.name}: <strong>{content.faehigkeiten.get(a.faehigkeit)?.name ?? a.faehigkeit}</strong> · {a.felder.length} Felder
               </span>
-              <button className="primaer" disabled={!dran} title={dran ? '' : 'In der Phase der Einheit, solange sie handeln kann'} onClick={() => ausfuehren({ typ: 'angekuendigtes_ausfuehren', ankuendigung: a.id })}>
+              <button
+                className="primaer"
+                disabled={!dran}
+                title={dran ? '' : 'In der Phase der Einheit, solange sie handeln kann'}
+                onClick={() => ausfuehren({ typ: 'angekuendigtes_ausfuehren', ankuendigung: a.id })}
+              >
                 Ausführen
               </button>
               <button className="leise" onClick={() => ausfuehren({ typ: 'ankuendigung_verwerfen', ankuendigung: a.id })}>
@@ -551,7 +616,11 @@ function AusgangSteuerung({ stand, ausfuehren }: { stand: Spielstand; ausfuehren
           <button className="primaer" onClick={() => ausfuehren({ typ: 'begegnung_beenden' })}>
             Abschließen
           </button>
-          <button className="leise" title="Ausgang zurücknehmen; in dieser Begegnung dann nicht mehr von selbst" onClick={() => ausfuehren({ typ: 'begegnung_ausgang', art: null })}>
+          <button
+            className="leise"
+            title="Ausgang zurücknehmen; in dieser Begegnung dann nicht mehr von selbst"
+            onClick={() => ausfuehren({ typ: 'begegnung_ausgang', art: null })}
+          >
             Zurücknehmen, weiterkämpfen
           </button>
         </div>
@@ -579,9 +648,28 @@ function Sieg({ stand, ausfuehren }: { stand: Spielstand; ausfuehren: (b: Befehl
   const b = stand.begegnung ? content.begegnungen.get(stand.begegnung) : undefined
   return (
     <div className="sieg" role="status">
-      <strong>Sieg? {s.zeilen.filter((z) => z.erfuellt).map((z) => z.text).join(' · ')} – erfüllt.</strong>
+      <strong>
+        Sieg?{' '}
+        {s.zeilen
+          .filter((z) => z.erfuellt)
+          .map((z) => z.text)
+          .join(' · ')}{' '}
+        – erfüllt.
+      </strong>
       {b && <p className="hinweis">Siegbedingung: {b.siegbedingung}</p>}
-      <button className="primaer" onClick={() => ausfuehren({ typ: 'begegnung_ausgang', art: 'sieg', grund: s.zeilen.filter((z) => z.erfuellt).map((z) => z.text).join(' · ') })}>
+      <button
+        className="primaer"
+        onClick={() =>
+          ausfuehren({
+            typ: 'begegnung_ausgang',
+            art: 'sieg',
+            grund: s.zeilen
+              .filter((z) => z.erfuellt)
+              .map((z) => z.text)
+              .join(' · '),
+          })
+        }
+      >
         Gewonnen
       </button>
     </div>
@@ -680,14 +768,22 @@ function ErkundungSteuerung({
               </legend>
               {[...c.figuren.values()].map((f) => (
                 <label key={f.id} className="check">
-                  <input type="checkbox" checked={teilnehmer.includes(f.id)} onChange={(e) => setTeilnehmer(e.target.checked ? [...teilnehmer, f.id] : teilnehmer.filter((x) => x !== f.id))} />
+                  <input
+                    type="checkbox"
+                    checked={teilnehmer.includes(f.id)}
+                    onChange={(e) => setTeilnehmer(e.target.checked ? [...teilnehmer, f.id] : teilnehmer.filter((x) => x !== f.id))}
+                  />
                   {f.name.split(' ')[0]}
                   {stand.figuren[f.id] ? ' (Spielerfigur)' : f.begleiter ? ' (Begleiter)' : ''}
                 </label>
               ))}
             </fieldset>
             <div className="knopf-reihe">
-              <button className="primaer" disabled={!!stand.begegnung || !zone} onClick={() => ausfuehren({ typ: 'erkundung_starten', karte: karteId, ...(zone ? { startzone: zone.id } : {}), teilnehmer })}>
+              <button
+                className="primaer"
+                disabled={!!stand.begegnung || !zone}
+                onClick={() => ausfuehren({ typ: 'erkundung_starten', karte: karteId, ...(zone ? { startzone: zone.id } : {}), teilnehmer })}
+              >
                 Erkundung beginnen
               </button>
             </div>
@@ -711,7 +807,8 @@ function ErkundungSteuerung({
         <h2>Erkundung: {karte?.name ?? stand.erkundung.karte}</h2>
         {!frei && <p className="hinweis">Es wird gekämpft. Nach dem Kampf („Runde“ → Abschließen bzw. Abbrechen) geht die Erkundung hier weiter.</p>}
         <label className="check" title="Spieler können ihre Figuren nicht mehr ziehen; du schon">
-          <input type="checkbox" checked={stand.erkundung.gesperrt} onChange={(e) => ausfuehren({ typ: 'erkundung_sperren', an: e.target.checked })} /> Bewegung anhalten
+          <input type="checkbox" checked={stand.erkundung.gesperrt} onChange={(e) => ausfuehren({ typ: 'erkundung_sperren', an: e.target.checked })} /> Bewegung
+          anhalten
         </label>
         <h3>Bereiche</h3>
         {bereiche.length === 0 ? (
@@ -721,7 +818,11 @@ function ErkundungSteuerung({
             {bereiche.map((z) => (
               <li key={z.id}>
                 <label className="check">
-                  <input type="checkbox" checked={stand.erkundung!.aufgedeckt.includes(z.id)} onChange={(e) => ausfuehren({ typ: 'bereich_aufdecken', bereich: z.id, aufgedeckt: e.target.checked })} />
+                  <input
+                    type="checkbox"
+                    checked={stand.erkundung!.aufgedeckt.includes(z.id)}
+                    onChange={(e) => ausfuehren({ typ: 'bereich_aufdecken', bereich: z.id, aufgedeckt: e.target.checked })}
+                  />
                   {z.name} <span className="hinweis">({z.felder.length} Felder)</span>
                 </label>
                 {z.hinweis && <div className="hinweis">{z.hinweis}</div>}
@@ -760,7 +861,10 @@ function ErkundungSteuerung({
               aria-pressed={!!platzieren}
               onClick={() =>
                 setPlatzieren(
-                  platzieren ? null : (x: number, y: number) => void ausfuehren({ typ: 'marke_setzen', vorlage, stufe, x, y, ...(markenName.trim() ? { name: markenName.trim() } : {}) }),
+                  platzieren
+                    ? null
+                    : (x: number, y: number) =>
+                        void ausfuehren({ typ: 'marke_setzen', vorlage, stufe, x, y, ...(markenName.trim() ? { name: markenName.trim() } : {}) }),
                 )
               }
             >
@@ -779,10 +883,15 @@ function ErkundungSteuerung({
                   ))}
                 </select>
               </label>
-              <button disabled={!!platzieren} onClick={() => setPlatzieren((x: number, y: number) => {
-                void ausfuehren({ typ: 'marke_setzen', figur: dazu.id, x, y })
-                setPlatzieren(null)
-              })}>
+              <button
+                disabled={!!platzieren}
+                onClick={() =>
+                  setPlatzieren((x: number, y: number) => {
+                    void ausfuehren({ typ: 'marke_setzen', figur: dazu.id, x, y })
+                    setPlatzieren(null)
+                  })
+                }
+              >
                 Aufs Feld …
               </button>
             </div>
@@ -792,7 +901,10 @@ function ErkundungSteuerung({
               {marken.map((e) => (
                 <li key={e.id} className="zeile">
                   <span className="wachsen">
-                    {e.name} <span className="hinweis">[{e.x}, {e.y}]</span>
+                    {e.name}{' '}
+                    <span className="hinweis">
+                      [{e.x}, {e.y}]
+                    </span>
                   </span>
                   <button className="leise" onClick={() => ausfuehren({ typ: 'marke_entfernen', id: e.id })}>
                     Entfernen

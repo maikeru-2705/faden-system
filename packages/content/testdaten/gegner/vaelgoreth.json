@@ -35,11 +35,7 @@
   ],
   "tags": [],
   "aktionenProPhase": 1,
-  "faehigkeiten": [
-    "erstarrung_bei_treffer_schwer",
-    "zehren",
-    "benannt_werden"
-  ],
+  "faehigkeiten": ["erstarrung_bei_treffer_schwer", "zehren", "benannt_werden"],
   "gespraeche": [],
   "alt5e": "Night Hag, umgefärbt",
   "beschreibung": "Sennayas Bruder, der Fürst der Traumfresser. Lacht zu laut, frisst die letzten Träume."

@@ -40,11 +40,7 @@
   ],
   "tags": [],
   "aktionenProPhase": 1,
-  "faehigkeiten": [
-    "drehbuch_kennt_dich",
-    "gleichtakt",
-    "kristallzerfall"
-  ],
+  "faehigkeiten": ["drehbuch_kennt_dich", "gleichtakt", "kristallzerfall"],
   "gespraeche": [],
   "beschreibung": "Ein Schmied, umgeschrieben zum Brecher. Sein Hammer ist effektiv gegen Gepanzerte – das Gegenstück zu Bram."
 }

@@ -13,21 +13,23 @@ import fastifyStatic from '@fastify/static'
 import fastifyWebsocket from '@fastify/websocket'
 import type { WebSocket } from 'ws'
 import { seededRng } from '@faden/shared'
-import { ContentError, EIGEN_PRAEFIX, eigene, kernDaten, loadContent, mitEigenenInhalten, type Begegnung, type Content, type Karte, type Szene } from '@faden/content'
+import {
+  ContentError,
+  EIGEN_PRAEFIX,
+  eigene,
+  kernDaten,
+  loadContent,
+  mitEigenenInhalten,
+  type Begegnung,
+  type Content,
+  type Karte,
+  type Szene,
+} from '@faden/content'
 
 import { ID_MUSTER, type InhaltArt, type Inhalte, INHALT_ARTEN } from '@faden/content/dateien'
 import { alleEintraege, anzeigeName, austauschLesen, bildSchluessel, datenUrlBytes, exportieren, mitAbhaengigkeiten, type Eintrag } from './austausch.ts'
 
-import {
-  anwenden,
-  aufbauen,
-  befehlAusfuehren,
-  karteImNebel,
-  type Akteur,
-  type Befehl,
-  type GespeichertesEreignis,
-  type Spielstand,
-} from '@faden/game'
+import { anwenden, aufbauen, befehlAusfuehren, karteImNebel, type Akteur, type Befehl, type GespeichertesEreignis, type Spielstand } from '@faden/game'
 import { Datenbank } from './db.ts'
 import { MusikDienst } from './musik.ts'
 import { BilderDienst, MAX_BILD_BYTES } from './bilder.ts'
@@ -171,7 +173,10 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     return [...online.entries()].map(([id, name]) => ({ id, name }))
   }
   const spielerFuer = (ich: Ich) =>
-    db.spielerListe().filter((s) => !s.widerrufen || ich.rolle === 'sl').map((s) => ({ id: s.id, name: s.name, widerrufen: !!s.widerrufen }))
+    db
+      .spielerListe()
+      .filter((s) => !s.widerrufen || ich.rolle === 'sl')
+      .map((s) => ({ id: s.id, name: s.name, widerrufen: !!s.widerrufen }))
   const anwesenheitSenden = () => {
     for (const v of verbindungen) senden(v, { typ: 'anwesenheit', online: anwesend(), spieler: spielerFuer(v.ich) })
   }
@@ -183,9 +188,11 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
 
   // ── Musik (E-75 bis E-77) ──────────────────────────────────────────────────
   const musikDaten = () => (musik ? { zustand: musik.zustand, titel: musik.titel(), jetzt: Date.now() } : null)
-  const musik = opt.musikOrdner ? new MusikDienst(db, opt.musikOrdner, () => {
-    for (const v of verbindungen) senden(v, { typ: 'musik', musik: musikDaten() })
-  }) : null
+  const musik = opt.musikOrdner
+    ? new MusikDienst(db, opt.musikOrdner, () => {
+        for (const v of verbindungen) senden(v, { typ: 'musik', musik: musikDaten() })
+      })
+    : null
   app.addHook('onClose', async () => musik?.beenden())
 
   // ── Bilder für die Kampfszene (E-81) ───────────────────────────────────────
@@ -207,30 +214,56 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     kategorien: [...content.kategorien.values()],
   })
   /** Spieler sehen keine SL-Notizen (E-68) und nur die Szene, die ihnen gerade gezeigt wird (E-102). */
-  const inhaltFuer = (ich: Ich): { karten: Karte[]; begegnungen: Begegnung[]; szenen: Szene[]; faehigkeiten: unknown[]; kampfkuenste: unknown[]; figuren: unknown[]; gegner: unknown[]; kategorien: unknown[] } => {
+  const inhaltFuer = (
+    ich: Ich,
+  ): {
+    karten: Karte[]
+    begegnungen: Begegnung[]
+    szenen: Szene[]
+    faehigkeiten: unknown[]
+    kampfkuenste: unknown[]
+    figuren: unknown[]
+    gegner: unknown[]
+    kategorien: unknown[]
+  } => {
     const karten = [...content.karten.values()]
     const begegnungen = [...content.begegnungen.values()]
     // Eigene Fähigkeiten und Künste brauchen alle (Bogen, Vorhersage); sie sind keine SL-Geheimnisse
     // Werte der Erben und Gegner aus der Werkstatt ebenso (Statusbild, Vorhersage, Bögen)
-    const regeln = { faehigkeiten: eigene(content.faehigkeiten), kampfkuenste: eigene(content.kampfkuenste), figuren: [...content.figuren.values()], gegner: [...content.gegner.values()], kategorien: [...content.kategorien.values()] }
+    const regeln = {
+      faehigkeiten: eigene(content.faehigkeiten),
+      kampfkuenste: eigene(content.kampfkuenste),
+      figuren: [...content.figuren.values()],
+      gegner: [...content.gegner.values()],
+      kategorien: [...content.kategorien.values()],
+    }
     if (ich.rolle === 'sl') return { karten, begegnungen, szenen: [...content.szenen.values()], ...regeln }
-    const gezeigt = stand.szene && (stand.szene.an === null || (ich.id !== null && stand.szene.an.includes(ich.id))) ? content.szenen.get(stand.szene.id) : undefined
+    const gezeigt =
+      stand.szene && (stand.szene.an === null || (ich.id !== null && stand.szene.an.includes(ich.id))) ? content.szenen.get(stand.szene.id) : undefined
     // Erkundungskarten im Nebel (E-132): Zonen, auf die Begegnungen verweisen, bleiben
-    const gebraucht = new Set(begegnungen.flatMap((b) => [...b.startzonen, ...b.verstaerkung.flatMap((v) => (v.zone ? [v.zone] : [])), ...b.sieg.flatMap((s) => (s.art === 'feld_erreichen' ? [s.zone] : []))]))
+    const gebraucht = new Set(
+      begegnungen.flatMap((b) => [
+        ...b.startzonen,
+        ...b.verstaerkung.flatMap((v) => (v.zone ? [v.zone] : [])),
+        ...b.sieg.flatMap((s) => (s.art === 'feld_erreichen' ? [s.zone] : [])),
+      ]),
+    )
     const aufgedeckt = (id: string) => (stand.erkundung?.karte === id ? stand.erkundung.aufgedeckt : [])
     return {
       ...regeln,
       // Kampfgespräche (E-133) erfahren Spieler erst, wenn sie laufen
       gegner: regeln.gegner.map((g) => ({ ...(g as object), gespraeche: [] })),
       szenen: gezeigt ? [{ ...gezeigt, notiz: undefined }] : [],
-      karten: karten.map((k) => karteImNebel(k, aufgedeckt(k.id), gebraucht)).map((k) => ({
-        ...k,
-        vorlage: undefined,
-        vorlageAusrichtung: undefined,
-        objekte: k.objekte.map(({ hinweis: _h, ...o }) => o),
-        // Zonen bleiben (Begegnungen verweisen darauf), nur die SL-Hinweise fallen weg
-        zonen: k.zonen.map(({ hinweis: _h, ...z }) => z),
-      })),
+      karten: karten
+        .map((k) => karteImNebel(k, aufgedeckt(k.id), gebraucht))
+        .map((k) => ({
+          ...k,
+          vorlage: undefined,
+          vorlageAusrichtung: undefined,
+          objekte: k.objekte.map(({ hinweis: _h, ...o }) => o),
+          // Zonen bleiben (Begegnungen verweisen darauf), nur die SL-Hinweise fallen weg
+          zonen: k.zonen.map(({ hinweis: _h, ...z }) => z),
+        })),
       begegnungen: begegnungen.map((b) => ({
         ...b,
         regeln: [],
@@ -265,15 +298,32 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     for (const { art, id, daten } of aenderungen) {
       if (!(INHALT_ARTEN as readonly string[]).includes(art)) return { ok: false, code: 400, fehler: 'Unbekannte Inhaltsart.' }
       if (typeof id !== 'string' || !ID_MUSTER.test(id)) return { ok: false, code: 400, fehler: 'Ungültige ID: nur a–z, 0–9 und _ (höchstens 60 Zeichen).' }
-      if ((art === 'faehigkeiten' || art === 'kampfkuenste') && !id.startsWith(EIGEN_PRAEFIX)) return { ok: false, code: 400, fehler: `Eigene Fähigkeiten und Künste beginnen mit „${EIGEN_PRAEFIX}“; eingebaute lassen sich nicht ändern.` }
+      if ((art === 'faehigkeiten' || art === 'kampfkuenste') && !id.startsWith(EIGEN_PRAEFIX))
+        return { ok: false, code: 400, fehler: `Eigene Fähigkeiten und Künste beginnen mit „${EIGEN_PRAEFIX}“; eingebaute lassen sich nicht ändern.` }
       // Erben und Gegner: nicht, solange sie in der laufenden Begegnung stehen (Werte, HP, Waffen gelten ab Kampfbeginn)
-      if ((art === 'figuren' || art === 'gegner') && stand.begegnung && Object.values(stand.einheiten).some((e) => (art === 'figuren' ? e.quelle.kind === 'figur' && e.quelle.id === id : e.quelle.kind === 'gegner' && e.quelle.vorlage === id))) {
+      if (
+        (art === 'figuren' || art === 'gegner') &&
+        stand.begegnung &&
+        Object.values(stand.einheiten).some((e) =>
+          art === 'figuren' ? e.quelle.kind === 'figur' && e.quelle.id === id : e.quelle.kind === 'gegner' && e.quelle.vorlage === id,
+        )
+      ) {
         return { ok: false, code: 409, fehler: `„${id}“ steht in der laufenden Begegnung. Erst die Begegnung beenden, dann ändern.` }
       }
       if (art === 'figuren' && daten !== null && stand.figuren[id]) return { ok: false, code: 409, fehler: 'Diese ID gehört einer Spielerfigur.' }
-      if (art === 'figuren' && daten === null && stand.zuteilung[id]) return { ok: false, code: 409, fehler: 'Diese Figur ist einem Spieler zugeteilt. Erst die Zuteilung aufheben, dann löschen.' }
+      if (art === 'figuren' && daten === null && stand.zuteilung[id])
+        return { ok: false, code: 409, fehler: 'Diese Figur ist einem Spieler zugeteilt. Erst die Zuteilung aufheben, dann löschen.' }
       if (daten === null && (art === 'karten' ? stand.karte === id : art === 'begegnungen' ? stand.begegnung === id : stand.szene?.id === id)) {
-        return { ok: false, code: 409, fehler: art === 'karten' ? 'Auf dieser Karte läuft gerade eine Begegnung.' : art === 'begegnungen' ? 'Diese Begegnung läuft gerade.' : 'Diese Szene wird gerade gezeigt.' }
+        return {
+          ok: false,
+          code: 409,
+          fehler:
+            art === 'karten'
+              ? 'Auf dieser Karte läuft gerade eine Begegnung.'
+              : art === 'begegnungen'
+                ? 'Diese Begegnung läuft gerade.'
+                : 'Diese Szene wird gerade gezeigt.',
+        }
       }
       listen[art] = listen[art].filter((x) => x.id !== id)
       if (daten !== null) {
@@ -290,7 +340,9 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     }
     if (nurPruefen) return { ok: true }
     // In die Datenbank (E-141): geprüft und normalisiert, alle Änderungen in einem Zug
-    db.inhalteSchreiben(aenderungen.map(({ art, id, daten }) => ({ art, id, daten: daten === null ? null : (neu[art] as ReadonlyMap<string, unknown>).get(id) })))
+    db.inhalteSchreiben(
+      aenderungen.map(({ art, id, daten }) => ({ art, id, daten: daten === null ? null : (neu[art] as ReadonlyMap<string, unknown>).get(id) })),
+    )
     content = neu
     inhaltSenden()
     return { ok: true }
@@ -398,7 +450,10 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
       start = Math.max(0, start)
       ende = Math.min(d.groesse - 1, ende)
       if (start > ende) return reply.code(416).header('Content-Range', `bytes */${d.groesse}`).send()
-      reply.code(206).header('Content-Range', `bytes ${start}-${ende}/${d.groesse}`).header('Content-Length', ende - start + 1)
+      reply
+        .code(206)
+        .header('Content-Range', `bytes ${start}-${ende}/${d.groesse}`)
+        .header('Content-Length', ende - start + 1)
       return reply.send(musik!.strom(d.pfad, { start, end: ende }))
     }
     reply.header('Content-Length', d.groesse)
@@ -492,7 +547,9 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
   })
   app.delete('/api/sl/klaenge/:klang', { preHandler: nurSl }, async (req, reply) => {
     if (!klaenge) return reply.code(503).send({ fehler: 'Klangeffekte sind nicht eingerichtet.' })
-    return klaenge.loeschen((req.params as { klang: string }).klang) ? { ok: true } : reply.code(404).send({ fehler: 'Für diesen Klang ist keine Datei hinterlegt.' })
+    return klaenge.loeschen((req.params as { klang: string }).klang)
+      ? { ok: true }
+      : reply.code(404).send({ fehler: 'Für diesen Klang ist keine Datei hinterlegt.' })
   })
   app.get('/api/klaenge', async (req, reply) => {
     if (!ichAus(req)) return reply.code(401).send({ fehler: 'Nicht angemeldet.' })
@@ -514,7 +571,10 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     const name = `faden-sicherung-${new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-')}.db`
     const strom = createReadStream(datei)
     strom.on('close', () => rmSync(ordner, { recursive: true, force: true }))
-    reply.header('Content-Type', 'application/vnd.sqlite3').header('Content-Disposition', `attachment; filename="${name}"`).header('Content-Length', statSync(datei).size)
+    reply
+      .header('Content-Type', 'application/vnd.sqlite3')
+      .header('Content-Disposition', `attachment; filename="${name}"`)
+      .header('Content-Length', statSync(datei).size)
     return reply.send(strom)
   })
 
@@ -564,7 +624,9 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     })
     // Standard: Neues ja, Vorhandenes nur auf Wunsch, Unverändertes nie
     const gewaehlt = new Set(Array.isArray(auswahl) ? (auswahl as string[]) : vorschau.filter((v) => v.status === 'neu').map((v) => `${v.art}:${v.id}`))
-    const aenderungen = gelesen.eintraege.filter((e) => gewaehlt.has(`${e.art}:${e.id}`) && vorschau.find((v) => v.art === e.art && v.id === e.id)!.status !== 'gleich').map((e) => ({ art: e.art, id: e.id, daten: e.daten }))
+    const aenderungen = gelesen.eintraege
+      .filter((e) => gewaehlt.has(`${e.art}:${e.id}`) && vorschau.find((v) => v.art === e.art && v.id === e.id)!.status !== 'gleich')
+      .map((e) => ({ art: e.art, id: e.id, daten: e.daten }))
     const pruefung = aenderungen.length ? inhaltAendern(aenderungen, { hoechstens: 5000, nurPruefen: true }) : ({ ok: true } as Ergebnis)
     if (uebernehmen !== true) return { vorschau, auswahl: [...gewaehlt], pruefung }
     if (!aenderungen.length) return reply.code(400).send({ fehler: 'Nichts zu übernehmen.' })
@@ -709,7 +771,12 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
       }
       // Szene gezeigt/beendet: zuerst den passenden Inhalt schicken (nur Berechtigte bekommen den Text, E-102)
       // Erkundung (E-132): Bereich aufgedeckt, Erkundung begonnen/beendet – die Spieler bekommen die Karte neu
-      const nebel = (t: string) => t.startsWith('szene/') || t.startsWith('bereich/') || t === 'erkundung/gestartet' || t === 'erkundung/beendet' || (t === 'begegnung/gestartet' && !!stand.erkundung)
+      const nebel = (t: string) =>
+        t.startsWith('szene/') ||
+        t.startsWith('bereich/') ||
+        t === 'erkundung/gestartet' ||
+        t === 'erkundung/beendet' ||
+        (t === 'begegnung/gestartet' && !!stand.erkundung)
       if (neu.some((e) => nebel(e.ereignis.typ))) inhaltSenden()
       for (const w of verbindungen) {
         const liste = neu.filter((e) => sichtbar(w.ich, e))

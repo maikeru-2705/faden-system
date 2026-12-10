@@ -4,12 +4,7 @@
   "kategorie": "erben",
   "titel": "Die Stimme",
   "beschreibung": "Die Älteste. Wunsch. Trägt die anderen und Lios Laute mit der gerissenen Saite.",
-  "pfad": [
-    "novize",
-    "saenger",
-    "stimme",
-    "erste_stimme"
-  ],
+  "pfad": ["novize", "saenger", "stimme", "erste_stimme"],
   "stufe": 38,
   "basis": {
     "hp": 18,
@@ -45,23 +40,10 @@
     "wunschmagie": "B",
     "schwert": "C"
   },
-  "inventar": [
-    "dolchpaar",
-    "heiltrank"
-  ],
+  "inventar": ["dolchpaar", "heiltrank"],
   "waffe": "morgenlicht",
-  "kampfkuenste": [
-    "zornesschlag",
-    "nebelschlitzer",
-    "tiefer_fall"
-  ],
-  "ausgeruestet": [
-    "dramatischer_effekt_plus",
-    "lied_des_mutes",
-    "magiegrundlagen",
-    "rang_wunschmagie_b",
-    "rang_schwert_c"
-  ],
+  "kampfkuenste": ["zornesschlag", "nebelschlitzer", "tiefer_fall"],
+  "ausgeruestet": ["dramatischer_effekt_plus", "lied_des_mutes", "magiegrundlagen", "rang_wunschmagie_b", "rang_schwert_c"],
   "tierform": "Spatz",
   "steckbrief": {
     "alter": "24 Jahre",
@@ -84,20 +66,9 @@
         "text": "Trägt die anderen und singt allein weiter."
       }
     ],
-    "mag": [
-      "Sonnenaufgänge, auch die erfundenen",
-      "wenn alle schlafen und keiner fehlt",
-      "Lios Laute"
-    ],
-    "magNicht": [
-      "Stille",
-      "Fragen, auf die sie keine gute Antwort hat",
-      "warten müssen"
-    ],
-    "interessen": [
-      "Lieder",
-      "Lios Wiegenlied"
-    ],
+    "mag": ["Sonnenaufgänge, auch die erfundenen", "wenn alle schlafen und keiner fehlt", "Lios Laute"],
+    "magNicht": ["Stille", "Fragen, auf die sie keine gute Antwort hat", "warten müssen"],
+    "interessen": ["Lieder", "Lios Wiegenlied"],
     "wichtig": [
       {
         "name": "Lios Laute",

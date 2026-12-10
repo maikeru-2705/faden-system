@@ -2,7 +2,16 @@
  * Live-Verbindung zum Server: hält den Spielstand aktuell, schickt Befehle, verbindet neu.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { anwenden, leererStand, type Befehl, type GespeichertesEreignis, type MusikAktion, type MusikTitel, type MusikZustand, type Spielstand } from '@faden/game'
+import {
+  anwenden,
+  leererStand,
+  type Befehl,
+  type GespeichertesEreignis,
+  type MusikAktion,
+  type MusikTitel,
+  type MusikZustand,
+  type Spielstand,
+} from '@faden/game'
 import type { KritAnimationenAntwort } from '@faden/shared'
 import type { Ich } from './api.ts'
 import { inhaltSetzen } from './inhalt.ts'
@@ -115,7 +124,11 @@ export function useSpiel(): Spiel {
             setBilder((m.bilder as Record<string, number>) ?? {})
             break
           case 'kritAnimationen':
-            setKritAnimationen({ typen: m.typen as KritAnimationenAntwort['typen'], waffen: m.waffen as KritAnimationenAntwort['waffen'], bilder: m.bilder as KritAnimationenAntwort['bilder'] })
+            setKritAnimationen({
+              typen: m.typen as KritAnimationenAntwort['typen'],
+              waffen: m.waffen as KritAnimationenAntwort['waffen'],
+              bilder: m.bilder as KritAnimationenAntwort['bilder'],
+            })
             break
           case 'musik':
             musikUebernehmen(m.musik)
@@ -191,5 +204,21 @@ export function useSpiel(): Spiel {
     ws.current?.send(JSON.stringify({ typ: 'rueckgaengig' }))
   }, [])
 
-  return { verbunden, ich, stand, protokoll, anwesenheit, fehler, inhaltVersion, musik, uhrVersatz, musikBefehl, bilder, kritAnimationen, befehl, rueckgaengig, fehlerLoeschen: () => setFehler(null) }
+  return {
+    verbunden,
+    ich,
+    stand,
+    protokoll,
+    anwesenheit,
+    fehler,
+    inhaltVersion,
+    musik,
+    uhrVersatz,
+    musikBefehl,
+    bilder,
+    kritAnimationen,
+    befehl,
+    rueckgaengig,
+    fehlerLoeschen: () => setFehler(null),
+  }
 }

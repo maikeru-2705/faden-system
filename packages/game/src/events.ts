@@ -110,12 +110,30 @@ export type Ereignis =
       /** Countdown-Ergebnisse zu Beginn der neuen Phase (01 §5.1). */
       amBoden: Array<{ id: string; zustand: DownedState | null; erstarrung: number; aktiv: boolean; status: EinheitState['status'] }>
     }
-  | { typ: 'sl/einheit'; id: string; patch: Partial<Pick<EinheitState, 'x' | 'y' | 'hp' | 'erstarrung' | 'aktiv' | 'hatGehandelt' | 'hatBewegt' | 'amBoden' | 'status' | 'waffe' | 'zustaende'>> }
+  | {
+      typ: 'sl/einheit'
+      id: string
+      patch: Partial<
+        Pick<EinheitState, 'x' | 'y' | 'hp' | 'erstarrung' | 'aktiv' | 'hatGehandelt' | 'hatBewegt' | 'amBoden' | 'status' | 'waffe' | 'zustaende'>
+      >
+    }
   /** Restbewegung nach der Aktion (Canto, E-99). */
   | { typ: 'einheit/rest'; id: string; rest: number }
   /** Zustände und Erstarrung einer Einheit ändern sich (Fähigkeiten, Phasen-Wirkungen). */
   | { typ: 'einheit/zustand'; id: string; zustaende: ZustandEintrag[]; erstarrung?: number; grund?: string }
-  | { typ: 'probe'; von: string; wer: string; wert: string; chance: number; wurf: number; erfolg: boolean; gross: boolean; patzer: boolean; notiz?: string; anfrage?: string }
+  | {
+      typ: 'probe'
+      von: string
+      wer: string
+      wert: string
+      chance: number
+      wurf: number
+      erfolg: boolean
+      gross: boolean
+      patzer: boolean
+      notiz?: string
+      anfrage?: string
+    }
   /** Chat: nurSl = nur an die SL; an = Flüstern an Spieler (E-103); vonId = Absender (null = SL). */
   | { typ: 'chat'; von: string; text: string; nurSl?: boolean; an?: string[]; anNamen?: string[]; vonId?: string | null }
   /** Barriere (E-124): Treffer oder ein gebrochener Kreis (`grund`, z. B. ein gesprochener Satz); `geoeffnet`: das Siegel fällt. */
@@ -159,16 +177,40 @@ export type Ereignis =
   | { typ: 'verstaerkung/eingetroffen'; einheiten: Array<{ id: string; x: number; y: number }> }
   // ── Aktionen (2c-3a) ──
   | { typ: 'gegenstand/benutzt'; von: string; ziel: string; gegenstand: string; rest: number; hpDanach: number; erstarrungDanach: number; stehtAuf: boolean }
-  | { typ: 'einheit/getauscht'; a: string; b: string; inventarA: string[]; inventarB: string[]; ladungenA: Record<string, number>; ladungenB: Record<string, number>; waffeA: string; waffeB: string }
+  | {
+      typ: 'einheit/getauscht'
+      a: string
+      b: string
+      inventarA: string[]
+      inventarB: string[]
+      ladungenA: Record<string, number>
+      ladungenB: Record<string, number>
+      waffeA: string
+      waffeB: string
+    }
   | { typ: 'einheit/gerettet'; von: string; ziel: string }
   | { typ: 'einheit/abgesetzt'; von: string; ziel: string; x: number; y: number; aktion: boolean }
-  | { typ: 'objekt/geoeffnet'; von: string; x: number; y: number; art: string; gegenstand?: string; ins?: 'inventar' | 'konvoi'; verbraucht?: { gegenstand: string; rest: number } }
+  | {
+      typ: 'objekt/geoeffnet'
+      von: string
+      x: number
+      y: number
+      art: string
+      gegenstand?: string
+      ins?: 'inventar' | 'konvoi'
+      verbraucht?: { gegenstand: string; rest: number }
+    }
   | { typ: 'aktion/eingesetzt'; von: string; faehigkeit: string; ziel?: string; verbraucht: boolean }
   | { typ: 'einheit/gegenstand'; id: string; gegenstand: string; ladungen: number }
   // ── Spielerfiguren (Meilenstein 2b) ──
   | { typ: 'figur/eingereicht'; figur: string; besitzer: string | null; besitzerName: string; erschaffung: Erschaffung }
   | { typ: 'figur/zurueckgegeben'; figur: string; kommentar: string }
-  | { typ: 'figur/freigegeben'; figur: string; erschaffung: Erschaffung; start: Pick<FigurState, 'stufe' | 'ep' | 'werte' | 'klasse' | 'rangEp' | 'klassenEp' | 'inventar' | 'storyFrei'> }
+  | {
+      typ: 'figur/freigegeben'
+      figur: string
+      erschaffung: Erschaffung
+      start: Pick<FigurState, 'stufe' | 'ep' | 'werte' | 'klasse' | 'rangEp' | 'klassenEp' | 'inventar' | 'storyFrei'>
+    }
   | { typ: 'figur/geloescht'; figur: string }
   | { typ: 'figur/fortschritt'; figur: string; ep: number; rangEp: Partial<Record<WeaponType | MovementRankType, number>>; klassenEp: number; grund: string }
   | { typ: 'figur/aufstieg'; figur: string; stufe: number; gewinne: Stats; versuche: number }
@@ -294,7 +336,9 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
         gespraecheGefuehrt: [],
         // Auf der Erkundungskarte bleiben geöffnete Türen offen (E-132)
         geoeffnet: s.erkundung ? s.geoeffnet : [],
-        ...(s.erkundung && ev.aufdecken?.length ? { erkundung: { ...s.erkundung, aufgedeckt: [...new Set([...s.erkundung.aufgedeckt, ...ev.aufdecken])] } } : {}),
+        ...(s.erkundung && ev.aufdecken?.length
+          ? { erkundung: { ...s.erkundung, aufgedeckt: [...new Set([...s.erkundung.aufgedeckt, ...ev.aufdecken])] } }
+          : {}),
         wolken: [],
         aufstellung: ev.aufstellung ?? null,
         // Ohne Aufstellung beginnt der Kampf sofort: dann gleich die Zielansage (E-125)
@@ -306,7 +350,19 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
     case 'begegnung/beendet': {
       // Kapitel (E-100): Inventar, Ladungen, HP, Haltbarkeit bleiben; Rückzug = 1 Wunde und 1 HP; am Boden = 1 HP
       const figuren = kapitelAusEinheiten(s)
-      const ende = { ...s, figuren, begegnung: null, runde: 0, phase: 'spieler' as const, wolken: [], aufstellung: null, zielAnsage: false, ankuendigungen: [], ausgang: null, ausgangAus: false }
+      const ende = {
+        ...s,
+        figuren,
+        begegnung: null,
+        runde: 0,
+        phase: 'spieler' as const,
+        wolken: [],
+        aufstellung: null,
+        zielAnsage: false,
+        ankuendigungen: [],
+        ausgang: null,
+        ausgangAus: false,
+      }
       if (s.erkundung) {
         // Zurück in die Erkundung auf derselben Karte (E-132): Helden bleiben stehen, wer noch steht, auch
         const einheiten: Record<string, EinheitState> = {}
@@ -419,9 +475,7 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
         ...e,
         hatGehandelt: true,
         aktionen: merkeAktion(e, ev.kunst ? `kunst:${ev.kunst}` : `waffe:${ev.waffe}`),
-        haltbarkeit: ev.haltbarkeit
-          ? { ...e.haltbarkeit, [ev.waffe]: Math.max(0, (e.haltbarkeit[ev.waffe] ?? 0) - ev.haltbarkeit) }
-          : e.haltbarkeit,
+        haltbarkeit: ev.haltbarkeit ? { ...e.haltbarkeit, [ev.waffe]: Math.max(0, (e.haltbarkeit[ev.waffe] ?? 0) - ev.haltbarkeit) } : e.haltbarkeit,
       }))
       for (const f of ev.folgen) {
         next = mitEinheit(next, f.id, (e) => ({
@@ -528,7 +582,8 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
     }
     case 'verstaerkung/eingetroffen': {
       let next = s
-      for (const a of ev.einheiten) next = mitEinheit(next, a.id, (e) => ({ ...e, aktiv: true, status: 'kampfbereit', x: a.x, y: a.y, hatBewegt: false, hatGehandelt: false, bewegt: 0 }))
+      for (const a of ev.einheiten)
+        next = mitEinheit(next, a.id, (e) => ({ ...e, aktiv: true, status: 'kampfbereit', x: a.x, y: a.y, hatBewegt: false, hatGehandelt: false, bewegt: 0 }))
       return next
     }
     case 'gegenstand/benutzt': {
@@ -603,9 +658,19 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
     case 'figur/eingereicht': {
       const alt = s.figuren[ev.figur]
       const basis: FigurState = alt ?? {
-        id: ev.figur, besitzer: ev.besitzer, besitzerName: ev.besitzerName, status: 'eingereicht', erschaffung: ev.erschaffung,
-        stufe: 1, ep: 0, werte: { hp: 0, str: 0, mag: 0, spd: 0, dex: 0, def: 0, res: 0, lck: 0, cha: 0 }, klasse: ev.erschaffung.grundklasse,
-        rangEp: {}, klassenEp: {}, inventar: [], storyFrei: [],
+        id: ev.figur,
+        besitzer: ev.besitzer,
+        besitzerName: ev.besitzerName,
+        status: 'eingereicht',
+        erschaffung: ev.erschaffung,
+        stufe: 1,
+        ep: 0,
+        werte: { hp: 0, str: 0, mag: 0, spd: 0, dex: 0, def: 0, res: 0, lck: 0, cha: 0 },
+        klasse: ev.erschaffung.grundklasse,
+        rangEp: {},
+        klassenEp: {},
+        inventar: [],
+        storyFrei: [],
       }
       const { kommentar: _k, ...ohne } = basis
       return mitFigur(s, ev.figur, () => ({ ...ohne, erschaffung: ev.erschaffung, status: 'eingereicht' }), true)

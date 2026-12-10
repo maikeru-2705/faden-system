@@ -4,12 +4,7 @@
   "kategorie": "erben",
   "titel": "Der Schild",
   "beschreibung": "Der Zweite. Wille. Jorins Rüstung, Jorins Schwert, die Laterne mit der letzten Glut von Korth.",
-  "pfad": [
-    "rekrut",
-    "speertraeger",
-    "waechter",
-    "bastion"
-  ],
+  "pfad": ["rekrut", "speertraeger", "waechter", "bastion"],
   "stufe": 38,
   "basis": {
     "hp": 22,
@@ -46,26 +41,9 @@
     "lanze": "B",
     "axt": "D"
   },
-  "inventar": [
-    "jorins_grossschwert",
-    "silberlanze",
-    "wurfspeer",
-    "laterne"
-  ],
-  "kampfkuenste": [
-    "vorhutspeer",
-    "flammenhieb",
-    "ruestungsriss",
-    "sturmlanze",
-    "wendige_klinge"
-  ],
-  "ausgeruestet": [
-    "vergeltungsschlag_plus",
-    "grosser_konter",
-    "verteidigungsgrundlagen",
-    "rang_lanze_b",
-    "rang_schwert_b"
-  ],
+  "inventar": ["jorins_grossschwert", "silberlanze", "wurfspeer", "laterne"],
+  "kampfkuenste": ["vorhutspeer", "flammenhieb", "ruestungsriss", "sturmlanze", "wendige_klinge"],
+  "ausgeruestet": ["vergeltungsschlag_plus", "grosser_konter", "verteidigungsgrundlagen", "rang_lanze_b", "rang_schwert_b"],
   "tierform": "Eichhörnchen",
   "steckbrief": {
     "alter": "22 Jahre",
@@ -88,20 +66,9 @@
         "text": "Hält durch, weil jemand durchhalten muss, und hat vergessen, wofür."
       }
     ],
-    "mag": [
-      "klare Aufgaben",
-      "die Rüstung pflegen, Schraube für Schraube",
-      "Ysoldes Singen (sagt er nie)"
-    ],
-    "magNicht": [
-      "Fragen nach dem Warum",
-      "Türen, die er nicht halten kann",
-      "Osrics Namen hören"
-    ],
-    "interessen": [
-      "Schmieden und Ausbessern",
-      "Wachrunden"
-    ],
+    "mag": ["klare Aufgaben", "die Rüstung pflegen, Schraube für Schraube", "Ysoldes Singen (sagt er nie)"],
+    "magNicht": ["Fragen nach dem Warum", "Türen, die er nicht halten kann", "Osrics Namen hören"],
+    "interessen": ["Schmieden und Ausbessern", "Wachrunden"],
     "wichtig": [
       {
         "name": "Jorins Rüstung",

@@ -4,9 +4,7 @@
   "ort": "One-Shot, Akt 3",
   "karte": "momentinseln",
   "schwierigkeit": "besonders",
-  "startzonen": [
-    "insel_2"
-  ],
+  "startzonen": ["insel_2"],
   "gegner": [
     {
       "vorlage": "omnis",
@@ -37,9 +35,7 @@
       "nachBarriere": "omnis"
     }
   ],
-  "niederlage": [
-    "Die Helden fallen oder werden erstarrt."
-  ],
+  "niederlage": ["Die Helden fallen oder werden erstarrt."],
   "musik": {
     "titel": "rgoaWOvZ-hDn1GxD"
   },

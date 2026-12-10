@@ -25,7 +25,8 @@ import { Vorhersage } from './EinheitPanel.tsx'
 import { Symbol, type SymbolName } from './Symbol.tsx'
 import { sfx } from './klang/sfx.ts'
 
-export type MenueModus = 'menue' | 'unterstuetzen' | 'angriff' | 'heilen' | 'gegenstand' | 'oeffnen' | 'tragen' | 'absetzen' | 'wachruetteln' | `faehigkeit:${string}`
+export type MenueModus =
+  'menue' | 'unterstuetzen' | 'angriff' | 'heilen' | 'gegenstand' | 'oeffnen' | 'tragen' | 'absetzen' | 'wachruetteln' | `faehigkeit:${string}`
 
 interface Props {
   stand: Spielstand
@@ -95,7 +96,11 @@ export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl,
   const items = inventarVon(c, e).filter((id) => c.gegenstaende.get(id)?.art === 'verbrauch')
   const karte = stand.karte ? c.karten.get(stand.karte) : undefined
   const objekte = (karte?.objekte ?? []).filter(
-    (o) => ['tuer', 'truhe', 'hebel'].includes(o.art) && manhattan(e, { x: o.feld[0], y: o.feld[1] }) <= 1 && !stand.geoeffnet.includes(`${o.feld[0]},${o.feld[1]}`) && (o.art !== 'tuer' || o.geschlossen),
+    (o) =>
+      ['tuer', 'truhe', 'hebel'].includes(o.art) &&
+      manhattan(e, { x: o.feld[0], y: o.feld[1] }) <= 1 &&
+      !stand.geoeffnet.includes(`${o.feld[0]},${o.feld[1]}`) &&
+      (o.art !== 'tuer' || o.geschlossen),
   )
   const getragen = e.traegt ? stand.einheiten[e.traegt] : undefined
   const wach = nachbarn.filter((u) => u.erstarrung > 0)
@@ -159,7 +164,9 @@ export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl,
         {typeof fc === 'string' ? <p className="warn">{fc}</p> : <Vorhersage fc={fc} a={e} d={zielE} kunst={kunst || null} />}
         {zielE.barriere && (
           <p className="hinweis">
-            {zielE.barriere.versiegelt ? 'Die Kreise sind versiegelt: Dieser Angriff bewirkt nichts.' : `Kreise statt HP: Der Schaden trifft den äußeren Kreis (${zielE.barriere.punkte}/${zielE.barriere.max}); ${zielE.barriere.kreise} Kreise übrig.`}
+            {zielE.barriere.versiegelt
+              ? 'Die Kreise sind versiegelt: Dieser Angriff bewirkt nichts.'
+              : `Kreise statt HP: Der Schaden trifft den äußeren Kreis (${zielE.barriere.punkte}/${zielE.barriere.max}); ${zielE.barriere.kreise} Kreise übrig.`}
           </p>
         )}
         <div className="knopf-reihe">
@@ -239,7 +246,9 @@ export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl,
             onMouseEnter={() => z.felder && setVorschau?.(z.felder)}
             onFocus={() => z.felder && setVorschau?.(z.felder)}
             onMouseLeave={() => z.felder && !option && setVorschau?.(null)}
-            onClick={() => (z.felder ? (setOption(z.id), setVorschau?.(z.felder)) : ausfuehren({ typ: 'faehigkeit_einsetzen', id: e.id, faehigkeit: a!.id, ziel: z.id }))}
+            onClick={() =>
+              z.felder ? (setOption(z.id), setVorschau?.(z.felder)) : ausfuehren({ typ: 'faehigkeit_einsetzen', id: e.id, faehigkeit: a!.id, ziel: z.id })
+            }
           >
             <Symbol name="pfeil" />
             <span>{z.text}</span>
@@ -277,22 +286,40 @@ export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl,
   if (modus !== 'menue') {
     const liste: Array<{ key: string; text: string; b: Befehl }> =
       modus === 'heilen'
-        ? heilziele.map(({ stab, u }) => ({ key: stab + u.id, text: `${u.name} (${u.hp}/${u.maxHp}${u.amBoden ? ', am Boden' : ''}) · ${waffeName(stab)}${waffeZusatz(e, stab)}`, b: { typ: 'heilen', id: e.id, ziel: u.id, stab } }))
+        ? heilziele.map(({ stab, u }) => ({
+            key: stab + u.id,
+            text: `${u.name} (${u.hp}/${u.maxHp}${u.amBoden ? ', am Boden' : ''}) · ${waffeName(stab)}${waffeZusatz(e, stab)}`,
+            b: { typ: 'heilen', id: e.id, ziel: u.id, stab },
+          }))
         : modus === 'gegenstand'
           ? items.flatMap((id) => {
               const g = c.gegenstaende.get(id)!
               const rest = e.ladungen?.[id] ?? g.ladungen
               return [
                 { key: id, text: `${g.name} (${rest}) für ${e.name}`, b: { typ: 'gegenstand_benutzen', id: e.id, gegenstand: id } as Befehl },
-                ...nachbarn.map((u) => ({ key: id + u.id, text: `${g.name} → ${u.name}${u.amBoden ? ' (am Boden)' : ''}`, b: { typ: 'gegenstand_benutzen', id: e.id, gegenstand: id, ziel: u.id } as Befehl })),
+                ...nachbarn.map((u) => ({
+                  key: id + u.id,
+                  text: `${g.name} → ${u.name}${u.amBoden ? ' (am Boden)' : ''}`,
+                  b: { typ: 'gegenstand_benutzen', id: e.id, gegenstand: id, ziel: u.id } as Befehl,
+                })),
               ]
             })
           : modus === 'oeffnen'
-            ? objekte.map((o) => ({ key: `${o.feld}`, text: `${o.name}${o.verschlossen ? ' (verschlossen)' : ''}`, b: { typ: 'interagieren', id: e.id, x: o.feld[0], y: o.feld[1] } }))
+            ? objekte.map((o) => ({
+                key: `${o.feld}`,
+                text: `${o.name}${o.verschlossen ? ' (verschlossen)' : ''}`,
+                b: { typ: 'interagieren', id: e.id, x: o.feld[0], y: o.feld[1] },
+              }))
             : modus === 'tragen'
-              ? nachbarn.filter((u) => !u.traegt).map((u) => ({ key: u.id, text: `${u.name}${u.amBoden ? ' (am Boden)' : ''}`, b: { typ: 'retten', id: e.id, ziel: u.id } }))
+              ? nachbarn
+                  .filter((u) => !u.traegt)
+                  .map((u) => ({ key: u.id, text: `${u.name}${u.amBoden ? ' (am Boden)' : ''}`, b: { typ: 'retten', id: e.id, ziel: u.id } }))
               : modus === 'absetzen' && getragen
-                ? freieFelderNahe(c, stand, getragen, e.x, e.y, 1).map(([x, y]) => ({ key: `${x},${y}`, text: `Feld [${x}, ${y}]`, b: { typ: 'absetzen', id: e.id, x, y } }))
+                ? freieFelderNahe(c, stand, getragen, e.x, e.y, 1).map(([x, y]) => ({
+                    key: `${x},${y}`,
+                    text: `Feld [${x}, ${y}]`,
+                    b: { typ: 'absetzen', id: e.id, x, y },
+                  }))
                 : wach.map((u) => ({ key: u.id, text: `${u.name} (Erstarrung ${u.erstarrung})`, b: { typ: 'wachruetteln', id: e.id, ziel: u.id } }))
     return (
       <div className="befehlsmenue" role="menu">
@@ -311,12 +338,21 @@ export function Befehlsmenue({ stand, e, modus, setModus, ziel, setZiel, befehl,
     <div className="befehlsmenue" role="menu" aria-label={`Befehle für ${e.name}`}>
       <p className="befehl-titel">{e.name}</p>
       {ziele.length > 0 && eintrag('angriff', 'Angreifen', () => setModus('angriff'))}
-      {heilen.hatStab && eintrag('heilen', heilziele.length ? 'Heilen' : 'Heilen (niemand in Reichweite)', () => setModus('heilen'), !heilziele.length, heilen.grund ?? undefined)}
+      {heilen.hatStab &&
+        eintrag(
+          'heilen',
+          heilziele.length ? 'Heilen' : 'Heilen (niemand in Reichweite)',
+          () => setModus('heilen'),
+          !heilziele.length,
+          heilen.grund ?? undefined,
+        )}
       {heilen.hatStab && !heilziele.length && heilen.grund && <p className="befehl-grund">{heilen.grund}</p>}
       {items.length > 0 && eintrag('beutel', 'Gegenstand', () => setModus('gegenstand'))}
       {objekte.length > 0 && eintrag('tuer', 'Öffnen', () => setModus('oeffnen'))}
       {wach.length > 0 && eintrag('haken', 'Wachrütteln', () => setModus('wachruetteln'))}
-      {getragen ? eintrag('tragen', 'Absetzen', () => setModus('absetzen')) : nachbarn.some((u) => !u.traegt) && eintrag('tragen', 'Tragen', () => setModus('tragen'))}
+      {getragen
+        ? eintrag('tragen', 'Absetzen', () => setModus('absetzen'))
+        : nachbarn.some((u) => !u.traegt) && eintrag('tragen', 'Tragen', () => setModus('tragen'))}
       {hilfen.length > 0 && eintrag('tauschen', 'Unterstützen', () => setModus('unterstuetzen'))}
       {faehig.map((a) =>
         eintrag(

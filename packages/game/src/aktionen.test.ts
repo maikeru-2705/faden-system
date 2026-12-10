@@ -17,14 +17,36 @@ const c = loadContent({
   ...kern,
   figuren: (kern.figuren ?? []).map((f) =>
     (f as { id: string }).id === 'nima'
-      ? { ...(f as object), pfad: ['rekrut', 'klingenlaeufer', 'spaeher', 'schattenklinge'], raenge: { schwert: 'B', wunschmagie: 'C' }, inventar: ['seelenklinge'], kampfkuenste: [], ausgeruestet: ['beschleunigen_plus'] }
+      ? {
+          ...(f as object),
+          pfad: ['rekrut', 'klingenlaeufer', 'spaeher', 'schattenklinge'],
+          raenge: { schwert: 'B', wunschmagie: 'C' },
+          inventar: ['seelenklinge'],
+          kampfkuenste: [],
+          ausgeruestet: ['beschleunigen_plus'],
+        }
       : f,
   ),
   karten: [
     {
-      id: 'halle', name: 'Halle', legende: { '.': 'ebene', '#': 'mauer' }, beschreibung: '-',
+      id: 'halle',
+      name: 'Halle',
+      legende: { '.': 'ebene', '#': 'mauer' },
+      beschreibung: '-',
       zeilen: ['...#....', '........', '...#....', '...#....'],
-      zonen: [{ id: 'start', name: 'Start', art: 'start', felder: [[0, 0], [0, 1], [1, 1], [0, 2]] }],
+      zonen: [
+        {
+          id: 'start',
+          name: 'Start',
+          art: 'start',
+          felder: [
+            [0, 0],
+            [0, 1],
+            [1, 1],
+            [0, 2],
+          ],
+        },
+      ],
       objekte: [
         { name: 'Tor', feld: [3, 1], art: 'tuer', geschlossen: true },
         { name: 'Truhe', feld: [1, 3], art: 'truhe', verschlossen: true, inhalt: 'elixier' },
@@ -33,7 +55,16 @@ const c = loadContent({
     },
   ],
   begegnungen: [
-    { id: 'halle', name: 'Halle', ort: '-', karte: 'halle', schwierigkeit: 'leicht', startzonen: ['start'], siegbedingung: '-', gegner: [{ vorlage: 'geschriebener_soldat', stufe: 1, feld: [7, 3] }] },
+    {
+      id: 'halle',
+      name: 'Halle',
+      ort: '-',
+      karte: 'halle',
+      schwierigkeit: 'leicht',
+      startzonen: ['start'],
+      siegbedingung: '-',
+      gegner: [{ vorlage: 'geschriebener_soldat', stufe: 1, feld: [7, 3] }],
+    },
   ],
 })
 const SL: Akteur = { rolle: 'sl', name: 'SL' }
@@ -50,7 +81,10 @@ function spiel(befehle: Befehl[], start: Spielstand = leererStand()) {
   return { stand, alle }
 }
 const versuch = (s: Spielstand, b: Befehl) => befehlAusfuehren(c, s, SL, b, seededRng(1))
-const aendern = (s: Spielstand, id: string, p: Partial<EinheitState>): Spielstand => ({ ...s, einheiten: { ...s.einheiten, [id]: { ...s.einheiten[id]!, ...p } } })
+const aendern = (s: Spielstand, id: string, p: Partial<EinheitState>): Spielstand => ({
+  ...s,
+  einheiten: { ...s.einheiten, [id]: { ...s.einheiten[id]!, ...p } },
+})
 const start = () => spiel([{ typ: 'begegnung_starten', begegnung: 'halle', teilnehmer: ['bram', 'ysolde', 'nima'] }]).stand
 // Bram [0,0], Ysolde [0,1], Nima [1,1]
 const B = 'figur:bram'
@@ -68,7 +102,10 @@ describe('Gegenstände (E-85)', () => {
     s = spiel([{ typ: 'gegenstand_benutzen', id: B, gegenstand: 'heiltrank', ziel: Y }], s).stand
     expect(s.einheiten[Y]).toMatchObject({ hp: 10, amBoden: null, aufgestandenGenutzt: true })
     s = aendern(aendern(s, B, { hatGehandelt: false }), Y, { hp: 0, amBoden: { kind: 'countdown', remaining: 2, carried: false } })
-    expect(versuch(s, { typ: 'gegenstand_benutzen', id: B, gegenstand: 'heiltrank', ziel: Y })).toMatchObject({ ok: false, fehler: expect.stringMatching(/schon einmal/) })
+    expect(versuch(s, { typ: 'gegenstand_benutzen', id: B, gegenstand: 'heiltrank', ziel: Y })).toMatchObject({
+      ok: false,
+      fehler: expect.stringMatching(/schon einmal/),
+    })
     // letzte Ladung: Gegenstand verschwindet
     s = aendern(s, B, { hp: 20 })
     s = spiel([{ typ: 'gegenstand_benutzen', id: B, gegenstand: 'heiltrank' }], s).stand
@@ -146,7 +183,10 @@ describe('Türen, Truhen, Hebel (E-86)', () => {
     s = spiel([{ typ: 'interagieren', id: B, x: 1, y: 3 }], s).stand
     expect(s.einheiten[B]!.inventar).toContain('elixier')
     expect(s.einheiten[B]!.ladungen).toMatchObject({ dietrich: 2 })
-    expect(versuch(aendern(s, B, { hatGehandelt: false }), { typ: 'interagieren', id: B, x: 1, y: 3 })).toMatchObject({ ok: false, fehler: expect.stringMatching(/schon offen/) })
+    expect(versuch(aendern(s, B, { hatGehandelt: false }), { typ: 'interagieren', id: B, x: 1, y: 3 })).toMatchObject({
+      ok: false,
+      fehler: expect.stringMatching(/schon offen/),
+    })
   })
 
   it('Hebel: wird umgelegt und steht im Protokoll (die Wirkung bestimmt die SL)', () => {
@@ -180,7 +220,16 @@ describe('Inventar der Spielerfiguren übersteht die Begegnung', () => {
       if (!r.ok) throw new Error(r.fehler)
       for (const e of r.ereignisse) stand = anwenden(stand, e)
     }
-    lauf(PIA, { typ: 'figur_einreichen', erschaffung: { ...leereErschaffung(), name: 'Pia', punkte: { hp: 2, str: 3, mag: 0, spd: 3, dex: 2, def: 2, res: 0, lck: 0, cha: 0 }, persoenlich: 'ruhige_hand', talente: ['schwert', 'bogen'] } })
+    lauf(PIA, {
+      typ: 'figur_einreichen',
+      erschaffung: {
+        ...leereErschaffung(),
+        name: 'Pia',
+        punkte: { hp: 2, str: 3, mag: 0, spd: 3, dex: 2, def: 2, res: 0, lck: 0, cha: 0 },
+        persoenlich: 'ruhige_hand',
+        talente: ['schwert', 'bogen'],
+      },
+    })
     lauf(SL, { typ: 'figur_freigeben', figur: 'sf_pia' })
     lauf(SL, { typ: 'gegenstand_geben', figur: 'sf_pia', gegenstand: 'heiltrank' })
     lauf(SL, { typ: 'begegnung_starten', begegnung: 'halle' })
@@ -200,7 +249,16 @@ describe('Kapitel, Wunden und Lager (E-33, E-100)', () => {
       if (!r.ok) throw new Error(r.fehler)
       for (const e of r.ereignisse) stand = anwenden(stand, e)
     }
-    lauf(PIA, { typ: 'figur_einreichen', erschaffung: { ...leereErschaffung(), name: 'Pia', punkte: { hp: 2, str: 3, mag: 0, spd: 3, dex: 2, def: 2, res: 0, lck: 0, cha: 0 }, persoenlich: 'ruhige_hand', talente: ['schwert', 'bogen'] } })
+    lauf(PIA, {
+      typ: 'figur_einreichen',
+      erschaffung: {
+        ...leereErschaffung(),
+        name: 'Pia',
+        punkte: { hp: 2, str: 3, mag: 0, spd: 3, dex: 2, def: 2, res: 0, lck: 0, cha: 0 },
+        persoenlich: 'ruhige_hand',
+        talente: ['schwert', 'bogen'],
+      },
+    })
     lauf(SL, { typ: 'figur_freigeben', figur: 'sf_pia' })
     return { lauf, get: () => stand, set: (s: Spielstand) => (stand = s) }
   }
@@ -240,7 +298,10 @@ describe('Kapitel, Wunden und Lager (E-33, E-100)', () => {
         p.lauf(SL, { typ: 'begegnung_beenden' })
       }
     }
-    expect(versuch(p.get(), { typ: 'begegnung_starten', begegnung: 'halle', teilnehmer: ['sf_pia'] })).toMatchObject({ ok: false, fehler: expect.stringMatching(/2 Wunden/) })
+    expect(versuch(p.get(), { typ: 'begegnung_starten', begegnung: 'halle', teilnehmer: ['sf_pia'] })).toMatchObject({
+      ok: false,
+      fehler: expect.stringMatching(/2 Wunden/),
+    })
     p.lauf(SL, { typ: 'lager_aufschlagen' })
     p.lauf(SL, { typ: 'begegnung_starten', begegnung: 'halle', teilnehmer: ['sf_pia'] })
   })
@@ -273,10 +334,15 @@ describe('Aufstellung und angeforderte Proben (E-103, E-104)', () => {
   it('Probe anfordern: nur der gemeinte Spieler würfelt, die Chance rechnet der Server, die Anfrage ist danach weg', () => {
     const ANNA: Akteur = { rolle: 'spieler', id: 'p1', name: 'Anna' }
     const BEN: Akteur = { rolle: 'spieler', id: 'p2', name: 'Ben' }
-    let s = spiel([{ typ: 'zuteilen', figur: 'bram', spieler: 'p1' }, { typ: 'probe_anfordern', figur: 'bram', wert: 'weisheit', schwierigkeit: 'schwer' }]).stand
+    let s = spiel([
+      { typ: 'zuteilen', figur: 'bram', spieler: 'p1' },
+      { typ: 'probe_anfordern', figur: 'bram', wert: 'weisheit', schwierigkeit: 'schwer' },
+    ]).stand
     const a = s.probenAnfragen![0]!
     expect(a).toMatchObject({ figur: 'bram', spieler: 'p1', wert: 'weisheit' })
-    expect(befehlAusfuehren(c, s, BEN, { typ: 'probe', anfrage: a.id, wer: 'x', wert: 'x', zahl: 99, schwierigkeit: 'leicht' }, seededRng(1))).toMatchObject({ ok: false })
+    expect(befehlAusfuehren(c, s, BEN, { typ: 'probe', anfrage: a.id, wer: 'x', wert: 'x', zahl: 99, schwierigkeit: 'leicht' }, seededRng(1))).toMatchObject({
+      ok: false,
+    })
     const r = befehlAusfuehren(c, s, ANNA, { typ: 'probe', anfrage: a.id, wer: 'x', wert: 'x', zahl: 99, schwierigkeit: 'leicht' }, seededRng(1))
     if (!r.ok) throw new Error(r.fehler)
     expect(r.ereignisse[0]).toMatchObject({ typ: 'probe', wer: 'Bram', wert: 'Weisheit', chance: angeforderteProbe(c, s, a).chance, anfrage: a.id })

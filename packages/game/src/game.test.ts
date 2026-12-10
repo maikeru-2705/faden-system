@@ -124,7 +124,13 @@ describe('Vorhersehbar und Kampfkünste', () => {
   it('Kampfkunst kostet Haltbarkeit', () => {
     const { stand } = spiel([...akt1, [ANNA, { typ: 'bewegen', id: 'figur:ysolde', x: 4, y: 9 }]])
     const osric = Object.values(stand.einheiten).find((e) => e.name === 'Osric')!
-    const r = befehlAusfuehren(c, stand, ANNA, { typ: 'angreifen', id: 'figur:ysolde', ziel: osric.id, waffe: 'dolchpaar', kunst: 'zornesschlag' }, seededRng(3))
+    const r = befehlAusfuehren(
+      c,
+      stand,
+      ANNA,
+      { typ: 'angreifen', id: 'figur:ysolde', ziel: osric.id, waffe: 'dolchpaar', kunst: 'zornesschlag' },
+      seededRng(3),
+    )
     expect(r.ok).toBe(true)
     if (!r.ok) return
     const nach = anwenden(stand, r.ereignisse[0]!)
@@ -163,7 +169,14 @@ describe('Phasen, Am Boden, Heilen', () => {
     expect(bram.amBoden).toMatchObject({ kind: 'countdown', remaining: 0 })
     const heil = befehlAusfuehren(c, stand, SL, { typ: 'heilen', id: 'figur:tavi', ziel: 'figur:bram', stab: 'genesung' }, seededRng(1))
     expect(heil).toMatchObject({ ok: false })
-    stand = spiel([[SL, { typ: 'sl_einheit', id: 'figur:ysolde', patch: { x: 0, y: 9 } }], [SL, { typ: 'wachruetteln', id: 'figur:ysolde', ziel: 'figur:bram' }]], seededRng(1), stand).stand
+    stand = spiel(
+      [
+        [SL, { typ: 'sl_einheit', id: 'figur:ysolde', patch: { x: 0, y: 9 } }],
+        [SL, { typ: 'wachruetteln', id: 'figur:ysolde', ziel: 'figur:bram' }],
+      ],
+      seededRng(1),
+      stand,
+    ).stand
     expect(stand.einheiten['figur:bram']!.erstarrung).toBe(3)
     stand = spiel([[SL, { typ: 'heilen', id: 'figur:tavi', ziel: 'figur:bram', stab: 'genesung' }]], NIE, stand).stand
     expect(stand.einheiten['figur:bram']).toMatchObject({ amBoden: null, aufgestandenGenutzt: true })
@@ -186,8 +199,14 @@ describe('Proben und Chat', () => {
 
   it('Chat: leere Nachrichten werden abgelehnt; Spieler dürfen nur an die SL oder flüsternd schreiben (E-103)', () => {
     expect(befehlAusfuehren(c, leererStand(), ANNA, { typ: 'chat', text: '  ' }, seededRng(1)).ok).toBe(false)
-    expect(befehlAusfuehren(c, leererStand(), ANNA, { typ: 'chat', text: 'hi', nurSl: true }, seededRng(1))).toMatchObject({ ok: true, ereignisse: [{ typ: 'chat', nurSl: true, vonId: ANNA.id }] })
-    expect(befehlAusfuehren(c, leererStand(), ANNA, { typ: 'chat', text: 'psst', an: ['p2'], anNamen: ['Ben'] }, seededRng(1))).toMatchObject({ ok: true, ereignisse: [{ typ: 'chat', an: ['p2'], anNamen: ['Ben'] }] })
+    expect(befehlAusfuehren(c, leererStand(), ANNA, { typ: 'chat', text: 'hi', nurSl: true }, seededRng(1))).toMatchObject({
+      ok: true,
+      ereignisse: [{ typ: 'chat', nurSl: true, vonId: ANNA.id }],
+    })
+    expect(befehlAusfuehren(c, leererStand(), ANNA, { typ: 'chat', text: 'psst', an: ['p2'], anNamen: ['Ben'] }, seededRng(1))).toMatchObject({
+      ok: true,
+      ereignisse: [{ typ: 'chat', an: ['p2'], anNamen: ['Ben'] }],
+    })
   })
 })
 
@@ -241,7 +260,14 @@ describe('Zauber (E-121): gelernt über den Rang, Nutzungen je Begegnung', () =>
     let s = start()
     for (let i = 0; i < 3; i++) {
       s = spiel([[SL, { typ: 'heilen', id: 'figur:tavi', ziel: 'figur:bram', stab: 'genesung' }]], NIE, s).stand
-      s = spiel([[SL, { typ: 'sl_einheit', id: 'figur:tavi', patch: { hatGehandelt: false } }], [SL, { typ: 'sl_einheit', id: 'figur:bram', patch: { hp: 5 } }]], seededRng(1), s).stand
+      s = spiel(
+        [
+          [SL, { typ: 'sl_einheit', id: 'figur:tavi', patch: { hatGehandelt: false } }],
+          [SL, { typ: 'sl_einheit', id: 'figur:bram', patch: { hp: 5 } }],
+        ],
+        seededRng(1),
+        s,
+      ).stand
     }
     const tavi = s.einheiten['figur:tavi']!
     expect(tavi.haltbarkeit.genesung).toBe(0)
@@ -254,7 +280,14 @@ describe('Zauber (E-121): gelernt über den Rang, Nutzungen je Begegnung', () =>
   it('nach dem Kampf sind die Nutzungen wieder voll (zählen nicht zum Kapitel)', () => {
     let s = spiel([[SL, { typ: 'heilen', id: 'figur:tavi', ziel: 'figur:bram', stab: 'genesung' }]], NIE, start()).stand
     expect(s.einheiten['figur:tavi']!.haltbarkeit.genesung).toBe(2)
-    s = spiel([[SL, { typ: 'begegnung_beenden' }], [SL, { typ: 'begegnung_starten', begegnung: 'oneshot_akt1_geschriebene', startzone: 'brueckenkopf_west' }]], seededRng(1), s).stand
+    s = spiel(
+      [
+        [SL, { typ: 'begegnung_beenden' }],
+        [SL, { typ: 'begegnung_starten', begegnung: 'oneshot_akt1_geschriebene', startzone: 'brueckenkopf_west' }],
+      ],
+      seededRng(1),
+      s,
+    ).stand
     expect(s.einheiten['figur:tavi']!.haltbarkeit.genesung).toBe(3)
   })
 })
@@ -266,13 +299,16 @@ describe('Persönliche Linien (E-123)', () => {
     expect(stufenFaehigkeiten(c, { persoenlich: 'gnadenlicht', stufe: 38 })).toEqual(['gabe_des_glaubens_plus'])
   })
   const nah = (rng: () => number) =>
-    spiel([
-      [SL, { typ: 'zuteilen', figur: 'ysolde', spieler: 'p1' }],
-      [SL, { typ: 'begegnung_starten', begegnung: 'oneshot_akt1_geschriebene', startzone: 'brueckenkopf_west' }],
-      [SL, { typ: 'sl_einheit', id: 'figur:ysolde', patch: { x: 2, y: 9 } }],
-      [SL, { typ: 'sl_einheit', id: 'figur:tavi', patch: { x: 3, y: 9 } }],
-      [SL, { typ: 'sl_einheit', id: 'figur:bram', patch: { x: 4, y: 9, hp: 5 } }],
-    ], rng).stand
+    spiel(
+      [
+        [SL, { typ: 'zuteilen', figur: 'ysolde', spieler: 'p1' }],
+        [SL, { typ: 'begegnung_starten', begegnung: 'oneshot_akt1_geschriebene', startzone: 'brueckenkopf_west' }],
+        [SL, { typ: 'sl_einheit', id: 'figur:ysolde', patch: { x: 2, y: 9 } }],
+        [SL, { typ: 'sl_einheit', id: 'figur:tavi', patch: { x: 3, y: 9 } }],
+        [SL, { typ: 'sl_einheit', id: 'figur:bram', patch: { x: 4, y: 9, hp: 5 } }],
+      ],
+      rng,
+    ).stand
   it('Regieanweisung: gewürfelt bei Kampfbeginn; gelingt der Wurf, wirkt sie mit dem Dramatischen Effekt+ auf Verbündete bis 2 Felder', () => {
     const an = nah(IMMER)
     expect(an.einheiten['figur:ysolde']!.auraAktiv).toBe(true)
@@ -296,15 +332,24 @@ describe('Persönliche Linien (E-123)', () => {
     const s = spiel([...akt1, [SL, { typ: 'sl_einheit', id: 'figur:nima', patch: { x: 2, y: 9 } }]], NIE).stand
     const vorher = kampfEinheit(c, s, 'figur:nima').stats.spd
     const ziel = Object.values(s.einheiten).find((e) => e.seite === 'gegner' && e.aktiv)!
-    const danach = anwenden(s, { typ: 'kampf', angreifer: 'figur:nima', verteidiger: ziel.id, distanz: 1, kunst: null, waffe: 'seelenklinge', schlaege: [], folgen: [{ id: ziel.id, hp: 0, amBoden: null, gefallen: true }], haltbarkeit: 0 })
+    const danach = anwenden(s, {
+      typ: 'kampf',
+      angreifer: 'figur:nima',
+      verteidiger: ziel.id,
+      distanz: 1,
+      kunst: null,
+      waffe: 'seelenklinge',
+      schlaege: [],
+      folgen: [{ id: ziel.id, hp: 0, amBoden: null, gefallen: true }],
+      haltbarkeit: 0,
+    })
     expect(danach.einheiten['figur:nima']!.siege).toBe(1)
     expect(kampfEinheit(c, danach, 'figur:nima').stats.spd).toBe(vorher + 2)
   })
 })
 
 describe('Omnis (E-124): Kreise, überall, angekündigte Seiten', () => {
-  const akt3 = () =>
-    spiel([[SL, { typ: 'begegnung_starten', begegnung: 'oneshot_akt3_omnis', startzone: 'insel_2' }]], NIE).stand
+  const akt3 = () => spiel([[SL, { typ: 'begegnung_starten', begegnung: 'oneshot_akt3_omnis', startzone: 'insel_2' }]], NIE).stand
   const omnisId = (s: Spielstand) => Object.values(s.einheiten).find((e) => e.quelle.kind === 'gegner' && e.quelle.vorlage === 'omnis')!.id
   it('steht mit 6 versiegelten Kreisen an der Naht; Angriffe von jedem Feld, ohne Gegenangriff, ohne HP-Verlust', () => {
     const s = akt3()

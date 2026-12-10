@@ -35,11 +35,7 @@
   ],
   "tags": [],
   "aktionenProPhase": 1,
-  "faehigkeiten": [
-    "erstarrung_bei_treffer_schwer",
-    "hohl",
-    "name_dringt_durch"
-  ],
+  "faehigkeiten": ["erstarrung_bei_treffer_schwer", "hohl", "name_dringt_durch"],
   "gespraeche": [],
   "alt5e": "Hohlgänger (HG 6)",
   "beschreibung": "Leere, die geht."

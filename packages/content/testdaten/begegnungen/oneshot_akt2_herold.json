@@ -4,9 +4,7 @@
   "ort": "One-Shot, Akt 2, Szene 6 (Weg über die Brücke)",
   "karte": "mittelbogen_oneshot",
   "schwierigkeit": "boss",
-  "startzonen": [
-    "lichtufer"
-  ],
+  "startzonen": ["lichtufer"],
   "gegner": [
     {
       "vorlage": "herold_der_stille",
@@ -49,9 +47,7 @@
       "vorlage": "herold_der_stille"
     }
   ],
-  "niederlage": [
-    "Alle Helden fallen oder sind erstarrt."
-  ],
+  "niederlage": ["Alle Helden fallen oder sind erstarrt."],
   "musik": {
     "titel": "rgoaWOvZ-hDn1GxD"
   },

@@ -59,11 +59,21 @@ export const api = {
   spielerEinladen: (name: string) => anfrage<{ id: string; name: string; pfad: string }>('POST', '/api/sl/spieler', { name }),
   spielerWiderrufen: (id: string) => anfrage<{ ok: true }>('POST', `/api/sl/spieler/${encodeURIComponent(id)}/widerrufen`, {}),
   /** Werkstatt: mehrere Karten/Begegnungen auf einmal speichern (`daten: null` = löschen). */
-  inhalteSpeichern: (aenderungen: Array<{ art: 'karten' | 'begegnungen' | 'szenen' | 'faehigkeiten' | 'kampfkuenste' | 'figuren' | 'gegner' | 'kategorien'; id: string; daten: unknown | null }>) =>
-    anfrage<{ ok: true }>('POST', '/api/sl/inhalte', { aenderungen }),
+  inhalteSpeichern: (
+    aenderungen: Array<{
+      art: 'karten' | 'begegnungen' | 'szenen' | 'faehigkeiten' | 'kampfkuenste' | 'figuren' | 'gegner' | 'kategorien'
+      id: string
+      daten: unknown | null
+    }>,
+  ) => anfrage<{ ok: true }>('POST', '/api/sl/inhalte', { aenderungen }),
   /** Austausch (E-141): Inhalte als Datei herunterladen (Abhängigkeiten kommen von selbst mit). */
   inhalteExport: async (auswahl: Array<{ art: string; id: string }> | undefined, bilder: boolean): Promise<{ blob: Blob; name: string }> => {
-    const res = await fetch('/api/sl/inhalte/export', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ auswahl, bilder }) })
+    const res = await fetch('/api/sl/inhalte/export', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ auswahl, bilder }),
+    })
     if (!res.ok) {
       const json = (await res.json().catch(() => ({}))) as { fehler?: string }
       throw new ApiFehler(res.status, json.fehler ?? `Fehler ${res.status}`)

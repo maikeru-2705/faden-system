@@ -87,7 +87,24 @@ export function Karte(p: Props) {
   return <KartenFlaeche {...p} karte={karte} />
 }
 
-function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit, bilder, bedrohungZeigen, setBedrohungZeigen, eigene, menue, treffer, vorschau, karte, istSl, ueberlagerung }: Props & { karte: NonNullable<ReturnType<typeof content.karten.get>> }) {
+function KartenFlaeche({
+  stand,
+  auswahl,
+  bereiche,
+  steuerbar,
+  onFeld,
+  onEinheit,
+  bilder,
+  bedrohungZeigen,
+  setBedrohungZeigen,
+  eigene,
+  menue,
+  treffer,
+  vorschau,
+  karte,
+  istSl,
+  ueberlagerung,
+}: Props & { karte: NonNullable<ReturnType<typeof content.karten.get>> }) {
   const breite = karte.zeilen[0]!.length
   const hoehe = karte.zeilen.length
   const ansicht = useKartenAnsicht(breite * Z, hoehe * Z, { minBreite: 6 * Z })
@@ -147,7 +164,9 @@ function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit,
           })}
 
         {zielZonen.flatMap((z) =>
-          z.felder.map(([x, y]) => <rect key={`z${z.id}${x},${y}`} className="zone-ziel" x={x * Z + 2} y={y * Z + 2} width={Z - 4} height={Z - 4} pointerEvents="none" />),
+          z.felder.map(([x, y]) => (
+            <rect key={`z${z.id}${x},${y}`} className="zone-ziel" x={x * Z + 2} y={y * Z + 2} width={Z - 4} height={Z - 4} pointerEvents="none" />
+          )),
         )}
 
         {/* Kristallwolken (E-98) */}
@@ -184,7 +203,8 @@ function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit,
             const zu = o.art === 'tuer' ? o.geschlossen && !offen : !offen
             return (
               <g key={`o${o.feld}`} className={`objekt ${o.art} ${zu ? 'zu' : 'offen'}`} pointerEvents="none">
-                {o.art === 'tuer' && (zu ? <rect x={x + 3} y={y + Z / 2 - 6} width={Z - 6} height={12} rx={2} /> : <rect x={x + 3} y={y + 3} width={6} height={Z - 6} rx={2} />)}
+                {o.art === 'tuer' &&
+                  (zu ? <rect x={x + 3} y={y + Z / 2 - 6} width={Z - 6} height={12} rx={2} /> : <rect x={x + 3} y={y + 3} width={6} height={Z - 6} rx={2} />)}
                 {o.art === 'truhe' && <rect x={x + 9} y={y + 13} width={Z - 18} height={Z - 22} rx={3} />}
                 {o.art === 'hebel' && <line x1={x + Z / 2} y1={y + Z - 8} x2={zu ? x + 10 : x + Z - 10} y2={y + 9} />}
                 {o.verschlossen && zu && <circle cx={x + Z - 8} cy={y + 8} r={4} className="schloss-punkt" />}
@@ -200,12 +220,38 @@ function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit,
         {(vorschau ?? []).map((k) => overlay(k, 'bereich-gambit', onFeld))}
 
         {geister.map((e) => (
-          <Marke key={`geist-${e.id}`} e={e} gewaehlt={false} steuerbar={false} vergeht bild={bilder[bildSchluessel(e)]} treffer={treffer?.[e.id]} onClick={() => {}} />
+          <Marke
+            key={`geist-${e.id}`}
+            e={e}
+            gewaehlt={false}
+            steuerbar={false}
+            vergeht
+            bild={bilder[bildSchluessel(e)]}
+            treffer={treffer?.[e.id]}
+            onClick={() => {}}
+          />
         ))}
         {einheiten.map((e) => (
-          <Marke key={e.id} e={e} gewaehlt={e.id === auswahl} steuerbar={steuerbar(e)} bild={bilder[bildSchluessel(e)]} treffer={treffer?.[e.id]} onClick={() => onEinheit(e.id)} />
+          <Marke
+            key={e.id}
+            e={e}
+            gewaehlt={e.id === auswahl}
+            steuerbar={steuerbar(e)}
+            bild={bilder[bildSchluessel(e)]}
+            treffer={treffer?.[e.id]}
+            onClick={() => onEinheit(e.id)}
+          />
         ))}
-        {hover && <rect className={`karte-zeiger ${bereiche.ohneFarbe ? (bereiche.bewegung.has(`${hover.x},${hover.y}`) ? 'ziel' : 'gesperrt') : ''}`} x={hover.x * Z} y={hover.y * Z} width={Z} height={Z} pointerEvents="none" />}
+        {hover && (
+          <rect
+            className={`karte-zeiger ${bereiche.ohneFarbe ? (bereiche.bewegung.has(`${hover.x},${hover.y}`) ? 'ziel' : 'gesperrt') : ''}`}
+            x={hover.x * Z}
+            y={hover.y * Z}
+            width={Z}
+            height={Z}
+            pointerEvents="none"
+          />
+        )}
       </svg>
 
       {/* Werkzeugleiste und Schnellwahl auf der Karte */}
@@ -219,14 +265,24 @@ function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit,
         <button className="symbol" onClick={ansicht.einpassen} aria-label="Ganze Karte zeigen" title="Ganze Karte zeigen" disabled={!ansicht.gezoomt}>
           <Symbol name="einpassen" />
         </button>
-        <button className={`symbol ${bedrohungZeigen ? 'aktiv' : ''}`} aria-pressed={bedrohungZeigen} onClick={() => setBedrohungZeigen(!bedrohungZeigen)} aria-label="Bedrohung der Gegner zeigen" title="Bedrohung zeigen: wohin die Gegner kommen">
+        <button
+          className={`symbol ${bedrohungZeigen ? 'aktiv' : ''}`}
+          aria-pressed={bedrohungZeigen}
+          onClick={() => setBedrohungZeigen(!bedrohungZeigen)}
+          aria-label="Bedrohung der Gegner zeigen"
+          title="Bedrohung zeigen: wohin die Gegner kommen"
+        >
           <Symbol name="auge" />
         </button>
       </div>
       {eigene.length > 0 && (
         <div className="karte-eigene" aria-label="Eigene Einheiten">
           {eigene.map((e) => (
-            <button key={e.id} className={`chip-einheit ${e.id === auswahl ? 'gewaehlt' : ''} ${e.hatGehandelt ? 'fertig' : ''}`} onClick={() => onEinheit(e.id)}>
+            <button
+              key={e.id}
+              className={`chip-einheit ${e.id === auswahl ? 'gewaehlt' : ''} ${e.hatGehandelt ? 'fertig' : ''}`}
+              onClick={() => onEinheit(e.id)}
+            >
               <span className="chip-name">{e.name}</span>
               <span className="chip-hp">
                 <span style={{ width: `${Math.max(0, (e.hp / e.maxHp) * 100)}%` }} />
@@ -242,7 +298,8 @@ function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit,
               <strong>{hoverEinheit.name}</strong> {hoverEinheit.hp}/{hoverEinheit.maxHp} HP
               {hoverEinheit.erstarrung > 0 && ` · Erstarrung ${hoverEinheit.erstarrung} (${erstarrungWirkung(hoverEinheit.erstarrung)})`}
               {hoverEinheit.amBoden && ' · am Boden'}
-              {hoverEinheit.barriere && ` · Kreise ${hoverEinheit.barriere.kreise}${hoverEinheit.barriere.versiegelt ? ' (versiegelt)' : ` · äußerer ${hoverEinheit.barriere.punkte}/${hoverEinheit.barriere.max}`}`}
+              {hoverEinheit.barriere &&
+                ` · Kreise ${hoverEinheit.barriere.kreise}${hoverEinheit.barriere.versiegelt ? ' (versiegelt)' : ` · äußerer ${hoverEinheit.barriere.punkte}/${hoverEinheit.barriere.max}`}`}
               {(hoverEinheit.zustaende ?? []).map((z) => (
                 <div key={z.art} className={`hinweis-zustand z-${z.art}`}>
                   {ZUSTAND_NAME[z.art]}: {ZUSTAND_TEXT[z.art]}
@@ -254,13 +311,22 @@ function KartenFlaeche({ stand, auswahl, bereiche, steuerbar, onFeld, onEinheit,
           )}
           <div className="hinweis-gelaende">
             <span className="farbprobe" style={{ background: GELAENDE_STIL[hoverGelaende?.id ?? 'ebene']?.fill }} />
-            {hoverGelaende?.name ?? '?'} <span className="hinweis">[{hover.x}, {hover.y}]</span>
+            {hoverGelaende?.name ?? '?'}{' '}
+            <span className="hinweis">
+              [{hover.x}, {hover.y}]
+            </span>
             {istSl && verdeckt.has(`${hover.x},${hover.y}`) && <span className="hinweis"> · verdeckt</span>}
             {stand.wolken?.some((w) => w.felder.includes(`${hover.x},${hover.y}`)) && <span className="hinweis-zustand"> · Kristallwolke</span>}
           </div>
           {hoverGelaende && (hoverGelaende.bonus.ausweichen || hoverGelaende.bonus.def || hoverGelaende.bonus.res) ? (
             <div className="hinweis">
-              {[hoverGelaende.bonus.ausweichen ? `Ausweichen ${plus(hoverGelaende.bonus.ausweichen)}` : '', hoverGelaende.bonus.def ? `Def ${plus(hoverGelaende.bonus.def)}` : '', hoverGelaende.bonus.res ? `Res ${plus(hoverGelaende.bonus.res)}` : ''].filter(Boolean).join(' · ')}
+              {[
+                hoverGelaende.bonus.ausweichen ? `Ausweichen ${plus(hoverGelaende.bonus.ausweichen)}` : '',
+                hoverGelaende.bonus.def ? `Def ${plus(hoverGelaende.bonus.def)}` : '',
+                hoverGelaende.bonus.res ? `Res ${plus(hoverGelaende.bonus.res)}` : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </div>
           ) : null}
         </div>
@@ -284,13 +350,45 @@ function overlay(k: string, klasse: string, onFeld: (x: number, y: number) => vo
 }
 
 /** Marke einer Einheit; gleitet beim Bewegen (CSS-Übergang auf transform). */
-function Marke({ e, gewaehlt, steuerbar, bild, treffer, onClick, vergeht = false }: { e: EinheitState; gewaehlt: boolean; steuerbar: boolean; bild?: number; treffer?: { text: string; krit: boolean; n: number }; onClick: () => void; vergeht?: boolean }) {
+function Marke({
+  e,
+  gewaehlt,
+  steuerbar,
+  bild,
+  treffer,
+  onClick,
+  vergeht = false,
+}: {
+  e: EinheitState
+  gewaehlt: boolean
+  steuerbar: boolean
+  bild?: number
+  treffer?: { text: string; krit: boolean; n: number }
+  onClick: () => void
+  vergeht?: boolean
+}) {
   const anteil = Math.max(0, Math.min(1, e.hp / e.maxHp))
-  const klasse = ['marke', e.seite, e.hatGehandelt ? 'fertig' : '', e.amBoden ? 'am-boden' : '', gewaehlt ? 'gewaehlt' : '', steuerbar ? 'steuerbar' : '', vergeht ? 'vergeht' : ''].join(' ')
+  const klasse = [
+    'marke',
+    e.seite,
+    e.hatGehandelt ? 'fertig' : '',
+    e.amBoden ? 'am-boden' : '',
+    gewaehlt ? 'gewaehlt' : '',
+    steuerbar ? 'steuerbar' : '',
+    vergeht ? 'vergeht' : '',
+  ].join(' ')
   const c = Z / 2
   const clipId = `clip-${vergeht ? 'g' : ''}${e.id.replace(/[^a-z0-9]/gi, '')}`
   return (
-    <g className={klasse} data-id={e.id} style={{ transform: `translate(${e.x * Z}px, ${e.y * Z}px)` }} onClick={(ev) => (ev.stopPropagation(), onClick())} role={vergeht ? undefined : 'button'} aria-hidden={vergeht || undefined} aria-label={vergeht ? undefined : `${e.name}, ${e.hp} von ${e.maxHp} HP`}>
+    <g
+      className={klasse}
+      data-id={e.id}
+      style={{ transform: `translate(${e.x * Z}px, ${e.y * Z}px)` }}
+      onClick={(ev) => (ev.stopPropagation(), onClick())}
+      role={vergeht ? undefined : 'button'}
+      aria-hidden={vergeht || undefined}
+      aria-label={vergeht ? undefined : `${e.name}, ${e.hp} von ${e.maxHp} HP`}
+    >
       <title>{`${e.name} – ${e.hp}/${e.maxHp} HP${e.erstarrung ? ` · Erstarrung ${e.erstarrung}` : ''}`}</title>
       <circle cx={c} cy={c - 2} r={15} className="marke-kreis" />
       {bild ? (
@@ -298,7 +396,15 @@ function Marke({ e, gewaehlt, steuerbar, bild, treffer, onClick, vergeht = false
           <clipPath id={clipId}>
             <circle cx={c} cy={c - 2} r={13} />
           </clipPath>
-          <image href={`/api/bilder/${bildSchluessel(e)}?v=${bild}`} x={c - 13} y={c - 15} width={26} height={30} preserveAspectRatio="xMidYMin slice" clipPath={`url(#${clipId})`} />
+          <image
+            href={`/api/bilder/${bildSchluessel(e)}?v=${bild}`}
+            x={c - 13}
+            y={c - 15}
+            width={26}
+            height={30}
+            preserveAspectRatio="xMidYMin slice"
+            clipPath={`url(#${clipId})`}
+          />
         </>
       ) : (
         <text x={c} y={c + 2} className="marke-text">

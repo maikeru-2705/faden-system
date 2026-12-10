@@ -119,9 +119,9 @@ export function AustauschEditor({ inhaltVersion }: { inhaltVersion: number }) {
       <section className="panel">
         <h1>Inhalte austauschen</h1>
         <p className="hinweis">
-          Alles, was du hier baust, liegt in der Datenbank (daten/faden.db). Um Begegnungen, Figuren oder Karten an andere Runden weiterzugeben – oder
-          von ihnen zu bekommen –, exportierst du sie als Datei und importierst sie dort. Was ein Eintrag braucht (Karte, Gegnervorlagen, Kategorien,
-          eigene Fähigkeiten), kommt von selbst mit.
+          Alles, was du hier baust, liegt in der Datenbank (daten/faden.db). Um Begegnungen, Figuren oder Karten an andere Runden weiterzugeben – oder von ihnen
+          zu bekommen –, exportierst du sie als Datei und importierst sie dort. Was ein Eintrag braucht (Karte, Gegnervorlagen, Kategorien, eigene Fähigkeiten),
+          kommt von selbst mit.
         </p>
       </section>
 
@@ -155,7 +155,8 @@ export function AustauschEditor({ inhaltVersion }: { inhaltVersion: number }) {
           </div>
         )}
         <label className="check">
-          <input type="checkbox" checked={mitBildern} onChange={(e) => setMitBildern(e.target.checked)} /> Bilder mitnehmen (Porträts, Kartenbilder, Szenenbilder)
+          <input type="checkbox" checked={mitBildern} onChange={(e) => setMitBildern(e.target.checked)} /> Bilder mitnehmen (Porträts, Kartenbilder,
+          Szenenbilder)
         </label>
         <div className="knopfreihe">
           <button disabled={gewaehlt.size === 0} onClick={() => void exportieren(false)}>
@@ -176,9 +177,7 @@ export function AustauschEditor({ inhaltVersion }: { inhaltVersion: number }) {
         </label>
         {zeilen.length > 0 && (
           <>
-            <p className="hinweis">
-              Neues ist vorausgewählt. Was es hier schon gibt, wird nur ersetzt, wenn du es anhakst; Unverändertes bleibt, wie es ist.
-            </p>
+            <p className="hinweis">Neues ist vorausgewählt. Was es hier schon gibt, wird nur ersetzt, wenn du es anhakst; Unverändertes bleibt, wie es ist.</p>
             <table className="austausch-tabelle">
               <thead>
                 <tr>

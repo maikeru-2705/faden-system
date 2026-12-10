@@ -22,7 +22,18 @@ import {
 } from '@faden/rules'
 import { enemyUnit, figurEinheit, figurWaffen, movementGrid, standardWaffe, terrainAt, toArt, toWeapon, type Content } from '@faden/content'
 import { anwenden, type Ereignis, type KampfFolge } from './events.ts'
-import { bewegungsbereich, geschlosseneTueren, kampfDistanz, restNachAktion, kampfEinheit, KEIN_GEGENANGRIFF, kuensteVon, ohneGegenangriff, reichweite, waffenVon } from './einheiten.ts'
+import {
+  bewegungsbereich,
+  geschlosseneTueren,
+  kampfDistanz,
+  restNachAktion,
+  kampfEinheit,
+  KEIN_GEGENANGRIFF,
+  kuensteVon,
+  ohneGegenangriff,
+  reichweite,
+  waffenVon,
+} from './einheiten.ts'
 import { angekuendigtWirken, gambitAnkuendbar } from './faehigkeiten.ts'
 import { hatZustand, mitZustand, naechstesPhasenende, type ZustandArt } from './zustaende.ts'
 import { aurenWuerfe, phasenBeginn, wolkeAuf, wolkenWurf } from './flaeche.ts'
@@ -72,7 +83,18 @@ export type Befehl =
   | { typ: 'warten'; id: string }
   | { typ: 'phase_beenden' }
   | { typ: 'sl_einheit'; id: string; patch: Extract<Ereignis, { typ: 'sl/einheit' }>['patch'] }
-  | { typ: 'probe'; wer: string; wert: string; zahl: number; schwierigkeit: Difficulty; fertigkeit?: number; helfer?: number; bonus?: number; notiz?: string; anfrage?: string }
+  | {
+      typ: 'probe'
+      wer: string
+      wert: string
+      zahl: number
+      schwierigkeit: Difficulty
+      fertigkeit?: number
+      helfer?: number
+      bonus?: number
+      notiz?: string
+      anfrage?: string
+    }
   | { typ: 'chat'; text: string; nurSl?: boolean; an?: string[]; anNamen?: string[] }
   | { typ: 'gegner_zug'; id?: string }
   | FigurBefehl
@@ -108,11 +130,39 @@ export function standardTeilnehmer(c: Content, stand: Spielstand): string[] {
 }
 
 /** Grundgerüst einer Einheit. */
-function basisEinheit(id: string, name: string, kuerzel: string, seite: Seite, x: number, y: number, hp: number, waffe: string, quelle: EinheitState['quelle']): EinheitState {
+function basisEinheit(
+  id: string,
+  name: string,
+  kuerzel: string,
+  seite: Seite,
+  x: number,
+  y: number,
+  hp: number,
+  waffe: string,
+  quelle: EinheitState['quelle'],
+): EinheitState {
   return {
-    id, name, kuerzel, quelle, seite, aktiv: true, x, y, hp, maxHp: hp, waffe, haltbarkeit: {},
-    erstarrung: 0, amBoden: null, aufgestandenGenutzt: false, hatBewegt: false, hatGehandelt: false, bewegt: 0,
-    aktionen: [], spielerId: null, status: 'kampfbereit',
+    id,
+    name,
+    kuerzel,
+    quelle,
+    seite,
+    aktiv: true,
+    x,
+    y,
+    hp,
+    maxHp: hp,
+    waffe,
+    haltbarkeit: {},
+    erstarrung: 0,
+    amBoden: null,
+    aufgestandenGenutzt: false,
+    hatBewegt: false,
+    hatGehandelt: false,
+    bewegt: 0,
+    aktionen: [],
+    spielerId: null,
+    status: 'kampfbereit',
   }
 }
 
@@ -254,10 +304,26 @@ function handelnPruefen(stand: Spielstand, akteur: Akteur, id: string): EinheitS
 
 // ── Befehl ausführen ─────────────────────────────────────────────────────────
 /** Was geht, wenn der Ausgang feststeht (E-138): nur noch abschließen, zurücknehmen und was nichts auf der Karte ändert. */
-const NACH_AUSGANG = new Set<Befehl['typ']>(['begegnung_beenden', 'begegnung_ausgang', 'bild_ausschnitt', 'szene_zeigen', 'szene_beenden', 'zuteilen', 'chat', 'probe_anfordern', 'probe_abbrechen', 'probe'])
+const NACH_AUSGANG = new Set<Befehl['typ']>([
+  'begegnung_beenden',
+  'begegnung_ausgang',
+  'bild_ausschnitt',
+  'szene_zeigen',
+  'szene_beenden',
+  'zuteilen',
+  'chat',
+  'probe_anfordern',
+  'probe_abbrechen',
+  'probe',
+])
 
 export function befehlAusfuehren(inhalt: Content, stand: Spielstand, akteur: Akteur, b: Befehl, rng: Rng): Ergebnis {
-  if (stand.ausgang && !NACH_AUSGANG.has(b.typ)) return fehler(stand.ausgang.art === 'sieg' ? 'Die Begegnung ist gewonnen – die Spielleitung schließt sie ab.' : 'Die Begegnung ist verloren – die Spielleitung schließt sie ab.')
+  if (stand.ausgang && !NACH_AUSGANG.has(b.typ))
+    return fehler(
+      stand.ausgang.art === 'sieg'
+        ? 'Die Begegnung ist gewonnen – die Spielleitung schließt sie ab.'
+        : 'Die Begegnung ist verloren – die Spielleitung schließt sie ab.',
+    )
   const r = befehlRoh(inhalt, stand, akteur, b, rng)
   if (!r.ok || b.typ === 'begegnung_ausgang') return r
   // Sieg oder Niederlage von selbst erkennen (E-138)
@@ -272,10 +338,17 @@ function befehlRoh(inhalt: Content, stand: Spielstand, akteur: Akteur, b: Befehl
   const c = mitFiguren(inhalt, stand.figuren, stand.erbenSlots)
   const nurSl = () => (akteur.rolle === 'sl' ? null : fehler('Das darf nur die Spielleitung.'))
   // Erkundung ohne Kampf (E-132): keine Züge, keine Angriffe – nur freie Handlungen
-  if (erkundetFrei(stand) && 'id' in b && !IN_ERKUNDUNG_ERLAUBT.has(b.typ) && !ERKUNDUNGS_BEFEHLE.has(b.typ) && !['sl_einheit', 'probe_abbrechen', 'bild_ausschnitt'].includes(b.typ))
+  if (
+    erkundetFrei(stand) &&
+    'id' in b &&
+    !IN_ERKUNDUNG_ERLAUBT.has(b.typ) &&
+    !ERKUNDUNGS_BEFEHLE.has(b.typ) &&
+    !['sl_einheit', 'probe_abbrechen', 'bild_ausschnitt'].includes(b.typ)
+  )
     return fehler('Das geht nur im Kampf.')
   if (erkundetFrei(stand) && ['phase_beenden', 'gegner_zug', 'kampf_beginnen', 'aufstellen'].includes(b.typ)) return fehler('Das geht nur im Kampf.')
-  if (ERKUNDUNGS_BEFEHLE.has(b.typ)) return erkundungsBefehl(c, stand, akteur, b as ErkundungsBefehl, rng, { standardTeilnehmer, heldenEinheiten, begegnungsGegner, neueMarke })
+  if (ERKUNDUNGS_BEFEHLE.has(b.typ))
+    return erkundungsBefehl(c, stand, akteur, b as ErkundungsBefehl, rng, { standardTeilnehmer, heldenEinheiten, begegnungsGegner, neueMarke })
   switch (b.typ) {
     case 'begegnung_starten': {
       const nein = nurSl()
@@ -317,7 +390,8 @@ function befehlRoh(inhalt: Content, stand: Spielstand, akteur: Akteur, b: Befehl
       if (akteur.rolle !== 'sl' && (m[1] !== 'figur' || stand.figuren[m[2]!]?.besitzer !== akteur.id)) return fehler('Nur das Bild deiner eigenen Figur.')
       const a = b.ausschnitt
       if (a) {
-        const gueltig = [a.x, a.y, a.w, a.h].every((v) => typeof v === 'number' && v >= 0 && v <= 1) && a.w > 0.02 && a.h > 0.02 && a.x + a.w <= 1.0001 && a.y + a.h <= 1.0001
+        const gueltig =
+          [a.x, a.y, a.w, a.h].every((v) => typeof v === 'number' && v >= 0 && v <= 1) && a.w > 0.02 && a.h > 0.02 && a.x + a.w <= 1.0001 && a.y + a.h <= 1.0001
         if (!gueltig || (a.form !== 'kreis' && a.form !== 'quadrat')) return fehler('Ungültiger Ausschnitt.')
       }
       return ok({ typ: 'bild/ausschnitt', schluessel: b.schluessel, ausschnitt: a ? { x: a.x, y: a.y, w: a.w, h: a.h, form: a.form } : null })
@@ -336,7 +410,16 @@ function befehlRoh(inhalt: Content, stand: Spielstand, akteur: Akteur, b: Befehl
       const e = stand.einheiten[b.id]
       if (!e?.barriere) return fehler('Diese Einheit hat keine Barriere.')
       if (e.barriere.kreise <= 0) return fehler('Alle Kreise sind schon gebrochen.')
-      return ok({ typ: 'barriere/getroffen', id: e.id, schaden: 0, kreise: e.barriere.kreise - 1, punkte: e.barriere.max, gebrochen: 1, versiegelt: e.barriere.versiegelt, ...(b.grund ? { grund: b.grund } : {}) })
+      return ok({
+        typ: 'barriere/getroffen',
+        id: e.id,
+        schaden: 0,
+        kreise: e.barriere.kreise - 1,
+        punkte: e.barriere.max,
+        gebrochen: 1,
+        versiegelt: e.barriere.versiegelt,
+        ...(b.grund ? { grund: b.grund } : {}),
+      })
     }
     case 'ankuendigen': {
       const nein = nurSl()
@@ -345,7 +428,10 @@ function befehlRoh(inhalt: Content, stand: Spielstand, akteur: Akteur, b: Befehl
       if (!e || !e.aktiv) return fehler('Einheit nicht auf der Karte.')
       const o = gambitAnkuendbar(c, stand, e, b.faehigkeit).find((x) => x.id === b.option)
       if (!o) return fehler('Diese Richtung bzw. dieses Ziel ist nicht möglich.')
-      return ok({ typ: 'gambit/angekuendigt', ankuendigung: { id: `a${stand.seq}`, von: e.id, faehigkeit: b.faehigkeit, option: b.option, felder: o.felder ?? [], runde: stand.runde } })
+      return ok({
+        typ: 'gambit/angekuendigt',
+        ankuendigung: { id: `a${stand.seq}`, von: e.id, faehigkeit: b.faehigkeit, option: b.option, felder: o.felder ?? [], runde: stand.runde },
+      })
     }
     case 'angekuendigtes_ausfuehren': {
       const nein = nurSl()
@@ -477,7 +563,8 @@ function befehlRoh(inhalt: Content, stand: Spielstand, akteur: Akteur, b: Befehl
       const ziel = stand.einheiten[b.ziel]
       if (!ziel || ziel.seite !== e.seite || !ziel.aktiv) return fehler('Nur verbündete Einheiten auf der Karte können geheilt werden.')
       const stab = c.waffen.get(b.stab)
-      if (!stab || stab.art !== 'stab' || !waffenVon(c, e).includes(stab.id)) return fehler(stab?.zauber ? `${stab.name} ist für diese Begegnung aufgebraucht.` : 'Dafür braucht es einen Stab oder Heilzauber.')
+      if (!stab || stab.art !== 'stab' || !waffenVon(c, e).includes(stab.id))
+        return fehler(stab?.zauber ? `${stab.name} ist für diese Begegnung aufgebraucht.` : 'Dafür braucht es einen Stab oder Heilzauber.')
       const [min, max] = reichweite(c, stand, e.id, stab.id)
       const d = manhattan(e, ziel)
       if (d < min || d > max) return fehler(`${ziel.name} ist außer Reichweite von ${stab.name} (${min}–${max}).`)
@@ -552,8 +639,17 @@ function befehlRoh(inhalt: Content, stand: Spielstand, akteur: Akteur, b: Befehl
         const p = angeforderteProbe(c, stand, a)
         const r = rollProbe(p.chance, rng)
         return ok({
-          typ: 'probe', von: akteur.name, wer: p.wer, wert: p.wertName, chance: p.chance, wurf: r.roll, erfolg: r.success, gross: r.great, patzer: r.fumble,
-          anfrage: a.id, ...(p.notiz ? { notiz: p.notiz } : {}),
+          typ: 'probe',
+          von: akteur.name,
+          wer: p.wer,
+          wert: p.wertName,
+          chance: p.chance,
+          wurf: r.roll,
+          erfolg: r.success,
+          gross: r.great,
+          patzer: r.fumble,
+          anfrage: a.id,
+          ...(p.notiz ? { notiz: p.notiz } : {}),
         })
       }
       const chance = probeChance({
@@ -565,7 +661,15 @@ function befehlRoh(inhalt: Content, stand: Spielstand, akteur: Akteur, b: Befehl
       })
       const r = rollProbe(chance, rng)
       return ok({
-        typ: 'probe', von: akteur.name, wer: b.wer, wert: b.wert, chance, wurf: r.roll, erfolg: r.success, gross: r.great, patzer: r.fumble,
+        typ: 'probe',
+        von: akteur.name,
+        wer: b.wer,
+        wert: b.wert,
+        chance,
+        wurf: r.roll,
+        erfolg: r.success,
+        gross: r.great,
+        patzer: r.fumble,
         ...(b.notiz ? { notiz: b.notiz } : {}),
       })
     }
@@ -673,7 +777,12 @@ function angreifen(c: Content, stand: Spielstand, akteur: Akteur, b: Extract<Bef
   const distanz = kampfDistanz(c, stand, e, z, wid)
   const r = resolveCombat(angreifer, d, distanz, rng, art ? { art } : {})
   // Barriere (E-124): das Ziel verliert keine HP; der Schaden trifft den äußeren Kreis (versiegelt: gar nichts)
-  const barriere = z.barriere ? barriereTreffer(z, r.strikes.filter((s) => s.by === 'attacker').reduce((n, s) => n + s.damage, 0)) : null
+  const barriere = z.barriere
+    ? barriereTreffer(
+        z,
+        r.strikes.filter((s) => s.by === 'attacker').reduce((n, s) => n + s.damage, 0),
+      )
+    : null
   if (barriere) {
     r.defenderHp = z.hp
     r.strikes = r.strikes.map((s) => (s.by === 'attacker' ? { ...s, targetHpAfter: z.hp } : s))
@@ -733,19 +842,26 @@ export function kampfGespraech(c: Content, stand: Spielstand, a: EinheitState, b
 
 function barriereTreffer(z: EinheitState, schaden: number): Extract<Ereignis, { typ: 'barriere/getroffen' }> {
   const b = z.barriere!
-  if (b.versiegelt || b.kreise <= 0) return { typ: 'barriere/getroffen', id: z.id, schaden: 0, kreise: b.kreise, punkte: b.punkte, gebrochen: 0, versiegelt: b.versiegelt }
+  if (b.versiegelt || b.kreise <= 0)
+    return { typ: 'barriere/getroffen', id: z.id, schaden: 0, kreise: b.kreise, punkte: b.punkte, gebrochen: 0, versiegelt: b.versiegelt }
   const rest = b.punkte - schaden
   return rest > 0
     ? { typ: 'barriere/getroffen', id: z.id, schaden, kreise: b.kreise, punkte: rest, gebrochen: 0, versiegelt: false }
     : { typ: 'barriere/getroffen', id: z.id, schaden, kreise: b.kreise - 1, punkte: b.max, gebrochen: 1, versiegelt: false }
 }
 
-
 /**
  * Was die Treffer eines Schlagabtauschs bei einem Ziel auslösen (E-95): Erstarrung, Zustände bis zum Ende seiner
  * nächsten Phase, Zurückstoßen (1 Feld vom Schlagenden weg, wenn frei und betretbar; Abgrund → Sturz, 04 §10).
  */
-export function trefferZustaende(c: Content, stand: Spielstand, ziel: EinheitState, von: EinheitState, schlaege: Strike[], kunstStoss = 0): Partial<KampfFolge> {
+export function trefferZustaende(
+  c: Content,
+  stand: Spielstand,
+  ziel: EinheitState,
+  von: EinheitState,
+  schlaege: Strike[],
+  kunstStoss = 0,
+): Partial<KampfFolge> {
   const out: Partial<KampfFolge> = {}
   let erstarrung = ziel.erstarrung
   let zustaende = ziel.zustaende
@@ -767,7 +883,8 @@ export function trefferZustaende(c: Content, stand: Spielstand, ziel: EinheitSta
     const x = ziel.x + sx
     const y = ziel.y + sy
     const grid = movementGrid(c, stand.karte)
-    const belegt = Object.values(stand.einheiten).some((u) => u.aktiv && u.id !== ziel.id && u.x === x && u.y === y) || geschlosseneTueren(c, stand).has(`${x},${y}`)
+    const belegt =
+      Object.values(stand.einheiten).some((u) => u.aktiv && u.id !== ziel.id && u.x === x && u.y === y) || geschlosseneTueren(c, stand).has(`${x},${y}`)
     const imFeld = x >= 0 && y >= 0 && x < grid.width && y < grid.height
     if (imFeld && !belegt) {
       const art = kampfEinheit(c, stand, ziel.id).movement
@@ -898,18 +1015,25 @@ export function phasenEffekte(c: Content, stand: Spielstand, seite: Seite): Arra
 export function verstaerkungAnkunft(c: Content, stand: Spielstand, runde: number): Array<{ id: string; x: number; y: number }> {
   if (!stand.karte) return []
   const grid = movementGrid(c, stand.karte)
-  const belegt = new Set(Object.values(stand.einheiten).filter((e) => e.aktiv).map((e) => `${e.x},${e.y}`))
+  const belegt = new Set(
+    Object.values(stand.einheiten)
+      .filter((e) => e.aktiv)
+      .map((e) => `${e.x},${e.y}`),
+  )
   const out: Array<{ id: string; x: number; y: number }> = []
   for (const e of Object.values(stand.einheiten)) {
     if (e.aktiv || e.status !== 'wartet_auf_einsatz' || !e.einsatz || e.einsatz.bedingung || e.einsatz.runde > runde) continue
     const art = kampfEinheit(c, stand, e.id).movement
-    const frei = (x: number, y: number) =>
-      x >= 0 && y >= 0 && x < grid.width && y < grid.height && !belegt.has(`${x},${y}`) && grid.costAt(x, y, art) !== null
+    const frei = (x: number, y: number) => x >= 0 && y >= 0 && x < grid.width && y < grid.height && !belegt.has(`${x},${y}`) && grid.costAt(x, y, art) !== null
     let ziel: [number, number] | null = frei(e.x, e.y) ? [e.x, e.y] : null
     for (let r = 1; !ziel && r <= 6; r++) {
       for (let dx = -r; dx <= r && !ziel; dx++) {
         const dy = r - Math.abs(dx)
-        for (const [x, y] of [[e.x + dx, e.y + dy], [e.x + dx, e.y - dy]] as const) if (!ziel && frei(x, y)) ziel = [x, y]
+        for (const [x, y] of [
+          [e.x + dx, e.y + dy],
+          [e.x + dx, e.y - dy],
+        ] as const)
+          if (!ziel && frei(x, y)) ziel = [x, y]
       }
     }
     if (!ziel) continue // kein Platz: bleibt bei der SL

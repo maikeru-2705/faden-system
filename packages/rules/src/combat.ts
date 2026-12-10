@@ -136,8 +136,7 @@ function prepare(u: CombatUnit, enemy: CombatUnit, distance: number, initiated: 
   return { unit: { ...u, weapon, bonus }, ...(plain ? { plain } : {}), skills, art }
 }
 
-export const inRange = (u: CombatUnit, distance: number): boolean =>
-  canAttackWith(u.weapon) && distance >= u.weapon.range[0] && distance <= u.weapon.range[1]
+export const inRange = (u: CombatUnit, distance: number): boolean => canAttackWith(u.weapon) && distance >= u.weapon.range[0] && distance <= u.weapon.range[1]
 
 function side(a: Prepared, d0: Prepared): SideCalc {
   const w = a.unit.weapon
@@ -149,9 +148,7 @@ function side(a: Prepared, d0: Prepared): SideCalc {
   const eff = effectiveness(w, targetTags)
   const atk = attackStatValue(a.unit, w) + w.mt * eff + (a.unit.bonus?.atk ?? 0)
   // „gegen_abwehr“: trifft gegen den niedrigeren Wert von Schutz und Abwehr (E-54)
-  const fullProt = a.skills.rules.againstResistance
-    ? Math.min(protection(d.unit, 'physisch'), protection(d.unit, 'magisch'))
-    : protection(d.unit, kind)
+  const fullProt = a.skills.rules.againstResistance ? Math.min(protection(d.unit, 'physisch'), protection(d.unit, 'magisch')) : protection(d.unit, kind)
   const prot = a.art?.verteidigungHalbieren ? floor(fullProt / 2) : fullProt
   const minDamage = Math.max(minDamageOf(w), a.art?.minSchaden ?? 0)
   const prozent = a.art?.schlaege?.prozent ?? 100
@@ -268,13 +265,7 @@ const OFFENSIVE: ReadonlySet<ProcEffect> = new Set([
  * Reihenfolge der Würfe je Treffer: Treffer → Auslöser des Schlagenden (in Datenreihenfolge)
  * → Krit (entfällt bei „krit_garantiert“) → Auslöser des Getroffenen.
  */
-export function resolveCombat(
-  attacker: CombatUnit,
-  defender: CombatUnit,
-  distance: number,
-  rng: Rng,
-  opts: CombatOptions = {},
-): CombatResult {
+export function resolveCombat(attacker: CombatUnit, defender: CombatUnit, distance: number, rng: Rng, opts: CombatOptions = {}): CombatResult {
   const A = prepare(attacker, defender, distance, true, opts.art)
   const D = prepare(defender, attacker, distance, false)
   const fc = forecastPrepared(A, D, distance)
@@ -361,7 +352,19 @@ export function resolveCombat(
     // Zustände (E-95): je Treffer ein Wurf pro möglichem Zustand, nur wenn das Ziel steht
     const status: Array<{ zustand: Zustand; stufen: number }> = []
     if (hit && hp[target] > 0) for (const z of s.status ?? []) if (rollD100(rng) <= z.chance) status.push({ zustand: z.zustand, stufen: z.stufen })
-    strikes.push({ ...step, hitRoll, hit, critRoll, crit, procs, damage, healed, ...(kunstProc ? { kunstProc } : {}), targetHpAfter: hp[target], ...(status.length ? { status } : {}) })
+    strikes.push({
+      ...step,
+      hitRoll,
+      hit,
+      critRoll,
+      crit,
+      procs,
+      damage,
+      healed,
+      ...(kunstProc ? { kunstProc } : {}),
+      targetHpAfter: hp[target],
+      ...(status.length ? { status } : {}),
+    })
   }
 
   return {

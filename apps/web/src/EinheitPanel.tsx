@@ -121,20 +121,29 @@ export function EinheitPanel({ stand, einheit: e, ziel, setZiel, steuerbar, befe
             </label>
           )}
 
-          {frei && <p className="hinweis">Erkundung: ein Feld anklicken zum Ziehen (unter der Maus blau = geht, rot gestrichelt = gesperrt). Gegenstände benutzen und tauschen geht auch hier.</p>}
+          {frei && (
+            <p className="hinweis">
+              Erkundung: ein Feld anklicken zum Ziehen (unter der Maus blau = geht, rot gestrichelt = gesperrt). Gegenstände benutzen und tauschen geht auch
+              hier.
+            </p>
+          )}
           {!frei && !e.hatGehandelt && kannHandeln(e) && (
             <p className="hinweis">
-              {e.hatBewegt ? 'Bewegt. Jetzt eine Aktion wählen oder warten.' : 'Blaues Feld anklicken zum Bewegen, rot markierten Gegner anklicken zum Angreifen.'}
+              {e.hatBewegt
+                ? 'Bewegt. Jetzt eine Aktion wählen oder warten.'
+                : 'Blaues Feld anklicken zum Bewegen, rot markierten Gegner anklicken zum Angreifen.'}
             </p>
           )}
 
           {fc && typeof fc === 'string' && <p className="warn">{fc}</p>}
-          {fc && typeof fc !== 'string' && zielEinheit && (
-            <Vorhersage fc={fc} a={e} d={zielEinheit} kunst={kunst || null} />
-          )}
+          {fc && typeof fc !== 'string' && zielEinheit && <Vorhersage fc={fc} a={e} d={zielEinheit} kunst={kunst || null} />}
           {fc && typeof fc !== 'string' && zielEinheit && (
             <div className="knopf-reihe">
-              <button className="primaer" disabled={!darf} onClick={() => ausfuehren({ typ: 'angreifen', id: e.id, ziel: zielEinheit.id, ...(kunst ? { kunst } : {}) }).then(() => setZiel(null))}>
+              <button
+                className="primaer"
+                disabled={!darf}
+                onClick={() => ausfuehren({ typ: 'angreifen', id: e.id, ziel: zielEinheit.id, ...(kunst ? { kunst } : {}) }).then(() => setZiel(null))}
+              >
                 {kunst ? `${kunstName(kunst)} einsetzen` : 'Angreifen'}
               </button>
               <button className="leise" onClick={() => setZiel(null)}>
@@ -143,21 +152,23 @@ export function EinheitPanel({ stand, einheit: e, ziel, setZiel, steuerbar, befe
             </div>
           )}
 
-          {!frei && <div className="knopf-reihe">
-            {heilziele.map((h) => (
-              <button key={`${h.stab}${h.ziel.id}`} disabled={!darf} onClick={() => ausfuehren({ typ: 'heilen', id: e.id, ziel: h.ziel.id, stab: h.stab })}>
-                {waffeName(h.stab)}: {h.ziel.name} heilen
+          {!frei && (
+            <div className="knopf-reihe">
+              {heilziele.map((h) => (
+                <button key={`${h.stab}${h.ziel.id}`} disabled={!darf} onClick={() => ausfuehren({ typ: 'heilen', id: e.id, ziel: h.ziel.id, stab: h.stab })}>
+                  {waffeName(h.stab)}: {h.ziel.name} heilen
+                </button>
+              ))}
+              {wachZiele.map((u) => (
+                <button key={`w${u.id}`} disabled={!darf} onClick={() => ausfuehren({ typ: 'wachruetteln', id: e.id, ziel: u.id })}>
+                  {u.name} wachrütteln
+                </button>
+              ))}
+              <button disabled={!darf} onClick={() => ausfuehren({ typ: 'warten', id: e.id })}>
+                Warten
               </button>
-            ))}
-            {wachZiele.map((u) => (
-              <button key={`w${u.id}`} disabled={!darf} onClick={() => ausfuehren({ typ: 'wachruetteln', id: e.id, ziel: u.id })}>
-                {u.name} wachrütteln
-              </button>
-            ))}
-            <button disabled={!darf} onClick={() => ausfuehren({ typ: 'warten', id: e.id })}>
-              Warten
-            </button>
-          </div>}
+            </div>
+          )}
           <AktionenPanel stand={stand} e={e} darf={darf} ausfuehren={ausfuehren} />
         </div>
       )}
@@ -191,7 +202,11 @@ export function Vorhersage({ fc, a, d, kunst }: { fc: Forecast; a: EinheitState;
       {[...new Set([...(fc.attacker.status ?? []), ...(df?.status ?? [])].map((z) => trefferZustand(z)))].map((name) => {
         const l = fc.attacker.status?.find((z) => trefferZustand(z) === name)
         const r = df?.status?.find((z) => trefferZustand(z) === name)
-        return <div key={name} className="fc-zustand">{zeile(name, l ? `${l.chance} %` : '–', r ? `${r.chance} %` : '–')}</div>
+        return (
+          <div key={name} className="fc-zustand">
+            {zeile(name, l ? `${l.chance} %` : '–', r ? `${r.chance} %` : '–')}
+          </div>
+        )
       })}
       <p className="fc-fuss">
         {kunst ? `${kunstName(kunst)} · ` : ''}

@@ -35,10 +35,35 @@ const gegnerName = (g: Pick<Gegner, 'vorlage' | 'name'>) => g.name || content.ge
 function leereBegegnung(id: string, name: string, karte: string): Begegnung {
   const k = content.karten.get(karte)
   const start = k?.zonen.filter((z) => z.art === 'start').map((z) => z.id) ?? []
-  return { id, name, ort: '', karte, schwierigkeit: 'mittel', startzonen: start.slice(0, 1), gegner: [], verstaerkung: [], siegbedingung: 'Alle Gegner sind besiegt.', sieg: [{ art: 'alle_besiegen' }], niederlage: [], regeln: [] }
+  return {
+    id,
+    name,
+    ort: '',
+    karte,
+    schwierigkeit: 'mittel',
+    startzonen: start.slice(0, 1),
+    gegner: [],
+    verstaerkung: [],
+    siegbedingung: 'Alle Gegner sind besiegt.',
+    sieg: [{ art: 'alle_besiegen' }],
+    niederlage: [],
+    regeln: [],
+  }
 }
 
-export function BegegnungsEditor({ inhaltVersion, imSpielStarten, bilder, musik, stand }: { inhaltVersion: number; imSpielStarten: (id: string) => void; bilder: Record<string, number>; musik: MusikDaten | null; stand: Spielstand }) {
+export function BegegnungsEditor({
+  inhaltVersion,
+  imSpielStarten,
+  bilder,
+  musik,
+  stand,
+}: {
+  inhaltVersion: number
+  imSpielStarten: (id: string) => void
+  bilder: Record<string, number>
+  musik: MusikDaten | null
+  stand: Spielstand
+}) {
   const ids = useMemo(() => [...content.begegnungen.keys()], [inhaltVersion])
   const [id, setId] = useState<string | null>(ids[0] ?? null)
   const [neu, setNeu] = useState(false)
@@ -101,7 +126,11 @@ export function BegegnungsEditor({ inhaltVersion, imSpielStarten, bilder, musik,
   const budget = b ? budgetVon(content, b, heldenStufen) : null
   const ziel = b && b.schwierigkeit !== 'besonders' ? SCHWIERIGKEIT_ZIEL[b.schwierigkeit] : null
 
-  const ansicht = useKartenAnsicht(karte ? breiteVon(karte) * Z : Z, karte ? hoeheVon(karte) * Z : Z, { ziehenMit: 'mitte', einFingerZiehen: false, minBreite: 6 * Z })
+  const ansicht = useKartenAnsicht(karte ? breiteVon(karte) * Z : Z, karte ? hoeheVon(karte) * Z : Z, {
+    ziehenMit: 'mitte',
+    einFingerZiehen: false,
+    minBreite: 6 * Z,
+  })
   const klick = (ev: RPointerEvent<SVGSVGElement>) => {
     ansicht.handler.onPointerDown(ev)
     if (ansicht.zeigerAnzahl() > 1) return
@@ -172,7 +201,13 @@ export function BegegnungsEditor({ inhaltVersion, imSpielStarten, bilder, musik,
             <button className="symbol" onClick={ansicht.zoomRaus} title="Herauszoomen (Mausrad)" aria-label="Herauszoomen">
               <Symbol name="minus" />
             </button>
-            <button className="symbol" onClick={ansicht.einpassen} disabled={!ansicht.gezoomt} title="Ganze Karte; mittlere Maustaste verschiebt" aria-label="Ganze Karte zeigen">
+            <button
+              className="symbol"
+              onClick={ansicht.einpassen}
+              disabled={!ansicht.gezoomt}
+              title="Ganze Karte; mittlere Maustaste verschiebt"
+              aria-label="Ganze Karte zeigen"
+            >
               <Symbol name="einpassen" />
             </button>
           </div>
@@ -323,7 +358,11 @@ export function BegegnungsEditor({ inhaltVersion, imSpielStarten, bilder, musik,
                     value={b.karte}
                     onChange={(e) => {
                       const k = e.target.value
-                      const start = content.karten.get(k)?.zonen.filter((z) => z.art === 'start').map((z) => z.id) ?? []
+                      const start =
+                        content.karten
+                          .get(k)
+                          ?.zonen.filter((z) => z.art === 'start')
+                          .map((z) => z.id) ?? []
                       aendern((x) => ({ ...x, karte: k, startzonen: start.slice(0, 1), gegner: [], verstaerkung: [], sieg: [{ art: 'alle_besiegen' }] }))
                       setGewaehlt(null)
                     }}
@@ -354,7 +393,9 @@ export function BegegnungsEditor({ inhaltVersion, imSpielStarten, bilder, musik,
                   </label>
                   <p>
                     Gegnerkraft {Math.round(budget.gegnerkraft)} ÷ Gruppenkraft {Math.round(budget.gruppenkraft)} ={' '}
-                    <strong className={ziel && Math.abs(budget.verhaeltnis - ziel) > 0.25 ? 'warn' : ''}>{Number.isFinite(budget.verhaeltnis) ? budget.verhaeltnis.toFixed(2) : '–'}</strong>
+                    <strong className={ziel && Math.abs(budget.verhaeltnis - ziel) > 0.25 ? 'warn' : ''}>
+                      {Number.isFinite(budget.verhaeltnis) ? budget.verhaeltnis.toFixed(2) : '–'}
+                    </strong>
                     {ziel && ` (Ziel ${b.schwierigkeit}: ≈ ${ziel.toFixed(1)})`}
                   </p>
                 </div>
@@ -450,7 +491,9 @@ export function BegegnungsEditor({ inhaltVersion, imSpielStarten, bilder, musik,
                   {b.startzonen.some((id) => (karte.zonen.find((z) => z.id === id)?.felder.length ?? 0) < 4) && (
                     <p className="warn">Eine Startzone hat weniger als 4 Felder – nicht alle Erben finden dort Platz.</p>
                   )}
-                  {!karte.zonen.some((z) => z.art === 'start') && <p className="warn">Die Karte hat keine Startzone. Im Karten-Editor eine Zone der Art „Start der Helden“ anlegen.</p>}
+                  {!karte.zonen.some((z) => z.art === 'start') && (
+                    <p className="warn">Die Karte hat keine Startzone. Im Karten-Editor eine Zone der Art „Start der Helden“ anlegen.</p>
+                  )}
                 </div>
               ) : (
                 <p className="warn">Die Karte hat keine Zonen. Im Karten-Editor eine Startzone anlegen.</p>
@@ -462,7 +505,9 @@ export function BegegnungsEditor({ inhaltVersion, imSpielStarten, bilder, musik,
 
             <section className="panel">
               <h2>Zielansage und Musik</h2>
-              <p className="hinweis klein">Nach der Aufstellung sehen alle eine Ansage mit Sieg (aus den Bedingungen oben) und Niederlage. Wer sie schließt, startet die Musik.</p>
+              <p className="hinweis klein">
+                Nach der Aufstellung sehen alle eine Ansage mit Sieg (aus den Bedingungen oben) und Niederlage. Wer sie schließt, startet die Musik.
+              </p>
               <label>
                 Niederlage (eine pro Zeile; leer = „Alle eure Figuren fallen.“)
                 <textarea
@@ -480,7 +525,11 @@ export function BegegnungsEditor({ inhaltVersion, imSpielStarten, bilder, musik,
                     const v = e.target.value
                     aendern((x) => {
                       const { musik: _weg, ...rest } = x
-                      return v.startsWith('t:') ? { ...rest, musik: { titel: v.slice(2) } } : v.startsWith('l:') ? { ...rest, musik: { liste: v.slice(2) } } : rest
+                      return v.startsWith('t:')
+                        ? { ...rest, musik: { titel: v.slice(2) } }
+                        : v.startsWith('l:')
+                          ? { ...rest, musik: { liste: v.slice(2) } }
+                          : rest
                     }, false)
                   }}
                 >
@@ -499,7 +548,9 @@ export function BegegnungsEditor({ inhaltVersion, imSpielStarten, bilder, musik,
                       </option>
                     ))}
                   </optgroup>
-                  {b.musik?.titel && !(musik?.titel ?? []).some((t) => t.id === b.musik!.titel) && <option value={`t:${b.musik.titel}`}>(Titel gelöscht)</option>}
+                  {b.musik?.titel && !(musik?.titel ?? []).some((t) => t.id === b.musik!.titel) && (
+                    <option value={`t:${b.musik.titel}`}>(Titel gelöscht)</option>
+                  )}
                 </select>
               </label>
             </section>
@@ -518,7 +569,16 @@ export function BegegnungsEditor({ inhaltVersion, imSpielStarten, bilder, musik,
                   onBlur={() => aendern((x) => ({ ...x, regeln: x.regeln.map((r) => r.trim()).filter(Boolean) }), false)}
                 />
               </label>
-              {!neu && <BegegnungLoeschen id={b.id} onGeloescht={() => { setId(ids.find((x) => x !== b.id) ?? null); verlauf.zuruecksetzen(null) }} setMeldung={setMeldung} />}
+              {!neu && (
+                <BegegnungLoeschen
+                  id={b.id}
+                  onGeloescht={() => {
+                    setId(ids.find((x) => x !== b.id) ?? null)
+                    verlauf.zuruecksetzen(null)
+                  }}
+                  setMeldung={setMeldung}
+                />
+              )}
             </section>
           </>
         )}
@@ -532,50 +592,52 @@ function GegnerFelder({ g, setzen, stand }: { g: Gegner; setzen: (g: Gegner) => 
   const eigeneName = g.name ?? vorlage?.name ?? g.vorlage
   return (
     <>
-    <div className="raster-2">
-      <label>
-        Vorlage
-        <select value={g.vorlage} onChange={(e) => setzen({ ...g, vorlage: e.target.value })}>
-          {[...content.gegner.values()].map((x) => (
-            <option key={x.id} value={x.id}>
-              {x.name} ({x.rolle})
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Stufe
-        <input type="number" min={1} max={60} value={g.stufe} onChange={(e) => setzen({ ...g, stufe: Math.max(1, Number(e.target.value) || 1) })} />
-      </label>
-      <label>
-        Eigener Name
-        <input value={g.name ?? ''} placeholder="leer = Name der Vorlage" onChange={(e) => setzen({ ...g, name: e.target.value || undefined })} />
-      </label>
-      <label>
-        Verhalten
-        <select value={g.verhalten} onChange={(e) => setzen({ ...g, verhalten: e.target.value as Gegner['verhalten'] })}>
-          {VERHALTEN.map((v) => (
-            <option key={v} value={v}>
-              {VERHALTEN_NAME[v]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="ganz">
-        Notiz (nur SL)
-        <input value={g.notiz ?? ''} onChange={(e) => setzen({ ...g, notiz: e.target.value || undefined })} />
-      </label>
-    </div>
-    <details className="klappe" open={(g.gespraeche?.length ?? 0) > 0 || undefined}>
-      <summary>Kampfgespräche ({g.gespraeche?.length ?? 0} eigene, {vorlage?.gespraeche.length ?? 0} aus der Vorlage)</summary>
-      <GespraecheEditor
-        wert={g.gespraeche ?? []}
-        setze={(gs) => setzen({ ...g, gespraeche: gs.length ? gs : undefined })}
-        figuren={heldenAuswahl(stand)}
-        gegnerName={eigeneName}
-        hinweis={`Nur in dieser Begegnung. Ersetzt das Gespräch der Vorlage mit demselben Helden (bzw. das allgemeine); die übrigen der Vorlage gelten weiter.${vorlage?.gespraeche.length ? ` Vorlage: ${vorlage.gespraeche.map((x) => (x.mit ? (content.figuren.get(x.mit)?.name ?? x.mit) : 'allgemein')).join(', ')}.` : ''}`}
-      />
-    </details>
+      <div className="raster-2">
+        <label>
+          Vorlage
+          <select value={g.vorlage} onChange={(e) => setzen({ ...g, vorlage: e.target.value })}>
+            {[...content.gegner.values()].map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name} ({x.rolle})
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Stufe
+          <input type="number" min={1} max={60} value={g.stufe} onChange={(e) => setzen({ ...g, stufe: Math.max(1, Number(e.target.value) || 1) })} />
+        </label>
+        <label>
+          Eigener Name
+          <input value={g.name ?? ''} placeholder="leer = Name der Vorlage" onChange={(e) => setzen({ ...g, name: e.target.value || undefined })} />
+        </label>
+        <label>
+          Verhalten
+          <select value={g.verhalten} onChange={(e) => setzen({ ...g, verhalten: e.target.value as Gegner['verhalten'] })}>
+            {VERHALTEN.map((v) => (
+              <option key={v} value={v}>
+                {VERHALTEN_NAME[v]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="ganz">
+          Notiz (nur SL)
+          <input value={g.notiz ?? ''} onChange={(e) => setzen({ ...g, notiz: e.target.value || undefined })} />
+        </label>
+      </div>
+      <details className="klappe" open={(g.gespraeche?.length ?? 0) > 0 || undefined}>
+        <summary>
+          Kampfgespräche ({g.gespraeche?.length ?? 0} eigene, {vorlage?.gespraeche.length ?? 0} aus der Vorlage)
+        </summary>
+        <GespraecheEditor
+          wert={g.gespraeche ?? []}
+          setze={(gs) => setzen({ ...g, gespraeche: gs.length ? gs : undefined })}
+          figuren={heldenAuswahl(stand)}
+          gegnerName={eigeneName}
+          hinweis={`Nur in dieser Begegnung. Ersetzt das Gespräch der Vorlage mit demselben Helden (bzw. das allgemeine); die übrigen der Vorlage gelten weiter.${vorlage?.gespraeche.length ? ` Vorlage: ${vorlage.gespraeche.map((x) => (x.mit ? (content.figuren.get(x.mit)?.name ?? x.mit) : 'allgemein')).join(', ')}.` : ''}`}
+        />
+      </details>
     </>
   )
 }
@@ -583,7 +645,8 @@ function GegnerFelder({ g, setzen, stand }: { g: Gegner; setzen: (g: Gegner) => 
 function VerstaerkungListe({ b, aendern }: { b: Begegnung; aendern: (f: (b: Begegnung) => Begegnung, schritt?: boolean) => void }) {
   const karte = content.karten.get(b.karte)
   const zonen = karte?.zonen ?? []
-  const setzen = (i: number, v: Verstaerkung, schritt = false) => aendern((x) => ({ ...x, verstaerkung: x.verstaerkung.map((y, j) => (j === i ? v : y)) }), schritt)
+  const setzen = (i: number, v: Verstaerkung, schritt = false) =>
+    aendern((x) => ({ ...x, verstaerkung: x.verstaerkung.map((y, j) => (j === i ? v : y)) }), schritt)
   return (
     <details className="panel klappe" open={b.verstaerkung.length > 0 || undefined}>
       <summary>Verstärkung ({b.verstaerkung.length})</summary>
@@ -639,7 +702,14 @@ function VerstaerkungListe({ b, aendern }: { b: Begegnung; aendern: (f: (b: Bege
             ...x,
             verstaerkung: [
               ...x.verstaerkung,
-              { runde: 2, vorlage: x.gegner[0]?.vorlage ?? [...content.gegner.keys()][0]!, stufe: x.gegner[0]?.stufe ?? 10, anzahl: 1, felder: [], zone: zonen.find((z) => z.art === 'verstaerkung')?.id },
+              {
+                runde: 2,
+                vorlage: x.gegner[0]?.vorlage ?? [...content.gegner.keys()][0]!,
+                stufe: x.gegner[0]?.stufe ?? 10,
+                anzahl: 1,
+                felder: [],
+                zone: zonen.find((z) => z.art === 'verstaerkung')?.id,
+              },
             ],
           }))
         }
@@ -749,7 +819,9 @@ function SiegEditor({ b, aendern }: { b: Begegnung; aendern: (f: (b: Begegnung) 
   return (
     <section className="panel">
       <h2>Ziel (für alle sichtbar)</h2>
-      <p className="hinweis">Die Spieler sehen das Ziel mit Fortschritt über der Karte. Eine erfüllte Bedingung genügt; ohne Bedingung sagst du das Ziel selbst an.</p>
+      <p className="hinweis">
+        Die Spieler sehen das Ziel mit Fortschritt über der Karte. Eine erfüllte Bedingung genügt; ohne Bedingung sagst du das Ziel selbst an.
+      </p>
       {b.sieg.map((s, i) => (
         <div key={i} className="verstaerkung-zeile">
           {i > 0 && <span className="hinweis">oder</span>}

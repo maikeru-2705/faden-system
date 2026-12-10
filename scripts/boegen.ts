@@ -25,7 +25,6 @@ import {
   figurWaffen,
   figurFaehigkeiten,
   figurMental,
-
   kunstSlotsVon,
   talismanFaehigkeiten,
   toWeapon,
@@ -44,8 +43,19 @@ const c = skriptContent()
 
 const STAT_NAME: Record<string, string> = { hp: 'HP', str: 'Str', mag: 'Mag', spd: 'Spd', dex: 'Dex', def: 'Def', res: 'Res', lck: 'Lck', cha: 'Cha' }
 const ART: Record<string, string> = {
-  schwert: 'Schwert', lanze: 'Lanze', axt: 'Axt', bogen: 'Bogen', faust: 'Faust', wunschmagie: 'Wunschmagie', willensmagie: 'Willensmagie', stab: 'Stab',
-  infanterie: 'Infanterie', gepanzert: 'Gepanzert', beritten: 'Beritten', flieger: 'Flieger', tier: 'Tier',
+  schwert: 'Schwert',
+  lanze: 'Lanze',
+  axt: 'Axt',
+  bogen: 'Bogen',
+  faust: 'Faust',
+  wunschmagie: 'Wunschmagie',
+  willensmagie: 'Willensmagie',
+  stab: 'Stab',
+  infanterie: 'Infanterie',
+  gepanzert: 'Gepanzert',
+  beritten: 'Beritten',
+  flieger: 'Flieger',
+  tier: 'Tier',
 }
 const HEADER = '> Erzeugt aus `packages/content` mit `npm run boegen`. Zahlen nicht von Hand ändern, sondern in den Daten.\n'
 
@@ -88,7 +98,9 @@ function weaponRows(u: CombatUnit, waffenIds: string[]) {
     const rw = w.rw[0] === w.rw[1] ? `${w.rw[0]}` : `${w.rw[0]}–${w.rw[1]}`
     const eff = [...w.effektivGegen.map((t) => `effektiv gg. ${t}`), ...w.superEffektivGegen.map((t) => `×3 gg. ${t}`)].join(', ')
     if (w.art === 'stab') {
-      rows.push(`| ${w.name} | ${w.zauber ? 'Heilzauber' : 'Stab'} | ${rw} | Heilung ${healAmount(unit, unit.weapon!)} | – | – | ${w.zauber ? `${w.hb}× je Kampf` : w.hb || '–'} | ${w.beschreibung ?? ''} |`)
+      rows.push(
+        `| ${w.name} | ${w.zauber ? 'Heilzauber' : 'Stab'} | ${rw} | Heilung ${healAmount(unit, unit.weapon!)} | – | – | ${w.zauber ? `${w.hb}× je Kampf` : w.hb || '–'} | ${w.beschreibung ?? ''} |`,
+      )
       continue
     }
     const atk = attackStatValue(unit, unit.weapon!) + w.mt + (unit.bonus?.atk ?? 0)
@@ -119,15 +131,23 @@ function figurBlock(c: Content, id: string, titel: string, tiefe = '##'): string
   out.push('')
   out.push(statTable(u))
   out.push('')
-  out.push(`**Kampf:** Angriffstempo ${attackSpeed(u)} · Ausweichen ${avoid(u)} · Krit-Ausweichen ${critAvoid(u)} · Statur ${Math.max(0, Math.floor(u.stats.str / 5) + (k.bldBonus ?? 0))}`)
+  out.push(
+    `**Kampf:** Angriffstempo ${attackSpeed(u)} · Ausweichen ${avoid(u)} · Krit-Ausweichen ${critAvoid(u)} · Statur ${Math.max(0, Math.floor(u.stats.str / 5) + (k.bldBonus ?? 0))}`,
+  )
   out.push(`**Mental:** Wissen ${m.wissen} · Weisheit ${m.weisheit} · Wille ${m.wille} · Wunsch ${m.wunsch}`)
-  out.push(`**Waffenränge:** ${Object.entries(f.raenge).map(([a, r]) => `${ART[a]} ${r}`).join(' · ')}`)
+  out.push(
+    `**Waffenränge:** ${Object.entries(f.raenge)
+      .map(([a, r]) => `${ART[a]} ${r}`)
+      .join(' · ')}`,
+  )
   out.push('')
   out.push(`${tiefe}# Waffen`)
   out.push('')
   out.push(weaponRows(u, figurWaffen(c, f)))
   out.push('')
-  out.push('Angriff, Treffer und Krit gelten beim eigenen Angriff und enthalten deine Fähigkeiten. In der Vorhersage zieht man Schutz/Abwehr, Ausweichen bzw. Krit-Ausweichen des Ziels ab.')
+  out.push(
+    'Angriff, Treffer und Krit gelten beim eigenen Angriff und enthalten deine Fähigkeiten. In der Vorhersage zieht man Schutz/Abwehr, Ausweichen bzw. Krit-Ausweichen des Ziels ab.',
+  )
   out.push('')
   const sign = (n: number) => `${n > 0 ? '+' : ''}${n}`
   if (f.kampfkuenste.length) {
@@ -135,7 +155,9 @@ function figurBlock(c: Content, id: string, titel: string, tiefe = '##'): string
     out.push('')
     for (const kid of f.kampfkuenste) {
       const a = c.kampfkuenste.get(kid)!
-      const mods = [a.mt && `Mt ${sign(a.mt)}`, a.hit && `Treffer ${sign(a.hit)}`, a.krit && `Krit ${sign(a.krit)}`, a.rwPlus && `Rw +${a.rwPlus}`].filter(Boolean).join(', ')
+      const mods = [a.mt && `Mt ${sign(a.mt)}`, a.hit && `Treffer ${sign(a.hit)}`, a.krit && `Krit ${sign(a.krit)}`, a.rwPlus && `Rw +${a.rwPlus}`]
+        .filter(Boolean)
+        .join(', ')
       out.push(`- **${a.name}** (${ART[a.art]}, Rang ${a.rang}, Hb ${a.hb}${mods ? `, ${mods}` : ''}) – ${a.beschreibung}`)
     }
     out.push('')
@@ -146,7 +168,15 @@ function figurBlock(c: Content, id: string, titel: string, tiefe = '##'): string
   out.push('')
   const talisman = new Set(talismanFaehigkeiten(c, f.inventar))
   const herkunft = (fid: string) =>
-    fid === f.persoenlich ? ' *(persönlich)*' : fid === k.faehigkeit ? ' *(Klasse)*' : talisman.has(fid) ? ' *(Talisman, solange getragen)*' : c.faehigkeiten.get(fid)?.quelle === 'lore' ? ' *(Lore, immer aktiv)*' : ''
+    fid === f.persoenlich
+      ? ' *(persönlich)*'
+      : fid === k.faehigkeit
+        ? ' *(Klasse)*'
+        : talisman.has(fid)
+          ? ' *(Talisman, solange getragen)*'
+          : c.faehigkeiten.get(fid)?.quelle === 'lore'
+            ? ' *(Lore, immer aktiv)*'
+            : ''
   for (const fid of figurFaehigkeiten(c, f.id)) out.push(`${skillLine(fid)}${herkunft(fid)}`)
   out.push('')
   return out
@@ -187,12 +217,16 @@ function gegnerBloecke(titel: string, eintraege: { vorlage: string; stufe: numbe
     if (e.wo) out.push(`*Kommt vor in:* ${e.wo}`, '')
     out.push(`*${g.beschreibung}*`)
     out.push('')
-    out.push(`**Rolle:** ${g.rolle}${g.aktionenProPhase > 1 ? ` · **${g.aktionenProPhase} Aktionen pro Gegnerphase**` : ''} · **Bewegung:** ${ART[k.bewegungsart]} · **Tags:** ${u.tags.join(', ')}`)
+    out.push(
+      `**Rolle:** ${g.rolle}${g.aktionenProPhase > 1 ? ` · **${g.aktionenProPhase} Aktionen pro Gegnerphase**` : ''} · **Bewegung:** ${ART[k.bewegungsart]} · **Tags:** ${u.tags.join(', ')}`,
+    )
     out.push('')
     out.push(statTable(u))
     out.push('')
     if (canAttackWith(u.weapon)) {
-      out.push(`**Kampf:** ${u.weapon.name} (${ART[u.weapon.type]}, Rw ${u.weapon.range[0] === u.weapon.range[1] ? u.weapon.range[0] : u.weapon.range.join('–')}) · Angriff ${attackStatValue(u, u.weapon) + u.weapon.mt} · Treffer ${hitRate(u)} · Krit ${critRate(u)} · Angriffstempo ${attackSpeed(u)} · Ausweichen ${avoid(u)} · Krit-Ausweichen ${critAvoid(u)}`)
+      out.push(
+        `**Kampf:** ${u.weapon.name} (${ART[u.weapon.type]}, Rw ${u.weapon.range[0] === u.weapon.range[1] ? u.weapon.range[0] : u.weapon.range.join('–')}) · Angriff ${attackStatValue(u, u.weapon) + u.weapon.mt} · Treffer ${hitRate(u)} · Krit ${critRate(u)} · Angriffstempo ${attackSpeed(u)} · Ausweichen ${avoid(u)} · Krit-Ausweichen ${critAvoid(u)}`,
+      )
       out.push('')
     }
     if (g.faehigkeiten.length) {

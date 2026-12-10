@@ -40,10 +40,7 @@
   ],
   "tags": [],
   "aktionenProPhase": 1,
-  "faehigkeiten": [
-    "kristallwolke_zuenden",
-    "verschwinden"
-  ],
+  "faehigkeiten": ["kristallwolke_zuenden", "verschwinden"],
   "gespraeche": [],
   "alt5e": "Erfahrene Stille Hand (HG 4)",
   "beschreibung": "Veteranin des Kults."

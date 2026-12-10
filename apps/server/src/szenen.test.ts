@@ -53,12 +53,20 @@ describe('Szenen (E-102)', () => {
   it('wird als Datei gespeichert; nur die gemeinten Spieler bekommen den Text, die SL-Notiz nie', async () => {
     const sl = cookie(await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORT } }))
     const einladen = async (name: string) => {
-      const r = (await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name }, headers: { cookie: sl } })).json() as { id: string; pfad: string }
+      const r = (await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name }, headers: { cookie: sl } })).json() as {
+        id: string
+        pfad: string
+      }
       return { id: r.id, c: cookie(await app.inject({ method: 'POST', url: '/api/einladung', payload: { token: r.pfad.split('/').pop() } })) }
     }
     const anna = await einladen('Anna')
     const ben = await einladen('Ben')
-    const put = await app.inject({ method: 'PUT', url: '/api/sl/szenen/brief', payload: { titel: 'Ein Brief', text: 'Nur für Anna.', notiz: 'geheim' }, headers: { cookie: sl } })
+    const put = await app.inject({
+      method: 'PUT',
+      url: '/api/sl/szenen/brief',
+      payload: { titel: 'Ein Brief', text: 'Nur für Anna.', notiz: 'geheim' },
+      headers: { cookie: sl },
+    })
     expect(put.statusCode).toBe(200)
     expect(db.inhalteLaden().szenen.some((x) => (x as { id: string }).id === 'brief')).toBe(true)
 
@@ -79,7 +87,10 @@ describe('Szenen (E-102)', () => {
   it('Flüstern sehen nur Absender, Empfänger und SL; „nur an die SL“ sieht kein anderer Spieler (E-103)', async () => {
     const sl = cookie(await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORT } }))
     const einladen = async (name: string) => {
-      const r = (await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name }, headers: { cookie: sl } })).json() as { id: string; pfad: string }
+      const r = (await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name }, headers: { cookie: sl } })).json() as {
+        id: string
+        pfad: string
+      }
       return { id: r.id, c: cookie(await app.inject({ method: 'POST', url: '/api/einladung', payload: { token: r.pfad.split('/').pop() } })) }
     }
     const anna = await einladen('Anna')

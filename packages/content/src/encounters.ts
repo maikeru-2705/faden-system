@@ -43,19 +43,12 @@ export function begegnungsBudget(c: Content, begegnungId: string, heldenStufen: 
 }
 
 /** Wie `begegnungsBudget`, aber für eine (noch nicht gespeicherte) Begegnung. Unbekannte Vorlagen zählen 0. */
-export function budgetVon(
-  c: Content,
-  b: Pick<Begegnung, 'gegner' | 'verstaerkung'>,
-  heldenStufen: number[],
-  begleiterStufen: number[] = [],
-) {
+export function budgetVon(c: Content, b: Pick<Begegnung, 'gegner' | 'verstaerkung'>, heldenStufen: number[], begleiterStufen: number[] = []) {
   const kraft = (vorlage: string, stufe: number, anzahl = 1) => {
     const g = c.gegner.get(vorlage)
     return g ? stufe * ROLLEN_FAKTOR[g.rolle] * anzahl : 0
   }
-  const gegner =
-    b.gegner.reduce((s, e) => s + kraft(e.vorlage, e.stufe), 0) +
-    b.verstaerkung.reduce((s, v) => s + kraft(v.vorlage, v.stufe, v.anzahl), 0)
+  const gegner = b.gegner.reduce((s, e) => s + kraft(e.vorlage, e.stufe), 0) + b.verstaerkung.reduce((s, v) => s + kraft(v.vorlage, v.stufe, v.anzahl), 0)
   const gruppe = heldenStufen.reduce((s, l) => s + l, 0) + begleiterStufen.reduce((s, l) => s + l / 2, 0)
   return { gegnerkraft: gegner, gruppenkraft: gruppe, verhaeltnis: gruppe > 0 ? gegner / gruppe : Infinity }
 }

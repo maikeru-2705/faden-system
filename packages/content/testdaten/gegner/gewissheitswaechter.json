@@ -33,17 +33,9 @@
       "waffe": "kristallhieb"
     }
   ],
-  "tags": [
-    "gepanzert"
-  ],
+  "tags": ["gepanzert"],
   "aktionenProPhase": 1,
-  "faehigkeiten": [
-    "drehbuch_kennt_dich",
-    "gewissheit",
-    "unverrueckbar",
-    "wegstossen",
-    "strahl_der_gewissheit"
-  ],
+  "faehigkeiten": ["drehbuch_kennt_dich", "gewissheit", "unverrueckbar", "wegstossen", "strahl_der_gewissheit"],
   "gespraeche": [],
   "alt5e": "Gewissheitswächter (CR 8)",
   "beschreibung": "Bewacht die eine wahre Geschichte."

@@ -50,11 +50,7 @@
   ],
   "tags": [],
   "aktionenProPhase": 1,
-  "faehigkeiten": [
-    "feld_der_stille",
-    "befehlstraeger",
-    "die_routine_ist_beendet"
-  ],
+  "faehigkeiten": ["feld_der_stille", "befehlstraeger", "die_routine_ist_beendet"],
   "gespraeche": [],
   "alt5e": "War Priest / Priest, umgefärbt",
   "beschreibung": "Richter der Willensbrecher. Flieht nie vor einem Urteil, und ein Kampf ist keins."

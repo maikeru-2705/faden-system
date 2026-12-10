@@ -101,7 +101,10 @@ export function Kampfgespraech({ gespraech, fertig }: { gespraech: LaufendesGesp
   return (
     <div className="gespraech-hintergrund" role="dialog" aria-modal="true" aria-label={`Gespräch: ${zeile.wer.name}`} onClick={weiter}>
       <div className={`gespraech ${seite} ${zeile.wer.seite}`} key={lauf}>
-        <div className={`gespraech-gesicht ${zeile.wer.bild?.ausschnitt?.form ?? 'quadrat'} ${zeile.wer.bild ? '' : 'ohne-bild'}`} style={zeile.wer.bild ? ausschnittStil(zeile.wer.bild.url, zeile.wer.bild.ausschnitt) : undefined}>
+        <div
+          className={`gespraech-gesicht ${zeile.wer.bild?.ausschnitt?.form ?? 'quadrat'} ${zeile.wer.bild ? '' : 'ohne-bild'}`}
+          style={zeile.wer.bild ? ausschnittStil(zeile.wer.bild.url, zeile.wer.bild.ausschnitt) : undefined}
+        >
           {!zeile.wer.bild && zeile.wer.kuerzel}
         </div>
         <div className="gespraech-blase">

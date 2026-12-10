@@ -71,7 +71,13 @@ export function GespraecheEditor({
                 <option value="gegner">{gegnerName}</option>
                 <option value="held">{g.mit ? name(g.mit) : 'Held'}</option>
               </select>
-              <textarea aria-label="Text" rows={2} value={z.text} placeholder="Was gesagt wird …" onChange={(e) => zeileAendern(i, k, { ...z, text: e.target.value })} />
+              <textarea
+                aria-label="Text"
+                rows={2}
+                value={z.text}
+                placeholder="Was gesagt wird …"
+                onChange={(e) => zeileAendern(i, k, { ...z, text: e.target.value })}
+              />
               <div className="gespraech-zeile-knoepfe">
                 <button className="leise symbol" aria-label="Nach oben" disabled={k === 0} onClick={() => verschieben(i, k, -1)}>
                   ↑
@@ -86,7 +92,10 @@ export function GespraecheEditor({
             </div>
           ))}
           <div className="knopf-reihe">
-            <button className="leise" onClick={() => aendern(i, { ...g, zeilen: [...g.zeilen, { sprecher: g.zeilen.at(-1)?.sprecher === 'gegner' ? 'held' : 'gegner', text: '' }] })}>
+            <button
+              className="leise"
+              onClick={() => aendern(i, { ...g, zeilen: [...g.zeilen, { sprecher: g.zeilen.at(-1)?.sprecher === 'gegner' ? 'held' : 'gegner', text: '' }] })}
+            >
               + Zeile
             </button>
             <button className="leise" onClick={() => setze(wert.filter((_, j) => j !== i))}>
@@ -110,4 +119,3 @@ export function GespraecheEditor({
     </div>
   )
 }
-

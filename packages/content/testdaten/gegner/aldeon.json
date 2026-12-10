@@ -33,9 +33,7 @@
       "waffe": "beruehrung_der_stille"
     }
   ],
-  "tags": [
-    "stille"
-  ],
+  "tags": ["stille"],
   "aktionenProPhase": 2,
   "faehigkeiten": [
     "aldeon_drei_phasen",

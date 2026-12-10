@@ -40,10 +40,7 @@
   ],
   "tags": [],
   "aktionenProPhase": 1,
-  "faehigkeiten": [
-    "stille_predigt",
-    "kristallwolke_zuenden"
-  ],
+  "faehigkeiten": ["stille_predigt", "kristallwolke_zuenden"],
   "gespraeche": [],
   "alt5e": "Verhüllter Mund (HG 8)",
   "beschreibung": "Stimme des Kults; spricht, damit andere verstummen."

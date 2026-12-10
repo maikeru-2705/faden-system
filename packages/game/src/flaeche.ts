@@ -43,7 +43,7 @@ export function gambitFelder(g: GambitEffekt, von: { x: number; y: number }, opt
     }
     return out
   }
-  const [cx, cy] = g.um === 'ziel' ? option.split(',').map(Number) as [number, number] : [von.x, von.y]
+  const [cx, cy] = g.um === 'ziel' ? (option.split(',').map(Number) as [number, number]) : [von.x, von.y]
   for (let x = cx - g.groesse; x <= cx + g.groesse; x++) {
     for (let y = cy - g.groesse; y <= cy + g.groesse; y++) {
       const drin = g.form === 'quadrat' ? true : Math.abs(x - cx) + Math.abs(y - cy) <= g.groesse
@@ -92,7 +92,15 @@ export function wolkenWurf(c: Content, stand: Spielstand, w: Wolke, e: EinheitSt
   const chance = wolkenChance(c, stand, w, e.id) ?? 0
   const wurf = rollD100(rng)
   if (wurf > chance) return []
-  return [{ typ: 'einheit/zustand', id: e.id, zustaende: e.zustaende ?? [], erstarrung: e.erstarrung + 1, grund: `Kristallwolke (${w.quelle}, ${anlass}: ${wurf} gegen ${chance} %)` }]
+  return [
+    {
+      typ: 'einheit/zustand',
+      id: e.id,
+      zustaende: e.zustaende ?? [],
+      erstarrung: e.erstarrung + 1,
+      grund: `Kristallwolke (${w.quelle}, ${anlass}: ${wurf} gegen ${chance} %)`,
+    },
+  ]
 }
 
 /**
@@ -137,7 +145,13 @@ export function phasenBeginn(c: Content, stand: Spielstand, seite: Seite, rng: R
             : { ...z, zustaende: mitZustand(z.zustaende, { art: fx.zustand.zustand as ZustandArt, bis: diesesPhasenende(s), quelle: q.name }) }
         bisher.set(z.id, neu)
         const name = [...c.faehigkeiten.values()].find((f) => f.effekte.some((x) => JSON.stringify(x) === JSON.stringify(fx)))?.name ?? 'Phasen-Wirkung'
-        out.push({ typ: 'einheit/zustand', id: z.id, zustaende: neu.zustaende ?? [], erstarrung: neu.erstarrung, grund: `${name} (${q.name}, ${wurf} gegen ${chance} %)` })
+        out.push({
+          typ: 'einheit/zustand',
+          id: z.id,
+          zustaende: neu.zustaende ?? [],
+          erstarrung: neu.erstarrung,
+          grund: `${name} (${q.name}, ${wurf} gegen ${chance} %)`,
+        })
       }
     }
   }
@@ -181,11 +195,18 @@ function freiesNachbarfeld(c: Content, stand: Spielstand, q: EinheitState, vorla
   if (!stand.karte) return null
   const grid = movementGrid(c, stand.karte)
   const art = enemyUnit(c, vorlage, 1).movement
-  const belegt = new Set(Object.values(stand.einheiten).filter((u) => u.aktiv).map((u) => k(u.x, u.y)))
+  const belegt = new Set(
+    Object.values(stand.einheiten)
+      .filter((u) => u.aktiv)
+      .map((u) => k(u.x, u.y)),
+  )
   for (let r = 1; r <= 3; r++) {
     for (let dx = -r; dx <= r; dx++) {
       const dy = r - Math.abs(dx)
-      for (const [x, y] of [[q.x + dx, q.y + dy], [q.x + dx, q.y - dy]] as const) {
+      for (const [x, y] of [
+        [q.x + dx, q.y + dy],
+        [q.x + dx, q.y - dy],
+      ] as const) {
         if (x < 0 || y < 0 || x >= grid.width || y >= grid.height || belegt.has(k(x, y))) continue
         if (grid.costAt(x, y, art) !== null) return [x, y]
       }

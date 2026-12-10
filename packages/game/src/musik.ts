@@ -46,7 +46,13 @@ export type MusikAktion =
   | { art: 'zufall'; an: boolean }
 
 /** Was nach dem Ende eines Titels kommt (null = Schluss). `zufall` bekommt eine Zahl 0–1 von außen. */
-export function naechsterTitel(liste: MusikTitel[], aktuell: MusikTitel, z: Pick<MusikZustand, 'wiederholen' | 'zufall'>, zufallswert: number, ende: boolean): MusikTitel | null {
+export function naechsterTitel(
+  liste: MusikTitel[],
+  aktuell: MusikTitel,
+  z: Pick<MusikZustand, 'wiederholen' | 'zufall'>,
+  zufallswert: number,
+  ende: boolean,
+): MusikTitel | null {
   if (ende && z.wiederholen === 'titel') return aktuell
   const gleiche = liste.filter((t) => t.liste === aktuell.liste).sort((a, b) => a.pos - b.pos || a.name.localeCompare(b.name))
   if (z.zufall && gleiche.length > 1) {

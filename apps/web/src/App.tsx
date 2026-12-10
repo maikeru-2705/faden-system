@@ -56,7 +56,14 @@ function Einladung({ token }: { token: string }) {
         <p>Du wurdest zu einer Runde im Faden-System eingeladen. Wie sollen dich die anderen sehen?</p>
         <label>
           Dein Name
-          <input id="einladung-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="leer lassen = Name der Einladung" autoFocus />
+          <input
+            id="einladung-name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={40}
+            placeholder="leer lassen = Name der Einladung"
+            autoFocus
+          />
         </label>
         {fehler && <p className="warn">{fehler}</p>}
         <button className="primaer" type="submit" disabled={laeuft}>

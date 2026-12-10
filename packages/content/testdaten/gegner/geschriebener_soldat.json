@@ -35,11 +35,7 @@
   ],
   "tags": [],
   "aktionenProPhase": 1,
-  "faehigkeiten": [
-    "drehbuch_kennt_dich",
-    "gleichtakt",
-    "kristallzerfall"
-  ],
+  "faehigkeiten": ["drehbuch_kennt_dich", "gleichtakt", "kristallzerfall"],
   "gespraeche": [],
   "alt5e": "Geschriebener Soldat (CR 3)",
   "beschreibung": "Marionette mit einer Rolle."

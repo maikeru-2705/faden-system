@@ -6,16 +6,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isBoardEffect, MOVEMENT_TYPES, RANKS, STAT_KEYS, WEAPON_TYPES } from '@faden/rules'
-import {
-  classCap,
-  FAEHIGKEIT_QUELLEN,
-  KLASSENSTUFEN,
-  RANG_ZUM_FREISCHALTEN,
-  STUFE_AB,
-  toEffect,
-  type Faehigkeit,
-  type Klasse,
-} from '@faden/content'
+import { classCap, FAEHIGKEIT_QUELLEN, KLASSENSTUFEN, RANG_ZUM_FREISCHALTEN, STUFE_AB, toEffect, type Faehigkeit, type Klasse } from '@faden/content'
 import { skriptContent } from './inhalte.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -35,14 +26,26 @@ const STUFE_NAME: Record<Klasse['stufe'], string> = {
   lore: 'Lore',
 }
 const ART_NAME: Record<string, string> = {
-  schwert: 'Schwert', lanze: 'Lanze', axt: 'Axt', bogen: 'Bogen', faust: 'Faust',
-  wunschmagie: 'Wunschmagie', willensmagie: 'Willensmagie', stab: 'Stab',
-  infanterie: 'Infanterie', gepanzert: 'Gepanzert', beritten: 'Beritten', flieger: 'Flieger', tier: 'Tier',
+  schwert: 'Schwert',
+  lanze: 'Lanze',
+  axt: 'Axt',
+  bogen: 'Bogen',
+  faust: 'Faust',
+  wunschmagie: 'Wunschmagie',
+  willensmagie: 'Willensmagie',
+  stab: 'Stab',
+  infanterie: 'Infanterie',
+  gepanzert: 'Gepanzert',
+  beritten: 'Beritten',
+  flieger: 'Flieger',
+  tier: 'Tier',
 }
 const STAT_NAME: Record<string, string> = { hp: 'HP', str: 'Str', mag: 'Mag', spd: 'Spd', dex: 'Dex', def: 'Def', res: 'Res', lck: 'Lck', cha: 'Cha' }
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`)
 const statList = (rec: Partial<Record<string, number>>) =>
-  STAT_KEYS.filter((k) => rec[k]).map((k) => `${STAT_NAME[k]} ${signed(rec[k]!)}`).join(', ') || '–'
+  STAT_KEYS.filter((k) => rec[k])
+    .map((k) => `${STAT_NAME[k]} ${signed(rec[k]!)}`)
+    .join(', ') || '–'
 /** Spielfeld-Effekte und reine Regeltexte (ohne Effekte) setzt die Plattform um. */
 const isBoardSkill = (f: Faehigkeit) => f.effekte.length === 0 || f.effekte.map(toEffect).some(isBoardEffect)
 const skillText = (fid: string) => {
@@ -50,7 +53,10 @@ const skillText = (fid: string) => {
   return `**${f.name}** – ${f.beschreibung}${isBoardSkill(f) ? ' *(Plattform)*' : ''}`
 }
 const weaponsOf = (k: Klasse) =>
-  k.waffen.haupt.map((a) => `**${ART_NAME[a]}**`).concat(k.waffen.neben.map((a) => ART_NAME[a]!)).join(', ')
+  k.waffen.haupt
+    .map((a) => `**${ART_NAME[a]}**`)
+    .concat(k.waffen.neben.map((a) => ART_NAME[a]!))
+    .join(', ')
 
 // ── Klassen ──────────────────────────────────────────────────────────────────
 {
@@ -63,11 +69,11 @@ const weaponsOf = (k: Klasse) =>
     for (const k of [...c.klassen.values()].filter((k) => k.stufe === stufe && k.spielbar)) {
       const rang = RANG_ZUM_FREISCHALTEN[k.stufe]
       const arten = k.stufe === 'anfaenger' ? [...k.waffen.haupt, ...k.waffen.neben] : [k.waffen.haupt[0]!]
-      const freischalten = rang
-        ? `${rang} in ${arten.map((a) => ART_NAME[a]).join(' oder ')}${k.stufe === 'meister' ? ' + Story' : ''}`
-        : '–'
+      const freischalten = rang ? `${rang} in ${arten.map((a) => ART_NAME[a]).join(' oder ')}${k.stufe === 'meister' ? ' + Story' : ''}` : '–'
       const von = k.von.map((v) => c.klassen.get(v)!.name).join(' / ') || '–'
-      out.push(`| ${k.name} | ${STUFE_NAME[k.stufe]} | ${STUFE_AB[k.stufe]} | ${freischalten} | ${ART_NAME[k.bewegungsart]} | ${k.mov} | ${weaponsOf(k)} | ${von} |`)
+      out.push(
+        `| ${k.name} | ${STUFE_NAME[k.stufe]} | ${STUFE_AB[k.stufe]} | ${freischalten} | ${ART_NAME[k.bewegungsart]} | ${k.mov} | ${weaponsOf(k)} | ${von} |`,
+      )
     }
   }
   out.push('\n## Klassen im Detail\n')
@@ -83,7 +89,9 @@ const weaponsOf = (k: Klasse) =>
       out.push(`- **Modifikatoren:** ${statList(k.modifikatoren)}`)
       out.push(`- **Wachstum:** ${statList(k.wachstum)}`)
       out.push(`- **Obergrenzen:** ${STAT_KEYS.map((s) => `${STAT_NAME[s]} ${classCap(k, s)}`).join(', ')}`)
-      const mb = Object.entries(k.mentalbonus).filter(([, v]) => v).map(([m, v]) => `${m[0]!.toUpperCase()}${m.slice(1)} +${v}`)
+      const mb = Object.entries(k.mentalbonus)
+        .filter(([, v]) => v)
+        .map(([m, v]) => `${m[0]!.toUpperCase()}${m.slice(1)} +${v}`)
       if (mb.length) out.push(`- **Mentalbonus:** ${mb.join(', ')}`)
       if (k.faehigkeit) out.push(`- **Klassenfähigkeit:** ${skillText(k.faehigkeit)}`)
       if (k.kunstSlots) out.push(`- **Kampftechniken +${k.kunstSlots}** (${3 + k.kunstSlots} Slots)`)
@@ -99,7 +107,9 @@ const weaponsOf = (k: Klasse) =>
 // ── Waffen ───────────────────────────────────────────────────────────────────
 {
   const out: string[] = [HEADER('Waffen')]
-  out.push('Haltbarkeit (Hb) verbrauchen nur Kampfkünste (E-13). Eigenschaften der Arten: Schwert – Nachsetzen ×1,2; Axt – Treffer macht mindestens 5 Schaden.\n')
+  out.push(
+    'Haltbarkeit (Hb) verbrauchen nur Kampfkünste (E-13). Eigenschaften der Arten: Schwert – Nachsetzen ×1,2; Axt – Treffer macht mindestens 5 Schaden.\n',
+  )
   for (const art of WEAPON_TYPES) {
     const list = [...c.waffen.values()].filter((w) => w.art === art && !w.natuerlich)
     if (list.length === 0) continue
@@ -135,7 +145,9 @@ const weaponsOf = (k: Klasse) =>
   out.push(`|---|${MOVEMENT_TYPES.map(() => '---').join('|')}|---|---|---|---|---|`)
   for (const g of c.gelaende.values()) {
     const kosten = MOVEMENT_TYPES.map((m) => g.kosten[m] ?? '–').join(' | ')
-    out.push(`| ${g.name} | ${kosten} | ${signed(g.bonus.ausweichen)} | ${signed(g.bonus.def)} | ${signed(g.bonus.res)} | ${g.heilungProzent ? `${g.heilungProzent} %` : '–'} | ${g.hinweis ?? ''} |`)
+    out.push(
+      `| ${g.name} | ${kosten} | ${signed(g.bonus.ausweichen)} | ${signed(g.bonus.def)} | ${signed(g.bonus.res)} | ${g.heilungProzent ? `${g.heilungProzent} %` : '–'} | ${g.hinweis ?? ''} |`,
+    )
   }
   writeFileSync(resolve(dir, 'gelaende.md'), out.join('\n') + '\n', 'utf8')
 }
@@ -181,7 +193,9 @@ const weaponsOf = (k: Klasse) =>
   out.push(
     'Klassenfähigkeiten gelten, solange die Klasse aktiv ist. Meisterungen lernt man mit Klassen-EP; sie bleiben nach einem Klassenwechsel. Slots: 1 persönlich, 1 Klasse, 5 frei (02 §8).\n',
   )
-  out.push('*(Plattform)* = wirkt auf dem Spielfeld oder außerhalb des Schlagabtauschs (Auren, Phasenbeginn, Bewegung, Befehle, Gambits); die Plattform rechnet es selbst (E-95 bis E-99). Lager-Fähigkeiten wie Herdfeuer kommen mit dem Kampagnenrahmen.\n')
+  out.push(
+    '*(Plattform)* = wirkt auf dem Spielfeld oder außerhalb des Schlagabtauschs (Auren, Phasenbeginn, Bewegung, Befehle, Gambits); die Plattform rechnet es selbst (E-95 bis E-99). Lager-Fähigkeiten wie Herdfeuer kommen mit dem Kampagnenrahmen.\n',
+  )
   const userOf = new Map<string, string[]>()
   for (const k of c.klassen.values()) {
     for (const fid of [k.faehigkeit, k.meisterung]) if (fid) userOf.set(fid, [...(userOf.get(fid) ?? []), k.name])
@@ -219,9 +233,7 @@ const weaponsOf = (k: Klasse) =>
     out.push(`## ${ART_NAME[art]}\n`)
     out.push('| Rang | Technik | Hb | Mt | Hit | Krit | Rw | Besonderes |')
     out.push('|---|---|---|---|---|---|---|---|')
-    const list = [...c.kampfkuenste.values()]
-      .filter((k) => k.art === art && !k.klasse)
-      .sort((a, b) => RANKS.indexOf(a.rang) - RANKS.indexOf(b.rang))
+    const list = [...c.kampfkuenste.values()].filter((k) => k.art === art && !k.klasse).sort((a, b) => RANKS.indexOf(a.rang) - RANKS.indexOf(b.rang))
     for (const k of list) {
       const b = k.bonus ?? {}
       const extra =

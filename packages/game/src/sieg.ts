@@ -52,7 +52,9 @@ export function siegStand(c: Content, stand: Spielstand): SiegStand | null {
         const wer = s.wer === 'alle' ? 'Alle Figuren' : 'Eine Figur'
         const zeitVorbei = s.bisRunde !== undefined && stand.runde > s.bisRunde
         // Erst nach der Barriere (E-124: die Naht öffnet sich, wenn Omnis' Kreise gebrochen sind)
-        const b = s.nachBarriere ? Object.values(stand.einheiten).find((e) => e.quelle.kind === 'gegner' && e.quelle.vorlage === s.nachBarriere && e.barriere) : undefined
+        const b = s.nachBarriere
+          ? Object.values(stand.einheiten).find((e) => e.quelle.kind === 'gegner' && e.quelle.vorlage === s.nachBarriere && e.barriere)
+          : undefined
         const offen = !s.nachBarriere || (b?.barriere?.kreise ?? 0) <= 0
         const bName = s.nachBarriere ? (c.gegner.get(s.nachBarriere)?.name ?? s.nachBarriere) : ''
         return {
@@ -64,7 +66,11 @@ export function siegStand(c: Content, stand: Spielstand): SiegStand | null {
       case 'ueberleben': {
         // Erfüllt, sobald Runde n vorbei ist (also ab der Spielerphase von Runde n + 1)
         const geschafft = stand.runde > s.runden
-        return { text: `Bis zum Ende von Runde ${s.runden} durchhalten`, fortschritt: `Runde ${Math.min(stand.runde, s.runden)}/${s.runden}`, erfuellt: geschafft }
+        return {
+          text: `Bis zum Ende von Runde ${s.runden} durchhalten`,
+          fortschritt: `Runde ${Math.min(stand.runde, s.runden)}/${s.runden}`,
+          erfuellt: geschafft,
+        }
       }
     }
   }
@@ -81,9 +87,18 @@ export function ausgangPruefen(c: Content, stand: Spielstand): Ausgang | null {
   if (!stand.begegnung || stand.ausgang || stand.ausgangAus || stand.aufstellung) return null
   const einheiten = Object.values(stand.einheiten)
   const helden = einheiten.filter((e) => e.seite === 'spieler' && e.status !== 'wartet_auf_einsatz')
-  if (helden.length > 0 && helden.every((e) => !e.aktiv || e.amBoden !== null || e.erstarrung >= 4)) return { art: 'niederlage', grund: 'Keiner der Helden steht mehr.', auto: true }
+  if (helden.length > 0 && helden.every((e) => !e.aktiv || e.amBoden !== null || e.erstarrung >= 4))
+    return { art: 'niederlage', grund: 'Keiner der Helden steht mehr.', auto: true }
   const s = siegStand(c, stand)
-  if (s?.erfuellt) return { art: 'sieg', grund: s.zeilen.filter((z) => z.erfuellt).map((z) => z.text).join(' · '), auto: true }
+  if (s?.erfuellt)
+    return {
+      art: 'sieg',
+      grund: s.zeilen
+        .filter((z) => z.erfuellt)
+        .map((z) => z.text)
+        .join(' · '),
+      auto: true,
+    }
   if (!s && stand.begegnung === SPONTAN) {
     const gegner = einheiten.filter((e) => e.seite === 'gegner')
     if (gegner.length > 0 && gegner.every(besiegt)) return { art: 'sieg', grund: 'Alle Gegner besiegt', auto: true }

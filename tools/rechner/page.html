@@ -1,7 +1,10 @@
 <title>Vorhersage-Rechner</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;500;600&family=IBM+Plex+Mono:wght@500&family=Spectral:wght@600&display=swap">
+<meta name="claude:viewport-fit-sides" content="cover" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;500;600&family=IBM+Plex+Mono:wght@500&family=Spectral:wght@600&display=swap"
+/>
 <style>
   /* Layout: ein Vorhersagefenster – Angreifer links (Wunsch-Blaugrün), Verteidiger rechts (Willens-Rosé), Zahlen in der Mitte, Protokoll darunter. */
   :root {
@@ -18,91 +21,334 @@
     --hit: #1f7a74;
     --miss: #8a8f9c;
     --crit: #a07a1f;
-    --font-display: "Spectral", Georgia, serif;
-    --font-ui: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
-    --font-num: "IBM Plex Mono", ui-monospace, monospace;
+    --font-display: 'Spectral', Georgia, serif;
+    --font-ui: 'IBM Plex Sans Condensed', 'Arial Narrow', system-ui, sans-serif;
+    --font-num: 'IBM Plex Mono', ui-monospace, monospace;
   }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #12151d; --panel: #1b1f2a; --ink: #e8e6df; --muted: #a2a8b6; --line: #2e3443;
-      --gold: #d8b35a; --ally: #5cc3b9; --ally-soft: #193633; --foe: #e07a93; --foe-soft: #3a1f27;
-      --hit: #5cc3b9; --miss: #7d8496; --crit: #d8b35a; color-scheme: dark;
+    :root:not([data-theme='light']) {
+      --bg: #12151d;
+      --panel: #1b1f2a;
+      --ink: #e8e6df;
+      --muted: #a2a8b6;
+      --line: #2e3443;
+      --gold: #d8b35a;
+      --ally: #5cc3b9;
+      --ally-soft: #193633;
+      --foe: #e07a93;
+      --foe-soft: #3a1f27;
+      --hit: #5cc3b9;
+      --miss: #7d8496;
+      --crit: #d8b35a;
+      color-scheme: dark;
     }
   }
-  :root[data-theme="dark"] {
-    --bg: #12151d; --panel: #1b1f2a; --ink: #e8e6df; --muted: #a2a8b6; --line: #2e3443;
-    --gold: #d8b35a; --ally: #5cc3b9; --ally-soft: #193633; --foe: #e07a93; --foe-soft: #3a1f27;
-    --hit: #5cc3b9; --miss: #7d8496; --crit: #d8b35a; color-scheme: dark;
+  :root[data-theme='dark'] {
+    --bg: #12151d;
+    --panel: #1b1f2a;
+    --ink: #e8e6df;
+    --muted: #a2a8b6;
+    --line: #2e3443;
+    --gold: #d8b35a;
+    --ally: #5cc3b9;
+    --ally-soft: #193633;
+    --foe: #e07a93;
+    --foe-soft: #3a1f27;
+    --hit: #5cc3b9;
+    --miss: #7d8496;
+    --crit: #d8b35a;
+    color-scheme: dark;
   }
   body {
-    background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 15px; line-height: 1.45;
-    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 15px;
+    line-height: 1.45;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
     padding-block: 20px 40px;
   }
-  main { max-width: 1040px; margin: 0 auto; display: grid; gap: 18px; }
-  header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px; }
-  h1 { font-family: var(--font-display); font-weight: 600; font-size: 1.8rem; margin: 0; text-wrap: balance; }
-  h1 span { color: var(--gold); }
-  .sub { color: var(--muted); margin: 2px 0 0; max-width: 62ch; }
-  [role=tablist] { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
-  [role=tab] {
-    font: 600 0.95rem var(--font-ui); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted);
-    background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 14px; cursor: pointer;
+  main {
+    max-width: 1040px;
+    margin: 0 auto;
+    display: grid;
+    gap: 18px;
   }
-  [role=tab][aria-selected=true] { color: var(--ink); border-bottom-color: var(--gold); }
-  .duel { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  @media (max-width: 760px) { .duel { grid-template-columns: 1fr; } }
-  fieldset { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); margin: 0; padding: 12px 14px 14px; min-width: 0; display: grid; gap: 10px; }
-  fieldset.a { border-top: 3px solid var(--ally); }
-  fieldset.d { border-top: 3px solid var(--foe); }
-  legend { font: 600 0.8rem var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; padding: 0 6px; }
-  fieldset.a legend { color: var(--ally); }
-  fieldset.d legend { color: var(--foe); }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px 10px; }
-  label { display: grid; gap: 3px; font-size: 0.82rem; color: var(--muted); min-width: 0; }
-  label.check { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 0.9rem; }
-  select, input[type=number] {
-    font: 500 0.95rem var(--font-ui); color: var(--ink); background: var(--bg); border: 1px solid var(--line);
-    border-radius: 4px; padding: 6px 8px; min-width: 0; width: 100%;
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 20px;
   }
-  select:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-  .info { font: 500 0.78rem var(--font-num); color: var(--muted); overflow-wrap: anywhere; }
-  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
-  .bar label { width: 130px; }
-  button.primary, button.ghost {
-    font: 600 0.95rem var(--font-ui); letter-spacing: 0.03em; border-radius: 4px; padding: 9px 16px; cursor: pointer;
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.8rem;
+    margin: 0;
+    text-wrap: balance;
   }
-  button.primary { background: var(--ink); color: var(--bg); border: 1px solid var(--ink); }
-  button.primary:disabled { opacity: 0.4; cursor: not-allowed; }
-  button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
-  #forecast { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; background: var(--line); border-radius: 6px; overflow: hidden; }
-  #forecast .warn { grid-column: 1 / -1; margin: 0; padding: 14px; background: var(--panel); color: var(--foe); }
-  .fc-side { background: var(--panel); padding: 12px 14px; display: grid; gap: 4px; align-content: start; min-width: 0; }
-  .fc-a { box-shadow: inset 4px 0 0 var(--ally); }
-  .fc-d { box-shadow: inset -4px 0 0 var(--foe); text-align: right; }
-  .fc-name { font: 600 1.05rem var(--font-display); }
-  .fc-weapon { color: var(--muted); font-size: 0.85rem; margin-bottom: 6px; }
-  .fc-row { display: flex; justify-content: space-between; gap: 10px; border-top: 1px dashed var(--line); padding-top: 4px; }
-  .fc-d .fc-row { flex-direction: row-reverse; }
-  .fc-k { color: var(--muted); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.06em; }
-  .fc-v { font: 500 1.2rem var(--font-num); font-variant-numeric: tabular-nums; }
-  .fc-tags { font-size: 0.8rem; color: var(--gold); margin-top: 4px; }
-  ol.log { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-  .log-entry { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; }
-  .log-head { font-weight: 600; }
-  .log-entry ul { margin: 6px 0; padding-left: 18px; display: grid; gap: 2px; }
-  .log-result { font: 500 0.85rem var(--font-num); color: var(--muted); }
-  li.hit { color: var(--hit); } li.miss { color: var(--miss); } li.crit { color: var(--crit); font-weight: 600; }
-  .chance { font: 500 2.4rem var(--font-num); color: var(--gold); }
-  .note { color: var(--muted); font-size: 0.85rem; max-width: 70ch; }
-  @media (prefers-reduced-motion: no-preference) { button { transition: opacity 120ms ease; } }
+  h1 span {
+    color: var(--gold);
+  }
+  .sub {
+    color: var(--muted);
+    margin: 2px 0 0;
+    max-width: 62ch;
+  }
+  [role='tablist'] {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--line);
+  }
+  [role='tab'] {
+    font: 600 0.95rem var(--font-ui);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    padding: 8px 14px;
+    cursor: pointer;
+  }
+  [role='tab'][aria-selected='true'] {
+    color: var(--ink);
+    border-bottom-color: var(--gold);
+  }
+  .duel {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 760px) {
+    .duel {
+      grid-template-columns: 1fr;
+    }
+  }
+  fieldset {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--panel);
+    margin: 0;
+    padding: 12px 14px 14px;
+    min-width: 0;
+    display: grid;
+    gap: 10px;
+  }
+  fieldset.a {
+    border-top: 3px solid var(--ally);
+  }
+  fieldset.d {
+    border-top: 3px solid var(--foe);
+  }
+  legend {
+    font: 600 0.8rem var(--font-ui);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0 6px;
+  }
+  fieldset.a legend {
+    color: var(--ally);
+  }
+  fieldset.d legend {
+    color: var(--foe);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 8px 10px;
+  }
+  label {
+    display: grid;
+    gap: 3px;
+    font-size: 0.82rem;
+    color: var(--muted);
+    min-width: 0;
+  }
+  label.check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ink);
+    font-size: 0.9rem;
+  }
+  select,
+  input[type='number'] {
+    font: 500 0.95rem var(--font-ui);
+    color: var(--ink);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 6px 8px;
+    min-width: 0;
+    width: 100%;
+  }
+  select:focus-visible,
+  input:focus-visible,
+  button:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+  .info {
+    font: 500 0.78rem var(--font-num);
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: end;
+  }
+  .bar label {
+    width: 130px;
+  }
+  button.primary,
+  button.ghost {
+    font: 600 0.95rem var(--font-ui);
+    letter-spacing: 0.03em;
+    border-radius: 4px;
+    padding: 9px 16px;
+    cursor: pointer;
+  }
+  button.primary {
+    background: var(--ink);
+    color: var(--bg);
+    border: 1px solid var(--ink);
+  }
+  button.primary:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  button.ghost {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--line);
+  }
+  #forecast {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    background: var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  #forecast .warn {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 14px;
+    background: var(--panel);
+    color: var(--foe);
+  }
+  .fc-side {
+    background: var(--panel);
+    padding: 12px 14px;
+    display: grid;
+    gap: 4px;
+    align-content: start;
+    min-width: 0;
+  }
+  .fc-a {
+    box-shadow: inset 4px 0 0 var(--ally);
+  }
+  .fc-d {
+    box-shadow: inset -4px 0 0 var(--foe);
+    text-align: right;
+  }
+  .fc-name {
+    font: 600 1.05rem var(--font-display);
+  }
+  .fc-weapon {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-bottom: 6px;
+  }
+  .fc-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    border-top: 1px dashed var(--line);
+    padding-top: 4px;
+  }
+  .fc-d .fc-row {
+    flex-direction: row-reverse;
+  }
+  .fc-k {
+    color: var(--muted);
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .fc-v {
+    font: 500 1.2rem var(--font-num);
+    font-variant-numeric: tabular-nums;
+  }
+  .fc-tags {
+    font-size: 0.8rem;
+    color: var(--gold);
+    margin-top: 4px;
+  }
+  ol.log {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+  .log-entry {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 10px 14px;
+  }
+  .log-head {
+    font-weight: 600;
+  }
+  .log-entry ul {
+    margin: 6px 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 2px;
+  }
+  .log-result {
+    font: 500 0.85rem var(--font-num);
+    color: var(--muted);
+  }
+  li.hit {
+    color: var(--hit);
+  }
+  li.miss {
+    color: var(--miss);
+  }
+  li.crit {
+    color: var(--crit);
+    font-weight: 600;
+  }
+  .chance {
+    font: 500 2.4rem var(--font-num);
+    color: var(--gold);
+  }
+  .note {
+    color: var(--muted);
+    font-size: 0.85rem;
+    max-width: 70ch;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    button {
+      transition: opacity 120ms ease;
+    }
+  }
 </style>
 
 <main>
   <header>
     <div>
       <h1>Vorhersage<span>·</span>Rechner</h1>
-      <p class="sub">Faden-System, One-Shot „Die letzte Seite“. Rechnet mit dem echten Regelkern und den Spieldaten: Erben auf Stufe 38, Gegner auf ihrer Begegnungsstufe.</p>
+      <p class="sub">
+        Faden-System, One-Shot „Die letzte Seite“. Rechnet mit dem echten Regelkern und den Spieldaten: Erben auf Stufe 38, Gegner auf ihrer Begegnungsstufe.
+      </p>
     </div>
   </header>
 
@@ -112,42 +358,48 @@
   </div>
 
   <section id="kampf" aria-labelledby="tab-kampf">
-    <div style="display:grid; gap:14px;">
+    <div style="display: grid; gap: 14px">
       <div class="duel">
         <fieldset class="a">
           <legend>Angreifer</legend>
           <div class="grid">
             <label>Einheit<select id="a-einheit"></select></label>
-            <label id="a-stufe-wrap">Stufe<input id="a-stufe" type="number" min="1" max="99"></label>
+            <label id="a-stufe-wrap">Stufe<input id="a-stufe" type="number" min="1" max="99" /></label>
             <label>Waffe<select id="a-waffe"></select></label>
             <label id="a-kunst-wrap">Kampfkunst<select id="a-kunst"></select></label>
             <label>Gelände<select id="a-gelaende"></select></label>
-            <label>HP jetzt<input id="a-hp" type="number" min="1" placeholder="voll"></label>
+            <label>HP jetzt<input id="a-hp" type="number" min="1" placeholder="voll" /></label>
             <label>Erstarrung<select id="a-erstarrung"></select></label>
           </div>
-          <label class="check"><input id="a-vorhersehbar" type="checkbox"> vorhersehbar (2× dieselbe Waffe/Kunst)</label>
-          <label class="check" id="a-gesprochen-wrap"><input id="a-gesprochen" type="checkbox"> mit ihm gesprochen</label>
+          <label class="check"><input id="a-vorhersehbar" type="checkbox" /> vorhersehbar (2× dieselbe Waffe/Kunst)</label>
+          <label class="check" id="a-gesprochen-wrap"><input id="a-gesprochen" type="checkbox" /> mit ihm gesprochen</label>
           <div class="info" id="a-info"></div>
         </fieldset>
         <fieldset class="d">
           <legend>Verteidiger</legend>
           <div class="grid">
             <label>Einheit<select id="d-einheit"></select></label>
-            <label id="d-stufe-wrap">Stufe<input id="d-stufe" type="number" min="1" max="99"></label>
+            <label id="d-stufe-wrap">Stufe<input id="d-stufe" type="number" min="1" max="99" /></label>
             <label>Waffe<select id="d-waffe"></select></label>
             <label id="d-kunst-wrap" hidden>Kampfkunst<select id="d-kunst"></select></label>
             <label>Gelände<select id="d-gelaende"></select></label>
-            <label>HP jetzt<input id="d-hp" type="number" min="1" placeholder="voll"></label>
+            <label>HP jetzt<input id="d-hp" type="number" min="1" placeholder="voll" /></label>
             <label>Erstarrung<select id="d-erstarrung"></select></label>
           </div>
-          <label class="check"><input id="d-vorhersehbar" type="checkbox"> vorhersehbar (2× dieselbe Waffe/Kunst)</label>
-          <label class="check" id="d-gesprochen-wrap"><input id="d-gesprochen" type="checkbox"> Angreifer hat in diesem Zug mit ihm gesprochen</label>
+          <label class="check"><input id="d-vorhersehbar" type="checkbox" /> vorhersehbar (2× dieselbe Waffe/Kunst)</label>
+          <label class="check" id="d-gesprochen-wrap"><input id="d-gesprochen" type="checkbox" /> Angreifer hat in diesem Zug mit ihm gesprochen</label>
           <div class="info" id="d-info"></div>
         </fieldset>
       </div>
 
       <div class="bar">
-        <label>Entfernung<select id="distanz"><option value="1">1 Feld</option><option value="2">2 Felder</option><option value="3">3 Felder</option></select></label>
+        <label
+          >Entfernung<select id="distanz">
+            <option value="1">1 Feld</option>
+            <option value="2">2 Felder</option>
+            <option value="3">3 Felder</option>
+          </select></label
+        >
         <button class="primary" id="angreifen" type="button">Angreifen und würfeln</button>
         <button class="ghost" id="tauschen" type="button">Seiten tauschen</button>
         <button class="ghost" id="reset-hp" type="button">HP zurücksetzen</button>
@@ -155,37 +407,60 @@
 
       <div id="forecast" aria-live="polite"></div>
 
-      <div class="bar" style="justify-content:space-between">
-        <h2 style="font:600 1rem var(--font-ui); letter-spacing:.06em; text-transform:uppercase; margin:0">Protokoll</h2>
+      <div class="bar" style="justify-content: space-between">
+        <h2 style="font: 600 1rem var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; margin: 0">Protokoll</h2>
         <button class="ghost" id="log-leeren" type="button">Protokoll leeren</button>
       </div>
       <ol class="log" id="log"></ol>
-      <p class="note">Nach jedem Schlagabtausch werden die HP übernommen. „Am Boden“, Countdown, Fähigkeiten mit Spielfeld-Wirkung (Auren, Lied, Predigt) und Omnis’ Seiten handelt die Spielleitung von Hand ab.</p>
+      <p class="note">
+        Nach jedem Schlagabtausch werden die HP übernommen. „Am Boden“, Countdown, Fähigkeiten mit Spielfeld-Wirkung (Auren, Lied, Predigt) und Omnis’ Seiten
+        handelt die Spielleitung von Hand ab.
+      </p>
     </div>
   </section>
 
   <section id="probe" aria-labelledby="tab-probe" hidden>
-    <div style="display:grid; gap:14px;">
+    <div style="display: grid; gap: 14px">
       <fieldset class="a">
         <legend>Probe</legend>
         <div class="grid">
           <label>Figur (füllt den Wert)<select id="p-figur"></select></label>
           <label>Wert<select id="p-wert"></select></label>
-          <label>Wert (Zahl)<input id="p-value" type="number" min="0"></label>
+          <label>Wert (Zahl)<input id="p-value" type="number" min="0" /></label>
           <label>Schwierigkeit<select id="p-schwierigkeit"></select></label>
-          <label>Fertigkeit<select id="p-fertigkeit"><option value="0">keine</option><option value="10">geübt (+10)</option><option value="20">Experte (+20)</option></select></label>
-          <label>Helfer<select id="p-hilfe"><option value="0">keine</option><option value="1">1 (+10)</option><option value="2">2+ (+20)</option></select></label>
-          <label>Sonstiges (± Punkte)<input id="p-bonus" type="number" value="0"></label>
+          <label
+            >Fertigkeit<select id="p-fertigkeit">
+              <option value="0">keine</option>
+              <option value="10">geübt (+10)</option>
+              <option value="20">Experte (+20)</option>
+            </select></label
+          >
+          <label
+            >Helfer<select id="p-hilfe">
+              <option value="0">keine</option>
+              <option value="1">1 (+10)</option>
+              <option value="2">2+ (+20)</option>
+            </select></label
+          >
+          <label>Sonstiges (± Punkte)<input id="p-bonus" type="number" value="0" /></label>
         </div>
-        <div class="bar" style="align-items:center">
-          <div><div class="fc-k">Erfolgschance</div><div class="chance" id="p-chance">–</div></div>
+        <div class="bar" style="align-items: center">
+          <div>
+            <div class="fc-k">Erfolgschance</div>
+            <div class="chance" id="p-chance">–</div>
+          </div>
           <button class="primary" id="p-wuerfeln" type="button">W100 würfeln</button>
         </div>
-        <p class="note">Chance = 30 + 2 × Wert + Fertigkeit + Hilfe ± Schwierigkeit, begrenzt auf 5–95 %. Großer Erfolg bei Wurf ≤ Chance/10, Patzer ab 96. Beispiele für Sonstiges: Laterne der Ewigen Flamme +20 gegen Erstarrung, Echo daneben +20 gegen Omnis, vorhersehbar −20 gegen Omnis’ Seiten, Erstarrung 1+ −20.</p>
+        <p class="note">
+          Chance = 30 + 2 × Wert + Fertigkeit + Hilfe ± Schwierigkeit, begrenzt auf 5–95 %. Großer Erfolg bei Wurf ≤ Chance/10, Patzer ab 96. Beispiele für
+          Sonstiges: Laterne der Ewigen Flamme +20 gegen Erstarrung, Echo daneben +20 gegen Omnis, vorhersehbar −20 gegen Omnis’ Seiten, Erstarrung 1+ −20.
+        </p>
       </fieldset>
       <ol class="log" id="p-log"></ol>
     </div>
   </section>
 </main>
 
-<script>/*BUNDLE*/</script>
+<script>
+  /*BUNDLE*/
+</script>

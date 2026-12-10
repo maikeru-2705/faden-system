@@ -35,10 +35,7 @@
   ],
   "tags": [],
   "aktionenProPhase": 1,
-  "faehigkeiten": [
-    "erstarrung_bei_treffer",
-    "koerperlos"
-  ],
+  "faehigkeiten": ["erstarrung_bei_treffer", "koerperlos"],
   "gespraeche": [],
   "alt5e": "Shadow (umgefärbt)",
   "beschreibung": "Ein Schatten, der Träume frisst."

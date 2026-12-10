@@ -74,7 +74,9 @@ export function mitAbhaengigkeiten(c: Content, auswahl: Eintrag[]): Eintrag[] {
 /** Alles, was die SL angelegt hat (eingebaute Fähigkeiten/Techniken nicht). */
 export function alleEintraege(c: Content): Eintrag[] {
   return INHALT_ARTEN.flatMap((art) =>
-    [...(c[art] as ReadonlyMap<string, { id: string }>).keys()].filter((id) => (art !== 'faehigkeiten' && art !== 'kampfkuenste') || id.startsWith(EIGEN_PRAEFIX)).map((id) => ({ art, id })),
+    [...(c[art] as ReadonlyMap<string, { id: string }>).keys()]
+      .filter((id) => (art !== 'faehigkeiten' && art !== 'kampfkuenste') || id.startsWith(EIGEN_PRAEFIX))
+      .map((id) => ({ art, id })),
   )
 }
 
@@ -115,8 +117,10 @@ export function austauschLesen(roh: unknown): { eintraege: Array<Eintrag & { dat
     if (!Array.isArray(liste)) return `„${art}“ ist keine Liste.`
     for (const daten of liste) {
       const id = (daten as { id?: unknown } | null)?.id
-      if (!daten || typeof daten !== 'object' || Array.isArray(daten) || typeof id !== 'string' || !ID_MUSTER.test(id)) return `Ein Eintrag in „${art}“ hat keine gültige ID.`
-      if ((art === 'faehigkeiten' || art === 'kampfkuenste') && !id.startsWith(EIGEN_PRAEFIX)) return `„${id}“: Eigene Fähigkeiten und Techniken beginnen mit „${EIGEN_PRAEFIX}“.`
+      if (!daten || typeof daten !== 'object' || Array.isArray(daten) || typeof id !== 'string' || !ID_MUSTER.test(id))
+        return `Ein Eintrag in „${art}“ hat keine gültige ID.`
+      if ((art === 'faehigkeiten' || art === 'kampfkuenste') && !id.startsWith(EIGEN_PRAEFIX))
+        return `„${id}“: Eigene Fähigkeiten und Techniken beginnen mit „${EIGEN_PRAEFIX}“.`
       eintraege.push({ art, id, daten: daten as Record<string, unknown> })
     }
   }

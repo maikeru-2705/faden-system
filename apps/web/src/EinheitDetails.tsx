@@ -5,17 +5,83 @@
  * Nur ansehen, nichts ändern. ← → (oder 1–5) blättern; Esc und „R“ schließen (in Spiel.tsx).
  */
 import { useEffect, useState } from 'react'
-import { attackPower, attackSpeed, avoid, build, critAvoid, critRate, healAmount, healingBonus, hitRate, manhattan, MOVEMENT_RANK_TYPES, protection, STAT_KEYS, type CombatBonus, type CombatUnit, type MovementType } from '@faden/rules'
-import { classCap, enemyUnit, figurEinheit, figurFaehigkeiten, persoenlicheLinie, terrainAt, toWeapon, zauberVon, type Content, type Klasse, type Steckbrief } from '@faden/content'
-import { gemeisterteKlassen, istVorhersehbar, inventarVon, kampfEinheit, kuensteVon, movVon, rangVon, waffenVon, zauberNutzungen, ZUSTAND_NAME, ZUSTAND_TEXT, type EinheitState, type Spielstand } from '@faden/game'
+import {
+  attackPower,
+  attackSpeed,
+  avoid,
+  build,
+  critAvoid,
+  critRate,
+  healAmount,
+  healingBonus,
+  hitRate,
+  manhattan,
+  MOVEMENT_RANK_TYPES,
+  protection,
+  STAT_KEYS,
+  type CombatBonus,
+  type CombatUnit,
+  type MovementType,
+} from '@faden/rules'
+import {
+  classCap,
+  enemyUnit,
+  figurEinheit,
+  figurFaehigkeiten,
+  persoenlicheLinie,
+  terrainAt,
+  toWeapon,
+  zauberVon,
+  type Content,
+  type Klasse,
+  type Steckbrief,
+} from '@faden/content'
+import {
+  gemeisterteKlassen,
+  istVorhersehbar,
+  inventarVon,
+  kampfEinheit,
+  kuensteVon,
+  movVon,
+  rangVon,
+  waffenVon,
+  zauberNutzungen,
+  ZUSTAND_NAME,
+  ZUSTAND_TEXT,
+  type EinheitState,
+  type Spielstand,
+} from '@faden/game'
 import { inhaltFuer } from './inhalt.ts'
 import { ERSTARRUNG_LOESEN, ERSTARRUNG_STUFEN, erklaerung, erstarrungTooltip, erstarrungWirkung, WERT_ERKLAERUNG } from './erklaerungen.ts'
 import { kunstInfo, WAFFENART_NAME, WERT_NAME } from './figuren/bogen.ts'
 import { Symbol, type SymbolName } from './Symbol.tsx'
 
-const BONUS_NAME: Record<keyof CombatBonus, string> = { atk: 'Angriff', prot: 'Schutz/Abwehr', hit: 'Treffer', avoid: 'Ausweichen', crit: 'Krit', critAvoid: 'Krit-Ausweichen', as: 'AT' }
-const QUELLE_NAME: Record<string, string> = { klasse: 'Klasse', meisterung: 'Meisterung', waffenrang: 'Waffenrang', persoenlich: 'Persönlich', persoenlich_stufe: 'Persönliche Linie', lore: 'Lore', gegner: 'Gegner' }
-const STUFE_NAME: Record<string, string> = { grund: 'Grund', anfaenger: 'Anfänger', spezialist: 'Spezialist', fortgeschritten: 'Fortgeschritten', meister: 'Meister', lore: 'Lore' }
+const BONUS_NAME: Record<keyof CombatBonus, string> = {
+  atk: 'Angriff',
+  prot: 'Schutz/Abwehr',
+  hit: 'Treffer',
+  avoid: 'Ausweichen',
+  crit: 'Krit',
+  critAvoid: 'Krit-Ausweichen',
+  as: 'AT',
+}
+const QUELLE_NAME: Record<string, string> = {
+  klasse: 'Klasse',
+  meisterung: 'Meisterung',
+  waffenrang: 'Waffenrang',
+  persoenlich: 'Persönlich',
+  persoenlich_stufe: 'Persönliche Linie',
+  lore: 'Lore',
+  gegner: 'Gegner',
+}
+const STUFE_NAME: Record<string, string> = {
+  grund: 'Grund',
+  anfaenger: 'Anfänger',
+  spezialist: 'Spezialist',
+  fortgeschritten: 'Fortgeschritten',
+  meister: 'Meister',
+  lore: 'Lore',
+}
 export const BEWEGUNG: Record<MovementType, { name: string; symbol: SymbolName; text: string }> = {
   infanterie: { name: 'Infanterie', symbol: 'infanterie', text: 'Zu Fuß: normale Geländekosten.' },
   gepanzert: { name: 'Gepanzert', symbol: 'gepanzert', text: 'Schwere Rüstung: langsam in schwerem Gelände; anfällig für Waffen gegen Gepanzerte.' },
@@ -23,8 +89,25 @@ export const BEWEGUNG: Record<MovementType, { name: string; symbol: SymbolName; 
   flieger: { name: 'Flieger', symbol: 'flieger', text: 'Fliegt über Gelände hinweg; Bögen treffen Flieger besonders hart.' },
   tier: { name: 'Tier', symbol: 'tier', text: 'Tiergestalt: bewegt sich wie ein Tier durchs Gelände.' },
 }
-const TAG_NAME: Record<string, string> = { gepanzert: 'Gepanzert', geschrieben: 'Geschriebener', leer: 'Leere', stille: 'Stille', gebrochen: 'Gebrochen', lied: 'Lied', beritten: 'Beritten', flieger: 'Flieger' }
-export const FAMILIE_NAME: Record<string, string> = { mensch: 'Mensch', wunschlose: 'Wunschlose', willenlose: 'Willenlose', stille_haende: 'Stille Hände', geschriebene: 'Geschriebene', traumfresser: 'Traumfresser', einzigartig: 'Einzigartig' }
+const TAG_NAME: Record<string, string> = {
+  gepanzert: 'Gepanzert',
+  geschrieben: 'Geschriebener',
+  leer: 'Leere',
+  stille: 'Stille',
+  gebrochen: 'Gebrochen',
+  lied: 'Lied',
+  beritten: 'Beritten',
+  flieger: 'Flieger',
+}
+export const FAMILIE_NAME: Record<string, string> = {
+  mensch: 'Mensch',
+  wunschlose: 'Wunschlose',
+  willenlose: 'Willenlose',
+  stille_haende: 'Stille Hände',
+  geschriebene: 'Geschriebene',
+  traumfresser: 'Traumfresser',
+  einzigartig: 'Einzigartig',
+}
 export const ROLLE_NAME: Record<string, string> = { fussvolk: 'Fußvolk', standard: 'Standard', elite: 'Elite', boss: 'Boss' }
 const SEITEN = ['Übersicht', 'Techniken und Magie', 'Klassen', 'Steckbrief', 'Wichtiges'] as const
 
@@ -66,7 +149,9 @@ function klasseUndStufe(c: Content, e: EinheitState): { klasse: Klasse | undefin
 
 /** Einheit ohne Spielzustand (ohne Gelände, Auren, Zustände) – Vergleichsbasis für die Boni. */
 function grund(c: Content, e: EinheitState, waffe: string): CombatUnit {
-  return e.quelle.kind === 'figur' ? figurEinheit(c, e.quelle.id, { waffe, ...(e.inventar ? { inventar: e.inventar } : {}) }) : enemyUnit(c, e.quelle.vorlage, e.quelle.stufe, { waffe })
+  return e.quelle.kind === 'figur'
+    ? figurEinheit(c, e.quelle.id, { waffe, ...(e.inventar ? { inventar: e.inventar } : {}) })
+    : enemyUnit(c, e.quelle.vorlage, e.quelle.stufe, { waffe })
 }
 
 /** Auren anderer Einheiten auf dieser Einheit, je Quelle (vgl. `aurenWirkung`). */
@@ -83,7 +168,12 @@ function auren(c: Content, stand: Spielstand, e: EinheitState): Wirkung[] {
         if (q.id === e.id && !a.selbst) continue
         const passt = a.ziel === 'verbuendete' ? q.seite === e.seite : q.seite !== e.seite
         if (!passt || (a.zielTags && !a.zielTags.some((t) => tags.includes(t)))) continue
-        const teile = [boni(a.bonus), a.mov ? `Mov ${vz(a.mov)}` : '', a.schutz?.minus ? `Zustandschancen gegen sie −${a.schutz.minus}` : '', a.schutz?.immun?.length ? `geschützt vor: ${a.schutz.immun.map((z) => ZUSTAND_NAME[z as keyof typeof ZUSTAND_NAME] ?? z).join(', ')}` : ''].filter(Boolean)
+        const teile = [
+          boni(a.bonus),
+          a.mov ? `Mov ${vz(a.mov)}` : '',
+          a.schutz?.minus ? `Zustandschancen gegen sie −${a.schutz.minus}` : '',
+          a.schutz?.immun?.length ? `geschützt vor: ${a.schutz.immun.map((z) => ZUSTAND_NAME[z as keyof typeof ZUSTAND_NAME] ?? z).join(', ')}` : '',
+        ].filter(Boolean)
         out.push({ name: `${fx!.name} (${q.id === e.id ? 'selbst' : q.name})`, text: teile.join(' · ') || fx!.beschreibung, gut: a.ziel === 'verbuendete' })
       }
     }
@@ -111,15 +201,23 @@ function wirkungen(c: Content, stand: Spielstand, e: EinheitState): Wirkung[] {
       tooltip: erstarrungTooltip(e.erstarrung),
     })
   if (e.amBoden) out.push({ name: 'Am Boden', text: 'Kann nicht handeln, bis jemand hilft.', gut: false })
-  if (istVorhersehbar(e)) out.push({ name: 'Vorhersehbar', text: 'Zweimal hintereinander dasselbe genutzt: „Das Drehbuch kennt dich“ wirkt gegen sie (Treffer +30, Krit +10).', gut: false })
+  if (istVorhersehbar(e))
+    out.push({
+      name: 'Vorhersehbar',
+      text: 'Zweimal hintereinander dasselbe genutzt: „Das Drehbuch kennt dich“ wirkt gegen sie (Treffer +30, Krit +10).',
+      gut: false,
+    })
   if (e.traegt) out.push({ name: 'Trägt jemanden', text: `Spd und Dex halbiert (trägt ${stand.einheiten[e.traegt]?.name ?? '…'}).`, gut: false })
-  if (stand.wolken?.some((w) => w.felder.includes(`${e.x},${e.y}`))) out.push({ name: 'In einer Kristallwolke', text: 'Treffer −10; zu Beginn der Phase droht Erstarrung.', gut: false })
+  if (stand.wolken?.some((w) => w.felder.includes(`${e.x},${e.y}`)))
+    out.push({ name: 'In einer Kristallwolke', text: 'Treffer −10; zu Beginn der Phase droht Erstarrung.', gut: false })
   const karte = stand.karte ? c.karten.get(stand.karte) : undefined
   const g = karte ? terrainAt(c, karte, e.x, e.y) : undefined
   if (g && (g.bonus.ausweichen || g.bonus.def || g.bonus.res))
     out.push({
       name: `Gelände: ${g.name}`,
-      text: [g.bonus.ausweichen && `Ausweichen ${vz(g.bonus.ausweichen)}`, g.bonus.def && `Def ${vz(g.bonus.def)}`, g.bonus.res && `Res ${vz(g.bonus.res)}`].filter(Boolean).join(', '),
+      text: [g.bonus.ausweichen && `Ausweichen ${vz(g.bonus.ausweichen)}`, g.bonus.def && `Def ${vz(g.bonus.def)}`, g.bonus.res && `Res ${vz(g.bonus.res)}`]
+        .filter(Boolean)
+        .join(', '),
       gut: g.bonus.ausweichen + g.bonus.def + g.bonus.res >= 0,
     })
   return [...out, ...auren(c, stand, e)]
@@ -158,19 +256,26 @@ export function EinheitDetails({ stand, e, bilder, schliessen }: Props) {
   const gegner = e.quelle.kind === 'gegner' ? c.gegner.get(e.quelle.vorlage) : undefined
   // Art der Einheit (Tags), ohne Doppel zu Bewegung, Rüstung und Familie
   const familie = gegner ? FAMILIE_NAME[gegner.familie]!.slice(0, 6) : ''
-  const arten = [...new Set(jetzt.tags.filter((t) => TAG_NAME[t] && t !== 'gepanzert' && t !== jetzt.movement && (!familie || !TAG_NAME[t]!.startsWith(familie))))]
+  const arten = [
+    ...new Set(jetzt.tags.filter((t) => TAG_NAME[t] && t !== 'gepanzert' && t !== jetzt.movement && (!familie || !TAG_NAME[t]!.startsWith(familie)))),
+  ]
 
   return (
     <div className="details-hintergrund" onMouseDown={(ev) => ev.target === ev.currentTarget && schliessen()}>
       <div className="details" role="dialog" aria-modal="true" aria-label={`Status von ${e.name}`}>
         <header className="details-kopf">
           <div className="details-bild-spalte">
-            <div className={`details-bild ${e.seite}`}>{bild ? <img src={`/api/bilder/figur_${fid}?v=${bild}`} alt="" /> : <span>{e.kuerzel || e.name[0]}</span>}</div>
+            <div className={`details-bild ${e.seite}`}>
+              {bild ? <img src={`/api/bilder/figur_${fid}?v=${bild}`} alt="" /> : <span>{e.kuerzel || e.name[0]}</span>}
+            </div>
             <ul className="details-marken" aria-label="Einheitentyp">
               <li title={`${bewegung.name}: ${bewegung.text}`}>
                 <Symbol name={bewegung.symbol} groesse={16} /> {bewegung.name}
               </li>
-              <li className={gepanzert ? '' : 'leise'} title={gepanzert ? 'Gepanzert: hoher Schutz, aber anfällig für Panzerbrecher und Hammer.' : 'Keine schwere Rüstung.'}>
+              <li
+                className={gepanzert ? '' : 'leise'}
+                title={gepanzert ? 'Gepanzert: hoher Schutz, aber anfällig für Panzerbrecher und Hammer.' : 'Keine schwere Rüstung.'}
+              >
                 <Symbol name={gepanzert ? 'gepanzert' : 'ungepanzert'} groesse={16} /> {gepanzert ? 'Rüstung' : 'Ohne Rüstung'}
               </li>
               {gegner && (
@@ -201,7 +306,14 @@ export function EinheitDetails({ stand, e, bilder, schliessen }: Props) {
             </div>
             <nav className="details-seiten" role="tablist" aria-label="Seiten">
               {SEITEN.map((s, i) => (
-                <button key={s} role="tab" aria-selected={i === seite} className={i === seite ? 'gewaehlt' : 'leise'} onClick={() => setSeite(i)} title={`Seite ${i + 1} (Taste ${i + 1}, ← →)`}>
+                <button
+                  key={s}
+                  role="tab"
+                  aria-selected={i === seite}
+                  className={i === seite ? 'gewaehlt' : 'leise'}
+                  onClick={() => setSeite(i)}
+                  title={`Seite ${i + 1} (Taste ${i + 1}, ← →)`}
+                >
                   <span className="seiten-nr">{i + 1}</span> {s}
                 </button>
               ))}
@@ -227,7 +339,21 @@ export function EinheitDetails({ stand, e, bilder, schliessen }: Props) {
 
 // ── Seite 1: Übersicht ───────────────────────────────────────────────────────
 
-function Uebersicht({ c, stand, e, jetzt, basis, klasse }: { c: Content; stand: Spielstand; e: EinheitState; jetzt: CombatUnit; basis: CombatUnit; klasse: Klasse | undefined }) {
+function Uebersicht({
+  c,
+  stand,
+  e,
+  jetzt,
+  basis,
+  klasse,
+}: {
+  c: Content
+  stand: Spielstand
+  e: EinheitState
+  jetzt: CombatUnit
+  basis: CombatUnit
+  klasse: Klasse | undefined
+}) {
   const mov = movVon(c, e, stand)
   const movBasis = movVon(c, e)
   const waffe = c.waffen.get(e.waffe)
@@ -243,7 +369,12 @@ function Uebersicht({ c, stand, e, jetzt, basis, klasse }: { c: Content; stand: 
     ['Bld', build(jetzt), build(basis)],
     ['Mov', mov, movBasis],
   ]
-  const werte = STAT_KEYS.map((s) => ({ s, wert: s === 'hp' ? e.maxHp : jetzt.stats[s], grund: s === 'hp' ? e.maxHp : basis.stats[s], grenze: klasse ? classCap(klasse, s) : 0 }))
+  const werte = STAT_KEYS.map((s) => ({
+    s,
+    wert: s === 'hp' ? e.maxHp : jetzt.stats[s],
+    grund: s === 'hp' ? e.maxHp : basis.stats[s],
+    grenze: klasse ? classCap(klasse, s) : 0,
+  }))
   const gesamt = werte.reduce((n, w) => n + w.grund, 0)
   const liste = wirkungen(c, stand, e)
   const gut = liste.filter((w) => w.gut)
@@ -252,7 +383,11 @@ function Uebersicht({ c, stand, e, jetzt, basis, klasse }: { c: Content; stand: 
     const x = c.faehigkeiten.get(id)
     if (!x) return []
     const n = e.nutzungen?.[id]
-    const nutzung = x.nutzung?.proBegegnung ? `${Math.max(0, x.nutzung.proBegegnung - (n?.anzahl ?? 0))}/${x.nutzung.proBegegnung} übrig` : x.nutzung?.abklingen && n ? `zuletzt Runde ${n.runde}` : null
+    const nutzung = x.nutzung?.proBegegnung
+      ? `${Math.max(0, x.nutzung.proBegegnung - (n?.anzahl ?? 0))}/${x.nutzung.proBegegnung} übrig`
+      : x.nutzung?.abklingen && n
+        ? `zuletzt Runde ${n.runde}`
+        : null
     return [{ id, name: x.name, quelle: x.stufe ? 'persoenlich_stufe' : x.quelle, text: x.beschreibung, nutzung }]
   })
   const persoenlich = fx.filter((x) => x.quelle === 'persoenlich')
@@ -369,7 +504,9 @@ function Uebersicht({ c, stand, e, jetzt, basis, klasse }: { c: Content; stand: 
           <>
             <h3>Kreise aus Gold</h3>
             <p className="hinweis">
-              {e.barriere.kreise} Kreise übrig{e.barriere.versiegelt ? ' · versiegelt: Treffer bewirken nichts' : ` · äußerer Kreis ${e.barriere.punkte}/${e.barriere.max} Punkte`}. Verliert nie HP.
+              {e.barriere.kreise} Kreise übrig
+              {e.barriere.versiegelt ? ' · versiegelt: Treffer bewirken nichts' : ` · äußerer Kreis ${e.barriere.punkte}/${e.barriere.max} Punkte`}. Verliert
+              nie HP.
             </p>
           </>
         )}
@@ -436,7 +573,9 @@ function raengeDerEinheit(c: Content, e: EinheitState, klasse: Klasse | undefine
   const f = c.figuren.get(e.quelle.id)
   if (!f) return []
   const klassenArten = new Set<string>([...(klasse?.waffen.haupt ?? []), ...(klasse?.waffen.neben ?? [])])
-  return (Object.entries(f.raenge) as Array<[keyof typeof WAFFENART_NAME, string]>).filter(([art, rang]) => rang !== 'E' || klassenArten.has(art)).map(([art, rang]) => ({ art, rang }))
+  return (Object.entries(f.raenge) as Array<[keyof typeof WAFFENART_NAME, string]>)
+    .filter(([art, rang]) => rang !== 'E' || klassenArten.has(art))
+    .map(([art, rang]) => ({ art, rang }))
 }
 
 function bewegungsraengeDerEinheit(stand: Spielstand, e: EinheitState) {
@@ -462,7 +601,9 @@ function TechnikUndMagie({ c, e, jetzt }: { c: Content; e: EinheitState; jetzt: 
   })
   // Zauber: Figuren lernen sie über den Rang (auch aufgebrauchte zeigen), Gegner führen sie über ihre Linie
   const f = e.quelle.kind === 'figur' ? c.figuren.get(e.quelle.id) : undefined
-  const zauber = f ? zauberVon(c, f) : waffenVon(c, e).filter((id) => ['wunschmagie', 'willensmagie'].includes(c.waffen.get(id)?.art ?? '') || c.waffen.get(id)?.zauber)
+  const zauber = f
+    ? zauberVon(c, f)
+    : waffenVon(c, e).filter((id) => ['wunschmagie', 'willensmagie'].includes(c.waffen.get(id)?.art ?? '') || c.waffen.get(id)?.zauber)
   const angriff = zauber.filter((id) => c.waffen.get(id)?.art !== 'stab')
   const beistand = zauber.filter((id) => c.waffen.get(id)?.art === 'stab')
   const zauberKarte = (id: string) => {
@@ -536,7 +677,9 @@ function Klassen({ c, stand, e, klasse }: { c: Content; stand: Spielstand; e: Ei
       zeilen = ids.flatMap((kid) => {
         const k = c.klassen.get(kid)
         const ep = `${pc.klassenEp[kid] ?? 0} Klassen-EP`
-        return k ? [{ k, status: kid === pc.klasse ? (gemeistert.has(kid) ? 'aktiv · gemeistert' : `aktiv · ${ep}`) : gemeistert.has(kid) ? 'gemeistert' : ep }] : []
+        return k
+          ? [{ k, status: kid === pc.klasse ? (gemeistert.has(kid) ? 'aktiv · gemeistert' : `aktiv · ${ep}`) : gemeistert.has(kid) ? 'gemeistert' : ep }]
+          : []
       })
     } else {
       const f = c.figuren.get(id)

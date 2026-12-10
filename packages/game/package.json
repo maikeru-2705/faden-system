@@ -3,6 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "dependencies": { "@faden/shared": "*", "@faden/rules": "*", "@faden/content": "*" },
-  "exports": { ".": "./src/index.ts" }
+  "dependencies": {
+    "@faden/shared": "*",
+    "@faden/rules": "*",
+    "@faden/content": "*"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  }
 }

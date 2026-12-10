@@ -93,7 +93,10 @@ describe('Fähigkeiten und Kampfkünste', () => {
 
   it('je Waffenart eine Waffenrang-Fähigkeit auf D, C, B, A, S', () => {
     for (const art of ['schwert', 'lanze', 'axt', 'bogen', 'faust', 'wunschmagie', 'willensmagie', 'stab'] as const) {
-      const raenge = [...c.faehigkeiten.values()].filter((s) => s.waffenrang?.art === art).map((s) => s.waffenrang!.rang).sort()
+      const raenge = [...c.faehigkeiten.values()]
+        .filter((s) => s.waffenrang?.art === art)
+        .map((s) => s.waffenrang!.rang)
+        .sort()
       expect(raenge, art).toEqual(['A', 'B', 'C', 'D', 'S'])
     }
   })
@@ -103,7 +106,11 @@ describe('Fähigkeiten und Kampfkünste', () => {
     expect(gelernteKuenste(c, fig)).toEqual(expect.arrayContaining(['sturmlanze', 'fliessende_lanze', 'windspeer', 'schneller_stoss']))
     expect(gelernteKuenste(c, fig)).not.toContain('vorhutspeer')
     expect(gelernteFaehigkeiten(c, fig)).toEqual(expect.arrayContaining(['kampfgrundlagen', 'verteidigungsgrundlagen', 'rang_lanze_c', 'rang_lanze_d']))
-    const meister = { pfad: ['rekrut', 'klingenlaeufer', 'klingentaenzer', 'schwertmeister', 'klingenheilige'], raenge: { schwert: 'S' as const }, zusatzFaehigkeiten: [] }
+    const meister = {
+      pfad: ['rekrut', 'klingenlaeufer', 'klingentaenzer', 'schwertmeister', 'klingenheilige'],
+      raenge: { schwert: 'S' as const },
+      zusatzFaehigkeiten: [],
+    }
     expect(gelernteKuenste(c, meister)).not.toContain('astra')
     expect(gelernteKuenste(c, meister, [...meister.pfad])).toContain('astra')
     for (const id of ['ysolde', 'bram', 'nima', 'tavi']) {
@@ -182,7 +189,9 @@ describe('Erben (One-Shot, E-52)', () => {
 
   it('Meisterungen der früheren Klassen und Waffenrang-Fähigkeiten sind dabei', () => {
     const f = figurFaehigkeiten(c, 'bram')
-    expect(f).toEqual(expect.arrayContaining(['waechterpflicht', 'vergeltungsschlag_plus', 'abwehrhaltung_5', 'laterne_der_ewigen_flamme', 'grosser_konter', 'rang_lanze_b']))
+    expect(f).toEqual(
+      expect.arrayContaining(['waechterpflicht', 'vergeltungsschlag_plus', 'abwehrhaltung_5', 'laterne_der_ewigen_flamme', 'grosser_konter', 'rang_lanze_b']),
+    )
     expect(f).not.toContain('gezielter_konter') // Bastion-Meisterung noch nicht gelernt
     // Die Laterne wirkt als Talisman nur, solange Bram sie trägt
     expect(figurFaehigkeiten(c, 'bram', ['silberlanze'])).not.toContain('laterne_der_ewigen_flamme')
@@ -250,7 +259,9 @@ describe('Karten und Begegnungen (One-Shot)', () => {
   it('meldet Gegner auf unbetretbaren Feldern', () => {
     const { karten, begegnungen } = ladeInhalte()
     const kaputt = { ...(begegnungen[0] as object), id: 'kaputt', gegner: [{ vorlage: 'geschriebener_soldat', stufe: 35, feld: [0, 0] as [number, number] }] }
-    expect(() => loadContent({ klassen, waffen, gelaende, gegner, faehigkeiten, kampfkuenste, kategorien, karten, begegnungen: [kaputt] })).toThrow(/nicht betretbar/)
+    expect(() => loadContent({ klassen, waffen, gelaende, gegner, faehigkeiten, kampfkuenste, kategorien, karten, begegnungen: [kaputt] })).toThrow(
+      /nicht betretbar/,
+    )
   })
 })
 

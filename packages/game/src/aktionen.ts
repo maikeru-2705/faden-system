@@ -17,7 +17,6 @@ type Ergebnis = { ok: true; ereignisse: Ereignis[] } | { ok: false; fehler: stri
 const ok = (...ereignisse: Ereignis[]): Ergebnis => ({ ok: true, ereignisse })
 const fehler = (f: string): Ergebnis => ({ ok: false, fehler: f })
 
-
 export type AktionsBefehl =
   | { typ: 'gegenstand_benutzen'; id: string; gegenstand: string; ziel?: string }
   | { typ: 'tauschen'; id: string; mit: string; gib?: number; nimm?: number }
@@ -28,7 +27,16 @@ export type AktionsBefehl =
   | { typ: 'einheit_gegenstand'; id: string; gegenstand: string }
   | { typ: 'unterstuetzen'; id: string; ziel: string; art: Unterstuetzung }
 
-export const AKTIONS_BEFEHLE: ReadonlySet<string> = new Set(['gegenstand_benutzen', 'tauschen', 'retten', 'absetzen', 'interagieren', 'faehigkeit_einsetzen', 'einheit_gegenstand', 'unterstuetzen'])
+export const AKTIONS_BEFEHLE: ReadonlySet<string> = new Set([
+  'gegenstand_benutzen',
+  'tauschen',
+  'retten',
+  'absetzen',
+  'interagieren',
+  'faehigkeit_einsetzen',
+  'einheit_gegenstand',
+  'unterstuetzen',
+])
 
 export const UNTERSTUETZUNG_NAMEN: Record<Unterstuetzung, string> = {
   stossen: 'Stoßen',
@@ -48,13 +56,23 @@ export const UNTERSTUETZUNG_TEXTE: Record<Unterstuetzung, string> = {
  * Unterstützende Befehle (E-110): Was `e` mit dem benachbarten Verbündeten `z` tun kann und
  * wohin dann wer kommt. Ziel müssen freie, für die jeweilige Einheit betretbare Felder sein (keine Abgründe).
  */
-export function unterstuetzungFelder(c: Content, stand: Spielstand, e: EinheitState, z: EinheitState, art: Unterstuetzung): Array<{ id: string; x: number; y: number }> | string {
+export function unterstuetzungFelder(
+  c: Content,
+  stand: Spielstand,
+  e: EinheitState,
+  z: EinheitState,
+  art: Unterstuetzung,
+): Array<{ id: string; x: number; y: number }> | string {
   if (!stand.karte) return 'Keine Karte.'
   if (z.id === e.id || !z.aktiv || z.seite !== e.seite || manhattan(e, z) !== 1) return 'Nur mit einem benachbarten Verbündeten.'
   const grid = movementGrid(c, stand.karte)
   const tueren = geschlosseneTueren(c, stand)
   const frei = (u: EinheitState, x: number, y: number, ausser: string[]) =>
-    x >= 0 && y >= 0 && x < grid.width && y < grid.height && !tueren.has(`${x},${y}`) &&
+    x >= 0 &&
+    y >= 0 &&
+    x < grid.width &&
+    y < grid.height &&
+    !tueren.has(`${x},${y}`) &&
     grid.costAt(x, y, kampfEinheit(c, stand, u.id).movement) !== null &&
     !Object.values(stand.einheiten).some((o) => o.aktiv && !ausser.includes(o.id) && o.x === x && o.y === y)
   const dx = z.x - e.x
@@ -72,19 +90,30 @@ export function unterstuetzungFelder(c: Content, stand: Spielstand, e: EinheitSt
       nein = ziel(z, e.x - dx, e.y - dy, [z.id], `Hinter ${e.name} ist kein freies Feld.`)
       break
     case 'platztausch':
-      felder = [{ id: e.id, x: z.x, y: z.y }, { id: z.id, x: e.x, y: e.y }]
+      felder = [
+        { id: e.id, x: z.x, y: z.y },
+        { id: z.id, x: e.x, y: e.y },
+      ]
       nein = ziel(e, z.x, z.y, [e.id, z.id], `${e.name} kann dort nicht stehen.`) ?? ziel(z, e.x, e.y, [e.id, z.id], `${z.name} kann dort nicht stehen.`)
       break
     case 'zurueckziehen':
-      felder = [{ id: e.id, x: e.x - dx, y: e.y - dy }, { id: z.id, x: e.x, y: e.y }]
-      nein = ziel(e, e.x - dx, e.y - dy, [e.id], `Hinter ${e.name} ist kein freies Feld.`) ?? ziel(z, e.x, e.y, [e.id, z.id], `${z.name} kann dort nicht stehen.`)
+      felder = [
+        { id: e.id, x: e.x - dx, y: e.y - dy },
+        { id: z.id, x: e.x, y: e.y },
+      ]
+      nein =
+        ziel(e, e.x - dx, e.y - dy, [e.id], `Hinter ${e.name} ist kein freies Feld.`) ?? ziel(z, e.x, e.y, [e.id, z.id], `${z.name} kann dort nicht stehen.`)
       break
   }
   return nein ?? felder
 }
 
 /** Alle unterstützenden Befehle, die `e` gerade ausführen kann (für das Befehlsmenü). */
-export function moeglicheUnterstuetzungen(c: Content, stand: Spielstand, e: EinheitState): Array<{ art: Unterstuetzung; ziel: EinheitState; felder: Array<{ id: string; x: number; y: number }> }> {
+export function moeglicheUnterstuetzungen(
+  c: Content,
+  stand: Spielstand,
+  e: EinheitState,
+): Array<{ art: Unterstuetzung; ziel: EinheitState; felder: Array<{ id: string; x: number; y: number }> }> {
   const out: Array<{ art: Unterstuetzung; ziel: EinheitState; felder: Array<{ id: string; x: number; y: number }> }> = []
   if (e.traegt) return out
   for (const z of Object.values(stand.einheiten)) {
@@ -125,12 +154,21 @@ export function freieFelderNahe(c: Content, stand: Spielstand, e: EinheitState, 
   if (!stand.karte) return []
   const grid = movementGrid(c, stand.karte)
   const art = kampfEinheit(c, stand, e.id).movement
-  const belegt = new Set(Object.values(stand.einheiten).filter((u) => u.aktiv && u.id !== e.id).map((u) => `${u.x},${u.y}`))
+  const belegt = new Set(
+    Object.values(stand.einheiten)
+      .filter((u) => u.aktiv && u.id !== e.id)
+      .map((u) => `${u.x},${u.y}`),
+  )
   const out: Array<[number, number]> = []
   for (let r = 1; r <= max; r++) {
     for (let dx = -r; dx <= r; dx++) {
       const dy = r - Math.abs(dx)
-      for (const [fx, fy] of dy === 0 ? [[x + dx, y]] : [[x + dx, y + dy], [x + dx, y - dy]]) {
+      for (const [fx, fy] of dy === 0
+        ? [[x + dx, y]]
+        : [
+            [x + dx, y + dy],
+            [x + dx, y - dy],
+          ]) {
         if (fx! < 0 || fy! < 0 || fx! >= grid.width || fy! >= grid.height) continue
         if (belegt.has(`${fx},${fy}`) || grid.costAt(fx!, fy!, art) === null) continue
         out.push([fx!, fy!])
@@ -245,7 +283,17 @@ export function aktionsBefehl(c: Content, stand: Spielstand, akteur: Akteur, b: 
       if (nb) verschiebe(invB, invA, ladB, ladA, b.nimm!)
       if (ga) verschiebe(invA, invB, ladA, ladB, b.gib!)
       const waffeNach = (inv: string[], alt: string) => (inv.includes(alt) ? alt : (inv.find((x) => c.waffen.has(x)) ?? alt))
-      return ok({ typ: 'einheit/getauscht', a: e.id, b: z.id, inventarA: invA, inventarB: invB, ladungenA: ladA, ladungenB: ladB, waffeA: waffeNach(invA, e.waffe), waffeB: waffeNach(invB, z.waffe) })
+      return ok({
+        typ: 'einheit/getauscht',
+        a: e.id,
+        b: z.id,
+        inventarA: invA,
+        inventarB: invB,
+        ladungenA: ladA,
+        ladungenB: ladB,
+        waffeA: waffeNach(invA, e.waffe),
+        waffeB: waffeNach(invB, z.waffe),
+      })
     }
 
     case 'retten': {
@@ -313,7 +361,14 @@ export function aktionsBefehl(c: Content, stand: Spielstand, akteur: Akteur, b: 
         const g = c.gegenstaende.get(mittel)!
         verbraucht = { gegenstand: mittel, rest: (e.ladungen?.[mittel] ?? g.ladungen) - 1 }
       }
-      const ev: Extract<Ereignis, { typ: 'objekt/geoeffnet' }> = { typ: 'objekt/geoeffnet', von: e.id, x: b.x, y: b.y, art: o.art, ...(verbraucht ? { verbraucht } : {}) }
+      const ev: Extract<Ereignis, { typ: 'objekt/geoeffnet' }> = {
+        typ: 'objekt/geoeffnet',
+        von: e.id,
+        x: b.x,
+        y: b.y,
+        art: o.art,
+        ...(verbraucht ? { verbraucht } : {}),
+      }
       if (o.art === 'truhe' && o.inhalt) {
         const platz = inventarVon(c, e).length - (verbraucht && verbraucht.rest <= 0 ? 1 : 0) < MAX_INVENTAR
         ev.gegenstand = o.inhalt

@@ -35,10 +35,7 @@
   ],
   "tags": [],
   "aktionenProPhase": 1,
-  "faehigkeiten": [
-    "sog_aura",
-    "ruft_treibende"
-  ],
+  "faehigkeiten": ["sog_aura", "ruft_treibende"],
   "gespraeche": [],
   "alt5e": "Wunschbrunnen (HG 9)",
   "beschreibung": "Ein Brunnen aus geraubten Wünschen."

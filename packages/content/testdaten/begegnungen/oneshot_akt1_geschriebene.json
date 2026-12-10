@@ -4,11 +4,7 @@
   "ort": "One-Shot, Akt 1, Szene 2",
   "karte": "traeumergaerten",
   "schwierigkeit": "mittel",
-  "startzonen": [
-    "brueckenkopf_west",
-    "brueckenkopf_ost",
-    "luke_sued"
-  ],
+  "startzonen": ["brueckenkopf_west", "brueckenkopf_ost", "luke_sued"],
   "gegner": [
     {
       "vorlage": "vollstrecker",
@@ -51,9 +47,7 @@
       "art": "alle_besiegen"
     }
   ],
-  "niederlage": [
-    "Alle Helden sind gefallen."
-  ],
+  "niederlage": ["Alle Helden sind gefallen."],
   "musik": {
     "titel": "gti_T_qu_8XYDU_h"
   },

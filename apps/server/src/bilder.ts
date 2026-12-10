@@ -64,7 +64,7 @@ export class BilderDienst {
     await fh.read(kopf, 0, 16, 0)
     await fh.close()
     const endung = erkenneBild(kopf)
-    if (!endung) return weg(), 'Das ist kein unterstütztes Bild (PNG, JPEG, WebP, GIF).'
+    if (!endung) return (weg(), 'Das ist kein unterstütztes Bild (PNG, JPEG, WebP, GIF).')
     this.loeschenOhneMeldung(schluessel)
     renameSync(tmp, join(this.ordner, `${schluessel}.${endung}`))
     this.geaendert()

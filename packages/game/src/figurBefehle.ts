@@ -2,7 +2,16 @@
  * Befehle rund um Spielerfiguren (Meilenstein 2b) und der automatische Fortschritt nach Kämpfen.
  */
 import type { Rng } from '@faden/shared'
-import { expForDefeat, expForExchange, expForSupport, MOVEMENT_RANK_TYPES, WEAPON_TYPES, type MovementRankType, type Stats, type WeaponType } from '@faden/rules'
+import {
+  expForDefeat,
+  expForExchange,
+  expForSupport,
+  MOVEMENT_RANK_TYPES,
+  WEAPON_TYPES,
+  type MovementRankType,
+  type Stats,
+  type WeaponType,
+} from '@faden/rules'
 import type { Content } from '@faden/content'
 import { anwenden, type Ereignis } from './events.ts'
 import { SLOTS, kunstSlotsVon } from '@faden/content'
@@ -47,9 +56,19 @@ export type FigurBefehl =
   | { typ: 'faehigkeit_verleihen'; figur: string; art: 'faehigkeit' | 'kunst'; id: string; entziehen?: boolean }
 
 export const FIGUR_BEFEHLE: ReadonlySet<string> = new Set([
-  'figur_einreichen', 'figur_zurueckgeben', 'figur_freigeben', 'figur_loeschen', 'ep_vergeben', 'training',
-  'klasse_wechseln', 'story_freigeben', 'inventar', 'gegenstand_geben', 'gegenstand_entfernen',
-  'faehigkeiten_ausruesten', 'faehigkeit_verleihen',
+  'figur_einreichen',
+  'figur_zurueckgeben',
+  'figur_freigeben',
+  'figur_loeschen',
+  'ep_vergeben',
+  'training',
+  'klasse_wechseln',
+  'story_freigeben',
+  'inventar',
+  'gegenstand_geben',
+  'gegenstand_entfernen',
+  'faehigkeiten_ausruesten',
+  'faehigkeit_verleihen',
 ])
 
 /**
@@ -85,7 +104,15 @@ function erbeVerleihen(c: Content, stand: Spielstand, id: string, ev: Ereignis &
   const nachher = erbeGelernt(c, basis, s.erbenSlots?.[id])
   const faehigkeiten = nachher.faehigkeiten.filter((x) => !vorher.faehigkeiten.includes(x))
   const kuenste = nachher.kuenste.filter((x) => !vorher.kuenste.includes(x))
-  if (faehigkeiten.length || kuenste.length) out.push({ typ: 'figur/gelernt', figur: id, faehigkeiten, kuenste, grund: 'von der SL verliehen', kunstSlots: kunstSlotsVon(c.klassen.get(basis.pfad.at(-1)!)) })
+  if (faehigkeiten.length || kuenste.length)
+    out.push({
+      typ: 'figur/gelernt',
+      figur: id,
+      faehigkeiten,
+      kuenste,
+      grund: 'von der SL verliehen',
+      kunstSlots: kunstSlotsVon(c.klassen.get(basis.pfad.at(-1)!)),
+    })
   return out
 }
 
@@ -95,9 +122,14 @@ export function figurIdAus(name: string, vergeben: Iterable<string>): string {
     'sf_' +
     (name
       .toLowerCase()
-      .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
-      .normalize('NFKD').replace(/[̀-ͯ]/g, '')
-      .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
+      .replace(/ä/g, 'ae')
+      .replace(/ö/g, 'oe')
+      .replace(/ü/g, 'ue')
+      .replace(/ß/g, 'ss')
+      .normalize('NFKD')
+      .replace(/[̀-ͯ]/g, '')
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
       .slice(0, 40) || 'figur')
   const set = new Set(vergeben)
   if (!set.has(basis)) return basis
@@ -150,7 +182,8 @@ export function kampfFortschritt(c: Content, stand: Spielstand, kampf: Extract<E
     const schaden = kampf.schlaege.some((s) => s.by === rolle && s.hit && s.damage > 0)
     if (!schaden) continue
     const gegner = stand.einheiten[gegnerId]!
-    const gegnerStufe = gegner.quelle.kind === 'gegner' ? gegner.quelle.stufe : (stand.figuren[gegner.quelle.id]?.stufe ?? c.figuren.get(gegner.quelle.id)?.stufe ?? f.stufe)
+    const gegnerStufe =
+      gegner.quelle.kind === 'gegner' ? gegner.quelle.stufe : (stand.figuren[gegner.quelle.id]?.stufe ?? c.figuren.get(gegner.quelle.id)?.stufe ?? f.stufe)
     const besiegt = kampf.folgen.some((x) => x.id === gegnerId && x.gefallen)
     const rolleGegner = gegner.quelle.kind === 'gegner' ? (c.gegner.get(gegner.quelle.vorlage)?.rolle ?? 'standard') : 'standard'
     let ep = besiegt ? expForDefeat(f.stufe, gegnerStufe, rolleGegner) : expForExchange(f.stufe, gegnerStufe)
@@ -182,7 +215,11 @@ export function heilFortschritt(c: Content, stand: Spielstand, heilung: Extract<
 
 /** Nicht eingesetzte Figuren: die Hälfte der durchschnittlichen EP der Kämpfenden (02 §7). */
 export function nichtEingesetztFortschritt(c: Content, stand: Spielstand, rng: Rng): Ereignis[] {
-  const dabei = new Set(Object.values(stand.einheiten).filter((e) => e.quelle.kind === 'figur').map((e) => (e.quelle as { id: string }).id))
+  const dabei = new Set(
+    Object.values(stand.einheiten)
+      .filter((e) => e.quelle.kind === 'figur')
+      .map((e) => (e.quelle as { id: string }).id),
+  )
   const werte = [...dabei].filter((id) => stand.figuren[id]?.status === 'freigegeben').map((id) => stand.begegnungEp[id] ?? 0)
   if (werte.length === 0) return []
   const schnitt = werte.reduce((a, b) => a + b, 0) / werte.length
@@ -270,9 +307,17 @@ export function figurBefehl(c: Content, stand: Spielstand, akteur: Akteur, b: Fi
       if (nein) return nein
       const f = stand.figuren[b.figur]
       if (!f || f.status !== 'freigegeben') return fehler('Diese Figur ist nicht freigegeben.')
-      if (!WEAPON_TYPES.includes(b.art as WeaponType) && !MOVEMENT_RANK_TYPES.includes(b.art as MovementRankType)) return fehler('Unbekannte Waffen- oder Bewegungsart.')
+      if (!WEAPON_TYPES.includes(b.art as WeaponType) && !MOVEMENT_RANK_TYPES.includes(b.art as MovementRankType))
+        return fehler('Unbekannte Waffen- oder Bewegungsart.')
       if (!Number.isInteger(b.menge) || b.menge < 1 || b.menge > 20) return fehler('Training: 1 bis 20 Rang-EP (02 §6: üblich 5–10).')
-      return ok(...mitLernen(c, f, [{ typ: 'figur/fortschritt', figur: f.id, ep: 0, rangEp: { [b.art]: b.menge }, klassenEp: 0, grund: 'Training im Lager' }], 'Training im Lager'))
+      return ok(
+        ...mitLernen(
+          c,
+          f,
+          [{ typ: 'figur/fortschritt', figur: f.id, ep: 0, rangEp: { [b.art]: b.menge }, klassenEp: 0, grund: 'Training im Lager' }],
+          'Training im Lager',
+        ),
+      )
     }
     case 'klasse_wechseln': {
       const nein = imLager()

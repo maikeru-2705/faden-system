@@ -29,12 +29,22 @@ export function ErbeBogen({ c, stand, id, istSl, spielt, spielerName, befehl, bi
     <div className="bogen">
       <header className="bogen-kopf">
         <div className="portraet">
-          <div className="portraet-bild">{bild ? <img src={`/api/bilder/figur_${id}?v=${bild}`} alt={`Bild von ${d.name}`} /> : <span>{d.name[0] ?? '?'}</span>}</div>
+          <div className="portraet-bild">
+            {bild ? <img src={`/api/bilder/figur_${id}?v=${bild}`} alt={`Bild von ${d.name}`} /> : <span>{d.name[0] ?? '?'}</span>}
+          </div>
         </div>
         <div className="wachsen">
           <h1>{d.name}</h1>
           <p className="hinweis">
-            {[d.titel, d.klasse, `Stufe ${d.stufe}`, d.tierform && `Tierform: ${d.tierform}`, spielerName ? `gespielt von ${spielerName}` : 'bei der Spielleitung'].filter(Boolean).join(' · ')}
+            {[
+              d.titel,
+              d.klasse,
+              `Stufe ${d.stufe}`,
+              d.tierform && `Tierform: ${d.tierform}`,
+              spielerName ? `gespielt von ${spielerName}` : 'bei der Spielleitung',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </p>
         </div>
         <span className="abzeichen">Erbe</span>

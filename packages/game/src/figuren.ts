@@ -4,17 +4,7 @@
  * Alles rein – Würfe kommen über `rng` herein und landen als Ereignis im Protokoll.
  */
 import type { Rng } from '@faden/shared'
-import {
-  levelUp,
-  MENTAL_KEYS,
-  RANKS,
-  STAT_KEYS,
-  WEAPON_TYPES,
-  type MovementRankType,
-  type Rank,
-  type Stats,
-  type WeaponType,
-} from '@faden/rules'
+import { levelUp, MENTAL_KEYS, RANKS, STAT_KEYS, WEAPON_TYPES, type MovementRankType, type Rank, type Stats, type WeaponType } from '@faden/rules'
 import {
   classCap,
   ERSCHAFFUNG,
@@ -196,7 +186,10 @@ export function startwaffeVon(k: Klasse, e: Pick<Erschaffung, 'talente'>): strin
 }
 
 /** Zustand einer Figur bei der Freigabe. */
-export function startFortschritt(c: Content, e: Erschaffung): Pick<FigurState, 'stufe' | 'ep' | 'werte' | 'klasse' | 'rangEp' | 'klassenEp' | 'inventar' | 'storyFrei'> {
+export function startFortschritt(
+  c: Content,
+  e: Erschaffung,
+): Pick<FigurState, 'stufe' | 'ep' | 'werte' | 'klasse' | 'rangEp' | 'klassenEp' | 'inventar' | 'storyFrei'> {
   const k = c.klassen.get(e.grundklasse)!
   return {
     stufe: 1,
@@ -251,7 +244,8 @@ export function klasseFrei(c: Content, f: FigurState, klasseId: string): { frei:
   if (braucht) {
     const raenge = raengeVon(f)
     const arten = k.stufe === 'anfaenger' ? [...k.waffen.haupt, ...k.waffen.neben] : [k.waffen.haupt[0]!]
-    if (!arten.some((a) => RANKS.indexOf(raenge[a] ?? 'E') >= RANKS.indexOf(braucht))) return { frei: false, grund: `braucht Rang ${braucht} in ${arten.join(' oder ')}` }
+    if (!arten.some((a) => RANKS.indexOf(raenge[a] ?? 'E') >= RANKS.indexOf(braucht)))
+      return { frei: false, grund: `braucht Rang ${braucht} in ${arten.join(' oder ')}` }
   }
   if (k.stufe === 'meister' && !f.storyFrei.includes(k.id)) return { frei: false, grund: 'braucht die Story-Bedingung der SL' }
   return { frei: true }
@@ -307,7 +301,9 @@ export function figurGelernt(c: Content, f: FigurState): Slots {
   const wegK = new Set(f.entzogen?.kuenste ?? [])
   return {
     faehigkeiten: gelernteFaehigkeiten(c, fig).filter((id) => !wegF.has(id) && !immer.has(id)),
-    kuenste: [...new Set([...(f.verliehen?.kuenste ?? []).filter((id) => c.kampfkuenste.has(id)), ...gelernteKuenste(c, fig, gemeisterteKlassen(c, f))])].filter((id) => !wegK.has(id)),
+    kuenste: [
+      ...new Set([...(f.verliehen?.kuenste ?? []).filter((id) => c.kampfkuenste.has(id)), ...gelernteKuenste(c, fig, gemeisterteKlassen(c, f))]),
+    ].filter((id) => !wegK.has(id)),
   }
 }
 

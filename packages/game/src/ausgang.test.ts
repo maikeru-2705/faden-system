@@ -27,8 +27,14 @@ const start = () =>
     [SL, { typ: 'zuteilen', figur: 'ysolde', spieler: 'p1' }],
     [SL, { typ: 'begegnung_starten', begegnung: 'oneshot_akt1_geschriebene', startzone: 'brueckenkopf_west', teilnehmer: ['ysolde', 'bram', 'nima', 'tavi'] }],
   ]).stand
-const gegnerIds = (s: Spielstand) => Object.values(s.einheiten).filter((e) => e.seite === 'gegner').map((e) => e.id)
-const heldenIds = (s: Spielstand) => Object.values(s.einheiten).filter((e) => e.seite === 'spieler').map((e) => e.id)
+const gegnerIds = (s: Spielstand) =>
+  Object.values(s.einheiten)
+    .filter((e) => e.seite === 'gegner')
+    .map((e) => e.id)
+const heldenIds = (s: Spielstand) =>
+  Object.values(s.einheiten)
+    .filter((e) => e.seite === 'spieler')
+    .map((e) => e.id)
 const weg = (ids: string[]): Array<[Akteur, Befehl]> => ids.map((id) => [SL, { typ: 'sl_einheit', id, patch: { aktiv: false, hp: 0 } }])
 
 describe('Sieg und Niederlage (E-138)', () => {

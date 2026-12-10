@@ -105,9 +105,7 @@ export function groesseAendern(k: Karte, r: Raender, fuellGelaende: string): Kar
   return {
     ...neu,
     objekte: karte.objekte.map((o) => ({ ...o, feld: verschiebe(o.feld) })).filter((o) => drin(o.feld)),
-    zonen: karte.zonen
-      .map((z) => ({ ...z, felder: z.felder.map(verschiebe).filter(drin) }))
-      .filter((z) => z.felder.length > 0),
+    zonen: karte.zonen.map((z) => ({ ...z, felder: z.felder.map(verschiebe).filter(drin) })).filter((z) => z.felder.length > 0),
     ...(karte.vorlageAusrichtung
       ? { vorlageAusrichtung: { ...karte.vorlageAusrichtung, x: karte.vorlageAusrichtung.x + r.links, y: karte.vorlageAusrichtung.y + r.oben } }
       : {}),

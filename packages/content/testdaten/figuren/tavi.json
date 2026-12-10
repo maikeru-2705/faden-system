@@ -4,12 +4,7 @@
   "kategorie": "erben",
   "titel": "Der Sternenleser",
   "beschreibung": "Der Jüngste. Weiß nicht, ob er Wunsch oder Wille ist. Kennt jeden Stern; will einmal etwas sehen, das niemand vorhergesagt hat.",
-  "pfad": [
-    "novize",
-    "wunschlehrling",
-    "sternendeuter",
-    "sternenleser"
-  ],
+  "pfad": ["novize", "wunschlehrling", "sternendeuter", "sternenleser"],
   "stufe": 38,
   "basis": {
     "hp": 20,
@@ -45,18 +40,10 @@
     "wunschmagie": "B",
     "stab": "B"
   },
-  "inventar": [
-    "heiltrank"
-  ],
+  "inventar": ["heiltrank"],
   "waffe": "morgenlicht",
   "kampfkuenste": [],
-  "ausgeruestet": [
-    "gabe_des_glaubens_plus",
-    "magiegrundlagen",
-    "bindung_dex",
-    "rang_wunschmagie_b",
-    "rang_stab_b"
-  ],
+  "ausgeruestet": ["gabe_des_glaubens_plus", "magiegrundlagen", "bindung_dex", "rang_wunschmagie_b", "rang_stab_b"],
   "tierform": "Streunerkatze",
   "steckbrief": {
     "alter": "15 Jahre",
@@ -79,20 +66,9 @@
         "text": "Sieht ein blaugrünes Glimmen auf der Spitze des Herzlichts."
       }
     ],
-    "mag": [
-      "Sternschnuppen",
-      "Dinge, die keiner vorhergesagt hat",
-      "Brams Schultern als Aussichtsturm"
-    ],
-    "magNicht": [
-      "den weißen Himmel bei Tag",
-      "Wiederholungen",
-      "wenn die anderen ihn schonen"
-    ],
-    "interessen": [
-      "Sterne",
-      "Sternbilder"
-    ],
+    "mag": ["Sternschnuppen", "Dinge, die keiner vorhergesagt hat", "Brams Schultern als Aussichtsturm"],
+    "magNicht": ["den weißen Himmel bei Tag", "Wiederholungen", "wenn die anderen ihn schonen"],
+    "interessen": ["Sterne", "Sternbilder"],
     "wichtig": [
       {
         "name": "Sternenkarte",

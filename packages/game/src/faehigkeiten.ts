@@ -200,7 +200,14 @@ function gambitListe(c: Content, stand: Spielstand, e: EinheitState, g: GambitEf
 }
 
 /** Gambit ausführen: je Ziel ein Treffer-Wurf, Schaden, dann ggf. ein Zustands-Wurf (E-96). */
-function gambitWirkung(c: Content, stand: Spielstand, e: EinheitState, g: GambitEffekt, option: string, rng: Rng): Omit<WirkungsEreignis, 'typ' | 'von' | 'faehigkeit'> {
+function gambitWirkung(
+  c: Content,
+  stand: Spielstand,
+  e: EinheitState,
+  g: GambitEffekt,
+  option: string,
+  rng: Rng,
+): Omit<WirkungsEreignis, 'typ' | 'von' | 'faehigkeit'> {
   const karte = c.karten.get(stand.karte!)!
   const felder = gambitFelder(g, e, option, karte.zeilen[0]!.length, karte.zeilen.length)
   const a = kampfEinheit(c, stand, e.id)
@@ -237,9 +244,7 @@ function gambitWirkung(c: Content, stand: Spielstand, e: EinheitState, g: Gambit
     felder,
     treffer,
     ...(wolke ? { wolke } : {}),
-    text: wolke
-      ? `eine Kristallwolke liegt auf ${felder.length} Feldern (bis Ende Runde ${wolke.bisRunde})`
-      : `${getroffene} von ${treffer.length} getroffen`,
+    text: wolke ? `eine Kristallwolke liegt auf ${felder.length} Feldern (bis Ende Runde ${wolke.bisRunde})` : `${getroffene} von ${treffer.length} getroffen`,
   }
 }
 
@@ -311,7 +316,14 @@ export function aktiveFaehigkeiten(c: Content, stand: Spielstand, id: string): A
 }
 
 /** Führt eine Fähigkeit mit Wirkung aus (Prüfungen auf Steuern/Handeln macht der Aufrufer). */
-export function faehigkeitWirken(c: Content, stand: Spielstand, e: EinheitState, faehigkeit: string, zielId: string | undefined, rng: Rng): WirkungsEreignis | string {
+export function faehigkeitWirken(
+  c: Content,
+  stand: Spielstand,
+  e: EinheitState,
+  faehigkeit: string,
+  zielId: string | undefined,
+  rng: Rng,
+): WirkungsEreignis | string {
   const aktion = aktionVon(c, faehigkeit)
   const h = aktion ? HANDLER[aktion] : undefined
   const g = gambitVon(c, faehigkeit)

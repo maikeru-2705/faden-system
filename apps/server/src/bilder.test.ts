@@ -46,7 +46,9 @@ describe('Bilder für die Kampfszene (E-81)', () => {
     expect(readdirSync(ordner)).toEqual(['figur_ysolde.jpg'])
     expect((await hoch(s, 'figur_ysolde', Buffer.from('<svg/>'), 'image/svg+xml')).statusCode).toBe(400)
     expect((await hoch(s, 'irgendwas', PNG)).statusCode).toBe(400)
-    expect((await app.inject({ method: 'PUT', url: '/api/sl/bilder/figur_ysolde', payload: PNG, headers: { 'content-type': 'image/png' } })).statusCode).toBe(401)
+    expect((await app.inject({ method: 'PUT', url: '/api/sl/bilder/figur_ysolde', payload: PNG, headers: { 'content-type': 'image/png' } })).statusCode).toBe(
+      401,
+    )
     expect((await app.inject({ url: '/api/bilder/figur_ysolde' })).statusCode).toBe(401)
     const r = await app.inject({ url: '/api/bilder/figur_ysolde', headers: { cookie: s } })
     expect(r.statusCode).toBe(200)

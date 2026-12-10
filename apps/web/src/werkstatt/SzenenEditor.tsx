@@ -45,7 +45,13 @@ export function SzenenEditor({ inhaltVersion, bilder, musik }: { inhaltVersion: 
   const bildSchluessel = `szene_${s.id}`
   return (
     <main className="buehne">
-      <div className="szenen-vorschau">{s.titel ? <SzenenKarte szene={s} bild={bilder[bildSchluessel]} hinweis="Vorschau" /> : <p className="hinweis">Rechts eine Szene wählen oder anlegen.</p>}</div>
+      <div className="szenen-vorschau">
+        {s.titel ? (
+          <SzenenKarte szene={s} bild={bilder[bildSchluessel]} hinweis="Vorschau" />
+        ) : (
+          <p className="hinweis">Rechts eine Szene wählen oder anlegen.</p>
+        )}
+      </div>
       <aside className="seite werkstatt-seite">
         <section className="panel">
           <label>
@@ -59,9 +65,7 @@ export function SzenenEditor({ inhaltVersion, bilder, musik }: { inhaltVersion: 
               ))}
             </select>
           </label>
-          {!geaendert && (
-            <button onClick={() => (setNeu(true), setS(leer()), setMeldung(null))}>Neue Szene …</button>
-          )}
+          {!geaendert && <button onClick={() => (setNeu(true), setS(leer()), setMeldung(null))}>Neue Szene …</button>}
         </section>
         {(neu || id) && (
           <section className="panel">

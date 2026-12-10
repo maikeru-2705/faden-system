@@ -54,7 +54,10 @@ describe('Austausch: Export und Import (E-141)', () => {
     const dbA = new Datenbank(':memory:')
     testdatenInDb(dbA)
     const a = await runde(dbA, quelleBilder)
-    expect((await a.app.inject({ method: 'PUT', url: '/api/sl/bilder/karte_traeumergaerten', payload: PNG, headers: { cookie: a.sl, 'content-type': 'image/png' } })).statusCode).toBe(200)
+    expect(
+      (await a.app.inject({ method: 'PUT', url: '/api/sl/bilder/karte_traeumergaerten', payload: PNG, headers: { cookie: a.sl, 'content-type': 'image/png' } }))
+        .statusCode,
+    ).toBe(200)
 
     // Nur die Spieler-Seite darf nicht
     expect((await a.app.inject({ method: 'POST', url: '/api/sl/inhalte/export', payload: {} })).statusCode).toBe(401)

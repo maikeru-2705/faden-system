@@ -31,7 +31,17 @@ export function SzenenKarte({ szene, bild, hinweis, onKlein }: { szene: Szene; b
 }
 
 /** Die gerade gezeigte Szene für alle, denen sie gezeigt wird; die SL sieht, an wen sie geht. */
-export function SzenenAnzeige({ stand, bilder, istSl, namen }: { stand: Spielstand; bilder: Record<string, number>; istSl: boolean; namen: Record<string, string> }) {
+export function SzenenAnzeige({
+  stand,
+  bilder,
+  istSl,
+  namen,
+}: {
+  stand: Spielstand
+  bilder: Record<string, number>
+  istSl: boolean
+  namen: Record<string, string>
+}) {
   const [klein, setKlein] = useState(false)
   const id = stand.szene?.id
   useEffect(() => setKlein(false), [id])

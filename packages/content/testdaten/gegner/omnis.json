@@ -33,9 +33,7 @@
       "waffe": "feder_des_erzaehlers"
     }
   ],
-  "tags": [
-    "omnis"
-  ],
+  "tags": ["omnis"],
   "aktionenProPhase": 2,
   "barriere": {
     "kreise": 6,
@@ -43,14 +41,7 @@
     "versiegelt": true
   },
   "ueberall": true,
-  "faehigkeiten": [
-    "kreise_aus_gold",
-    "ueberall_zugleich",
-    "satz_der_gewissheit",
-    "ende_des_absatzes",
-    "die_geschriebenen_kommen",
-    "drehbuch_kennt_dich"
-  ],
+  "faehigkeiten": ["kreise_aus_gold", "ueberall_zugleich", "satz_der_gewissheit", "ende_des_absatzes", "die_geschriebenen_kommen", "drehbuch_kennt_dich"],
   "gespraeche": [],
   "alt5e": "Omnis, die Hand des Erzählers (keine Einheit)",
   "beschreibung": "Wo ein Gesicht sein sollte, ist eine leere Seite. Um ihn drehen sich Kreise aus Gold, und in jedem Kreis steht ein Satz, und jeder Satz ist wahr. Kann nicht besiegt werden; seine Kreise schon."

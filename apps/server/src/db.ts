@@ -141,7 +141,12 @@ export class Datenbank {
     return { seq: Number(r.lastInsertRowid), zeit, von, ereignis: e }
   }
   alleEreignisse(): GespeichertesEreignis[] {
-    const rows = this.db.prepare('SELECT seq, zeit, von, json FROM ereignisse ORDER BY seq').all() as Array<{ seq: number; zeit: string; von: string; json: string }>
+    const rows = this.db.prepare('SELECT seq, zeit, von, json FROM ereignisse ORDER BY seq').all() as Array<{
+      seq: number
+      zeit: string
+      von: string
+      json: string
+    }>
     return rows.map((r) => ({ seq: r.seq, zeit: r.zeit, von: r.von, ereignis: JSON.parse(r.json) as Ereignis }))
   }
   /** Entfernt das letzte Ereignis, das nicht Chat oder Probe ist. Gibt seine seq zurück. */
@@ -170,7 +175,9 @@ export class Datenbank {
   /** Schreibt Änderungen in einem Zug (daten null = löschen): ganz oder gar nicht. */
   inhalteSchreiben(aenderungen: Array<{ art: InhaltArt; id: string; daten: unknown | null }>) {
     const jetzt = new Date().toISOString()
-    const setzen = this.db.prepare('INSERT INTO inhalte (art, id, json, geaendert) VALUES (?, ?, ?, ?) ON CONFLICT (art, id) DO UPDATE SET json = excluded.json, geaendert = excluded.geaendert')
+    const setzen = this.db.prepare(
+      'INSERT INTO inhalte (art, id, json, geaendert) VALUES (?, ?, ?, ?) ON CONFLICT (art, id) DO UPDATE SET json = excluded.json, geaendert = excluded.geaendert',
+    )
     const weg = this.db.prepare('DELETE FROM inhalte WHERE art = ? AND id = ?')
     this.db.exec('BEGIN')
     try {

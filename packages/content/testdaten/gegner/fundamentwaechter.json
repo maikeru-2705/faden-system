@@ -38,9 +38,7 @@
       "waffe": "silberlanze"
     }
   ],
-  "tags": [
-    "gepanzert"
-  ],
+  "tags": ["gepanzert"],
   "aktionenProPhase": 1,
   "faehigkeiten": [],
   "gespraeche": [],

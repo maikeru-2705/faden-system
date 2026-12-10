@@ -45,11 +45,7 @@
   ],
   "tags": [],
   "aktionenProPhase": 1,
-  "faehigkeiten": [
-    "gehorsam",
-    "befehligbar",
-    "name_dringt_durch"
-  ],
+  "faehigkeiten": ["gehorsam", "befehligbar", "name_dringt_durch"],
   "gespraeche": [],
   "alt5e": "Vollzieher",
   "beschreibung": "Führt aus, ohne zu zögern."

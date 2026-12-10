@@ -15,7 +15,12 @@ const c = loadContent({
       ? {
           ...(g as object),
           gespraeche: [
-            { zeilen: [{ sprecher: 'gegner', text: 'Das Drehbuch kennt dich.' }, { sprecher: 'held', text: '   ' }] },
+            {
+              zeilen: [
+                { sprecher: 'gegner', text: 'Das Drehbuch kennt dich.' },
+                { sprecher: 'held', text: '   ' },
+              ],
+            },
             { mit: 'bram', zeilen: [{ sprecher: 'gegner', text: 'Vorlage für Bram.' }] },
           ],
         }
@@ -23,15 +28,49 @@ const c = loadContent({
   ),
   karten: [
     {
-      id: 'gang', name: 'Gang', legende: { '.': 'ebene' }, beschreibung: '-', zeilen: ['....', '....'],
-      zonen: [{ id: 'start', name: 'Start', art: 'start', felder: [[0, 0], [0, 1]] }], objekte: [],
+      id: 'gang',
+      name: 'Gang',
+      legende: { '.': 'ebene' },
+      beschreibung: '-',
+      zeilen: ['....', '....'],
+      zonen: [
+        {
+          id: 'start',
+          name: 'Start',
+          art: 'start',
+          felder: [
+            [0, 0],
+            [0, 1],
+          ],
+        },
+      ],
+      objekte: [],
     },
   ],
   begegnungen: [
     {
-      id: 'gang', name: 'Gang', ort: '-', karte: 'gang', schwierigkeit: 'leicht', startzonen: ['start'], siegbedingung: '-',
+      id: 'gang',
+      name: 'Gang',
+      ort: '-',
+      karte: 'gang',
+      schwierigkeit: 'leicht',
+      startzonen: ['start'],
+      siegbedingung: '-',
       gegner: [
-        { vorlage: 'geschriebener_soldat', stufe: 1, feld: [1, 0], gespraeche: [{ mit: 'bram', zeilen: [{ sprecher: 'held', text: 'Du schon wieder.' }, { sprecher: 'gegner', text: 'Immer.' }] }] },
+        {
+          vorlage: 'geschriebener_soldat',
+          stufe: 1,
+          feld: [1, 0],
+          gespraeche: [
+            {
+              mit: 'bram',
+              zeilen: [
+                { sprecher: 'held', text: 'Du schon wieder.' },
+                { sprecher: 'gegner', text: 'Immer.' },
+              ],
+            },
+          ],
+        },
         { vorlage: 'geschriebener_soldat', stufe: 1, feld: [1, 1] },
       ],
     },
@@ -48,7 +87,15 @@ function lauf(s: Spielstand, b: Befehl): { s: Spielstand; ev: Ereignis[] } {
 }
 const start = () => lauf(leererStand(), { typ: 'begegnung_starten', begegnung: 'gang', teilnehmer: ['bram', 'ysolde'] }).s
 const gespraech = (ev: Ereignis[]) => ev.find((e) => e.typ === 'gespraech/gezeigt') as Extract<Ereignis, { typ: 'gespraech/gezeigt' }> | undefined
-const frisch = (s: Spielstand, ...ids: string[]): Spielstand => ({ ...s, einheiten: Object.fromEntries(Object.entries(s.einheiten).map(([k, e]) => [k, ids.includes(k) ? { ...e, hatGehandelt: false, hatBewegt: false, hp: e.maxHp, aktiv: true, status: 'kampfbereit' as const, amBoden: null } : e])) })
+const frisch = (s: Spielstand, ...ids: string[]): Spielstand => ({
+  ...s,
+  einheiten: Object.fromEntries(
+    Object.entries(s.einheiten).map(([k, e]) => [
+      k,
+      ids.includes(k) ? { ...e, hatGehandelt: false, hatBewegt: false, hp: e.maxHp, aktiv: true, status: 'kampfbereit' as const, amBoden: null } : e,
+    ]),
+  ),
+})
 
 describe('Kampfgespräche (E-133)', () => {
   it('vor dem ersten Kampf: das Gespräch der Begegnung mit Bram ersetzt das der Vorlage; danach nicht noch einmal', () => {
@@ -57,7 +104,14 @@ describe('Kampfgespräche (E-133)', () => {
     const g = gespraech(r.ev)!
     expect(r.ev[0]).toBe(g)
     expect(r.ev[1]!.typ).toBe('kampf')
-    expect(g).toMatchObject({ gegner: 'g1', held: B, zeilen: [{ sprecher: 'held', text: 'Du schon wieder.' }, { sprecher: 'gegner', text: 'Immer.' }] })
+    expect(g).toMatchObject({
+      gegner: 'g1',
+      held: B,
+      zeilen: [
+        { sprecher: 'held', text: 'Du schon wieder.' },
+        { sprecher: 'gegner', text: 'Immer.' },
+      ],
+    })
     s = frisch(r.s, B, 'g1')
     expect(gespraech(lauf(s, { typ: 'angreifen', id: B, ziel: 'g1' }).ev)).toBeUndefined()
   })

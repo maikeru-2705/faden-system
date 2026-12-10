@@ -43,15 +43,9 @@
       "waffe": "silberlanze"
     }
   ],
-  "tags": [
-    "gepanzert"
-  ],
+  "tags": ["gepanzert"],
   "aktionenProPhase": 1,
-  "faehigkeiten": [
-    "gehorsam",
-    "befehligbar_schwer",
-    "name_dringt_durch"
-  ],
+  "faehigkeiten": ["gehorsam", "befehligbar_schwer", "name_dringt_durch"],
   "gespraeche": [],
   "alt5e": "Eiserner",
   "beschreibung": "Gepanzerter Gehorsam. Hammer und Panzerbrecher helfen."

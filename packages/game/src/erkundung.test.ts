@@ -13,21 +13,59 @@ const c = loadContent({
   ...kern,
   karten: [
     {
-      id: 'gang', name: 'Gang', art: 'erkundung', legende: { '.': 'ebene', '#': 'mauer' }, beschreibung: '-',
+      id: 'gang',
+      name: 'Gang',
+      art: 'erkundung',
+      legende: { '.': 'ebene', '#': 'mauer' },
+      beschreibung: '-',
       zeilen: ['.....#....', '..........', '.....#....', '.....#....'],
       zonen: [
-        { id: 'start', name: 'Start', art: 'start', felder: [[0, 0], [0, 1], [1, 0], [1, 1]] },
+        {
+          id: 'start',
+          name: 'Start',
+          art: 'start',
+          felder: [
+            [0, 0],
+            [0, 1],
+            [1, 0],
+            [1, 1],
+          ],
+        },
         { id: 'ost', name: 'Ostkammer', art: 'bereich', felder: [6, 7, 8, 9].flatMap((x) => [0, 1, 2, 3].map((y) => [x, y] as [number, number])) },
       ],
       objekte: [{ name: 'Tor', feld: [5, 1], art: 'tuer', geschlossen: true }],
     },
     {
-      id: 'arena', name: 'Arena', legende: { '.': 'ebene' }, beschreibung: '-', zeilen: ['....', '....'],
-      zonen: [{ id: 'start', name: 'Start', art: 'start', felder: [[0, 0], [0, 1]] }], objekte: [],
+      id: 'arena',
+      name: 'Arena',
+      legende: { '.': 'ebene' },
+      beschreibung: '-',
+      zeilen: ['....', '....'],
+      zonen: [
+        {
+          id: 'start',
+          name: 'Start',
+          art: 'start',
+          felder: [
+            [0, 0],
+            [0, 1],
+          ],
+        },
+      ],
+      objekte: [],
     },
   ],
   begegnungen: [
-    { id: 'ueberfall', name: 'Überfall', ort: '-', karte: 'gang', schwierigkeit: 'leicht', startzonen: ['start'], siegbedingung: '-', gegner: [{ vorlage: 'geschriebener_soldat', stufe: 1, feld: [8, 2] }] },
+    {
+      id: 'ueberfall',
+      name: 'Überfall',
+      ort: '-',
+      karte: 'gang',
+      schwierigkeit: 'leicht',
+      startzonen: ['start'],
+      siegbedingung: '-',
+      gegner: [{ vorlage: 'geschriebener_soldat', stufe: 1, feld: [8, 2] }],
+    },
   ],
 })
 const SL: Akteur = { rolle: 'sl', name: 'SL' }
@@ -41,7 +79,10 @@ function lauf(s: Spielstand, b: Befehl, wer: Akteur = SL): Spielstand {
   if (!r.ok) throw new Error(`${b.typ}: ${r.fehler}`)
   return r.ereignisse.reduce(anwenden, s)
 }
-const aendern = (s: Spielstand, id: string, p: Partial<EinheitState>): Spielstand => ({ ...s, einheiten: { ...s.einheiten, [id]: { ...s.einheiten[id]!, ...p } } })
+const aendern = (s: Spielstand, id: string, p: Partial<EinheitState>): Spielstand => ({
+  ...s,
+  einheiten: { ...s.einheiten, [id]: { ...s.einheiten[id]!, ...p } },
+})
 
 function erkunden(): Spielstand {
   let s = lauf(leererStand(), { typ: 'zuteilen', figur: 'bram', spieler: 'p1' })

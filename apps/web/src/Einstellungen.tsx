@@ -10,7 +10,7 @@ import { Symbol } from './Symbol.tsx'
 type KlangAuswahl = (typeof KLANG_AUSWAHL)[number]
 type KlangDatei = { datei: string; klang: string; v: number }
 
-const klangName = (name: string) => name === 'schlag' ? 'Waffenschwung (allgemein)' : name.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase())
+const klangName = (name: string) => (name === 'schlag' ? 'Waffenschwung (allgemein)' : name.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase()))
 
 export function Einstellungen({ offen, istSl, schliessen }: { offen: boolean; istSl: boolean; schliessen: () => void }) {
   const [einstellung, setEinstellung] = useState<KlangDatei[]>([])
@@ -21,20 +21,24 @@ export function Einstellungen({ offen, istSl, schliessen }: { offen: boolean; is
   const dateiRef = useRef<HTMLInputElement>(null)
   const sfxEinstellung = useSfxEinstellung()
   const kampfEinstellungen = useKampfszeneEinstellungen()
-  const animationGeaendert = kampfEinstellungen.angriffTempo !== 1
-    || kampfEinstellungen.kritTempo !== 1
-    || WEAPON_TYPES.some((art) => kampfEinstellungen.angriffseffekte[art] !== 'waffenart')
-    || Object.values(kampfEinstellungen.kritTeile).some((an) => !an)
+  const animationGeaendert =
+    kampfEinstellungen.angriffTempo !== 1 ||
+    kampfEinstellungen.kritTempo !== 1 ||
+    WEAPON_TYPES.some((art) => kampfEinstellungen.angriffseffekte[art] !== 'waffenart') ||
+    Object.values(kampfEinstellungen.kritTeile).some((an) => !an)
   const vorhandeneDatei = einstellung.some((x) => x.klang === klang)
 
   useEffect(() => {
     if (!offen) return
     let aktiv = true
-    void api.klaenge().then((dateien) => {
-      if (aktiv) setEinstellung(dateien)
-    }).catch((err: unknown) => {
-      if (aktiv) setFehler(err instanceof Error ? err.message : 'Klangeffekte konnten nicht geladen werden.')
-    })
+    void api
+      .klaenge()
+      .then((dateien) => {
+        if (aktiv) setEinstellung(dateien)
+      })
+      .catch((err: unknown) => {
+        if (aktiv) setFehler(err instanceof Error ? err.message : 'Klangeffekte konnten nicht geladen werden.')
+      })
     const taste = (ev: KeyboardEvent) => {
       if (ev.key === 'Escape') schliessen()
     }
@@ -90,10 +94,16 @@ export function Einstellungen({ offen, istSl, schliessen }: { offen: boolean; is
             <h2 id="einstellungen-titel">Einstellungen</h2>
             <p className="hinweis">Persönliche Wiedergabe und Klangeffekte</p>
           </div>
-          <button className="symbol leise" onClick={schliessen} aria-label="Einstellungen schließen"><Symbol name="schliessen" /></button>
+          <button className="symbol leise" onClick={schliessen} aria-label="Einstellungen schließen">
+            <Symbol name="schliessen" />
+          </button>
         </header>
 
-        {(meldung || fehler) && <p className={fehler ? 'meldung-einstellung fehler' : 'meldung-einstellung'} role={fehler ? 'alert' : 'status'}>{fehler ?? meldung}</p>}
+        {(meldung || fehler) && (
+          <p className={fehler ? 'meldung-einstellung fehler' : 'meldung-einstellung'} role={fehler ? 'alert' : 'status'}>
+            {fehler ?? meldung}
+          </p>
+        )}
 
         <section className="einstellungen-abschnitt">
           <h3>Gesamtlautstärke</h3>
@@ -201,7 +211,9 @@ export function Einstellungen({ offen, istSl, schliessen }: { offen: boolean; is
           <div className="zeile">
             <span className="hinweis klein">Standard-Effekte und Tempo gelten nur in diesem Browser; eigene Krit-Animationen werden geteilt.</span>
             {animationGeaendert && (
-              <button className="leise" onClick={setzeKampfszeneStandard}>Animationen zurücksetzen</button>
+              <button className="leise" onClick={setzeKampfszeneStandard}>
+                Animationen zurücksetzen
+              </button>
             )}
           </div>
           {istSl ? (
@@ -239,7 +251,9 @@ export function Einstellungen({ offen, istSl, schliessen }: { offen: boolean; is
               )
             })}
           </ul>
-          <p className="hinweis klein">Jeder Regler ist unabhängig; 100 % entspricht der ursprünglichen Klanglautstärke. Werte werden lokal im Browser gespeichert.</p>
+          <p className="hinweis klein">
+            Jeder Regler ist unabhängig; 100 % entspricht der ursprünglichen Klanglautstärke. Werte werden lokal im Browser gespeichert.
+          </p>
         </section>
 
         <section className="einstellungen-abschnitt">
@@ -249,7 +263,12 @@ export function Einstellungen({ offen, istSl, schliessen }: { offen: boolean; is
               <label className="einstellung-feld">
                 <span>Klang zum Ersetzen</span>
                 <select value={klang} onChange={(ev) => setKlang(ev.target.value as KlangAuswahl)}>
-                  {KLANG_AUSWAHL.map((name) => <option key={name} value={name}>{klangName(name)}{einstellung.some((x) => x.klang === name) ? ' · eigene Datei' : ''}</option>)}
+                  {KLANG_AUSWAHL.map((name) => (
+                    <option key={name} value={name}>
+                      {klangName(name)}
+                      {einstellung.some((x) => x.klang === name) ? ' · eigene Datei' : ''}
+                    </option>
+                  ))}
                 </select>
               </label>
               <div className="zeile einstellung-aktionen">
@@ -263,10 +282,17 @@ export function Einstellungen({ offen, istSl, schliessen }: { offen: boolean; is
                     onChange={(ev) => void hochladen(ev.target.files?.[0])}
                   />
                 </label>
-                <button className="leise" disabled={laedt || !vorhandeneDatei} onClick={() => void entfernen()}>Zur Synthese zurück</button>
-                <button className="leise" disabled={laedt} onClick={() => sfx(klang)}>Probehören</button>
+                <button className="leise" disabled={laedt || !vorhandeneDatei} onClick={() => void entfernen()}>
+                  Zur Synthese zurück
+                </button>
+                <button className="leise" disabled={laedt} onClick={() => sfx(klang)}>
+                  Probehören
+                </button>
               </div>
-              <p className="hinweis klein">MP3, OGG, WAV, M4A, FLAC oder WebM · max. 10 MB. Hochgeladene Klänge werden von allen Spielern verwendet; ohne Datei bleibt der synthetische Klang aktiv.</p>
+              <p className="hinweis klein">
+                MP3, OGG, WAV, M4A, FLAC oder WebM · max. 10 MB. Hochgeladene Klänge werden von allen Spielern verwendet; ohne Datei bleibt der synthetische
+                Klang aktiv.
+              </p>
             </>
           ) : (
             <p className="hinweis">Eigene Klänge werden von der Spielleitung verwaltet und gelten für alle. Du kannst hier deine Lautstärke einstellen.</p>

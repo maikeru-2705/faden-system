@@ -326,8 +326,7 @@ export function evaluateSkills(effects: readonly SkillEffect[], baseStats: Stats
 }
 
 /** Summe der festen Heilungsboni (03 §6); Boni mit Chance würfelt die Plattform. */
-export const healingBonus = (effects: readonly SkillEffect[]): number =>
-  effects.reduce((sum, e) => (e.typ === 'heilung' && !e.chance ? sum + e.plus : sum), 0)
+export const healingBonus = (effects: readonly SkillEffect[]): number => effects.reduce((sum, e) => (e.typ === 'heilung' && !e.chance ? sum + e.plus : sum), 0)
 
 /** Chance in % für einen Auslöser mit diesen Grundwerten. */
 export const chanceVon = (c: Chance, stats: Stats): number => Math.max(0, Math.min(100, 'fest' in c ? c.fest : floor(stats[c.wert] * c.faktor)))

@@ -31,10 +31,35 @@ export type Klang =
   | 'niederlage'
 
 export const KLANG_NAMEN: Klang[] = [
-  'kampf_start', 'zielansage', 'schlag_schwert', 'schlag_lanze', 'schlag_axt', 'schlag_bogen', 'schlag_faust',
-  'schlag_wunschmagie', 'schlag_willensmagie', 'schlag_stab', 'treffer', 'krit', 'krit_ansage', 'krit_aufladen',
-  'verfehlt', 'faellt', 'phase_spieler', 'phase_gegner', 'menue', 'waehlen', 'zurueck', 'schritt', 'heilen',
-  'tuer', 'verstaerkung', 'hinweis', 'aufstieg', 'sieg', 'niederlage',
+  'kampf_start',
+  'zielansage',
+  'schlag_schwert',
+  'schlag_lanze',
+  'schlag_axt',
+  'schlag_bogen',
+  'schlag_faust',
+  'schlag_wunschmagie',
+  'schlag_willensmagie',
+  'schlag_stab',
+  'treffer',
+  'krit',
+  'krit_ansage',
+  'krit_aufladen',
+  'verfehlt',
+  'faellt',
+  'phase_spieler',
+  'phase_gegner',
+  'menue',
+  'waehlen',
+  'zurueck',
+  'schritt',
+  'heilen',
+  'tuer',
+  'verstaerkung',
+  'hinweis',
+  'aufstieg',
+  'sieg',
+  'niederlage',
 ]
 export const KLANG_AUSWAHL = ['schlag', ...KLANG_NAMEN] as const
 type KlangEinstellung = (typeof KLANG_AUSWAHL)[number]
@@ -256,7 +281,12 @@ const KLAENGE: Record<Klang, (c: AudioContext, t: number) => void> = {
     ton(c, t, { f: 90, bis: 38, dauer: 0.9, laut: 0.8 })
     geraeusch(c, t, { filter: 'lowpass', f: 300, dauer: 0.5, laut: 0.4, angriff: 0.003 })
     geraeusch(c, t, { filter: 'highpass', f: 3000, bis: 6000, q: 0.5, dauer: 0.7, laut: 0.12, angriff: 0.35 })
-    for (const [f, l] of [[73.4, 0.12], [110, 0.1], [146.8, 0.08], [220, 0.05]] as const)
+    for (const [f, l] of [
+      [73.4, 0.12],
+      [110, 0.1],
+      [146.8, 0.08],
+      [220, 0.05],
+    ] as const)
       ton(c, t, { typ: 'sawtooth', f, start: 0.08, dauer: 1.1, laut: l, angriff: 0.12, filter: { typ: 'lowpass', f: 900, q: 1.5 } })
   },
   zielansage: (c, t) => {
@@ -328,7 +358,11 @@ const KLAENGE: Record<Klang, (c: AudioContext, t: number) => void> = {
     // Zwei dumpfe Paukenschläge, darunter ein bedrohlicher Tritonus
     ton(c, t, { f: 80, bis: 35, dauer: 0.8, laut: 0.8 })
     ton(c, t, { f: 80, bis: 35, start: 0.32, dauer: 0.9, laut: 0.8 })
-    for (const [f, l] of [[55, 0.14], [77.8, 0.11], [110, 0.07]] as const)
+    for (const [f, l] of [
+      [55, 0.14],
+      [77.8, 0.11],
+      [110, 0.07],
+    ] as const)
       ton(c, t, { typ: 'sawtooth', f, start: 0.05, dauer: 1.6, laut: l, angriff: 0.4, filter: { typ: 'lowpass', f: 600, q: 2 } })
   },
   menue: (c, t) => ton(c, t, { f: 660, bis: 990, dauer: 0.08, laut: 0.12 }),

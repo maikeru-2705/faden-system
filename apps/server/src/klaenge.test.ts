@@ -31,7 +31,13 @@ describe('Eigene Klangdateien (E-92)', () => {
   it('listet passende Dateien mit Klangname und Variante, nur für Angemeldete', async () => {
     expect((await app.inject({ url: '/api/klaenge' })).statusCode).toBe(401)
     const liste = (await app.inject({ url: '/api/klaenge', headers: { cookie: await sl() } })).json() as Array<{ datei: string; klang: string }>
-    expect(liste.map((k) => `${k.klang}:${k.datei}`).sort()).toEqual(['laut:Laut.wav', 'phase_gegner:phase_gegner.wav', 'schlag_schwert:schlag_schwert.mp3', 'treffer:treffer-2.ogg', 'treffer:treffer.ogg'])
+    expect(liste.map((k) => `${k.klang}:${k.datei}`).sort()).toEqual([
+      'laut:Laut.wav',
+      'phase_gegner:phase_gegner.wav',
+      'schlag_schwert:schlag_schwert.mp3',
+      'treffer:treffer-2.ogg',
+      'treffer:treffer.ogg',
+    ])
   })
 
   it('liefert nur gelistete Dateien mit passendem Typ', async () => {
@@ -49,12 +55,13 @@ describe('Eigene Klangdateien (E-92)', () => {
     const token = (einladung.json() as { pfad: string }).pfad.split('/').pop()!
     const spieler = await app.inject({ method: 'POST', url: '/api/einladung', payload: { token } })
     const spielerCookie = `${COOKIE}=${spieler.cookies.find((x) => x.name === COOKIE)!.value}`
-    const upload = (klang: string, daten: Buffer, cookie = c) => app.inject({
-      method: 'PUT',
-      url: `/api/sl/klaenge/${klang}`,
-      payload: daten,
-      headers: { cookie, 'content-type': 'audio/ogg' },
-    })
+    const upload = (klang: string, daten: Buffer, cookie = c) =>
+      app.inject({
+        method: 'PUT',
+        url: `/api/sl/klaenge/${klang}`,
+        payload: daten,
+        headers: { cookie, 'content-type': 'audio/ogg' },
+      })
 
     expect((await upload('treffer', Buffer.from('OggSdata'), spielerCookie)).statusCode).toBe(401)
     expect((await upload('treffer', Buffer.from('kein Klang'))).statusCode).toBe(400)

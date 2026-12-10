@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { streamToFile } from './upload.ts'
 
 /** Many small chunks, like a real request body. */
-const chunked = (buf: Buffer, size = 1024) => Readable.from(Array.from({ length: Math.ceil(buf.length / size) }, (_, i) => buf.subarray(i * size, (i + 1) * size)))
+const chunked = (buf: Buffer, size = 1024) =>
+  Readable.from(Array.from({ length: Math.ceil(buf.length / size) }, (_, i) => buf.subarray(i * size, (i + 1) * size)))
 
 describe('streamToFile', () => {
   let dir: string

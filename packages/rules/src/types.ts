@@ -18,16 +18,7 @@ export type MovementType = (typeof MOVEMENT_TYPES)[number]
 export const MOVEMENT_RANK_TYPES = ['infanterie', 'gepanzert', 'beritten', 'flieger'] as const
 export type MovementRankType = (typeof MOVEMENT_RANK_TYPES)[number]
 
-export const WEAPON_TYPES = [
-  'schwert',
-  'lanze',
-  'axt',
-  'bogen',
-  'faust',
-  'wunschmagie',
-  'willensmagie',
-  'stab',
-] as const
+export const WEAPON_TYPES = ['schwert', 'lanze', 'axt', 'bogen', 'faust', 'wunschmagie', 'willensmagie', 'stab'] as const
 export type WeaponType = (typeof WEAPON_TYPES)[number]
 
 export const RANKS = ['E', 'D', 'C', 'B', 'A', 'S'] as const

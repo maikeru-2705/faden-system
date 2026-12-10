@@ -58,8 +58,7 @@ export function gegnerVorschlag(c: Content, stand: Spielstand, id: string): Vors
   // Alle Angriffe aus allen erreichbaren Feldern bewerten
   let bester: { wert: number; v: Vorschlag } | null = null
   for (const { feld, kosten } of felder) {
-    const gezogen =
-      feld[0] === e.x && feld[1] === e.y ? stand : anwenden(stand, { typ: 'einheit/bewegt', id, x: feld[0], y: feld[1], kosten })
+    const gezogen = feld[0] === e.x && feld[1] === e.y ? stand : anwenden(stand, { typ: 'einheit/bewegt', id, x: feld[0], y: feld[1], kosten })
     for (const z of ziele) {
       for (const w of waffenVon(c, e)) {
         const fc = angriffVorhersage(c, gezogen, id, z.id, w)

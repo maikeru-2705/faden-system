@@ -1,27 +1,8 @@
 /**
  * Brücke zwischen Spielzustand und Regelkern: Kampfeinheiten, Bewegung, Reichweiten.
  */
-import {
-  attackCells,
-  manhattan,
-  reachableCells,
-  type CombatBonus,
-  type CombatUnit,
-  type SkillEffect,
-  type Stats,
-  type Weapon,
-} from '@faden/rules'
-import {
-  enemyUnit,
-  figurEinheit,
-  movementGrid,
-  talismanFaehigkeiten,
-  terrainAt,
-  figurWaffen,
-  toWeapon,
-  type Content,
-  type Karte,
-} from '@faden/content'
+import { attackCells, manhattan, reachableCells, type CombatBonus, type CombatUnit, type SkillEffect, type Stats, type Weapon } from '@faden/rules'
+import { enemyUnit, figurEinheit, movementGrid, talismanFaehigkeiten, terrainAt, figurWaffen, toWeapon, type Content, type Karte } from '@faden/content'
 import { belegung, istVorhersehbar, type EinheitState, type Spielstand } from './state.ts'
 import { hatZustand } from './zustaende.ts'
 import type { Ereignis } from './events.ts'
@@ -79,7 +60,8 @@ export function restbewegungVon(c: Content, e: EinheitState): number {
 }
 
 /** Kann diese Einheit als Verteidiger nicht kontern? (Erstarrung 3+, beschwert, handlungsunfähig – 04 §1, E-99) */
-export const ohneGegenangriff = (z: EinheitState): boolean => !!z.ueberall || z.erstarrung >= 3 || hatZustand(z, 'beschwert') || hatZustand(z, 'handlungsunfaehig')
+export const ohneGegenangriff = (z: EinheitState): boolean =>
+  !!z.ueberall || z.erstarrung >= 3 || hatZustand(z, 'beschwert') || hatZustand(z, 'handlungsunfaehig')
 
 /** Distanz für einen Angriff: gegen Einheiten, die überall stehen (E-124), die kürzeste Reichweite der Waffe. */
 export function kampfDistanz(c: Content, stand: Spielstand, von: EinheitState, ziel: EinheitState, waffeId: string): number {
@@ -178,7 +160,9 @@ export function kampfEinheit(c: Content, stand: Spielstand, id: string, waffeId?
   const werte = { ...u.stats }
   for (const [k, v] of Object.entries(auren.werte) as [keyof Stats, number][]) werte[k] = Math.max(0, werte[k] + v)
   // Je Sieg in dieser Begegnung („Beschleunigen“, E-123)
-  if (e.siege) for (const fx of u.effects ?? []) if (fx.typ === 'pro_sieg') for (const [k, v] of Object.entries(fx.werte) as [keyof Stats, number][]) werte[k] += Math.min(fx.max, v * e.siege)
+  if (e.siege)
+    for (const fx of u.effects ?? [])
+      if (fx.typ === 'pro_sieg') for (const [k, v] of Object.entries(fx.werte) as [keyof Stats, number][]) werte[k] += Math.min(fx.max, v * e.siege)
   if (hatZustand(e, 'gestaerkt')) {
     werte.dex += 3
     werte.spd += 3
@@ -214,7 +198,10 @@ export function bewegungsbereich(c: Content, stand: Spielstand, id: string): Map
   // Kampf auf einer Erkundungskarte (E-132): Spieler ziehen nicht in verdeckte Bereiche
   const karte = stand.erkundung ? c.karten.get(stand.erkundung.karte) : undefined
   const verdeckt = karte && stand.erkundung ? verdeckteFelderKarte(karte, stand.erkundung.aufgedeckt) : []
-  const occ = e.seite === 'spieler' ? { enemies: new Set([...bes.gegner, ...tueren, ...verdeckt]), allies: bes.spieler } : { enemies: new Set([...bes.spieler, ...tueren]), allies: bes.gegner }
+  const occ =
+    e.seite === 'spieler'
+      ? { enemies: new Set([...bes.gegner, ...tueren, ...verdeckt]), allies: bes.spieler }
+      : { enemies: new Set([...bes.spieler, ...tueren]), allies: bes.gegner }
   const art = kampfEinheit(c, stand, id).movement
   const mov = canto ? Math.min(e.rest ?? 0, movVon(c, e, stand)) : movVon(c, e, stand)
   return reachableCells(movementGrid(c, stand.karte), { x: e.x, y: e.y }, mov, art, occ)
@@ -302,7 +289,11 @@ export function stabbereich(c: Content, stand: Spielstand, id: string): Set<stri
  * Wen die Einheit von ihrem Feld aus mit einem Stab heilen kann – und wenn niemand, warum nicht.
  * Stäbe heilen nur andere; Ziele: verwundet oder am Boden.
  */
-export function heilZiele(c: Content, stand: Spielstand, id: string): { ziele: Array<{ stab: string; ziel: EinheitState }>; grund: string | null; hatStab: boolean } {
+export function heilZiele(
+  c: Content,
+  stand: Spielstand,
+  id: string,
+): { ziele: Array<{ stab: string; ziel: EinheitState }>; grund: string | null; hatStab: boolean } {
   const e = stand.einheiten[id]
   if (!e) return { ziele: [], grund: null, hatStab: false }
   const staebe = waffenVon(c, e).filter((w) => c.waffen.get(w)?.art === 'stab')

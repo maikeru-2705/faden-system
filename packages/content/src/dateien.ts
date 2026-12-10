@@ -35,7 +35,16 @@ export interface Inhalte {
   kategorien: unknown[]
 }
 
-export const leereInhalte = (): Inhalte => ({ karten: [], begegnungen: [], szenen: [], faehigkeiten: [], kampfkuenste: [], figuren: [], gegner: [], kategorien: [] })
+export const leereInhalte = (): Inhalte => ({
+  karten: [],
+  begegnungen: [],
+  szenen: [],
+  faehigkeiten: [],
+  kampfkuenste: [],
+  figuren: [],
+  gegner: [],
+  kategorien: [],
+})
 
 /** Liest einen Ordner im alten Format (`<art>/<id>.json`), nach ID sortiert. Die ID in der Datei muss zum Dateinamen passen. */
 export function ladeInhalte(ordner = TESTDATEN_ORDNER): Inhalte {

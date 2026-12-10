@@ -10,10 +10,36 @@ const MIME: Record<string, string> = { ogg: 'audio/ogg', mp3: 'audio/mpeg', wav:
 const MUSTER = /^([a-z]+(?:_[a-z]+)*)(?:-(\d+))?\.(ogg|mp3|wav|m4a|flac|webm)$/
 export const MAX_KLANG_BYTES = 10 * 1024 * 1024
 export const KLANG_NAMEN = [
-  'kampf_start', 'zielansage', 'schlag', 'schlag_schwert', 'schlag_lanze', 'schlag_axt', 'schlag_bogen', 'schlag_faust',
-  'schlag_wunschmagie', 'schlag_willensmagie', 'schlag_stab', 'treffer', 'krit', 'krit_ansage', 'krit_aufladen',
-  'verfehlt', 'faellt', 'phase_spieler', 'phase_gegner', 'menue', 'waehlen', 'zurueck', 'schritt', 'heilen',
-  'tuer', 'verstaerkung', 'hinweis', 'aufstieg', 'sieg', 'niederlage',
+  'kampf_start',
+  'zielansage',
+  'schlag',
+  'schlag_schwert',
+  'schlag_lanze',
+  'schlag_axt',
+  'schlag_bogen',
+  'schlag_faust',
+  'schlag_wunschmagie',
+  'schlag_willensmagie',
+  'schlag_stab',
+  'treffer',
+  'krit',
+  'krit_ansage',
+  'krit_aufladen',
+  'verfehlt',
+  'faellt',
+  'phase_spieler',
+  'phase_gegner',
+  'menue',
+  'waehlen',
+  'zurueck',
+  'schritt',
+  'heilen',
+  'tuer',
+  'verstaerkung',
+  'hinweis',
+  'aufstieg',
+  'sieg',
+  'niederlage',
 ] as const
 export type KlangName = (typeof KLANG_NAMEN)[number]
 
@@ -25,7 +51,10 @@ export interface KlangDatei {
 }
 
 export class KlaengeDienst {
-  constructor(private ordner: string, private geaendert: () => void = () => {}) {
+  constructor(
+    private ordner: string,
+    private geaendert: () => void = () => {},
+  ) {
     mkdirSync(ordner, { recursive: true })
   }
 

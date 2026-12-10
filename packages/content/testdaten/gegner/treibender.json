@@ -35,10 +35,7 @@
   ],
   "tags": [],
   "aktionenProPhase": 1,
-  "faehigkeiten": [
-    "erstarrung_bei_treffer",
-    "name_dringt_durch"
-  ],
+  "faehigkeiten": ["erstarrung_bei_treffer", "name_dringt_durch"],
   "gespraeche": [],
   "alt5e": "Treibender (HG ½)",
   "beschreibung": "Langsam, zäh, viele. Jeder ein Mensch, den man zurückholen könnte."

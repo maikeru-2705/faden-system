@@ -91,14 +91,24 @@ export function KartenEditor({ inhaltVersion, bilder }: { inhaltVersion: number;
   const [werkzeug, setWerkzeug] = useState<Werkzeug>('pinsel')
   const [gelaende, setGelaende] = useState('mauer')
   const [zoneAktiv, setZoneAktiv] = useState<string | null>(null)
-  const [objektVorlage, setObjektVorlage] = useState<{ name: string; art: Karte['objekte'][number]['art']; geschlossen: boolean; verschlossen: boolean; inhalt: string }>({ name: 'Tür', art: 'tuer', geschlossen: true, verschlossen: false, inhalt: '' })
+  const [objektVorlage, setObjektVorlage] = useState<{
+    name: string
+    art: Karte['objekte'][number]['art']
+    geschlossen: boolean
+    verschlossen: boolean
+    inhalt: string
+  }>({ name: 'Tür', art: 'tuer', geschlossen: true, verschlossen: false, inhalt: '' })
   const [meldung, setMeldung] = useState<{ text: string; probleme?: string[]; gut?: boolean } | null>(null)
   const [vorlageUrl, setVorlageUrl] = useState<string | null>(null)
   const [seitenverhaeltnis, setSeitenverhaeltnis] = useState(1)
   const [hover, setHover] = useState<Feld | null>(null)
   const ziehen = useRef<{ start: Feld; zoneRein?: boolean } | null>(null)
   // Zoomen: Mausrad, mittlere Maustaste verschiebt, zwei Finger zoomen/verschieben (links malt)
-  const ansicht = useKartenAnsicht(karte ? breiteVon(karte) * Z : Z, karte ? hoeheVon(karte) * Z : Z, { ziehenMit: 'mitte', einFingerZiehen: false, minBreite: 6 * Z })
+  const ansicht = useKartenAnsicht(karte ? breiteVon(karte) * Z : Z, karte ? hoeheVon(karte) * Z : Z, {
+    ziehenMit: 'mitte',
+    einFingerZiehen: false,
+    minBreite: 6 * Z,
+  })
 
   // Karte laden, wenn die Auswahl wechselt
   useEffect(() => {
@@ -241,7 +251,13 @@ export function KartenEditor({ inhaltVersion, bilder }: { inhaltVersion: number;
     ziehen.current = null
     if (!karte || !z || werkzeug !== 'rechteck') return
     const f = feldAus(ev)
-    aendern((k) => malen(k, rechteckFelder(z.start, f).filter((x) => imFeld(k, x)), gelaende))
+    aendern((k) =>
+      malen(
+        k,
+        rechteckFelder(z.start, f).filter((x) => imFeld(k, x)),
+        gelaende,
+      ),
+    )
   }
 
   const speichern = async () => {
@@ -294,7 +310,15 @@ export function KartenEditor({ inhaltVersion, bilder }: { inhaltVersion: number;
           <div className="werkstatt-werkzeuge" role="toolbar" aria-label="Werkzeuge">
             <div role="radiogroup" aria-label="Werkzeug" className="werkzeug-gruppe">
               {WERKZEUGE.map(([w, name, k, sym]) => (
-                <button key={w} role="radio" aria-checked={werkzeug === w} aria-label={name} className={`symbol ${werkzeug === w ? 'aktiv' : ''}`} onClick={() => setWerkzeug(w)} title={`${name} (Taste ${k})`}>
+                <button
+                  key={w}
+                  role="radio"
+                  aria-checked={werkzeug === w}
+                  aria-label={name}
+                  className={`symbol ${werkzeug === w ? 'aktiv' : ''}`}
+                  onClick={() => setWerkzeug(w)}
+                  title={`${name} (Taste ${k})`}
+                >
                   <Symbol name={sym} />
                 </button>
               ))}
@@ -313,7 +337,13 @@ export function KartenEditor({ inhaltVersion, bilder }: { inhaltVersion: number;
             <button className="symbol" onClick={ansicht.zoomRaus} title="Herauszoomen (−, Mausrad)" aria-label="Herauszoomen">
               <Symbol name="minus" />
             </button>
-            <button className="symbol" onClick={ansicht.einpassen} disabled={!ansicht.gezoomt} title="Ganze Karte (0); mittlere Maustaste verschiebt" aria-label="Ganze Karte zeigen">
+            <button
+              className="symbol"
+              onClick={ansicht.einpassen}
+              disabled={!ansicht.gezoomt}
+              title="Ganze Karte (0); mittlere Maustaste verschiebt"
+              aria-label="Ganze Karte zeigen"
+            >
               <Symbol name="einpassen" />
             </button>
           </div>
@@ -355,7 +385,14 @@ export function KartenEditor({ inhaltVersion, bilder }: { inhaltVersion: number;
             <ZonenSchicht karte={karte} aktiv={zoneAktiv} />
             {karte.objekte.map((o) => (
               <g key={`${o.feld[0]},${o.feld[1]}`} pointerEvents="none">
-                <rect x={o.feld[0] * Z + 10} y={o.feld[1] * Z + 10} width={Z - 20} height={Z - 20} transform={`rotate(45 ${o.feld[0] * Z + Z / 2} ${o.feld[1] * Z + Z / 2})`} className="objekt-marke" />
+                <rect
+                  x={o.feld[0] * Z + 10}
+                  y={o.feld[1] * Z + 10}
+                  width={Z - 20}
+                  height={Z - 20}
+                  transform={`rotate(45 ${o.feld[0] * Z + Z / 2} ${o.feld[1] * Z + Z / 2})`}
+                  className="objekt-marke"
+                />
                 <text x={o.feld[0] * Z + Z / 2} y={o.feld[1] * Z + Z / 2 + 1} className="objekt-text">
                   {o.name.slice(0, 1)}
                 </text>
@@ -387,12 +424,17 @@ export function KartenEditor({ inhaltVersion, bilder }: { inhaltVersion: number;
             </label>
           </div>
           {geaendert && <p className="hinweis">Ungespeicherte Änderungen: erst speichern oder verwerfen, dann wechseln.</p>}
-          {!geaendert && <NeueKarte ids={ids} onAnlegen={(k) => {
-            setNeu(true)
-            verlauf.zuruecksetzen({ karte: k, versatz: { dx: 0, dy: 0 } })
-            setZoneAktiv(null)
-            setMeldung(null)
-          }} />}
+          {!geaendert && (
+            <NeueKarte
+              ids={ids}
+              onAnlegen={(k) => {
+                setNeu(true)
+                verlauf.zuruecksetzen({ karte: k, versatz: { dx: 0, dy: 0 } })
+                setZoneAktiv(null)
+                setMeldung(null)
+              }}
+            />
+          )}
         </section>
 
         {karte && (
@@ -431,7 +473,10 @@ export function KartenEditor({ inhaltVersion, bilder }: { inhaltVersion: number;
                 </select>
               </label>
               {karte.art === 'erkundung' && (
-                <p className="hinweis">Erkundung: eine Startzone und Zonen der Art „Bereich“ für alles, was die Spieler erst sehen, wenn du es aufdeckst. Begegnungen auf dieser Karte startest du im Spiel mit „Kampf hier beginnen“.</p>
+                <p className="hinweis">
+                  Erkundung: eine Startzone und Zonen der Art „Bereich“ für alles, was die Spieler erst sehen, wenn du es aufdeckst. Begegnungen auf dieser
+                  Karte startest du im Spiel mit „Kampf hier beginnen“.
+                </p>
               )}
               <p className="hinweis">
                 ID <code>{karte.id}</code> · {breiteVon(karte)} × {hoeheVon(karte)} Felder ({breiteVon(karte) * 3} × {hoeheVon(karte) * 3} m)
@@ -445,7 +490,14 @@ export function KartenEditor({ inhaltVersion, bilder }: { inhaltVersion: number;
               {(werkzeug === 'pinsel' || werkzeug === 'rechteck' || werkzeug === 'fuellen' || werkzeug === 'pipette') && (
                 <div className="palette" role="radiogroup" aria-label="Gelände">
                   {[...content.gelaende.values()].map((g) => (
-                    <button key={g.id} role="radio" aria-checked={gelaende === g.id} className={`farbfeld ${gelaende === g.id ? 'gewaehlt' : ''}`} onClick={() => setGelaende(g.id)} title={g.name}>
+                    <button
+                      key={g.id}
+                      role="radio"
+                      aria-checked={gelaende === g.id}
+                      className={`farbfeld ${gelaende === g.id ? 'gewaehlt' : ''}`}
+                      onClick={() => setGelaende(g.id)}
+                      title={g.name}
+                    >
                       <span className="farbprobe" style={{ background: GELAENDE_STIL[g.id]?.fill }} />
                       {g.name}
                     </button>
@@ -453,9 +505,7 @@ export function KartenEditor({ inhaltVersion, bilder }: { inhaltVersion: number;
                 </div>
               )}
               {werkzeug === 'radierer' && <p className="hinweis">Der Radierer setzt Felder auf Ebene zurück.</p>}
-              {werkzeug === 'zone' && (
-                <ZonenListe karte={karte} aktiv={zoneAktiv} setAktiv={setZoneAktiv} aendern={(f) => aendern(f)} />
-              )}
+              {werkzeug === 'zone' && <ZonenListe karte={karte} aktiv={zoneAktiv} setAktiv={setZoneAktiv} aendern={(f) => aendern(f)} />}
               {werkzeug === 'objekt' && (
                 <>
                   <div className="raster-2">
@@ -465,7 +515,10 @@ export function KartenEditor({ inhaltVersion, bilder }: { inhaltVersion: number;
                     </label>
                     <label>
                       Art
-                      <select value={objektVorlage.art} onChange={(e) => setObjektVorlage({ ...objektVorlage, art: e.target.value as typeof objektVorlage.art })}>
+                      <select
+                        value={objektVorlage.art}
+                        onChange={(e) => setObjektVorlage({ ...objektVorlage, art: e.target.value as typeof objektVorlage.art })}
+                      >
                         {OBJEKT_ARTEN.map(([a, n]) => (
                           <option key={a} value={a}>
                             {n}
@@ -476,12 +529,22 @@ export function KartenEditor({ inhaltVersion, bilder }: { inhaltVersion: number;
                   </div>
                   {objektVorlage.art === 'tuer' && (
                     <label className="check">
-                      <input type="checkbox" checked={objektVorlage.geschlossen} onChange={(e) => setObjektVorlage({ ...objektVorlage, geschlossen: e.target.checked })} /> geschlossen (sperrt das Feld, bis jemand sie öffnet)
+                      <input
+                        type="checkbox"
+                        checked={objektVorlage.geschlossen}
+                        onChange={(e) => setObjektVorlage({ ...objektVorlage, geschlossen: e.target.checked })}
+                      />{' '}
+                      geschlossen (sperrt das Feld, bis jemand sie öffnet)
                     </label>
                   )}
                   {(objektVorlage.art === 'tuer' || objektVorlage.art === 'truhe') && (
                     <label className="check">
-                      <input type="checkbox" checked={objektVorlage.verschlossen} onChange={(e) => setObjektVorlage({ ...objektVorlage, verschlossen: e.target.checked })} /> verschlossen (Schlüssel, Dietrich oder „Schlösser öffnen“)
+                      <input
+                        type="checkbox"
+                        checked={objektVorlage.verschlossen}
+                        onChange={(e) => setObjektVorlage({ ...objektVorlage, verschlossen: e.target.checked })}
+                      />{' '}
+                      verschlossen (Schlüssel, Dietrich oder „Schlösser öffnen“)
                     </label>
                   )}
                   {objektVorlage.art === 'truhe' && (
@@ -497,11 +560,13 @@ export function KartenEditor({ inhaltVersion, bilder }: { inhaltVersion: number;
                           ))}
                         </optgroup>
                         <optgroup label="Waffen">
-                          {[...content.waffen.values()].filter((w) => !w.natuerlich).map((w) => (
-                            <option key={w.id} value={w.id}>
-                              {w.name}
-                            </option>
-                          ))}
+                          {[...content.waffen.values()]
+                            .filter((w) => !w.natuerlich)
+                            .map((w) => (
+                              <option key={w.id} value={w.id}>
+                                {w.name}
+                              </option>
+                            ))}
                         </optgroup>
                       </select>
                     </label>
@@ -512,8 +577,7 @@ export function KartenEditor({ inhaltVersion, bilder }: { inhaltVersion: number;
                     <ul className="liste klein">
                       {karte.objekte.map((o) => (
                         <li key={`${o.feld}`}>
-                          {o.name} [{o.feld[0]}, {o.feld[1]}]
-                          {o.geschlossen ? ' · geschlossen' : ''}
+                          {o.name} [{o.feld[0]}, {o.feld[1]}]{o.geschlossen ? ' · geschlossen' : ''}
                           {o.verschlossen ? ' · verschlossen' : ''}
                           {o.inhalt ? ` · enthält ${content.gegenstaende.get(o.inhalt)?.name ?? content.waffen.get(o.inhalt)?.name ?? o.inhalt}` : ''}
                         </li>
@@ -543,7 +607,8 @@ export function KartenEditor({ inhaltVersion, bilder }: { inhaltVersion: number;
             <details className="panel klappe" open={!!vorlageUrl || undefined}>
               <summary>Vorlagebild (zum Abpausen)</summary>
               <p className="hinweis">
-                Ein Bild zum Abpausen, z. B. das SVG aus dem Vault{karte.vorlage ? ` (${karte.vorlage})` : ''}. Es bleibt in deinem Browser; gespeichert wird nur die Ausrichtung.
+                Ein Bild zum Abpausen, z. B. das SVG aus dem Vault{karte.vorlage ? ` (${karte.vorlage})` : ''}. Es bleibt in deinem Browser; gespeichert wird
+                nur die Ausrichtung.
               </p>
               <input
                 type="file"
@@ -606,7 +671,17 @@ function ZonenSchicht({ karte, aktiv }: { karte: Karte; aktiv: string | null }) 
   )
 }
 
-function ZonenListe({ karte, aktiv, setAktiv, aendern }: { karte: Karte; aktiv: string | null; setAktiv: (id: string | null) => void; aendern: (f: (k: Karte) => Karte) => void }) {
+function ZonenListe({
+  karte,
+  aktiv,
+  setAktiv,
+  aendern,
+}: {
+  karte: Karte
+  aktiv: string | null
+  setAktiv: (id: string | null) => void
+  aendern: (f: (k: Karte) => Karte) => void
+}) {
   const [name, setName] = useState('')
   const [art, setArt] = useState<Zone['art']>('start')
   const z = karte.zonen.find((z) => z.id === aktiv)
@@ -618,7 +693,10 @@ function ZonenListe({ karte, aktiv, setAktiv, aendern }: { karte: Karte; aktiv: 
           <li key={zz.id}>
             <button role="radio" aria-checked={zz.id === aktiv} className={`zonen-knopf ${zz.id === aktiv ? 'gewaehlt' : ''}`} onClick={() => setAktiv(zz.id)}>
               <span className="farbprobe" style={{ background: ZONEN_FARBE[zz.art] }} />
-              {zz.name} <span className="hinweis">({ZONEN_ARTEN.find(([a]) => a === zz.art)?.[1]}, {zz.felder.length} Felder)</span>
+              {zz.name}{' '}
+              <span className="hinweis">
+                ({ZONEN_ARTEN.find(([a]) => a === zz.art)?.[1]}, {zz.felder.length} Felder)
+              </span>
             </button>
           </li>
         ))}
@@ -627,11 +705,17 @@ function ZonenListe({ karte, aktiv, setAktiv, aendern }: { karte: Karte; aktiv: 
         <div className="raster-2">
           <label>
             Name
-            <input value={z.name} onChange={(e) => aendern((k) => ({ ...k, zonen: k.zonen.map((x) => (x.id === z.id ? { ...x, name: e.target.value } : x)) }))} />
+            <input
+              value={z.name}
+              onChange={(e) => aendern((k) => ({ ...k, zonen: k.zonen.map((x) => (x.id === z.id ? { ...x, name: e.target.value } : x)) }))}
+            />
           </label>
           <label>
             Art
-            <select value={z.art} onChange={(e) => aendern((k) => ({ ...k, zonen: k.zonen.map((x) => (x.id === z.id ? { ...x, art: e.target.value as Zone['art'] } : x)) }))}>
+            <select
+              value={z.art}
+              onChange={(e) => aendern((k) => ({ ...k, zonen: k.zonen.map((x) => (x.id === z.id ? { ...x, art: e.target.value as Zone['art'] } : x)) }))}
+            >
               {ZONEN_ARTEN.map(([a, n]) => (
                 <option key={a} value={a}>
                   {n}
@@ -655,7 +739,10 @@ function ZonenListe({ karte, aktiv, setAktiv, aendern }: { karte: Karte; aktiv: 
         onSubmit={(e) => {
           e.preventDefault()
           if (!name.trim()) return
-          const id = idAusName(name, karte.zonen.map((z) => z.id))
+          const id = idAusName(
+            name,
+            karte.zonen.map((z) => z.id),
+          )
           aendern((k) => ({ ...k, zonen: [...k.zonen, { id, name: name.trim(), art, felder: [] }] }))
           setAktiv(id)
           setName('')
@@ -743,35 +830,37 @@ function GroesseAendern({ onAnwenden }: { onAnwenden: (r: Raender, fuell: string
   )
   return (
     <details className="panel klappe">
-        <summary>Größe ändern</summary>
-        <div className="aktionen">
-          <p className="hinweis">Positiv = Reihen/Spalten anfügen, negativ = abschneiden. Zonen, Objekte und die Gegner der Begegnungen auf dieser Karte wandern mit.</p>
-          <div className="raster-2">
-            {feld('oben', 'Oben')}
-            {feld('unten', 'Unten')}
-            {feld('links', 'Links')}
-            {feld('rechts', 'Rechts')}
-          </div>
-          <label>
-            Neue Felder
-            <select value={fuell} onChange={(e) => setFuell(e.target.value)}>
-              {[...content.gelaende.values()].map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            disabled={!r.oben && !r.unten && !r.links && !r.rechts}
-            onClick={() => {
-              onAnwenden(r, fuell)
-              setR({ oben: 0, unten: 0, links: 0, rechts: 0 })
-            }}
-          >
-            Anwenden
-          </button>
+      <summary>Größe ändern</summary>
+      <div className="aktionen">
+        <p className="hinweis">
+          Positiv = Reihen/Spalten anfügen, negativ = abschneiden. Zonen, Objekte und die Gegner der Begegnungen auf dieser Karte wandern mit.
+        </p>
+        <div className="raster-2">
+          {feld('oben', 'Oben')}
+          {feld('unten', 'Unten')}
+          {feld('links', 'Links')}
+          {feld('rechts', 'Rechts')}
         </div>
+        <label>
+          Neue Felder
+          <select value={fuell} onChange={(e) => setFuell(e.target.value)}>
+            {[...content.gelaende.values()].map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          disabled={!r.oben && !r.unten && !r.links && !r.rechts}
+          onClick={() => {
+            onAnwenden(r, fuell)
+            setR({ oben: 0, unten: 0, links: 0, rechts: 0 })
+          }}
+        >
+          Anwenden
+        </button>
+      </div>
     </details>
   )
 }
@@ -788,7 +877,12 @@ function VorlageRegler({
   const zahl = (k: 'x' | 'y' | 'breite', label: string, schritt: number) => (
     <label>
       {label}
-      <input type="number" step={schritt} value={Math.round(a[k] * 100) / 100} onChange={(e) => setzen({ ...a, [k]: k === 'breite' ? Math.max(0.5, Number(e.target.value)) : Number(e.target.value) })} />
+      <input
+        type="number"
+        step={schritt}
+        value={Math.round(a[k] * 100) / 100}
+        onChange={(e) => setzen({ ...a, [k]: k === 'breite' ? Math.max(0.5, Number(e.target.value)) : Number(e.target.value) })}
+      />
     </label>
   )
   return (
@@ -839,14 +933,27 @@ function KarteLoeschen({ id, onGeloescht, setMeldung }: { id: string; onGeloesch
 }
 
 /** Gemaltes Kartenbild (E-105): liegt im Spiel unter dem Raster; die Geländefarben werden darüber abgeschwächt. */
-function KartenBild({ karte, bilder, neu, aendern, setMeldung }: { karte: Karte; bilder: Record<string, number>; neu: boolean; aendern: (f: (k: Karte) => Karte) => void; setMeldung: (t: string | null) => void }) {
+function KartenBild({
+  karte,
+  bilder,
+  neu,
+  aendern,
+  setMeldung,
+}: {
+  karte: Karte
+  bilder: Record<string, number>
+  neu: boolean
+  aendern: (f: (k: Karte) => Karte) => void
+  setMeldung: (t: string | null) => void
+}) {
   const schluessel = `karte_${karte.id}`
   const da = !!bilder[schluessel]
   return (
     <details className="panel klappe" open={!!karte.bild || undefined}>
       <summary>Kartenbild{karte.bild && da ? ' (an)' : ''}</summary>
       <p className="hinweis">
-        Ein gemaltes Bild der Karte (PNG, JPEG, WebP), z. B. aus einem Kartenprogramm. Es wird auf {breiteVon(karte)} × {hoeheVon(karte)} Felder gestreckt, am besten hat es dasselbe Seitenverhältnis. Alle sehen es im Spiel; die Felder und ihre Regeln bleiben die aus dem Raster.
+        Ein gemaltes Bild der Karte (PNG, JPEG, WebP), z. B. aus einem Kartenprogramm. Es wird auf {breiteVon(karte)} × {hoeheVon(karte)} Felder gestreckt, am
+        besten hat es dasselbe Seitenverhältnis. Alle sehen es im Spiel; die Felder und ihre Regeln bleiben die aus dem Raster.
       </p>
       {neu ? (
         <p className="hinweis">Erst speichern, dann ein Bild hochladen.</p>
@@ -872,7 +979,20 @@ function KartenBild({ karte, bilder, neu, aendern, setMeldung }: { karte: Karte;
             />
           </label>
           {da && (
-            <button className="leise" onClick={() => api.bildLoeschen(schluessel).then(() => aendern((k) => { const { bild: _b, ...rest } = k; return rest as Karte })).catch((err: Error) => setMeldung(err.message))}>
+            <button
+              className="leise"
+              onClick={() =>
+                api
+                  .bildLoeschen(schluessel)
+                  .then(() =>
+                    aendern((k) => {
+                      const { bild: _b, ...rest } = k
+                      return rest as Karte
+                    }),
+                  )
+                  .catch((err: Error) => setMeldung(err.message))
+              }
+            >
               Entfernen
             </button>
           )}
@@ -881,7 +1001,14 @@ function KartenBild({ karte, bilder, neu, aendern, setMeldung }: { karte: Karte;
       {karte.bild && (
         <label>
           Geländefarben darüber: {Math.round((karte.bild.gelaende ?? 0.25) * 100)} %
-          <input type="range" min={0} max={1} step={0.05} value={karte.bild.gelaende ?? 0.25} onChange={(e) => aendern((k) => ({ ...k, bild: { gelaende: Number(e.target.value) } }))} />
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={karte.bild.gelaende ?? 0.25}
+            onChange={(e) => aendern((k) => ({ ...k, bild: { gelaende: Number(e.target.value) } }))}
+          />
         </label>
       )}
       {karte.bild && !da && <p className="warn">Das Bild fehlt in daten/bilder/ – neu hochladen.</p>}

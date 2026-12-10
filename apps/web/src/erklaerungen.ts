@@ -19,7 +19,8 @@ export const WERT_ERKLAERUNG: Record<string, string> = {
 
 /** Kampfwerte – Schlüssel sind die angezeigten Namen (Statusbild und Figurenbogen). */
 const KAMPF: Record<string, string> = {
-  Angriff: 'Angriff = Str (bei Magie Mag) + Macht der Waffe + Boni. Effektive Waffen zählen ihre Macht doppelt (super-effektiv dreifach).\nSchaden = Angriff − Schutz (bzw. Abwehr) des Ziels.',
+  Angriff:
+    'Angriff = Str (bei Magie Mag) + Macht der Waffe + Boni. Effektive Waffen zählen ihre Macht doppelt (super-effektiv dreifach).\nSchaden = Angriff − Schutz (bzw. Abwehr) des Ziels.',
   AT: 'Angriffstempo = Spd − Übergewicht der Waffe (Gewicht über der Statur) + Boni.\nWer 4 AT mehr hat als der Gegner, schlägt zweimal (Nachsetzen).',
   Treffer: 'Treffer = Treffer der Waffe + Dex (bei Magie (Dex + Lck) ÷ 2) + Boni.\nTrefferchance = Treffer − Ausweichen des Ziels.',
   Ausweichen: 'Ausweichen = AT + Lck ÷ 2 + Gelände + Boni.',

@@ -2,13 +2,7 @@ import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSyn
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Readable } from 'node:stream'
-import {
-  MAX_KRIT_BILD_BYTES,
-  pruefeKritAnimationen,
-  type KritAnimationen,
-  type KritAnimationenAntwort,
-  type KritAnimationsBild,
-} from '@faden/shared'
+import { MAX_KRIT_BILD_BYTES, pruefeKritAnimationen, type KritAnimationen, type KritAnimationenAntwort, type KritAnimationsBild } from '@faden/shared'
 
 const FORMATE = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' } as const
 type Endung = keyof typeof FORMATE
@@ -26,7 +20,10 @@ export function erkenneKritBild(daten: Buffer): Endung | null {
 export class KritAnimationenDienst {
   private animationen: KritAnimationen = { typen: {}, waffen: {} }
 
-  constructor(readonly ordner: string, private geaendert: () => void = () => {}) {
+  constructor(
+    readonly ordner: string,
+    private geaendert: () => void = () => {},
+  ) {
     mkdirSync(ordner, { recursive: true })
     const pfad = join(ordner, 'presets.json')
     if (!existsSync(pfad)) return

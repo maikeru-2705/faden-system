@@ -9,7 +9,8 @@ import { ContentError, kernDaten, loadContent, mitEigenenInhalten } from '@faden
 import { hatInhalte, INHALT_ARTEN, ladeInhalte, leereInhalte } from '@faden/content/dateien'
 import type { Datenbank } from './db.ts'
 
-export type UmzugErgebnis = { art: 'keiner' } | { art: 'umgezogen'; anzahl: number; quellen: string[] } | { art: 'fehler'; probleme: string[]; quellen: string[] }
+export type UmzugErgebnis =
+  { art: 'keiner' } | { art: 'umgezogen'; anzahl: number; quellen: string[] } | { art: 'fehler'; probleme: string[]; quellen: string[] }
 
 export function inhalteUmziehen(db: Datenbank, kandidaten: Array<string | undefined>): UmzugErgebnis {
   if (db.inhalteAnzahl() > 0 || db.konfig('inhalte_umgezogen')) return { art: 'keiner' }
@@ -26,7 +27,9 @@ export function inhalteUmziehen(db: Datenbank, kandidaten: Array<string | undefi
   }
   try {
     const c = loadContent(mitEigenenInhalten(kernDaten(), zusammen))
-    const aenderungen = INHALT_ARTEN.flatMap((art) => (zusammen[art] as Array<{ id: string }>).map((x) => ({ art, id: x.id, daten: (c[art] as ReadonlyMap<string, unknown>).get(x.id) ?? x })))
+    const aenderungen = INHALT_ARTEN.flatMap((art) =>
+      (zusammen[art] as Array<{ id: string }>).map((x) => ({ art, id: x.id, daten: (c[art] as ReadonlyMap<string, unknown>).get(x.id) ?? x })),
+    )
     db.inhalteSchreiben(aenderungen)
     db.setzeKonfig('inhalte_umgezogen', JSON.stringify({ zeit: new Date().toISOString(), quellen }))
     return { art: 'umgezogen', anzahl: aenderungen.length, quellen }

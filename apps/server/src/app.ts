@@ -41,6 +41,7 @@ import {
   type Spielstand,
 } from '@faden/game'
 import { Datenbank } from './db.ts'
+import { clientStaysInSync, projectLogFor, projectStateFor } from './projection.ts'
 import { MusikDienst } from './musik.ts'
 import { BilderDienst, MAX_BILD_BYTES } from './bilder.ts'
 import { KlaengeDienst } from './klaenge.ts'
@@ -175,14 +176,9 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
   replayLog()
   const verbindungen = new Set<Verbindung>()
 
-  /** Verdeckte Nachrichten nur für die SL (und den Absender); Flüstern nur für Empfänger, Absender und SL (E-103). */
-  const sichtbar = (ich: Ich, e: GespeichertesEreignis) => {
-    const ev = e.ereignis
-    if (ev.typ !== 'chat' || ich.rolle === 'sl') return true
-    if (ev.nurSl) return ev.vonId === ich.id
-    if (ev.an) return ev.vonId === ich.id || (ich.id !== null && ev.an.includes(ich.id))
-    return true
-  }
+  /** State and log as this viewer may see them (projection.ts): players get no GM secrets. */
+  const standFuer = (ich: Ich) => projectStateFor(ich, stand, content)
+  const protokollFuer = (ich: Ich) => projectLogFor(ich, ereignisse, stand, content).slice(-PROTOKOLL_LAENGE)
   const senden = (v: Verbindung, nachricht: unknown) => {
     if (v.socket.readyState === v.socket.OPEN) v.socket.send(JSON.stringify(nachricht))
   }
@@ -201,7 +197,7 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
   }
   const standSenden = () => {
     for (const v of verbindungen) {
-      senden(v, { typ: 'stand', stand, ereignisse: ereignisse.filter((e) => sichtbar(v.ich, e)).slice(-PROTOKOLL_LAENGE) })
+      senden(v, { typ: 'stand', stand: standFuer(v.ich), ereignisse: protokollFuer(v.ich) })
     }
   }
 
@@ -712,8 +708,8 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     senden(v, {
       typ: 'willkommen',
       ich,
-      stand,
-      ereignisse: ereignisse.filter((e) => sichtbar(ich, e)).slice(-PROTOKOLL_LAENGE),
+      stand: standFuer(ich),
+      ereignisse: protokollFuer(ich),
       inhalt: inhaltFuer(ich),
       musik: musikDaten(),
       bilder: bilder?.liste() ?? {},
@@ -777,6 +773,7 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
         return senden(v, { typ: 'fehler', text: 'Dieser Befehl ließ sich nicht anwenden; es wurde nichts gespeichert.', anfrage })
       }
       const neu = db.appendEvents(aktuell.name, ergebnis.ereignisse, randomUUID())
+      const standVorher = stand
       stand = naechster
       ereignisse.push(...neu)
       if (ereignisse.length > 5000) ereignisse = ereignisse.slice(-PROTOKOLL_LAENGE)
@@ -807,10 +804,21 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
         (t === 'begegnung/gestartet' && !!stand.erkundung)
       if (neu.some((e) => nebel(e.ereignis.typ))) inhaltSenden()
       for (const w of verbindungen) {
-        const liste = neu.filter((e) => sichtbar(w.ich, e))
+        const antwort = w === v && anfrage ? { anfrage } : {}
+        if (w.ich.rolle === 'sl') {
+          senden(w, { typ: 'ereignisse', liste: neu, ...antwort })
+          continue
+        }
+        const liste = projectLogFor(w.ich, neu, stand, content)
+        // Applying only what the player may see must land on what they may see; otherwise send the whole state
+        if (!clientStaysInSync(projectStateFor(w.ich, standVorher, content), liste, standFuer(w.ich))) {
+          senden(w, { typ: 'stand', stand: standFuer(w.ich), ereignisse: protokollFuer(w.ich) })
+          if (w === v && anfrage) senden(w, { typ: 'ok', anfrage })
+          continue
+        }
         // Wer nichts davon sehen darf, bekommt auch keine (leere) Nachricht.
         if (liste.length === 0 && w !== v) continue
-        senden(w, { typ: 'ereignisse', liste, ...(w === v && anfrage ? { anfrage } : {}) })
+        senden(w, { typ: 'ereignisse', liste, ...antwort })
       }
     }
     socket.on('message', (roh: Buffer) => {

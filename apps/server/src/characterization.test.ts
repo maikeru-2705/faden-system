@@ -80,7 +80,7 @@ describe('command validation', () => {
 })
 
 describe('what players can see', () => {
-  it.fails('players do not receive reinforcements that have not arrived yet', async () => {
+  it('players do not receive reinforcements that have not arrived yet', async () => {
     server = await startTestServer()
     const gmCookie = await server.gmLogin()
     const player = await server.invitePlayer(gmCookie, 'Anna')
@@ -95,6 +95,64 @@ describe('what players can see', () => {
     const p = await server.connect(player.cookie)
     const playerUnits = ((await p.next('willkommen')).stand as { einheiten: Units }).einheiten
     expect(Object.values(playerUnits).filter((u) => u.status === 'wartet_auf_einsatz')).toEqual([])
+  })
+
+  it('a connected player gets the start without hidden units, and the reinforcements once they arrive', async () => {
+    server = await startTestServer()
+    const gmCookie = await server.gmLogin()
+    const player = await server.invitePlayer(gmCookie, 'Anna')
+    const gm = await server.connect(gmCookie)
+    await gm.next('willkommen')
+    const p = await server.connect(player.cookie)
+    await p.next('willkommen')
+
+    await gm.command({ typ: 'begegnung_starten', begegnung: 'oneshot_akt2_unterbruecke', teilnehmer: ['bram', 'nima'] })
+    const waitingId = Object.entries((await stateOf()).einheiten).find(([, u]) => u.status === 'wartet_auf_einsatz')?.[0]
+    expect(waitingId).toBeDefined()
+    // The start reaches the player as an ordinary event, minus the waiting unit
+    const start = (await p.next('ereignisse')).liste as Array<{ ereignis: { typ: string; einheiten: Array<{ id: string }> } }>
+    expect(start[0]!.ereignis.typ).toBe('begegnung/gestartet')
+    expect(start[0]!.ereignis.einheiten.map((u) => u.id)).not.toContain(waitingId)
+
+    await gm.command({ typ: 'phase_beenden' })
+    await gm.command({ typ: 'phase_beenden' })
+    await gm.command({ typ: 'phase_beenden' }) // round 2, enemy phase: the reinforcements arrive
+    // The player could not apply the arrival (they never had the unit), so they get the whole state
+    const synced = (await p.next('stand')).stand as { einheiten: Units }
+    const gmNow = (await stateOf()).einheiten
+    const arrived = Object.keys(gmNow).filter((id) => gmNow[id]!.status === 'kampfbereit' && !start[0]!.ereignis.einheiten.some((u) => u.id === id))
+    expect(arrived.length).toBeGreaterThan(0)
+    for (const id of arrived) expect(synced.einheiten[id]).toEqual(gmNow[id])
+    // Reinforcements that are still waiting stay hidden
+    expect(Object.values(synced.einheiten).filter((u) => u.status === 'wartet_auf_einsatz')).toEqual([])
+  })
+
+  it('players do not see other players’ unreleased characters', async () => {
+    server = await startTestServer()
+    const gmCookie = await server.gmLogin()
+    const anna = await server.invitePlayer(gmCookie, 'Anna')
+    const ben = await server.invitePlayer(gmCookie, 'Ben')
+    const a = await server.connect(anna.cookie)
+    await a.next('willkommen')
+    const b = await server.connect(ben.cookie)
+    await b.next('willkommen')
+    const { leereErschaffung } = await import('@faden/game')
+    const erschaffung = {
+      ...leereErschaffung(),
+      name: 'Geheim',
+      punkte: { hp: 2, str: 3, mag: 0, spd: 3, dex: 2, def: 2, res: 0, lck: 0, cha: 0 },
+      persoenlich: 'ruhige_hand',
+      talente: ['schwert', 'bogen'],
+    }
+    const r = await a.command({ typ: 'figur_einreichen', erschaffung })
+    expect(r.typ).toBe('ereignisse')
+    // Anna sees her draft, Ben does not (not even as an event)
+    const annaState = (await (await server.connect(anna.cookie)).next('willkommen')).stand as { figuren: Record<string, unknown> }
+    expect(Object.keys(annaState.figuren)).toHaveLength(1)
+    const benState = (await (await server.connect(ben.cookie)).next('willkommen')).stand as { figuren: Record<string, unknown> }
+    expect(Object.keys(benState.figuren)).toEqual([])
+    const benLog = (await (await server.connect(ben.cookie)).next('willkommen')).ereignisse as Array<{ ereignis: { typ: string } }>
+    expect(benLog.map((e) => e.ereignis.typ)).not.toContain('figur/eingereicht')
   })
 })
 

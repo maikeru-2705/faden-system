@@ -401,6 +401,14 @@ function Marke({
       data-id={e.id}
       style={{ transform: `translate(${e.x * Z}px, ${e.y * Z}px)` }}
       onClick={(ev) => (ev.stopPropagation(), onClick())}
+      // Reachable with Tab and usable with Enter/Space, like the buttons around the map
+      tabIndex={vergeht ? undefined : 0}
+      onKeyDown={(ev) => {
+        if (vergeht || (ev.key !== 'Enter' && ev.key !== ' ')) return
+        ev.preventDefault()
+        ev.stopPropagation()
+        onClick()
+      }}
       role={vergeht ? undefined : 'button'}
       aria-hidden={vergeht || undefined}
       aria-label={vergeht ? undefined : `${e.name}, ${e.hp} von ${e.maxHp} HP`}

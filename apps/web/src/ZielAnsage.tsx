@@ -2,10 +2,11 @@
  * Zielansage zu Kampfbeginn (E-125): Sieg und Niederlage für alle,
  * sobald die Aufstellung vorbei ist. Wer sie schließt, schließt sie für alle; danach startet die Musik der Begegnung.
  */
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { siegStand, type Befehl, type Spielstand } from '@faden/game'
 import { inhaltFuer } from './inhalt.ts'
 import { useKeyLayer } from './hooks/useKeyLayer.ts'
+import { useDialogFocus } from './hooks/useDialogFocus.ts'
 
 const NIEDERLAGE_STANDARD = 'Alle eure Figuren fallen.'
 
@@ -25,6 +26,8 @@ export function ZielAnsage({ stand, befehl }: { stand: Spielstand; befehl: (b: B
     setWarte(false)
   }
 
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useDialogFocus(dialogRef, !!beg)
   useKeyLayer(
     (e) => {
       if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Escape') return false
@@ -39,7 +42,7 @@ export function ZielAnsage({ stand, befehl }: { stand: Spielstand; befehl: (b: B
 
   return (
     <div className="zielansage-hintergrund">
-      <div className="zielansage" role="dialog" aria-modal="true" aria-labelledby="zielansage-titel">
+      <div className="zielansage" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="zielansage-titel">
         <p className="zielansage-ort">{beg.ort}</p>
         <h2 id="zielansage-titel">{beg.name}</h2>
         <div className="zielansage-zeile sieg">

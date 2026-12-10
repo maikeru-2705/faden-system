@@ -7,6 +7,7 @@ import { setzeKampfszeneEinstellungen, setzeKampfszeneStandard, useKampfszeneEin
 import { KritAnimationenEditor } from './kampf/KritAnimationenEditor.tsx'
 import { Symbol } from './Symbol.tsx'
 import { useKeyLayer } from './hooks/useKeyLayer.ts'
+import { useDialogFocus } from './hooks/useDialogFocus.ts'
 
 type KlangAuswahl = (typeof KLANG_AUSWAHL)[number]
 type KlangDatei = { datei: string; klang: string; v: number }
@@ -44,6 +45,8 @@ export function Einstellungen({ offen, istSl, schliessen }: { offen: boolean; is
       aktiv = false
     }
   }, [offen])
+  const dialogRef = useRef<HTMLElement>(null)
+  useDialogFocus(dialogRef, offen)
   useKeyLayer(
     (ev) => {
       if (ev.key !== 'Escape') return false
@@ -92,7 +95,7 @@ export function Einstellungen({ offen, istSl, schliessen }: { offen: boolean; is
 
   return (
     <div className="details-hintergrund einstellungen-hintergrund" onMouseDown={(ev) => ev.target === ev.currentTarget && schliessen()}>
-      <section className="einstellungen" role="dialog" aria-modal="true" aria-labelledby="einstellungen-titel">
+      <section className="einstellungen" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="einstellungen-titel">
         <header className="einstellungen-kopf">
           <div>
             <h2 id="einstellungen-titel">Einstellungen</h2>

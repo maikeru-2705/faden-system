@@ -4888,3 +4888,32 @@ a.knopf {
     opacity: 0.4;
   }
 }
+
+/* Absturz einer Ansicht (ErrorBoundary): Hinweis statt leerer Seite */
+.fehlerseite {
+  max-width: 36rem;
+  margin: 4rem auto;
+  padding: 1.5rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--schatten);
+}
+.fehlerseite h1 {
+  color: var(--warn);
+}
+.fehlerseite pre {
+  max-height: 16rem;
+  overflow: auto;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+}
+
+/* Einheiten mit der Tastatur (Tab): sichtbarer Fokus am Markenkreis statt des Browser-Rahmens */
+.marke:focus {
+  outline: none;
+}
+.marke:focus-visible .marke-kreis {
+  stroke: var(--gold-hell);
+  stroke-width: 4;
+}

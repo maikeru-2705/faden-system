@@ -10,6 +10,7 @@ import type { EinheitState, GespeichertesEreignis, Spielstand } from '@faden/gam
 import { ausschnittStil, gespraechBild } from '../Ausschnitt.tsx'
 import { sfx } from '../klang/sfx.ts'
 import { useKeyLayer } from '../hooks/useKeyLayer.ts'
+import { useDialogFocus } from '../hooks/useDialogFocus.ts'
 
 type GespraechEreignis = Extract<GespeichertesEreignis['ereignis'], { typ: 'gespraech/gezeigt' }>
 interface Sprecher {
@@ -81,6 +82,8 @@ export function Kampfgespraech({ gespraech, fertig }: { gespraech: LaufendesGesp
     else fertig()
   }, [ganz, i, gespraech.zeilen.length, zeile.text.length, fertig])
 
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useDialogFocus(dialogRef)
   useKeyLayer(
     (e) => {
       if (e.key === 'Escape') fertig()
@@ -96,7 +99,7 @@ export function Kampfgespraech({ gespraech, fertig }: { gespraech: LaufendesGesp
   let lauf = i
   while (lauf > 0 && gespraech.zeilen[lauf - 1]!.wer === zeile.wer) lauf--
   return (
-    <div className="gespraech-hintergrund" role="dialog" aria-modal="true" aria-label={`Gespräch: ${zeile.wer.name}`} onClick={weiter}>
+    <div className="gespraech-hintergrund" ref={dialogRef} role="dialog" aria-modal="true" aria-label={`Gespräch: ${zeile.wer.name}`} onClick={weiter}>
       <div className={`gespraech ${seite} ${zeile.wer.seite}`} key={lauf}>
         <div
           className={`gespraech-gesicht ${zeile.wer.bild?.ausschnitt?.form ?? 'quadrat'} ${zeile.wer.bild ? '' : 'ohne-bild'}`}

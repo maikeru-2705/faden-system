@@ -1,10 +1,11 @@
 /** Musikleiste (alle) und Musik-Fenster (SL) – E-75 bis E-77. */
-import { useEffect, useMemo, useState } from 'react'
+import { useRef, useEffect, useMemo, useState } from 'react'
 import type { MusikAktion, MusikTitel, Wiederholen } from '@faden/game'
 import { api } from '../api.ts'
 import type { MusikDaten } from '../verbindung.ts'
 import { mmss, useMusikWiedergabe } from './wiedergabe.ts'
 import { useKeyLayer } from '../hooks/useKeyLayer.ts'
+import { useDialogFocus } from '../hooks/useDialogFocus.ts'
 
 const VORSCHLAEGE = ['Kampf', 'Boss', 'Erkundung', 'Lager', 'Stimmung', 'Spannung']
 
@@ -132,6 +133,8 @@ function MusikFenster({
     const t = setInterval(() => setPosition(zustandPosition()), 500)
     return () => clearInterval(t)
   }, [zustandPosition])
+  const dialogRef = useRef<HTMLElement>(null)
+  useDialogFocus(dialogRef)
   useKeyLayer(
     (e) => {
       if (e.key !== 'Escape') return false
@@ -164,7 +167,7 @@ function MusikFenster({
 
   return (
     <div className="musik-hintergrund" onClick={schliessen}>
-      <aside className="musik-fenster" role="dialog" aria-modal="true" aria-labelledby="musik-titel" onClick={(e) => e.stopPropagation()}>
+      <aside className="musik-fenster" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="musik-titel" onClick={(e) => e.stopPropagation()}>
         <header className="musik-kopf">
           <h2 id="musik-titel">Musik</h2>
           <button className="leise" onClick={schliessen} aria-label="Schließen">

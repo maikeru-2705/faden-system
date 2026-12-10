@@ -7,6 +7,8 @@ import { STAT_KEYS, type Stats } from '@faden/rules'
 import type { GespeichertesEreignis, Spielstand } from '@faden/game'
 import { content, kunstName } from '../inhalt.ts'
 import { WERT_NAME } from './bogen.ts'
+import { useDialogFocus } from '../hooks/useDialogFocus.ts'
+import { useKeyLayer } from '../hooks/useKeyLayer.ts'
 
 interface Anzeige {
   seq: number
@@ -73,10 +75,20 @@ export function Aufstieg({ protokoll, stand }: { protokoll: GespeichertesEreigni
   }, [protokoll, stand])
 
   const a = schlange[0]
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useDialogFocus(dialogRef, !!a)
+  useKeyLayer(
+    (e) => {
+      if (e.key !== 'Escape') return false
+      setSchlange((q) => q.slice(1))
+      return true
+    },
+    { level: 'dialog', active: !!a },
+  )
   if (!a) return null
   const schliessen = () => setSchlange((s) => s.slice(1))
   return (
-    <div className="aufstieg-hintergrund" role="dialog" aria-modal="true" aria-labelledby="aufstieg-titel" onClick={schliessen}>
+    <div className="aufstieg-hintergrund" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="aufstieg-titel" onClick={schliessen}>
       <div className="aufstieg" onClick={(e) => e.stopPropagation()}>
         <p className="aufstieg-oben">{a.gewinne ? 'Stufenaufstieg!' : 'Neu gelernt!'}</p>
         <h2 id="aufstieg-titel">

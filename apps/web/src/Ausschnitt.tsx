@@ -7,6 +7,7 @@ import type { Ausschnitt, Befehl, Spielstand } from '@faden/game'
 import { api } from './api.ts'
 import { Symbol } from './Symbol.tsx'
 import { useKeyLayer } from './hooks/useKeyLayer.ts'
+import { useDialogFocus } from './hooks/useDialogFocus.ts'
 
 /** Hintergrund-Stil, der genau den Ausschnitt zeigt; ohne Ausschnitt: oberer Bildteil (Gesicht bei Ganzkörperbildern). */
 export function ausschnittStil(url: string, a: Ausschnitt | null | undefined): CSSProperties {
@@ -85,6 +86,8 @@ export function AusschnittWaehler({
   const ergebnis = (): Ausschnitt | null =>
     mass && r ? { x: (r.cx - r.g / 2) / mass.w, y: (r.cy - r.g / 2) / mass.h, w: r.g / mass.w, h: r.g / mass.h, form } : null
 
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useDialogFocus(dialogRef)
   useKeyLayer(
     (e) => {
       if (e.key !== 'Escape') return false
@@ -107,7 +110,7 @@ export function AusschnittWaehler({
 
   const a = ergebnis()
   return (
-    <div className="ausschnitt-hintergrund" role="dialog" aria-modal="true" aria-label={`${titel} wählen`} onClick={schliessen}>
+    <div className="ausschnitt-hintergrund" ref={dialogRef} role="dialog" aria-modal="true" aria-label={`${titel} wählen`} onClick={schliessen}>
       <div className="ausschnitt-fenster" onClick={(e) => e.stopPropagation()}>
         <header className="zeile">
           <h2 className="wachsen">{titel}</h2>

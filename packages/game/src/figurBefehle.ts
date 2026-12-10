@@ -55,6 +55,9 @@ export type FigurBefehl =
   | { typ: 'faehigkeiten_ausruesten'; figur: string; faehigkeiten: string[]; kuenste: string[] }
   | { typ: 'faehigkeit_verleihen'; figur: string; art: 'faehigkeit' | 'kunst'; id: string; entziehen?: boolean }
 
+/** New characters a player may have waiting for the GM at once (keeps the review list from being flooded). */
+export const OFFENE_ENTWUERFE = 5
+
 export const FIGUR_BEFEHLE: ReadonlySet<string> = new Set([
   'figur_einreichen',
   'figur_zurueckgeben',
@@ -260,6 +263,8 @@ export function figurBefehl(c: Content, stand: Spielstand, akteur: Akteur, b: Fi
         if (f.status === 'freigegeben') return fehler('Freigegebene Figuren lassen sich nicht neu einreichen.')
         return ok({ typ: 'figur/eingereicht', figur: f.id, besitzer: f.besitzer, besitzerName: f.besitzerName, erschaffung: e })
       }
+      if (!sl && Object.values(stand.figuren).filter((x) => x.besitzer === akteur.id && x.status !== 'freigegeben').length >= OFFENE_ENTWUERFE)
+        return fehler(`Du hast schon ${OFFENE_ENTWUERFE} Figuren, die auf die Spielleitung warten. Überarbeite eine davon.`)
       const id = figurIdAus(e.name, [...Object.keys(stand.figuren), ...c.figuren.keys()])
       return ok({ typ: 'figur/eingereicht', figur: id, besitzer: sl ? null : akteur.id, besitzerName: akteur.name, erschaffung: e })
     }

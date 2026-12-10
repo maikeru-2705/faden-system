@@ -24,7 +24,6 @@ export function SzenenEditor({ inhaltVersion, bilder, musik }: { inhaltVersion: 
     const kopie = x ? { ...x } : leer()
     setS(kopie)
     setGespeichert(JSON.stringify(kopie))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, neu, inhaltVersion])
 
   const speichern = async () => {

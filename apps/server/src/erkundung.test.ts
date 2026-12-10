@@ -41,7 +41,10 @@ describe('Erkundung: Nebel für Spieler (E-132)', () => {
       ws.on('message', (roh: Buffer) => {
         const m = JSON.parse(roh.toString()) as { typ: string; text?: string }
         if (m.typ === 'fehler') reject(new Error(m.text))
-        if (m.typ === 'ereignisse') (ws.close(), resolve())
+        if (m.typ === 'ereignisse') {
+          ws.close()
+          resolve()
+        }
       })
       ws.once('open', () => ws.send(JSON.stringify({ typ: 'befehl', befehl: b })))
     })

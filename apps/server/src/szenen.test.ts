@@ -42,7 +42,10 @@ describe('Szenen (E-102)', () => {
       ws.on('message', (roh: Buffer) => {
         const m = JSON.parse(roh.toString()) as { typ: string; text?: string }
         if (m.typ === 'fehler') reject(new Error(m.text))
-        if (m.typ === 'ereignisse') (ws.close(), resolve())
+        if (m.typ === 'ereignisse') {
+          ws.close()
+          resolve()
+        }
       })
       ws.once('open', () => ws.send(JSON.stringify({ typ: 'befehl', befehl: b })))
     })
@@ -89,7 +92,10 @@ describe('Szenen (E-102)', () => {
         const ws = new WebSocket(basis.replace('http', 'ws') + '/ws', { headers: { cookie: c } })
         ws.on('message', (roh: Buffer) => {
           const m = JSON.parse(roh.toString()) as { typ: string; ereignisse?: Array<{ ereignis: { typ: string; text?: string } }> }
-          if (m.typ === 'willkommen') (ws.close(), resolve(m.ereignisse!.filter((e) => e.ereignis.typ === 'chat').map((e) => e.ereignis.text!)))
+          if (m.typ === 'willkommen') {
+            ws.close()
+            resolve(m.ereignisse!.filter((e) => e.ereignis.typ === 'chat').map((e) => e.ereignis.text!))
+          }
         })
       })
     expect(await texte(anna.c)).toEqual(['psst Ben', 'nur für die SL'])

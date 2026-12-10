@@ -2,6 +2,9 @@
   "name": "faden-system",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.5"
+  },
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -10,9 +13,12 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "balance": "tsx scripts/balance.ts",
     "regelwerk": "tsx scripts/regelwerk.ts",
-    "check": "npm run typecheck && npm test",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
     "boegen": "tsx scripts/boegen.ts",
     "rechner": "tsx scripts/rechner.ts",
     "server": "tsx apps/server/src/main.ts",
@@ -22,11 +28,17 @@
     "start": "npm run web:build && npm run server"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@types/node": "^22.10.2",
     "@types/ws": "^8.5.13",
     "esbuild": "^0.23.1",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^15.15.0",
+    "prettier": "^3.10.2",
     "tsx": "^4.19.2",
     "typescript": "^5.6.3",
+    "typescript-eslint": "^8.75.0",
     "vitest": "^2.1.8"
   }
 }

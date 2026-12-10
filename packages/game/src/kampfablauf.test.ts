@@ -189,7 +189,7 @@ describe('Siegbedingungen (E-84)', () => {
     expect(siegStand(c2, d)!.erfuellt).toBe(true)
     // Mehrere Bedingungen
     let s = start('s')
-    let st = siegStand(c2, s)!
+    const st = siegStand(c2, s)!
     expect(st.zeilen.map((z) => z.text)).toEqual(['Alle Figuren: Das Tor erreichen bis zum Ende von Runde 2', 'Vollstrecker besiegen', 'Bis zum Ende von Runde 3 durchhalten'])
     expect(st.erfuellt).toBe(false)
     s = anwenden(s, { typ: 'sl/einheit', id: 'figur:bram', patch: { x: 5, y: 0 } })

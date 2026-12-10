@@ -78,7 +78,11 @@ export const wolkeAuf = (stand: Spielstand, x: number, y: number): Wolke | undef
 export function wolkenChance(c: Content, stand: Spielstand, w: Wolke, ziel: string): number | null {
   const z = kampfEinheit(c, stand, ziel)
   const schutz = { minus: z.statusSchutz?.minus ?? 0, immun: [...(z.statusSchutz?.immun ?? [])] }
-  for (const fx of z.effects ?? []) if (fx.typ === 'zustandsschutz') (schutz.minus += fx.minus ?? 0), schutz.immun.push(...(fx.immun ?? []))
+  for (const fx of z.effects ?? []) {
+    if (fx.typ !== 'zustandsschutz') continue
+    schutz.minus += fx.minus ?? 0
+    schutz.immun.push(...(fx.immun ?? []))
+  }
   return statusChance({ stats: { mag: w.quelleMag } }, z, { zustand: 'erstarrung', basis: w.basis, fest: false }, schutz, false)
 }
 
@@ -164,7 +168,10 @@ export function zustandsChance(c: Content, stand: Spielstand, von: string, ziel:
   const schutz = { minus: z.statusSchutz?.minus ?? 0, immun: [...(z.statusSchutz?.immun ?? [])] }
   let unverrueckbar = false
   for (const fx of z.effects ?? []) {
-    if (fx.typ === 'zustandsschutz') (schutz.minus += fx.minus ?? 0), schutz.immun.push(...(fx.immun ?? []))
+    if (fx.typ === 'zustandsschutz') {
+      schutz.minus += fx.minus ?? 0
+      schutz.immun.push(...(fx.immun ?? []))
+    }
     if (fx.typ === 'regel' && fx.regel === 'unverrueckbar') unverrueckbar = true
   }
   return statusChance(a, z, { zustand, basis, fest: false }, schutz, unverrueckbar)

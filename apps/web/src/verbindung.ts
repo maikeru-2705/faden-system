@@ -101,7 +101,10 @@ export function useSpiel(): Spiel {
             setStand((s) => liste.reduce((acc, e) => anwenden(acc, e.ereignis), s))
             setProtokoll((p) => [...p, ...liste].slice(-400))
             const id = m.anfrage as string | undefined
-            if (id) warter.current.get(id)?.(null), warter.current.delete(id)
+            if (id) {
+              warter.current.get(id)?.(null)
+              warter.current.delete(id)
+            }
             break
           }
           case 'inhalt':
@@ -122,7 +125,10 @@ export function useSpiel(): Spiel {
             break
           case 'ok': {
             const id = m.anfrage as string | undefined
-            if (id) warter.current.get(id)?.(null), warter.current.delete(id)
+            if (id) {
+              warter.current.get(id)?.(null)
+              warter.current.delete(id)
+            }
             break
           }
           case 'anwesenheit':

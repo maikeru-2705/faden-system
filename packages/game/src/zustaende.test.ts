@@ -178,7 +178,7 @@ describe('Aktive Fähigkeiten mit Wirkung und Nutzungen (E-97, E-98)', () => {
   const gegnerphase = (s: Spielstand) => anwenden(s, { typ: 'phase/gewechselt', phase: 'gegner', runde: s.runde, amBoden: [] })
 
   it('Wort der Ruhe: Ziel mit Chance in der Auswahl; Erfolg erhöht die Erstarrung', () => {
-    let s = gegnerphase(setze(setze(start(), 'g6', 5, 3), 'figur:nima', 5, 0))
+    const s = gegnerphase(setze(setze(start(), 'g6', 5, 3), 'figur:nima', 5, 0))
     const wort = aktiveFaehigkeiten(c, s, 'g6').find((f) => f.id === 'wort_der_ruhe')!
     expect(wort.ziele).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'figur:nima', text: expect.stringMatching(/Erstarrung \+1: \d+ %/) })]))
     const r = spiel([{ typ: 'faehigkeit_einsetzen', id: 'g6', faehigkeit: 'wort_der_ruhe', ziel: 'figur:nima' }], s, IMMER)

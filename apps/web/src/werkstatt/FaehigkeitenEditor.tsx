@@ -206,7 +206,6 @@ export function FaehigkeitenEditor({ inhaltVersion }: { inhaltVersion: number })
       setK(kopie)
       setGespeichert(JSON.stringify(kopie))
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, neu, art, inhaltVersion])
 
   const wechsleArt = (a: Art) => {

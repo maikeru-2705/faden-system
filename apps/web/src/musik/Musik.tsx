@@ -4,6 +4,7 @@ import type { MusikAktion, MusikTitel, Wiederholen } from '@faden/game'
 import { api } from '../api.ts'
 import type { MusikDaten } from '../verbindung.ts'
 import { mmss, useMusikWiedergabe } from './wiedergabe.ts'
+import { useKeyLayer } from '../hooks/useKeyLayer.ts'
 
 const VORSCHLAEGE = ['Kampf', 'Boss', 'Erkundung', 'Lager', 'Stimmung', 'Spannung']
 
@@ -131,11 +132,14 @@ function MusikFenster({
     const t = setInterval(() => setPosition(zustandPosition()), 500)
     return () => clearInterval(t)
   }, [zustandPosition])
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && schliessen()
-    window.addEventListener('keydown', esc)
-    return () => window.removeEventListener('keydown', esc)
-  }, [schliessen])
+  useKeyLayer(
+    (e) => {
+      if (e.key !== 'Escape') return false
+      schliessen()
+      return true
+    },
+    { level: 'dialog' },
+  )
 
   const listen = useMemo(() => {
     const m = new Map<string, MusikTitel[]>()

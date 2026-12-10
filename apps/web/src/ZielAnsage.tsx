@@ -2,9 +2,10 @@
  * Zielansage zu Kampfbeginn (E-125): Sieg und Niederlage für alle,
  * sobald die Aufstellung vorbei ist. Wer sie schließt, schließt sie für alle; danach startet die Musik der Begegnung.
  */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { siegStand, type Befehl, type Spielstand } from '@faden/game'
 import { inhaltFuer } from './inhalt.ts'
+import { useKeyLayer } from './hooks/useKeyLayer.ts'
 
 const NIEDERLAGE_STANDARD = 'Alle eure Figuren fallen.'
 
@@ -24,17 +25,14 @@ export function ZielAnsage({ stand, befehl }: { stand: Spielstand; befehl: (b: B
     setWarte(false)
   }
 
-  useEffect(() => {
-    const taste = (e: KeyboardEvent) => {
-      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
-        e.preventDefault()
-        e.stopPropagation()
-        void schliessen()
-      }
-    }
-    window.addEventListener('keydown', taste, true)
-    return () => window.removeEventListener('keydown', taste, true)
-  })
+  useKeyLayer(
+    (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Escape') return false
+      void schliessen()
+      return true
+    },
+    { level: 'scene', active: !!beg },
+  )
 
   if (!beg) return null
   const niederlage = beg.niederlage.length ? beg.niederlage : [NIEDERLAGE_STANDARD]

@@ -20,7 +20,8 @@ import {
 const KERN = kernDaten()
 export let content: Content = loadContent(mitEigenenInhalten(KERN, {}))
 /** Spieldaten inkl. freigegebener Spielerfiguren dieses Stands (für alle Regel-Aufrufe mit Spielstand). */
-export const inhaltFuer = (s: Spielstand): Content => mitFiguren(content, s.figuren, s.erbenSlots)
+/** `basis`: pass the content object a memo depends on (it is replaced as a whole when new content arrives). */
+export const inhaltFuer = (s: Spielstand, basis: Content = content): Content => mitFiguren(basis, s.figuren, s.erbenSlots)
 /** Helden für Kampfgespräche (E-133): Erben, Begleiter und freigegebene Spielerfiguren. */
 export const heldenAuswahl = (s: Spielstand) => [...inhaltFuer(s).figuren.values()].map((f) => ({ id: f.id, name: f.name }))
 

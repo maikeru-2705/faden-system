@@ -10,7 +10,9 @@ import { SzenenKarte } from '../Szenen.tsx'
 const leer = (): Szene => ({ id: '', titel: '', text: '' })
 
 export function SzenenEditor({ inhaltVersion, bilder, musik }: { inhaltVersion: number; bilder: Record<string, number>; musik: MusikDaten | null }) {
-  const ids = useMemo(() => [...content.szenen.keys()], [inhaltVersion])
+  // The content object is replaced as a whole when new content arrives (the inhaltVersion prop re-renders us)
+  const aktuell = content
+  const ids = useMemo(() => [...aktuell.szenen.keys()], [aktuell])
   const [id, setId] = useState<string | null>(ids[0] ?? null)
   const [neu, setNeu] = useState(false)
   const [s, setS] = useState<Szene>(leer())

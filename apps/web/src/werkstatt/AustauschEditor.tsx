@@ -22,19 +22,21 @@ const STATUS_NAME = { neu: 'neu', vorhanden: 'schon da (anders)', gleich: 'schon
 
 const k = (art: string, id: string) => `${art}:${id}`
 
-export function AustauschEditor({ inhaltVersion }: { inhaltVersion: number }) {
+export function AustauschEditor(_: { inhaltVersion: number }) {
+  // The content object is replaced as a whole when new content arrives (the inhaltVersion prop re-renders us)
+  const aktuell = content
   // ── Export ──
   const gruppen = useMemo(
     () =>
       ARTEN.map(([art, titel]) => ({
         art,
         titel,
-        eintraege: [...(content[art] as ReadonlyMap<string, { id: string; name?: string; titel?: string }>).values()]
+        eintraege: [...(aktuell[art] as ReadonlyMap<string, { id: string; name?: string; titel?: string }>).values()]
           .filter((x) => (art !== 'faehigkeiten' && art !== 'kampfkuenste') || x.id.startsWith(EIGEN_PRAEFIX))
           .map((x) => ({ id: x.id, name: x.name ?? x.titel ?? x.id }))
           .sort((a, b) => a.name.localeCompare(b.name)),
       })).filter((g) => g.eintraege.length > 0),
-    [inhaltVersion],
+    [aktuell],
   )
   const [gewaehlt, setGewaehlt] = useState<Set<string>>(new Set())
   const [mitBildern, setMitBildern] = useState(true)

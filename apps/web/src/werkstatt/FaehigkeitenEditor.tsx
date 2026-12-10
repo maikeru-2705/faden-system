@@ -267,13 +267,14 @@ export function FaehigkeitenEditor({ inhaltVersion }: { inhaltVersion: number })
   const [gespeichert, setGespeichert] = useState('')
   const [meldung, setMeldung] = useState<Meldung>(null)
 
+  // The content object is replaced as a whole when new content arrives (the inhaltVersion prop re-renders us)
+  const basisInhalt = content
   const alle = useMemo(
     () =>
-      (art === 'faehigkeiten' ? [...content.faehigkeiten.values()].filter((x) => x.quelle !== 'klasse') : [...content.kampfkuenste.values()]) as Array<
+      (art === 'faehigkeiten' ? [...basisInhalt.faehigkeiten.values()].filter((x) => x.quelle !== 'klasse') : [...basisInhalt.kampfkuenste.values()]) as Array<
         Faehigkeit | Kampfkunst
       >,
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [art, inhaltVersion],
+    [art, basisInhalt],
   )
   const treffer = alle.filter((x) => !suche || `${x.name} ${x.beschreibung}`.toLowerCase().includes(suche.toLowerCase()))
   const gruppenAlle = gruppieren(treffer)

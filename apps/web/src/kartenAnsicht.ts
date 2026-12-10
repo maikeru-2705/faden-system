@@ -122,7 +122,10 @@ export function useKartenAnsicht(breite: number, hoehe: number, opt: AnsichtOpti
     },
     onPointerUp: (e: RPointerEvent<SVGSVGElement>) => {
       zeiger.current.delete(e.pointerId)
-      if (zeiger.current.size === 0) start.current = null
+      const rest = [...zeiger.current.values()]
+      if (rest.length === 0) start.current = null
+      // Pinch → one finger left: pan on from here (the pinch start has no finger position and would jump)
+      else if (rest.length === 1) start.current = { box, x: rest[0]!.x, y: rest[0]!.y }
     },
     onPointerCancel: (e: RPointerEvent<SVGSVGElement>) => {
       zeiger.current.delete(e.pointerId)

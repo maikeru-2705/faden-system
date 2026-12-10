@@ -7,7 +7,7 @@
  * Kärtchen mit Suche. Der Entwurf wird beim Tippen mit denselben Regeln wie beim Speichern geprüft.
  * Erben haben zusätzlich „Im Spiel“: der Bogen im laufenden Spiel (Plätze belegen, verleihen, entziehen).
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   classCap,
   enemyUnit,
@@ -207,11 +207,8 @@ export function FigurenEditor({
   const [abschnitt, setAbschnitt] = useState<Abschnitt>('grund')
   const [probleme, setProbleme] = useState<string[]>([])
 
-  const kategorien = useMemo(
-    () => kategorienSortiert(),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [inhaltVersion],
-  )
+  // A handful of entries: cheap enough to sort on every render (and always current)
+  const kategorien = kategorienSortiert()
   const aktuell = spieler || spielerNeu ? null : art === 'figuren' ? figur : gegner
   const geaendert = neu || (!!aktuell && JSON.stringify(aktuell) !== gespeichert)
 

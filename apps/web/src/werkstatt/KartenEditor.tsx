@@ -25,6 +25,7 @@ import {
   type Raender,
   type Zone,
 } from './werkzeuge.ts'
+import { inFormField, useKeyLayer } from '../hooks/useKeyLayer.ts'
 
 type Werkzeug = 'pinsel' | 'rechteck' | 'fuellen' | 'pipette' | 'radierer' | 'zone' | 'objekt'
 const WERKZEUGE: Array<[Werkzeug, string, string, SymbolName]> = [
@@ -78,8 +79,10 @@ interface Stand {
   versatz: { dx: number; dy: number }
 }
 
-export function KartenEditor({ inhaltVersion, bilder }: { inhaltVersion: number; bilder: Record<string, number> }) {
-  const ids = useMemo(() => [...content.karten.keys()], [inhaltVersion])
+export function KartenEditor({ bilder }: { inhaltVersion: number; bilder: Record<string, number> }) {
+  // The content object is replaced as a whole when new content arrives (the inhaltVersion prop re-renders us)
+  const aktuell = content
+  const ids = useMemo(() => [...aktuell.karten.keys()], [aktuell])
   const [id, setId] = useState<string | null>(ids[0] ?? null)
   const [neu, setNeu] = useState(false)
   const verlauf = useVerlauf<Stand | null>(null)
@@ -132,32 +135,31 @@ export function KartenEditor({ inhaltVersion, bilder }: { inhaltVersion: number;
   useEffect(() => () => void (vorlageUrl && URL.revokeObjectURL(vorlageUrl)), [vorlageUrl])
 
   // Tastatur: Strg+Z / Strg+Y, Werkzeug-Kürzel
-  useEffect(() => {
-    const taste = (ev: KeyboardEvent) => {
-      const ziel = ev.target as HTMLElement
-      if (ziel?.closest?.('input, textarea, select')) return
+  useKeyLayer(
+    (ev) => {
+      if (inFormField(ev)) return false
       if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') {
-        ev.preventDefault()
         if (ev.shiftKey) verlauf.wiederholen()
         else verlauf.rueckgaengig()
-        return
+        return true
       }
       if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'y') {
-        ev.preventDefault()
         verlauf.wiederholen()
-        return
+        return true
       }
-      if (ev.ctrlKey || ev.metaKey || ev.altKey) return
-      if (ev.key === '+' || ev.key === '=') return ansicht.zoomRein()
-      if (ev.key === '-') return ansicht.zoomRaus()
-      if (ev.key === '0') return ansicht.einpassen()
-      const w = WERKZEUGE.find(([, , k]) => k.toLowerCase() === ev.key.toLowerCase())
-      if (w) setWerkzeug(w[0])
-    }
-    window.addEventListener('keydown', taste)
-    return () => window.removeEventListener('keydown', taste)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [verlauf.rueckgaengig, verlauf.wiederholen])
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return false
+      if (ev.key === '+' || ev.key === '=') ansicht.zoomRein()
+      else if (ev.key === '-') ansicht.zoomRaus()
+      else if (ev.key === '0') ansicht.einpassen()
+      else {
+        const w = WERKZEUGE.find(([, , k]) => k.toLowerCase() === ev.key.toLowerCase())
+        if (!w) return false
+        setWerkzeug(w[0])
+      }
+      return true
+    },
+    { level: 'screen' },
+  )
 
   const aendern = (f: (k: Karte) => Karte, schritt = true) => {
     const fn = (s: Stand | null) => {

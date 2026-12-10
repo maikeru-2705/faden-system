@@ -12,6 +12,7 @@ import { useVerlauf } from './verlauf.ts'
 import { useKartenAnsicht } from '../kartenAnsicht.ts'
 import { Symbol } from '../Symbol.tsx'
 import { breiteVon, hoeheVon, idAusName, imFeld, type Feld } from './werkzeuge.ts'
+import { inFormField, useKeyLayer } from '../hooks/useKeyLayer.ts'
 
 type Gegner = Begegnung['gegner'][number]
 type Verstaerkung = Begegnung['verstaerkung'][number]
@@ -52,7 +53,6 @@ function leereBegegnung(id: string, name: string, karte: string): Begegnung {
 }
 
 export function BegegnungsEditor({
-  inhaltVersion,
   imSpielStarten,
   bilder,
   musik,
@@ -64,7 +64,9 @@ export function BegegnungsEditor({
   musik: MusikDaten | null
   stand: Spielstand
 }) {
-  const ids = useMemo(() => [...content.begegnungen.keys()], [inhaltVersion])
+  // The content object is replaced as a whole when new content arrives (the inhaltVersion prop re-renders us)
+  const aktuell = content
+  const ids = useMemo(() => [...aktuell.begegnungen.keys()], [aktuell])
   const [id, setId] = useState<string | null>(ids[0] ?? null)
   const [neu, setNeu] = useState(false)
   const verlauf = useVerlauf<Begegnung | null>(null)
@@ -94,24 +96,23 @@ export function BegegnungsEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, neu])
 
-  useEffect(() => {
-    const taste = (ev: KeyboardEvent) => {
-      if ((ev.target as HTMLElement | null)?.closest?.('input, textarea, select')) return
+  useKeyLayer(
+    (ev) => {
+      if (inFormField(ev)) return false
       if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') {
-        ev.preventDefault()
         if (ev.shiftKey) verlauf.wiederholen()
         else verlauf.rueckgaengig()
       } else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'y') {
-        ev.preventDefault()
         verlauf.wiederholen()
       } else if (ev.key === 'Delete' && gewaehlt !== null) {
         verlauf.setzen((x) => (x ? { ...x, gegner: x.gegner.filter((_, i) => i !== gewaehlt) } : x))
         setGewaehlt(null)
       } else if (ev.key === 'Escape') setGewaehlt(null)
-    }
-    window.addEventListener('keydown', taste)
-    return () => window.removeEventListener('keydown', taste)
-  }, [verlauf.rueckgaengig, verlauf.wiederholen, verlauf.setzen, gewaehlt])
+      else return false
+      return true
+    },
+    { level: 'screen' },
+  )
 
   const aendern = (f: (b: Begegnung) => Begegnung, schritt = true) => {
     const fn = (x: Begegnung | null) => (x ? f(x) : x)

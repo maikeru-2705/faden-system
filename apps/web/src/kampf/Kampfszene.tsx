@@ -12,6 +12,7 @@ import { content, trefferZustand } from '../inhalt.ts'
 import { ausschnittStil, kritBild } from '../Ausschnitt.tsx'
 import { KRIT_AUFLADEN_MS, KRIT_CUTIN_MS, kritAblaufZeiten, useKampfszeneEinstellungen } from './kampfszeneEinstellungen.ts'
 import { FERN_STILE, Geschoss, wirdGeworfen, KritEinschlag, WaffeInHand, kritAngriffKlasse, presetVon, useKritBilderVorladen } from './KritAnimationEffekt.tsx'
+import { useKeyLayer } from '../hooks/useKeyLayer.ts'
 import './kampfszene.css'
 
 export type SzenenEinstellung = 'an' | 'bosse' | 'aus'
@@ -345,16 +346,14 @@ function Buehne({
   }, [phase, szene, animationen.angriffTempo, animationen.kritTempo])
 
   // Überspringen
-  useEffect(() => {
-    const taste = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') {
-        e.preventDefault()
-        fertig()
-      }
-    }
-    window.addEventListener('keydown', taste)
-    return () => window.removeEventListener('keydown', taste)
-  }, [fertig])
+  useKeyLayer(
+    (e) => {
+      if (e.key !== 'Escape' && e.key !== ' ' && e.key !== 'Enter') return false
+      fertig()
+      return true
+    },
+    { level: 'scene' },
+  )
 
   // HP nach allen bisher aufgelösten Schlägen
   const hp = { links: szene.links.hpStart, rechts: szene.rechts.hpStart }

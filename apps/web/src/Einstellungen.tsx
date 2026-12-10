@@ -6,6 +6,7 @@ import { WAFFENART_NAME } from './figuren/bogen.ts'
 import { setzeKampfszeneEinstellungen, setzeKampfszeneStandard, useKampfszeneEinstellungen, type Angriffseffekt } from './kampf/kampfszeneEinstellungen.ts'
 import { KritAnimationenEditor } from './kampf/KritAnimationenEditor.tsx'
 import { Symbol } from './Symbol.tsx'
+import { useKeyLayer } from './hooks/useKeyLayer.ts'
 
 type KlangAuswahl = (typeof KLANG_AUSWAHL)[number]
 type KlangDatei = { datei: string; klang: string; v: number }
@@ -39,15 +40,18 @@ export function Einstellungen({ offen, istSl, schliessen }: { offen: boolean; is
       .catch((err: unknown) => {
         if (aktiv) setFehler(err instanceof Error ? err.message : 'Klangeffekte konnten nicht geladen werden.')
       })
-    const taste = (ev: KeyboardEvent) => {
-      if (ev.key === 'Escape') schliessen()
-    }
-    window.addEventListener('keydown', taste)
     return () => {
       aktiv = false
-      window.removeEventListener('keydown', taste)
     }
-  }, [offen, schliessen])
+  }, [offen])
+  useKeyLayer(
+    (ev) => {
+      if (ev.key !== 'Escape') return false
+      schliessen()
+      return true
+    },
+    { level: 'dialog', active: offen },
+  )
 
   if (!offen) return null
 

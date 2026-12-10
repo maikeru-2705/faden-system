@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { EinheitState, GespeichertesEreignis, Spielstand } from '@faden/game'
 import { ausschnittStil, gespraechBild } from '../Ausschnitt.tsx'
 import { sfx } from '../klang/sfx.ts'
+import { useKeyLayer } from '../hooks/useKeyLayer.ts'
 
 type GespraechEreignis = Extract<GespeichertesEreignis['ereignis'], { typ: 'gespraech/gezeigt' }>
 interface Sprecher {
@@ -80,19 +81,15 @@ export function Kampfgespraech({ gespraech, fertig }: { gespraech: LaufendesGesp
     else fertig()
   }, [ganz, i, gespraech.zeilen.length, zeile.text.length, fertig])
 
-  useEffect(() => {
-    const taste = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault()
-        fertig()
-      } else if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault()
-        weiter()
-      }
-    }
-    window.addEventListener('keydown', taste)
-    return () => window.removeEventListener('keydown', taste)
-  }, [weiter, fertig])
+  useKeyLayer(
+    (e) => {
+      if (e.key === 'Escape') fertig()
+      else if (e.key === 'Enter' || e.key === ' ') weiter()
+      else return false
+      return true
+    },
+    { level: 'scene' },
+  )
 
   const seite = zeile.wer.seite === 'spieler' ? 'links' : 'rechts'
   // Erste Zeile dieses Sprechers in Folge: solange er spricht, bleibt die Blase (kein neues Hereinfahren)

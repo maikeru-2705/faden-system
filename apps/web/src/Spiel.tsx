@@ -38,6 +38,7 @@ import { ProbenAnfragen } from './ProbenAnfragen.tsx'
 import { ladeKlaenge, sfx } from './klang/sfx.ts'
 import { Symbol, type SymbolName } from './Symbol.tsx'
 import { Einstellungen } from './Einstellungen.tsx'
+import { inFormField, useKeyLayer } from './hooks/useKeyLayer.ts'
 
 type Reiter = 'einheit' | 'protokoll' | 'sl'
 type Ansicht = 'spiel' | 'figuren' | 'werkstatt'
@@ -63,7 +64,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
   const schliesseEinstellungen = useCallback(() => setEinstellungenOffen(false), [])
   const zielAnsageVorher = useRef<boolean | undefined>(undefined)
   const istSl = ich?.rolle === 'sl'
-  const steuerbar = (e: EinheitState) => istSl || (e.seite === 'spieler' && e.spielerId === ich?.id)
+  const steuerbar = useCallback((e: EinheitState) => istSl || (e.seite === 'spieler' && e.spielerId === ich?.id), [istSl, ich?.id])
   const gewaehlt = auswahl ? (stand.einheiten[auswahl] ?? null) : null
   const leistenFigur = [gewaehlt, zuletzt ? stand.einheiten[zuletzt] : undefined].find((e): e is EinheitState => !!e && e.aktiv && steuerbar(e)) ?? null
   // Statusbild (E-116): Spieler sehen verbündete Einheiten an, die SL alle
@@ -91,15 +92,16 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
   }, [gewaehlt?.hatBewegt, kannJetzt])
 
   // Esc schließt Menü bzw. geht einen Schritt zurück
-  useEffect(() => {
-    const taste = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement | null)?.closest?.('input, textarea, select')) return
+  // Only reached when no dialog or fight scene is open above the game (useKeyLayer)
+  useKeyLayer(
+    (e) => {
+      if (inFormField(e)) return false
       // „R“: Status der gewählten Einheit
       if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey && !e.altKey && gewaehlt && darfAnsehen(gewaehlt)) {
         setDetails((d) => (d ? null : gewaehlt.id))
-        return
+        return true
       }
-      if (e.key !== 'Escape') return
+      if (e.key !== 'Escape') return false
       if (details) setDetails(null)
       else if (ziel) setZiel(null)
       else if (modus !== 'menue') setModus('menue')
@@ -109,15 +111,16 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
         void befehl({ typ: 'zug_zuruecknehmen', id: gewaehlt.id }).then(setMeldung)
       } else if (menueOffen) setMenueOffen(false)
       else setAuswahl(null)
-    }
-    window.addEventListener('keydown', taste)
-    return () => window.removeEventListener('keydown', taste)
-  }, [ziel, modus, menueOffen, gewaehlt, kannJetzt, befehl, details, istSl])
+      return true
+    },
+    { level: 'screen' },
+  )
 
+  const basisInhalt = content
   const bereiche: Bereiche = useMemo(() => {
     const leer: Bereiche = { bewegung: new Set(), angriff: new Set(), bedrohung: new Set(), ziele: new Set() }
     if (!stand.karte) return leer
-    const c = inhaltFuer(stand)
+    const c = inhaltFuer(stand, basisInhalt)
     if (bedrohungZeigen) leer.bedrohung = bedrohung(c, stand, stand.phase === 'spieler' ? 'gegner' : 'spieler')
     if (!gewaehlt || !gewaehlt.aktiv) return leer
     if (frei) {
@@ -157,8 +160,7 @@ export function Spiel({ spiel }: { spiel: SpielZustand }) {
       }
     }
     return leer
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stand, gewaehlt, bedrohungZeigen, spiel.inhaltVersion, menueOffen, modus])
+  }, [stand, gewaehlt, bedrohungZeigen, basisInhalt, menueOffen, modus, frei, istSl, steuerbar])
 
   const onEinheit = (id: string) => {
     const u = stand.einheiten[id]
@@ -577,6 +579,14 @@ function Nutzermenue({ name, rolle, einstellungen }: { name: string; rolle: stri
 function useTreffer(protokoll: GespeichertesEreignis[], bis: number | null) {
   const gesehen = useRef<number | null>(null)
   const [treffer, setTreffer] = useState<Record<string, { text: string; krit: boolean; n: number }>>({})
+  // One timer for hiding the markers: a new hit restarts it (the old one would wipe the new markers early)
+  const weg = useRef<ReturnType<typeof setTimeout>>()
+  const zeigen = useCallback((x: Record<string, { text: string; krit: boolean; n: number }>) => {
+    setTreffer(x)
+    clearTimeout(weg.current)
+    weg.current = setTimeout(() => setTreffer({}), 1300)
+  }, [])
+  useEffect(() => () => clearTimeout(weg.current), [])
   useEffect(() => {
     const letzte = protokoll.at(-1)?.seq ?? 0
     if (gesehen.current === null) {
@@ -594,12 +604,11 @@ function useTreffer(protokoll: GespeichertesEreignis[], bis: number | null) {
         for (const t of w.treffer ?? [])
           x[t.id] = { text: t.getroffen ? (t.schaden > 0 ? `−${t.schaden}` : (t.zustand ?? 'Treffer')) : 'Verfehlt', krit: false, n: e.seq }
       }
-      setTreffer(x)
+      zeigen(x)
       sfx(Object.values(x).some((t) => t.text !== 'Verfehlt') ? 'treffer' : 'verfehlt')
-      setTimeout(() => setTreffer({}), 1300)
     }
     gesehen.current = Math.max(gesehen.current, letzte)
-  }, [protokoll])
+  }, [protokoll, zeigen])
 
   // Kämpfe: sobald die Karte nachzieht (nach Gespräch und Kampfszene)
   const kampfBis = useRef<number | null>(null)
@@ -626,13 +635,12 @@ function useTreffer(protokoll: GespeichertesEreignis[], bis: number | null) {
           x[id] = { text: schaden > 0 ? `−${schaden}` : 'Verfehlt', krit: schlaege.some((s: Strike) => s.crit && s.hit), n: e.seq }
         }
       }
-      setTreffer(x)
+      zeigen(x)
       // Ohne Kampfszene klingt der Treffer auf der Karte
       if (ohneSzene) {
         const werte = Object.values(x)
         sfx(werte.some((w) => w.krit) ? 'krit' : werte.some((w) => w.text !== 'Verfehlt') ? 'treffer' : 'verfehlt')
       }
-      setTimeout(() => setTreffer({}), 1300)
     }, 0)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps

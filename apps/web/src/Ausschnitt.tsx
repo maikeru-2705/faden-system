@@ -2,10 +2,11 @@
  * Krit-Ausschnitt (E-107): Aus dem Porträt (oder einer eigenen Nahaufnahme) einen Kreis oder ein Quadrat
  * ausschneiden, auf den die Krit-Einblendung zoomt. Gespeichert wird nur der Ausschnitt im Spielstand.
  */
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react'
+import { useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react'
 import type { Ausschnitt, Befehl, Spielstand } from '@faden/game'
 import { api } from './api.ts'
 import { Symbol } from './Symbol.tsx'
+import { useKeyLayer } from './hooks/useKeyLayer.ts'
 
 /** Hintergrund-Stil, der genau den Ausschnitt zeigt; ohne Ausschnitt: oberer Bildteil (Gesicht bei Ganzkörperbildern). */
 export function ausschnittStil(url: string, a: Ausschnitt | null | undefined): CSSProperties {
@@ -84,11 +85,14 @@ export function AusschnittWaehler({
   const ergebnis = (): Ausschnitt | null =>
     mass && r ? { x: (r.cx - r.g / 2) / mass.w, y: (r.cy - r.g / 2) / mass.h, w: r.g / mass.w, h: r.g / mass.h, form } : null
 
-  useEffect(() => {
-    const taste = (e: KeyboardEvent) => e.key === 'Escape' && schliessen()
-    window.addEventListener('keydown', taste)
-    return () => window.removeEventListener('keydown', taste)
-  }, [schliessen])
+  useKeyLayer(
+    (e) => {
+      if (e.key !== 'Escape') return false
+      schliessen()
+      return true
+    },
+    { level: 'dialog' },
+  )
 
   const runter = (e: RPointerEvent<HTMLDivElement>) => {
     if (!r) return

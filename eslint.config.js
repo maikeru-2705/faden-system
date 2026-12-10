@@ -34,7 +34,7 @@ export default tseslint.config(
     rules: {
       'react-hooks/rules-of-hooks': 'error',
       // Phase 2 of the refactoring plan fixes the existing stale-closure cases and raises this to 'error'.
-      'react-hooks/exhaustive-deps': 'warn',
+      'react-hooks/exhaustive-deps': 'error',
     },
   },
 )

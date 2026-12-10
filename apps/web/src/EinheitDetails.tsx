@@ -4,7 +4,7 @@
  * 2 Techniken und Magie (Kampftechniken, Angriffsmagie, Beistehmagie), 3 Klassenübersicht, 4 Steckbrief, 5 Wichtiges.
  * Nur ansehen, nichts ändern. ← → (oder 1–5) blättern; Esc und „R“ schließen (in Spiel.tsx).
  */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   attackPower,
   attackSpeed,
@@ -55,6 +55,7 @@ import { inhaltFuer } from './inhalt.ts'
 import { ERSTARRUNG_LOESEN, ERSTARRUNG_STUFEN, erklaerung, erstarrungTooltip, erstarrungWirkung, WERT_ERKLAERUNG } from './erklaerungen.ts'
 import { kunstInfo, WAFFENART_NAME, WERT_NAME } from './figuren/bogen.ts'
 import { Symbol, type SymbolName } from './Symbol.tsx'
+import { inFormField, useKeyLayer } from './hooks/useKeyLayer.ts'
 
 const BONUS_NAME: Record<keyof CombatBonus, string> = {
   atk: 'Angriff',
@@ -232,18 +233,18 @@ interface Props {
 
 export function EinheitDetails({ stand, e, bilder, schliessen }: Props) {
   const [seite, setSeite] = useState(0)
-  useEffect(() => {
-    const taste = (ev: KeyboardEvent) => {
-      if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLTextAreaElement || ev.target instanceof HTMLSelectElement) return
+  // Side panel: uses arrows and 1–5, everything else (Esc, R) goes on to the game screen
+  useKeyLayer(
+    (ev) => {
+      if (inFormField(ev)) return false
       if (ev.key === 'ArrowRight') setSeite((s) => (s + 1) % SEITEN.length)
       else if (ev.key === 'ArrowLeft') setSeite((s) => (s + SEITEN.length - 1) % SEITEN.length)
       else if (/^[1-5]$/.test(ev.key)) setSeite(Number(ev.key) - 1)
-      else return
-      ev.preventDefault()
-    }
-    window.addEventListener('keydown', taste)
-    return () => window.removeEventListener('keydown', taste)
-  }, [])
+      else return false
+      return true
+    },
+    { level: 'panel' },
+  )
 
   const c = inhaltFuer(stand)
   const jetzt = kampfEinheit(c, stand, e.id)

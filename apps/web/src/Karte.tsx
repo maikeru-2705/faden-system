@@ -3,13 +3,14 @@
  * Zoomen/Verschieben, Hinweiskarte beim Überfahren, gleitende Marken, Porträts, Werkzeugleiste,
  * Platz für das Befehlsmenü neben einer Einheit.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { terrainAt } from '@faden/content'
 import { verdeckteFelder, ZUSTAND_NAME, ZUSTAND_TEXT, type EinheitState, type Spielstand, type ZustandArt } from '@faden/game'
 import { erstarrungWirkung } from './erklaerungen.ts'
 import { content, GELAENDE_STIL } from './inhalt.ts'
 import { GelaendeFelder, kartenBildUrl, MusterDefs, Raster, Z } from './KartenGrafik.tsx'
 import { useKartenAnsicht } from './kartenAnsicht.ts'
+import { useStableCallback } from './hooks/useStableCallback.ts'
 import { Symbol } from './Symbol.tsx'
 
 export interface Bereiche {
@@ -58,18 +59,29 @@ export const VERGEHEN_MS = 1300
  */
 function useVergehende(stand: Spielstand, sichtbar: EinheitState[]) {
   const vorher = useRef({ karte: stand.karte, einheiten: new Map(sichtbar.map((e) => [e.id, e])) })
+  // The visible units of the latest render; read when the state changes (not a reason to re-run by itself)
+  const aktuell = useRef(sichtbar)
+  aktuell.current = sichtbar
   const [geister, setGeister] = useState<EinheitState[]>([])
+  const timer = useRef(new Set<ReturnType<typeof setTimeout>>())
   useEffect(() => {
     const alt = vorher.current
-    vorher.current = { karte: stand.karte, einheiten: new Map(sichtbar.map((e) => [e.id, e])) }
+    vorher.current = { karte: stand.karte, einheiten: new Map(aktuell.current.map((e) => [e.id, e])) }
     if (alt.karte !== stand.karte) return
     const weg = [...alt.einheiten.values()].filter((e) => stand.einheiten[e.id] && !stand.einheiten[e.id]!.aktiv)
     if (!weg.length) return
     const ids = new Set(weg.map((e) => e.id))
     setGeister((g) => [...g.filter((x) => !ids.has(x.id)), ...weg.map((e) => ({ ...e, hp: 0 }))])
-    setTimeout(() => setGeister((g) => g.filter((x) => !ids.has(x.id))), VERGEHEN_MS)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stand])
+    const t = setTimeout(() => {
+      timer.current.delete(t)
+      setGeister((g) => g.filter((x) => !ids.has(x.id)))
+    }, VERGEHEN_MS)
+    timer.current.add(t)
+  }, [stand.karte, stand.einheiten])
+  useEffect(() => {
+    const laufend = timer.current
+    return () => laufend.forEach(clearTimeout)
+  }, [])
   return geister
 }
 
@@ -112,7 +124,9 @@ function KartenFlaeche({
   const [hover, setHover] = useState<{ x: number; y: number; px: number; py: number } | null>(null)
   const [menuePos, setMenuePos] = useState<{ top: number; rechts: boolean } | null>(null)
   // Erkundung (E-132): verdeckte Felder; Spieler sehen dort keine Einheiten
-  const verdeckt = verdeckteFelder(content, stand)
+  const verdeckt = useMemo(() => verdeckteFelder(content, stand), [stand])
+  // Tiles keep their memo only with a handler that does not change on every render of the game screen
+  const onFeldStabil = useStableCallback(onFeld)
   const einheiten = Object.values(stand.einheiten).filter((e) => e.aktiv && (istSl || !verdeckt.has(`${e.x},${e.y}`)))
   const zielZonen = karte.zonen.filter((z) => z.art === 'ziel')
 
@@ -149,12 +163,14 @@ function KartenFlaeche({
           const x = Math.floor(pt.x / Z)
           const y = Math.floor(pt.y / Z)
           const r = rahmen.current!.getBoundingClientRect()
-          setHover(x >= 0 && y >= 0 && x < breite && y < hoehe ? { x, y, px: e.clientX - r.left, py: e.clientY - r.top } : null)
+          const drauf = x >= 0 && y >= 0 && x < breite && y < hoehe
+          // Only a new tile is news: re-rendering the map on every pixel of mouse movement made it sluggish
+          setHover((alt) => (!drauf ? null : alt && alt.x === x && alt.y === y ? alt : { x, y, px: e.clientX - r.left, py: e.clientY - r.top }))
         }}
         onPointerLeave={() => setHover(null)}
       >
         <MusterDefs />
-        <GelaendeFelder karte={karte} onFeld={onFeld} bild={kartenBildUrl(karte, bilder)} />
+        <GelaendeFelder karte={karte} onFeld={onFeldStabil} bild={kartenBildUrl(karte, bilder)} />
         <Raster breite={breite} hoehe={hoehe} />
 
         {istSl &&

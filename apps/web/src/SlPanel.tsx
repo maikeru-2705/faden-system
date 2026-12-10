@@ -73,10 +73,11 @@ export function SlPanel({
   const [bereich, setBereich] = useState<Bereich>(() =>
     stand.begegnung ? 'runde' : stand.erkundung ? 'erkundung' : anwesenheit.spieler.length ? 'begegnung' : 'spieler',
   )
+  const erkundungLaeuft = !!stand.erkundung
   useEffect(() => {
     if (stand.begegnung) setBereich('runde')
-    else if (stand.erkundung) setBereich('erkundung')
-  }, [stand.begegnung, !!stand.erkundung])
+    else if (erkundungLaeuft) setBereich('erkundung')
+  }, [stand.begegnung, erkundungLaeuft])
 
   const ausfuehren = async (x: Befehl) => meldung(await befehl(x))
   const linkZeigen = (id: string, pfad: string) => setLinks((l) => ({ ...l, [id]: `${location.origin}${pfad}` }))

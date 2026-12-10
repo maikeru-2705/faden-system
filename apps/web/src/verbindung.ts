@@ -53,6 +53,14 @@ export interface Spiel {
 
 type Warter = (fehler: string | null) => void
 
+/** Client heartbeat: ping this often; without any message for STILLE_MS the connection counts as dead. */
+const PING_MS = 20_000
+const STILLE_MS = 45_000
+/** After waking up (tab visible again, back online): this long for a sign of life before reconnecting. */
+const WACH_MS = 5_000
+/** A request without an answer after this long is given up. */
+const ANFRAGE_MS = 15_000
+
 export function useSpiel(): Spiel {
   const [verbunden, setVerbunden] = useState(false)
   const [ich, setIch] = useState<Ich | null>(null)
@@ -74,6 +82,9 @@ export function useSpiel(): Spiel {
     let aktiv = true
     let versuch = 0
     let timer: ReturnType<typeof setTimeout> | undefined
+    let wachTimer: ReturnType<typeof setTimeout> | undefined
+    /** When the server was last heard from. */
+    let zuletzt = Date.now()
     const musikUebernehmen = (x: unknown) => {
       const d = x as (MusikDaten & { jetzt: number }) | null
       if (!d) return setMusik(null)
@@ -86,10 +97,18 @@ export function useSpiel(): Spiel {
       ws.current = sock
       sock.onopen = () => {
         versuch = 0
+        zuletzt = Date.now()
         setVerbunden(true)
       }
       sock.onmessage = (msg) => {
-        const m = JSON.parse(String(msg.data)) as Record<string, unknown>
+        zuletzt = Date.now()
+        clearTimeout(wachTimer)
+        let m: Record<string, unknown>
+        try {
+          m = JSON.parse(String(msg.data)) as Record<string, unknown>
+        } catch {
+          return
+        }
         switch (m.typ) {
           case 'willkommen':
             inhaltSetzen(m.inhalt as Parameters<typeof inhaltSetzen>[0])
@@ -159,9 +178,8 @@ export function useSpiel(): Spiel {
         }
       }
       sock.onclose = (ev) => {
-        setVerbunden(false)
-        for (const w of warter.current.values()) w('Verbindung unterbrochen.')
-        warter.current.clear()
+        if (ws.current !== sock) return // replaced by neuVerbinden; that already cleaned up
+        getrennt()
         if (!aktiv) return
         if (ev.code === 4401 || ev.code === 4001) {
           // nicht (mehr) angemeldet: zur Anmeldeseite
@@ -172,37 +190,90 @@ export function useSpiel(): Spiel {
         timer = setTimeout(verbinden, Math.min(10_000, 500 * 2 ** versuch))
       }
     }
+    const getrennt = () => {
+      setVerbunden(false)
+      for (const w of warter.current.values()) w('Verbindung unterbrochen.')
+      warter.current.clear()
+    }
+    /**
+     * Gives up on a connection that looks open but is dead (phone slept, Wi-Fi switched): the browser may take
+     * minutes to notice. A fresh connection brings the full state again.
+     */
+    const neuVerbinden = () => {
+      const alt = ws.current
+      ws.current = null
+      if (alt) {
+        alt.onclose = null
+        alt.onmessage = null
+        alt.close()
+      }
+      getrennt()
+      clearTimeout(timer)
+      versuch = 0
+      if (aktiv) verbinden()
+    }
+    const ping = () => {
+      const sock = ws.current
+      if (sock?.readyState === WebSocket.OPEN) sock.send(JSON.stringify({ typ: 'ping' }))
+    }
+    const herzschlag = setInterval(() => {
+      const sock = ws.current
+      if (!sock || sock.readyState !== WebSocket.OPEN) return
+      if (Date.now() - zuletzt > STILLE_MS) neuVerbinden()
+      else ping()
+    }, PING_MS)
+    /** Back from the background or offline: check at once instead of waiting for the next heartbeat. */
+    const aufgewacht = () => {
+      if (document.visibilityState === 'hidden') return
+      const sock = ws.current
+      if (!sock || sock.readyState === WebSocket.CLOSED || sock.readyState === WebSocket.CLOSING) {
+        clearTimeout(timer)
+        versuch = 0
+        verbinden()
+        return
+      }
+      if (sock.readyState !== WebSocket.OPEN) return
+      ping()
+      clearTimeout(wachTimer)
+      wachTimer = setTimeout(neuVerbinden, WACH_MS)
+    }
+    document.addEventListener('visibilitychange', aufgewacht)
+    window.addEventListener('online', aufgewacht)
     verbinden()
     return () => {
       aktiv = false
       clearTimeout(timer)
+      clearTimeout(wachTimer)
+      clearInterval(herzschlag)
+      document.removeEventListener('visibilitychange', aufgewacht)
+      window.removeEventListener('online', aufgewacht)
       ws.current?.close()
     }
   }, [])
 
-  const befehl = useCallback((b: Befehl) => {
+  /** Sends a message that the server answers; resolves with the error text, or null on success. */
+  const anfragen = useCallback((nachricht: Record<string, unknown>): Promise<string | null> => {
     const sock = ws.current
     if (!sock || sock.readyState !== WebSocket.OPEN) return Promise.resolve('Keine Verbindung zum Server.')
     const anfrage = `a${++zaehler.current}`
     return new Promise<string | null>((resolve) => {
-      warter.current.set(anfrage, resolve)
-      sock.send(JSON.stringify({ typ: 'befehl', befehl: b, anfrage }))
+      const frist = setTimeout(() => {
+        warter.current.delete(anfrage)
+        resolve('Keine Antwort vom Server – bitte noch einmal versuchen.')
+      }, ANFRAGE_MS)
+      warter.current.set(anfrage, (fehler) => {
+        clearTimeout(frist)
+        resolve(fehler)
+      })
+      sock.send(JSON.stringify({ ...nachricht, anfrage }))
     })
   }, [])
 
-  const musikBefehl = useCallback((aktion: MusikAktion) => {
-    const sock = ws.current
-    if (!sock || sock.readyState !== WebSocket.OPEN) return Promise.resolve('Keine Verbindung zum Server.')
-    const anfrage = `m${++zaehler.current}`
-    return new Promise<string | null>((resolve) => {
-      warter.current.set(anfrage, resolve)
-      sock.send(JSON.stringify({ typ: 'musik', aktion, anfrage }))
-    })
-  }, [])
-
+  const befehl = useCallback((b: Befehl) => anfragen({ typ: 'befehl', befehl: b }), [anfragen])
+  const musikBefehl = useCallback((aktion: MusikAktion) => anfragen({ typ: 'musik', aktion }), [anfragen])
   const rueckgaengig = useCallback(() => {
-    ws.current?.send(JSON.stringify({ typ: 'rueckgaengig' }))
-  }, [])
+    void anfragen({ typ: 'rueckgaengig' }).then((f) => f && setFehler(f))
+  }, [anfragen])
 
   return {
     verbunden,

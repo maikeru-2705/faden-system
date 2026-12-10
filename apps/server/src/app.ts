@@ -131,6 +131,13 @@ export interface Optionen {
   /** Öffentliche Adresse(n), z. B. https://pc.tailnet.ts.net – zusätzlich zum Host-Header als Ursprung erlaubt. */
   urspruenge?: string[]
   logger?: boolean
+  /**
+   * Which proxies may tell us the client's address (X-Forwarded-For), e.g. 'loopback' behind Tailscale Funnel.
+   * Without it, every client behind the proxy looks the same and shares one rate limit.
+   */
+  trustProxy?: boolean | string
+  /** How often the server checks that each WebSocket is still alive (ms). */
+  heartbeatMs?: number
 }
 
 export interface Ich {
@@ -139,6 +146,9 @@ export interface Ich {
   name: string
 }
 
+/** Liveness per socket for the heartbeat: set on every pong, cleared before every ping. */
+const lebendig = new WeakMap<WebSocket, boolean>()
+
 interface Verbindung {
   socket: WebSocket
   ich: Ich
@@ -146,7 +156,7 @@ interface Verbindung {
 
 export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
   const { db } = opt
-  const app = Fastify({ logger: opt.logger ?? false, bodyLimit: 16 * 1024 })
+  const app = Fastify({ logger: opt.logger ?? false, bodyLimit: 16 * 1024, trustProxy: opt.trustProxy ?? false })
   let content =
     opt.content ??
     inhaltAusDatenbank(db, (skipped) => {
@@ -760,6 +770,20 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
   })
 
   // ── WebSocket: das Live-Spiel ──────────────────────────────────────────────
+  // Heartbeat: a connection that did not answer the last ping is gone (phone asleep, network switched);
+  // dropping it keeps the presence list honest and frees the socket.
+  const herzschlag = setInterval(() => {
+    for (const v of verbindungen) {
+      if (!lebendig.get(v.socket)) {
+        v.socket.terminate()
+        continue
+      }
+      lebendig.set(v.socket, false)
+      v.socket.ping()
+    }
+  }, opt.heartbeatMs ?? 25_000)
+  herzschlag.unref()
+  app.addHook('onClose', async () => clearInterval(herzschlag))
   app.get('/ws', { websocket: true }, (socket, req) => {
     const ich = fremderUrsprung(req) ? null : ichAus(req)
     if (!ich) {
@@ -768,6 +792,8 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
     }
     const v: Verbindung = { socket, ich }
     verbindungen.add(v)
+    lebendig.set(socket, true)
+    socket.on('pong', () => lebendig.set(socket, true))
     senden(v, {
       typ: 'willkommen',
       ich,
@@ -794,6 +820,8 @@ export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
         socket.close(4401, 'nicht angemeldet')
         return
       }
+      // Client heartbeat: lets a browser notice a dead connection (it cannot see protocol-level pings)
+      if (nachricht.typ === 'ping') return senden(v, { typ: 'pong' })
       if (nachricht.typ === 'musik') {
         if (aktuell.rolle !== 'sl') return senden(v, { typ: 'fehler', text: 'Die Musik steuert die Spielleitung.', anfrage })
         if (!musik) return senden(v, { typ: 'fehler', text: 'Musik ist nicht eingerichtet.', anfrage })

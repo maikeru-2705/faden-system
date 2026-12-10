@@ -6,6 +6,7 @@
  *   FADEN_SECURE=1    Cookies immer mit „Secure“ (hinter HTTPS)
  *   FADEN_URSPRUNG    öffentliche Adresse(n), kommagetrennt, z. B. https://pc.tailnet.ts.net
  *   FADEN_INHALTE     alter Inhalte-Ordner (<art>/<id>.json), einmalig in die Datenbank übernehmen (E-141)
+ *   FADEN_TRUST_PROXY Proxys, deren X-Forwarded-For gilt (Standard loopback; "false" = keiner)
  *
  * Alle Inhalte (Karten, Begegnungen, Figuren, Gegner …) liegen in der Datenbank, Bilder und Musik daneben –
  * der Ordner `daten/` ist alles, was eine Runde ausmacht.
@@ -44,6 +45,8 @@ const app = await baueApp({
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean),
+  // Tailscale Funnel forwards from the local machine: trust its X-Forwarded-For so rate limits apply per client
+  trustProxy: process.env.FADEN_TRUST_PROXY === 'false' ? false : (process.env.FADEN_TRUST_PROXY ?? 'loopback'),
   logger: true,
 })
 

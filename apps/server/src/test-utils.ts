@@ -5,7 +5,7 @@
 import type { FastifyInstance } from 'fastify'
 import { WebSocket } from 'ws'
 import { INHALT_ARTEN, ladeInhalte } from '@faden/content/dateien'
-import { baueApp, COOKIE, inhaltAusDatenbank, slPasswortSetzen } from './app.ts'
+import { baueApp, COOKIE, inhaltAusDatenbank, slPasswortSetzen, type Optionen } from './app.ts'
 import { Datenbank } from './db.ts'
 
 export type Message = Record<string, unknown>
@@ -39,10 +39,10 @@ export interface TestClient {
 }
 
 /** Starts a server on a fresh in-memory database (or the given one) with the fixture content. */
-export async function startTestServer(db = new Datenbank(':memory:')): Promise<TestServer> {
+export async function startTestServer(db = new Datenbank(':memory:'), options: Partial<Optionen> = {}): Promise<TestServer> {
   if (db.inhalteAnzahl() === 0) writeFixtureContent(db)
   if (!db.konfig('sl_passwort')) await slPasswortSetzen(db, GM_PASSWORD)
-  const app = await baueApp({ db, content: inhaltAusDatenbank(db) })
+  const app = await baueApp({ db, content: inhaltAusDatenbank(db), ...options })
   const base = await app.listen({ port: 0, host: '127.0.0.1' })
   const cookieFrom = (res: { cookies: Array<{ name: string; value: string }> }) => {
     const c = res.cookies.find((x) => x.name === COOKIE)

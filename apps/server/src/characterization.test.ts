@@ -228,3 +228,23 @@ describe('editing content during a fight', () => {
     expect((await put(`/api/sl/begegnungen/${andere.id}`, andere)).statusCode).toBe(200)
   })
 })
+
+describe('broken stored content', () => {
+  it('an item that clashes with a built-in ID is left out and reported; everything else still loads', async () => {
+    const { kernDaten } = await import('@faden/content')
+    const { inhaltAusDatenbank } = await import('./app.ts')
+    const { writeFixtureContent } = await import('./test-utils.ts')
+    const db = new Datenbank(':memory:')
+    writeFixtureContent(db)
+    const before = inhaltAusDatenbank(db)
+    const core = kernDaten().faehigkeiten[0] as { id: string }
+    db.inhalteSchreiben([{ art: 'faehigkeiten', id: core.id, daten: core }])
+    const skipped: Array<{ art: string; id: string; probleme: string[] }> = []
+    const content = inhaltAusDatenbank(db, (s) => skipped.push(...s))
+    expect(skipped).toEqual([{ art: 'faehigkeiten', id: core.id, probleme: [expect.stringContaining('doppelte ID')] }])
+    // Encounters (which depend on maps) and everything else survived
+    expect([...content.begegnungen.keys()]).toEqual([...before.begegnungen.keys()])
+    expect([...content.karten.keys()]).toEqual([...before.karten.keys()])
+    expect(content.begegnungen.size).toBeGreaterThan(0)
+  })
+})

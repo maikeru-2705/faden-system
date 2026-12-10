@@ -26,7 +26,7 @@ import {
   type Szene,
 } from '@faden/content'
 
-import { ID_MUSTER, type InhaltArt, type Inhalte, INHALT_ARTEN } from '@faden/content/dateien'
+import { ID_MUSTER, type InhaltArt, type Inhalte, INHALT_ARTEN, leereInhalte } from '@faden/content/dateien'
 import { alleEintraege, anzeigeName, austauschLesen, bildSchluessel, datenUrlBytes, exportieren, mitAbhaengigkeiten, type Eintrag } from './austausch.ts'
 
 import {
@@ -50,11 +50,58 @@ import { Readable } from 'node:stream'
 import type { MusikAktion } from '@faden/game'
 import { geheimnis, geheimnisHash, kurzeId, passwortHash, passwortPruefen } from './sicherheit.ts'
 
-/** Eingebaute Daten ohne Werkstatt-Inhalte – Vergleichsbasis für geänderte Erben und Gegner (E-122). */
+/** A stored content item that did not load and was left out. */
+export interface SkippedContent {
+  art: InhaltArt
+  id: string
+  probleme: string[]
+}
 
-/** Inhalte aus der Datenbank (E-141), geprüft wie beim Speichern. */
-export function inhaltAusDatenbank(db: Datenbank): Content {
-  return loadContent(mitEigenenInhalten(kernDaten(), db.inhalteLaden()))
+/**
+ * Inhalte aus der Datenbank (E-141), geprüft wie beim Speichern.
+ *
+ * If the stored content as a whole does not load (e.g. an item from an older version clashes with a built-in
+ * ID), the game must still start: every item that loads is kept, the others are skipped and reported through
+ * `onSkipped`. They stay in the database, so nothing is lost.
+ */
+export function inhaltAusDatenbank(db: Datenbank, onSkipped?: (skipped: SkippedContent[]) => void): Content {
+  const inhalte = db.inhalteLaden()
+  try {
+    return loadContent(mitEigenenInhalten(kernDaten(), inhalte))
+  } catch (err) {
+    if (!(err instanceof ContentError)) throw err
+  }
+  const accepted = leereInhalte()
+  const accepts = (art: InhaltArt, item: unknown) => {
+    try {
+      loadContent(mitEigenenInhalten(kernDaten(), { ...accepted, [art]: [...accepted[art], item] }))
+      return null
+    } catch (err) {
+      if (!(err instanceof ContentError)) throw err
+      return err.problems
+    }
+  }
+  // Items can depend on each other (an encounter on a map): repeat until a pass accepts nothing new
+  let rest = INHALT_ARTEN.flatMap((art) => (inhalte[art] as unknown[]).map((item) => ({ art, item })))
+  let last = new Map<unknown, string[]>()
+  for (let progress = true; progress && rest.length;) {
+    progress = false
+    last = new Map()
+    const next: typeof rest = []
+    for (const r of rest) {
+      const problems = accepts(r.art, r.item)
+      if (problems) {
+        next.push(r)
+        last.set(r.item, problems)
+      } else {
+        ;(accepted[r.art] as unknown[]).push(r.item)
+        progress = true
+      }
+    }
+    rest = next
+  }
+  onSkipped?.(rest.map(({ art, item }) => ({ art, id: String((item as { id?: unknown }).id), probleme: last.get(item) ?? [] })))
+  return loadContent(mitEigenenInhalten(kernDaten(), accepted))
 }
 
 export const COOKIE = 'faden_sitzung'
@@ -99,8 +146,12 @@ interface Verbindung {
 
 export async function baueApp(opt: Optionen): Promise<FastifyInstance> {
   const { db } = opt
-  let content = opt.content ?? inhaltAusDatenbank(db)
   const app = Fastify({ logger: opt.logger ?? false, bodyLimit: 16 * 1024 })
+  let content =
+    opt.content ??
+    inhaltAusDatenbank(db, (skipped) => {
+      for (const s of skipped) app.log.error({ art: s.art, id: s.id, probleme: s.probleme }, 'stored content does not load; left out until it is fixed')
+    })
 
   await app.register(fastifyCookie)
   await app.register(fastifyRateLimit, { global: false })

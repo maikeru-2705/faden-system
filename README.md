@@ -47,7 +47,8 @@ npm-Workspaces (E-39), TypeScript strict, Node 22+.
 
 ```sh
 npm install
-npm run check      # Typprüfung + Tests
+npm run check      # Typprüfung, Lint, Formatprüfung, Tests (wie die CI)
+npm run format     # Code mit Prettier formatieren
 npm run balance    # schreibt docs/balance/bericht.md
 npm run regelwerk  # schreibt docs/regelwerk/*.md aus den Daten
 npm run boegen     # schreibt docs/boegen/*.md (Werteblöcke für den Vault)
@@ -66,9 +67,11 @@ Hosting über Tailscale Funnel, Einladen und Spielablauf: [`docs/anleitung-platt
 - `daten/bilder/`: Bilder für Kampfszene und Marken, hochgeladen in **Werkstatt → Bilder** (SL).
 - `daten/klaenge/`: **eigene Klangeffekte**. Dateien einfach hineinlegen, z. B. `treffer.ogg`, `krit-2.mp3`, `phase_gegner.wav`, dann Seite neu laden. Alle Namen und Tipps: [`docs/eigene-klaenge.md`](docs/eigene-klaenge.md).
 
-- **Regelwerk lesen:** [Klassen](docs/regelwerk/klassen.md) · [Waffen](docs/regelwerk/waffen.md) · [Gelände](docs/regelwerk/gelaende.md) · [Gegner](docs/regelwerk/gegner.md) · [Fähigkeiten](docs/regelwerk/faehigkeiten.md) · [Kampfkünste](docs/regelwerk/kampfkuenste.md)
-- **Balance:** [Bericht](docs/balance/bericht.md)
-- **Vorhersage-Rechner** für den Papier-Playtest: `tools/rechner/` → `docs/rechner/vorhersage.html`
+**Erzeugte Dokumente** (nicht im Repo, weil sie von den Inhalten in `daten/faden.db` abhängen; bei Bedarf lokal erzeugen):
+- **Regelwerk:** `npm run regelwerk` → `docs/regelwerk/` (Klassen, Waffen, Gelände, Gegner, Fähigkeiten, Kampfkünste)
+- **Balance:** `npm run balance` → `docs/balance/bericht.md`
+- **Werteblöcke für den Vault:** `npm run boegen` → `docs/boegen/`
+- **Vorhersage-Rechner** für den Papier-Playtest: `npm run rechner` baut `tools/rechner/` → `docs/rechner/vorhersage.html`
 - Karten, Begegnungen, Figuren und Gegner baut man in der Plattform (Werkstatt, Figuren). Die Skripte lesen sie aus `daten/faden.db` (ohne Inhalte: die Testdaten). Regelzahlen stehen in `packages/content/src/data/*.ts`, danach `npm run regelwerk` und `npm run balance` neu laufen lassen.
 
 ## Arbeitsweise

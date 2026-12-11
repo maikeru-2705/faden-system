@@ -1,13 +1,13 @@
 /**
  * Generates the readable rulebook from the game data (E-21): docs/regelwerk/*.md
- * Aufruf: npm run regelwerk
+ * Usage: npm run rulebook
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isBoardEffect, MOVEMENT_TYPES, RANKS, STAT_KEYS, WEAPON_TYPES } from '@faden/rules'
 import { classCap, ABILITY_SOURCES, CLASS_TIERS, RANK_TO_UNLOCK, LEVEL_FROM, toEffect, type Ability, type CharClass } from '@faden/content'
-import { scriptContent } from './inhalte.ts'
+import { scriptContent } from './content.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const dir = resolve(root, 'docs/regelwerk')
@@ -15,7 +15,7 @@ mkdirSync(dir, { recursive: true })
 const c = scriptContent()
 
 const HEADER = (title: string) =>
-  `# ${title}\n\n> Erzeugt aus \`packages/content\` mit \`npm run regelwerk\`. **Nicht von Hand bearbeiten** – Änderungen in den Daten vornehmen.\n> Alle Namen sind Arbeitsnamen (O-02), alle Zahlen Startwerte (E-35).\n`
+  `# ${title}\n\n> Erzeugt aus \`packages/content\` mit \`npm run rulebook\`. **Nicht von Hand bearbeiten** – Änderungen in den Daten vornehmen.\n> Alle Namen sind Arbeitsnamen (O-02), alle Zahlen Startwerte (E-35).\n`
 
 const LEVEL_NAME: Record<CharClass['level'], string> = {
   base: 'Grund',

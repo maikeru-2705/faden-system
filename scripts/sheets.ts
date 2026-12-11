@@ -1,7 +1,7 @@
 /**
  * Generates stat blocks (Markdown) for characters and enemies from the data: docs/boegen/*.md
  * These blocks are taken over into the vault (heir sheets, enemies of the last page).
- * Aufruf: npm run boegen
+ * Usage: npm run sheets
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -34,7 +34,7 @@ import {
   companionLevels,
   CharacterSchema,
 } from '@faden/content'
-import { scriptContent } from './inhalte.ts'
+import { scriptContent } from './content.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const dir = resolve(root, 'docs/boegen')
@@ -57,7 +57,7 @@ const KIND: Record<string, string> = {
   flier: 'Flieger',
   beast: 'Tier',
 }
-const HEADER = '> Erzeugt aus `packages/content` mit `npm run boegen`. Zahlen nicht von Hand ändern, sondern in den Daten.\n'
+const HEADER = '> Erzeugt aus `packages/content` mit `npm run sheets`. Zahlen nicht von Hand ändern, sondern in den Daten.\n'
 
 const statTable = (u: CombatUnit) =>
   [

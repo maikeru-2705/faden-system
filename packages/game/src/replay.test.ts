@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { seededRng } from '@faden/shared'
-import { loadCoreContent } from '@faden/content/dateien'
+import { loadCoreContent } from '@faden/content/contentFiles'
 import { upcastEvent, upcastJson } from '@faden/content/migrations'
 import { type GameEvent } from './events.ts'
 import { executeCommand } from './commands/execute.ts'

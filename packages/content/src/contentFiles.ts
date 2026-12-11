@@ -1,6 +1,6 @@
 /**
  * Content (maps, encounters, scenes, custom abilities, characters, enemies, categories).
- * Since E-141 they live in the database (`daten/faden.db`), no longer in the repo. What remains here is what Node needs:
+ * Since E-141 they live in the database (`data/faden.db`), no longer in the repo. What remains here is what Node needs:
  * reading a folder in the old format (one JSON file per ID, for the one-time move and the test data)
  * and the test data for tests. Node only – the browser gets everything from the server.
  */

@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { FIXTURES_DIR, LEGACY_KIND_DIRS, loadContentFiles, type ContentKind } from '../dateien.ts'
+import { FIXTURES_DIR, LEGACY_KIND_DIRS, loadContentFiles, type ContentKind } from '../contentFiles.ts'
 import { upcastContent, upcastContentKind, upcastJson } from './index.ts'
 
 /** Content in the German data model (version 1), copied from the fixtures before the English rename. */

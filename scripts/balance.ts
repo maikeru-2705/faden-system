@@ -2,7 +2,7 @@
  * Balance report: average characters of every playable class against standard enemies of the same level.
  * Ausgabe: docs/balance/bericht.md
  *
- * Aufruf: npm run balance
+ * Usage: npm run balance
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -21,7 +21,7 @@ import {
   type WeaponType,
 } from '@faden/rules'
 import { classCap, enemyUnit, characterUnit, characterMental, unitFromClass, type CharClass } from '@faden/content'
-import { scriptContent } from './inhalte.ts'
+import { scriptContent } from './content.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const c = scriptContent()

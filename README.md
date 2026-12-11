@@ -43,6 +43,7 @@ npm-Workspaces (E-39), TypeScript strict, Node 22+.
 | `packages/content` | Spieldaten (Zod-geprüft): Klassen, Waffen, Gelände, Fähigkeiten, Kampfkünste; Schemas und Prüfung für Karten, Begegnungen, Figuren, Gegner; `fixtures/` (One-Shot, nur für Tests) |
 | `packages/game` | Live-Spiel: Spielstand, Ereignisse + Reducer, Befehle mit Regelprüfung (Bewegung, Angriff, Heilen, Phasen, SL-Eingriffe), Spielerfiguren (Erschaffung, EP, Aufstieg, Klassen, Inventar) |
 | `apps/server` | Fastify + WebSocket, `node:sqlite`; Einladungslinks, SL-Passwort, Ereignisspeicher, Musik (Hochladen, Range, Gleichlauf), liefert die Web-App aus |
+| `apps/calculator` | Vorhersage-Rechner für den Papier-Playtest: eine einzelne HTML-Seite mit eingebauten Inhalten (`npm run calculator`) |
 | `apps/web` | React + Vite: SVG-Karte, Einheiten-Panel mit Vorhersage, Protokoll/Chat/Proben, SL-Reiter, **Werkstatt** (Karten, Begegnungen, Szenen, Fähigkeiten, Bilder, Austausch) |
 
 ```sh
@@ -50,9 +51,9 @@ npm install
 npm run check      # Typprüfung, Lint, Formatprüfung, Tests (wie die CI)
 npm run format     # Code mit Prettier formatieren
 npm run balance    # schreibt docs/balance/bericht.md
-npm run regelwerk  # schreibt docs/regelwerk/*.md aus den Daten
-npm run boegen     # schreibt docs/boegen/*.md (Werteblöcke für den Vault)
-npm run rechner    # baut docs/rechner/vorhersage.html (Vorhersage-Rechner)
+npm run rulebook   # schreibt docs/regelwerk/*.md aus den Daten
+npm run sheets     # schreibt docs/boegen/*.md (Werteblöcke für den Vault)
+npm run calculator # baut docs/rechner/vorhersage.html (Vorhersage-Rechner)
 
 npm run gm-password -- "…"  # SL-Passwort setzen (einmalig)
 npm start          # Web-App bauen + Server auf http://127.0.0.1:8080
@@ -68,11 +69,11 @@ Hosting über Tailscale Funnel, Einladen und Spielablauf: [`docs/anleitung-platt
 - `data/sounds/`: **eigene Klangeffekte**. Dateien einfach hineinlegen, z. B. `hit.ogg`, `crit-2.mp3`, `phase_enemy.wav`, dann Seite neu laden. Alle Namen und Tipps: [`docs/eigene-klaenge.md`](docs/eigene-klaenge.md).
 
 **Erzeugte Dokumente** (nicht im Repo, weil sie von den Inhalten in `data/faden.db` abhängen; bei Bedarf lokal erzeugen):
-- **Regelwerk:** `npm run regelwerk` → `docs/regelwerk/` (Klassen, Waffen, Gelände, Gegner, Fähigkeiten, Kampfkünste)
+- **Regelwerk:** `npm run rulebook` → `docs/regelwerk/` (Klassen, Waffen, Gelände, Gegner, Fähigkeiten, Kampfkünste)
 - **Balance:** `npm run balance` → `docs/balance/bericht.md`
-- **Werteblöcke für den Vault:** `npm run boegen` → `docs/boegen/`
-- **Vorhersage-Rechner** für den Papier-Playtest: `npm run rechner` baut `tools/rechner/` → `docs/rechner/vorhersage.html`
-- Karten, Begegnungen, Figuren und Gegner baut man in der Plattform (Werkstatt, Figuren). Die Skripte lesen sie aus `data/faden.db` (ohne Inhalte: die Testdaten). Regelzahlen stehen in `packages/content/src/data/*.ts`, danach `npm run regelwerk` und `npm run balance` neu laufen lassen.
+- **Werteblöcke für den Vault:** `npm run sheets` → `docs/boegen/`
+- **Vorhersage-Rechner** für den Papier-Playtest: `npm run calculator` baut `apps/calculator/` → `docs/rechner/vorhersage.html`
+- Karten, Begegnungen, Figuren und Gegner baut man in der Plattform (Werkstatt, Figuren). Die Skripte lesen sie aus `data/faden.db` (ohne Inhalte: die Testdaten). Regelzahlen stehen in `packages/content/src/data/*.ts`, danach `npm run rulebook` und `npm run balance` neu laufen lassen.
 
 ## Arbeitsweise
 - Sprache: Deutsch (Regeln, UI, Doku).

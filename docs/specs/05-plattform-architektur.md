@@ -98,7 +98,7 @@ Client ◄──Ereignisse───┘   Client wendet dieselben Reducer aus pac
 
 ## 7. Regelwerk aus Daten (E-21)
 - `packages/content` enthält alle Spieldaten als TypeScript/JSON-Dateien, validiert durch Zod beim Build und beim Laden (Referenzprüfung wie in Aldgrove: unbekannte IDs → Fehler).
-- Ein Skript `npm run regelwerk` erzeugt `docs/regelwerk/*.md` (Klassenliste, Waffentabellen, Fähigkeiten). Die Kernregeln (Prosa) liegen als Markdown daneben.
+- Ein Skript `npm run rulebook` erzeugt `docs/regelwerk/*.md` (Klassenliste, Waffentabellen, Fähigkeiten). Die Kernregeln (Prosa) liegen als Markdown daneben.
 - **Versionierung:** Inhaltspakete tragen eine Version; eine Kampagne ist auf eine Version festgelegt, bis die SL aktualisiert.
 - Der Obsidian-Vault verlinkt auf das Regelwerk, kopiert es aber nicht.
 

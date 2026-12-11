@@ -4,7 +4,7 @@ import { applyDeathCheck, downed, hitWhileDown, maxHpWithWounds, tickCountdown }
 import { applyExp, expForDefeat, expForExchange } from './exp.ts'
 import { expectedStats, levelUp } from './growth.ts'
 import { attackCells, reachableCells, type MovementGrid } from './movement.ts'
-import { probeChance, rollProbe } from './probe.ts'
+import { probeChance, rollProbe } from './checks.ts'
 import type { MovementType, Stats } from './types.ts'
 
 const s = (v: number, over: Partial<Stats> = {}): Stats => ({

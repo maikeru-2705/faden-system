@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { seededRng } from '@faden/shared'
 import { loadContent } from '@faden/content'
-import { coreWithCharacters } from '@faden/content/dateien'
+import { coreWithCharacters } from '@faden/content/contentFiles'
 import { executeCommand } from './commands/execute.ts'
 import { explorationRange, mapInFog, hiddenTiles } from './exploration.ts'
 import { emptyState, SPONTANEOUS, type UnitState, type GameState } from './state.ts'

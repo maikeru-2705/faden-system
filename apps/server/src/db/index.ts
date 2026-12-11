@@ -9,7 +9,7 @@ import type { DatabaseSync as DatabaseSyncTyp } from 'node:sqlite'
 // Load node:sqlite at runtime: Vite (tests) does not know the new module yet and would rewrite the import.
 const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as typeof import('node:sqlite')
 import type { GameEvent, StoredEvent, MusicTrack } from '@faden/game'
-import { CONTENT_KINDS, emptyContent, type ContentKind, type ContentFiles } from '@faden/content/dateien'
+import { CONTENT_KINDS, emptyContent, type ContentKind, type ContentFiles } from '@faden/content/contentFiles'
 import { upcastContent, upcastContentKind, upcastEvent, upcastJson } from '@faden/content/migrations'
 
 /** Keys of the config table. */

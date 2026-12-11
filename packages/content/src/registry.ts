@@ -2,12 +2,12 @@
  * Loads and validates the game data: Zod schemas + reference check (pattern from ttrpg-aldgrove, src/content/).
  * Errors are collected and thrown together so that all of them show up at once.
  */
-import { items as itemsData } from './data/gegenstaende.ts'
-import { abilities as abilitiesData } from './data/faehigkeiten.ts'
-import { combatArts as combatArtsData } from './data/kampfkuenste.ts'
-import { terrain as terrainData } from './data/gelaende.ts'
-import { classes as classesData } from './data/klassen.ts'
-import { weapons as weaponsData } from './data/waffen.ts'
+import { items as itemsData } from './data/items.ts'
+import { abilities as abilitiesData } from './data/abilities.ts'
+import { combatArts as combatArtsData } from './data/combatArts.ts'
+import { terrain as terrainData } from './data/terrain.ts'
+import { classes as classesData } from './data/classes.ts'
+import { weapons as weaponsData } from './data/weapons.ts'
 import {
   EncounterSchema,
   SceneSchema,
@@ -385,7 +385,7 @@ export const own = <T extends { id: string }>(m: ReadonlyMap<string, T>): T[] =>
 /**
  * The bundled rules data: classes, weapons, items, terrain, abilities, combat techniques.
  * Maps, encounters, scenes, characters, enemy templates and categories live as files in `inhalte/` (E-66, E-135).
- * Browser-safe; in Node, `loadCoreContent` from `@faden/content/dateien` loads everything together.
+ * Browser-safe; in Node, `loadCoreContent` from `@faden/content/contentFiles` loads everything together.
  */
 export function coreData(): RawContent {
   return {

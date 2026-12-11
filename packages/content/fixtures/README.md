@@ -33,7 +33,7 @@ Die ID ist zugleich der Dateiname. Erlaubt sind `a–z`, `0–9` und `_`.
   | `r` | Riss-Rand/Klippe |
   | `w` | Flachwasser |
 
-  Die Geländewerte stehen in `packages/content/src/data/gelaende.ts`.
+  Die Geländewerte stehen in `packages/content/src/data/terrain.ts`.
 - `template`: die alte SVG-Karte im Vault (`Art/Karten/Kampfkarten/…`). `templateAlignment` speichert, wie die Werkstatt sie unterlegt.
 
 ## Begegnungen

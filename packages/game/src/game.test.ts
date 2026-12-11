@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { scriptedRng, seededRng } from '@faden/shared'
-import { loadCoreContent } from '@faden/content/dateien'
+import { loadCoreContent } from '@faden/content/contentFiles'
 import { type GameEvent } from './events.ts'
 import { executeCommand } from './commands/execute.ts'
 import { attackRange, moveRange, healTargetsOf, combatUnit, staffRange, weaponsOf, spellsUsedUp } from './units.ts'

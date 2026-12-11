@@ -3,7 +3,7 @@
  * for the `it.fails` convention: the test describes the correct behavior and passes while the bug exists.
  */
 import { describe, expect, it } from 'vitest'
-import { loadCoreContent } from '@faden/content/dateien'
+import { loadCoreContent } from '@faden/content/contentFiles'
 import { executeCommand } from '../commands/execute.ts'
 import { emptyState, type GameState } from '../state.ts'
 import { type Actor } from '../result.ts'

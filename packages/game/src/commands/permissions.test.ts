@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { seededRng } from '@faden/shared'
-import { loadContentFiles } from '@faden/content/dateien'
+import { loadContentFiles } from '@faden/content/contentFiles'
 import { coreData, loadContent, withOwnContent } from '@faden/content'
 import { apply, executeCommand, emptyCreation, emptyState, OPEN_DRAFTS } from '../index.ts'
 import { type Actor } from '../result.ts'

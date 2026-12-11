@@ -1,6 +1,6 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "lib": ["ES2022", "DOM"] },
-  "include": ["."],
+  "include": ["src"],
   "exclude": ["**/*.test.ts"]
 }

@@ -11,7 +11,7 @@ import fastifyWebsocket from '@fastify/websocket'
 import type { WebSocket } from 'ws'
 import { type Content } from '@faden/content'
 
-import { type ContentKind } from '@faden/content/dateien'
+import { type ContentKind } from '@faden/content/contentFiles'
 
 import { emptyState, replayTolerant, type StoredEvent, type GameState } from '@faden/game'
 import { CONFIG, Database } from './db/index.ts'
@@ -39,7 +39,7 @@ export interface Options {
   musicDir?: string
   /** Folder for images of the battle scene (E-81). */
   imageDir?: string
-  /** Custom sound files (E-92), e.g. daten/klaenge. */
+  /** Custom sound files (E-92), e.g. data/sounds. */
   soundsDir?: string
   /** Shared crit animations and their graphics. */
   critAnimationsDir?: string

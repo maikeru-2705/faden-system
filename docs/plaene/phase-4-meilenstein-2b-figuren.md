@@ -32,7 +32,7 @@ Die Spieler erschaffen ihre Kampagnenfiguren im Browser. Die SL gibt sie frei. D
 
 ## Umfang
 1. **Daten** (`packages/content`):
-   - `data/erschaffung.ts`: Herkünfte, Hintergründe, Fertigkeiten.
+   - `data/creation.ts`: Herkünfte, Hintergründe, Fertigkeiten.
    - Fähigkeit `eigene` (Platzhalter).
    - `FigurSchema` bekommt optionale gewürfelte Werte (`werte`), sodass Spielerfiguren ihre echten Aufstiege tragen. Für die Erben gilt weiter der Erwartungswert.
 2. **Spiel** (`packages/game`):

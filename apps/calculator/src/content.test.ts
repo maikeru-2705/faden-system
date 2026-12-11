@@ -1,4 +1,4 @@
-import { loadContentFiles } from '@faden/content/dateien'
+import { loadContentFiles } from '@faden/content/contentFiles'
 import { describe, expect, it } from 'vitest'
 import { calculatorContent } from './content.ts'
 

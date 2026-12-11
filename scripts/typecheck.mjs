@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
 
 const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc')
-const projects = ['.', 'packages/shared', 'packages/rules', 'packages/content', 'packages/game', 'apps/server', 'apps/web', 'tools/rechner']
+const projects = ['.', 'packages/shared', 'packages/rules', 'packages/content', 'packages/game', 'apps/server', 'apps/web', 'apps/calculator']
 
 const run = (project) =>
   new Promise((resolve) => {

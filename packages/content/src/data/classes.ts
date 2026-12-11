@@ -7,7 +7,7 @@
  */
 import type { z } from 'zod'
 import type { ClassSchema } from '../schemas.ts'
-import { CLASS_ABILITIES } from './faehigkeiten.ts'
+import { CLASS_ABILITIES } from './abilities.ts'
 
 type In = z.input<typeof ClassSchema>
 

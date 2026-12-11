@@ -1,5 +1,5 @@
 /**
- * Music at the table (E-75 to E-77): files in daten/musik, track list in the database,
+ * Music at the table (E-75 to E-77): files in data/music, track list in the database,
  * shared playback state with automatic next track.
  */
 import { createReadStream, existsSync, mkdirSync, renameSync, statSync, unlinkSync } from 'node:fs'

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ContentError, loadContent, withOwnContent } from './registry.ts'
-import { coreWithCharacters } from './dateien.ts'
+import { coreWithCharacters } from './contentFiles.ts'
 
 // GM categories (E-136)
 const core = coreWithCharacters()
@@ -45,7 +45,7 @@ describe('Without content (E-135)', () => {
     const { mkdtempSync } = await import('node:fs')
     const { tmpdir } = await import('node:os')
     const { join } = await import('node:path')
-    const { loadCoreContent } = await import('./dateien.ts')
+    const { loadCoreContent } = await import('./contentFiles.ts')
     const c = loadCoreContent(mkdtempSync(join(tmpdir(), 'faden-leer-')))
     expect(c.characters.size).toBe(0)
     expect(c.enemies.size).toBe(0)

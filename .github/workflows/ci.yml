@@ -20,5 +20,5 @@ jobs:
       - run: npm run format:check
       - run: npm test
       - run: npm run web:build
-      # Smoke test: the forecast calculator bundles (its content loading is covered by tools/rechner/content.test.ts).
-      - run: npm run rechner
+      # Smoke test: the forecast calculator bundles (its content loading is covered by apps/calculator/src/content.test.ts).
+      - run: npm run calculator

@@ -4,7 +4,7 @@
  * templates their category and custom abilities/techniques, summoners the summoned template.
  */
 import { OWN_PREFIX, type Content } from '@faden/content'
-import { ID_PATTERN, CONTENT_KINDS, LEGACY_KIND_DIRS, emptyContent, type ContentKind, type ContentFiles } from '@faden/content/dateien'
+import { ID_PATTERN, CONTENT_KINDS, LEGACY_KIND_DIRS, emptyContent, type ContentKind, type ContentFiles } from '@faden/content/contentFiles'
 import { upcastContent } from '@faden/content/migrations'
 import { characterImageKey, critImageKey, enemyImageKey } from '@faden/shared'
 

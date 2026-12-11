@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { MOVEMENT_TYPES, forecast, reachableCells } from '@faden/rules'
-import { companionsOn, companionLevels } from './data/begleiter.ts'
-import { abilities } from './data/faehigkeiten.ts'
-import { combatArts } from './data/kampfkuenste.ts'
-import { terrain } from './data/gelaende.ts'
-import { classes } from './data/klassen.ts'
-import { weapons } from './data/waffen.ts'
+import { companionsOn, companionLevels } from './data/companions.ts'
+import { abilities } from './data/abilities.ts'
+import { combatArts } from './data/combatArts.ts'
+import { terrain } from './data/terrain.ts'
+import { classes } from './data/classes.ts'
+import { weapons } from './data/weapons.ts'
 import { encounterBudget, movementGrid } from './encounters.ts'
 import { ContentError, loadContent } from './registry.ts'
-import { coreWithCharacters, loadContentFiles, loadCoreContent } from './dateien.ts'
+import { coreWithCharacters, loadContentFiles, loadCoreContent } from './contentFiles.ts'
 import { enemyUnit, characterUnit, characterAbilities, learnedAbilities, learnedArts, toArt, unitFromClass } from './units.ts'
 
 // Heirs, companions, enemy templates and categories have lived in inhalte/ since E-135
@@ -318,7 +318,7 @@ describe('Content in the old folder format (E-66, move E-141)', () => {
   }
 
   it('reports a file whose ID does not match the file name', async () => {
-    const { loadContentFiles: load } = await import('./dateien.ts')
+    const { loadContentFiles: load } = await import('./contentFiles.ts')
     const { mkdirSync, writeFileSync } = await import('node:fs')
     const { join } = await import('node:path')
     const dir = await newDir()

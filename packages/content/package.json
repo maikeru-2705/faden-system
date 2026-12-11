@@ -10,7 +10,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./dateien": "./src/dateien.ts",
+    "./contentFiles": "./src/contentFiles.ts",
     "./migrations": "./src/migrations/index.ts"
   }
 }

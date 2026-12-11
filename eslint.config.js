@@ -28,7 +28,7 @@ export default tseslint.config(
     rules: { '@typescript-eslint/no-explicit-any': 'off' },
   },
   {
-    files: ['apps/web/**/*.{ts,tsx}', 'tools/rechner/**/*.ts'],
+    files: ['apps/web/**/*.{ts,tsx}', 'apps/calculator/**/*.ts'],
     languageOptions: { globals: { ...globals.browser } },
   },
   {

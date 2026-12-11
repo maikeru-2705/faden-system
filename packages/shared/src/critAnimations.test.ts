@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { validateCritAnimations } from './kritAnimationen.ts'
+import { validateCritAnimations } from './critAnimations.ts'
 
 describe('validates crit presets', () => {
   it('takes over the position of the weapon image and clamps it', () => {

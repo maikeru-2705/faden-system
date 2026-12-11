@@ -4,7 +4,7 @@
  */
 import type { FastifyInstance } from 'fastify'
 import { WebSocket } from 'ws'
-import { CONTENT_KINDS, loadContentFiles } from '@faden/content/dateien'
+import { CONTENT_KINDS, loadContentFiles } from '@faden/content/contentFiles'
 import { buildApp, setGmPassword, type Options } from './app.ts'
 import { CONFIG, Database } from './db/index.ts'
 import { COOKIE } from './auth.ts'

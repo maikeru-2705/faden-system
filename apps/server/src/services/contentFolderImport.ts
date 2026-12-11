@@ -6,7 +6,7 @@
  */
 import { existsSync } from 'node:fs'
 import { ContentError, coreData, loadContent, withOwnContent } from '@faden/content'
-import { hasContent, CONTENT_KINDS, loadContentFiles, emptyContent } from '@faden/content/dateien'
+import { hasContent, CONTENT_KINDS, loadContentFiles, emptyContent } from '@faden/content/contentFiles'
 import { CONFIG, type Database } from '../db/index.ts'
 
 export type MigrationResult =

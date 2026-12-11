@@ -38,7 +38,7 @@ Die SL baut Karten und Begegnungen **im Browser**, ohne Code anzufassen, und sta
      - Verstärkungen (Runde, Vorlage, Stufe, Anzahl, Zone).
      - **Budget live** (Gegnerkraft ÷ Gruppenkraft gegen das Ziel der Schwierigkeit, 08 §5).
      - „Im Spiel starten“.
-4. **Rechner** (`tools/rechner`) bekommt die Begegnungen beim Bauen aus `inhalte/`.
+4. **Rechner** (`apps/calculator`) bekommt die Begegnungen beim Bauen aus `inhalte/`.
 
 ## Schritte
 | # | Schritt | Fertig, wenn | Stand |

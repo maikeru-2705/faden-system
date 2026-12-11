@@ -2,7 +2,7 @@
  * Zero HP: downed, rescue countdown, death checks, wounds – docs/specs/01-kernregeln.md §5.
  */
 import { floor } from '@faden/shared'
-import type { ProbeResult } from './probe.ts'
+import type { ProbeResult } from './checks.ts'
 
 export const RESCUE_COUNTDOWN = 2
 export const WOUND_HP_FACTOR = 0.2

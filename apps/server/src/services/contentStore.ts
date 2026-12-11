@@ -1,6 +1,6 @@
 /** Content in the database: loading it, and checking changes from the workshop before they are stored. */
 import { ContentError, OWN_PREFIX, own, coreData, loadContent, withOwnContent, type Content } from '@faden/content'
-import { ID_PATTERN, type ContentKind, type ContentFiles, CONTENT_KINDS, emptyContent } from '@faden/content/dateien'
+import { ID_PATTERN, type ContentKind, type ContentFiles, CONTENT_KINDS, emptyContent } from '@faden/content/contentFiles'
 import { type GameState } from '@faden/game'
 import type { Change, Result } from '../app.ts'
 import { Database } from '../db/index.ts'

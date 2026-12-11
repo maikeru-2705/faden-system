@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { type FastifyReply } from 'fastify'
 import { type ImportStatus } from '@faden/shared'
 
-import { CONTENT_KINDS } from '@faden/content/dateien'
+import { CONTENT_KINDS } from '@faden/content/contentFiles'
 import { allEntries, displayName, readExchange, imageKey, dataUrlBytes, exportContent, withDependencies, type Entry } from '../services/exchange.ts'
 
 import { MAX_IMAGE_BYTES } from '../services/images.ts'

@@ -1,5 +1,5 @@
 /**
- * Images for the battle scene (E-81): one image per character or enemy template in daten/bilder/.
+ * Images for the battle scene (E-81): one image per character or enemy template in data/images/.
  * Keys: "figur_<id>", "gegner_<vorlage>", "karte_<id>" (map image, E-105) or "szene_<id>" (E-102)
  * – also the file name, hence only a–z, 0–9, _.
  */

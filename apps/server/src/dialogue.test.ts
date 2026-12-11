@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import { WebSocket } from 'ws'
-import { coreWithCharacters, loadCoreContent } from '@faden/content/dateien'
+import { coreWithCharacters, loadCoreContent } from '@faden/content/contentFiles'
 import { buildApp, setGmPassword } from './app.ts'
 import { Database } from './db/index.ts'
 import { COOKIE } from './auth.ts'

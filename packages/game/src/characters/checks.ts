@@ -3,8 +3,8 @@
  */
 import { probeChance } from '@faden/rules'
 import { SKILL_BONUS, SKILLS, characterUnit, characterMental, type Content } from '@faden/content'
-import { skillsOf } from './figuren.ts'
-import type { CheckRequest, GameState } from './state.ts'
+import { skillsOf } from './rules.ts'
+import type { CheckRequest, GameState } from '../state.ts'
 
 export const STAT_LABELS: Record<string, string> = {
   knowledge: 'Wissen',

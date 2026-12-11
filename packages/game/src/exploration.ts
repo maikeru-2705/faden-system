@@ -6,14 +6,11 @@ import { reachableCells, type MovementType } from '@faden/rules'
 import { characterUnit, movementGrid, terrainAt, type Content, type GameMap } from '@faden/content'
 import type { Rng } from '@faden/shared'
 import { apply, type GameEvent } from './events.ts'
-import { closedDoors, combatUnit, hiddenTilesMap } from './einheiten.ts'
-import { auraRolls } from './flaeche.ts'
-import { exploredFree, SPONTANEOUS, type UnitState, type GameState } from './state.ts'
-
-type Actor = { role: 'gm'; name: string } | { role: 'player'; id: string; name: string }
-type Result = { ok: true; events: GameEvent[] } | { ok: false; error: string }
-const ok = (...events: GameEvent[]): Result => ({ ok: true, events: events })
-const error = (f: string): Result => ({ ok: false, error: f })
+import { closedDoors, combatUnit, hiddenTilesMap } from './units.ts'
+import { auraRolls } from './combat/areas.ts'
+import { exploredFree, SPONTANEOUS, type GameState } from './state.ts'
+import { type Actor, type Result, fail, ok } from './result.ts'
+import { heroUnits, defaultParticipants, newMarker, encounterEnemies } from './encounter/setup.ts'
 
 export type ExplorationCommand =
   | { type: 'start_exploration'; map: string; startZone?: string; participants?: string[] }
@@ -142,83 +139,75 @@ function nextFree(c: Content, gameState: GameState, mapId: string, x: number, y:
   return null
 }
 
-/** Bauteile aus befehle.ts (dort definiert; hier übergeben, um einen Ring-Import zu vermeiden). */
-export interface Parts {
-  defaultParticipants: (c: Content, gameState: GameState) => string[]
-  heroUnits: (c: Content, gameState: GameState, ids: string[], tiles: Array<[number, number]>) => UnitState[] | string
-  encounterEnemies: (c: Content, encounterId: string, gameState?: GameState) => UnitState[]
-  newMarker: (c: Content, gameState: GameState, template: string, level: number, x: number, y: number, name?: string) => UnitState
-}
-
-export function explorationCommand(c: Content, gameState: GameState, actor: Actor, b: ExplorationCommand, rng: Rng, build: Parts): Result {
+export function explorationCommand(c: Content, gameState: GameState, actor: Actor, b: ExplorationCommand, rng: Rng): Result {
   const gm = actor.role === 'gm'
-  if (!gm && b.type !== 'explore_move') return error('Das darf nur die Spielleitung.')
+  if (!gm && b.type !== 'explore_move') return fail('Das darf nur die Spielleitung.')
   switch (b.type) {
     case 'start_exploration': {
-      if (gameState.encounter) return error('Erst die Begegnung beenden.')
-      if (gameState.exploration) return error('Es läuft schon eine Erkundung.')
+      if (gameState.encounter) return fail('Erst die Begegnung beenden.')
+      if (gameState.exploration) return fail('Es läuft schon eine Erkundung.')
       const map = c.maps.get(b.map)
-      if (!map) return error('Diese Karte gibt es nicht.')
-      if (map.kind !== 'exploration') return error(`${map.name} ist eine Kampfkarte – Erkundung geht nur auf Erkundungskarten.`)
+      if (!map) return fail('Diese Karte gibt es nicht.')
+      if (map.kind !== 'exploration') return fail(`${map.name} ist eine Kampfkarte – Erkundung geht nur auf Erkundungskarten.`)
       const starts = map.zones.filter((z) => z.kind === 'start')
       const zone = b.startZone ? starts.find((z) => z.id === b.startZone) : starts[0]
-      if (!zone) return error(b.startZone ? 'Diese Startzone gibt es auf der Karte nicht.' : 'Die Karte braucht eine Startzone.')
-      const heroes = build.heroUnits(c, gameState, b.participants ?? build.defaultParticipants(c, gameState), zone.tiles)
-      if (typeof heroes === 'string') return error(heroes)
+      if (!zone) return fail(b.startZone ? 'Diese Startzone gibt es auf der Karte nicht.' : 'Die Karte braucht eine Startzone.')
+      const heroes = heroUnits(c, gameState, b.participants ?? defaultParticipants(c, gameState), zone.tiles)
+      if (typeof heroes === 'string') return fail(heroes)
       return ok({ type: 'exploration/started', map: map.id, units: heroes })
     }
     case 'explore_move': {
-      if (!exploredFree(gameState)) return error(gameState.encounter ? 'Im Kampf wird mit Zügen gezogen.' : 'Gerade wird nicht erkundet.')
+      if (!exploredFree(gameState)) return fail(gameState.encounter ? 'Im Kampf wird mit Zügen gezogen.' : 'Gerade wird nicht erkundet.')
       const e = gameState.units[b.id]
-      if (!e || !e.active) return error('Diese Einheit ist nicht auf der Karte.')
+      if (!e || !e.active) return fail('Diese Einheit ist nicht auf der Karte.')
       if (!gm) {
-        if (e.side !== 'player' || e.playerId !== actor.id) return error(`${e.name} wird nicht von dir gesteuert.`)
-        if (gameState.exploration!.locked) return error('Die Spielleitung hat die Bewegung gerade angehalten.')
+        if (e.side !== 'player' || e.playerId !== actor.id) return fail(`${e.name} wird nicht von dir gesteuert.`)
+        if (gameState.exploration!.locked) return fail('Die Spielleitung hat die Bewegung gerade angehalten.')
       }
-      if (e.x === b.x && e.y === b.y) return error('Da steht die Figur schon.')
-      if (!explorationRange(c, gameState, e.id, gm).has(k(b.x, b.y))) return error('Dorthin kommt die Figur nicht.')
+      if (e.x === b.x && e.y === b.y) return fail('Da steht die Figur schon.')
+      if (!explorationRange(c, gameState, e.id, gm).has(k(b.x, b.y))) return fail('Dorthin kommt die Figur nicht.')
       return ok({ type: 'unit/dragged', id: e.id, x: b.x, y: b.y })
     }
     case 'reveal_area': {
-      if (!gameState.exploration) return error('Gerade wird nicht erkundet.')
+      if (!gameState.exploration) return fail('Gerade wird nicht erkundet.')
       const z = c.maps.get(gameState.exploration.map)?.zones.find((x) => x.id === b.area && x.kind === 'area')
-      if (!z) return error('Diesen Bereich gibt es nicht.')
+      if (!z) return fail('Diesen Bereich gibt es nicht.')
       if (gameState.exploration.revealed.includes(z.id) === b.revealed)
-        return error(b.revealed ? 'Der Bereich ist schon aufgedeckt.' : 'Der Bereich ist schon verdeckt.')
+        return fail(b.revealed ? 'Der Bereich ist schon aufgedeckt.' : 'Der Bereich ist schon verdeckt.')
       return ok({ type: 'area/revealed', area: z.id, revealed: b.revealed })
     }
     case 'lock_exploration':
-      if (!gameState.exploration) return error('Gerade wird nicht erkundet.')
+      if (!gameState.exploration) return fail('Gerade wird nicht erkundet.')
       return ok({ type: 'exploration/locked', locked: b.on })
     case 'place_marker': {
-      if (!exploredFree(gameState)) return error(gameState.encounter ? 'Im Kampf setzt die SL keine Marken.' : 'Gerade wird nicht erkundet.')
-      if (!tileFree(c, gameState, gameState.exploration!.map, b.x, b.y)) return error('Das Feld ist besetzt oder nicht begehbar.')
+      if (!exploredFree(gameState)) return fail(gameState.encounter ? 'Im Kampf setzt die SL keine Marken.' : 'Gerade wird nicht erkundet.')
+      if (!tileFree(c, gameState, gameState.exploration!.map, b.x, b.y)) return fail('Das Feld ist besetzt oder nicht begehbar.')
       if ('character' in b) {
-        if (gameState.units[`figur:${b.character}`]) return error('Die Figur ist schon auf der Karte.')
-        const e = build.heroUnits(c, gameState, [b.character], [[b.x, b.y]])
-        if (typeof e === 'string') return error(e)
+        if (gameState.units[`figur:${b.character}`]) return fail('Die Figur ist schon auf der Karte.')
+        const e = heroUnits(c, gameState, [b.character], [[b.x, b.y]])
+        if (typeof e === 'string') return fail(e)
         return ok({ type: 'marker/placed', unit: e[0]! })
       }
       const g = c.enemies.get(b.template)
-      if (!g) return error('Diese Gegnervorlage gibt es nicht.')
+      if (!g) return fail('Diese Gegnervorlage gibt es nicht.')
       const level = Math.max(1, Math.min(50, Math.round(b.level)))
-      return ok({ type: 'marker/placed', unit: build.newMarker(c, gameState, b.template, level, b.x, b.y, b.name?.trim() || undefined) })
+      return ok({ type: 'marker/placed', unit: newMarker(c, gameState, b.template, level, b.x, b.y, b.name?.trim() || undefined) })
     }
     case 'remove_marker': {
-      if (!exploredFree(gameState)) return error('Marken entfernt die SL nur außerhalb des Kampfs.')
-      if (!gameState.units[b.id]) return error('Diese Marke gibt es nicht.')
+      if (!exploredFree(gameState)) return fail('Marken entfernt die SL nur außerhalb des Kampfs.')
+      if (!gameState.units[b.id]) return fail('Diese Marke gibt es nicht.')
       return ok({ type: 'marker/removed', id: b.id })
     }
     case 'combat_here': {
-      if (!exploredFree(gameState)) return error(gameState.encounter ? 'Es wird schon gekämpft.' : 'Gerade wird nicht erkundet.')
+      if (!exploredFree(gameState)) return fail(gameState.encounter ? 'Es wird schon gekämpft.' : 'Gerade wird nicht erkundet.')
       const mapId = gameState.exploration!.map
       const units = Object.values(gameState.units).map((e) => ({ ...e }))
       if (b.encounter) {
         const enc = c.encounters.get(b.encounter)
-        if (!enc) return error('Diese Begegnung gibt es nicht.')
-        if (enc.map !== mapId) return error('Diese Begegnung gehört zu einer anderen Karte.')
+        if (!enc) return fail('Diese Begegnung gibt es nicht.')
+        if (enc.map !== mapId) return fail('Diese Begegnung gehört zu einer anderen Karte.')
         const occupied = new Set(units.filter((e) => e.active).map((e) => k(e.x, e.y)))
-        for (const g of build.encounterEnemies(c, b.encounter, gameState)) {
+        for (const g of encounterEnemies(c, b.encounter, gameState)) {
           // Steht dort schon jemand, rückt der Gegner aufs nächste freie Feld
           if (g.active) {
             const f = nextFree(c, gameState, mapId, g.x, g.y, occupied)
@@ -231,8 +220,8 @@ export function explorationCommand(c: Content, gameState: GameState, actor: Acto
           units.push(g)
         }
       }
-      if (!units.some((e) => e.active && e.side === 'enemy')) return error('Keine Gegner auf der Karte: erst Marken setzen oder eine Begegnung wählen.')
-      if (!units.some((e) => e.active && e.side === 'player')) return error('Keine Helden auf der Karte.')
+      if (!units.some((e) => e.active && e.side === 'enemy')) return fail('Keine Gegner auf der Karte: erst Marken setzen oder eine Begegnung wählen.')
+      if (!units.some((e) => e.active && e.side === 'player')) return fail('Keine Helden auf der Karte.')
       // Bereiche, in denen gekämpft wird, deckt der Kampf auf
       const hidden = hiddenTiles(c, gameState)
       const map = c.maps.get(mapId)!
@@ -253,8 +242,8 @@ export function explorationCommand(c: Content, gameState: GameState, actor: Acto
       return ok(start, ...(auras ? [auras] : []))
     }
     case 'end_exploration':
-      if (!gameState.exploration) return error('Gerade wird nicht erkundet.')
-      if (gameState.encounter) return error('Erst den Kampf beenden.')
+      if (!gameState.exploration) return fail('Gerade wird nicht erkundet.')
+      if (gameState.encounter) return fail('Erst den Kampf beenden.')
       return ok({ type: 'exploration/ended' })
   }
 }

@@ -4,7 +4,7 @@
  * abschließen bleibt Sache der SL (E-80).
  */
 import type { Content, Victory } from '@faden/content'
-import { SPONTANEOUS, type Outcome, type UnitState, type GameState } from './state.ts'
+import { SPONTANEOUS, type Outcome, type UnitState, type GameState } from '../state.ts'
 
 export interface VictoryRow {
   text: string

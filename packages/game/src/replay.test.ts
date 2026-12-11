@@ -12,9 +12,12 @@ import { seededRng } from '@faden/shared'
 import { loadCoreContent } from '@faden/content/dateien'
 import { upcastEvent, upcastJson } from '@faden/content/migrations'
 import { apply, build, type GameEvent } from './events.ts'
-import { attackForecast, executeCommand, type Actor, type Command } from './befehle.ts'
-import { moveRange, weaponsOf } from './einheiten.ts'
+import { executeCommand } from './commands/execute.ts'
+import { moveRange, weaponsOf } from './units.ts'
 import { emptyState, type GameState } from './state.ts'
+import { type Actor } from './result.ts'
+import { type Command } from './commands/types.ts'
+import { attackForecast } from './combat/attack.ts'
 
 const c = loadCoreContent()
 const GM: Actor = { role: 'gm', name: 'SL' }

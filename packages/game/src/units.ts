@@ -4,7 +4,7 @@
 import { attackCells, manhattan, reachableCells, type CombatBonus, type CombatUnit, type SkillEffect, type Stats, type Weapon } from '@faden/rules'
 import { enemyUnit, characterUnit, movementGrid, talismanAbilities, terrainAt, characterWeapons, toWeapon, type Content, type GameMap } from '@faden/content'
 import { occupancy, isPredictable, type UnitState, type GameState } from './state.ts'
-import { hasStatus } from './zustaende.ts'
+import { hasStatus } from './statuses.ts'
 import type { GameEvent } from './events.ts'
 
 const get = <T>(m: ReadonlyMap<string, T>, id: string, kind: string): T => {

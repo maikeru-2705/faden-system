@@ -3,12 +3,12 @@
  * der Reducer ist rein und deterministisch, damit Server und Browser denselben Stand haben.
  */
 import type { DownedState, MovementRankType, Stats, Strike, WeaponType } from '@faden/rules'
-import type { Creation, CharacterState, Slots, SlotChoice } from './figuren.ts'
+import type { Creation, CharacterState, Slots, SlotChoice } from './characters/rules.ts'
 import { SLOTS } from '@faden/content'
 import type { Announcement, Crop, UnitState, CheckRequest, Side, GameState } from './state.ts'
 import { type Outcome, exploredFree, emptyState, SPONTANEOUS } from './state.ts'
-import { afterPhaseEnd, type StatusEntry } from './zustaende.ts'
-import type { Cloud } from './flaeche.ts'
+import { afterPhaseEnd, type StatusEntry } from './statuses.ts'
+import type { Cloud } from './combat/areas.ts'
 
 export interface CombatSequence {
   id: string

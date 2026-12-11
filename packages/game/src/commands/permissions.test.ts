@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { seededRng } from '@faden/shared'
 import { loadContentFiles } from '@faden/content/dateien'
 import { coreData, loadContent, withOwnContent } from '@faden/content'
-import { apply, executeCommand, emptyCreation, emptyState, OPEN_DRAFTS, type Actor, type Command } from './index.ts'
+import { apply, executeCommand, emptyCreation, emptyState, OPEN_DRAFTS } from '../index.ts'
+import { type Actor } from '../result.ts'
+import { type Command } from './types.ts'
 
 const c = loadContent(withOwnContent(coreData(), loadContentFiles()))
 const PIA: Actor = { role: 'player', id: 'p1', name: 'Pia' }

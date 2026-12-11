@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { scriptedRng, seededRng } from '@faden/shared'
 import { loadCoreContent } from '@faden/content/dateien'
 import { apply, build, type GameEvent } from './events.ts'
-import { executeCommand, attackForecast, type Actor, type Command } from './befehle.ts'
-import { attackRange, moveRange, healTargetsOf, combatUnit, staffRange, weaponsOf, spellsUsedUp } from './einheiten.ts'
+import { executeCommand } from './commands/execute.ts'
+import { attackRange, moveRange, healTargetsOf, combatUnit, staffRange, weaponsOf, spellsUsedUp } from './units.ts'
 import { levelAbilities } from '@faden/content'
 import { isPredictable, emptyState, type GameState } from './state.ts'
-import { victoryState } from './sieg.ts'
+import { victoryState } from './encounter/victory.ts'
+import { type Actor } from './result.ts'
+import { type Command } from './commands/types.ts'
+import { attackForecast } from './combat/attack.ts'
 
 const c = loadCoreContent()
 /** Würfel: jeder W100 eine 100 (Auslöser mit Chance greifen nie) bzw. eine 1 (greifen immer). */

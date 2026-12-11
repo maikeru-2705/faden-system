@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { seededRng } from '@faden/shared'
 import { loadContent } from '@faden/content'
 import { coreWithCharacters } from '@faden/content/dateien'
-import { apply, type GameEvent } from './events.ts'
-import { executeCommand, type Actor, type Command } from './befehle.ts'
-import { emptyState, type GameState } from './state.ts'
+import { apply, type GameEvent } from '../events.ts'
+import { executeCommand } from '../commands/execute.ts'
+import { emptyState, type GameState } from '../state.ts'
+import { type Actor } from '../result.ts'
+import { type Command } from '../commands/types.ts'
 
 // Kampfgespräche (E-133): Vorlage mit allgemeinem Gespräch und einem mit Bram; die Begegnung ersetzt das mit Bram
 const core = coreWithCharacters()

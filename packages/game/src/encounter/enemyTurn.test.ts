@@ -4,9 +4,11 @@
  */
 import { describe, expect, it } from 'vitest'
 import { loadCoreContent } from '@faden/content/dateien'
-import { apply } from './events.ts'
-import { executeCommand, type Actor, type Command } from './befehle.ts'
-import { emptyState, type GameState } from './state.ts'
+import { apply } from '../events.ts'
+import { executeCommand } from '../commands/execute.ts'
+import { emptyState, type GameState } from '../state.ts'
+import { type Actor } from '../result.ts'
+import { type Command } from '../commands/types.ts'
 
 const c = loadCoreContent()
 const GM: Actor = { role: 'gm', name: 'SL' }

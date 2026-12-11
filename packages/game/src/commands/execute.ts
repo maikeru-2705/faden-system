@@ -1,0 +1,457 @@
+/**
+ * Befehle: Wer darf was, und was folgt daraus? Ergebnis sind Ereignisse (mit allen Würfen) oder ein Fehler.
+ * Der Server ruft das auf; der Browser darf es für Vorschauen nutzen, verbindlich ist der Server.
+ */
+import { rollD100, type Rng, isUnitImageKey, imageCharacter } from '@faden/shared'
+import { chanceOf, healAmount, healingBonus, manhattan, probeChance, rollProbe } from '@faden/rules'
+import { toWeapon, type Content } from '@faden/content'
+import { apply, type GameEvent } from '../events.ts'
+import { moveRange, remainingAfterAction, combatUnit, range, weaponsOf } from '../units.ts'
+import { resolveAnnounced, gambitAnnounceable } from '../combat/abilities.ts'
+import { auraRolls, cloudAt, cloudRoll } from '../combat/areas.ts'
+import { exploredFree, canAct, type GameState } from '../state.ts'
+import { requestedCheck } from '../characters/checks.ts'
+import { checkOutcome } from '../encounter/victory.ts'
+import { CHARACTER_COMMANDS, characterCommand, healProgress, idleProgress, type CharacterCommand } from '../characters/commands.ts'
+import { withCharacters } from '../characters/rules.ts'
+import { enemySuggestion, openEnemies } from '../encounter/enemyAi.ts'
+import { ACTION_COMMANDS, actionCommand, type ActionCommand } from '../combat/actions.ts'
+import { EXPLORATION_COMMANDS, explorationCommand, ALLOWED_IN_EXPLORATION, campHp, type ExplorationCommand } from '../exploration.ts'
+import { type Actor, type Result, fail, ok } from '../result.ts'
+import { type Command } from './types.ts'
+import { encounterUnits } from '../encounter/setup.ts'
+import { checkCanAct, mayControl } from './permissions.ts'
+import { attack } from '../combat/attack.ts'
+import { abilityName, changePhase } from '../encounter/phases.ts'
+
+// ── Befehl ausführen ─────────────────────────────────────────────────────────
+/** Was geht, wenn der Ausgang feststeht (E-138): nur noch abschließen, zurücknehmen und was nichts auf der Karte ändert. */
+const AFTER_OUTCOME = new Set<Command['type']>([
+  'end_encounter',
+  'encounter_outcome',
+  'image_crop',
+  'show_scene',
+  'end_scene',
+  'assign',
+  'chat',
+  'request_check',
+  'cancel_check',
+  'check',
+])
+
+export function executeCommand(contentData: Content, gameState: GameState, actor: Actor, b: Command, rng: Rng): Result {
+  if (gameState.outcome && !AFTER_OUTCOME.has(b.type))
+    return fail(
+      gameState.outcome.kind === 'victory'
+        ? 'Die Begegnung ist gewonnen – die Spielleitung schließt sie ab.'
+        : 'Die Begegnung ist verloren – die Spielleitung schließt sie ab.',
+    )
+  const r = commandRaw(contentData, gameState, actor, b, rng)
+  if (!r.ok || b.type === 'encounter_outcome') return r
+  // Sieg oder Niederlage von selbst erkennen (E-138)
+  let isNew = gameState
+  for (const ev of r.events) isNew = apply(isNew, ev)
+  const a = checkOutcome(withCharacters(contentData, isNew.characters, isNew.heirSlots), isNew)
+  return a ? ok(...r.events, { type: 'encounter/outcome', outcome: a }) : r
+}
+
+function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b: Command, rng: Rng): Result {
+  // Freigegebene Spielerfiguren gehören ab hier zu den Spieldaten (E-70)
+  const c = withCharacters(contentData, gameState.characters, gameState.heirSlots)
+  const gmOnly = () => (actor.role === 'gm' ? null : fail('Das darf nur die Spielleitung.'))
+  // Erkundung ohne Kampf (E-132): keine Züge, keine Angriffe – nur freie Handlungen
+  if (
+    exploredFree(gameState) &&
+    'id' in b &&
+    !ALLOWED_IN_EXPLORATION.has(b.type) &&
+    !EXPLORATION_COMMANDS.has(b.type) &&
+    !['gm_unit', 'cancel_check', 'image_crop'].includes(b.type)
+  )
+    return fail('Das geht nur im Kampf.')
+  if (exploredFree(gameState) && ['end_phase', 'enemy_turn', 'begin_combat', 'deploy'].includes(b.type)) return fail('Das geht nur im Kampf.')
+  if (EXPLORATION_COMMANDS.has(b.type)) return explorationCommand(c, gameState, actor, b as ExplorationCommand, rng)
+  switch (b.type) {
+    case 'start_encounter': {
+      const no = gmOnly()
+      if (no) return no
+      if (gameState.exploration) return fail('Während der Erkundung beginnt der Kampf auf der Karte („Kampf hier beginnen“).')
+      const units = encounterUnits(c, gameState, b.encounter, b.startZone, b.participants)
+      if (typeof units === 'string') return fail(units)
+      const enc = c.encounters.get(b.encounter)!
+      // Aufstellung (E-104): Startfelder der gewählten Zone; die Spieler stellen um, die SL beginnt den Kampf
+      const zone = c.maps.get(enc.map)!.zones.find((z) => z.id === (b.startZone ?? enc.startZones[0]))
+      const deployment = b.deployment && zone ? zone.tiles.map(([x, y]) => `${x},${y}`) : undefined
+      const start: GameEvent = {
+        type: 'encounter/started',
+        encounter: b.encounter,
+        map: enc.map,
+        units: units,
+        noRetreat: b.encounter.startsWith('oneshot'),
+        ...(deployment ? { deployment: deployment } : {}),
+        ...(b.starts === 'enemy' ? { starts: 'enemy' as const } : {}),
+      }
+      // Ohne Aufstellung beginnt der Kampf sofort: Auren mit Chance für die erste Phase (E-123)
+      const auras = deployment ? null : auraRolls(c, apply(gameState, start), b.starts ?? 'player', rng)
+      return ok(start, ...(auras ? [auras] : []))
+    }
+    case 'deploy': {
+      if (!gameState.deployment) return fail('Der Kampf läuft schon – aufstellen geht nur davor.')
+      const e = gameState.units[b.id]
+      if (!e || !e.active || e.side !== 'player') return fail('Nur eigene Einheiten lassen sich aufstellen.')
+      if (actor.role !== 'gm' && e.playerId !== actor.id) return fail(`${e.name} wird nicht von dir gesteuert.`)
+      if (!gameState.deployment.includes(`${b.x},${b.y}`)) return fail('Nur auf die Startfelder.')
+      const here = Object.values(gameState.units).find((u) => u.active && u.id !== e.id && u.x === b.x && u.y === b.y)
+      if (here && here.side !== 'player') return fail('Dort steht ein Gegner.')
+      return ok({ type: 'unit/deployed', id: e.id, x: b.x, y: b.y, ...(here ? { swap: { id: here.id, x: e.x, y: e.y } } : {}) })
+    }
+    case 'image_crop': {
+      // SL: jedes Bild; Spieler: nur Porträt/Nahaufnahme der eigenen Figur (wie beim Hochladen, E-94)
+      if (!isUnitImageKey(b.key)) return fail('Ausschnitte gibt es nur für Figuren- und Gegnerbilder.')
+      const owner = imageCharacter(b.key)
+      if (actor.role !== 'gm' && (!owner || gameState.characters[owner]?.owner !== actor.id)) return fail('Nur das Bild deiner eigenen Figur.')
+      const a = b.crop
+      if (a) {
+        const valid =
+          [a.x, a.y, a.w, a.h].every((v) => typeof v === 'number' && v >= 0 && v <= 1) && a.w > 0.02 && a.h > 0.02 && a.x + a.w <= 1.0001 && a.y + a.h <= 1.0001
+        if (!valid || (a.form !== 'circle' && a.form !== 'square')) return fail('Ungültiger Ausschnitt.')
+      }
+      return ok({ type: 'image/crop', key: b.key, crop: a ? { x: a.x, y: a.y, w: a.w, h: a.h, form: a.form } : null })
+    }
+    case 'open_barrier': {
+      const no = gmOnly()
+      if (no) return no
+      const e = gameState.units[b.id]
+      if (!e?.barrier) return fail('Diese Einheit hat keine Barriere.')
+      if (!e.barrier.sealed) return fail('Die Barriere ist schon offen.')
+      return ok({ type: 'barrier/opened', id: e.id })
+    }
+    case 'break_circle': {
+      const no = gmOnly()
+      if (no) return no
+      const e = gameState.units[b.id]
+      if (!e?.barrier) return fail('Diese Einheit hat keine Barriere.')
+      if (e.barrier.circles <= 0) return fail('Alle Kreise sind schon gebrochen.')
+      return ok({
+        type: 'barrier/hit',
+        id: e.id,
+        damage: 0,
+        circles: e.barrier.circles - 1,
+        points: e.barrier.max,
+        broken: 1,
+        sealed: e.barrier.sealed,
+        ...(b.reason ? { reason: b.reason } : {}),
+      })
+    }
+    case 'announce': {
+      const no = gmOnly()
+      if (no) return no
+      const e = gameState.units[b.id]
+      if (!e || !e.active) return fail('Einheit nicht auf der Karte.')
+      const o = gambitAnnounceable(c, gameState, e, b.ability).find((x) => x.id === b.option)
+      if (!o) return fail('Diese Richtung bzw. dieses Ziel ist nicht möglich.')
+      return ok({
+        type: 'gambit/announced',
+        announcement: { id: `a${gameState.seq}`, from: e.id, ability: b.ability, option: b.option, tiles: o.tiles ?? [], round: gameState.round },
+      })
+    }
+    case 'execute_announced': {
+      const no = gmOnly()
+      if (no) return no
+      const a = gameState.announcements?.find((x) => x.id === b.announcement)
+      if (!a) return fail('Diese Ankündigung gibt es nicht mehr.')
+      const e = checkCanAct(gameState, actor, a.from)
+      if (typeof e === 'string') return fail(e)
+      const w = resolveAnnounced(c, gameState, e, a.ability, a.option, rng)
+      if (typeof w === 'string') return fail(w)
+      return ok({ type: 'gambit/announcement_cleared', id: a.id }, w)
+    }
+    case 'discard_announcement': {
+      const no = gmOnly()
+      if (no) return no
+      if (!gameState.announcements?.some((x) => x.id === b.announcement)) return fail('Diese Ankündigung gibt es nicht mehr.')
+      return ok({ type: 'gambit/announcement_cleared', id: b.announcement })
+    }
+    case 'close_target_announcement':
+      if (!gameState.encounter || !gameState.targetAnnouncement) return fail('Gerade gibt es keine Zielansage.')
+      return ok({ type: 'target/announcement_cleared' })
+    case 'begin_combat': {
+      const no = gmOnly()
+      if (no) return no
+      if (!gameState.deployment) return fail('Der Kampf läuft schon.')
+      const auras = auraRolls(c, gameState, gameState.phase, rng)
+      return ok({ type: 'combat/started' }, ...(auras ? [auras] : []))
+    }
+    case 'request_check': {
+      const no = gmOnly()
+      if (no) return no
+      const f = c.characters.get(b.character)
+      if (!f) return fail('Diese Figur gibt es nicht.')
+      const player = gameState.assignment[b.character] ?? gameState.characters[b.character]?.owner ?? null
+      return ok({
+        type: 'check/requested',
+        request: {
+          id: `pa${gameState.seq}`,
+          character: b.character,
+          player: player,
+          value: b.value,
+          difficulty: b.difficulty,
+          ...(b.skill ? { skill: b.skill } : {}),
+          ...(b.bonus ? { bonus: b.bonus } : {}),
+          ...(b.note ? { note: b.note } : {}),
+        },
+      })
+    }
+    case 'cancel_check': {
+      const no = gmOnly()
+      if (no) return no
+      if (!gameState.checkRequests?.some((a) => a.id === b.id)) return fail('Diese Anfrage gibt es nicht mehr.')
+      return ok({ type: 'check/cancelled', id: b.id })
+    }
+    case 'show_scene': {
+      const no = gmOnly()
+      if (no) return no
+      if (!c.scenes.has(b.scene)) return fail('Diese Szene gibt es nicht.')
+      const an = b.on && b.on.length ? [...new Set(b.on)] : null
+      return ok({ type: 'scene/shown', scene: b.scene, on: an })
+    }
+    case 'end_scene': {
+      const no = gmOnly()
+      if (no) return no
+      if (!gameState.scene) return fail('Es wird gerade keine Szene gezeigt.')
+      return ok({ type: 'scene/ended' })
+    }
+    case 'make_camp': {
+      const no = gmOnly()
+      if (no) return no
+      if (gameState.encounter) return fail('Erst die Begegnung beenden, dann das Lager aufschlagen.')
+      const hp = campHp(c, gameState)
+      return ok({ type: 'camp/made', ...(hp ? { hp } : {}) })
+    }
+    case 'end_encounter':
+      return gmOnly() ?? ok(...idleProgress(c, gameState, rng), { type: 'encounter/ended', ...(gameState.outcome ? { outcome: gameState.outcome.kind } : {}) })
+    case 'encounter_outcome': {
+      const no = gmOnly()
+      if (no) return no
+      if (!gameState.encounter) return fail('Es läuft keine Begegnung.')
+      if (b.kind === null) return gameState.outcome ? ok({ type: 'encounter/outcome', outcome: null }) : fail('Es steht noch kein Ausgang fest.')
+      const reason = b.reason?.trim().slice(0, 200)
+      return ok({ type: 'encounter/outcome', outcome: { kind: b.kind, ...(reason ? { reason: reason } : {}) } })
+    }
+    case 'assign': {
+      const no = gmOnly()
+      if (no) return no
+      if (!c.characters.has(b.character)) return fail(`Figur ${b.character} gibt es nicht.`)
+      return ok({ type: 'assignment/set', character: b.character, player: b.player, ...(b.playerName ? { playerName: b.playerName } : {}) })
+    }
+    case 'move': {
+      const canto = gameState.units[b.id]
+      const e = canto?.hasActed && (canto.rest ?? 0) > 0 && canAct(canto) ? canto : checkCanAct(gameState, actor, b.id)
+      if (typeof e === 'string') return fail(e)
+      if (e === canto && e.hasActed) {
+        const d = mayControl(gameState, actor, e)
+        if (d) return fail(d)
+      } else if (e.hasMoved) return fail(`${e.name} hat sich schon bewegt.`)
+      const cost = moveRange(c, gameState, e.id).get(`${b.x},${b.y}`)
+      if (cost === undefined) return fail('Dieses Feld ist nicht erreichbar.')
+      const cloud = cloudAt(gameState, b.x, b.y)
+      const enters = cloud && cloudAt(gameState, e.x, e.y)?.id !== cloud.id
+      // Wer eine Wolke betritt, hat gewürfelt: dieser Zug lässt sich nicht zurücknehmen
+      const moved: GameEvent = { type: 'unit/moved', id: e.id, x: b.x, y: b.y, cost: cost, ...(enters ? { final: true } : {}) }
+      return ok(moved, ...(enters ? cloudRoll(c, apply(gameState, moved), cloud, { ...e, x: b.x, y: b.y }, rng, 'betreten') : []))
+    }
+    case 'undo_turn': {
+      const e = checkCanAct(gameState, actor, b.id)
+      if (typeof e === 'string') return fail(e)
+      if (!e.hasMoved) return fail(`${e.name} hat sich noch nicht bewegt.`)
+      if (!e.before) return fail(`Der Zug von ${e.name} lässt sich nicht mehr zurücknehmen.`)
+      const [x, y] = e.before
+      if (Object.values(gameState.units).some((u) => u.active && u.id !== e.id && u.x === x && u.y === y)) return fail('Das alte Feld ist inzwischen besetzt.')
+      return ok({ type: 'unit/withdrawn', id: e.id, x, y })
+    }
+    case 'switch_weapon': {
+      const e = gameState.units[b.id]
+      if (!e) return fail('Diese Einheit gibt es nicht.')
+      const d = mayControl(gameState, actor, e)
+      if (d) return fail(d)
+      if (!weaponsOf(c, e).includes(b.weapon)) return fail('Diese Waffe hat die Einheit nicht.')
+      return ok({ type: 'unit/weapon', id: e.id, weapon: b.weapon })
+    }
+    case 'attack':
+      return attack(c, gameState, actor, b, rng)
+    case 'heal': {
+      const e = checkCanAct(gameState, actor, b.id)
+      if (typeof e === 'string') return fail(e)
+      const target = gameState.units[b.target]
+      if (!target || target.side !== e.side || !target.active) return fail('Nur verbündete Einheiten auf der Karte können geheilt werden.')
+      const staff = c.weapons.get(b.staff)
+      if (!staff || staff.kind !== 'staff' || !weaponsOf(c, e).includes(staff.id))
+        return fail(staff?.spell ? `${staff.name} ist für diese Begegnung aufgebraucht.` : 'Dafür braucht es einen Stab oder Heilzauber.')
+      const [min, max] = range(c, gameState, e.id, staff.id)
+      const d = manhattan(e, target)
+      if (d < min || d > max) return fail(`${target.name} ist außer Reichweite von ${staff.name} (${min}–${max}).`)
+      if (target.downed && target.torpor >= 4) return fail(`${target.name} ist ganz erstarrt. Erst Wachrütteln oder Benennen, dann heilen.`)
+      if (target.downed && target.stoodUpUsed) return fail(`${target.name} ist in diesem Kampf schon einmal durch Heilen aufgestanden.`)
+      if (!target.downed && target.hp >= target.maxHp) return fail(`${target.name} hat volle HP.`)
+      const healer = combatUnit(c, gameState, e.id, staff.id)
+      // Heil-Fähigkeiten mit Chance (E-123): Bonus bzw. kostenloser Heilzauber
+      const triggered: string[] = []
+      let extra = 0
+      let free = false
+      for (const fx of healer.effects ?? []) {
+        if (fx.type !== 'healing' || !fx.chance) continue
+        if (fx.free && !staff.spell) continue
+        const chance = chanceOf(fx.chance, healer.stats)
+        const roll = rollD100(rng)
+        if (roll > chance) continue
+        extra += fx.plus
+        if (fx.free) free = true
+        triggered.push(`${abilityName(c, fx)} (${roll} gegen ${chance} %)`)
+      }
+      const amount = healAmount(healer, toWeapon(staff)) + healingBonus(healer.effects ?? []) + extra
+      const hpAfter = Math.min(target.maxHp, target.hp + amount)
+      // Fürsorge: Wer heilt, heilt sich um einen Anteil mit
+      const self = (healer.effects ?? []).reduce((m, fx) => (fx.type === 'healing' ? Math.max(m, fx.selfPercent ?? 0) : m), 0)
+      const plus = self && target.id !== e.id ? Math.floor(((hpAfter - target.hp) * self) / 100) : 0
+      const healing: Extract<GameEvent, { type: 'healing' }> = {
+        type: 'healing',
+        from: e.id,
+        target: target.id,
+        staff: staff.id,
+        amount: hpAfter - target.hp,
+        hpAfter: hpAfter,
+        standsUp: target.downed !== null,
+        ...(staff.spell && staff.uses > 0 && e.source.kind === 'character' && !free ? { consumption: 1 } : {}),
+        ...(triggered.length ? { triggered: triggered } : {}),
+        ...(plus > 0 && e.hp < e.maxHp ? { selfHpAfter: Math.min(e.maxHp, e.hp + plus) } : {}),
+      }
+      return ok(healing, ...remainingAfterAction(c, e), ...healProgress(c, gameState, healing, rng))
+    }
+    case 'rouse': {
+      const e = checkCanAct(gameState, actor, b.id)
+      if (typeof e === 'string') return fail(e)
+      const target = gameState.units[b.target]
+      if (!target || target.side !== e.side || !target.active) return fail('Nur Verbündete lassen sich wachrütteln.')
+      if (manhattan(e, target) !== 1) return fail('Wachrütteln geht nur bei benachbarten Einheiten.')
+      if (target.torpor <= 0) return fail(`${target.name} ist nicht erstarrt.`)
+      return ok({ type: 'roused', from: e.id, target: target.id, torporAfter: target.torpor - 1 })
+    }
+    case 'wait': {
+      const e = checkCanAct(gameState, actor, b.id)
+      if (typeof e === 'string') return fail(e)
+      return ok({ type: 'waited', id: e.id })
+    }
+    case 'end_phase': {
+      if (!gameState.encounter) return fail('Es läuft keine Begegnung.')
+      if (actor.role !== 'gm' && gameState.phase !== 'player') return fail('Die Gegnerphase beendet die Spielleitung.')
+      if (gameState.deployment) return fail('Erst den Kampf beginnen.')
+      return ok(...changePhase(c, gameState, rng))
+    }
+    case 'gm_unit': {
+      const no = gmOnly()
+      if (no) return no
+      if (!gameState.units[b.id]) return fail('Diese Einheit gibt es nicht.')
+      return ok({ type: 'gm/unit', id: b.id, patch: b.patch })
+    }
+    case 'check': {
+      if (b.request) {
+        const a = gameState.checkRequests?.find((x) => x.id === b.request)
+        if (!a) return fail('Diese Probe ist nicht mehr offen.')
+        if (actor.role !== 'gm' && a.player !== actor.id) return fail('Diese Probe ist für jemand anderen.')
+        const p = requestedCheck(c, gameState, a)
+        const r = rollProbe(p.chance, rng)
+        return ok({
+          type: 'check',
+          from: actor.name,
+          who: p.who,
+          value: p.statName,
+          chance: p.chance,
+          roll: r.roll,
+          success: r.success,
+          large: r.great,
+          patzer: r.fumble,
+          request: a.id,
+          ...(p.note ? { note: p.note } : {}),
+        })
+      }
+      const chance = probeChance({
+        value: b.number,
+        difficulty: b.difficulty,
+        skill: b.skill ?? 0,
+        helpers: b.helper ?? 0,
+        bonus: b.bonus ?? 0,
+      })
+      const r = rollProbe(chance, rng)
+      return ok({
+        type: 'check',
+        from: actor.name,
+        who: b.who,
+        value: b.value,
+        chance,
+        roll: r.roll,
+        success: r.success,
+        large: r.great,
+        patzer: r.fumble,
+        ...(b.note ? { note: b.note } : {}),
+      })
+    }
+    case 'chat': {
+      const text = b.text.trim().slice(0, 1000)
+      if (!text) return fail('Leere Nachricht.')
+      const an = b.on?.length ? [...new Set(b.on)] : undefined
+      return ok({
+        type: 'chat',
+        from: actor.name,
+        fromId: actor.role === 'gm' ? null : actor.id,
+        text,
+        ...(b.gmOnly ? { gmOnly: true } : {}),
+        ...(an && !b.gmOnly ? { on: an, ...(b.toNames ? { toNames: b.toNames.slice(0, an.length) } : {}) } : {}),
+      })
+    }
+    case 'enemy_turn': {
+      const no = gmOnly()
+      if (no) return no
+      if (!gameState.encounter) return fail('Es läuft keine Begegnung.')
+      if (gameState.phase !== 'enemy') return fail('Gegner ziehen in der Gegnerphase.')
+      const ids = b.id ? [b.id] : openEnemies(gameState).map((e) => e.id)
+      let s = gameState
+      const out: GameEvent[] = []
+      // Once the encounter is decided (e.g. the last hero falls), the remaining enemies stop; what happened so far stays
+      enemy: for (const id of ids) {
+        // Bosse mit mehreren Zügen (E-99): bei „Alle ausführen“ alle Züge, sonst einen
+        const turns = b.id ? 1 : (s.units[id]?.turnsPerPhase ?? 1)
+        for (let turn = 0; turn < turns; turn++) {
+          const v = enemySuggestion(c, s, id)
+          if (!v) {
+            if (b.id && turn === 0) return fail('Dieser Gegner kann nicht mehr handeln.')
+            break
+          }
+          const e = s.units[id]!
+          const steps: Command[] = []
+          if (v.tile[0] !== e.x || v.tile[1] !== e.y) steps.push({ type: 'move', id, x: v.tile[0], y: v.tile[1] })
+          steps.push(
+            v.ability
+              ? { type: 'use_ability', id, ability: v.ability.id, ...(v.ability.target ? { target: v.ability.target } : {}) }
+              : v.attack
+                ? { type: 'attack', id, target: v.attack.target, weapon: v.attack.weapon }
+                : { type: 'wait', id },
+          )
+          for (const step of steps) {
+            if (s.outcome) break enemy
+            const r = executeCommand(contentData, s, actor, step, rng)
+            if (!r.ok) return fail(`${e.name}: ${r.error}`)
+            for (const ev of r.events) {
+              s = apply(s, ev)
+              out.push(ev)
+            }
+          }
+          if (s.outcome) break enemy
+        }
+      }
+      return out.length ? ok(...out) : fail('Kein Gegner kann in dieser Phase noch handeln.')
+    }
+    default:
+      if (ACTION_COMMANDS.has(b.type)) return actionCommand(c, gameState, actor, b as ActionCommand, rng)
+      if (CHARACTER_COMMANDS.has(b.type)) return characterCommand(c, gameState, actor, b as CharacterCommand, rng)
+      return fail('Unbekannter Befehl.')
+  }
+}

@@ -1,5 +1,5 @@
 /** Kurze Texte, die Server und Browser gleich brauchen. */
-import { STATUS_NAME, type StatusKind } from './zustaende.ts'
+import { STATUS_NAME, type StatusKind } from './statuses.ts'
 
 /** Zustand aus einem Treffer, kurz (E-95): „Erstarrung +1“, „zurückgestoßen“, „Festgesetzt“ … */
 export const hitStatus = (z: { status: string; levels: number }) =>

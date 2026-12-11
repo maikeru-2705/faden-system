@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { seededRng } from '@faden/shared'
 import { loadContent } from '@faden/content'
 import { coreWithCharacters } from '@faden/content/dateien'
-import { apply, build, type GameEvent } from './events.ts'
-import { executeCommand, type Actor, type Command } from './befehle.ts'
-import { aurasBonus, combatUnit } from './einheiten.ts'
-import { enemySuggestion, openEnemies } from './gegnerKi.ts'
-import { emptyState, type GameState } from './state.ts'
+import { apply, build, type GameEvent } from '../events.ts'
+import { executeCommand } from '../commands/execute.ts'
+import { aurasBonus, combatUnit } from '../units.ts'
+import { enemySuggestion, openEnemies } from '../encounter/enemyAi.ts'
+import { emptyState, type GameState } from '../state.ts'
+import { type Actor } from '../result.ts'
+import { type Command } from '../commands/types.ts'
 
 const core = coreWithCharacters()
 const soldier = (core.enemies as Array<{ id: string; abilities: string[] }>).find((g) => g.id === 'geschriebener_soldat')!
@@ -199,7 +201,7 @@ describe('Gegnerphase: Vorschläge (E-78, E-79)', () => {
 
 describe('Siegbedingungen (E-84)', () => {
   it('Standard „alle besiegen“ zählt erstarrte mit; „besiegen“ nur die Vorlage; Feld erreichen mit Frist; Überleben', async () => {
-    const { victoryState } = await import('./sieg.ts')
+    const { victoryState } = await import('../encounter/victory.ts')
     const c2 = loadContent({
       ...core,
       maps: [

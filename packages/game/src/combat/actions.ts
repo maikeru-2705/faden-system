@@ -4,18 +4,14 @@
  */
 import { manhattan } from '@faden/rules'
 import { movementGrid, type Content } from '@faden/content'
-import { apply, type GameEvent, type Support } from './events.ts'
-import { closedDoors, combatUnit, remainingAfterAction } from './einheiten.ts'
-import { cloudAt, cloudRoll } from './flaeche.ts'
+import { apply, type GameEvent, type Support } from '../events.ts'
+import { closedDoors, combatUnit, remainingAfterAction } from '../units.ts'
+import { cloudAt, cloudRoll } from './areas.ts'
 import type { Rng } from '@faden/shared'
-import { abilityAvailable, useAbility, hasEffect } from './faehigkeiten.ts'
-import { canAct, type UnitState, type GameState } from './state.ts'
-import { MAX_INVENTORY } from './figurBefehle.ts'
-
-type Actor = { role: 'gm'; name: string } | { role: 'player'; id: string; name: string }
-type Result = { ok: true; events: GameEvent[] } | { ok: false; error: string }
-const ok = (...events: GameEvent[]): Result => ({ ok: true, events: events })
-const error = (f: string): Result => ({ ok: false, error: f })
+import { abilityAvailable, useAbility, hasEffect } from './abilities.ts'
+import { canAct, type UnitState, type GameState } from '../state.ts'
+import { MAX_INVENTORY } from '../characters/commands.ts'
+import { type Actor, type Result, fail, ok } from '../result.ts'
 
 export type ActionCommand =
   | { type: 'use_item'; id: string; item: string; target?: string }
@@ -210,32 +206,32 @@ export function actionCommand(c: Content, gameState: GameState, actor: Actor, b:
   switch (b.type) {
     case 'use_item': {
       const e = act(b.id)
-      if (typeof e === 'string') return error(e)
+      if (typeof e === 'string') return fail(e)
       const g = c.items.get(b.item)
-      if (!g || !inventoryOf(c, e).includes(g.id)) return error(`${e.name} hat keinen ${g?.name ?? 'solchen Gegenstand'}.`)
-      if (g.kind !== 'consumable') return error(`${g.name} benutzt man beim Interagieren (Tür, Truhe).`)
+      if (!g || !inventoryOf(c, e).includes(g.id)) return fail(`${e.name} hat keinen ${g?.name ?? 'solchen Gegenstand'}.`)
+      if (g.kind !== 'consumable') return fail(`${g.name} benutzt man beim Interagieren (Tür, Truhe).`)
       const rest = (e.charges?.[g.id] ?? g.charges) - 1
-      if (rest < 0) return error(`${g.name} ist leer.`)
+      if (rest < 0) return fail(`${g.name} ist leer.`)
       const z = b.target ? gameState.units[b.target] : e
-      if (!z || z.side !== e.side || !z.active) return error('Nur für dich selbst oder einen benachbarten Verbündeten.')
-      if (z.id !== e.id && !neighbour(e, z)) return error(`${z.name} steht nicht neben ${e.name}.`)
+      if (!z || z.side !== e.side || !z.active) return fail('Nur für dich selbst oder einen benachbarten Verbündeten.')
+      if (z.id !== e.id && !neighbour(e, z)) return fail(`${z.name} steht nicht neben ${e.name}.`)
       const w = g.effect
       let hp = z.hp
       let first = z.torpor
       let standsUp = false
       if (w.heal !== undefined) {
         if (z.downed) {
-          if (z.stoodUpUsed) return error(`${z.name} ist in diesem Kampf schon einmal durch Heilen aufgestanden.`)
-          if (z.torpor >= 4) return error(`${z.name} ist ganz erstarrt. Erst Wachrütteln, dann heilen.`)
+          if (z.stoodUpUsed) return fail(`${z.name} ist in diesem Kampf schon einmal durch Heilen aufgestanden.`)
+          if (z.torpor >= 4) return fail(`${z.name} ist ganz erstarrt. Erst Wachrütteln, dann heilen.`)
           standsUp = true
           hp = Math.max(1, w.heal === 'voll' ? z.maxHp : Math.min(z.maxHp, w.heal))
         } else {
-          if (z.hp >= z.maxHp && w.torpor === undefined) return error(`${z.name} hat volle HP.`)
+          if (z.hp >= z.maxHp && w.torpor === undefined) return fail(`${z.name} hat volle HP.`)
           hp = w.heal === 'voll' ? z.maxHp : Math.min(z.maxHp, z.hp + w.heal)
         }
       }
       if (w.torpor !== undefined) {
-        if (z.torpor <= 0 && w.heal === undefined) return error(`${z.name} ist nicht erstarrt.`)
+        if (z.torpor <= 0 && w.heal === undefined) return fail(`${z.name} ist nicht erstarrt.`)
         first = Math.max(0, z.torpor - w.torpor)
       }
       return ok({ type: 'item/used', from: e.id, target: z.id, item: g.id, rest, hpAfter: hp, torporAfter: first, standsUp: standsUp })
@@ -245,12 +241,12 @@ export function actionCommand(c: Content, gameState: GameState, actor: Actor, b:
       // Frei: vor der Aktion, beliebig oft (01 §3.2)
       const e = gameState.units[b.id]
       const z = gameState.units[b.withValue]
-      if (!e || !z) return error('Diese Einheit gibt es nicht.')
+      if (!e || !z) return fail('Diese Einheit gibt es nicht.')
       const s = control(e)
-      if (s) return error(s)
-      if (e.hasActed) return error(`${e.name} hat schon gehandelt.`)
-      if (z.side !== e.side || !z.active || !e.active || z.downed || e.downed) return error('Tauschen geht nur mit einem stehenden Verbündeten.')
-      if (!neighbour(e, z)) return error(`${z.name} steht nicht neben ${e.name}.`)
+      if (s) return fail(s)
+      if (e.hasActed) return fail(`${e.name} hat schon gehandelt.`)
+      if (z.side !== e.side || !z.active || !e.active || z.downed || e.downed) return fail('Tauschen geht nur mit einem stehenden Verbündeten.')
+      if (!neighbour(e, z)) return fail(`${z.name} steht nicht neben ${e.name}.`)
       const invA = [...inventoryOf(c, e)]
       const invB = [...inventoryOf(c, z)]
       const usesA = { ...(e.charges ?? {}) }
@@ -267,10 +263,10 @@ export function actionCommand(c: Content, gameState: GameState, actor: Actor, b:
       }
       const ga = b.give !== undefined ? invA[b.give] : undefined
       const nb = b.take !== undefined ? invB[b.take] : undefined
-      if (b.give === undefined && b.take === undefined) return error('Nichts zu tauschen.')
-      if ((b.give !== undefined && !ga) || (b.take !== undefined && !nb)) return error('Diesen Gegenstand gibt es nicht.')
-      if (ga && !nb && invB.length >= MAX_INVENTORY) return error(`${z.name} hat keinen Platz mehr.`)
-      if (nb && !ga && invA.length >= MAX_INVENTORY) return error(`${e.name} hat keinen Platz mehr.`)
+      if (b.give === undefined && b.take === undefined) return fail('Nichts zu tauschen.')
+      if ((b.give !== undefined && !ga) || (b.take !== undefined && !nb)) return fail('Diesen Gegenstand gibt es nicht.')
+      if (ga && !nb && invB.length >= MAX_INVENTORY) return fail(`${z.name} hat keinen Platz mehr.`)
+      if (nb && !ga && invA.length >= MAX_INVENTORY) return fail(`${e.name} hat keinen Platz mehr.`)
       // Erst nehmen, dann geben (Indizes beziehen sich auf den Stand vorher)
       if (nb) shift(invB, invA, usesB, usesA, b.take!)
       if (ga) shift(invA, invB, usesA, usesB, b.give!)
@@ -290,23 +286,23 @@ export function actionCommand(c: Content, gameState: GameState, actor: Actor, b:
 
     case 'rescue': {
       const e = act(b.id)
-      if (typeof e === 'string') return error(e)
+      if (typeof e === 'string') return fail(e)
       const z = gameState.units[b.target]
-      if (!z || z.side !== e.side || !z.active) return error('Retten geht nur bei einem Verbündeten auf der Karte.')
-      if (!neighbour(e, z)) return error(`${z.name} steht nicht neben ${e.name}.`)
-      if (e.carries) return error(`${e.name} trägt schon jemanden.`)
-      if (z.carries) return error(`${z.name} trägt selbst jemanden.`)
+      if (!z || z.side !== e.side || !z.active) return fail('Retten geht nur bei einem Verbündeten auf der Karte.')
+      if (!neighbour(e, z)) return fail(`${z.name} steht nicht neben ${e.name}.`)
+      if (e.carries) return fail(`${e.name} trägt schon jemanden.`)
+      if (z.carries) return fail(`${z.name} trägt selbst jemanden.`)
       return ok({ type: 'unit/rescued', from: e.id, target: z.id })
     }
 
     case 'support': {
       const e = act(b.id)
-      if (typeof e === 'string') return error(e)
-      if (e.carries) return error(`${e.name} trägt gerade jemanden.`)
+      if (typeof e === 'string') return fail(e)
+      if (e.carries) return fail(`${e.name} trägt gerade jemanden.`)
       const z = gameState.units[b.target]
-      if (!z) return error('Dieses Ziel gibt es nicht.')
+      if (!z) return fail('Dieses Ziel gibt es nicht.')
       const tiles = supportTiles(c, gameState, e, z, b.kind)
-      if (typeof tiles === 'string') return error(`${SUPPORT_NAMES[b.kind]}: ${tiles}`)
+      if (typeof tiles === 'string') return fail(`${SUPPORT_NAMES[b.kind]}: ${tiles}`)
       const relocated: GameEvent = { type: 'unit/relocated', from: e.id, target: z.id, kind: b.kind, tiles: tiles }
       // Wer dabei eine Wolke betritt, würfelt wie beim Ziehen
       let after = apply(gameState, relocated)
@@ -324,23 +320,23 @@ export function actionCommand(c: Content, gameState: GameState, actor: Actor, b:
 
     case 'drop': {
       const e = act(b.id)
-      if (typeof e === 'string') return error(e)
-      if (!e.carries) return error(`${e.name} trägt niemanden.`)
+      if (typeof e === 'string') return fail(e)
+      if (!e.carries) return fail(`${e.name} trägt niemanden.`)
       const g = gameState.units[e.carries]!
       const free = freeTilesNear(c, gameState, g, e.x, e.y, 1)
-      if (!free.some(([x, y]) => x === b.x && y === b.y)) return error('Dort kann niemand abgesetzt werden (frei, benachbart, betretbar).')
+      if (!free.some(([x, y]) => x === b.x && y === b.y)) return fail('Dort kann niemand abgesetzt werden (frei, benachbart, betretbar).')
       return ok({ type: 'unit/dropped', from: e.id, target: g.id, x: b.x, y: b.y, action: true })
     }
 
     case 'interact': {
       const e = act(b.id)
-      if (typeof e === 'string') return error(e)
+      if (typeof e === 'string') return fail(e)
       const k = gameState.map ? c.maps.get(gameState.map) : undefined
       const o = k?.objects.find((x) => x.tile[0] === b.x && x.tile[1] === b.y)
-      if (!o || !['door', 'chest', 'lever'].includes(o.kind)) return error('Hier gibt es nichts zu öffnen.')
-      if (manhattan(e, { x: b.x, y: b.y }) > 1) return error(`${o.name} ist zu weit weg (benachbart oder darauf).`)
-      if (gameState.opened.includes(`${b.x},${b.y}`)) return error(`${o.name} ist schon ${o.kind === 'lever' ? 'umgelegt' : 'offen'}.`)
-      if (o.kind === 'door' && !o.closed) return error(`${o.name} ist nicht geschlossen.`)
+      if (!o || !['door', 'chest', 'lever'].includes(o.kind)) return fail('Hier gibt es nichts zu öffnen.')
+      if (manhattan(e, { x: b.x, y: b.y }) > 1) return fail(`${o.name} ist zu weit weg (benachbart oder darauf).`)
+      if (gameState.opened.includes(`${b.x},${b.y}`)) return fail(`${o.name} ist schon ${o.kind === 'lever' ? 'umgelegt' : 'offen'}.`)
+      if (o.kind === 'door' && !o.closed) return fail(`${o.name} ist nicht geschlossen.`)
       let used: { item: string; rest: number } | undefined
       if (o.locked && !canOpenLocks(c, gameState, e.id)) {
         const inv = inventoryOf(c, e)
@@ -349,7 +345,7 @@ export function actionCommand(c: Content, gameState: GameState, actor: Actor, b:
           return g?.kind === 'key_item' && (g.key === 'all' || g.key === o.kind)
         }
         const medium = inv.find(fitting) ?? inv.find((id) => c.items.get(id)?.kind === 'lockpick')
-        if (!medium) return error(`${o.name} ist verschlossen: Schlüssel, Dietrich oder „Schlösser öffnen“ nötig.`)
+        if (!medium) return fail(`${o.name} ist verschlossen: Schlüssel, Dietrich oder „Schlösser öffnen“ nötig.`)
         const g = c.items.get(medium)!
         used = { item: medium, rest: (e.charges?.[medium] ?? g.charges) - 1 }
       }
@@ -370,34 +366,34 @@ export function actionCommand(c: Content, gameState: GameState, actor: Actor, b:
     }
 
     case 'unit_item': {
-      if (actor.role !== 'gm') return error('Das darf nur die Spielleitung.')
+      if (actor.role !== 'gm') return fail('Das darf nur die Spielleitung.')
       const e = gameState.units[b.id]
-      if (!e) return error('Diese Einheit gibt es nicht.')
-      if (!c.items.has(b.item) && !c.weapons.has(b.item)) return error('Unbekannter Gegenstand.')
-      if (inventoryOf(c, e).length >= MAX_INVENTORY) return error(`${e.name} hat keinen Platz mehr (höchstens ${MAX_INVENTORY}).`)
+      if (!e) return fail('Diese Einheit gibt es nicht.')
+      if (!c.items.has(b.item) && !c.weapons.has(b.item)) return fail('Unbekannter Gegenstand.')
+      if (inventoryOf(c, e).length >= MAX_INVENTORY) return fail(`${e.name} hat keinen Platz mehr (höchstens ${MAX_INVENTORY}).`)
       return ok({ type: 'unit/item', id: e.id, item: b.item, charges: c.items.get(b.item)?.charges ?? 0 })
     }
     case 'use_ability': {
       const used = b.used ?? true
       const e = used ? act(b.id) : gameState.units[b.id]
-      if (!e) return error('Diese Einheit gibt es nicht.')
-      if (typeof e === 'string') return error(e)
+      if (!e) return fail('Diese Einheit gibt es nicht.')
+      if (typeof e === 'string') return fail(e)
       if (!used) {
         const s = control(e)
-        if (s) return error(s)
+        if (s) return fail(s)
       }
-      if (!actionAbilities(c, gameState, e.id).includes(b.ability)) return error(`${e.name} hat diese Fähigkeit nicht.`)
+      if (!actionAbilities(c, gameState, e.id).includes(b.ability)) return fail(`${e.name} hat diese Fähigkeit nicht.`)
       // Mit echter Wirkung (E-98): immer die Aktion der Einheit
       if (hasEffect(c, b.ability)) {
         const h = act(b.id)
-        if (typeof h === 'string') return error(h)
+        if (typeof h === 'string') return fail(h)
         const w = useAbility(c, gameState, h, b.ability, b.target, rng)
-        if (typeof w === 'string') return error(w)
+        if (typeof w === 'string') return fail(w)
         return ok(w, ...remainingAfterAction(c, h))
       }
       const locked = abilityAvailable(c, gameState, e, b.ability)
-      if (locked) return error(`${c.abilities.get(b.ability)!.name}: ${locked}.`)
-      if (b.target && !gameState.units[b.target]) return error('Dieses Ziel gibt es nicht.')
+      if (locked) return fail(`${c.abilities.get(b.ability)!.name}: ${locked}.`)
+      if (b.target && !gameState.units[b.target]) return fail('Dieses Ziel gibt es nicht.')
       return ok({ type: 'action/used', from: e.id, ability: b.ability, ...(b.target ? { target: b.target } : {}), used: used })
     }
   }

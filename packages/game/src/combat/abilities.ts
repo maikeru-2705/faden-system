@@ -7,12 +7,12 @@
 import { rollD100, type Rng } from '@faden/shared'
 import { downed, gambitForecast, manhattan } from '@faden/rules'
 import type { Content } from '@faden/content'
-import { combatUnit } from './einheiten.ts'
-import type { GameEvent } from './events.ts'
-import { canAct, type UnitState, type GameState } from './state.ts'
-import { thisPhaseEnd, hasStatus, withStatus, nextPhaseEnd } from './zustaende.ts'
-import { gambitTiles, gambitOptions, gambitTargets, DIRECTION_NAME, statusChanceOf, type GambitEffect } from './flaeche.ts'
-import { hitStatus } from './texte.ts'
+import { combatUnit } from '../units.ts'
+import type { GameEvent } from '../events.ts'
+import { canAct, type UnitState, type GameState } from '../state.ts'
+import { thisPhaseEnd, hasStatus, withStatus, nextPhaseEnd } from '../statuses.ts'
+import { gambitTiles, gambitOptions, gambitTargets, DIRECTION_NAME, statusChanceOf, type GambitEffect } from './areas.ts'
+import { hitStatus } from '../texts.ts'
 
 export type EffectEvent = Extract<GameEvent, { type: 'action/effect' }>
 export type Change = EffectEvent['changes'][number]

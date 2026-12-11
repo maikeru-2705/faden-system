@@ -9,8 +9,8 @@
 import { z } from 'zod'
 import { DIFFICULTY, MENTAL_KEYS, MOVEMENT_RANK_TYPES, STAT_KEYS, WEAPON_TYPES, type Difficulty } from '@faden/rules'
 import { BASE_CLASSES, ORIGINS, BACKGROUNDS } from '@faden/content'
-import type { Command } from './befehle.ts'
-import type { Creation } from './figuren.ts'
+import type { Creation } from '../characters/rules.ts'
+import { type Command } from './types.ts'
 
 const id = z.string().min(1).max(120)
 const ids = z.array(id).max(200)

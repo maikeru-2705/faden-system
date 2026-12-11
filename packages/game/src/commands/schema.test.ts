@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { emptyCreation } from './figuren.ts'
-import { parseCommand } from './commandSchema.ts'
+import { emptyCreation } from '../characters/rules.ts'
+import { parseCommand } from './schema.ts'
 
 describe('parseCommand', () => {
   it.each([

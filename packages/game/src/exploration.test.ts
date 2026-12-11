@@ -3,9 +3,11 @@ import { seededRng } from '@faden/shared'
 import { loadContent } from '@faden/content'
 import { coreWithCharacters } from '@faden/content/dateien'
 import { apply } from './events.ts'
-import { executeCommand, type Actor, type Command } from './befehle.ts'
-import { explorationRange, mapInFog, hiddenTiles } from './erkundung.ts'
+import { executeCommand } from './commands/execute.ts'
+import { explorationRange, mapInFog, hiddenTiles } from './exploration.ts'
 import { emptyState, SPONTANEOUS, type UnitState, type GameState } from './state.ts'
+import { type Actor } from './result.ts'
+import { type Command } from './commands/types.ts'
 
 // Gang: Spalte 5 ist Mauer bis auf eine geschlossene Tür bei [5,1]; rechts davon der verdeckte Bereich „ost“
 const core = coreWithCharacters()

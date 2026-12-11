@@ -3,9 +3,9 @@
  * Reine Daten (JSON-serialisierbar); verändert wird er nur über Ereignisse (events.ts).
  */
 import type { DownedState } from '@faden/rules'
-import type { CharacterState, SlotChoice } from './figuren.ts'
-import { hasStatus, type StatusEntry } from './zustaende.ts'
-import type { Cloud } from './flaeche.ts'
+import type { CharacterState, SlotChoice } from './characters/rules.ts'
+import { hasStatus, type StatusEntry } from './statuses.ts'
+import type { Cloud } from './combat/areas.ts'
 
 export type Side = 'player' | 'enemy'
 

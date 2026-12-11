@@ -1,4 +1,5 @@
 /** Scenes and handouts in the game (E-102): card with image and text, collapsible. */
+import { useImages } from '../../lib/gameContext.tsx'
 import { useEffect, useState } from 'react'
 import type { Scene } from '@faden/content'
 import type { GameState } from '@faden/game'
@@ -31,17 +32,8 @@ export function SceneCard({ scene, image, hint, onSmall }: { scene: Scene; image
 }
 
 /** The currently shown scene for everyone it is shown to; the GM sees who it goes to. */
-export function SceneDisplay({
-  state: gameState,
-  images,
-  isGm,
-  names,
-}: {
-  state: GameState
-  images: Record<string, number>
-  isGm: boolean
-  names: Record<string, string>
-}) {
+export function SceneDisplay({ state: gameState, isGm, names }: { state: GameState; isGm: boolean; names: Record<string, string> }) {
+  const images = useImages()
   const [small, setSmall] = useState(false)
   const id = gameState.scene?.id
   useEffect(() => setSmall(false), [id])

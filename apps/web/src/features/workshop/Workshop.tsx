@@ -7,22 +7,18 @@ import { ScenesEditor } from './ScenesEditor.tsx'
 import { AbilitiesEditor } from './AbilitiesEditor.tsx'
 import { ExchangeEditor } from './ExchangeEditor.tsx'
 import type { MusicData } from '../../lib/useGame.ts'
-import type { Command, GameState } from '@faden/game'
+import type { GameState } from '@faden/game'
 
 export function Workshop({
   contentVersion,
   startInGame,
   state: gameState,
-  images,
   music,
-  command,
 }: {
   contentVersion: number
   startInGame: (encounter: string) => void
   state: GameState
-  images: Record<string, number>
   music: MusicData | null
-  command: (b: Command) => Promise<string | null>
 }) {
   const [area, setArea] = useState<'maps' | 'encounters' | 'scenes' | 'abilities' | 'images' | 'exchange'>('maps')
   return (
@@ -48,17 +44,17 @@ export function Workshop({
         </button>
       </div>
       {area === 'maps' ? (
-        <MapEditor contentVersion={contentVersion} images={images} />
+        <MapEditor contentVersion={contentVersion} />
       ) : area === 'encounters' ? (
-        <EncounterEditor contentVersion={contentVersion} startInGame={startInGame} images={images} music={music} state={gameState} />
+        <EncounterEditor contentVersion={contentVersion} startInGame={startInGame} music={music} state={gameState} />
       ) : area === 'scenes' ? (
-        <ScenesEditor contentVersion={contentVersion} images={images} music={music} />
+        <ScenesEditor contentVersion={contentVersion} music={music} />
       ) : area === 'abilities' ? (
         <AbilitiesEditor contentVersion={contentVersion} />
       ) : area === 'exchange' ? (
         <ExchangeEditor contentVersion={contentVersion} />
       ) : (
-        <ImagesEditor state={gameState} images={images} command={command} />
+        <ImagesEditor state={gameState} />
       )}
     </div>
   )

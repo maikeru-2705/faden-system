@@ -1,8 +1,9 @@
 /** Log of all events and chat; below it, roll checks. */
+import { useCommand, useNotify } from '../../lib/gameContext.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { SKILL_BONUS, SKILLS, characterUnit, characterMental } from '@faden/content'
 import type { Difficulty } from '@faden/rules'
-import { requestedCheck, skillsOf, type Command, type StoredEvent, type GameState } from '@faden/game'
+import { requestedCheck, skillsOf, type StoredEvent, type GameState } from '@faden/game'
 import type { Presence } from '../../lib/useGame.ts'
 import type { Me } from '../../lib/api.ts'
 import { describe, contentFor } from '../../lib/content.ts'
@@ -12,12 +13,12 @@ interface Props {
   state: GameState
   log: StoredEvent[]
   me: Me
-  command: (b: Command) => Promise<string | null>
-  message: (t: string | null) => void
   presence: Presence
 }
 
-export function LogPanel({ state: gameState, log, me, command, message, presence }: Props) {
+export function LogPanel({ state: gameState, log, me, presence }: Props) {
+  const command = useCommand()
+  const message = useNotify()
   const [text, setText] = useState('')
   /** '' = to everyone, 'gm' = GM only, otherwise player ID (whisper, E-103). */
   const [an, setAn] = useState('')
@@ -66,7 +67,7 @@ export function LogPanel({ state: gameState, log, me, command, message, presence
         </select>
         <button type="submit">Senden</button>
       </form>
-      <CheckForm state={gameState} me={me} command={command} message={message} />
+      <CheckForm state={gameState} me={me} />
       <SceneSelect />
     </div>
   )
@@ -83,7 +84,9 @@ const STATS: Array<[string, string]> = [
   ['cha', 'Cha'],
 ]
 
-function CheckForm({ state: gameState, me, command, message }: Omit<Props, 'log' | 'presence'>) {
+function CheckForm({ state: gameState, me }: Omit<Props, 'log' | 'presence'>) {
+  const command = useCommand()
+  const message = useNotify()
   const c = contentFor(gameState)
   const own = [...c.characters.values()].filter((f) => me.role === 'gm' || gameState.assignment[f.id] === me.id)
   const [character, setCharacter] = useState(own[0]?.id ?? '')

@@ -1,4 +1,5 @@
 /** Guided character creation (02 §2, E-69 to E-72). */
+import { useCommand } from '../../lib/gameContext.tsx'
 import { useState } from 'react'
 import { CREATION, SKILLS, BASE_CLASSES, ORIGINS, BACKGROUNDS, personalLine } from '@faden/content'
 import { MENTAL_KEYS, STAT_KEYS, WEAPON_TYPES, type Stats, type WeaponType } from '@faden/rules'
@@ -9,7 +10,6 @@ import {
   checkCreation,
   startWeaponOf,
   startValues,
-  type Command,
   type Creation as CreationT,
   type CharacterState,
 } from '@faden/game'
@@ -27,15 +27,8 @@ const personalChoice = () => {
   return [...content.abilities.values()].filter((f) => f.source === 'personal' && !f.level && !f.notSelectable && f.id !== 'eigene' && !assigned.has(f.id))
 }
 
-export function Creation({
-  draft,
-  command,
-  done,
-}: {
-  draft?: CharacterState
-  command: (b: Command) => Promise<string | null>
-  done: (id?: string, submitted?: boolean) => void
-}) {
+export function Creation({ draft, done }: { draft?: CharacterState; done: (id?: string, submitted?: boolean) => void }) {
+  const command = useCommand()
   const [e, setE] = useState<CreationT>(() => (draft ? structuredClone(draft.creation) : emptyCreation()))
   const [step, setStep] = useState(0)
   const [message, setMessage] = useState<string | null>(null)

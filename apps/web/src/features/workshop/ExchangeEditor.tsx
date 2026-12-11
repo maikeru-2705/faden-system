@@ -24,7 +24,7 @@ const STATUS_NAME: Record<ImportStatus, string> = { new: 'neu', existing: 'schon
 const k = (kind: string, id: string) => `${kind}:${id}`
 
 export function ExchangeEditor(_: { contentVersion: number }) {
-  // The content object is replaced as a whole when new content arrives (the inhaltVersion prop re-renders us)
+  // The content object is replaced as a whole when new content arrives (the contentVersion prop re-renders us)
   const current = content
   // ── Export ──
   const groups = useMemo(

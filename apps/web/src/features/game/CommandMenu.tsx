@@ -2,6 +2,7 @@
  * Command menu next to the unit (E-90): after dragging (or on clicking the
  * unit again) the possible commands appear. "Angreifen" highlights the targets; with a target the forecast slides in.
  */
+import { useCommand, useNotify } from '../../lib/gameContext.tsx'
 import { useEffect, useState } from 'react'
 import { manhattan } from '@faden/rules'
 import {
@@ -34,8 +35,6 @@ interface Props {
   setMode: (m: MenuMode) => void
   target: string | null
   setTarget: (id: string | null) => void
-  command: (b: Command) => Promise<string | null>
-  message: (t: string | null) => void
   close: () => void
   /** Open the side panel with all actions (trade, abilities …). */
   more: () => void
@@ -60,7 +59,9 @@ export function attackable(gameState: GameState, e: UnitState): UnitState[] {
   })
 }
 
-export function CommandMenu({ state: gameState, e, mode, setMode, target, setTarget, command, message, close, more, details, setPreview }: Props) {
+export function CommandMenu({ state: gameState, e, mode, setMode, target, setTarget, close, more, details, setPreview }: Props) {
+  const command = useCommand()
+  const message = useNotify()
   const c = contentFor(gameState)
   const [weapon, setWeapon] = useState(e.weapon)
   const [art, setArt] = useState('')

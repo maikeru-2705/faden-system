@@ -1,4 +1,5 @@
 /** Workshop: prepare scenes and handouts (E-102). Stored in the database (E-141), images in daten/bilder/. */
+import { useImages } from '../../lib/gameContext.tsx'
 import { useEffect, useMemo, useState } from 'react'
 import type { Scene } from '@faden/content'
 import { api, ApiError } from '../../lib/api.ts'
@@ -9,8 +10,9 @@ import { SceneCard } from '../game/Scenes.tsx'
 
 const empty = (): Scene => ({ id: '', title: '', text: '' })
 
-export function ScenesEditor({ contentVersion, images, music }: { contentVersion: number; images: Record<string, number>; music: MusicData | null }) {
-  // The content object is replaced as a whole when new content arrives (the inhaltVersion prop re-renders us)
+export function ScenesEditor({ contentVersion, music }: { contentVersion: number; music: MusicData | null }) {
+  const images = useImages()
+  // The content object is replaced as a whole when new content arrives (the contentVersion prop re-renders us)
   const current = content
   const ids = useMemo(() => [...current.scenes.keys()], [current])
   const [id, setId] = useState<string | null>(ids[0] ?? null)

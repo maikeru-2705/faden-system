@@ -2,15 +2,17 @@
  * Target announcement at the start of combat (E-125): victory and defeat for everyone,
  * as soon as deployment is over. Whoever closes it closes it for everyone; then the encounter music starts.
  */
+import { useCommand } from '../../lib/gameContext.tsx'
 import { useRef, useState } from 'react'
-import { victoryState, type Command, type GameState } from '@faden/game'
+import { victoryState, type GameState } from '@faden/game'
 import { contentFor } from '../../lib/content.ts'
 import { useKeyLayer } from '../../hooks/useKeyLayer.ts'
 import { useDialogFocus } from '../../hooks/useDialogFocus.ts'
 
 const DEFEAT_DEFAULT = 'Alle eure Figuren fallen.'
 
-export function TargetAnnouncement({ state: gameState, command }: { state: GameState; command: (b: Command) => Promise<string | null> }) {
+export function TargetAnnouncement({ state: gameState }: { state: GameState }) {
+  const command = useCommand()
   const c = contentFor(gameState)
   const enc = gameState.encounter ? c.encounters.get(gameState.encounter) : undefined
   const victory = victoryState(c, gameState)

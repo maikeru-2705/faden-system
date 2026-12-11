@@ -7,6 +7,7 @@
  * small cards with search. The draft is validated while typing with the same rules as on save.
  * Heirs additionally have “In game”: the sheet in the running game (occupy slots, grant, revoke).
  */
+import { useImages } from '../../lib/gameContext.tsx'
 import { MENTAL_LABEL } from '@faden/content'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
@@ -42,7 +43,7 @@ import {
   type CombatUnit,
   type Rank,
 } from '@faden/rules'
-import type { Command, GameState } from '@faden/game'
+import type { GameState } from '@faden/game'
 import type { CSSProperties } from 'react'
 import type { Me } from '../../lib/api.ts'
 import { PlayerCharacterView } from '../characters/Characters.tsx'
@@ -181,17 +182,14 @@ export function CharactersEditor({
   contentVersion,
   state: gameState,
   me,
-  command,
-  images,
   playerNames,
 }: {
   contentVersion: number
   state: GameState
   me: Me
-  command: (b: Command) => Promise<string | null>
-  images: Record<string, number>
   playerNames: Record<string, string>
 }) {
+  const images = useImages()
   const [kind, setKind] = useState<Kind>('characters')
   /** Selected player character (instead of a content entry) or a new player character. */
   const [player, setPlayer] = useState<string | null>(null)
@@ -456,9 +454,9 @@ export function CharactersEditor({
       {player || newPlayer ? (
         <section className="characters-workshop-player">
           {newPlayer ? (
-            <Creation command={command} done={(newId) => (newId ? choosePlayer(newId) : setNewPlayer(false))} />
+            <Creation done={(newId) => (newId ? choosePlayer(newId) : setNewPlayer(false))} />
           ) : gameState.characters[player!] ? (
-            <PlayerCharacterView key={player} f={gameState.characters[player!]!} state={gameState} me={me} command={command} images={images} />
+            <PlayerCharacterView key={player} f={gameState.characters[player!]!} state={gameState} me={me} />
           ) : (
             <p className="hint panel">Diese Spielerfigur gibt es nicht mehr.</p>
           )}
@@ -577,7 +575,6 @@ export function CharactersEditor({
                   isGm
                   playing={false}
                   playerName={gameState.assignment[character.id] ? (playerNames[gameState.assignment[character.id]!] ?? 'ein Spieler') : null}
-                  command={command}
                   {...(images[characterImageKey(character.id)] ? { image: images[characterImageKey(character.id)] } : {})}
                 />
               </div>

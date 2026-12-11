@@ -269,7 +269,7 @@ export function AbilitiesEditor({ contentVersion }: { contentVersion: number }) 
   const [saved, setSaved] = useState('')
   const [message, setMessage] = useState<Notice>(null)
 
-  // The content object is replaced as a whole when new content arrives (the inhaltVersion prop re-renders us)
+  // The content object is replaced as a whole when new content arrives (the contentVersion prop re-renders us)
   const baseContent = content
   const all = useMemo(
     () =>

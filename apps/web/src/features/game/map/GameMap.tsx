@@ -3,6 +3,7 @@
  * Zoom/pan, hover tooltip, sliding markers, portraits, toolbar,
  * room for the command menu next to a unit.
  */
+import { useImages } from '../../../lib/gameContext.tsx'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { terrainAt } from '@faden/content'
 import { hiddenTiles, STATUS_NAME, STATUS_TEXT, type UnitState, type GameState, type StatusKind } from '@faden/game'
@@ -32,7 +33,6 @@ interface Props {
   controllable: (e: UnitState) => boolean
   onTile: (x: number, y: number) => void
   onUnit: (id: string) => void
-  images: Record<string, number>
   showThreat: boolean
   setShowThreat: (v: boolean) => void
   /** Own units as quick select at the top left. */
@@ -107,7 +107,6 @@ function MapSurface({
   controllable,
   onTile,
   onUnit,
-  images,
   showThreat,
   setShowThreat,
   own,
@@ -118,6 +117,7 @@ function MapSurface({
   isGm,
   overlay: overlayLayer,
 }: Props & { map: NonNullable<ReturnType<typeof content.maps.get>> }) {
+  const images = useImages()
   const width = map.rows[0]!.length
   const height = map.rows.length
   const view = useMapView(width * Z, height * Z, { minWidth: 6 * Z })

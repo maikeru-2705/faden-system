@@ -2,8 +2,9 @@
  * Crit crop (E-107): cut a circle or a square out of the portrait (or a separate close-up)
  * that the crit overlay zooms to. Only the crop is stored in the game state.
  */
+import { useCommand, useImages } from '../lib/gameContext.tsx'
 import { useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react'
-import type { Crop, Command, GameState } from '@faden/game'
+import type { Crop, GameState } from '@faden/game'
 import { api } from '../lib/api.ts'
 import { Symbol } from './Symbol.tsx'
 import { useKeyLayer } from '../hooks/useKeyLayer.ts'
@@ -182,19 +183,9 @@ export function CropPicker({
  * Management for a character or enemy template (workshop and sheet): upload/remove close-up,
  * choose the crop. `basis` is the portrait key ("figur_ysolde", "gegner_soldat").
  */
-export function CritImageManager({
-  base,
-  images,
-  state: gameState,
-  command,
-  message,
-}: {
-  base: string
-  images: Record<string, number>
-  state: GameState
-  command: (b: Command) => Promise<string | null>
-  message: (t: string | null) => void
-}) {
+export function CritImageManager({ base, state: gameState, message }: { base: string; state: GameState; message: (t: string | null) => void }) {
+  const images = useImages()
+  const command = useCommand()
   const [open, setOpen] = useState(false)
   const [faceOpen, setFaceOpen] = useState(false)
   const k = critImage(base, images, gameState)

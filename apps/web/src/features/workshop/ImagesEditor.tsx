@@ -1,7 +1,8 @@
 /** Workshop: assign images for the combat scene (E-81). */
+import { useImages } from '../../lib/gameContext.tsx'
 import { useState } from 'react'
 import { CritImageManager } from '../../components/Crop.tsx'
-import type { Command, GameState } from '@faden/game'
+import type { GameState } from '@faden/game'
 import { api } from '../../lib/api.ts'
 import { content } from '../../lib/content.ts'
 import { characterImageKey, enemyImageKey, isUnitImageKey } from '@faden/shared'
@@ -12,15 +13,8 @@ interface Entry {
   abbreviation: string
 }
 
-export function ImagesEditor({
-  state: gameState,
-  images,
-  command,
-}: {
-  state: GameState
-  images: Record<string, number>
-  command: (b: Command) => Promise<string | null>
-}) {
+export function ImagesEditor({ state: gameState }: { state: GameState }) {
+  const images = useImages()
   const [message, setMessage] = useState<string | null>(null)
   const pcs = new Set(Object.keys(gameState.characters))
   const groups: Array<[string, Entry[]]> = [
@@ -84,7 +78,7 @@ export function ImagesEditor({
                         </button>
                       )}
                     </div>
-                    {isUnitImageKey(e.key) && <CritImageManager base={e.key} images={images} state={gameState} command={command} message={setMessage} />}
+                    {isUnitImageKey(e.key) && <CritImageManager base={e.key} state={gameState} message={setMessage} />}
                   </div>
                 )
               })}

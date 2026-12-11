@@ -1,4 +1,5 @@
 /** Music bar (everyone) and music window (GM) – E-75 to E-77. */
+import { useNotify } from '../../lib/gameContext.tsx'
 import { useRef, useEffect, useMemo, useState } from 'react'
 import type { MusicAction, MusicTrack, Repeat } from '@faden/game'
 import { api } from '../../lib/api.ts'
@@ -14,10 +15,10 @@ interface Props {
   clockOffset: number
   isGm: boolean
   musicCommand: (a: MusicAction) => Promise<string | null>
-  message: (t: string | null) => void
 }
 
-export function MusicBar({ music, clockOffset, isGm, musicCommand, message }: Props) {
+export function MusicBar({ music, clockOffset, isGm, musicCommand }: Props) {
+  const message = useNotify()
   const w = useMusicPlayback(music, clockOffset)
   const [open, setOpen] = useState(false)
   if (!music) return null

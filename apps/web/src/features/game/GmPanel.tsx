@@ -1,4 +1,5 @@
 /** Game master tools: invitations, assignment, encounters, phases, interventions. */
+import { useCommand, useNotify } from '../../lib/gameContext.tsx'
 import { useEffect, useState } from 'react'
 import {
   thisPhaseEnd,
@@ -33,9 +34,7 @@ interface Props {
   state: GameState
   presence: Presence
   selection: UnitState | null
-  command: (b: Command) => Promise<string | null>
   undo: () => void
-  message: (t: string | null) => void
   relocate: boolean
   setRelocate: (v: boolean) => void
   /** Next click on a map tile places a marker (E-132); null = off. */
@@ -43,19 +42,9 @@ interface Props {
   setPlacing: (f: ((x: number, y: number) => void) | null) => void
 }
 
-export function GmPanel({
-  state: gameState,
-  presence,
-  selection,
-  command,
-  undo: undoStep,
-  message,
-  relocate,
-  setRelocate,
-  musicCommand,
-  placing,
-  setPlacing,
-}: Props) {
+export function GmPanel({ state: gameState, presence, selection, undo: undoStep, relocate, setRelocate, musicCommand, placing, setPlacing }: Props) {
+  const command = useCommand()
+  const message = useNotify()
   const [name, setName] = useState('')
   const [left, setLeft] = useState<Record<string, string>>({})
   const [encounter, setEncounter] = useState([...content.encounters.keys()][0] ?? '')

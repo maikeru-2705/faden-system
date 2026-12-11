@@ -1,4 +1,5 @@
 /** Character sheet (06 M2): stats, combat stats, ranks, abilities, inventory, class change, GM tools. */
+import { useCommand } from '../../lib/gameContext.tsx'
 import { useState } from 'react'
 import { api } from '../../lib/api.ts'
 import { CritImageManager } from '../../components/Crop.tsx'
@@ -15,7 +16,6 @@ interface Props {
   f: CharacterState
   isGm: boolean
   isOwner: boolean
-  command: (b: Command) => Promise<string | null>
 }
 
 const LEVEL_NAME: Record<string, string> = {
@@ -26,7 +26,8 @@ const LEVEL_NAME: Record<string, string> = {
   master: 'Meister',
 }
 
-export function Sheet({ c, state: gameState, f, isGm, isOwner, command, image, images }: Props & { image?: number; images: Record<string, number> }) {
+export function Sheet({ c, state: gameState, f, isGm, isOwner, image }: Props & { image?: number }) {
+  const command = useCommand()
   const d = sheetData(c, f)
   const [message, setMessage] = useState<string | null>(null)
   const may = isGm || isOwner
@@ -46,9 +47,7 @@ export function Sheet({ c, state: gameState, f, isGm, isOwner, command, image, i
     <div className="bow">
       <header className="sheet-header">
         <Portrait f={f} image={image} may={may && f.status === 'released'} message={setMessage} />
-        {may && f.status === 'released' && (
-          <CritImageManager base={characterImageKey(f.id)} images={images} state={gameState} command={command} message={setMessage} />
-        )}
+        {may && f.status === 'released' && <CritImageManager base={characterImageKey(f.id)} state={gameState} message={setMessage} />}
         <div className="grow">
           <h1>{d.name}</h1>
           <p className="hint">

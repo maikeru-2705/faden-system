@@ -1,4 +1,5 @@
 /** Map editor of the workshop (E-67, specification 07 §2). */
+import { useImages } from '../../lib/gameContext.tsx'
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import type { GameMap } from '@faden/content'
 import { api, ApiError } from '../../lib/api.ts'
@@ -79,8 +80,9 @@ interface EditorState {
   offset: { dx: number; dy: number }
 }
 
-export function MapEditor({ images }: { contentVersion: number; images: Record<string, number> }) {
-  // The content object is replaced as a whole when new content arrives (the inhaltVersion prop re-renders us)
+export function MapEditor(_props: { contentVersion: number }) {
+  const images = useImages()
+  // The content object is replaced as a whole when new content arrives (the contentVersion prop re-renders us)
   const current = content
   const ids = useMemo(() => [...current.maps.keys()], [current])
   const [id, setId] = useState<string | null>(ids[0] ?? null)
@@ -602,7 +604,7 @@ export function MapEditor({ images }: { contentVersion: number; images: Record<s
               }}
             />
 
-            <MapImage map={map} images={images} isNew={isNew} change={(f) => change(f)} setMessage={(t) => setMessage(t ? { text: t } : null)} />
+            <MapImage map={map} isNew={isNew} change={(f) => change(f)} setMessage={(t) => setMessage(t ? { text: t } : null)} />
 
             <details className="panel fold" open={!!templateUrl || undefined}>
               <summary>Vorlagebild (zum Abpausen)</summary>
@@ -940,17 +942,16 @@ function MapDelete({ id, onDeleted, setMessage }: { id: string; onDeleted: () =>
 /** Painted map image (E-105): sits below the grid in the game; the terrain colors are toned down above it. */
 function MapImage({
   map,
-  images,
   isNew,
   change,
   setMessage,
 }: {
   map: GameMap
-  images: Record<string, number>
   isNew: boolean
   change: (f: (k: GameMap) => GameMap) => void
   setMessage: (t: string | null) => void
 }) {
+  const images = useImages()
   const key = `karte_${map.id}`
   const here = !!images[key]
   return (

@@ -2,6 +2,7 @@
  * "Figuren" view. Player: own characters, own heir (E-115), creation, sheet.
  * GM: everything in one place by category (E-136) – player characters, heirs, companions, NPCs and enemy templates.
  */
+import { useCommand, useImages } from '../../lib/gameContext.tsx'
 import { useEffect, useState } from 'react'
 import { checkCreation, type Command, type CharacterState, type GameState } from '@faden/game'
 import type { Me } from '../../lib/api.ts'
@@ -27,53 +28,18 @@ export function Characters(props: {
 }
 
 /** Player character in detail: review/release, rework or sheet (for players and GM). */
-export function PlayerCharacterView({
-  f,
-  state: gameState,
-  me,
-  command,
-  images,
-}: {
-  f: CharacterState
-  state: GameState
-  me: Me
-  command: (b: Command) => Promise<string | null>
-  images: Record<string, number>
-}) {
+export function PlayerCharacterView({ f, state: gameState, me }: { f: CharacterState; state: GameState; me: Me }) {
+  const images = useImages()
   const [edit, setEdit] = useState(false)
   const isGm = me.role === 'gm'
   const c = contentFor(gameState)
-  if (f.status !== 'released' && (edit || (f.status === 'returned' && f.owner === me.id)))
-    return <Creation key={f.id} draft={f} command={command} done={() => setEdit(false)} />
-  if (f.status !== 'released') return <Check f={f} isGm={isGm} isOwner={f.owner === me.id} command={command} edit={() => setEdit(true)} />
-  return (
-    <Sheet
-      key={f.id}
-      c={c}
-      state={gameState}
-      f={f}
-      isGm={isGm}
-      isOwner={f.owner === me.id}
-      command={command}
-      image={images[characterImageKey(f.id)]}
-      images={images}
-    />
-  )
+  if (f.status !== 'released' && (edit || (f.status === 'returned' && f.owner === me.id))) return <Creation key={f.id} draft={f} done={() => setEdit(false)} />
+  if (f.status !== 'released') return <Check f={f} isGm={isGm} isOwner={f.owner === me.id} edit={() => setEdit(true)} />
+  return <Sheet key={f.id} c={c} state={gameState} f={f} isGm={isGm} isOwner={f.owner === me.id} image={images[characterImageKey(f.id)]} />
 }
 
-function PlayerCharacters({
-  state: gameState,
-  me,
-  command,
-  images,
-  playerNames,
-}: {
-  state: GameState
-  me: Me
-  command: (b: Command) => Promise<string | null>
-  images: Record<string, number>
-  playerNames: Record<string, string>
-}) {
+function PlayerCharacters({ state: gameState, me, playerNames }: { state: GameState; me: Me; playerNames: Record<string, string> }) {
+  const images = useImages()
   const isGm = false
   const all = Object.values(gameState.characters)
   const visible = isGm ? all : [...all.filter((f) => f.owner === me.id), ...all.filter((f) => f.owner !== me.id && f.status === 'released')]
@@ -102,7 +68,6 @@ function PlayerCharacters({
   if (isNew) {
     contentData = (
       <Creation
-        command={command}
         done={(id, submitted) => {
           setIsNew(false)
           if (id) setSelection(id)
@@ -121,7 +86,6 @@ function PlayerCharacters({
         isGm={isGm}
         playing={!!sp && sp === me.id}
         playerName={sp ? (playerNames[sp] ?? 'ein Spieler') : null}
-        command={command}
         {...(images[characterImageKey(selected)] ? { image: images[characterImageKey(selected)] } : {})}
       />
     )
@@ -142,7 +106,7 @@ function PlayerCharacters({
       </section>
     )
   } else {
-    contentData = <PlayerCharacterView key={f.id} f={f} state={gameState} me={me} command={command} images={images} />
+    contentData = <PlayerCharacterView key={f.id} f={f} state={gameState} me={me} />
   }
 
   return (
@@ -210,19 +174,8 @@ function PlayerCharacters({
   )
 }
 
-function Check({
-  f,
-  isGm,
-  isOwner,
-  command,
-  edit,
-}: {
-  f: CharacterState
-  isGm: boolean
-  isOwner: boolean
-  command: (b: Command) => Promise<string | null>
-  edit: () => void
-}) {
+function Check({ f, isGm, isOwner, edit }: { f: CharacterState; isGm: boolean; isOwner: boolean; edit: () => void }) {
+  const command = useCommand()
   const [comment, setComment] = useState('')
   const [personal, setPersonal] = useState('')
   const [message, setMessage] = useState<string | null>(null)

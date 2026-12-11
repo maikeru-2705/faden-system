@@ -2,6 +2,7 @@
  * Sheet of an heir (E-115): stats, ranks and inventory come fixed from the data (one-shot),
  * abilities and combat arts are slotted as for player characters; the GM grants and revokes.
  */
+import { useCommand } from '../../lib/gameContext.tsx'
 import { useState } from 'react'
 import type { Content } from '@faden/content'
 import type { Command, GameState } from '@faden/game'
@@ -18,11 +19,11 @@ interface Props {
   /** Does the logged-in player play this heir? */
   playing: boolean
   playerName: string | null
-  command: (b: Command) => Promise<string | null>
   image?: number
 }
 
-export function HeirSheet({ c, state: gameState, id, isGm, playing, playerName, command, image }: Props) {
+export function HeirSheet({ c, state: gameState, id, isGm, playing, playerName, image }: Props) {
+  const command = useCommand()
   const d = heirSheetData(c, id, gameState.heirSlots?.[id])
   const [message, setMessage] = useState<string | null>(null)
   const off = async (b: Command) => setMessage(await command(b))

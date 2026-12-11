@@ -1,4 +1,6 @@
 /** The game screen: header, map with command menu, side panel (UI rework E-88 to E-90). */
+import { GameProvider } from '../../lib/gameContext.tsx'
+import { useCommand, useNotify } from '../../lib/gameContext.tsx'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { manhattan, type Strike } from '@faden/rules'
 import {
@@ -311,226 +313,210 @@ export function Game({ game }: { game: GameStatus }) {
   ]
 
   return (
-    <div className="game">
-      <header className="header">
-        <div className="title">
-          <strong className="title-name">{view === 'workshop' ? 'Werkstatt' : view === 'characters' ? 'Figuren' : trackTitle}</strong>
-          {view === 'game' && gameState.encounter && (
-            <span className={`phase ${gameState.phase}`}>
-              {gameState.round === 0 ? 'Hinterhalt' : `Runde ${gameState.round}`} · {gameState.phase === 'player' ? 'Spielerphase' : 'Gegnerphase'}
-            </span>
-          )}
-          {view === 'game' && free && <span className="phase exploration">Erkundung</span>}
-        </div>
-        <nav className="toggle" aria-label="Ansicht">
-          {views.map(([a, text, symbol]) => (
-            <button key={a} aria-pressed={view === a} onClick={() => setView(a)}>
-              <Symbol name={symbol} />
-              <span>{text}</span>
-            </button>
-          ))}
-        </nav>
-        <div className="header-rightside">
-          <MusicBar music={game.music} clockOffset={game.clockOffset} isGm={isGm} musicCommand={game.musicCommand} message={setMessage} />
-          <span
-            className={`connection-dot ${game.connected ? 'on' : 'off'}`}
-            title={game.connected ? 'verbunden' : 'verbinde …'}
-            aria-label={game.connected ? 'verbunden' : 'Verbindung wird aufgebaut'}
-            role="status"
-          />
-          <UserMenu name={me?.name ?? ''} role={isGm ? 'Spielleitung' : 'Spieler'} settings={() => setSettingsOpen(true)} />
-        </div>
-      </header>
-
-      {(message || game.error) && (
-        <div className="message" role="alert">
-          <Symbol name="warning" />
-          <span className="grow">{message ?? game.error}</span>
-          <button
-            className="quiet symbol"
-            onClick={() => {
-              setMessage(null)
-              game.clearError()
-            }}
-            aria-label="Meldung schließen"
-          >
-            <Symbol name="close" />
-          </button>
-        </div>
-      )}
-
-      {view === 'game' && gameState.encounter && <TargetBar state={gameState} />}
-      {view === 'game' && free && <ExplorationBar state={gameState} selected={barCharacter} isGm={isGm} command={command} message={setMessage} />}
-      {view === 'game' && gameState.deployment && (
-        <div className="deployment-strip" role="status">
-          <strong>Aufstellung</strong>
-          <span className="grow">Eigene Einheit wählen, dann ein Startfeld oder eine andere eigene Einheit (tauschen). Die SL beginnt den Kampf.</span>
-          {isGm && (
-            <button className="primary" onClick={async () => setMessage(await command({ type: 'begin_combat' }))}>
-              Kampf beginnen
-            </button>
-          )}
-        </div>
-      )}
-      {me && <CheckRequests state={gameState} me={me} command={command} message={setMessage} />}
-      <LevelUp log={game.log} state={gameState} />
-      {dialogue.current && <CombatDialogue key={dialogue.current.seq} dialogue={dialogue.current} done={dialogue.further} />}
-      <CombatScene
-        log={game.log}
-        state={gameState}
-        images={game.images}
-        critAnimations={game.critAnimations}
-        paused={!!dialogue.current}
-        shownUntil={setShownUntil}
-      />
-      <ScenePrewarm image={prewarmImage} />
-      {view === 'game' && <PhaseBanner state={gameState} />}
-      {view === 'game' && gameState.encounter && gameState.targetAnnouncement && <TargetAnnouncement state={gameState} command={command} />}
-      <EdgeHints log={game.log} state={gameState} myName={me?.name} />
-      {view !== 'workshop' && (
-        <SceneDisplay state={gameState} images={game.images} isGm={isGm} names={Object.fromEntries(game.presence.player.map((p) => [p.id, p.name]))} />
-      )}
-      <Settings open={settingsOpen} isGm={!!isGm} close={closeSettings} />
-      {view === 'characters' && me ? (
-        <Characters
-          state={gameState}
-          me={me}
-          command={command}
-          images={game.images}
-          contentVersion={game.contentVersion}
-          playerNames={Object.fromEntries(game.presence.player.map((p) => [p.id, p.name]))}
-        />
-      ) : view === 'workshop' && isGm ? (
-        <Workshop
-          contentVersion={game.contentVersion}
-          state={gameState}
-          images={game.images}
-          music={game.music}
-          command={command}
-          startInGame={async (id) => {
-            setView('game')
-            setSelection(null)
-            setTarget(null)
-            setMessage(await command({ type: 'start_encounter', encounter: id }))
-          }}
-        />
-      ) : (
-        <main className="stage">
-          <GameMap
-            state={mapState}
-            selection={selection}
-            areas={areas}
-            controllable={controllable}
-            onTile={onTile}
-            onUnit={onUnit}
-            images={game.images}
-            showThreat={showThreat}
-            setShowThreat={setShowThreat}
-            own={own}
-            hits={hits}
-            overlay={
-              mapOutcome && showOutcome ? (
-                <OutcomeOverlay outcome={mapOutcome} isGm={!!isGm} finish={async () => setMessage(await command({ type: 'end_encounter' }))} />
-              ) : null
-            }
-            preview={menuOpen ? preview : null}
-            isGm={isGm}
-            emptyText={
-              isGm ? 'Noch keine Begegnung. Starte sie im Reiter „SL“ oder in der Werkstatt.' : 'Noch keine Begegnung. Die Spielleitung startet sie gleich.'
-            }
-            menu={
-              menuOpen && selected && canNow && !gameState.outcome
-                ? {
-                    x: selected.x,
-                    y: selected.y,
-                    content: (
-                      <CommandMenu
-                        state={gameState}
-                        e={selected}
-                        mode={mode}
-                        setMode={setMode}
-                        target={target}
-                        setTarget={setTarget}
-                        command={command}
-                        message={setMessage}
-                        close={() => {
-                          setMenuOpen(false)
-                          setMode('menu')
-                          setTarget(null)
-                        }}
-                        more={() => {
-                          setMenuOpen(false)
-                          setTab('unit')
-                        }}
-                        setPreview={setPreview}
-                        details={() => setDetails(selected.id)}
-                      />
-                    ),
-                  }
-                : null
-            }
-          />
-          <aside className="side">
-            <div role="tablist" className="tab">
-              <button role="tab" aria-selected={tab === 'unit'} onClick={() => setTab('unit')}>
-                Einheit
-              </button>
-              <button role="tab" aria-selected={tab === 'log'} onClick={() => setTab('log')}>
-                Protokoll
-              </button>
-              {isGm && (
-                <button role="tab" aria-selected={tab === 'gm'} onClick={() => setTab('gm')}>
-                  SL
-                </button>
-              )}
-            </div>
-            {tab === 'unit' &&
-              (selected ? (
-                <UnitPanel
-                  state={gameState}
-                  unit={selected}
-                  target={target}
-                  setTarget={setTarget}
-                  controllable={controllable(selected)}
-                  command={command}
-                  message={setMessage}
-                  {...(mayView(selected) ? { details: () => setDetails(selected.id) } : {})}
-                />
-              ) : (
-                <section className="panel empty-hint">
-                  <Symbol name="map" size={28} />
-                  <p className="hint">
-                    {free
-                      ? 'Erkundung: Eine eigene Figur anklicken, dann ein Feld – ohne Züge. Danach ist sie abgewählt; für den nächsten Zug wieder anklicken. Türen und Truhen öffnet ihr in der Leiste oben, wenn ihr daneben steht.'
-                      : gameState.map
-                        ? 'Eine eigene Einheit anklicken: Blau zeigt, wohin sie kann, Rot, wen sie erreicht. Nach dem Ziehen erscheinen die Befehle neben ihr; noch einmal anklicken öffnet sie an Ort und Stelle.'
-                        : isGm
-                          ? 'Im Reiter „SL“ Spieler einladen, Erben zuteilen und eine Begegnung starten.'
-                          : 'Warte, bis die Spielleitung die Begegnung startet.'}
-                  </p>
-                </section>
-              ))}
-            {tab === 'log' && me && <LogPanel state={gameState} log={game.log} me={me} command={command} message={setMessage} presence={game.presence} />}
-            {tab === 'gm' && isGm && (
-              <GmPanel
-                state={gameState}
-                presence={game.presence}
-                selection={selected}
-                command={command}
-                undo={game.undo}
-                message={setMessage}
-                relocate={relocate}
-                setRelocate={setRelocate}
-                musicCommand={game.musicCommand}
-                placing={placing?.f ?? null}
-                setPlacing={setPlacing}
-              />
+    <GameProvider game={game} notify={setMessage}>
+      <div className="game">
+        <header className="header">
+          <div className="title">
+            <strong className="title-name">{view === 'workshop' ? 'Werkstatt' : view === 'characters' ? 'Figuren' : trackTitle}</strong>
+            {view === 'game' && gameState.encounter && (
+              <span className={`phase ${gameState.phase}`}>
+                {gameState.round === 0 ? 'Hinterhalt' : `Runde ${gameState.round}`} · {gameState.phase === 'player' ? 'Spielerphase' : 'Gegnerphase'}
+              </span>
             )}
-          </aside>
-          {detailUnit && mayView(detailUnit) && <UnitDetails state={gameState} e={detailUnit} images={game.images} close={closeDetails} />}
-        </main>
-      )}
-    </div>
+            {view === 'game' && free && <span className="phase exploration">Erkundung</span>}
+          </div>
+          <nav className="toggle" aria-label="Ansicht">
+            {views.map(([a, text, symbol]) => (
+              <button key={a} aria-pressed={view === a} onClick={() => setView(a)}>
+                <Symbol name={symbol} />
+                <span>{text}</span>
+              </button>
+            ))}
+          </nav>
+          <div className="header-rightside">
+            <MusicBar music={game.music} clockOffset={game.clockOffset} isGm={isGm} musicCommand={game.musicCommand} />
+            <span
+              className={`connection-dot ${game.connected ? 'on' : 'off'}`}
+              title={game.connected ? 'verbunden' : 'verbinde …'}
+              aria-label={game.connected ? 'verbunden' : 'Verbindung wird aufgebaut'}
+              role="status"
+            />
+            <UserMenu name={me?.name ?? ''} role={isGm ? 'Spielleitung' : 'Spieler'} settings={() => setSettingsOpen(true)} />
+          </div>
+        </header>
+
+        {(message || game.error) && (
+          <div className="message" role="alert">
+            <Symbol name="warning" />
+            <span className="grow">{message ?? game.error}</span>
+            <button
+              className="quiet symbol"
+              onClick={() => {
+                setMessage(null)
+                game.clearError()
+              }}
+              aria-label="Meldung schließen"
+            >
+              <Symbol name="close" />
+            </button>
+          </div>
+        )}
+
+        {view === 'game' && gameState.encounter && <TargetBar state={gameState} />}
+        {view === 'game' && free && <ExplorationBar state={gameState} selected={barCharacter} isGm={isGm} />}
+        {view === 'game' && gameState.deployment && (
+          <div className="deployment-strip" role="status">
+            <strong>Aufstellung</strong>
+            <span className="grow">Eigene Einheit wählen, dann ein Startfeld oder eine andere eigene Einheit (tauschen). Die SL beginnt den Kampf.</span>
+            {isGm && (
+              <button className="primary" onClick={async () => setMessage(await command({ type: 'begin_combat' }))}>
+                Kampf beginnen
+              </button>
+            )}
+          </div>
+        )}
+        {me && <CheckRequests state={gameState} me={me} />}
+        <LevelUp log={game.log} state={gameState} />
+        {dialogue.current && <CombatDialogue key={dialogue.current.seq} dialogue={dialogue.current} done={dialogue.further} />}
+        <CombatScene log={game.log} state={gameState} critAnimations={game.critAnimations} paused={!!dialogue.current} shownUntil={setShownUntil} />
+        <ScenePrewarm image={prewarmImage} />
+        {view === 'game' && <PhaseBanner state={gameState} />}
+        {view === 'game' && gameState.encounter && gameState.targetAnnouncement && <TargetAnnouncement state={gameState} />}
+        <EdgeHints log={game.log} state={gameState} myName={me?.name} />
+        {view !== 'workshop' && <SceneDisplay state={gameState} isGm={isGm} names={Object.fromEntries(game.presence.player.map((p) => [p.id, p.name]))} />}
+        <Settings open={settingsOpen} isGm={!!isGm} close={closeSettings} />
+        {view === 'characters' && me ? (
+          <Characters
+            state={gameState}
+            me={me}
+            command={command}
+            images={game.images}
+            contentVersion={game.contentVersion}
+            playerNames={Object.fromEntries(game.presence.player.map((p) => [p.id, p.name]))}
+          />
+        ) : view === 'workshop' && isGm ? (
+          <Workshop
+            contentVersion={game.contentVersion}
+            state={gameState}
+            music={game.music}
+            startInGame={async (id) => {
+              setView('game')
+              setSelection(null)
+              setTarget(null)
+              setMessage(await command({ type: 'start_encounter', encounter: id }))
+            }}
+          />
+        ) : (
+          <main className="stage">
+            <GameMap
+              state={mapState}
+              selection={selection}
+              areas={areas}
+              controllable={controllable}
+              onTile={onTile}
+              onUnit={onUnit}
+              showThreat={showThreat}
+              setShowThreat={setShowThreat}
+              own={own}
+              hits={hits}
+              overlay={
+                mapOutcome && showOutcome ? (
+                  <OutcomeOverlay outcome={mapOutcome} isGm={!!isGm} finish={async () => setMessage(await command({ type: 'end_encounter' }))} />
+                ) : null
+              }
+              preview={menuOpen ? preview : null}
+              isGm={isGm}
+              emptyText={
+                isGm ? 'Noch keine Begegnung. Starte sie im Reiter „SL“ oder in der Werkstatt.' : 'Noch keine Begegnung. Die Spielleitung startet sie gleich.'
+              }
+              menu={
+                menuOpen && selected && canNow && !gameState.outcome
+                  ? {
+                      x: selected.x,
+                      y: selected.y,
+                      content: (
+                        <CommandMenu
+                          state={gameState}
+                          e={selected}
+                          mode={mode}
+                          setMode={setMode}
+                          target={target}
+                          setTarget={setTarget}
+                          close={() => {
+                            setMenuOpen(false)
+                            setMode('menu')
+                            setTarget(null)
+                          }}
+                          more={() => {
+                            setMenuOpen(false)
+                            setTab('unit')
+                          }}
+                          setPreview={setPreview}
+                          details={() => setDetails(selected.id)}
+                        />
+                      ),
+                    }
+                  : null
+              }
+            />
+            <aside className="side">
+              <div role="tablist" className="tab">
+                <button role="tab" aria-selected={tab === 'unit'} onClick={() => setTab('unit')}>
+                  Einheit
+                </button>
+                <button role="tab" aria-selected={tab === 'log'} onClick={() => setTab('log')}>
+                  Protokoll
+                </button>
+                {isGm && (
+                  <button role="tab" aria-selected={tab === 'gm'} onClick={() => setTab('gm')}>
+                    SL
+                  </button>
+                )}
+              </div>
+              {tab === 'unit' &&
+                (selected ? (
+                  <UnitPanel
+                    state={gameState}
+                    unit={selected}
+                    target={target}
+                    setTarget={setTarget}
+                    controllable={controllable(selected)}
+                    {...(mayView(selected) ? { details: () => setDetails(selected.id) } : {})}
+                  />
+                ) : (
+                  <section className="panel empty-hint">
+                    <Symbol name="map" size={28} />
+                    <p className="hint">
+                      {free
+                        ? 'Erkundung: Eine eigene Figur anklicken, dann ein Feld – ohne Züge. Danach ist sie abgewählt; für den nächsten Zug wieder anklicken. Türen und Truhen öffnet ihr in der Leiste oben, wenn ihr daneben steht.'
+                        : gameState.map
+                          ? 'Eine eigene Einheit anklicken: Blau zeigt, wohin sie kann, Rot, wen sie erreicht. Nach dem Ziehen erscheinen die Befehle neben ihr; noch einmal anklicken öffnet sie an Ort und Stelle.'
+                          : isGm
+                            ? 'Im Reiter „SL“ Spieler einladen, Erben zuteilen und eine Begegnung starten.'
+                            : 'Warte, bis die Spielleitung die Begegnung startet.'}
+                    </p>
+                  </section>
+                ))}
+              {tab === 'log' && me && <LogPanel state={gameState} log={game.log} me={me} presence={game.presence} />}
+              {tab === 'gm' && isGm && (
+                <GmPanel
+                  state={gameState}
+                  presence={game.presence}
+                  selection={selected}
+                  undo={game.undo}
+                  relocate={relocate}
+                  setRelocate={setRelocate}
+                  musicCommand={game.musicCommand}
+                  placing={placing?.f ?? null}
+                  setPlacing={setPlacing}
+                />
+              )}
+            </aside>
+            {detailUnit && mayView(detailUnit) && <UnitDetails state={gameState} e={detailUnit} close={closeDetails} />}
+          </main>
+        )}
+      </div>
+    </GameProvider>
   )
 }
 
@@ -652,19 +638,9 @@ function useHits(log: StoredEvent[], until: number | null) {
 }
 
 /** Exploration (E-132): notice, lock and doors/chests/levers next to the selected character. */
-function ExplorationBar({
-  state: gameState,
-  selected,
-  isGm,
-  command,
-  message,
-}: {
-  state: GameStatus['state']
-  selected: UnitState | null
-  isGm: boolean
-  command: GameStatus['command']
-  message: (m: string | null) => void
-}) {
+function ExplorationBar({ state: gameState, selected, isGm }: { state: GameStatus['state']; selected: UnitState | null; isGm: boolean }) {
+  const command = useCommand()
+  const message = useNotify()
   const map = gameState.map ? content.maps.get(gameState.map) : undefined
   const near =
     selected && map

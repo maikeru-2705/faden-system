@@ -1,4 +1,5 @@
 /** Encounter editor of the workshop (06 M4): map, enemies, reinforcements, start zones, budget. */
+import { useImages } from '../../lib/gameContext.tsx'
 import { useEffect, useMemo, useState, type PointerEvent as RPointerEvent } from 'react'
 import { budgetOf, DIFFICULTY_TARGET, BEHAVIORS, type Encounter, type Victory } from '@faden/content'
 import { abbreviationOf, type GameState } from '@faden/game'
@@ -55,17 +56,16 @@ function emptyEncounter(id: string, name: string, map: string): Encounter {
 
 export function EncounterEditor({
   startInGame,
-  images,
   music,
   state: gameState,
 }: {
   contentVersion: number
   startInGame: (id: string) => void
-  images: Record<string, number>
   music: MusicData | null
   state: GameState
 }) {
-  // The content object is replaced as a whole when new content arrives (the inhaltVersion prop re-renders us)
+  const images = useImages()
+  // The content object is replaced as a whole when new content arrives (the contentVersion prop re-renders us)
   const current = content
   const ids = useMemo(() => [...current.encounters.keys()], [current])
   const [id, setId] = useState<string | null>(ids[0] ?? null)

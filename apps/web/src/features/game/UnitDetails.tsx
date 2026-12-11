@@ -4,6 +4,7 @@
  * 2 techniques and magic (combat arts, offensive magic, support magic), 3 class overview, 4 profile, 5 key items.
  * View only, no changes. ← → (or 1–5) to page; Esc and "R" close (in Spiel.tsx).
  */
+import { useImages } from '../../lib/gameContext.tsx'
 import { useState } from 'react'
 import {
   attackPower,
@@ -228,11 +229,11 @@ function effectList(c: Content, gameState: GameState, e: UnitState): EffectDef[]
 interface Props {
   state: GameState
   e: UnitState
-  images: Record<string, number>
   close: () => void
 }
 
-export function UnitDetails({ state: gameState, e, images, close }: Props) {
+export function UnitDetails({ state: gameState, e, close }: Props) {
+  const images = useImages()
   const [side, setSide] = useState(0)
   // Side panel: uses arrows and 1–5, everything else (Esc, R) goes on to the game screen
   useKeyLayer(

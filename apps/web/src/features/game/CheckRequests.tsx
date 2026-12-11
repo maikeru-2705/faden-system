@@ -1,21 +1,14 @@
 /** Requested checks (E-103): the player sees the chance and rolls themselves. */
-import { requestedCheck, type Command, type GameState } from '@faden/game'
+import { useCommand, useNotify } from '../../lib/gameContext.tsx'
+import { requestedCheck, type GameState } from '@faden/game'
 import type { Me } from '../../lib/api.ts'
 import { contentFor } from '../../lib/content.ts'
 import { Symbol } from '../../components/Symbol.tsx'
 import { CHECK_DIFFICULTY_LABEL } from '@faden/content'
 
-export function CheckRequests({
-  state: gameState,
-  me,
-  command,
-  message,
-}: {
-  state: GameState
-  me: Me
-  command: (b: Command) => Promise<string | null>
-  message: (t: string | null) => void
-}) {
+export function CheckRequests({ state: gameState, me }: { state: GameState; me: Me }) {
+  const command = useCommand()
+  const message = useNotify()
   const open = (gameState.checkRequests ?? []).filter((a) => me.role !== 'gm' && a.player === me.id)
   if (open.length === 0) return null
   const c = contentFor(gameState)

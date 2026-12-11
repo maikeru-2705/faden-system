@@ -3,6 +3,7 @@
  * On the left is the side whose phase is running (player phase: allies left, enemy phase: enemies left), E-91. Each strike: run-up, weapon effect, hit/dodge, damage, HP bar.
  * The rolls are already in the event – the scene only plays them back. Skip with click, Space or Esc.
  */
+import { useImages } from '../../lib/gameContext.tsx'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { sfx } from '../audio/sfx.ts'
 import type { Strike, WeaponType } from '@faden/rules'
@@ -152,20 +153,19 @@ const OUT_MS = 340
 export function CombatScene({
   log,
   state: gameState,
-  images,
   critAnimations,
   paused = false,
   shownUntil,
 }: {
   log: StoredEvent[]
   state: GameState
-  images: Record<string, number>
   critAnimations: CritAnimationsResponse
   /** Waits while a combat dialogue is running (E-133). */
   paused?: boolean
   /** Everything up to this log number has been shown (no scene left open); the map then catches up (E-137). */
   shownUntil?: (seq: number) => void
 }) {
+  const images = useImages()
   const seen = useRef<number | null>(null)
   const [queue, setQueue] = useState<Scene[]>([])
   const empty = useRef(true)

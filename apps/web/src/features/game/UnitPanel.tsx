@@ -1,4 +1,5 @@
 /** Side panel: selected unit, its actions and the forecast. */
+import { useCommand, useNotify } from '../../lib/gameContext.tsx'
 import { useState } from 'react'
 import { manhattan, type Forecast } from '@faden/rules'
 import {
@@ -24,13 +25,13 @@ interface Props {
   target: string | null
   setTarget: (id: string | null) => void
   controllable: boolean
-  command: (b: Command) => Promise<string | null>
-  message: (t: string | null) => void
   /** Open status screen (E-116). */
   details?: () => void
 }
 
-export function UnitPanel({ state: gameState, unit: e, target, setTarget, controllable, command, message, details }: Props) {
+export function UnitPanel({ state: gameState, unit: e, target, setTarget, controllable, details }: Props) {
+  const command = useCommand()
+  const message = useNotify()
   const [art, setArt] = useState('')
   const c = contentFor(gameState)
   const weapon = content.weapons.get(e.weapon)

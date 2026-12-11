@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// Entwicklung: Vite auf 5173, API und WebSocket an den Server auf 8080 weiterreichen.
+// Development: Vite on 5173 passes the API and WebSocket on to the server on 8080.
 export default defineConfig({
   root: __dirname,
   plugins: [react()],

@@ -4,7 +4,7 @@
  */
 import { manhattan } from '@faden/rules'
 import { movementGrid, type Content } from '@faden/content'
-import { apply, type GameEvent, type Support } from '../events.ts'
+import { type GameEvent, type Support } from '../events.ts'
 import { closedDoors, combatUnit, remainingAfterAction } from '../units.ts'
 import { cloudAt, cloudRoll } from './areas.ts'
 import type { Rng } from '@faden/shared'
@@ -12,6 +12,7 @@ import { abilityAvailable, useAbility, hasEffect } from './abilities.ts'
 import { canAct, type UnitState, type GameState } from '../state.ts'
 import { MAX_INVENTORY } from '../characters/commands.ts'
 import { type Actor, type Result, fail, ok } from '../result.ts'
+import { apply } from '../reducer/index.ts'
 
 export type ActionCommand =
   | { type: 'use_item'; id: string; item: string; target?: string }

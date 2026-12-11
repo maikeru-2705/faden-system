@@ -5,12 +5,13 @@
 import { reachableCells, type MovementType } from '@faden/rules'
 import { characterUnit, movementGrid, terrainAt, type Content, type GameMap } from '@faden/content'
 import type { Rng } from '@faden/shared'
-import { apply, type GameEvent } from './events.ts'
+import { type GameEvent } from './events.ts'
 import { closedDoors, combatUnit, hiddenTilesMap } from './units.ts'
 import { auraRolls } from './combat/areas.ts'
 import { exploredFree, SPONTANEOUS, type GameState } from './state.ts'
 import { type Actor, type Result, fail, ok } from './result.ts'
 import { heroUnits, defaultParticipants, newMarker, encounterEnemies } from './encounter/setup.ts'
+import { apply } from './reducer/index.ts'
 
 export type ExplorationCommand =
   | { type: 'start_exploration'; map: string; startZone?: string; participants?: string[] }

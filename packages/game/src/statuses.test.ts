@@ -3,7 +3,7 @@ import { seededRng, type Rng } from '@faden/shared'
 import { forecast } from '@faden/rules'
 import { loadContent } from '@faden/content'
 import { coreWithCharacters } from '@faden/content/dateien'
-import { apply, type GameEvent } from './events.ts'
+import { type GameEvent } from './events.ts'
 import { executeCommand } from './commands/execute.ts'
 import { moveRange, combatUnit, movOfUnit } from './units.ts'
 import { enemySuggestion } from './encounter/enemyAi.ts'
@@ -13,6 +13,7 @@ import { activeAbilities } from './combat/abilities.ts'
 import { type Actor } from './result.ts'
 import { type Command } from './commands/types.ts'
 import { attackForecast } from './combat/attack.ts'
+import { apply } from './reducer/index.ts'
 
 const core = coreWithCharacters()
 const c = loadContent({

@@ -5,7 +5,7 @@
 import { rollD100, type Rng, isUnitImageKey, imageCharacter } from '@faden/shared'
 import { chanceOf, healAmount, healingBonus, manhattan, probeChance, rollProbe } from '@faden/rules'
 import { toWeapon, type Content } from '@faden/content'
-import { apply, type GameEvent } from '../events.ts'
+import { type GameEvent } from '../events.ts'
 import { moveRange, remainingAfterAction, combatUnit, range, weaponsOf } from '../units.ts'
 import { resolveAnnounced, gambitAnnounceable } from '../combat/abilities.ts'
 import { auraRolls, cloudAt, cloudRoll } from '../combat/areas.ts'
@@ -23,6 +23,7 @@ import { encounterUnits } from '../encounter/setup.ts'
 import { checkCanAct, mayControl } from './permissions.ts'
 import { attack } from '../combat/attack.ts'
 import { abilityName, changePhase } from '../encounter/phases.ts'
+import { apply } from '../reducer/index.ts'
 
 // ── Befehl ausführen ─────────────────────────────────────────────────────────
 /** Was geht, wenn der Ausgang feststeht (E-138): nur noch abschließen, zurücknehmen und was nichts auf der Karte ändert. */

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { seededRng } from '@faden/shared'
 import { loadContent } from '@faden/content'
 import { coreWithCharacters } from '@faden/content/dateien'
-import { apply, type GameEvent } from '../events.ts'
+import { type GameEvent } from '../events.ts'
 import { executeCommand } from '../commands/execute.ts'
 import { actionAbilities, dropCarried } from './actions.ts'
 import { moveRange, combatUnit } from '../units.ts'
@@ -11,6 +11,7 @@ import { requestedCheck } from '../characters/checks.ts'
 import { emptyState, type UnitState, type GameState } from '../state.ts'
 import { type Actor } from '../result.ts'
 import { type Command } from '../commands/types.ts'
+import { apply } from '../reducer/index.ts'
 
 // Halle: Spalte 3 ist Mauer bis auf eine geschlossene Tür bei [3,1]; Truhe (verschlossen, Elixier) bei [1,3]
 // Nima als Schattenklinge (wie vor E-126): Schlossknacker als Klassenfähigkeit

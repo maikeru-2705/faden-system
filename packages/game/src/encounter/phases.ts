@@ -4,11 +4,12 @@
 import { type Rng } from '@faden/shared'
 import { downed, manhattan, tickCountdown, type DownedState, type SkillEffect } from '@faden/rules'
 import { movementGrid, type Content } from '@faden/content'
-import { apply, type GameEvent } from '../events.ts'
+import { type GameEvent } from '../events.ts'
 import { combatUnit } from '../units.ts'
 import { hasStatus } from '../statuses.ts'
 import { phaseStart } from '../combat/areas.ts'
 import { type UnitState, type Side, type GameState } from '../state.ts'
+import { apply } from '../reducer/index.ts'
 
 /**
  * Phasenwechsel: Spielerphase → Gegnerphase → (Runde + 1) Spielerphase.

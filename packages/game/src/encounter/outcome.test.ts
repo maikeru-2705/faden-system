@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { seededRng } from '@faden/shared'
 import { loadCoreContent } from '@faden/content/dateien'
-import { apply, type GameEvent } from '../events.ts'
+import { type GameEvent } from '../events.ts'
 import { executeCommand } from '../commands/execute.ts'
 import { emptyState, type GameState } from '../state.ts'
 import { type Actor } from '../result.ts'
 import { type Command } from '../commands/types.ts'
+import { apply } from '../reducer/index.ts'
 
 const c = loadCoreContent()
 const GM_ROLE: Actor = { role: 'gm', name: 'SL' }

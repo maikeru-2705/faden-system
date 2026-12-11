@@ -6,9 +6,10 @@ import { rollD100, type Rng } from '@faden/shared'
 import { chanceOf, manhattan, statusChance, type SkillEffect, type Status } from '@faden/rules'
 import { enemyUnit, movementGrid, type Content } from '@faden/content'
 import { combatUnit } from '../units.ts'
-import { apply, type GameEvent } from '../events.ts'
+import { type GameEvent } from '../events.ts'
 import type { UnitState, Side, GameState } from '../state.ts'
 import { thisPhaseEnd, withStatus, type StatusKind } from '../statuses.ts'
+import { apply } from '../reducer/index.ts'
 
 export type GambitEffect = Extract<SkillEffect, { type: 'gambit' }>
 export type PhaseEffect = Extract<SkillEffect, { type: 'phase' }>

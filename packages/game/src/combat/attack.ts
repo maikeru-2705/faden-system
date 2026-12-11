@@ -4,7 +4,7 @@
 import { type Rng } from '@faden/shared'
 import { downed, forecast, resolveCombat, type Forecast, type Strike } from '@faden/rules'
 import { movementGrid, terrainAt, toArt, type Content } from '@faden/content'
-import { apply, type GameEvent, type CombatSequence } from '../events.ts'
+import { type GameEvent, type CombatSequence } from '../events.ts'
 import { closedDoors, combatDistance, remainingAfterAction, combatUnit, NO_COUNTER, artsOf, withoutCounter, weaponsOf } from '../units.ts'
 import { withStatus, nextPhaseEnd, type StatusKind } from '../statuses.ts'
 import { type UnitState, type GameState } from '../state.ts'
@@ -13,6 +13,7 @@ import { dropCarried } from '../combat/actions.ts'
 import { type Actor, type Result, fail, ok } from '../result.ts'
 import { type Command } from '../commands/types.ts'
 import { checkCanAct } from '../commands/permissions.ts'
+import { apply } from '../reducer/index.ts'
 
 /** Vorhersage für einen geplanten Angriff (für die Anzeige im Browser und die Prüfung im Server). */
 export function attackForecast(c: Content, gameState: GameState, id: string, target: string, weapon?: string, art?: string): Forecast | string {

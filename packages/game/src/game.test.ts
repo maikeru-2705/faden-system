@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { scriptedRng, seededRng } from '@faden/shared'
 import { loadCoreContent } from '@faden/content/dateien'
-import { apply, build, type GameEvent } from './events.ts'
+import { type GameEvent } from './events.ts'
 import { executeCommand } from './commands/execute.ts'
 import { attackRange, moveRange, healTargetsOf, combatUnit, staffRange, weaponsOf, spellsUsedUp } from './units.ts'
 import { levelAbilities } from '@faden/content'
@@ -10,6 +10,7 @@ import { victoryState } from './encounter/victory.ts'
 import { type Actor } from './result.ts'
 import { type Command } from './commands/types.ts'
 import { attackForecast } from './combat/attack.ts'
+import { apply, build } from './reducer/index.ts'
 
 const c = loadCoreContent()
 /** Würfel: jeder W100 eine 100 (Auslöser mit Chance greifen nie) bzw. eine 1 (greifen immer). */

@@ -3,7 +3,7 @@ import { seededRng } from '@faden/shared'
 import { characterAbilities, loadContent } from '@faden/content'
 import { coreWithCharacters } from '@faden/content/dateien'
 import { loadContentFiles } from '@faden/content/dateien'
-import { apply, build, type GameEvent } from '../events.ts'
+import { type GameEvent } from '../events.ts'
 import { executeCommand } from '../commands/execute.ts'
 import { combatProgress } from './commands.ts'
 import { characterLearned, classUnlocked, emptyCreation, withCharacters, checkCreation, startValues, type Creation } from './rules.ts'
@@ -11,6 +11,7 @@ import { emptyState, type GameState } from '../state.ts'
 import { type Actor } from '../result.ts'
 import { type Command } from '../commands/types.ts'
 import { hitStatuses } from '../combat/attack.ts'
+import { apply, build } from '../reducer/index.ts'
 
 // Spieldaten + eine kleine Testkarte mit schwachen Gegnern
 const c = loadContent({

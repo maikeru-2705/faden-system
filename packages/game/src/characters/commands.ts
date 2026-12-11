@@ -13,7 +13,7 @@ import {
   type WeaponType,
 } from '@faden/rules'
 import type { Content } from '@faden/content'
-import { apply, type GameEvent } from '../events.ts'
+import { type GameEvent } from '../events.ts'
 import { SLOTS, artSlotsOf } from '@faden/content'
 import { emptyState } from '../state.ts'
 import {
@@ -33,6 +33,7 @@ import {
 } from './rules.ts'
 import type { GameState } from '../state.ts'
 import { type Actor, type Result, fail, ok } from '../result.ts'
+import { apply } from '../reducer/index.ts'
 
 export const MAX_INVENTORY = 5
 

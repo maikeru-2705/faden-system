@@ -1,5 +1,6 @@
 export * from './state.ts'
 export * from './events.ts'
+export * from './reducer/index.ts'
 export * from './units.ts'
 export * from './commands/types.ts'
 export * from './commands/execute.ts'

@@ -4,11 +4,11 @@
  */
 import { manhattan, type Forecast } from '@faden/rules'
 import type { Content } from '@faden/content'
-import { apply } from '../events.ts'
 import { moveRange, weaponsOf } from '../units.ts'
 import { canAct, type UnitState, type GameState } from '../state.ts'
 import { activeAbilities } from '../combat/abilities.ts'
 import { attackForecast } from '../combat/attack.ts'
+import { apply } from '../reducer/index.ts'
 
 export interface Suggestion {
   id: string

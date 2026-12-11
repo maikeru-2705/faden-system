@@ -48,7 +48,7 @@ export type ProcEffect =
   | 'ueberleben' // tödlicher Treffer: überlebt mit 1 HP (Verteidigung, „Knapp davongekommen“)
 
 /** Zustände, die ein Treffer auslösen kann (E-95); „zurueckstossen“ wirkt sofort. */
-export type Zustand = 'erstarrung' | 'festgesetzt' | 'handlungsunfaehig' | 'beschwert' | 'zurueckstossen'
+export type Status = 'erstarrung' | 'festgesetzt' | 'handlungsunfaehig' | 'beschwert' | 'zurueckstossen'
 
 export type RuleEffect =
   | { regel: 'nachsetzen_garantiert' }
@@ -79,9 +79,9 @@ export type SkillEffect =
   | { typ: 'reichweite'; waffenart: readonly WeaponType[]; plus: number }
   | { typ: 'probe'; bonus: number; gegen: string }
   /** Beim Treffer: Zustand mit Chance = Basis + ⌊(Mag − Res des Ziels) / 2⌋ (E-95); `fest`: Basis gilt unverändert. */
-  | { typ: 'beim_treffer'; zustand: Zustand; stufen?: number; basis: number; fest?: boolean; bedingung?: Condition }
+  | { typ: 'beim_treffer'; zustand: Status; stufen?: number; basis: number; fest?: boolean; bedingung?: Condition }
   /** Zustandschancen gegen diese Einheit − minus; gegen `immun` gar nicht (Ungeschrieben, Laterne). */
-  | { typ: 'zustandsschutz'; minus?: number; immun?: readonly Zustand[] }
+  | { typ: 'zustandsschutz'; minus?: number; immun?: readonly Status[] }
   // ── Spielfeld-Effekte: Plattform, Phase 4 ──
   | {
       typ: 'aura'
@@ -94,7 +94,7 @@ export type SkillEffect =
       /** Wertänderung im Radius („Bindung“, „Barriere“, „Mutiger Beistand“); die Plattform rechnet sie ein. */
       werte?: Partial<Stats>
       /** Zustandsschutz im Radius (Laterne); `selbst`: wirkt auch auf die Quelle. */
-      schutz?: { minus?: number; immun?: readonly Zustand[] }
+      schutz?: { minus?: number; immun?: readonly Status[] }
       selbst?: boolean
       /** Wirkt nur, wenn der Wurf zu Beginn der eigenen Phase gelingt; gilt bis zur nächsten („Regieanweisung“, E-123). */
       chance?: Chance
@@ -110,7 +110,7 @@ export type SkillEffect =
       /** Zu Beginn der eigenen (Standard) oder der gegnerischen Phase (E-98). */
       wann?: 'eigene' | 'gegnerische'
       /** Zustand für Einheiten im Radius (Sog, Gewicht der Gewissheit), mit Chance (E-95). */
-      zustand?: { zustand: Zustand; basis: number; stufen?: number }
+      zustand?: { zustand: Status; basis: number; stufen?: number }
       ziel?: 'verbuendete' | 'gegner'
       /** Ruft Einheiten herbei (Ruf der Leere): `anzahl`, in geraden Runden `anzahlGerade`. */
       beschwoeren?: { vorlage: string; anzahl: number; anzahlGerade?: number }
@@ -125,7 +125,7 @@ export type SkillEffect =
       mt?: number
       hit: number
       schadensart: 'physisch' | 'magisch'
-      zustand?: { zustand: Zustand; basis: number; stufen?: number }
+      zustand?: { zustand: Status; basis: number; stufen?: number }
       ziele?: 'gegner' | 'alle'
       wolke?: { runden: number; basis: number }
     }
@@ -229,7 +229,7 @@ export interface ActiveRules {
 }
 
 export interface OnHitStatus {
-  zustand: Zustand
+  zustand: Status
   stufen: number
   basis: number
   fest: boolean
@@ -249,7 +249,7 @@ export interface EvaluatedSkills {
   /** Zustände, die Treffer dieser Einheit auslösen können. */
   onHit: OnHitStatus[]
   /** Schutz dieser Einheit gegen Zustände. */
-  schutz: { minus: number; immun: Zustand[] }
+  schutz: { minus: number; immun: Status[] }
 }
 
 const addInto = <K extends string>(target: Partial<Record<K, number>>, add: Partial<Record<K, number>>) => {
@@ -329,11 +329,11 @@ export function evaluateSkills(effects: readonly SkillEffect[], baseStats: Stats
 export const healingBonus = (effects: readonly SkillEffect[]): number => effects.reduce((sum, e) => (e.typ === 'heilung' && !e.chance ? sum + e.plus : sum), 0)
 
 /** Chance in % für einen Auslöser mit diesen Grundwerten. */
-export const chanceVon = (c: Chance, stats: Stats): number => Math.max(0, Math.min(100, 'fest' in c ? c.fest : floor(stats[c.wert] * c.faktor)))
+export const chanceOf = (c: Chance, stats: Stats): number => Math.max(0, Math.min(100, 'fest' in c ? c.fest : floor(stats[c.wert] * c.faktor)))
 
 /** Summe der Probenboni gegen etwas Bestimmtes, z. B. 'erstarrung' (04 §9). */
-export const probeBonus = (effects: readonly SkillEffect[], gegen: string): number =>
-  effects.reduce((sum, e) => (e.typ === 'probe' && e.gegen === gegen ? sum + e.bonus : sum), 0)
+export const probeBonus = (effects: readonly SkillEffect[], against: string): number =>
+  effects.reduce((sum, e) => (e.typ === 'probe' && e.gegen === against ? sum + e.bonus : sum), 0)
 
 /** Dauerhafte Wertänderungen (`werte`) aller Fähigkeiten, für den Charakterbogen. */
 export function passiveStats(effects: readonly SkillEffect[]): Partial<Stats> {

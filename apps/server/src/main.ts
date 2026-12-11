@@ -13,32 +13,32 @@
  */
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { baueApp } from './app.ts'
-import { Datenbank } from './db.ts'
-import { inhalteUmziehen } from './umzug.ts'
+import { buildApp } from './app.ts'
+import { Database } from './db.ts'
+import { migrateContentFiles } from './umzug.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const port = Number(process.env.FADEN_PORT ?? 8080)
 const host = process.env.FADEN_HOST ?? '127.0.0.1'
-const dbPfad = process.env.FADEN_DATEN ?? resolve(root, 'daten/faden.db')
-const db = new Datenbank(dbPfad)
+const dbPath = process.env.FADEN_DATEN ?? resolve(root, 'daten/faden.db')
+const db = new Database(dbPath)
 
 // Einmaliger Umzug (E-141): alte Inhalte-Ordner in die Datenbank
-const umzug = inhalteUmziehen(db, [
-  resolve(dirname(dbPfad), 'inhalte-alt'),
+const migration = migrateContentFiles(db, [
+  resolve(dirname(dbPath), 'inhalte-alt'),
   resolve(root, 'inhalte'),
   process.env.FADEN_INHALTE ? resolve(process.env.FADEN_INHALTE) : undefined,
 ])
-if (umzug.art === 'umgezogen') console.log(`Inhalte in die Datenbank übernommen: ${umzug.anzahl} Einträge aus ${umzug.quellen.join(', ')}`)
-if (umzug.art === 'fehler') console.error(`Inhalte NICHT übernommen (${umzug.quellen.join(', ')}):\n  ${umzug.probleme.join('\n  ')}`)
+if (migration.art === 'umgezogen') console.log(`Inhalte in die Datenbank übernommen: ${migration.anzahl} Einträge aus ${migration.quellen.join(', ')}`)
+if (migration.art === 'fehler') console.error(`Inhalte NICHT übernommen (${migration.quellen.join(', ')}):\n  ${migration.probleme.join('\n  ')}`)
 
-const app = await baueApp({
+const app = await buildApp({
   db,
   // Musik liegt neben der Datenbank (E-75), nicht im Repo
-  musikOrdner: resolve(dirname(dbPfad), 'musik'),
-  bilderOrdner: resolve(dirname(dbPfad), 'bilder'),
-  klaengeOrdner: resolve(dirname(dbPfad), 'klaenge'),
-  kritAnimationenOrdner: resolve(dirname(dbPfad), 'krit-animationen'),
+  musikOrdner: resolve(dirname(dbPath), 'musik'),
+  bilderOrdner: resolve(dirname(dbPath), 'bilder'),
+  klaengeOrdner: resolve(dirname(dbPath), 'klaenge'),
+  kritAnimationenOrdner: resolve(dirname(dbPath), 'krit-animationen'),
   webRoot: resolve(root, 'apps/web/dist'),
   secureCookies: process.env.FADEN_SECURE === '1',
   urspruenge: (process.env.FADEN_URSPRUNG ?? '')
@@ -58,7 +58,7 @@ process.on('uncaughtException', (err) => {
   void app.close().finally(() => process.exit(1))
 })
 
-if (db.konfig('sl_passwort') === undefined) {
+if (db.config('sl_passwort') === undefined) {
   app.log.warn('Noch kein SL-Passwort eingerichtet: npm run sl-passwort -- "<mindestens 10 Zeichen>"')
 }
 await app.listen({ port, host })

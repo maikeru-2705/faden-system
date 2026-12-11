@@ -7,42 +7,42 @@
  */
 import { useEffect, useState, type CSSProperties } from 'react'
 import type { WeaponType } from '@faden/rules'
-import { KRIT_BILD_LAGE_STANDARD, KRIT_STANDARD, type KritAnimationsBild, type KritPreset, type KritStil } from '@faden/shared'
-import { KRIT_AUFLADEN_MS, KRIT_SCHLAG_MS, KRIT_TREFFER_MS } from './kampfszeneEinstellungen.ts'
+import { CRIT_IMAGE_PLACEMENT_DEFAULT, CRIT_DEFAULTS, type CritAnimationImage, type CritPreset, type CritStyle } from '@faden/shared'
+import { CRIT_CHARGE_MS, CRIT_STRIKE_MS, CRIT_HIT_MS } from './kampfszeneEinstellungen.ts'
 import './kampfszene.css'
 
-export function kritBildUrl(id: string, bilder: KritAnimationsBild[]) {
-  const bild = bilder.find((x) => x.id === id)
-  return bild ? `/api/krit-animationen/bilder/${encodeURIComponent(id)}?v=${bild.v}` : ''
+export function critImageUrl(id: string, images: CritAnimationImage[]) {
+  const image = images.find((x) => x.id === id)
+  return image ? `/api/krit-animationen/bilder/${encodeURIComponent(id)}?v=${image.v}` : ''
 }
 
 /** Stile, bei denen ein Geschoss fliegt; der Kämpfer bleibt dabei stehen. */
-export const FERN_STILE: ReadonlySet<KritStil> = new Set(['pfeil', 'projektil', 'strahl', 'explosion'])
+export const RANGED_STYLES: ReadonlySet<CritStyle> = new Set(['pfeil', 'projektil', 'strahl', 'explosion'])
 
 /** Nahkampf-Moves, die auf Abstand (ab 2 Feldern) zum Wurf werden; Fäuste wirft man nicht. */
-const WURF_STILE: ReadonlySet<KritStil> = new Set(['schlag', 'stoss', 'schnell'])
+const THROW_STYLES: ReadonlySet<CritStyle> = new Set(['schlag', 'stoss', 'schnell'])
 
-export function wirdGeworfen(stil: KritStil, distanz: number) {
-  return distanz >= 2 && WURF_STILE.has(stil)
+export function isThrown(style: CritStyle, dist: number) {
+  return dist >= 2 && THROW_STYLES.has(style)
 }
 
 /** Move des Kämpfers: eigenes Preset der Waffe, sonst das der Waffenart, sonst der Standard. */
-export function presetVon(
-  waffenId: string,
-  art: WeaponType,
-  p: { typen: Partial<Record<string, KritPreset>>; waffen: Record<string, KritPreset> },
-): KritPreset {
-  return p.waffen[waffenId] ?? p.typen[art] ?? KRIT_STANDARD[art] ?? { stil: 'schlag' }
+export function presetOf(
+  weaponIdOf: string,
+  kind: WeaponType,
+  p: { typen: Partial<Record<string, CritPreset>>; waffen: Record<string, CritPreset> },
+): CritPreset {
+  return p.waffen[weaponIdOf] ?? p.typen[kind] ?? CRIT_DEFAULTS[kind] ?? { stil: 'schlag' }
 }
 
 /** Klassen für den Körper beim Krit: Sturm bzw. Sprung zum Ziel, die Waffe übernimmt den Hieb. */
-export function kritAngriffKlasse(stil: KritStil) {
-  return `krit-angriff stil-${stil}`
+export function critAttackClass(style: CritStyle) {
+  return `krit-angriff stil-${style}`
 }
 
 /** Eingebaute Waffe, wenn kein Bild hochgeladen ist. Griff bei (0, 0), Klinge nach oben. */
-function WaffenIcon({ art }: { art: WeaponType }) {
-  switch (art) {
+function WeaponIcon({ art: kind }: { art: WeaponType }) {
+  switch (kind) {
     case 'schwert':
       return (
         <svg viewBox="-50 -95 100 100">
@@ -98,46 +98,46 @@ function WaffenIcon({ art }: { art: WeaponType }) {
         <svg viewBox="-50 -50 100 100" className="mitte">
           <path
             d="M0 -20Q-14 -28 -30 -24V22Q-14 18 0 26Q14 18 30 22V-24Q14 -28 0 -20Z"
-            fill={art === 'willensmagie' ? '#7a2a1e' : '#3c4f8a'}
+            fill={kind === 'willensmagie' ? '#7a2a1e' : '#3c4f8a'}
             stroke="#f3dca0"
             strokeWidth="2.5"
           />
           <path d="M0 -20V26" stroke="#f3dca0" strokeWidth="2" />
-          <circle cy="-36" r="8" fill={art === 'willensmagie' ? '#ffb070' : '#ffe9a6'} opacity="0.9" />
+          <circle cy="-36" r="8" fill={kind === 'willensmagie' ? '#ffb070' : '#ffe9a6'} opacity="0.9" />
         </svg>
       )
   }
 }
 
-export type WaffenModus = 'normal' | 'krit' | 'ruhe'
+export type WeaponMode = 'normal' | 'krit' | 'ruhe'
 
 /** Waffe in der Hand des Kämpfers; das Bild lässt sich in der Werkstatt drehen, verschieben und skalieren. */
-export function WaffeInHand({
+export function WeaponInHand({
   preset,
-  art,
-  bilder,
-  modus,
-  wurf = false,
+  art: kind,
+  bilder: images,
+  modus: mode,
+  wurf: roll = false,
 }: {
-  preset: KritPreset
+  preset: CritPreset
   art: WeaponType
-  bilder: KritAnimationsBild[]
-  modus: WaffenModus
+  bilder: CritAnimationImage[]
+  modus: WeaponMode
   wurf?: boolean
 }) {
-  const url = preset.bildId ? kritBildUrl(preset.bildId, bilder) : ''
-  const lage = url ? { ...KRIT_BILD_LAGE_STANDARD, ...preset.bildLage } : KRIT_BILD_LAGE_STANDARD
-  const stil = {
-    '--w-dreh': `${lage.drehung}deg`,
-    '--w-x': `${lage.x}%`,
-    '--w-y': `${lage.y}%`,
-    '--w-groesse': lage.groesse / 100,
+  const url = preset.bildId ? critImageUrl(preset.bildId, images) : ''
+  const placement = url ? { ...CRIT_IMAGE_PLACEMENT_DEFAULT, ...preset.bildLage } : CRIT_IMAGE_PLACEMENT_DEFAULT
+  const style = {
+    '--w-dreh': `${placement.drehung}deg`,
+    '--w-x': `${placement.x}%`,
+    '--w-y': `${placement.y}%`,
+    '--w-groesse': placement.groesse / 100,
   } as CSSProperties
   return (
-    <div className={`waffe ${modus === 'krit' ? 'krit-waffe' : modus} stil-${preset.stil} ${wurf ? 'wurf' : ''}`} aria-hidden="true">
+    <div className={`waffe ${mode === 'krit' ? 'krit-waffe' : mode} stil-${preset.stil} ${roll ? 'wurf' : ''}`} aria-hidden="true">
       <div className="waffe-schwung">
-        <div className={`waffe-bild ${url ? 'eigen' : `icon art-${art}`}`} style={stil}>
-          {url ? <img src={url} alt="" draggable={false} /> : <WaffenIcon art={art} />}
+        <div className={`waffe-bild ${url ? 'eigen' : `icon art-${kind}`}`} style={style}>
+          {url ? <img src={url} alt="" draggable={false} /> : <WeaponIcon art={kind} />}
         </div>
       </div>
     </div>
@@ -145,122 +145,121 @@ export function WaffeInHand({
 }
 
 /** Geschoss von Kämpfer zu Ziel (Pfeil, Kugel, Strahl, Feuerball); fliegt genau bis zum Treffer. */
-export function Geschoss({ stil, von, art, krit }: { stil: KritStil; von: 'links' | 'rechts'; art: WeaponType; krit: boolean }) {
-  if (!FERN_STILE.has(stil)) return null
+export function Projectile({ stil: style, von: from, art: kind, krit: crit }: { stil: CritStyle; von: 'links' | 'rechts'; art: WeaponType; krit: boolean }) {
+  if (!RANGED_STYLES.has(style)) return null
   return (
-    <div className={`geschoss ${krit ? 'krit-geschoss' : ''} stil-${stil} von-${von} art-farbe-${art}`} aria-hidden="true">
+    <div className={`geschoss ${crit ? 'krit-geschoss' : ''} stil-${style} von-${from} art-farbe-${kind}`} aria-hidden="true">
       <div className="geschoss-kern" />
     </div>
   )
 }
 
 /** Krit-Einschlag am Ziel: Explosion (Feuerball) bzw. großer Schnitt (Nahkampf). */
-export function KritEinschlag({ stil, ziel, art }: { stil: KritStil; ziel: 'links' | 'rechts'; art: WeaponType }) {
-  if (stil === 'explosion') return <div className={`krit-explosion ${ziel} art-farbe-${art}`} aria-hidden="true" />
-  if (FERN_STILE.has(stil)) return null
-  return <div className={`krit-schnitt ${ziel} stil-${stil}`} aria-hidden="true" />
+export function CritImpact({ stil: style, ziel: target, art: kind }: { stil: CritStyle; ziel: 'links' | 'rechts'; art: WeaponType }) {
+  if (style === 'explosion') return <div className={`krit-explosion ${target} art-farbe-${kind}`} aria-hidden="true" />
+  if (RANGED_STYLES.has(style)) return null
+  return <div className={`krit-schnitt ${target} stil-${style}`} aria-hidden="true" />
 }
 
 /** Vorgeladene Waffenbilder; die Referenz hält sie im Cache des Browsers. */
-const vorgeladen = new Map<string, HTMLImageElement>()
+const preloaded = new Map<string, HTMLImageElement>()
 
 /** Bilder der Presets vorladen, damit der erste Schlag nicht auf das Bild wartet. */
-export function useKritBilderVorladen(presets: Array<KritPreset | undefined>, bilder: KritAnimationsBild[]) {
-  const schluessel = [...new Set(presets.map((p) => (p?.bildId ? kritBildUrl(p.bildId, bilder) : '')).filter(Boolean))].sort().join('|')
+export function usePreloadCritImages(presets: Array<CritPreset | undefined>, images: CritAnimationImage[]) {
+  const key = [...new Set(presets.map((p) => (p?.bildId ? critImageUrl(p.bildId, images) : '')).filter(Boolean))].sort().join('|')
   useEffect(() => {
-    if (!schluessel) return
-    for (const url of schluessel.split('|')) {
-      if (vorgeladen.has(url)) continue
+    if (!key) return
+    for (const url of key.split('|')) {
+      if (preloaded.has(url)) continue
       const img = new Image()
       img.decoding = 'async'
       img.src = url
-      vorgeladen.set(url, img)
+      preloaded.set(url, img)
     }
-  }, [schluessel])
+  }, [key])
 }
 
-type VorschauTeil = 'bereit' | 'anlauf' | 'treffer' | 'aufladen' | 'krit' | 'krit-treffer'
+type PreviewPart = 'bereit' | 'anlauf' | 'treffer' | 'aufladen' | 'krit' | 'krit-treffer'
 
 /**
  * Vorschau in der Werkstatt: dieselbe Mini-Bühne mit denselben Klassen wie die Kampfszene.
  * In Ruhe hält der Kämpfer die Waffe (Lage live einstellbar); „Abspielen“ zeigt einen normalen Schlag, dann den Krit.
  */
-export function KritVorschau({
+export function CritPreview({
   preset,
-  art,
-  bilder,
+  art: kind,
+  bilder: images,
   start,
-  wurf = false,
+  wurf: roll = false,
 }: {
-  preset: KritPreset
+  preset: CritPreset
   art: WeaponType
-  bilder: KritAnimationsBild[]
+  bilder: CritAnimationImage[]
   start: number
   wurf?: boolean
 }) {
-  const [teil, setTeil] = useState<VorschauTeil>('bereit')
+  const [part, setPart] = useState<PreviewPart>('bereit')
   useEffect(() => {
     if (!start) return
-    const krit = 1450
+    const crit = 1450
     const t = [
-      setTimeout(() => setTeil('anlauf'), 0),
-      setTimeout(() => setTeil('treffer'), 330),
-      setTimeout(() => setTeil('aufladen'), krit),
-      setTimeout(() => setTeil('krit'), krit + KRIT_AUFLADEN_MS),
-      setTimeout(() => setTeil('krit-treffer'), krit + KRIT_AUFLADEN_MS + KRIT_TREFFER_MS),
-      setTimeout(() => setTeil('bereit'), krit + KRIT_AUFLADEN_MS + KRIT_SCHLAG_MS + 150),
+      setTimeout(() => setPart('anlauf'), 0),
+      setTimeout(() => setPart('treffer'), 330),
+      setTimeout(() => setPart('aufladen'), crit),
+      setTimeout(() => setPart('krit'), crit + CRIT_CHARGE_MS),
+      setTimeout(() => setPart('krit-treffer'), crit + CRIT_CHARGE_MS + CRIT_HIT_MS),
+      setTimeout(() => setPart('bereit'), crit + CRIT_CHARGE_MS + CRIT_STRIKE_MS + 150),
     ]
     return () => t.forEach(clearTimeout)
   }, [start])
-  const wirft = wurf && wirdGeworfen(preset.stil, 2)
-  const fern = FERN_STILE.has(preset.stil) || wirft
-  const istKrit = teil === 'krit' || teil === 'krit-treffer'
-  const normal = teil === 'anlauf' || teil === 'treffer'
-  const angreifer =
-    teil === 'aufladen' ? 'laedt-auf' : istKrit ? (wirft ? 'krit-angriff stil-wurf' : kritAngriffKlasse(preset.stil)) : normal ? 'angreift-a' : ''
-  const kamera =
-    teil === 'aufladen'
+  const throws = roll && isThrown(preset.stil, 2)
+  const ranged = RANGED_STYLES.has(preset.stil) || throws
+  const isCrit = part === 'krit' || part === 'krit-treffer'
+  const normal = part === 'anlauf' || part === 'treffer'
+  const attacker = part === 'aufladen' ? 'laedt-auf' : isCrit ? (throws ? 'krit-angriff stil-wurf' : critAttackClass(preset.stil)) : normal ? 'angreift-a' : ''
+  const camera =
+    part === 'aufladen'
       ? 'kamera-auf-links'
-      : teil === 'krit'
+      : part === 'krit'
         ? 'kamera-krit-sturm sturm-zu-rechts'
-        : teil === 'krit-treffer'
+        : part === 'krit-treffer'
           ? 'kamera-krit kamera-zu-rechts'
-          : teil === 'treffer'
+          : part === 'treffer'
             ? 'kamera-zu-rechts'
             : ''
   return (
-    <div className={`szene krit-vorschau-szene ${teil === 'krit-treffer' ? 'krit-blitz' : ''}`}>
-      <div className={`szene-kamera ${kamera}`}>
+    <div className={`szene krit-vorschau-szene ${part === 'krit-treffer' ? 'krit-blitz' : ''}`}>
+      <div className={`szene-kamera ${camera}`}>
         <div className="szene-boden" />
-        <div className={`kaempfer links spieler ${fern ? 'fern' : 'nah'} ${angreifer}`}>
+        <div className={`kaempfer links spieler ${ranged ? 'fern' : 'nah'} ${attacker}`}>
           <div className="silhouette">A</div>
-          {teil !== 'aufladen' && (
-            <WaffeInHand
-              key={teil === 'bereit' ? 'r' : istKrit ? 'k' : 'n'}
+          {part !== 'aufladen' && (
+            <WeaponInHand
+              key={part === 'bereit' ? 'r' : isCrit ? 'k' : 'n'}
               preset={preset}
-              art={art}
-              bilder={bilder}
-              modus={istKrit ? 'krit' : normal ? 'normal' : 'ruhe'}
-              wurf={wirft}
+              art={kind}
+              bilder={images}
+              modus={isCrit ? 'krit' : normal ? 'normal' : 'ruhe'}
+              wurf={throws}
             />
           )}
         </div>
-        <div className={`kaempfer rechts gegner fern ${teil === 'krit-treffer' ? 'krit-getroffen' : teil === 'treffer' ? 'getroffen' : ''}`}>
+        <div className={`kaempfer rechts gegner fern ${part === 'krit-treffer' ? 'krit-getroffen' : part === 'treffer' ? 'getroffen' : ''}`}>
           <div className="silhouette">Z</div>
         </div>
-        {teil === 'anlauf' && <Geschoss stil={preset.stil} von="links" art={art} krit={false} />}
-        {teil === 'krit' && <Geschoss stil={preset.stil} von="links" art={art} krit />}
-        {teil === 'treffer' && <div className="zahl-pop rechts treffer">−9</div>}
-        {teil === 'krit-treffer' && (
+        {part === 'anlauf' && <Projectile stil={preset.stil} von="links" art={kind} krit={false} />}
+        {part === 'krit' && <Projectile stil={preset.stil} von="links" art={kind} krit />}
+        {part === 'treffer' && <div className="zahl-pop rechts treffer">−9</div>}
+        {part === 'krit-treffer' && (
           <>
             <div className="krit-strahlen rechts" />
             <div className="krit-welle rechts" />
-            <KritEinschlag stil={preset.stil} ziel="rechts" art={art} />
+            <CritImpact stil={preset.stil} ziel="rechts" art={kind} />
             <div className="zahl-pop rechts krit">Kritisch!</div>
           </>
         )}
       </div>
-      {teil === 'krit' && <div className="krit-sturm-linien von-links" />}
+      {part === 'krit' && <div className="krit-sturm-linien von-links" />}
     </div>
   )
 }

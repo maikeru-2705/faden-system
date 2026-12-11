@@ -5,7 +5,7 @@
 import { RANK_THRESHOLDS, type WeaponType } from '@faden/rules'
 
 /** Fertigkeiten für Proben (01 §6). Eine geübte Fertigkeit gibt +FERTIGKEIT_BONUS auf passende Proben. */
-export const FERTIGKEITEN = [
+export const SKILLS = [
   { id: 'athletik', name: 'Athletik', hinweis: 'Klettern, Springen, Schwimmen, Kraftakte' },
   { id: 'heimlichkeit', name: 'Heimlichkeit', hinweis: 'Schleichen, Verstecken' },
   { id: 'fingerfertigkeit', name: 'Fingerfertigkeit', hinweis: 'Schlösser, Taschen, feine Handarbeit' },
@@ -19,17 +19,17 @@ export const FERTIGKEITEN = [
   { id: 'einschuechtern', name: 'Einschüchtern', hinweis: 'Drohen, Befehlen' },
   { id: 'auftreten', name: 'Auftreten', hinweis: 'Singen, Spielen, Erzählen' },
 ] as const
-export type FertigkeitId = (typeof FERTIGKEITEN)[number]['id']
-export const FERTIGKEIT_BONUS = 10
+export type SkillId = (typeof SKILLS)[number]['id']
+export const SKILL_BONUS = 10
 
 /** Herkunft (Kampagnenregel: mindestens eine Figur pro Seite). */
-export const HERKUENFTE = [
+export const ORIGINS = [
   { id: 'wunsch', name: 'Wunschgeboren (Elyndra)', anlage: 'wunsch', fertigkeit: 'lore_wunsch' },
   { id: 'wille', name: 'Willensgeboren (Durnmark)', anlage: 'wille', fertigkeit: 'lore_wille' },
 ] as const
-export type HerkunftId = (typeof HERKUENFTE)[number]['id']
+export type OriginId = (typeof ORIGINS)[number]['id']
 
-export const HINTERGRUENDE = [
+export const BACKGROUNDS = [
   { id: 'gardist', name: 'Gardist', fertigkeiten: ['athletik', 'einschuechtern'], beschreibung: 'Hat Wache gestanden, Befehle gegeben und befolgt.' },
   { id: 'gelehrter', name: 'Gelehrter', fertigkeiten: ['nachforschen', 'heilkunde'], beschreibung: 'Archive, Bücher, Experimente – und zu wenig Schlaf.' },
   { id: 'strassenkind', name: 'Straßenkind', fertigkeiten: ['heimlichkeit', 'fingerfertigkeit'], beschreibung: 'In den Gassen Saumbrücks groß geworden.' },
@@ -39,13 +39,13 @@ export const HINTERGRUENDE = [
   { id: 'wildhueter', name: 'Wildhüter', fertigkeiten: ['wahrnehmung', 'athletik'], beschreibung: 'Wälder, Spuren, Wetter – und die Stille dazwischen.' },
   { id: 'haendler', name: 'Händler', fertigkeiten: ['ueberzeugen', 'nachforschen'], beschreibung: 'Weiß, was Dinge wert sind, und was Menschen wollen.' },
 ] as const
-export type HintergrundId = (typeof HINTERGRUENDE)[number]['id']
+export type BackgroundId = (typeof BACKGROUNDS)[number]['id']
 
 /** Grundklassen der Erschaffung. */
-export const GRUNDKLASSEN = ['rekrut', 'novize'] as const
+export const BASE_CLASSES = ['rekrut', 'novize'] as const
 
 /** Startwaffe je Waffenart (Rang E); Magie lernt man als Zauber (E-121), dafür gibt es einen Heiltrank. */
-export const STARTWAFFE: Partial<Record<WeaponType, string>> = {
+export const START_WEAPON: Partial<Record<WeaponType, string>> = {
   schwert: 'eisenschwert',
   lanze: 'eisenlanze',
   axt: 'eisenaxt',
@@ -58,7 +58,7 @@ export const STARTWAFFE: Partial<Record<WeaponType, string>> = {
 
 /** Rang-EP-Schwellen (02 §6): E 0, D 20, C 50, B 100, A 170, S 260. */
 /** Rang-EP-Schwellen (02 §6); dieselben wie RANK_THRESHOLDS im Regelkern. */
-export const RANG_EP = RANK_THRESHOLDS
+export const RANK_EXP = RANK_THRESHOLDS
 
 /** Klassen-EP bis zur Meisterung je Klassenstufe (02 §7). */
-export const MEISTERUNG_BEDARF = { grund: 10, anfaenger: 20, spezialist: 40, fortgeschritten: 60, meister: 80, lore: 999 } as const
+export const MASTERY_NEED = { grund: 10, anfaenger: 20, spezialist: 40, fortgeschritten: 60, meister: 80, lore: 999 } as const

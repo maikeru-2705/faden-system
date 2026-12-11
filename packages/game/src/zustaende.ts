@@ -2,19 +2,19 @@
  * Zeitlich begrenzte Zustände von Einheiten (E-98/E-99): festgesetzt, handlungsunfähig, beschwert, markiert,
  * gestärkt, Tiergestalt. Erstarrung bleibt ein eigener Zähler (04 §1).
  */
-import type { Seite, Spielstand } from './state.ts'
+import type { Side, GameState } from './state.ts'
 
-export type ZustandArt = 'festgesetzt' | 'handlungsunfaehig' | 'beschwert' | 'markiert' | 'gestaerkt'
+export type StatusKind = 'festgesetzt' | 'handlungsunfaehig' | 'beschwert' | 'markiert' | 'gestaerkt'
 
-export interface ZustandEintrag {
-  art: ZustandArt
+export interface StatusEntry {
+  art: StatusKind
   /** Endet am Ende dieser Phase. Fehlt: bis er aufgehoben wird. */
-  bis?: { runde: number; phase: Seite }
+  bis?: { runde: number; phase: Side }
   /** Wer ihn verursacht hat (Name, für Protokoll und Hinweiskarte). */
   quelle?: string
 }
 
-export const ZUSTAND_NAME: Record<ZustandArt, string> = {
+export const STATUS_NAME: Record<StatusKind, string> = {
   festgesetzt: 'Festgesetzt',
   handlungsunfaehig: 'Handlungsunfähig',
   beschwert: 'Beschwert',
@@ -22,7 +22,7 @@ export const ZUSTAND_NAME: Record<ZustandArt, string> = {
   gestaerkt: 'Gestärkt',
 }
 
-export const ZUSTAND_TEXT: Record<ZustandArt, string> = {
+export const STATUS_TEXT: Record<StatusKind, string> = {
   festgesetzt: 'Mov 0',
   handlungsunfaehig: 'kann nicht ziehen, handeln oder kontern',
   beschwert: 'halbe Mov, kein Gegenangriff',
@@ -30,31 +30,31 @@ export const ZUSTAND_TEXT: Record<ZustandArt, string> = {
   gestaerkt: 'Dex +3, Spd +3',
 }
 
-export const hatZustand = (e: { zustaende?: ZustandEintrag[] }, art: ZustandArt): boolean => !!e.zustaende?.some((z) => z.art === art)
+export const hasStatus = (e: { zustaende?: StatusEntry[] }, kind: StatusKind): boolean => !!e.zustaende?.some((z) => z.art === kind)
 
 /** Ende der nächsten eigenen Phase einer Seite (Reihenfolge je Runde: Spieler, dann Gegner). */
-export function naechstesPhasenende(stand: Pick<Spielstand, 'runde' | 'phase'>, seite: Seite): { runde: number; phase: Seite } {
-  if (stand.phase === seite) return { runde: stand.runde + 1, phase: seite }
-  return { runde: seite === 'gegner' ? stand.runde : stand.runde + 1, phase: seite }
+export function nextPhaseEnd(gameState: Pick<GameState, 'runde' | 'phase'>, side: Side): { runde: number; phase: Side } {
+  if (gameState.phase === side) return { runde: gameState.runde + 1, phase: side }
+  return { runde: side === 'gegner' ? gameState.runde : gameState.runde + 1, phase: side }
 }
 
 /** Ende der laufenden Phase. */
-export const diesesPhasenende = (stand: Pick<Spielstand, 'runde' | 'phase'>) => ({ runde: stand.runde, phase: stand.phase })
+export const thisPhaseEnd = (gameState: Pick<GameState, 'runde' | 'phase'>) => ({ runde: gameState.runde, phase: gameState.phase })
 
 /** Ordnungszahl einer Phase (Spieler vor Gegner je Runde). */
-const ordnung = (b: { runde: number; phase: Seite }) => b.runde * 2 + (b.phase === 'gegner' ? 1 : 0)
+const order = (b: { runde: number; phase: Side }) => b.runde * 2 + (b.phase === 'gegner' ? 1 : 0)
 
 /** Setzt einen Zustand (ersetzt einen gleichartigen; die spätere Dauer gewinnt, „ohne Ende“ schlägt alles). */
-export function mitZustand(liste: ZustandEintrag[] | undefined, neu: ZustandEintrag): ZustandEintrag[] {
-  const alt = (liste ?? []).find((z) => z.art === neu.art)
-  let bis = neu.bis
-  if (alt) bis = !alt.bis || !neu.bis ? undefined : ordnung(alt.bis) >= ordnung(neu.bis) ? alt.bis : neu.bis
-  const eintrag: ZustandEintrag = { art: neu.art, ...(neu.quelle ? { quelle: neu.quelle } : {}), ...(bis ? { bis } : {}) }
-  return [...(liste ?? []).filter((z) => z.art !== neu.art), eintrag]
+export function withStatus(list: StatusEntry[] | undefined, isNew: StatusEntry): StatusEntry[] {
+  const old = (list ?? []).find((z) => z.art === isNew.art)
+  let until = isNew.bis
+  if (old) until = !old.bis || !isNew.bis ? undefined : order(old.bis) >= order(isNew.bis) ? old.bis : isNew.bis
+  const entry: StatusEntry = { art: isNew.art, ...(isNew.quelle ? { quelle: isNew.quelle } : {}), ...(until ? { bis: until } : {}) }
+  return [...(list ?? []).filter((z) => z.art !== isNew.art), entry]
 }
 
 /** Zustände nach dem Ende der Phase (runde, phase): abgelaufene fallen weg. */
-export function nachPhasenende(liste: ZustandEintrag[] | undefined, runde: number, phase: Seite): ZustandEintrag[] | undefined {
-  if (!liste?.length) return liste
-  return liste.filter((z) => !z.bis || ordnung(z.bis) > ordnung({ runde, phase }))
+export function afterPhaseEnd(list: StatusEntry[] | undefined, round: number, phase: Side): StatusEntry[] | undefined {
+  if (!list?.length) return list
+  return list.filter((z) => !z.bis || order(z.bis) > order({ runde: round, phase }))
 }

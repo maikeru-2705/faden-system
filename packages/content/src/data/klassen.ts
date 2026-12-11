@@ -6,12 +6,12 @@
  * Mov: Infanterie 5, Gepanzert 4 (Meister 5), Beritten/Flieger 7 (ab Fortgeschritten 8).
  */
 import type { z } from 'zod'
-import type { KlasseSchema } from '../schemas.ts'
-import { KLASSEN_FAEHIGKEITEN } from './faehigkeiten.ts'
+import type { ClassSchema } from '../schemas.ts'
+import { CLASS_ABILITIES } from './faehigkeiten.ts'
 
-type In = z.input<typeof KlasseSchema>
+type In = z.input<typeof ClassSchema>
 
-const basis: In[] = [
+const base: In[] = [
   // ── Grund (Lv 1) ──────────────────────────────────────────────────────────
   {
     id: 'rekrut', name: 'Rekrut', stufe: 'grund', rolle: 'Waffen-Grundausbildung', bewegungsart: 'infanterie', mov: 5,
@@ -92,8 +92,8 @@ const basis: In[] = [
 ]
 
 /** Klassen mit Vorbild, Klassenfähigkeit, Meisterung und Kampftechnik-Slots (Zuordnung in faehigkeiten.ts, E-117). */
-export const klassen: In[] = basis.map((k) => {
-  const f = KLASSEN_FAEHIGKEITEN[k.id]
+export const classes: In[] = base.map((k) => {
+  const f = CLASS_ABILITIES[k.id]
   if (!f) return k
   return {
     ...k,

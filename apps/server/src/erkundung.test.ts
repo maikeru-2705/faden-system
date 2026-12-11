@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import { WebSocket } from 'ws'
 import { loadCoreContent } from '@faden/content/dateien'
-import { baueApp, COOKIE, slPasswortSetzen } from './app.ts'
-import { Datenbank } from './db.ts'
+import { buildApp, COOKIE, setGmPassword } from './app.ts'
+import { Database } from './db.ts'
 
-const PASSWORT = 'ein-sicheres-sl-passwort'
-const GEWOELBE = {
+const PASSWORD = 'ein-sicheres-sl-passwort'
+const VAULT = {
   name: 'Gewölbe',
   art: 'erkundung',
   legende: { '.': 'ebene', '#': 'mauer' },
@@ -46,24 +46,24 @@ type K = { id: string; zeilen: string[]; legende: Record<string, string>; objekt
 
 describe('Erkundung: Nebel für Spieler (E-132)', () => {
   let app: FastifyInstance
-  let basis: string
+  let base: string
 
   beforeEach(async () => {
-    const db = new Datenbank(':memory:')
-    await slPasswortSetzen(db, PASSWORT)
-    app = await baueApp({ db, content: loadCoreContent() })
-    basis = await app.listen({ port: 0, host: '127.0.0.1' })
+    const db = new Database(':memory:')
+    await setGmPassword(db, PASSWORD)
+    app = await buildApp({ db, content: loadCoreContent() })
+    base = await app.listen({ port: 0, host: '127.0.0.1' })
   })
   afterEach(async () => {
     await app.close()
   })
 
   const cookie = (r: { cookies: Array<{ name: string; value: string }> }) => `${COOKIE}=${r.cookies.find((c) => c.name === COOKIE)!.value}`
-  const karteBeimWillkommen = (c: string) =>
+  const mapAtWelcome = (c: string) =>
     new Promise<K>((resolve, reject) => {
-      const ws = new WebSocket(basis.replace('http', 'ws') + '/ws', { headers: { cookie: c } })
-      ws.on('message', (roh: Buffer) => {
-        const m = JSON.parse(roh.toString()) as { typ: string; inhalt?: { karten: K[] } }
+      const ws = new WebSocket(base.replace('http', 'ws') + '/ws', { headers: { cookie: c } })
+      ws.on('message', (raw: Buffer) => {
+        const m = JSON.parse(raw.toString()) as { typ: string; inhalt?: { karten: K[] } }
         if (m.typ === 'willkommen') {
           ws.close()
           resolve(m.inhalt!.karten.find((k) => k.id === 'gewoelbe')!)
@@ -71,11 +71,11 @@ describe('Erkundung: Nebel für Spieler (E-132)', () => {
       })
       ws.once('error', reject)
     })
-  const befehl = (c: string, b: unknown) =>
+  const command = (c: string, b: unknown) =>
     new Promise<void>((resolve, reject) => {
-      const ws = new WebSocket(basis.replace('http', 'ws') + '/ws', { headers: { cookie: c } })
-      ws.on('message', (roh: Buffer) => {
-        const m = JSON.parse(roh.toString()) as { typ: string; text?: string }
+      const ws = new WebSocket(base.replace('http', 'ws') + '/ws', { headers: { cookie: c } })
+      ws.on('message', (raw: Buffer) => {
+        const m = JSON.parse(raw.toString()) as { typ: string; text?: string }
         if (m.typ === 'fehler') reject(new Error(m.text))
         if (m.typ === 'ereignisse') {
           ws.close()
@@ -85,11 +85,11 @@ describe('Erkundung: Nebel für Spieler (E-132)', () => {
       ws.once('open', () => ws.send(JSON.stringify({ typ: 'befehl', befehl: b })))
     })
 
-  const standBeimWillkommen = (c: string) =>
+  const stateAtWelcome = (c: string) =>
     new Promise<{ einheiten: Record<string, { x: number; y: number }> }>((resolve, reject) => {
-      const ws = new WebSocket(basis.replace('http', 'ws') + '/ws', { headers: { cookie: c } })
-      ws.on('message', (roh: Buffer) => {
-        const m = JSON.parse(roh.toString()) as { typ: string; stand?: { einheiten: Record<string, { x: number; y: number }> } }
+      const ws = new WebSocket(base.replace('http', 'ws') + '/ws', { headers: { cookie: c } })
+      ws.on('message', (raw: Buffer) => {
+        const m = JSON.parse(raw.toString()) as { typ: string; stand?: { einheiten: Record<string, { x: number; y: number }> } }
         if (m.typ === 'willkommen') {
           ws.close()
           resolve(m.stand!)
@@ -99,42 +99,42 @@ describe('Erkundung: Nebel für Spieler (E-132)', () => {
     })
 
   it('Marken in verdeckten Bereichen sehen Spieler erst, wenn der Bereich aufgedeckt ist', async () => {
-    const sl = cookie(await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORT } }))
-    const r = (await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name: 'Anna' }, headers: { cookie: sl } })).json() as { pfad: string }
+    const gm = cookie(await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORD } }))
+    const r = (await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name: 'Anna' }, headers: { cookie: gm } })).json() as { pfad: string }
     const anna = cookie(await app.inject({ method: 'POST', url: '/api/einladung', payload: { token: r.pfad.split('/').pop() } }))
-    expect((await app.inject({ method: 'PUT', url: '/api/sl/karten/gewoelbe', payload: GEWOELBE, headers: { cookie: sl } })).statusCode).toBe(200)
-    await befehl(sl, { typ: 'erkundung_starten', karte: 'gewoelbe', teilnehmer: ['bram'] })
-    await befehl(sl, { typ: 'marke_setzen', vorlage: 'geschriebener_soldat', stufe: 1, x: 5, y: 1 })
-    const inSchatzkammer = (s: { einheiten: Record<string, { x: number; y: number }> }) => Object.values(s.einheiten).filter((e) => e.x === 5 && e.y === 1)
+    expect((await app.inject({ method: 'PUT', url: '/api/sl/karten/gewoelbe', payload: VAULT, headers: { cookie: gm } })).statusCode).toBe(200)
+    await command(gm, { typ: 'erkundung_starten', karte: 'gewoelbe', teilnehmer: ['bram'] })
+    await command(gm, { typ: 'marke_setzen', vorlage: 'geschriebener_soldat', stufe: 1, x: 5, y: 1 })
+    const inTreasury = (s: { einheiten: Record<string, { x: number; y: number }> }) => Object.values(s.einheiten).filter((e) => e.x === 5 && e.y === 1)
 
-    expect(inSchatzkammer(await standBeimWillkommen(sl))).toHaveLength(1)
-    expect(inSchatzkammer(await standBeimWillkommen(anna))).toHaveLength(0)
-    await befehl(sl, { typ: 'bereich_aufdecken', bereich: 'schatz', aufgedeckt: true })
-    expect(inSchatzkammer(await standBeimWillkommen(anna))).toHaveLength(1)
+    expect(inTreasury(await stateAtWelcome(gm))).toHaveLength(1)
+    expect(inTreasury(await stateAtWelcome(anna))).toHaveLength(0)
+    await command(gm, { typ: 'bereich_aufdecken', bereich: 'schatz', aufgedeckt: true })
+    expect(inTreasury(await stateAtWelcome(anna))).toHaveLength(1)
   })
 
   it('verdeckte Felder kommen als „unbekannt“ ohne Objekte und Bereichsnamen; die SL sieht alles; Aufdecken zeigt es', async () => {
-    const sl = cookie(await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORT } }))
-    const r = (await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name: 'Anna' }, headers: { cookie: sl } })).json() as { pfad: string }
+    const gm = cookie(await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORD } }))
+    const r = (await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name: 'Anna' }, headers: { cookie: gm } })).json() as { pfad: string }
     const anna = cookie(await app.inject({ method: 'POST', url: '/api/einladung', payload: { token: r.pfad.split('/').pop() } }))
-    const karte = GEWOELBE
-    expect((await app.inject({ method: 'PUT', url: '/api/sl/karten/gewoelbe', payload: karte, headers: { cookie: sl } })).statusCode).toBe(200)
+    const map = VAULT
+    expect((await app.inject({ method: 'PUT', url: '/api/sl/karten/gewoelbe', payload: map, headers: { cookie: gm } })).statusCode).toBe(200)
 
-    const vorher = await karteBeimWillkommen(anna)
-    expect(vorher.zeilen[1]).toBe('....???')
-    expect(vorher.legende['?']).toBe('unbekannt')
-    expect(vorher.objekte).toEqual([])
-    expect(vorher.zonen.find((z) => z.id === 'schatz')!.name).toBe('Verdeckt')
-    const furSl = await karteBeimWillkommen(sl)
-    expect(furSl.zeilen[1]).toBe('.......')
-    expect(furSl.objekte.map((o) => o.name)).toEqual(['Goldtruhe'])
+    const before = await mapAtWelcome(anna)
+    expect(before.zeilen[1]).toBe('....???')
+    expect(before.legende['?']).toBe('unbekannt')
+    expect(before.objekte).toEqual([])
+    expect(before.zonen.find((z) => z.id === 'schatz')!.name).toBe('Verdeckt')
+    const forGm = await mapAtWelcome(gm)
+    expect(forGm.zeilen[1]).toBe('.......')
+    expect(forGm.objekte.map((o) => o.name)).toEqual(['Goldtruhe'])
 
-    await befehl(sl, { typ: 'erkundung_starten', karte: 'gewoelbe', teilnehmer: ['bram'] })
-    await befehl(sl, { typ: 'bereich_aufdecken', bereich: 'schatz', aufgedeckt: true })
-    const nachher = await karteBeimWillkommen(anna)
-    expect(nachher.zeilen[1]).toBe('.......')
-    expect(nachher.objekte).toEqual([expect.objectContaining({ name: 'Goldtruhe' })])
-    expect((nachher.objekte[0] as { hinweis?: string }).hinweis).toBeUndefined()
-    expect(nachher.zonen.find((z) => z.id === 'schatz')!.name).toBe('Schatzkammer')
+    await command(gm, { typ: 'erkundung_starten', karte: 'gewoelbe', teilnehmer: ['bram'] })
+    await command(gm, { typ: 'bereich_aufdecken', bereich: 'schatz', aufgedeckt: true })
+    const laterOn = await mapAtWelcome(anna)
+    expect(laterOn.zeilen[1]).toBe('.......')
+    expect(laterOn.objekte).toEqual([expect.objectContaining({ name: 'Goldtruhe' })])
+    expect((laterOn.objekte[0] as { hinweis?: string }).hinweis).toBeUndefined()
+    expect(laterOn.zonen.find((z) => z.id === 'schatz')!.name).toBe('Schatzkammer')
   })
 })

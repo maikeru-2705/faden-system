@@ -20,11 +20,11 @@ import {
   type Stats,
   type WeaponType,
 } from '@faden/rules'
-import { classCap, enemyUnit, figurEinheit, figurMental, unitFromClass, type Klasse } from '@faden/content'
-import { skriptContent } from './inhalte.ts'
+import { classCap, enemyUnit, characterUnit, characterMental, unitFromClass, type CharClass } from '@faden/content'
+import { scriptContent } from './inhalte.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const c = skriptContent()
+const c = scriptContent()
 
 // ── Annahmen ────────────────────────────────────────────────────────────────
 const st = (hp: number, str: number, mag: number, spd: number, dex: number, def: number, res: number, lck: number, cha: number): Stats => ({
@@ -39,12 +39,12 @@ const st = (hp: number, str: number, mag: number, spd: number, dex: number, def:
   cha,
 })
 /** Persönliche Werte Stufe 1 (02 §2: Grundlinie HP 18 / sonst 4, +12 Punkte). */
-const BASIS = { phys: st(22, 7, 4, 7, 6, 6, 4, 4, 4), mag: st(20, 4, 8, 6, 5, 4, 7, 5, 4) }
+const BASE = { phys: st(22, 7, 4, 7, 6, 6, 4, 4, 4), mag: st(20, 4, 8, 6, 5, 4, 7, 5, 4) }
 /** Persönliches Wachstum (350 % verteilt, 02 §2, E-51). */
-const WACHSTUM = { phys: st(80, 55, 5, 50, 45, 40, 20, 35, 20), mag: st(60, 5, 60, 40, 40, 20, 50, 45, 30) }
+const GROWTH = { phys: st(80, 55, 5, 50, 45, 40, 20, 35, 20), mag: st(60, 5, 60, 40, 40, 20, 50, 45, 30) }
 
-const PRUEF_STUFE: Record<Klasse['stufe'], number> = { grund: 1, anfaenger: 10, spezialist: 25, fortgeschritten: 38, meister: 45, lore: 1 }
-const WAFFE_JE_ART: Partial<Record<WeaponType, [string, string, string]>> = {
+const CHECK_LEVEL: Record<CharClass['stufe'], number> = { grund: 1, anfaenger: 10, spezialist: 25, fortgeschritten: 38, meister: 45, lore: 1 }
+const WEAPON_PER_TYPE: Partial<Record<WeaponType, [string, string, string]>> = {
   schwert: ['eisenschwert', 'stahlschwert', 'silberschwert'],
   lanze: ['eisenlanze', 'stahllanze', 'silberlanze'],
   axt: ['eisenaxt', 'stahlaxt', 'silberaxt'],
@@ -53,22 +53,22 @@ const WAFFE_JE_ART: Partial<Record<WeaponType, [string, string, string]>> = {
   wunschmagie: ['funke', 'lichtstrahl', 'morgenlicht'],
   willensmagie: ['glut', 'flamme', 'lohe'],
 }
-const waffenStufe = (lvl: number) => (lvl < 20 ? 0 : lvl < 35 ? 1 : 2)
-const GEGNER = ['soldat', 'soeldner', 'kaempfer', 'bogenschuetze', 'ritter', 'flieger', 'wunschmagier', 'willensmagier']
+const weaponLevel = (lvl: number) => (lvl < 20 ? 0 : lvl < 35 ? 1 : 2)
+const ENEMIES = ['soldat', 'soeldner', 'kaempfer', 'bogenschuetze', 'ritter', 'flieger', 'wunschmagier', 'willensmagier']
 
 // ── Helden bauen ──────────────────────────────────────────────────────────
-const isMagicClass = (k: Klasse) => ['wunschmagie', 'willensmagie', 'stab'].includes(k.waffen.haupt[0]!)
+const isMagicClass = (k: CharClass) => ['wunschmagie', 'willensmagie', 'stab'].includes(k.waffen.haupt[0]!)
 
-function hero(k: Klasse, lvl: number): CombatUnit | null {
+function hero(k: CharClass, lvl: number): CombatUnit | null {
   const p = isMagicClass(k) ? 'mag' : 'phys'
-  const growth = { ...WACHSTUM[p] }
+  const growth = { ...GROWTH[p] }
   for (const s of STAT_KEYS) growth[s] += k.wachstum[s] ?? 0
-  const maxPersonal = { ...BASIS[p] }
+  const maxPersonal = { ...BASE[p] }
   for (const s of STAT_KEYS) maxPersonal[s] = classCap(k, s) - (k.modifikatoren[s] ?? 0)
-  const personal = expectedStats(BASIS[p], growth, lvl - 1, maxPersonal)
-  const art = [...k.waffen.haupt, ...k.waffen.neben].find((a) => WAFFE_JE_ART[a])
-  if (!art) return null
-  return unitFromClass(c, k.name, k.id, personal, WAFFE_JE_ART[art]![waffenStufe(lvl)])
+  const personal = expectedStats(BASE[p], growth, lvl - 1, maxPersonal)
+  const kind = [...k.waffen.haupt, ...k.waffen.neben].find((a) => WEAPON_PER_TYPE[a])
+  if (!kind) return null
+  return unitFromClass(c, k.name, k.id, personal, WEAPON_PER_TYPE[kind]![weaponLevel(lvl)])
 }
 
 // ── Duell auswerten ─────────────────────────────────────────────────────────
@@ -105,17 +105,17 @@ out('## Annahmen')
 out()
 out(
   '- **Stufe je Klassenstufe:** ' +
-    Object.entries(PRUEF_STUFE)
+    Object.entries(CHECK_LEVEL)
       .filter(([s]) => s !== 'lore')
       .map(([s, l]) => `${s} Lv ${l}`)
       .join(' · '),
 )
-out('- **Persönliche Werte:** physische Klassen ' + JSON.stringify(BASIS.phys) + ', magische ' + JSON.stringify(BASIS.mag))
-out('- **Persönliches Wachstum (350 %):** physisch ' + JSON.stringify(WACHSTUM.phys) + ', magisch ' + JSON.stringify(WACHSTUM.mag) + ', plus Klassenwachstum')
+out('- **Persönliche Werte:** physische Klassen ' + JSON.stringify(BASE.phys) + ', magische ' + JSON.stringify(BASE.mag))
+out('- **Persönliches Wachstum (350 %):** physisch ' + JSON.stringify(GROWTH.phys) + ', magisch ' + JSON.stringify(GROWTH.mag) + ', plus Klassenwachstum')
 out('- **Waffen:** Eisen unter Lv 20, Stahl ab Lv 20, Silber ab Lv 35 (erste Waffenart der Klasse mit Angriff)')
 out(
   '- **Gegner:** ' +
-    GEGNER.join(', ') +
+    ENEMIES.join(', ') +
     ' (je auf derselben Stufe; nur Gegner, die es auf dieser Stufe schon gibt – Ritter und Flieger ab Lv 5). Helden und Gegner tragen ihre Klassenfähigkeit, Gegner zusätzlich ihre Vorlagen-Fähigkeiten; Meisterungen und Kampfkünste nicht.',
 )
 out(
@@ -131,13 +131,13 @@ out('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|')
 
 const playable = [...c.klassen.values()].filter((k) => k.spielbar)
 for (const k of playable) {
-  const lvl = PRUEF_STUFE[k.stufe]
+  const lvl = CHECK_LEVEL[k.stufe]
   const h = hero(k, lvl)
   if (!h || !canAttackWith(h.weapon)) {
     out(`| ${k.name} | ${k.stufe} | ${lvl} | – | – | – | – | – | – | – | – | – | – | – | – | (kein Angriff) |`)
     continue
   }
-  const enemies = GEGNER.filter((id) => c.gegner.get(id)!.linie[0]!.abStufe <= lvl).map((id) => enemyUnit(c, id, lvl))
+  const enemies = ENEMIES.filter((id) => c.gegner.get(id)!.linie[0]!.abStufe <= lvl).map((id) => enemyUnit(c, id, lvl))
   const mine = enemies.map((e) => duel(h, e)!)
   const theirs = enemies.map((e) => duel(e, h)).filter((d): d is Duel => d !== null)
   const doubles = enemies
@@ -178,7 +178,7 @@ else for (const fl of flags) out(`- ${fl}`)
 
 // ── Erben (One-Shot) ─────────────────────────────────────────────────────────
 /** One-Shot-Gegner mit ihrer Stufe in den Begegnungen (08 §5: Fußvolk −3, Standard ±0, Elite +2…3, Boss +5). */
-const ERBEN_GEGNER: Array<[string, number]> = [
+const HEIR_ENEMIES: Array<[string, number]> = [
   ['geschriebener_soldat', 35],
   ['geschriebener_brecher', 36],
   ['vollstrecker', 40],
@@ -187,7 +187,7 @@ const ERBEN_GEGNER: Array<[string, number]> = [
 ]
 out()
 // Begleiter (Lio, Jorin, E-129) haben Stufen der Kampagne, nicht des One-Shots
-const erbenFiguren = [...c.figuren.values()].filter((f) => !f.begleiter)
+const heirCharacters = [...c.figuren.values()].filter((f) => !f.begleiter)
 out('## Erben (One-Shot) gegen die Gegner des One-Shots')
 out()
 out(
@@ -196,9 +196,9 @@ out(
 out()
 out('| Erbe | Klasse | HP | Str | Mag | Spd | Dex | Def | Res | Lck | Cha | AT | Ausw. | Wissen | Weisheit | Wille | Wunsch |')
 out('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|')
-for (const f of erbenFiguren) {
-  const u = figurEinheit(c, f.id)
-  const m = figurMental(c, f.id)
+for (const f of heirCharacters) {
+  const u = characterUnit(c, f.id)
+  const m = characterMental(c, f.id)
   const s = u.stats
   out(
     `| ${f.name.split(' ')[0]} | ${c.klassen.get(f.pfad.at(-1)!)!.name} | ${s.hp} | ${s.str} | ${s.mag} | ${s.spd} | ${s.dex} | ${s.def} | ${s.res} | ${s.lck} | ${s.cha} | ` +
@@ -208,9 +208,9 @@ for (const f of erbenFiguren) {
 out()
 out('| Erbe | Waffe | Gegner | Treffer % | Schaden | ×2 | Tausche bis Sieg | Gegner-Treffer % | Tausche bis Niederlage |')
 out('|---|---|---|---|---|---|---|---|---|')
-for (const f of erbenFiguren) {
-  const u = figurEinheit(c, f.id)
-  for (const [gid, lvl] of ERBEN_GEGNER) {
+for (const f of heirCharacters) {
+  const u = characterUnit(c, f.id)
+  for (const [gid, lvl] of HEIR_ENEMIES) {
     const e = enemyUnit(c, gid, lvl)
     const mine = duel(u, e)
     const theirs = duel(e, u)

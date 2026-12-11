@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { pruefeKritAnimationen } from './kritAnimationen.ts'
+import { validateCritAnimations } from './kritAnimationen.ts'
 
 describe('Krit-Presets prüfen', () => {
   it('übernimmt die Lage des Waffenbilds und begrenzt sie', () => {
-    const p = pruefeKritAnimationen({
+    const p = validateCritAnimations({
       typen: { schwert: { stil: 'schlag', bildId: 'waffe-1', bildLage: { drehung: 400, x: 12.4, y: -5, groesse: 10 } } },
       waffen: {},
     })
@@ -14,8 +14,8 @@ describe('Krit-Presets prüfen', () => {
     })
   })
   it('ergänzt fehlende Werte und lehnt Unsinn ab', () => {
-    const p = pruefeKritAnimationen({ typen: {}, waffen: { bronzeschwert: { stil: 'stoss', bildLage: { drehung: 90 } } } })
+    const p = validateCritAnimations({ typen: {}, waffen: { bronzeschwert: { stil: 'stoss', bildLage: { drehung: 90 } } } })
     expect('animationen' in p && p.animationen.waffen.bronzeschwert?.bildLage).toEqual({ drehung: 90, x: 0, y: 0, groesse: 100 })
-    expect(pruefeKritAnimationen({ typen: { axt: { stil: 'schlag', bildLage: { x: 'weit' } } }, waffen: {} })).toHaveProperty('fehler')
+    expect(validateCritAnimations({ typen: { axt: { stil: 'schlag', bildLage: { x: 'weit' } } }, waffen: {} })).toHaveProperty('fehler')
   })
 })

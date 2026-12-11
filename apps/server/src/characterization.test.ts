@@ -8,8 +8,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { Datenbank } from './db.ts'
-import { inhalteUmziehen } from './umzug.ts'
+import { Database } from './db.ts'
+import { migrateContentFiles } from './umzug.ts'
 import { startTestServer, type Message, type TestServer } from './test-utils.ts'
 
 type Units = Record<string, { x: number; y: number; hp: number; status?: string; einsatz?: unknown; seite: string }>
@@ -27,9 +27,9 @@ async function act1WithBramNextToEnemy() {
   const player = await server.invitePlayer(gmCookie, 'Anna')
   const gm = await server.connect(gmCookie)
   await gm.next('willkommen')
-  const ok = async (befehl: Message) => {
-    const r = await gm.command(befehl)
-    if (r.typ !== 'ereignisse') throw new Error(`${String(befehl.typ)}: ${String(r.text)}`)
+  const ok = async (command: Message) => {
+    const r = await gm.command(command)
+    if (r.typ !== 'ereignisse') throw new Error(`${String(command.typ)}: ${String(r.text)}`)
     return r
   }
   await ok({ typ: 'zuteilen', figur: 'bram', spieler: player.id })
@@ -44,9 +44,9 @@ describe('undo', () => {
     server = await startTestServer()
     const gm = await server.connect(await server.gmLogin())
     await gm.next('willkommen')
-    const ok = async (befehl: Message) => {
-      const r = await gm.command(befehl)
-      if (r.typ !== 'ereignisse') throw new Error(`${String(befehl.typ)}: ${String(r.text)}`)
+    const ok = async (command: Message) => {
+      const r = await gm.command(command)
+      if (r.typ !== 'ereignisse') throw new Error(`${String(command.typ)}: ${String(r.text)}`)
       return r
     }
     await ok({ typ: 'begegnung_starten', begegnung: 'oneshot_akt2_unterbruecke', teilnehmer: ['bram', 'nima'] })
@@ -136,15 +136,15 @@ describe('what players can see', () => {
     await a.next('willkommen')
     const b = await server.connect(ben.cookie)
     await b.next('willkommen')
-    const { leereErschaffung } = await import('@faden/game')
-    const erschaffung = {
-      ...leereErschaffung(),
+    const { emptyCreation } = await import('@faden/game')
+    const creation = {
+      ...emptyCreation(),
       name: 'Geheim',
       punkte: { hp: 2, str: 3, mag: 0, spd: 3, dex: 2, def: 2, res: 0, lck: 0, cha: 0 },
       persoenlich: 'ruhige_hand',
       talente: ['schwert', 'bogen'],
     }
-    const r = await a.command({ typ: 'figur_einreichen', erschaffung })
+    const r = await a.command({ typ: 'figur_einreichen', erschaffung: creation })
     expect(r.typ).toBe('ereignisse')
     // Anna sees her draft, Ben does not (not even as an event)
     const annaState = (await (await server.connect(anna.cookie)).next('willkommen')).stand as { figuren: Record<string, unknown> }
@@ -158,10 +158,10 @@ describe('what players can see', () => {
 
 describe('robustness of the stored log', () => {
   it('a server with an unknown event in its log still starts', async () => {
-    const db = new Datenbank(':memory:')
-    db.ereignisAnhaengen('SL', { typ: 'chat', text: 'davor' } as never)
-    db.ereignisAnhaengen('SL', { typ: 'gibt_es_nicht' } as never)
-    db.ereignisAnhaengen('SL', { typ: 'chat', text: 'danach' } as never)
+    const db = new Database(':memory:')
+    db.appendEvent('SL', { typ: 'chat', text: 'davor' } as never)
+    db.appendEvent('SL', { typ: 'gibt_es_nicht' } as never)
+    db.appendEvent('SL', { typ: 'chat', text: 'danach' } as never)
     server = await startTestServer(db)
     const gm = await server.connect(await server.gmLogin())
     expect((await gm.next('willkommen')).typ).toBe('willkommen')
@@ -174,10 +174,10 @@ describe('content migration from folders (umzug)', () => {
     try {
       mkdirSync(join(dir, 'karten'))
       writeFileSync(join(dir, 'karten', 'kaputt.json'), '{ das ist kein json')
-      const db = new Datenbank(':memory:')
-      const result = inhalteUmziehen(db, [dir])
+      const db = new Database(':memory:')
+      const result = migrateContentFiles(db, [dir])
       expect(result.art).toBe('fehler')
-      expect(db.inhalteAnzahl()).toBe(0)
+      expect(db.contentCount()).toBe(0)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
@@ -188,11 +188,11 @@ describe('content migration from folders (umzug)', () => {
     try {
       mkdirSync(join(dir, 'kategorien'))
       writeFileSync(join(dir, 'kategorien', 'testvolk.json'), JSON.stringify({ id: 'testvolk', name: 'Testvolk', art: 'vorlage' }))
-      const db = new Datenbank(':memory:')
-      const first = inhalteUmziehen(db, [dir])
+      const db = new Database(':memory:')
+      const first = migrateContentFiles(db, [dir])
       expect(first).toMatchObject({ art: 'umgezogen', anzahl: 1 })
-      expect(db.inhalteAnzahl()).toBe(1)
-      expect(inhalteUmziehen(db, [dir])).toEqual({ art: 'keiner' })
+      expect(db.contentCount()).toBe(1)
+      expect(migrateContentFiles(db, [dir])).toEqual({ art: 'keiner' })
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
@@ -205,42 +205,42 @@ describe('editing content during a fight', () => {
     const gmCookie = await server.gmLogin()
     const gm = await server.connect(gmCookie)
     await gm.next('willkommen')
-    const begegnung = 'oneshot_akt1_geschriebene'
-    const r = await gm.command({ typ: 'begegnung_starten', begegnung, startzone: 'brueckenkopf_west', teilnehmer: ['bram', 'nima'] })
+    const encounter = 'oneshot_akt1_geschriebene'
+    const r = await gm.command({ typ: 'begegnung_starten', begegnung: encounter, startzone: 'brueckenkopf_west', teilnehmer: ['bram', 'nima'] })
     expect(r.typ).toBe('ereignisse')
-    const stand = (await stateOf()) as unknown as { karte: string }
+    const gameState = (await stateOf()) as unknown as { karte: string }
     const put = (url: string, payload: unknown) => server!.app.inject({ method: 'PUT', url, payload: payload as object, headers: { cookie: gmCookie } })
-    const inhalt = (await (await server.connect(gmCookie)).next('willkommen')).inhalt as {
+    const contentData = (await (await server.connect(gmCookie)).next('willkommen')).inhalt as {
       karten: Array<{ id: string }>
       begegnungen: Array<{ id: string }>
     }
-    const karte = inhalt.karten.find((k) => k.id === stand.karte)!
-    const andere = inhalt.begegnungen.find((b) => b.id !== begegnung)!
-    expect((await put(`/api/sl/karten/${karte.id}`, karte)).statusCode).toBe(409)
+    const map = contentData.karten.find((k) => k.id === gameState.karte)!
+    const others = contentData.begegnungen.find((b) => b.id !== encounter)!
+    expect((await put(`/api/sl/karten/${map.id}`, map)).statusCode).toBe(409)
     expect(
       (
         await put(
-          `/api/sl/begegnungen/${begegnung}`,
-          inhalt.begegnungen.find((b) => b.id === begegnung),
+          `/api/sl/begegnungen/${encounter}`,
+          contentData.begegnungen.find((b) => b.id === encounter),
         )
       ).statusCode,
     ).toBe(409)
-    expect((await put(`/api/sl/begegnungen/${andere.id}`, andere)).statusCode).toBe(200)
+    expect((await put(`/api/sl/begegnungen/${others.id}`, others)).statusCode).toBe(200)
   })
 })
 
 describe('broken stored content', () => {
   it('an item that clashes with a built-in ID is left out and reported; everything else still loads', async () => {
-    const { kernDaten } = await import('@faden/content')
-    const { inhaltAusDatenbank } = await import('./app.ts')
+    const { coreData } = await import('@faden/content')
+    const { contentFromDatabase } = await import('./app.ts')
     const { writeFixtureContent } = await import('./test-utils.ts')
-    const db = new Datenbank(':memory:')
+    const db = new Database(':memory:')
     writeFixtureContent(db)
-    const before = inhaltAusDatenbank(db)
-    const core = kernDaten().faehigkeiten[0] as { id: string }
-    db.inhalteSchreiben([{ art: 'faehigkeiten', id: core.id, daten: core }])
+    const before = contentFromDatabase(db)
+    const core = coreData().faehigkeiten[0] as { id: string }
+    db.writeContent([{ art: 'faehigkeiten', id: core.id, daten: core }])
     const skipped: Array<{ art: string; id: string; probleme: string[] }> = []
-    const content = inhaltAusDatenbank(db, (s) => skipped.push(...s))
+    const content = contentFromDatabase(db, (s) => skipped.push(...s))
     expect(skipped).toEqual([{ art: 'faehigkeiten', id: core.id, probleme: [expect.stringContaining('doppelte ID')] }])
     // Encounters (which depend on maps) and everything else survived
     expect([...content.begegnungen.keys()]).toEqual([...before.begegnungen.keys()])

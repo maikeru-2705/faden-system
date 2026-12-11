@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { forecast, reachableCells } from '@faden/rules'
-import { begleiterAuf, begleiterStufen } from './data/begleiter.ts'
-import { faehigkeiten } from './data/faehigkeiten.ts'
-import { kampfkuenste } from './data/kampfkuenste.ts'
-import { gelaende } from './data/gelaende.ts'
-import { klassen } from './data/klassen.ts'
-import { waffen } from './data/waffen.ts'
-import { begegnungsBudget, movementGrid } from './encounters.ts'
+import { companionsOn, companionLevels } from './data/begleiter.ts'
+import { abilities } from './data/faehigkeiten.ts'
+import { combatArts } from './data/kampfkuenste.ts'
+import { terrain } from './data/gelaende.ts'
+import { classes } from './data/klassen.ts'
+import { weapons } from './data/waffen.ts'
+import { encounterBudget, movementGrid } from './encounters.ts'
 import { ContentError, loadContent } from './registry.ts'
-import { kernMitFiguren, ladeInhalte, loadCoreContent } from './dateien.ts'
-import { enemyUnit, figurEinheit, figurFaehigkeiten, gelernteFaehigkeiten, gelernteKuenste, toArt, unitFromClass } from './units.ts'
+import { coreWithCharacters, loadContentFiles, loadCoreContent } from './dateien.ts'
+import { enemyUnit, characterUnit, characterAbilities, learnedAbilities, learnedArts, toArt, unitFromClass } from './units.ts'
 
 // Erben, Begleiter, Gegnervorlagen und Kategorien liegen seit E-135 in inhalte/
-type Eintrag = { id: string; wachstum: Record<string, number> } & Record<string, unknown>
-const { figuren: erben, gegner, kategorien } = ladeInhalte() as unknown as { figuren: Eintrag[]; gegner: Eintrag[]; kategorien: unknown[] }
+type Entry = { id: string; wachstum: Record<string, number> } & Record<string, unknown>
+const { figuren: heirs, gegner: enemy, kategorien: categories } = loadContentFiles() as unknown as { figuren: Entry[]; gegner: Entry[]; kategorien: unknown[] }
 
 describe('Kerndaten', () => {
   const c = loadCoreContent()
@@ -36,8 +36,8 @@ describe('Kerndaten', () => {
     for (const g of c.gelaende.values()) {
       if (g.id !== 'mauer') expect(g.kosten.flieger).toBe(1)
     }
-    const wald = c.gelaende.get('wald')!
-    expect(wald.kosten.beritten).toBeGreaterThan(wald.kosten.infanterie!)
+    const forest = c.gelaende.get('wald')!
+    expect(forest.kosten.beritten).toBeGreaterThan(forest.kosten.infanterie!)
   })
 
   it('Gegnervorlagen wechseln Klasse und Waffe mit der Stufe', () => {
@@ -50,12 +50,12 @@ describe('Kerndaten', () => {
   })
 
   it('Lanzen sind effektiv gegen Reiter, Bögen super-effektiv gegen Flieger', () => {
-    const soldat = enemyUnit(c, 'soldat', 22)
+    const soldier = enemyUnit(c, 'soldat', 22)
     const ritter = enemyUnit(c, 'ritter', 22)
-    const schuetze = enemyUnit(c, 'bogenschuetze', 22)
-    const flieger = enemyUnit(c, 'flieger', 22)
-    expect(forecast(soldat, ritter, 1).attacker.effectiveness).toBe(2)
-    expect(forecast(schuetze, flieger, 2).attacker.effectiveness).toBe(3)
+    const archer = enemyUnit(c, 'bogenschuetze', 22)
+    const flier = enemyUnit(c, 'flieger', 22)
+    expect(forecast(soldier, ritter, 1).attacker.effectiveness).toBe(2)
+    expect(forecast(archer, flier, 2).attacker.effectiveness).toBe(3)
   })
 })
 
@@ -78,9 +78,9 @@ describe('Fähigkeiten und Kampfkünste', () => {
       expect(['schwert', 'lanze', 'axt', 'bogen', 'faust'], k.id).toContain(k.art)
       expect(k.herkunft, k.id).toMatch(/FW/)
     }
-    for (const art of ['schwert', 'lanze', 'axt', 'bogen', 'faust']) {
-      const raenge = new Set([...c.kampfkuenste.values()].filter((k) => k.art === art && !k.nurMeisterung).map((k) => k.rang))
-      expect([...raenge].sort(), art).toEqual(['A', 'B', 'C', 'D', 'S'])
+    for (const kind of ['schwert', 'lanze', 'axt', 'bogen', 'faust']) {
+      const ranks = new Set([...c.kampfkuenste.values()].filter((k) => k.art === kind && !k.nurMeisterung).map((k) => k.rang))
+      expect([...ranks].sort(), kind).toEqual(['A', 'B', 'C', 'D', 'S'])
     }
     expect(c.kampfkuenste.get('zornesschlag')).toMatchObject({ rang: 'D', hb: 2, mt: 4, hit: 10 })
     expect(c.kampfkuenste.get('astra')).toMatchObject({ schlaege: { anzahl: 5, prozent: 50 }, keinNachsetzen: true, nurMeisterung: true })
@@ -92,76 +92,76 @@ describe('Fähigkeiten und Kampfkünste', () => {
   })
 
   it('je Waffenart eine Waffenrang-Fähigkeit auf D, C, B, A, S', () => {
-    for (const art of ['schwert', 'lanze', 'axt', 'bogen', 'faust', 'wunschmagie', 'willensmagie', 'stab'] as const) {
-      const raenge = [...c.faehigkeiten.values()]
-        .filter((s) => s.waffenrang?.art === art)
+    for (const kind of ['schwert', 'lanze', 'axt', 'bogen', 'faust', 'wunschmagie', 'willensmagie', 'stab'] as const) {
+      const ranks = [...c.faehigkeiten.values()]
+        .filter((s) => s.waffenrang?.art === kind)
         .map((s) => s.waffenrang!.rang)
         .sort()
-      expect(raenge, art).toEqual(['A', 'B', 'C', 'D', 'S'])
+      expect(ranks, kind).toEqual(['A', 'B', 'C', 'D', 'S'])
     }
   })
 
   it('Gelerntes (E-111, E-117): Techniken nach Rang, Astra nur über die Meisterung; Erben haben gültige Slots', () => {
-    const fig = { pfad: ['rekrut', 'speertraeger', 'reiter'], raenge: { lanze: 'C' as const }, zusatzFaehigkeiten: [] }
-    expect(gelernteKuenste(c, fig)).toEqual(expect.arrayContaining(['sturmlanze', 'fliessende_lanze', 'windspeer', 'schneller_stoss']))
-    expect(gelernteKuenste(c, fig)).not.toContain('vorhutspeer')
-    expect(gelernteFaehigkeiten(c, fig)).toEqual(expect.arrayContaining(['kampfgrundlagen', 'verteidigungsgrundlagen', 'rang_lanze_c', 'rang_lanze_d']))
-    const meister = {
+    const chr = { pfad: ['rekrut', 'speertraeger', 'reiter'], raenge: { lanze: 'C' as const }, zusatzFaehigkeiten: [] }
+    expect(learnedArts(c, chr)).toEqual(expect.arrayContaining(['sturmlanze', 'fliessende_lanze', 'windspeer', 'schneller_stoss']))
+    expect(learnedArts(c, chr)).not.toContain('vorhutspeer')
+    expect(learnedAbilities(c, chr)).toEqual(expect.arrayContaining(['kampfgrundlagen', 'verteidigungsgrundlagen', 'rang_lanze_c', 'rang_lanze_d']))
+    const master = {
       pfad: ['rekrut', 'klingenlaeufer', 'klingentaenzer', 'schwertmeister', 'klingenheilige'],
       raenge: { schwert: 'S' as const },
       zusatzFaehigkeiten: [],
     }
-    expect(gelernteKuenste(c, meister)).not.toContain('astra')
-    expect(gelernteKuenste(c, meister, [...meister.pfad])).toContain('astra')
+    expect(learnedArts(c, master)).not.toContain('astra')
+    expect(learnedArts(c, master, [...master.pfad])).toContain('astra')
     for (const id of ['ysolde', 'bram', 'nima', 'tavi']) {
       const f = c.figuren.get(id)!
       expect(f.ausgeruestet!.length, id).toBeLessThanOrEqual(5)
-      expect(figurFaehigkeiten(c, id), id).toEqual(expect.arrayContaining([f.persoenlich, ...f.ausgeruestet!]))
+      expect(characterAbilities(c, id), id).toEqual(expect.arrayContaining([f.persoenlich, ...f.ausgeruestet!]))
     }
   })
 
   it('ausgerüstete Fähigkeit, die nicht gelernt ist, ist ein Datenfehler', () => {
-    const raw = kernMitFiguren()
-    const figuren = (raw.figuren as Array<Record<string, unknown>>).map((f) => (f.id === 'bram' ? { ...f, ausgeruestet: ['crescendo'] } : f))
-    expect(() => loadContent({ ...raw, figuren })).toThrow(/crescendo ist nicht gelernt/)
+    const raw = coreWithCharacters()
+    const characters = (raw.figuren as Array<Record<string, unknown>>).map((f) => (f.id === 'bram' ? { ...f, ausgeruestet: ['crescendo'] } : f))
+    expect(() => loadContent({ ...raw, figuren: characters })).toThrow(/crescendo ist nicht gelernt/)
   })
 
   it('Klassenfähigkeit wirkt: Klingentänzer-Söldner hat mit Schwert Krit +3', () => {
     const s = enemyUnit(c, 'soeldner', 25)
-    const ohne = { ...s, effects: [] }
-    const ziel = enemyUnit(c, 'soldat', 25)
-    expect(forecast(s, ziel, 1).attacker.crit).toBe(forecast(ohne, ziel, 1).attacker.crit + 3)
+    const without = { ...s, effects: [] }
+    const target = enemyUnit(c, 'soldat', 25)
+    expect(forecast(s, target, 1).attacker.crit).toBe(forecast(without, target, 1).attacker.crit + 3)
   })
 
   it('„Das Drehbuch kennt dich“ wirkt gegen vorhersehbare Helden', () => {
     const g = enemyUnit(c, 'geschriebener_soldat', 10)
-    const held = unitFromClass(c, 'Held', 'klingenlaeufer', enemyUnit(c, 'soeldner', 10).stats, 'eisenschwert')
-    const normal = forecast(g, held, 1).attacker.hit
-    expect(forecast(g, { ...held, predictable: true }, 1).attacker.hit).toBe(Math.min(100, normal + 30))
+    const hero = unitFromClass(c, 'Held', 'klingenlaeufer', enemyUnit(c, 'soeldner', 10).stats, 'eisenschwert')
+    const normal = forecast(g, hero, 1).attacker.hit
+    expect(forecast(g, { ...hero, predictable: true }, 1).attacker.hit).toBe(Math.min(100, normal + 30))
   })
 
   it('Kampftechnik aus Daten: Sturmlanze kostet 2 Haltbarkeit und gibt Treffer +10 nur dem ersten Schlag', () => {
-    const soldat = enemyUnit(c, 'soldat', 10)
-    const ohne = forecast(soldat, enemyUnit(c, 'soeldner', 10), 1)
-    const fc = forecast(soldat, enemyUnit(c, 'soeldner', 10), 1, { art: toArt(c.kampfkuenste.get('sturmlanze')!) })
+    const soldier = enemyUnit(c, 'soldat', 10)
+    const without = forecast(soldier, enemyUnit(c, 'soeldner', 10), 1)
+    const fc = forecast(soldier, enemyUnit(c, 'soeldner', 10), 1, { art: toArt(c.kampfkuenste.get('sturmlanze')!) })
     expect(fc.art).toEqual({ id: 'sturmlanze', hb: 2 })
-    expect(fc.attacker.hit).toBe(Math.min(100, ohne.attacker.hit + 10))
+    expect(fc.attacker.hit).toBe(Math.min(100, without.attacker.hit + 10))
   })
 })
 
 describe('Referenzprüfung', () => {
   it('meldet unbekannte Vorgänger, Waffen und falsche Waffenarten', () => {
-    const kaputt = {
-      klassen: [...klassen, { ...klassen[2]!, id: 'kaputt', von: ['gibt_es_nicht'] }],
-      waffen,
-      gelaende,
-      faehigkeiten,
-      kampfkuenste,
-      kategorien,
-      gegner: [...gegner, { ...gegner[0]!, id: 'falsch', linie: [{ abStufe: 1, klasse: 'rekrut', waffe: 'funke' }] }],
+    const broken = {
+      klassen: [...classes, { ...classes[2]!, id: 'kaputt', von: ['gibt_es_nicht'] }],
+      waffen: weapons,
+      gelaende: terrain,
+      faehigkeiten: abilities,
+      kampfkuenste: combatArts,
+      kategorien: categories,
+      gegner: [...enemy, { ...enemy[0]!, id: 'falsch', linie: [{ abStufe: 1, klasse: 'rekrut', waffe: 'funke' }] }],
     }
     try {
-      loadContent(kaputt)
+      loadContent(broken)
       expect.unreachable()
     } catch (e) {
       expect(e).toBeInstanceOf(ContentError)
@@ -180,7 +180,7 @@ describe('Erben (One-Shot, E-52)', () => {
   })
 
   it('Werte auf Stufe 38 entsprechen dem mit dem Autor abgestimmten Stand', () => {
-    const s = (id: string) => figurEinheit(c, id).stats
+    const s = (id: string) => characterUnit(c, id).stats
     expect(s('ysolde')).toMatchObject({ hp: 49, cha: 45 })
     expect(s('bram')).toMatchObject({ hp: 68, def: 42 }) // E-123: Wächterpflicht statt Unerschütterlich (kein Def +5); Verteidigungsgrundlagen Def +1
     expect(s('nima')).toMatchObject({ str: 21, spd: 36, dex: 42 }) // E-126: Scharfschützin statt Schattenklinge
@@ -188,37 +188,48 @@ describe('Erben (One-Shot, E-52)', () => {
   })
 
   it('Meisterungen der früheren Klassen und Waffenrang-Fähigkeiten sind dabei', () => {
-    const f = figurFaehigkeiten(c, 'bram')
+    const f = characterAbilities(c, 'bram')
     expect(f).toEqual(
       expect.arrayContaining(['waechterpflicht', 'vergeltungsschlag_plus', 'abwehrhaltung_5', 'laterne_der_ewigen_flamme', 'grosser_konter', 'rang_lanze_b']),
     )
     expect(f).not.toContain('gezielter_konter') // Bastion-Meisterung noch nicht gelernt
     // Die Laterne wirkt als Talisman nur, solange Bram sie trägt
-    expect(figurFaehigkeiten(c, 'bram', ['silberlanze'])).not.toContain('laterne_der_ewigen_flamme')
+    expect(characterAbilities(c, 'bram', ['silberlanze'])).not.toContain('laterne_der_ewigen_flamme')
     // Lore gilt immer, ohne Slot
-    expect(figurFaehigkeiten(c, 'nima')).toContain('unberechenbar')
+    expect(characterAbilities(c, 'nima')).toContain('unberechenbar')
   })
 
   it('Bram führt Jorins Großschwert als Bastion', () => {
-    expect(figurEinheit(c, 'bram').weapon?.id).toBe('jorins_grossschwert')
+    expect(characterUnit(c, 'bram').weapon?.id).toBe('jorins_grossschwert')
   })
 
   it('„Unberechenbar“ hebt „Das Drehbuch kennt dich“ gegen Nima fast auf', () => {
     const g = enemyUnit(c, 'geschriebener_soldat', 38)
-    const nima = figurEinheit(c, 'nima')
+    const nima = characterUnit(c, 'nima')
     const normal = forecast(g, nima, 1).attacker.hit
     expect(forecast(g, { ...nima, predictable: true }, 1).attacker.hit).toBe(normal + 10)
   })
 
   it('meldet Verstöße gegen die Erschaffungsregeln', () => {
-    const kaputt = { ...erben[0]!, id: 'kaputt', wachstum: { ...erben[0]!.wachstum, cha: 95 } }
-    expect(() => loadContent({ klassen, waffen, gelaende, gegner, faehigkeiten, kampfkuenste, kategorien, figuren: [kaputt] })).toThrow(/Wachstum/)
+    const broken = { ...heirs[0]!, id: 'kaputt', wachstum: { ...heirs[0]!.wachstum, cha: 95 } }
+    expect(() =>
+      loadContent({
+        klassen: classes,
+        waffen: weapons,
+        gelaende: terrain,
+        gegner: enemy,
+        faehigkeiten: abilities,
+        kampfkuenste: combatArts,
+        kategorien: categories,
+        figuren: [broken],
+      }),
+    ).toThrow(/Wachstum/)
   })
 })
 
 describe('Karten und Begegnungen (One-Shot)', () => {
   const c = loadCoreContent()
-  const erbenStufen = [38, 38, 38, 38]
+  const heirLevels = [38, 38, 38, 38]
 
   it('laden die vier One-Shot-Karten und -Begegnungen (eigene Werkstatt-Inhalte dürfen dazukommen)', () => {
     expect([...c.karten.keys()]).toEqual(expect.arrayContaining(['kammer_unterbruecke', 'mittelbogen_oneshot', 'momentinseln', 'traeumergaerten']))
@@ -226,9 +237,9 @@ describe('Karten und Begegnungen (One-Shot)', () => {
   })
 
   it('Budgets liegen im Ziel (08 §5): Akt 1 mittel, Akt 2 Boss', () => {
-    const a1 = begegnungsBudget(c, 'oneshot_akt1_geschriebene', erbenStufen).verhaeltnis
-    const a2 = begegnungsBudget(c, 'oneshot_akt2_herold', erbenStufen).verhaeltnis
-    const a2b = begegnungsBudget(c, 'oneshot_akt2_unterbruecke', erbenStufen).verhaeltnis
+    const a1 = encounterBudget(c, 'oneshot_akt1_geschriebene', heirLevels).verhaeltnis
+    const a2 = encounterBudget(c, 'oneshot_akt2_herold', heirLevels).verhaeltnis
+    const a2b = encounterBudget(c, 'oneshot_akt2_unterbruecke', heirLevels).verhaeltnis
     expect(a1).toBeGreaterThan(1.1)
     expect(a1).toBeLessThan(1.45)
     expect(a2).toBeGreaterThan(1.8)
@@ -238,10 +249,10 @@ describe('Karten und Begegnungen (One-Shot)', () => {
 
   it('Träumergärten: Infanterie (Mov 5) braucht ~5 Runden quer über die Karte, Erstkontakt nach ~3 (07 §5)', () => {
     const grid = movementGrid(c, 'traeumergaerten')
-    const kosten = reachableCells(grid, { x: 0, y: 9 }, 99, 'infanterie')
-    expect(kosten.get('10,0')).toBeGreaterThan(20) // Turmtor
-    expect(kosten.get('10,0')).toBeLessThanOrEqual(30)
-    expect(kosten.get('10,4')).toBeLessThanOrEqual(16) // Treppenfuß (Vollstrecker)
+    const cost = reachableCells(grid, { x: 0, y: 9 }, 99, 'infanterie')
+    expect(cost.get('10,0')).toBeGreaterThan(20) // Turmtor
+    expect(cost.get('10,0')).toBeLessThanOrEqual(30)
+    expect(cost.get('10,4')).toBeLessThanOrEqual(16) // Treppenfuß (Vollstrecker)
   })
 
   it('Kammer: Hängestege tragen keine Reiter, Infanterie kommt von B nach C', () => {
@@ -257,16 +268,26 @@ describe('Karten und Begegnungen (One-Shot)', () => {
   })
 
   it('meldet Gegner auf unbetretbaren Feldern', () => {
-    const { karten, begegnungen } = ladeInhalte()
-    const kaputt = { ...(begegnungen[0] as object), id: 'kaputt', gegner: [{ vorlage: 'geschriebener_soldat', stufe: 35, feld: [0, 0] as [number, number] }] }
-    expect(() => loadContent({ klassen, waffen, gelaende, gegner, faehigkeiten, kampfkuenste, kategorien, karten, begegnungen: [kaputt] })).toThrow(
-      /nicht betretbar/,
-    )
+    const { karten: maps, begegnungen: encounters } = loadContentFiles()
+    const broken = { ...(encounters[0] as object), id: 'kaputt', gegner: [{ vorlage: 'geschriebener_soldat', stufe: 35, feld: [0, 0] as [number, number] }] }
+    expect(() =>
+      loadContent({
+        klassen: classes,
+        waffen: weapons,
+        gelaende: terrain,
+        gegner: enemy,
+        faehigkeiten: abilities,
+        kampfkuenste: combatArts,
+        kategorien: categories,
+        karten: maps,
+        begegnungen: [broken],
+      }),
+    ).toThrow(/nicht betretbar/)
   })
 })
 
 describe('Inhalte im alten Ordnerformat (E-66, Umzug E-141)', () => {
-  const neuerOrdner = async () => {
+  const newDir = async () => {
     const { mkdtempSync } = await import('node:fs')
     const { tmpdir } = await import('node:os')
     const { join } = await import('node:path')
@@ -274,26 +295,26 @@ describe('Inhalte im alten Ordnerformat (E-66, Umzug E-141)', () => {
   }
 
   it('meldet eine Datei, deren ID nicht zum Dateinamen passt', async () => {
-    const { ladeInhalte: lade } = await import('./dateien.ts')
+    const { loadContentFiles: load } = await import('./dateien.ts')
     const { mkdirSync, writeFileSync } = await import('node:fs')
     const { join } = await import('node:path')
-    const ordner = await neuerOrdner()
-    mkdirSync(join(ordner, 'karten'))
-    writeFileSync(join(ordner, 'karten', 'a.json'), '{"id":"b"}')
-    expect(() => lade(ordner)).toThrow(/passt nicht/)
+    const dir = await newDir()
+    mkdirSync(join(dir, 'karten'))
+    writeFileSync(join(dir, 'karten', 'a.json'), '{"id":"b"}')
+    expect(() => load(dir)).toThrow(/passt nicht/)
   })
 })
 
 describe('Begleiter Lio und Jorin (E-129)', () => {
-  const raw = kernMitFiguren()
-  for (const [id, staende] of Object.entries(begleiterStufen)) {
-    for (const stand of staende) {
-      it(`${id} auf Stufe ${stand.stufe} (${stand.wann}) ist regelgerecht`, () => {
-        const figuren = (raw.figuren as Array<{ id: string }>).map((f) => (f.id === id ? begleiterAuf(f as never, stand) : f))
-        const c = loadContent({ ...raw, figuren })
-        expect(c.figuren.get(id)!.stufe).toBe(stand.stufe)
+  const raw = coreWithCharacters()
+  for (const [id, states] of Object.entries(companionLevels)) {
+    for (const gameState of states) {
+      it(`${id} auf Stufe ${gameState.stufe} (${gameState.wann}) ist regelgerecht`, () => {
+        const characters = (raw.figuren as Array<{ id: string }>).map((f) => (f.id === id ? companionsOn(f as never, gameState) : f))
+        const c = loadContent({ ...raw, figuren: characters })
+        expect(c.figuren.get(id)!.stufe).toBe(gameState.stufe)
         expect(c.figuren.get(id)!.begleiter).toBe(true)
-        expect(figurFaehigkeiten(c, id)).toContain('halt_der_ersten')
+        expect(characterAbilities(c, id)).toContain('halt_der_ersten')
       })
     }
   }

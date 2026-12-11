@@ -1,64 +1,64 @@
 /** Protokoll aller Ereignisse und Chat; darunter Proben würfeln. */
 import { useEffect, useRef, useState } from 'react'
-import { FERTIGKEIT_BONUS, FERTIGKEITEN, figurEinheit, figurMental } from '@faden/content'
+import { SKILL_BONUS, SKILLS, characterUnit, characterMental } from '@faden/content'
 import type { Difficulty } from '@faden/rules'
-import { angeforderteProbe, fertigkeitenVon, type Befehl, type GespeichertesEreignis, type Spielstand } from '@faden/game'
-import type { Anwesenheit } from './verbindung.ts'
-import type { Ich } from './api.ts'
-import { beschreibe, inhaltFuer } from './inhalt.ts'
-import { leseSzenenEinstellung, schreibSzenenEinstellung, type SzenenEinstellung } from './kampf/Kampfszene.tsx'
+import { requestedCheck, skillsOf, type Command, type StoredEvent, type GameState } from '@faden/game'
+import type { Presence } from './verbindung.ts'
+import type { Me } from './api.ts'
+import { describe, contentFor } from './inhalt.ts'
+import { readSceneSetting, writeSceneSetting, type SceneSetting } from './kampf/Kampfszene.tsx'
 
 interface Props {
-  stand: Spielstand
-  protokoll: GespeichertesEreignis[]
-  ich: Ich
-  befehl: (b: Befehl) => Promise<string | null>
+  stand: GameState
+  protokoll: StoredEvent[]
+  ich: Me
+  befehl: (b: Command) => Promise<string | null>
   meldung: (t: string | null) => void
-  anwesenheit: Anwesenheit
+  anwesenheit: Presence
 }
 
-export function ProtokollPanel({ stand, protokoll, ich, befehl, meldung, anwesenheit }: Props) {
+export function LogPanel({ stand: gameState, protokoll: log, ich: me, befehl: command, meldung: message, anwesenheit: presence }: Props) {
   const [text, setText] = useState('')
   /** '' = an alle, 'sl' = nur SL, sonst Spieler-ID (Flüstern, E-103). */
   const [an, setAn] = useState('')
-  const andere = anwesenheit.spieler.filter((p) => !p.widerrufen && p.id !== ich.id)
-  const ende = useRef<HTMLLIElement | null>(null)
+  const others = presence.spieler.filter((p) => !p.widerrufen && p.id !== me.id)
+  const end = useRef<HTMLLIElement | null>(null)
   // Block-Body: scrollIntoView liefert in neuen Browsern ein Promise, das React sonst als Cleanup aufrufen würde
   useEffect(() => {
-    ende.current?.scrollIntoView({ block: 'nearest' })
-  }, [protokoll.length])
+    end.current?.scrollIntoView({ block: 'nearest' })
+  }, [log.length])
 
   return (
     <div className="protokoll-panel">
       <ol className="protokoll" aria-live="polite">
-        {protokoll.map((e) => {
+        {log.map((e) => {
           const ev = e.ereignis
-          const art = ev.typ === 'chat' ? (ev.nurSl || ev.an ? 'chat verdeckt' : 'chat') : ev.typ === 'kampf' || ev.typ === 'probe' ? 'wurf' : 'system'
+          const kind = ev.typ === 'chat' ? (ev.nurSl || ev.an ? 'chat verdeckt' : 'chat') : ev.typ === 'kampf' || ev.typ === 'probe' ? 'wurf' : 'system'
           return (
-            <li key={e.seq} className={art}>
+            <li key={e.seq} className={kind}>
               {ev.typ === 'chat' && <strong>{ev.von}: </strong>}
-              {beschreibe(e, stand)}
+              {describe(e, gameState)}
             </li>
           )
         })}
-        <li ref={ende} aria-hidden="true" />
+        <li ref={end} aria-hidden="true" />
       </ol>
       <form
         className="zeile"
         onSubmit={async (ev) => {
           ev.preventDefault()
           if (!text.trim()) return
-          const ziel = andere.find((p) => p.id === an)
-          const f = await befehl({ typ: 'chat', text, ...(an === 'sl' ? { nurSl: true } : ziel ? { an: [ziel.id], anNamen: [ziel.name] } : {}) })
-          meldung(f)
+          const target = others.find((p) => p.id === an)
+          const f = await command({ typ: 'chat', text, ...(an === 'sl' ? { nurSl: true } : target ? { an: [target.id], anNamen: [target.name] } : {}) })
+          message(f)
           if (!f) setText('')
         }}
       >
         <input id="chat-text" value={text} onChange={(e) => setText(e.target.value)} placeholder={an ? 'Flüstern …' : 'Nachricht an alle'} maxLength={1000} />
         <select id="chat-an" value={an} onChange={(e) => setAn(e.target.value)} aria-label="An wen?">
           <option value="">an alle</option>
-          <option value="sl">{ich.rolle === 'sl' ? 'verdeckt (nur SL)' : 'nur an die SL'}</option>
-          {andere.map((p) => (
+          <option value="sl">{me.rolle === 'sl' ? 'verdeckt (nur SL)' : 'nur an die SL'}</option>
+          {others.map((p) => (
             <option key={p.id} value={p.id}>
               an {p.name}
             </option>
@@ -66,13 +66,13 @@ export function ProtokollPanel({ stand, protokoll, ich, befehl, meldung, anwesen
         </select>
         <button type="submit">Senden</button>
       </form>
-      <ProbeForm stand={stand} ich={ich} befehl={befehl} meldung={meldung} />
-      <SzenenWahl />
+      <CheckForm stand={gameState} ich={me} befehl={command} meldung={message} />
+      <SceneSelect />
     </div>
   )
 }
 
-const WERTE: Array<[string, string]> = [
+const STATS: Array<[string, string]> = [
   ['wissen', 'Wissen'],
   ['weisheit', 'Weisheit'],
   ['wille', 'Wille'],
@@ -83,31 +83,31 @@ const WERTE: Array<[string, string]> = [
   ['cha', 'Cha'],
 ]
 
-function ProbeForm({ stand, ich, befehl, meldung }: Omit<Props, 'protokoll' | 'anwesenheit'>) {
-  const c = inhaltFuer(stand)
-  const eigene = [...c.figuren.values()].filter((f) => ich.rolle === 'sl' || stand.zuteilung[f.id] === ich.id)
-  const [figur, setFigur] = useState(eigene[0]?.id ?? '')
-  const [wert, setWert] = useState('weisheit')
-  const [schwierigkeit, setSchwierigkeit] = useState<Difficulty>('normal')
+function CheckForm({ stand: gameState, ich: me, befehl: command, meldung: message }: Omit<Props, 'protokoll' | 'anwesenheit'>) {
+  const c = contentFor(gameState)
+  const own = [...c.figuren.values()].filter((f) => me.rolle === 'sl' || gameState.zuteilung[f.id] === me.id)
+  const [character, setCharacter] = useState(own[0]?.id ?? '')
+  const [value, setValue] = useState('weisheit')
+  const [difficulty, setDifficulty] = useState<Difficulty>('normal')
   const [bonus, setBonus] = useState(0)
-  const [fertigkeit, setFertigkeit] = useState('')
-  const sf = stand.figuren[figur]
-  const geuebt = !!fertigkeit && !!sf && fertigkeitenVon(sf.erschaffung).includes(fertigkeit)
-  const zahl = (() => {
-    if (!figur) return 0
-    const m = figurMental(c, figur) as unknown as Record<string, number>
-    const s = figurEinheit(c, figur).stats as unknown as Record<string, number>
-    return m[wert] ?? s[wert] ?? 0
+  const [skill, setSkill] = useState('')
+  const sf = gameState.figuren[character]
+  const practiced = !!skill && !!sf && skillsOf(sf.erschaffung).includes(skill)
+  const num = (() => {
+    if (!character) return 0
+    const m = characterMental(c, character) as unknown as Record<string, number>
+    const s = characterUnit(c, character).stats as unknown as Record<string, number>
+    return m[value] ?? s[value] ?? 0
   })()
-  if (eigene.length === 0) return null
+  if (own.length === 0) return null
   return (
     <details className="probe">
       <summary>Probe würfeln</summary>
       <div className="raster-2">
         <label>
           Figur
-          <select id="probe-figur" value={figur} onChange={(e) => setFigur(e.target.value)}>
-            {eigene.map((f) => (
+          <select id="probe-figur" value={character} onChange={(e) => setCharacter(e.target.value)}>
+            {own.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.name.split(' ')[0]}
               </option>
@@ -115,9 +115,9 @@ function ProbeForm({ stand, ich, befehl, meldung }: Omit<Props, 'protokoll' | 'a
           </select>
         </label>
         <label>
-          Wert ({zahl})
-          <select id="probe-wert" value={wert} onChange={(e) => setWert(e.target.value)}>
-            {WERTE.map(([k, l]) => (
+          Wert ({num})
+          <select id="probe-wert" value={value} onChange={(e) => setValue(e.target.value)}>
+            {STATS.map(([k, l]) => (
               <option key={k} value={k}>
                 {l}
               </option>
@@ -126,7 +126,7 @@ function ProbeForm({ stand, ich, befehl, meldung }: Omit<Props, 'protokoll' | 'a
         </label>
         <label>
           Schwierigkeit
-          <select id="probe-schwierigkeit" value={schwierigkeit} onChange={(e) => setSchwierigkeit(e.target.value as Difficulty)}>
+          <select id="probe-schwierigkeit" value={difficulty} onChange={(e) => setDifficulty(e.target.value as Difficulty)}>
             <option value="leicht">Leicht (+30)</option>
             <option value="normal">Normal</option>
             <option value="schwer">Schwer (−20)</option>
@@ -135,10 +135,10 @@ function ProbeForm({ stand, ich, befehl, meldung }: Omit<Props, 'protokoll' | 'a
           </select>
         </label>
         <label>
-          Fertigkeit{fertigkeit ? (geuebt ? ` (geübt, +${FERTIGKEIT_BONUS})` : ' (nicht geübt)') : ''}
-          <select id="probe-fertigkeit" value={fertigkeit} onChange={(e) => setFertigkeit(e.target.value)}>
+          Fertigkeit{skill ? (practiced ? ` (geübt, +${SKILL_BONUS})` : ' (nicht geübt)') : ''}
+          <select id="probe-fertigkeit" value={skill} onChange={(e) => setSkill(e.target.value)}>
             <option value="">(keine)</option>
-            {FERTIGKEITEN.map((f) => (
+            {SKILLS.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.name}
               </option>
@@ -153,34 +153,34 @@ function ProbeForm({ stand, ich, befehl, meldung }: Omit<Props, 'protokoll' | 'a
       <button
         className="primaer"
         onClick={async () =>
-          meldung(
-            await befehl({
+          message(
+            await command({
               typ: 'probe',
-              wer: c.figuren.get(figur)!.name.split(' ')[0]!,
-              wert: WERTE.find(([k]) => k === wert)![1],
-              zahl,
-              schwierigkeit,
+              wer: c.figuren.get(character)!.name.split(' ')[0]!,
+              wert: STATS.find(([k]) => k === value)![1],
+              zahl: num,
+              schwierigkeit: difficulty,
               bonus,
-              ...(geuebt ? { fertigkeit: FERTIGKEIT_BONUS } : {}),
-              ...(fertigkeit ? { notiz: FERTIGKEITEN.find((f) => f.id === fertigkeit)!.name } : {}),
+              ...(practiced ? { fertigkeit: SKILL_BONUS } : {}),
+              ...(skill ? { notiz: SKILLS.find((f) => f.id === skill)!.name } : {}),
             }),
           )
         }
       >
         W100 würfeln
       </button>
-      {ich.rolle === 'sl' && (
+      {me.rolle === 'sl' && (
         <button
           title="Der Spieler dieser Figur sieht die Chance und würfelt selbst"
           onClick={async () =>
-            meldung(
-              await befehl({
+            message(
+              await command({
                 typ: 'probe_anfordern',
-                figur,
-                wert,
-                schwierigkeit,
+                figur: character,
+                wert: value,
+                schwierigkeit: difficulty,
                 ...(bonus ? { bonus } : {}),
-                ...(fertigkeit ? { fertigkeit } : {}),
+                ...(skill ? { fertigkeit: skill } : {}),
               }),
             )
           }
@@ -188,16 +188,16 @@ function ProbeForm({ stand, ich, befehl, meldung }: Omit<Props, 'protokoll' | 'a
           Beim Spieler anfordern
         </button>
       )}
-      {ich.rolle === 'sl' && (stand.probenAnfragen ?? []).length > 0 && (
+      {me.rolle === 'sl' && (gameState.probenAnfragen ?? []).length > 0 && (
         <ul className="liste klein">
-          {stand.probenAnfragen!.map((a) => {
-            const p = angeforderteProbe(c, stand, a)
+          {gameState.probenAnfragen!.map((a) => {
+            const p = requestedCheck(c, gameState, a)
             return (
               <li key={a.id} className="zeile">
                 <span className="wachsen">
                   offen: {p.wer} – {p.wertName} ({p.chance} %)
                 </span>
-                <button className="leise" onClick={async () => meldung(await befehl({ typ: 'probe_abbrechen', id: a.id }))}>
+                <button className="leise" onClick={async () => message(await command({ typ: 'probe_abbrechen', id: a.id }))}>
                   zurückziehen
                 </button>
               </li>
@@ -210,17 +210,17 @@ function ProbeForm({ stand, ich, befehl, meldung }: Omit<Props, 'protokoll' | 'a
 }
 
 /** Kampfszene an/aus – gilt nur für diesen Browser (E-82). */
-function SzenenWahl() {
-  const [wert, setWert] = useState<SzenenEinstellung>(leseSzenenEinstellung)
+function SceneSelect() {
+  const [value, setValue] = useState<SceneSetting>(readSceneSetting)
   return (
     <label className="szenen-wahl">
       Kampfszenen
       <select
-        value={wert}
+        value={value}
         onChange={(e) => {
-          const v = e.target.value as SzenenEinstellung
-          schreibSzenenEinstellung(v)
-          setWert(v)
+          const v = e.target.value as SceneSetting
+          writeSceneSetting(v)
+          setValue(v)
         }}
       >
         <option value="an">immer zeigen</option>

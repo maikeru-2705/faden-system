@@ -2,124 +2,124 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import { WebSocket } from 'ws'
 import { loadCoreContent } from '@faden/content/dateien'
-import { INHALT_ARTEN, ladeInhalte } from '@faden/content/dateien'
-import { baueApp, COOKIE, inhaltAusDatenbank, slPasswortSetzen } from './app.ts'
-import { Datenbank } from './db.ts'
+import { CONTENT_KINDS, loadContentFiles } from '@faden/content/dateien'
+import { buildApp, COOKIE, contentFromDatabase, setGmPassword } from './app.ts'
+import { Database } from './db.ts'
 
 const content = loadCoreContent()
-const PASSWORT = 'ein-sicheres-sl-passwort'
+const PASSWORD = 'ein-sicheres-sl-passwort'
 let app: FastifyInstance
-let db: Datenbank
+let db: Database
 
 /** Testdaten (E-141) in die Datenbank; die Werkstatt liest und schreibt dort. */
-const testdatenInDb = () => {
-  const t = ladeInhalte()
-  db.inhalteSchreiben(INHALT_ARTEN.flatMap((art) => (t[art] as Array<{ id: string }>).map((x) => ({ art, id: x.id, daten: x }))))
+const fixturesInDb = () => {
+  const t = loadContentFiles()
+  db.writeContent(CONTENT_KINDS.flatMap((kind) => (t[kind] as Array<{ id: string }>).map((x) => ({ art: kind, id: x.id, daten: x }))))
 }
 /** Ein Eintrag aus der Datenbank (oder undefined). */
-const ausDb = (art: (typeof INHALT_ARTEN)[number], id: string) =>
-  (db.inhalteLaden()[art] as Array<{ id: string } & Record<string, unknown>>).find((x) => x.id === id) as any
+const fromDb = (kind: (typeof CONTENT_KINDS)[number], id: string) =>
+  (db.loadContentRows()[kind] as Array<{ id: string } & Record<string, unknown>>).find((x) => x.id === id) as any
 
 beforeEach(async () => {
-  db = new Datenbank(':memory:')
-  await slPasswortSetzen(db, PASSWORT)
-  app = await baueApp({ db, content })
-  basis = await app.listen({ port: 0, host: '127.0.0.1' })
+  db = new Database(':memory:')
+  await setGmPassword(db, PASSWORD)
+  app = await buildApp({ db, content })
+  base = await app.listen({ port: 0, host: '127.0.0.1' })
 })
 afterEach(async () => {
   await app.close()
 })
 
-const cookieAus = (res: { cookies: Array<{ name: string; value: string }> }) => {
+const cookieFrom = (res: { cookies: Array<{ name: string; value: string }> }) => {
   const c = res.cookies.find((x) => x.name === COOKIE)
   return c ? `${COOKIE}=${c.value}` : ''
 }
 
-async function slAnmelden() {
-  const res = await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORT } })
+async function gmLogin() {
+  const res = await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORD } })
   expect(res.statusCode).toBe(200)
-  return cookieAus(res)
+  return cookieFrom(res)
 }
 
-async function spielerEinladen(slCookie: string, name: string) {
-  const res = await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name }, headers: { cookie: slCookie } })
+async function invitePlayerRoute(gmCookieValue: string, name: string) {
+  const res = await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name }, headers: { cookie: gmCookieValue } })
   expect(res.statusCode).toBe(200)
   return res.json() as { id: string; name: string; pfad: string }
 }
 
-async function einladungAnnehmen(pfad: string, name?: string) {
-  const token = pfad.split('/').pop()!
+async function acceptInvitation(path: string, name?: string) {
+  const token = path.split('/').pop()!
   return app.inject({ method: 'POST', url: '/api/einladung', payload: { token, ...(name ? { name } : {}) } })
 }
 
 /** Echte WebSocket-Verbindung zum laufenden Server (Port wird beim Start vergeben). */
-let basis = ''
-function verbinden(cookie?: string): Promise<WebSocket> {
+let base = ''
+function connect(cookie?: string): Promise<WebSocket> {
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket(basis.replace('http', 'ws') + '/ws', cookie ? { headers: { cookie } } : {})
-    beobachten(ws)
+    const ws = new WebSocket(base.replace('http', 'ws') + '/ws', cookie ? { headers: { cookie } } : {})
+    watch(ws)
     ws.once('open', () => resolve(ws))
     ws.once('error', reject)
   })
 }
 
 /** Wartet auf die nächste Nachricht eines bestimmten Typs. */
-const puffer = new WeakMap<WebSocket, Array<Record<string, unknown>>>()
-const warter = new WeakMap<WebSocket, Array<{ typ: string; resolve: (m: Record<string, unknown>) => void }>>()
-function beobachten(ws: WebSocket) {
-  if (puffer.has(ws)) return
-  puffer.set(ws, [])
-  warter.set(ws, [])
-  ws.on('message', (roh: Buffer) => {
-    const m = JSON.parse(roh.toString()) as Record<string, unknown>
-    const w = warter.get(ws)!
+const buffer = new WeakMap<WebSocket, Array<Record<string, unknown>>>()
+const waiter = new WeakMap<WebSocket, Array<{ typ: string; resolve: (m: Record<string, unknown>) => void }>>()
+function watch(ws: WebSocket) {
+  if (buffer.has(ws)) return
+  buffer.set(ws, [])
+  waiter.set(ws, [])
+  ws.on('message', (raw: Buffer) => {
+    const m = JSON.parse(raw.toString()) as Record<string, unknown>
+    const w = waiter.get(ws)!
     const i = w.findIndex((x) => x.typ === m.typ)
     if (i >= 0) w.splice(i, 1)[0]!.resolve(m)
-    else puffer.get(ws)!.push(m)
+    else buffer.get(ws)!.push(m)
   })
 }
-function naechste(ws: WebSocket, typ: string): Promise<Record<string, unknown>> {
-  beobachten(ws)
-  const p = puffer.get(ws)!
-  const i = p.findIndex((m) => m.typ === typ)
+function nextOne(ws: WebSocket, type: string): Promise<Record<string, unknown>> {
+  watch(ws)
+  const p = buffer.get(ws)!
+  const i = p.findIndex((m) => m.typ === type)
   if (i >= 0) return Promise.resolve(p.splice(i, 1)[0]!)
-  return new Promise((resolve) => warter.get(ws)!.push({ typ, resolve }))
+  return new Promise((resolve) => waiter.get(ws)!.push({ typ: type, resolve }))
 }
 
 describe('Anmeldung der Spielleitung', () => {
   it('richtiges Passwort → Sitzungs-Cookie (httpOnly, SameSite=Lax)', async () => {
-    const res = await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORT } })
+    const res = await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORD } })
     expect(res.statusCode).toBe(200)
     const c = res.cookies.find((x) => x.name === COOKIE)!
     expect(c.httpOnly).toBe(true)
     expect(c.sameSite).toBe('Lax')
-    const ich = await app.inject({ method: 'GET', url: '/api/ich', headers: { cookie: cookieAus(res) } })
-    expect(ich.json()).toMatchObject({ rolle: 'sl' })
+    const me = await app.inject({ method: 'GET', url: '/api/ich', headers: { cookie: cookieFrom(res) } })
+    expect(me.json()).toMatchObject({ rolle: 'sl' })
   })
 
   it('falsches Passwort → 401, kein Cookie', async () => {
     const res = await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: 'falsch' } })
     expect(res.statusCode).toBe(401)
-    expect(cookieAus(res)).toBe('')
+    expect(cookieFrom(res)).toBe('')
   })
 
   it('Anfragen von fremden Seiten werden abgewiesen', async () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/sl/anmelden',
-      payload: { passwort: PASSWORT },
+      payload: { passwort: PASSWORD },
       headers: { origin: 'https://boese.example', host: 'localhost' },
     })
     expect(res.statusCode).toBe(403)
   })
 
   it('hinter einem Proxy: die eingetragene öffentliche Adresse gilt als eigener Ursprung', async () => {
-    const proxyApp = await baueApp({ db, content, urspruenge: ['https://pc.beispiel.ts.net'] })
+    const proxyApp = await buildApp({ db, content, urspruenge: ['https://pc.beispiel.ts.net'] })
     try {
-      const anfrage = (origin: string) =>
-        proxyApp.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORT }, headers: { origin, host: '127.0.0.1:8080' } })
-      expect((await anfrage('https://pc.beispiel.ts.net')).statusCode).toBe(200)
-      expect((await anfrage('https://boese.example')).statusCode).toBe(403)
+      const request = (origin: string) =>
+        proxyApp.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORD }, headers: { origin, host: '127.0.0.1:8080' } })
+      expect((await request('https://pc.beispiel.ts.net')).statusCode).toBe(200)
+      expect((await request('https://boese.example')).statusCode).toBe(403)
     } finally {
       await proxyApp.close()
     }
@@ -139,123 +139,123 @@ describe('Einladungen', () => {
   })
 
   it('Link annehmen → angemeldet als Spieler, Name änderbar', async () => {
-    const sl = await slAnmelden()
-    const { pfad } = await spielerEinladen(sl, 'Anna')
-    expect(pfad).toMatch(/^\/einladung\/[A-Za-z0-9_-]{40,}$/)
-    const res = await einladungAnnehmen(pfad, 'Anna K.')
+    const gm = await gmLogin()
+    const { pfad: path } = await invitePlayerRoute(gm, 'Anna')
+    expect(path).toMatch(/^\/einladung\/[A-Za-z0-9_-]{40,}$/)
+    const res = await acceptInvitation(path, 'Anna K.')
     expect(res.statusCode).toBe(200)
-    const ich = await app.inject({ method: 'GET', url: '/api/ich', headers: { cookie: cookieAus(res) } })
-    expect(ich.json()).toMatchObject({ rolle: 'spieler', name: 'Anna K.' })
+    const me = await app.inject({ method: 'GET', url: '/api/ich', headers: { cookie: cookieFrom(res) } })
+    expect(me.json()).toMatchObject({ rolle: 'spieler', name: 'Anna K.' })
   })
 
   it('der Token wird nicht im Klartext gespeichert', async () => {
-    const sl = await slAnmelden()
-    const { pfad } = await spielerEinladen(sl, 'Anna')
-    const token = pfad.split('/').pop()!
-    const zeilen = db.db.prepare('SELECT token_hash FROM spieler').all() as Array<{ token_hash: string }>
-    expect(zeilen[0]!.token_hash).not.toBe(token)
+    const gm = await gmLogin()
+    const { pfad: path } = await invitePlayerRoute(gm, 'Anna')
+    const token = path.split('/').pop()!
+    const lines = db.db.prepare('SELECT token_hash FROM spieler').all() as Array<{ token_hash: string }>
+    expect(lines[0]!.token_hash).not.toBe(token)
   })
 
   it('widerrufen beendet Sitzungen und macht den Link ungültig; neuer Link geht wieder', async () => {
-    const sl = await slAnmelden()
-    const { id, pfad } = await spielerEinladen(sl, 'Ben')
-    const sitzung = cookieAus(await einladungAnnehmen(pfad))
-    await app.inject({ method: 'POST', url: `/api/sl/spieler/${id}/widerrufen`, headers: { cookie: sl } })
-    expect((await app.inject({ method: 'GET', url: '/api/ich', headers: { cookie: sitzung } })).statusCode).toBe(401)
-    expect((await einladungAnnehmen(pfad)).statusCode).toBe(404)
-    const neu = (await app.inject({ method: 'POST', url: `/api/sl/spieler/${id}/neuer-link`, headers: { cookie: sl } })).json() as { pfad: string }
-    expect((await einladungAnnehmen(neu.pfad)).statusCode).toBe(200)
-    expect((await einladungAnnehmen(pfad)).statusCode).toBe(404)
+    const gm = await gmLogin()
+    const { id, pfad: path } = await invitePlayerRoute(gm, 'Ben')
+    const session = cookieFrom(await acceptInvitation(path))
+    await app.inject({ method: 'POST', url: `/api/sl/spieler/${id}/widerrufen`, headers: { cookie: gm } })
+    expect((await app.inject({ method: 'GET', url: '/api/ich', headers: { cookie: session } })).statusCode).toBe(401)
+    expect((await acceptInvitation(path)).statusCode).toBe(404)
+    const isNew = (await app.inject({ method: 'POST', url: `/api/sl/spieler/${id}/neuer-link`, headers: { cookie: gm } })).json() as { pfad: string }
+    expect((await acceptInvitation(isNew.pfad)).statusCode).toBe(200)
+    expect((await acceptInvitation(path)).statusCode).toBe(404)
   })
 
   it('erfundene Links werden abgelehnt', async () => {
-    expect((await einladungAnnehmen('/einladung/' + 'x'.repeat(43))).statusCode).toBe(404)
+    expect((await acceptInvitation('/einladung/' + 'x'.repeat(43))).statusCode).toBe(404)
   })
 })
 
 describe('Live-Spiel über WebSocket', () => {
   it('ohne Anmeldung wird die Verbindung geschlossen', async () => {
-    const ws = new WebSocket(basis.replace('http', 'ws') + '/ws')
+    const ws = new WebSocket(base.replace('http', 'ws') + '/ws')
     const code = await new Promise<number>((r) => ws.on('close', (c) => r(c)))
     expect(code).toBe(4401)
   })
 
   it('SL startet eine Begegnung, Spieler bewegt seinen Erben, beide sehen die Ereignisse', async () => {
-    const sl = await slAnmelden()
-    const { id, pfad } = await spielerEinladen(sl, 'Anna')
-    const spielerCookie = cookieAus(await einladungAnnehmen(pfad))
+    const gm = await gmLogin()
+    const { id, pfad: path } = await invitePlayerRoute(gm, 'Anna')
+    const playerCookie = cookieFrom(await acceptInvitation(path))
 
-    const slWs = await verbinden(sl)
-    const willkommen = await naechste(slWs, 'willkommen')
-    expect(willkommen.ich).toMatchObject({ rolle: 'sl' })
+    const gmWs = await connect(gm)
+    const welcome = await nextOne(gmWs, 'willkommen')
+    expect(welcome.ich).toMatchObject({ rolle: 'sl' })
 
-    slWs.send(JSON.stringify({ typ: 'befehl', befehl: { typ: 'zuteilen', figur: 'ysolde', spieler: id } }))
-    await naechste(slWs, 'ereignisse')
-    slWs.send(
+    gmWs.send(JSON.stringify({ typ: 'befehl', befehl: { typ: 'zuteilen', figur: 'ysolde', spieler: id } }))
+    await nextOne(gmWs, 'ereignisse')
+    gmWs.send(
       JSON.stringify({
         typ: 'befehl',
         befehl: { typ: 'begegnung_starten', begegnung: 'oneshot_akt1_geschriebene', teilnehmer: ['ysolde', 'bram', 'nima', 'tavi'] },
       }),
     )
-    const gestartet = await naechste(slWs, 'ereignisse')
-    expect((gestartet.liste as Array<{ ereignis: { typ: string } }>)[0]!.ereignis.typ).toBe('begegnung/gestartet')
+    const started = await nextOne(gmWs, 'ereignisse')
+    expect((started.liste as Array<{ ereignis: { typ: string } }>)[0]!.ereignis.typ).toBe('begegnung/gestartet')
 
-    const spWs = await verbinden(spielerCookie)
-    const spWillkommen = await naechste(spWs, 'willkommen')
-    expect((spWillkommen.stand as { begegnung: string }).begegnung).toBe('oneshot_akt1_geschriebene')
+    const playerWs = await connect(playerCookie)
+    const playerWelcome = await nextOne(playerWs, 'willkommen')
+    expect((playerWelcome.stand as { begegnung: string }).begegnung).toBe('oneshot_akt1_geschriebene')
 
     // fremde Einheit: Fehler nur an den Spieler
-    spWs.send(JSON.stringify({ typ: 'befehl', befehl: { typ: 'warten', id: 'figur:bram' }, anfrage: 'a1' }))
-    expect(await naechste(spWs, 'fehler')).toMatchObject({ text: 'Bram wird nicht von dir gesteuert.', anfrage: 'a1' })
+    playerWs.send(JSON.stringify({ typ: 'befehl', befehl: { typ: 'warten', id: 'figur:bram' }, anfrage: 'a1' }))
+    expect(await nextOne(playerWs, 'fehler')).toMatchObject({ text: 'Bram wird nicht von dir gesteuert.', anfrage: 'a1' })
 
     // eigene Einheit bewegen: beide bekommen das Ereignis
-    const beiSl = naechste(slWs, 'ereignisse')
-    spWs.send(JSON.stringify({ typ: 'befehl', befehl: { typ: 'bewegen', id: 'figur:ysolde', x: 5, y: 9 }, anfrage: 'a2' }))
-    const beimSpieler = await naechste(spWs, 'ereignisse')
-    expect(beimSpieler.anfrage).toBe('a2')
-    expect(((await beiSl).liste as Array<{ ereignis: { typ: string } }>)[0]!.ereignis).toMatchObject({ typ: 'einheit/bewegt', x: 5, y: 9 })
+    const atGm = nextOne(gmWs, 'ereignisse')
+    playerWs.send(JSON.stringify({ typ: 'befehl', befehl: { typ: 'bewegen', id: 'figur:ysolde', x: 5, y: 9 }, anfrage: 'a2' }))
+    const atPlayer = await nextOne(playerWs, 'ereignisse')
+    expect(atPlayer.anfrage).toBe('a2')
+    expect(((await atGm).liste as Array<{ ereignis: { typ: string } }>)[0]!.ereignis).toMatchObject({ typ: 'einheit/bewegt', x: 5, y: 9 })
 
     // Rückgängig (nur SL) setzt den Stand zurück
-    spWs.send(JSON.stringify({ typ: 'rueckgaengig' }))
-    expect(await naechste(spWs, 'fehler')).toMatchObject({ text: 'Nur die Spielleitung kann zurücknehmen.' })
-    slWs.send(JSON.stringify({ typ: 'rueckgaengig' }))
-    const neuerStand = (await naechste(spWs, 'stand')).stand as { einheiten: Record<string, { x: number }> }
-    expect(neuerStand.einheiten['figur:ysolde']!.x).toBe(0)
+    playerWs.send(JSON.stringify({ typ: 'rueckgaengig' }))
+    expect(await nextOne(playerWs, 'fehler')).toMatchObject({ text: 'Nur die Spielleitung kann zurücknehmen.' })
+    gmWs.send(JSON.stringify({ typ: 'rueckgaengig' }))
+    const newState = (await nextOne(playerWs, 'stand')).stand as { einheiten: Record<string, { x: number }> }
+    expect(newState.einheiten['figur:ysolde']!.x).toBe(0)
 
     // Ereignisse sind gespeichert: neuer Server mit derselben DB hat denselben Stand
-    const app2 = await baueApp({ db, content })
-    const basis2 = await app2.listen({ port: 0, host: '127.0.0.1' })
+    const app2 = await buildApp({ db, content })
+    const base2 = await app2.listen({ port: 0, host: '127.0.0.1' })
     const ws3 = await new Promise<WebSocket>((res) => {
-      const w = new WebSocket(basis2.replace('http', 'ws') + '/ws', { headers: { cookie: sl } })
-      beobachten(w)
+      const w = new WebSocket(base2.replace('http', 'ws') + '/ws', { headers: { cookie: gm } })
+      watch(w)
       w.once('open', () => res(w))
     })
-    const w3 = await naechste(ws3, 'willkommen')
+    const w3 = await nextOne(ws3, 'willkommen')
     expect((w3.stand as { begegnung: string }).begegnung).toBe('oneshot_akt1_geschriebene')
     ws3.terminate()
     await app2.close()
 
-    slWs.terminate()
-    spWs.terminate()
+    gmWs.terminate()
+    playerWs.terminate()
   })
 
   it('verdeckte SL-Nachrichten sehen Spieler nicht', async () => {
-    const sl = await slAnmelden()
-    const { pfad } = await spielerEinladen(sl, 'Anna')
-    const spielerCookie = cookieAus(await einladungAnnehmen(pfad))
-    const slWs = await verbinden(sl)
-    await naechste(slWs, 'willkommen')
-    const spWs = await verbinden(spielerCookie)
-    await naechste(spWs, 'willkommen')
-    const beimSpieler = naechste(spWs, 'ereignisse')
-    slWs.send(JSON.stringify({ typ: 'befehl', befehl: { typ: 'chat', text: 'geheim', nurSl: true } }))
-    await naechste(slWs, 'ereignisse')
-    slWs.send(JSON.stringify({ typ: 'befehl', befehl: { typ: 'chat', text: 'für alle' } }))
-    const liste = (await beimSpieler).liste as Array<{ ereignis: { text: string } }>
-    expect(liste).toHaveLength(1)
-    expect(liste[0]!.ereignis.text).toBe('für alle')
-    slWs.terminate()
-    spWs.terminate()
+    const gm = await gmLogin()
+    const { pfad: path } = await invitePlayerRoute(gm, 'Anna')
+    const playerCookie = cookieFrom(await acceptInvitation(path))
+    const gmWs = await connect(gm)
+    await nextOne(gmWs, 'willkommen')
+    const playerWs = await connect(playerCookie)
+    await nextOne(playerWs, 'willkommen')
+    const atPlayer = nextOne(playerWs, 'ereignisse')
+    gmWs.send(JSON.stringify({ typ: 'befehl', befehl: { typ: 'chat', text: 'geheim', nurSl: true } }))
+    await nextOne(gmWs, 'ereignisse')
+    gmWs.send(JSON.stringify({ typ: 'befehl', befehl: { typ: 'chat', text: 'für alle' } }))
+    const list = (await atPlayer).liste as Array<{ ereignis: { text: string } }>
+    expect(list).toHaveLength(1)
+    expect(list[0]!.ereignis.text).toBe('für alle')
+    gmWs.terminate()
+    playerWs.terminate()
   })
 })
 
@@ -268,19 +268,19 @@ describe('Web-App ausliefern', () => {
     mkdirSync(join(root, 'assets'))
     writeFileSync(join(root, 'index.html'), '<!doctype html><title>t</title>')
     writeFileSync(join(root, 'assets', 'alt.js'), 'console.log(1)')
-    const webApp = await baueApp({ db, content, webRoot: root })
+    const webApp = await buildApp({ db, content, webRoot: root })
     try {
-      const seite = await webApp.inject({ url: '/einladung/abcdefghijklmnopqrstuvwxyz' })
-      expect(seite.statusCode).toBe(200)
-      expect(seite.headers['content-type']).toContain('text/html')
+      const side = await webApp.inject({ url: '/einladung/abcdefghijklmnopqrstuvwxyz' })
+      expect(side.statusCode).toBe(200)
+      expect(side.headers['content-type']).toContain('text/html')
       expect((await webApp.inject({ url: '/assets/alt.js' })).statusCode).toBe(200)
       expect((await webApp.inject({ url: '/assets/fehlt.js' })).statusCode).toBe(404)
       expect((await webApp.inject({ url: '/api/gibtsnicht' })).statusCode).toBe(404)
       // Datei erst nach dem Start angelegt (neuer Build) → wird trotzdem ausgeliefert
       writeFileSync(join(root, 'assets', 'neu.js'), 'console.log(2)')
-      const neu = await webApp.inject({ url: '/assets/neu.js' })
-      expect(neu.statusCode).toBe(200)
-      expect(neu.headers['content-type']).toContain('javascript')
+      const isNew = await webApp.inject({ url: '/assets/neu.js' })
+      expect(isNew.statusCode).toBe(200)
+      expect(isNew.headers['content-type']).toContain('javascript')
     } finally {
       await webApp.close()
     }
@@ -288,30 +288,30 @@ describe('Web-App ausliefern', () => {
 })
 
 describe('Werkstatt: Karten und Begegnungen speichern (E-66, E-68)', () => {
-  let werkstatt: FastifyInstance
-  let werkstattBasis: string
+  let workshop: FastifyInstance
+  let workshopBase: string
 
   beforeEach(async () => {
-    testdatenInDb()
-    werkstatt = await baueApp({ db })
-    werkstattBasis = await werkstatt.listen({ port: 0, host: '127.0.0.1' })
+    fixturesInDb()
+    workshop = await buildApp({ db })
+    workshopBase = await workshop.listen({ port: 0, host: '127.0.0.1' })
   })
   afterEach(async () => {
-    await werkstatt.close()
+    await workshop.close()
   })
 
   const ws = (cookie: string) =>
     new Promise<WebSocket>((resolve, reject) => {
-      const s = new WebSocket(werkstattBasis.replace('http', 'ws') + '/ws', { headers: { cookie } })
-      beobachten(s)
+      const s = new WebSocket(workshopBase.replace('http', 'ws') + '/ws', { headers: { cookie } })
+      watch(s)
       s.once('open', () => resolve(s))
       s.once('error', reject)
     })
-  const anmelden = async () => {
-    const res = await werkstatt.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORT } })
-    return cookieAus(res)
+  const login = async () => {
+    const res = await workshop.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORD } })
+    return cookieFrom(res)
   }
-  const neueKarte = {
+  const newMap = {
     name: 'Testwiese',
     legende: { '.': 'ebene', '#': 'mauer' },
     zeilen: ['....', '.##.', '....'],
@@ -330,42 +330,42 @@ describe('Werkstatt: Karten und Begegnungen speichern (E-66, E-68)', () => {
   }
 
   it('SL speichert eine neue Karte: Datei geschrieben, alle Verbindungen bekommen den neuen Stand', async () => {
-    const sl = await anmelden()
-    const s = await ws(sl)
-    await naechste(s, 'willkommen')
-    const res = await werkstatt.inject({ method: 'PUT', url: '/api/sl/karten/testwiese', payload: neueKarte, headers: { cookie: sl } })
+    const gm = await login()
+    const s = await ws(gm)
+    await nextOne(s, 'willkommen')
+    const res = await workshop.inject({ method: 'PUT', url: '/api/sl/karten/testwiese', payload: newMap, headers: { cookie: gm } })
     expect(res.statusCode).toBe(200)
-    const datei = ausDb('karten', 'testwiese')
-    expect(datei).toMatchObject({ id: 'testwiese', feldMeter: 3, objekte: [], zeilen: neueKarte.zeilen })
-    const inhalt = (await naechste(s, 'inhalt')).inhalt as { karten: Array<{ id: string }> }
-    expect(inhalt.karten.map((k) => k.id)).toContain('testwiese')
+    const file = fromDb('karten', 'testwiese')
+    expect(file).toMatchObject({ id: 'testwiese', feldMeter: 3, objekte: [], zeilen: newMap.zeilen })
+    const contentData = (await nextOne(s, 'inhalt')).inhalt as { karten: Array<{ id: string }> }
+    expect(contentData.karten.map((k) => k.id)).toContain('testwiese')
     s.close()
   })
 
   it('ungültige Karte → 400 mit allen Problemen; ungültige ID → 400; Spieler → 401', async () => {
-    const sl = await anmelden()
-    const kaputt = { ...neueKarte, zeilen: ['....', '.?#'] }
-    const res = await werkstatt.inject({ method: 'PUT', url: '/api/sl/karten/kaputt', payload: kaputt, headers: { cookie: sl } })
+    const gm = await login()
+    const broken = { ...newMap, zeilen: ['....', '.?#'] }
+    const res = await workshop.inject({ method: 'PUT', url: '/api/sl/karten/kaputt', payload: broken, headers: { cookie: gm } })
     expect(res.statusCode).toBe(400)
-    const probleme = (res.json() as { probleme: string[] }).probleme.join('\n')
-    expect(probleme).toMatch(/Zeile 1 hat 3 statt 4/)
-    expect(probleme).toMatch(/„\?“/)
-    expect((await werkstatt.inject({ method: 'PUT', url: '/api/sl/karten/Böse..', payload: neueKarte, headers: { cookie: sl } })).statusCode).toBe(400)
-    expect((await werkstatt.inject({ method: 'PUT', url: '/api/sl/karten/testwiese', payload: neueKarte })).statusCode).toBe(401)
-    expect(ausDb('karten', 'kaputt')).toBeUndefined()
+    const problemList = (res.json() as { probleme: string[] }).probleme.join('\n')
+    expect(problemList).toMatch(/Zeile 1 hat 3 statt 4/)
+    expect(problemList).toMatch(/„\?“/)
+    expect((await workshop.inject({ method: 'PUT', url: '/api/sl/karten/Böse..', payload: newMap, headers: { cookie: gm } })).statusCode).toBe(400)
+    expect((await workshop.inject({ method: 'PUT', url: '/api/sl/karten/testwiese', payload: newMap })).statusCode).toBe(401)
+    expect(fromDb('karten', 'kaputt')).toBeUndefined()
   })
 
   it('eine Karte, die eine Begegnung nutzt, lässt sich nicht löschen; eine ungenutzte schon', async () => {
-    const sl = await anmelden()
-    expect((await werkstatt.inject({ method: 'DELETE', url: '/api/sl/karten/traeumergaerten', headers: { cookie: sl } })).statusCode).toBe(409)
-    await werkstatt.inject({ method: 'PUT', url: '/api/sl/karten/testwiese', payload: neueKarte, headers: { cookie: sl } })
-    expect((await werkstatt.inject({ method: 'DELETE', url: '/api/sl/karten/testwiese', headers: { cookie: sl } })).statusCode).toBe(200)
+    const gm = await login()
+    expect((await workshop.inject({ method: 'DELETE', url: '/api/sl/karten/traeumergaerten', headers: { cookie: gm } })).statusCode).toBe(409)
+    await workshop.inject({ method: 'PUT', url: '/api/sl/karten/testwiese', payload: newMap, headers: { cookie: gm } })
+    expect((await workshop.inject({ method: 'DELETE', url: '/api/sl/karten/testwiese', headers: { cookie: gm } })).statusCode).toBe(200)
   })
 
   it('Begegnung speichern prüft Gegner gegen die Karte; die laufende Begegnung lässt sich nicht löschen', async () => {
-    const sl = await anmelden()
-    await werkstatt.inject({ method: 'PUT', url: '/api/sl/karten/testwiese', payload: neueKarte, headers: { cookie: sl } })
-    const begegnung = {
+    const gm = await login()
+    await workshop.inject({ method: 'PUT', url: '/api/sl/karten/testwiese', payload: newMap, headers: { cookie: gm } })
+    const encounter = {
       name: 'Probe',
       ort: 'Test',
       karte: 'testwiese',
@@ -374,87 +374,87 @@ describe('Werkstatt: Karten und Begegnungen speichern (E-66, E-68)', () => {
       gegner: [{ vorlage: 'geschriebener_soldat', stufe: 5, feld: [1, 1] }],
       siegbedingung: 'Alle besiegt.',
     }
-    const mauer = await werkstatt.inject({ method: 'PUT', url: '/api/sl/begegnungen/probe', payload: begegnung, headers: { cookie: sl } })
-    expect(mauer.statusCode).toBe(400)
-    expect((mauer.json() as { probleme: string[] }).probleme.join()).toMatch(/nicht betretbar/)
-    const gut = { ...begegnung, gegner: [{ vorlage: 'geschriebener_soldat', stufe: 5, feld: [3, 2] }] }
-    expect((await werkstatt.inject({ method: 'PUT', url: '/api/sl/begegnungen/probe', payload: gut, headers: { cookie: sl } })).statusCode).toBe(200)
+    const wall = await workshop.inject({ method: 'PUT', url: '/api/sl/begegnungen/probe', payload: encounter, headers: { cookie: gm } })
+    expect(wall.statusCode).toBe(400)
+    expect((wall.json() as { probleme: string[] }).probleme.join()).toMatch(/nicht betretbar/)
+    const good = { ...encounter, gegner: [{ vorlage: 'geschriebener_soldat', stufe: 5, feld: [3, 2] }] }
+    expect((await workshop.inject({ method: 'PUT', url: '/api/sl/begegnungen/probe', payload: good, headers: { cookie: gm } })).statusCode).toBe(200)
 
-    const s = await ws(sl)
-    await naechste(s, 'willkommen')
+    const s = await ws(gm)
+    await nextOne(s, 'willkommen')
     s.send(JSON.stringify({ typ: 'befehl', befehl: { typ: 'begegnung_starten', begegnung: 'probe', teilnehmer: ['ysolde'] } }))
-    await naechste(s, 'ereignisse')
-    expect((await werkstatt.inject({ method: 'DELETE', url: '/api/sl/begegnungen/probe', headers: { cookie: sl } })).statusCode).toBe(409)
+    await nextOne(s, 'ereignisse')
+    expect((await workshop.inject({ method: 'DELETE', url: '/api/sl/begegnungen/probe', headers: { cookie: gm } })).statusCode).toBe(409)
     s.close()
   })
 
   it('Spieler bekommen Begegnungen ohne Sonderregeln und Notizen, die SL mit', async () => {
-    const sl = await anmelden()
-    const einladung = await werkstatt.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name: 'Bea' }, headers: { cookie: sl } })
-    const token = (einladung.json() as { pfad: string }).pfad.split('/').pop()!
-    const spieler = cookieAus(await werkstatt.inject({ method: 'POST', url: '/api/einladung', payload: { token } }))
+    const gm = await login()
+    const invitation = await workshop.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name: 'Bea' }, headers: { cookie: gm } })
+    const token = (invitation.json() as { pfad: string }).pfad.split('/').pop()!
+    const player = cookieFrom(await workshop.inject({ method: 'POST', url: '/api/einladung', payload: { token } }))
     type B = { id: string; regeln: string[]; gegner: Array<{ notiz?: string }> }
-    const akt1 = async (cookie: string) => {
+    const act1 = async (cookie: string) => {
       const s = await ws(cookie)
-      const w = (await naechste(s, 'willkommen')).inhalt as { begegnungen: B[] }
+      const w = (await nextOne(s, 'willkommen')).inhalt as { begegnungen: B[] }
       s.close()
       return w.begegnungen.find((b) => b.id === 'oneshot_akt1_geschriebene')!
     }
-    const furSl = await akt1(sl)
-    const furSpieler = await akt1(spieler)
-    expect(furSl.regeln.length).toBeGreaterThan(0)
-    expect(furSl.gegner.some((g) => g.notiz)).toBe(true)
-    expect(furSpieler.regeln).toEqual([])
-    expect(furSpieler.gegner.some((g) => g.notiz)).toBe(false)
+    const forGm = await act1(gm)
+    const forPlayer = await act1(player)
+    expect(forGm.regeln.length).toBeGreaterThan(0)
+    expect(forGm.gegner.some((g) => g.notiz)).toBe(true)
+    expect(forPlayer.regeln).toEqual([])
+    expect(forPlayer.gegner.some((g) => g.notiz)).toBe(false)
     // Die gefilterten Inhalte müssen für Spieler gültig bleiben (sonst stürzt der Browser ab)
-    const s = await ws(spieler)
-    const roh = (await naechste(s, 'willkommen')).inhalt as { karten: unknown[]; begegnungen: unknown[] }
+    const s = await ws(player)
+    const raw = (await nextOne(s, 'willkommen')).inhalt as { karten: unknown[]; begegnungen: unknown[] }
     s.close()
-    const { kernDaten, loadContent, mitEigenenInhalten } = await import('@faden/content')
-    expect(() => loadContent(mitEigenenInhalten(kernDaten(), roh))).not.toThrow()
-    expect((roh as { figuren?: unknown[] }).figuren?.length).toBeGreaterThan(0)
+    const { coreData, loadContent, withOwnContent } = await import('@faden/content')
+    expect(() => loadContent(withOwnContent(coreData(), raw))).not.toThrow()
+    expect((raw as { figuren?: unknown[] }).figuren?.length).toBeGreaterThan(0)
   })
 })
 
 describe('Werkstatt: mehrere Änderungen auf einmal', () => {
   it('Karte und Begegnung zusammen: nur wenn beides passt, wird gespeichert', async () => {
-    testdatenInDb()
-    const w = await baueApp({ db })
+    fixturesInDb()
+    const w = await buildApp({ db })
     try {
-      const sl = cookieAus(await w.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORT } }))
-      const karte = ausDb('karten', 'traeumergaerten')
-      const begegnung = ausDb('begegnungen', 'oneshot_akt1_geschriebene')
+      const gm = cookieFrom(await w.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORD } }))
+      const map = fromDb('karten', 'traeumergaerten')
+      const encounter = fromDb('begegnungen', 'oneshot_akt1_geschriebene')
       // Eine Zeile oben einfügen, ohne die Begegnung zu verschieben → Gegner stehen falsch → abgelehnt
-      const hoeher = {
-        ...karte,
-        zeilen: ['~'.repeat(karte.zeilen[0].length), ...karte.zeilen],
-        objekte: karte.objekte.map((o: { feld: number[] }) => ({ ...o, feld: [o.feld[0], o.feld[1]! + 1] })),
-        zonen: karte.zonen.map((z: { felder: number[][] }) => ({ ...z, felder: z.felder.map(([x, y]) => [x, y! + 1]) })),
+      const higher = {
+        ...map,
+        zeilen: ['~'.repeat(map.zeilen[0].length), ...map.zeilen],
+        objekte: map.objekte.map((o: { feld: number[] }) => ({ ...o, feld: [o.feld[0], o.feld[1]! + 1] })),
+        zonen: map.zonen.map((z: { felder: number[][] }) => ({ ...z, felder: z.felder.map(([x, y]) => [x, y! + 1]) })),
       }
-      const allein = await w.inject({
+      const alone = await w.inject({
         method: 'POST',
         url: '/api/sl/inhalte',
-        payload: { aenderungen: [{ art: 'karten', id: 'traeumergaerten', daten: hoeher }] },
-        headers: { cookie: sl },
+        payload: { aenderungen: [{ art: 'karten', id: 'traeumergaerten', daten: higher }] },
+        headers: { cookie: gm },
       })
-      expect(allein.statusCode).toBe(400)
-      expect(ausDb('karten', 'traeumergaerten').zeilen.length).toBe(karte.zeilen.length)
-      const verschoben = { ...begegnung, gegner: begegnung.gegner.map((g: { feld: number[] }) => ({ ...g, feld: [g.feld[0], g.feld[1]! + 1] })) }
-      const zusammen = await w.inject({
+      expect(alone.statusCode).toBe(400)
+      expect(fromDb('karten', 'traeumergaerten').zeilen.length).toBe(map.zeilen.length)
+      const shifted = { ...encounter, gegner: encounter.gegner.map((g: { feld: number[] }) => ({ ...g, feld: [g.feld[0], g.feld[1]! + 1] })) }
+      const together = await w.inject({
         method: 'POST',
         url: '/api/sl/inhalte',
         payload: {
           aenderungen: [
-            { art: 'karten', id: 'traeumergaerten', daten: hoeher },
-            { art: 'begegnungen', id: 'oneshot_akt1_geschriebene', daten: verschoben },
+            { art: 'karten', id: 'traeumergaerten', daten: higher },
+            { art: 'begegnungen', id: 'oneshot_akt1_geschriebene', daten: shifted },
           ],
         },
-        headers: { cookie: sl },
+        headers: { cookie: gm },
       })
-      expect(zusammen.statusCode).toBe(200)
-      expect(ausDb('karten', 'traeumergaerten').zeilen.length).toBe(karte.zeilen.length + 1)
+      expect(together.statusCode).toBe(200)
+      expect(fromDb('karten', 'traeumergaerten').zeilen.length).toBe(map.zeilen.length + 1)
       // PUT ohne Inhalt löscht nicht
-      expect((await w.inject({ method: 'PUT', url: '/api/sl/karten/traeumergaerten', headers: { cookie: sl } })).statusCode).toBe(400)
+      expect((await w.inject({ method: 'PUT', url: '/api/sl/karten/traeumergaerten', headers: { cookie: gm } })).statusCode).toBe(400)
     } finally {
       await w.close()
     }
@@ -463,41 +463,41 @@ describe('Werkstatt: mehrere Änderungen auf einmal', () => {
 
 describe('Spielerfiguren über WebSocket (2b)', () => {
   it('Spieler reicht ein, SL gibt frei, beide sehen die Figur; Neuverbinden stellt sie wieder her', async () => {
-    const { leereErschaffung } = await import('@faden/game')
-    const sl = await slAnmelden()
-    const { pfad } = await spielerEinladen(sl, 'Cara')
-    const spieler = cookieAus(await einladungAnnehmen(pfad))
-    const slWs = await verbinden(sl)
-    await naechste(slWs, 'willkommen')
-    const spWs = await verbinden(spieler)
-    await naechste(spWs, 'willkommen')
-    const erschaffung = {
-      ...leereErschaffung(),
+    const { emptyCreation } = await import('@faden/game')
+    const gm = await gmLogin()
+    const { pfad: path } = await invitePlayerRoute(gm, 'Cara')
+    const player = cookieFrom(await acceptInvitation(path))
+    const gmWs = await connect(gm)
+    await nextOne(gmWs, 'willkommen')
+    const playerWs = await connect(player)
+    await nextOne(playerWs, 'willkommen')
+    const creation = {
+      ...emptyCreation(),
       name: 'Cara Wend',
       punkte: { hp: 2, str: 3, mag: 0, spd: 3, dex: 2, def: 2, res: 0, lck: 0, cha: 0 },
       persoenlich: 'ruhige_hand',
       talente: ['schwert', 'bogen'],
     }
-    spWs.send(JSON.stringify({ typ: 'befehl', befehl: { typ: 'figur_einreichen', erschaffung }, anfrage: 'e1' }))
-    expect(await naechste(spWs, 'ereignisse')).toMatchObject({ anfrage: 'e1' })
-    await naechste(slWs, 'ereignisse')
-    slWs.send(JSON.stringify({ typ: 'befehl', befehl: { typ: 'figur_freigeben', figur: 'sf_cara_wend' } }))
-    const frei = (await naechste(spWs, 'ereignisse')).liste as Array<{ ereignis: { typ: string } }>
-    expect(frei.map((e) => e.ereignis.typ)).toEqual(['figur/freigegeben', 'zuteilung/gesetzt'])
-    spWs.close()
-    const wieder = await verbinden(spieler)
-    const w = await naechste(wieder, 'willkommen')
+    playerWs.send(JSON.stringify({ typ: 'befehl', befehl: { typ: 'figur_einreichen', erschaffung: creation }, anfrage: 'e1' }))
+    expect(await nextOne(playerWs, 'ereignisse')).toMatchObject({ anfrage: 'e1' })
+    await nextOne(gmWs, 'ereignisse')
+    gmWs.send(JSON.stringify({ typ: 'befehl', befehl: { typ: 'figur_freigeben', figur: 'sf_cara_wend' } }))
+    const free = (await nextOne(playerWs, 'ereignisse')).liste as Array<{ ereignis: { typ: string } }>
+    expect(free.map((e) => e.ereignis.typ)).toEqual(['figur/freigegeben', 'zuteilung/gesetzt'])
+    playerWs.close()
+    const again = await connect(player)
+    const w = await nextOne(again, 'willkommen')
     expect((w.stand as { figuren: Record<string, { status: string }> }).figuren.sf_cara_wend!.status).toBe('freigegeben')
-    wieder.close()
-    slWs.close()
+    again.close()
+    gmWs.close()
   })
 })
 
 describe('Sicherung (E-101)', () => {
   it('nur die SL lädt eine SQLite-Kopie herunter', async () => {
     expect((await app.inject({ url: '/api/sl/sicherung' })).statusCode).toBe(401)
-    const sl = await slAnmelden()
-    const r = await app.inject({ url: '/api/sl/sicherung', headers: { cookie: sl } })
+    const gm = await gmLogin()
+    const r = await app.inject({ url: '/api/sl/sicherung', headers: { cookie: gm } })
     expect(r.statusCode).toBe(200)
     expect(r.headers['content-disposition']).toMatch(/attachment; filename="faden-sicherung-.*\.db"/)
     expect(r.rawPayload.subarray(0, 15).toString('latin1')).toBe('SQLite format 3')
@@ -506,33 +506,33 @@ describe('Sicherung (E-101)', () => {
 
 describe('Werkstatt: eigene Fähigkeiten und Kampfkünste (E-114)', () => {
   it('SL legt eigene an (Datei, geprüft), eingebaute bleiben unantastbar, Löschen geht', async () => {
-    testdatenInDb()
-    const w = await baueApp({ db })
+    fixturesInDb()
+    const w = await buildApp({ db })
     try {
-      const sl = cookieAus(await w.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORT } }))
-      const speichern = (aenderungen: unknown[]) => w.inject({ method: 'POST', url: '/api/sl/inhalte', headers: { cookie: sl }, payload: { aenderungen } })
-      const faehigkeit = { name: 'Lied der Laterne', quelle: 'lore', beschreibung: 'Res +2.', effekte: [{ typ: 'werte', werte: { res: 2 } }] }
-      const kunst = { name: 'Funkenhieb', art: 'schwert', rang: 'C', hb: 3, mt: 2, beschreibung: 'Ein Hieb voller Funken.' }
+      const gm = cookieFrom(await w.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORD } }))
+      const save = (changes: unknown[]) => w.inject({ method: 'POST', url: '/api/sl/inhalte', headers: { cookie: gm }, payload: { aenderungen: changes } })
+      const ability = { name: 'Lied der Laterne', quelle: 'lore', beschreibung: 'Res +2.', effekte: [{ typ: 'werte', werte: { res: 2 } }] }
+      const art = { name: 'Funkenhieb', art: 'schwert', rang: 'C', hb: 3, mt: 2, beschreibung: 'Ein Hieb voller Funken.' }
       expect(
         (
-          await speichern([
-            { art: 'faehigkeiten', id: 'eigen_lied_der_laterne', daten: faehigkeit },
-            { art: 'kampfkuenste', id: 'eigen_funkenhieb', daten: kunst },
+          await save([
+            { art: 'faehigkeiten', id: 'eigen_lied_der_laterne', daten: ability },
+            { art: 'kampfkuenste', id: 'eigen_funkenhieb', daten: art },
           ])
         ).statusCode,
       ).toBe(200)
-      expect(ausDb('faehigkeiten', 'eigen_lied_der_laterne')).toBeDefined()
-      expect(inhaltAusDatenbank(db).kampfkuenste.get('eigen_funkenhieb')?.name).toBe('Funkenhieb')
+      expect(fromDb('faehigkeiten', 'eigen_lied_der_laterne')).toBeDefined()
+      expect(contentFromDatabase(db).kampfkuenste.get('eigen_funkenhieb')?.name).toBe('Funkenhieb')
       // Eingebaute nicht überschreiben
-      expect((await speichern([{ art: 'faehigkeiten', id: 'zorn', daten: faehigkeit }])).statusCode).toBe(400)
+      expect((await save([{ art: 'faehigkeiten', id: 'zorn', daten: ability }])).statusCode).toBe(400)
       // Ungültige Effekte → 400 mit Problemen
-      const kaputt = await speichern([{ art: 'faehigkeiten', id: 'eigen_kaputt', daten: { ...faehigkeit, effekte: [{ typ: 'gibtsnicht' }] } }])
-      expect(kaputt.statusCode).toBe(400)
-      expect(kaputt.json().probleme.length).toBeGreaterThan(0)
+      const broken = await save([{ art: 'faehigkeiten', id: 'eigen_kaputt', daten: { ...ability, effekte: [{ typ: 'gibtsnicht' }] } }])
+      expect(broken.statusCode).toBe(400)
+      expect(broken.json().probleme.length).toBeGreaterThan(0)
       // Spieler dürfen nicht
       expect((await w.inject({ method: 'POST', url: '/api/sl/inhalte', payload: { aenderungen: [] } })).statusCode).toBe(401)
-      expect((await speichern([{ art: 'kampfkuenste', id: 'eigen_funkenhieb', daten: null }])).statusCode).toBe(200)
-      expect(ausDb('kampfkuenste', 'eigen_funkenhieb')).toBeUndefined()
+      expect((await save([{ art: 'kampfkuenste', id: 'eigen_funkenhieb', daten: null }])).statusCode).toBe(200)
+      expect(fromDb('kampfkuenste', 'eigen_funkenhieb')).toBeUndefined()
     } finally {
       await w.close()
     }
@@ -541,56 +541,56 @@ describe('Werkstatt: eigene Fähigkeiten und Kampfkünste (E-114)', () => {
 
 describe('Werkstatt: Figuren, Gegner und Kategorien (E-122, E-135, E-136)', () => {
   it('SL ändert, legt an und löscht; Gebrauchtes und Unsinn werden abgelehnt', async () => {
-    testdatenInDb()
-    const basis = inhaltAusDatenbank(db)
-    const w = await baueApp({ db })
+    fixturesInDb()
+    const base = contentFromDatabase(db)
+    const w = await buildApp({ db })
     try {
-      const sl = cookieAus(await w.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORT } }))
-      const speichern = (aenderungen: unknown[]) => w.inject({ method: 'POST', url: '/api/sl/inhalte', headers: { cookie: sl }, payload: { aenderungen } })
-      const tavi = { ...basis.figuren.get('tavi')!, stufe: 40, steckbrief: { ...basis.figuren.get('tavi')!.steckbrief!, geburtstag: '3. Sternmond' } }
-      expect((await speichern([{ art: 'figuren', id: 'tavi', daten: tavi }])).statusCode).toBe(200)
-      expect(ausDb('figuren', 'tavi')).toBeDefined()
-      const neu = inhaltAusDatenbank(db)
-      expect(neu.figuren.get('tavi')?.stufe).toBe(40)
-      expect(neu.figuren.get('tavi')?.steckbrief?.geburtstag).toBe('3. Sternmond')
-      expect(neu.figuren.size).toBe(basis.figuren.size)
+      const gm = cookieFrom(await w.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORD } }))
+      const save = (changes: unknown[]) => w.inject({ method: 'POST', url: '/api/sl/inhalte', headers: { cookie: gm }, payload: { aenderungen: changes } })
+      const tavi = { ...base.figuren.get('tavi')!, stufe: 40, steckbrief: { ...base.figuren.get('tavi')!.steckbrief!, geburtstag: '3. Sternmond' } }
+      expect((await save([{ art: 'figuren', id: 'tavi', daten: tavi }])).statusCode).toBe(200)
+      expect(fromDb('figuren', 'tavi')).toBeDefined()
+      const isNew = contentFromDatabase(db)
+      expect(isNew.figuren.get('tavi')?.stufe).toBe(40)
+      expect(isNew.figuren.get('tavi')?.steckbrief?.geburtstag).toBe('3. Sternmond')
+      expect(isNew.figuren.size).toBe(base.figuren.size)
       // Gegner tunen und einen neuen anlegen
-      const vorlage = [...basis.gegner.values()][0]!
+      const template = [...base.gegner.values()][0]!
       expect(
         (
-          await speichern([
-            { art: 'gegner', id: vorlage.id, daten: { ...vorlage, basis: { ...vorlage.basis, hp: vorlage.basis.hp + 5 } } },
-            { art: 'gegner', id: 'testgegner', daten: { ...vorlage, name: 'Testgegner' } },
+          await save([
+            { art: 'gegner', id: template.id, daten: { ...template, basis: { ...template.basis, hp: template.basis.hp + 5 } } },
+            { art: 'gegner', id: 'testgegner', daten: { ...template, name: 'Testgegner' } },
           ])
         ).statusCode,
       ).toBe(200)
-      expect(inhaltAusDatenbank(db).gegner.get(vorlage.id)?.basis.hp).toBe(vorlage.basis.hp + 5)
-      expect(inhaltAusDatenbank(db).gegner.get('testgegner')?.name).toBe('Testgegner')
+      expect(contentFromDatabase(db).gegner.get(template.id)?.basis.hp).toBe(template.basis.hp + 5)
+      expect(contentFromDatabase(db).gegner.get('testgegner')?.name).toBe('Testgegner')
       // Ungültig: unbekannte Klasse im Pfad → 400 mit Problemen
-      const kaputt = await speichern([{ art: 'figuren', id: 'tavi', daten: { ...tavi, pfad: ['gibtsnicht'] } }])
-      expect(kaputt.statusCode).toBe(400)
+      const broken = await save([{ art: 'figuren', id: 'tavi', daten: { ...tavi, pfad: ['gibtsnicht'] } }])
+      expect(broken.statusCode).toBe(400)
       // Neue Kategorie, Gegner hineinschieben; eine Kategorie der falschen Art geht nicht
-      expect((await speichern([{ art: 'kategorien', id: 'banditen', daten: { name: 'Banditen', art: 'vorlage', farbe: '#336699' } }])).statusCode).toBe(200)
-      expect((await speichern([{ art: 'gegner', id: 'testgegner', daten: { ...vorlage, name: 'Testgegner', kategorie: 'banditen' } }])).statusCode).toBe(200)
-      expect(inhaltAusDatenbank(db).gegner.get('testgegner')?.kategorie).toBe('banditen')
-      expect((await speichern([{ art: 'gegner', id: 'testgegner', daten: { ...vorlage, kategorie: 'erben' } }])).statusCode).toBe(400)
+      expect((await save([{ art: 'kategorien', id: 'banditen', daten: { name: 'Banditen', art: 'vorlage', farbe: '#336699' } }])).statusCode).toBe(200)
+      expect((await save([{ art: 'gegner', id: 'testgegner', daten: { ...template, name: 'Testgegner', kategorie: 'banditen' } }])).statusCode).toBe(200)
+      expect(contentFromDatabase(db).gegner.get('testgegner')?.kategorie).toBe('banditen')
+      expect((await save([{ art: 'gegner', id: 'testgegner', daten: { ...template, kategorie: 'erben' } }])).statusCode).toBe(400)
       // Eine Kategorie mit Einträgen lässt sich nicht löschen
-      expect((await speichern([{ art: 'kategorien', id: 'banditen', daten: null }])).statusCode).toBe(400)
+      expect((await save([{ art: 'kategorien', id: 'banditen', daten: null }])).statusCode).toBe(400)
       // Löschen: Datei weg; wer in einer Begegnung steht, bleibt
       expect(
         (
-          await speichern([
+          await save([
             { art: 'gegner', id: 'testgegner', daten: null },
             { art: 'kategorien', id: 'banditen', daten: null },
           ])
         ).statusCode,
       ).toBe(200)
-      expect(ausDb('gegner', 'testgegner')).toBeUndefined()
-      const gebraucht = await speichern([{ art: 'gegner', id: 'geschriebener_soldat', daten: null }])
-      expect(gebraucht.statusCode).toBe(400)
-      expect(gebraucht.json().probleme.join(' ')).toContain('geschriebener_soldat')
-      expect((await speichern([{ art: 'figuren', id: 'tavi', daten: null }])).statusCode).toBe(200)
-      expect(inhaltAusDatenbank(db).figuren.has('tavi')).toBe(false)
+      expect(fromDb('gegner', 'testgegner')).toBeUndefined()
+      const needed = await save([{ art: 'gegner', id: 'geschriebener_soldat', daten: null }])
+      expect(needed.statusCode).toBe(400)
+      expect(needed.json().probleme.join(' ')).toContain('geschriebener_soldat')
+      expect((await save([{ art: 'figuren', id: 'tavi', daten: null }])).statusCode).toBe(200)
+      expect(contentFromDatabase(db).figuren.has('tavi')).toBe(false)
     } finally {
       await w.close()
     }

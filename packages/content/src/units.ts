@@ -18,10 +18,10 @@ import {
   type Weapon,
 } from '@faden/rules'
 import type { Content } from './registry.ts'
-import { OBERGRENZE, STUFE_AB, type Effekt, type Figur, type Gegner, type Kampfkunst, type Klasse, type Waffe } from './schemas.ts'
+import { CAP, LEVEL_FROM, type Effect, type Character, type Enemy, type CombatArtDef, type CharClass, type WeaponDef } from './schemas.ts'
 
 /** Datenformat → Regelkern. Nur die Regel-Variante braucht eine echte Umformung. */
-export function toEffect(e: Effekt): SkillEffect {
+export function toEffect(e: Effect): SkillEffect {
   if (e.typ !== 'regel') return e
   const b = e.bedingung ? { bedingung: e.bedingung } : {}
   if (e.regel === 'nachsetz_schwelle') return { typ: 'regel', regel: 'nachsetz_schwelle', wert: e.wert ?? 4, ...b }
@@ -31,7 +31,7 @@ export function toEffect(e: Effekt): SkillEffect {
   return { typ: 'regel', regel: e.regel, ...b }
 }
 
-export const toArt = (k: Kampfkunst): CombatArt => ({
+export const toArt = (k: CombatArtDef): CombatArt => ({
   id: k.id,
   name: k.name,
   weaponType: k.art,
@@ -54,7 +54,7 @@ export const toArt = (k: Kampfkunst): CombatArt => ({
   ...(k.proc ? { proc: k.proc } : {}),
 })
 
-export const toWeapon = (w: Waffe): Weapon => ({
+export const toWeapon = (w: WeaponDef): Weapon => ({
   id: w.id,
   name: w.name,
   type: w.art,
@@ -78,20 +78,20 @@ const get = <T>(map: ReadonlyMap<string, T>, id: string, kind: string): T => {
 }
 
 /** Klassenobergrenze eines Werts (Richtwert der Klassenstufe, HP ×2, plus Abweichung der Klasse). */
-export function classCap(k: Klasse, stat: (typeof STAT_KEYS)[number]): number {
-  const base = OBERGRENZE[k.stufe] * (stat === 'hp' ? 2 : 1)
+export function classCap(k: CharClass, stat: (typeof STAT_KEYS)[number]): number {
+  const base = CAP[k.stufe] * (stat === 'hp' ? 2 : 1)
   return k.obergrenzen[stat] ?? base
 }
 
 /** Angezeigte Werte = persönlich + Klassenmodifikator, begrenzt auf die Klassenobergrenze (02 §1, §5). */
-export function displayedStats(personal: Stats, k: Klasse): Stats {
+export function displayedStats(personal: Stats, k: CharClass): Stats {
   const out = { ...personal }
   for (const s of STAT_KEYS) out[s] = Math.min(personal[s] + (k.modifikatoren[s] ?? 0), classCap(k, s))
   return out
 }
 
 /** Bewegungs-Tags einer Klasse (für Effektivität). */
-export const movementTags = (k: Klasse): string[] => [k.bewegungsart, ...k.tags]
+export const movementTags = (k: CharClass): string[] => [k.bewegungsart, ...k.tags]
 
 export interface UnitOptions {
   terrain?: CombatUnit['terrain']
@@ -110,12 +110,12 @@ export function effectsFor(c: Content, ids: readonly string[]): SkillEffect[] {
 export function unitFromClass(
   c: Content,
   name: string,
-  klasseId: string,
+  classIdOf: string,
   personal: Stats,
-  waffeId: string | null,
+  weaponId: string | null,
   opts: { extraTags?: string[]; terrain?: CombatUnit['terrain']; faehigkeiten?: readonly string[] } = {},
 ): CombatUnit {
-  const k = get(c.klassen, klasseId, 'Klasse')
+  const k = get(c.klassen, classIdOf, 'Klasse')
   const ids = [...(k.faehigkeit ? [k.faehigkeit] : []), ...(opts.faehigkeiten ?? [])]
   const effects = effectsFor(c, [...new Set(ids)])
   const stats = displayedStats(personal, k)
@@ -126,7 +126,7 @@ export function unitFromClass(
     maxHp: stats.hp,
     effects,
     bldBonus: k.bldBonus,
-    weapon: waffeId ? toWeapon(get(c.waffen, waffeId, 'Waffe')) : null,
+    weapon: weaponId ? toWeapon(get(c.waffen, weaponId, 'Waffe')) : null,
     movement: k.bewegungsart,
     tags: [...movementTags(k), ...(opts.extraTags ?? [])],
     ...(opts.terrain ? { terrain: opts.terrain } : {}),
@@ -134,8 +134,8 @@ export function unitFromClass(
 }
 
 /** Gegnervorlage auf Stufe L: Basis + ⌊(L − 1) × Wachstum / 100⌋, Klasse und Waffe aus der Linie. */
-export function enemyUnit(c: Content, gegnerId: string, level: number, opts: UnitOptions = {}): CombatUnit {
-  const g: Gegner = get(c.gegner, gegnerId, 'Gegner')
+export function enemyUnit(c: Content, enemyId: string, level: number, opts: UnitOptions = {}): CombatUnit {
+  const g: Enemy = get(c.gegner, enemyId, 'Gegner')
   const step = [...g.linie].reverse().find((s) => s.abStufe <= level) ?? g.linie[0]!
   const personal = { ...g.basis }
   for (const s of STAT_KEYS) personal[s] = g.basis[s] + floor(((level - 1) * g.wachstum[s]) / 100)
@@ -149,8 +149,8 @@ export function enemyUnit(c: Content, gegnerId: string, level: number, opts: Uni
 // ── Figuren ──────────────────────────────────────────────────────────────────
 
 /** Aktive Klasse einer Figur auf einer Stufe: die letzte Klasse des Pfads, deren Mindeststufe erreicht ist. */
-function classAtLevel(c: Content, pfad: readonly string[], level: number): Klasse {
-  const id = [...pfad].reverse().find((kid) => STUFE_AB[get(c.klassen, kid, 'Klasse').stufe] <= level) ?? pfad[0]!
+function classAtLevel(c: Content, path: readonly string[], level: number): CharClass {
+  const id = [...path].reverse().find((kid) => LEVEL_FROM[get(c.klassen, kid, 'Klasse').stufe] <= level) ?? path[0]!
   return get(c.klassen, id, 'Klasse')
 }
 
@@ -159,8 +159,8 @@ function classAtLevel(c: Content, pfad: readonly string[], level: number): Klass
  * Basis + Σ (persönliches Wachstum + Wachstum der jeweils aktiven Klasse) über alle Aufstiege.
  * Für vorgefertigte Figuren (Erben, NSCs); Spielerfiguren würfeln ihre Aufstiege.
  */
-export function figurPersonalStats(c: Content, figurId: string): Stats {
-  const f = get(c.figuren, figurId, 'Figur')
+export function characterPersonalStats(c: Content, characterId: string): Stats {
+  const f = get(c.figuren, characterId, 'Figur')
   if (f.werte) return { ...f.werte }
   const sum = Object.fromEntries(STAT_KEYS.map((s) => [s, 0])) as Stats
   for (let lv = 2; lv <= f.stufe; lv++) {
@@ -172,75 +172,75 @@ export function figurPersonalStats(c: Content, figurId: string): Stats {
   return out
 }
 
-type Daten = Pick<Content, 'klassen' | 'faehigkeiten' | 'kampfkuenste'>
+type Data = Pick<Content, 'klassen' | 'faehigkeiten' | 'kampfkuenste'>
 /** Lore-Fähigkeiten gelten immer und belegen keinen Slot (E-118). */
-const istLore = (c: Pick<Content, 'faehigkeiten'>, id: string) => c.faehigkeiten.get(id)?.quelle === 'lore'
-type FigurTeil = Pick<Figur, 'pfad' | 'raenge' | 'zusatzFaehigkeiten'> & Partial<Pick<Figur, 'persoenlich' | 'stufe'>>
-const rangErreicht = (f: Pick<Figur, 'raenge'>, art: WeaponType, rang: Rank) => {
-  const r = f.raenge[art]
-  return r !== undefined && RANKS.indexOf(r) >= RANKS.indexOf(rang)
+const isLore = (c: Pick<Content, 'faehigkeiten'>, id: string) => c.faehigkeiten.get(id)?.quelle === 'lore'
+type CharacterPart = Pick<Character, 'pfad' | 'raenge' | 'zusatzFaehigkeiten'> & Partial<Pick<Character, 'persoenlich' | 'stufe'>>
+const rankReached = (f: Pick<Character, 'raenge'>, kind: WeaponType, rankValue: Rank) => {
+  const r = f.raenge[kind]
+  return r !== undefined && RANKS.indexOf(r) >= RANKS.indexOf(rankValue)
 }
 
 /**
  * Gelernte Fähigkeiten einer Figur (E-111), ohne persönliche und Klassenfähigkeit:
  * Meisterungen der früheren Klassen, Waffenrang-Fähigkeiten (höchster Rang zuerst), Zusatz.
  */
-export function gelernteFaehigkeiten(c: Daten, f: FigurTeil): string[] {
-  const meisterungen = f.pfad.slice(0, -1).flatMap((kid) => c.klassen.get(kid)?.meisterung ?? [])
-  const rang = [...c.faehigkeiten.values()]
-    .filter((s) => s.waffenrang && rangErreicht(f, s.waffenrang.art, s.waffenrang.rang))
+export function learnedAbilities(c: Data, f: CharacterPart): string[] {
+  const masteries = f.pfad.slice(0, -1).flatMap((kid) => c.klassen.get(kid)?.meisterung ?? [])
+  const rankValue = [...c.faehigkeiten.values()]
+    .filter((s) => s.waffenrang && rankReached(f, s.waffenrang.art, s.waffenrang.rang))
     .sort((a, b) => RANKS.indexOf(b.waffenrang!.rang) - RANKS.indexOf(a.waffenrang!.rang))
     .map((s) => s.id)
-  return [...new Set([...stufenFaehigkeiten(c, f), ...f.zusatzFaehigkeiten.filter((id) => !istLore(c, id)), ...meisterungen, ...rang])]
+  return [...new Set([...levelAbilities(c, f), ...f.zusatzFaehigkeiten.filter((id) => !isLore(c, id)), ...masteries, ...rankValue])]
 }
 
 /** Stufenfähigkeiten der persönlichen Linie (E-123): je Linie die höchste erreichte; neueste zuerst. */
-export function stufenFaehigkeiten(c: Daten, f: Partial<Pick<Figur, 'persoenlich' | 'stufe'>>): string[] {
+export function levelAbilities(c: Data, f: Partial<Pick<Character, 'persoenlich' | 'stufe'>>): string[] {
   if (!f.persoenlich || f.stufe === undefined) return []
-  const linie = [...c.faehigkeiten.values()].filter((s) => s.stufe?.von === f.persoenlich).sort((a, b) => b.stufe!.ab - a.stufe!.ab)
-  const erreicht = linie.find((s) => f.stufe! >= s.stufe!.ab)
-  return erreicht ? [erreicht.id] : []
+  const line = [...c.faehigkeiten.values()].filter((s) => s.stufe?.von === f.persoenlich).sort((a, b) => b.stufe!.ab - a.stufe!.ab)
+  const reached = line.find((s) => f.stufe! >= s.stufe!.ab)
+  return reached ? [reached.id] : []
 }
 
 /** Die ganze persönliche Linie: Grundfähigkeit und Stufenfähigkeiten aufsteigend (für Bogen und Erschaffung). */
-export function persoenlicheLinie(c: Daten, persoenlich: string): Array<{ id: string; ab: number | null }> {
-  const stufen = [...c.faehigkeiten.values()].filter((s) => s.stufe?.von === persoenlich).sort((a, b) => a.stufe!.ab - b.stufe!.ab)
-  return [{ id: persoenlich, ab: null }, ...stufen.map((s) => ({ id: s.id, ab: s.stufe!.ab }))]
+export function personalLine(c: Data, personal: string): Array<{ id: string; ab: number | null }> {
+  const levels = [...c.faehigkeiten.values()].filter((s) => s.stufe?.von === personal).sort((a, b) => a.stufe!.ab - b.stufe!.ab)
+  return [{ id: personal, ab: null }, ...levels.map((s) => ({ id: s.id, ab: s.stufe!.ab }))]
 }
 
 /**
  * Gelernte Kampftechniken (E-111, E-117): nach Waffenrang (höchster zuerst), Klassentechniken nur in ihrer Klasse,
  * dazu die Techniken gemeisterter Klassen (`meisterKunst`; ohne Angabe: die früheren Klassen des Pfads).
  */
-export function gelernteKuenste(c: Daten, f: Pick<Figur, 'pfad' | 'raenge'>, gemeistert: readonly string[] = f.pfad.slice(0, -1)): string[] {
-  const aktiv = f.pfad.at(-1)
-  const rang = [...c.kampfkuenste.values()]
-    .filter((k) => !k.nurMeisterung && rangErreicht(f, k.art, k.rang) && (!k.klasse || k.klasse === aktiv))
+export function learnedArts(c: Data, f: Pick<Character, 'pfad' | 'raenge'>, mastered: readonly string[] = f.pfad.slice(0, -1)): string[] {
+  const active = f.pfad.at(-1)
+  const rankValue = [...c.kampfkuenste.values()]
+    .filter((k) => !k.nurMeisterung && rankReached(f, k.art, k.rang) && (!k.klasse || k.klasse === active))
     .sort((a, b) => RANKS.indexOf(b.rang) - RANKS.indexOf(a.rang))
     .map((k) => k.id)
-  const meister = gemeistert.flatMap((kid) => c.klassen.get(kid)?.meisterKunst ?? []).filter((id) => c.kampfkuenste.has(id))
-  return [...new Set([...meister, ...rang])]
+  const master = mastered.flatMap((kid) => c.klassen.get(kid)?.meisterKunst ?? []).filter((id) => c.kampfkuenste.has(id))
+  return [...new Set([...master, ...rankValue])]
 }
 
 /** Wirksame Fähigkeiten einer Figur: persönlich, Klassenfähigkeit und die ausgerüsteten (ohne Angabe: alle gelernten). */
-export function figurFaehigkeiten(c: Content, figurId: string, inventar?: readonly string[]): string[] {
-  const f = get(c.figuren, figurId, 'Figur')
-  const klasse = get(c.klassen, f.pfad.at(-1)!, 'Klasse').faehigkeit
-  const lore = f.zusatzFaehigkeiten.filter((id) => istLore(c, id))
+export function characterAbilities(c: Content, characterId: string, inventory?: readonly string[]): string[] {
+  const f = get(c.figuren, characterId, 'Figur')
+  const classId = get(c.klassen, f.pfad.at(-1)!, 'Klasse').faehigkeit
+  const lore = f.zusatzFaehigkeiten.filter((id) => isLore(c, id))
   return [
     ...new Set([
       f.persoenlich,
-      ...(klasse ? [klasse] : []),
+      ...(classId ? [classId] : []),
       ...lore,
-      ...talismanFaehigkeiten(c, inventar ?? f.inventar),
-      ...(f.ausgeruestet ?? gelernteFaehigkeiten(c, f)),
+      ...talismanAbilities(c, inventory ?? f.inventar),
+      ...(f.ausgeruestet ?? learnedAbilities(c, f)),
     ]),
   ]
 }
 
 /** Fähigkeiten der Talismane im Inventar (Brams Laterne): gelten, solange man sie trägt. */
-export function talismanFaehigkeiten(c: Pick<Content, 'gegenstaende'>, inventar: readonly string[]): string[] {
-  return inventar.flatMap((id) => {
+export function talismanAbilities(c: Pick<Content, 'gegenstaende'>, inventory: readonly string[]): string[] {
+  return inventory.flatMap((id) => {
     const g = c.gegenstaende.get(id)
     return g?.art === 'talisman' && g.faehigkeit ? [g.faehigkeit] : []
   })
@@ -250,51 +250,51 @@ export function talismanFaehigkeiten(c: Pick<Content, 'gegenstaende'>, inventar:
  * Gelernte Zauber einer Figur (E-121): alle Zauber, deren Rang die Figur erreicht hat – in Waffenarten ihrer Klasse
  * oder mit Rang über E. Angriffsmagie zuerst, je Art nach Rang.
  */
-export function zauberVon(c: Pick<Content, 'waffen' | 'klassen'>, f: Pick<Figur, 'raenge' | 'pfad'>): string[] {
+export function spellsOf(c: Pick<Content, 'waffen' | 'klassen'>, f: Pick<Character, 'raenge' | 'pfad'>): string[] {
   const k = c.klassen.get(f.pfad.at(-1) ?? '')
-  const arten = new Set<WeaponType>([...(k?.waffen.haupt ?? []), ...(k?.waffen.neben ?? [])])
+  const kinds = new Set<WeaponType>([...(k?.waffen.haupt ?? []), ...(k?.waffen.neben ?? [])])
   return [...c.waffen.values()]
-    .filter((w) => w.zauber && !w.natuerlich && rangErreicht(f, w.art, w.rang) && (arten.has(w.art) || (f.raenge[w.art] ?? 'E') !== 'E'))
+    .filter((w) => w.zauber && !w.natuerlich && rankReached(f, w.art, w.rang) && (kinds.has(w.art) || (f.raenge[w.art] ?? 'E') !== 'E'))
     .sort((a, b) => Number(a.art === 'stab') - Number(b.art === 'stab') || a.art.localeCompare(b.art) || RANKS.indexOf(a.rang) - RANKS.indexOf(b.rang))
     .map((w) => w.id)
 }
 
 /** Alle Waffen einer Figur: Inventar und gelernte Zauber (ohne Doppelte). */
-export function figurWaffen(
+export function characterWeapons(
   c: Pick<Content, 'waffen' | 'klassen'>,
-  f: Pick<Figur, 'raenge' | 'pfad' | 'inventar'>,
-  inventar: readonly string[] = f.inventar,
+  f: Pick<Character, 'raenge' | 'pfad' | 'inventar'>,
+  inventory: readonly string[] = f.inventar,
 ): string[] {
-  return [...new Set([...inventar.filter((id) => c.waffen.has(id)), ...zauberVon(c, f)])]
+  return [...new Set([...inventory.filter((id) => c.waffen.has(id)), ...spellsOf(c, f)])]
 }
 
 /** Standardwaffe: erste Angriffswaffe im Inventar, sonst der stärkste Angriffszauber, sonst irgendeine Waffe. */
-export function standardWaffe(
+export function defaultWeapon(
   c: Pick<Content, 'waffen' | 'klassen'>,
-  f: Pick<Figur, 'raenge' | 'pfad' | 'inventar' | 'waffe'>,
-  inventar: readonly string[] = f.inventar,
+  f: Pick<Character, 'raenge' | 'pfad' | 'inventar' | 'waffe'>,
+  inventory: readonly string[] = f.inventar,
 ): string | null {
-  const alle = figurWaffen(c, f, inventar)
-  if (f.waffe && alle.includes(f.waffe)) return f.waffe
-  const angriff = alle.filter((id) => c.waffen.get(id)?.art !== 'stab')
-  return angriff.find((id) => inventar.includes(id)) ?? angriff.at(-1) ?? alle[0] ?? null
+  const all = characterWeapons(c, f, inventory)
+  if (f.waffe && all.includes(f.waffe)) return f.waffe
+  const attack = all.filter((id) => c.waffen.get(id)?.art !== 'stab')
+  return attack.find((id) => inventory.includes(id)) ?? attack.at(-1) ?? all[0] ?? null
 }
 
 /** Kampfeinheit einer Figur; ohne Angabe ist die Standardwaffe ausgerüstet (erste Waffe im Inventar, sonst ein Zauber). */
-export function figurEinheit(c: Content, figurId: string, opts: UnitOptions = {}): CombatUnit {
-  const f = get(c.figuren, figurId, 'Figur')
-  const waffe = opts.waffe ?? standardWaffe(c, f, opts.inventar ?? f.inventar)
-  return unitFromClass(c, f.name, f.pfad.at(-1)!, figurPersonalStats(c, figurId), waffe, {
-    faehigkeiten: figurFaehigkeiten(c, figurId, opts.inventar).filter((f) => !opts.ohneFaehigkeiten?.includes(f)),
+export function characterUnit(c: Content, characterId: string, opts: UnitOptions = {}): CombatUnit {
+  const f = get(c.figuren, characterId, 'Figur')
+  const weapon = opts.waffe ?? defaultWeapon(c, f, opts.inventar ?? f.inventar)
+  return unitFromClass(c, f.name, f.pfad.at(-1)!, characterPersonalStats(c, characterId), weapon, {
+    faehigkeiten: characterAbilities(c, characterId, opts.inventar).filter((f) => !opts.ohneFaehigkeiten?.includes(f)),
     ...(opts.terrain ? { terrain: opts.terrain } : {}),
   })
 }
 
 /** Mentale Werte einer Figur (01 §1.3) inkl. Klassen-Mentalbonus und `mental`-Effekten der Fähigkeiten. */
-export function figurMental(c: Content, figurId: string): MentalStats {
-  const f = get(c.figuren, figurId, 'Figur')
+export function characterMental(c: Content, characterId: string): MentalStats {
+  const f = get(c.figuren, characterId, 'Figur')
   const k = get(c.klassen, f.pfad.at(-1)!, 'Klasse')
-  const u = figurEinheit(c, figurId)
+  const u = characterUnit(c, characterId)
   const bonus = { wissen: 0, weisheit: 0, wille: 0, wunsch: 0, ...k.mentalbonus }
   const m = mentalStats(f.anlagen, bonus, u.stats)
   for (const [key, v] of Object.entries(passiveMental(u.effects ?? [])) as [keyof MentalStats, number][]) m[key] += v

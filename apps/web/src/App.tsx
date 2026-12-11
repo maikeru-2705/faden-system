@@ -1,54 +1,54 @@
 /** Einstieg: Einladung annehmen, SL-Anmeldung oder Spiel. */
 import { useEffect, useState } from 'react'
-import { api, type Ich } from './api.ts'
-import { Spiel } from './Spiel.tsx'
-import { useSpiel } from './verbindung.ts'
+import { api, type Me } from './api.ts'
+import { Game } from './Spiel.tsx'
+import { useGame } from './verbindung.ts'
 
 export function App() {
-  const einladung = location.pathname.match(/^\/einladung\/([A-Za-z0-9_-]{20,100})$/)?.[1]
-  const [ich, setIch] = useState<Ich | null | undefined>(undefined)
+  const invitation = location.pathname.match(/^\/einladung\/([A-Za-z0-9_-]{20,100})$/)?.[1]
+  const [me, setMe] = useState<Me | null | undefined>(undefined)
 
   useEffect(() => {
-    if (einladung) return
+    if (invitation) return
     api
       .ich()
-      .then(setIch)
-      .catch(() => setIch(null))
-  }, [einladung])
+      .then(setMe)
+      .catch(() => setMe(null))
+  }, [invitation])
 
-  if (einladung) return <Einladung token={einladung} />
-  if (ich === undefined) return <div className="mitte">Lade …</div>
-  if (ich === null) return <Anmeldung />
-  return <SpielSeite />
+  if (invitation) return <Invitation token={invitation} />
+  if (me === undefined) return <div className="mitte">Lade …</div>
+  if (me === null) return <Login />
+  return <GamePage />
 }
 
-function SpielSeite() {
-  const spiel = useSpiel()
+function GamePage() {
+  const game = useGame()
   // Erst wenn der Server den Stand samt Protokoll geschickt hat: sonst hielte die Oberfläche das ganze
   // Protokoll für „gerade passiert“ und spielte alle alten Kämpfe als Szenen ab.
-  if (!spiel.ich) return <div className="mitte">Verbinde …</div>
-  return <Spiel spiel={spiel} />
+  if (!game.ich) return <div className="mitte">Verbinde …</div>
+  return <Game spiel={game} />
 }
 
-function Einladung({ token }: { token: string }) {
+function Invitation({ token }: { token: string }) {
   const [name, setName] = useState('')
-  const [fehler, setFehler] = useState<string | null>(null)
-  const [laeuft, setLaeuft] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [running, setRunning] = useState(false)
   return (
     <div className="mitte">
       <form
         className="karte-formular"
         onSubmit={async (e) => {
           e.preventDefault()
-          setLaeuft(true)
+          setRunning(true)
           try {
             await api.einladungAnnehmen(token, name.trim() || undefined)
             // Token nicht in der Adresszeile oder im Verlauf stehen lassen
             history.replaceState(null, '', '/')
             location.reload()
           } catch (err) {
-            setFehler((err as Error).message)
-            setLaeuft(false)
+            setError((err as Error).message)
+            setRunning(false)
           }
         }}
       >
@@ -65,8 +65,8 @@ function Einladung({ token }: { token: string }) {
             autoFocus
           />
         </label>
-        {fehler && <p className="warn">{fehler}</p>}
-        <button className="primaer" type="submit" disabled={laeuft}>
+        {error && <p className="warn">{error}</p>}
+        <button className="primaer" type="submit" disabled={running}>
           Beitreten
         </button>
         <p className="hinweis">Dieser Link ist dein persönlicher Schlüssel. Gib ihn nicht weiter.</p>
@@ -75,9 +75,9 @@ function Einladung({ token }: { token: string }) {
   )
 }
 
-function Anmeldung() {
-  const [passwort, setPasswort] = useState('')
-  const [fehler, setFehler] = useState<string | null>(null)
+function Login() {
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState<string | null>(null)
   return (
     <div className="mitte">
       <form
@@ -85,10 +85,10 @@ function Anmeldung() {
         onSubmit={async (e) => {
           e.preventDefault()
           try {
-            await api.slAnmelden(passwort)
+            await api.slAnmelden(password)
             location.reload()
           } catch (err) {
-            setFehler((err as Error).message)
+            setError((err as Error).message)
           }
         }}
       >
@@ -98,9 +98,9 @@ function Anmeldung() {
         </p>
         <label>
           Passwort der Spielleitung
-          <input id="sl-passwort" type="password" value={passwort} onChange={(e) => setPasswort(e.target.value)} autoComplete="current-password" />
+          <input id="sl-passwort" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
         </label>
-        {fehler && <p className="warn">{fehler}</p>}
+        {error && <p className="warn">{error}</p>}
         <button className="primaer" type="submit">
           Als Spielleitung anmelden
         </button>

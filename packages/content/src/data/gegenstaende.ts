@@ -2,11 +2,11 @@
  * Gegenstände ohne Waffe (03 §7): Verbrauch, Schlüssel, Dietrich, Talisman. Belegen je einen der 5 Inventarplätze.
  */
 import type { z } from 'zod'
-import type { GegenstandSchema } from '../schemas.ts'
+import type { ItemSchema } from '../schemas.ts'
 
-type In = z.input<typeof GegenstandSchema>
+type In = z.input<typeof ItemSchema>
 
-export const gegenstaende: In[] = [
+export const items: In[] = [
   { id: 'heiltrank', name: 'Heiltrank', art: 'verbrauch', ladungen: 3, wirkung: { heilen: 10 }, beschreibung: '+10 HP. Auch für eine benachbarte Einheit am Boden (sie steht auf).' },
   { id: 'starker_heiltrank', name: 'Starker Heiltrank', art: 'verbrauch', ladungen: 3, wirkung: { heilen: 20 }, beschreibung: '+20 HP.' },
   { id: 'elixier', name: 'Elixier', art: 'verbrauch', ladungen: 1, wirkung: { heilen: 'voll' }, beschreibung: 'Volle HP.' },

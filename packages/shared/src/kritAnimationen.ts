@@ -1,49 +1,49 @@
-export const KRIT_WAFFENARTEN = ['schwert', 'lanze', 'axt', 'bogen', 'faust', 'wunschmagie', 'willensmagie', 'stab'] as const
-export type KritWaffenart = (typeof KRIT_WAFFENARTEN)[number]
+export const CRIT_WEAPON_TYPES = ['schwert', 'lanze', 'axt', 'bogen', 'faust', 'wunschmagie', 'willensmagie', 'stab'] as const
+export type CritWeaponType = (typeof CRIT_WEAPON_TYPES)[number]
 
-export const KRIT_STILE = ['schlag', 'stoss', 'schnell', 'projektil', 'strahl', 'explosion', 'pfeil', 'faustschlag'] as const
-export type KritStil = (typeof KRIT_STILE)[number]
+export const CRIT_STYLES = ['schlag', 'stoss', 'schnell', 'projektil', 'strahl', 'explosion', 'pfeil', 'faustschlag'] as const
+export type CritStyle = (typeof CRIT_STYLES)[number]
 
 /**
  * Lage eines hochgeladenen Waffenbilds in der Hand: Drehung in Grad, Verschiebung in Prozent der Bildgröße
  * (x nach vorn, y nach unten), Größe in Prozent. So passt jedes Bild zum Schwung, egal wie es gezeichnet ist.
  */
-export interface KritBildLage {
+export interface CritImagePlacement {
   drehung: number
   x: number
   y: number
   groesse: number
 }
-export const KRIT_BILD_LAGE_STANDARD: KritBildLage = { drehung: 0, x: 0, y: 0, groesse: 100 }
-export const KRIT_BILD_LAGE_GRENZEN: Record<keyof KritBildLage, [number, number]> = {
+export const CRIT_IMAGE_PLACEMENT_DEFAULT: CritImagePlacement = { drehung: 0, x: 0, y: 0, groesse: 100 }
+export const CRIT_IMAGE_PLACEMENT_LIMITS: Record<keyof CritImagePlacement, [number, number]> = {
   drehung: [-180, 180],
   x: [-80, 80],
   y: [-80, 80],
   groesse: [30, 250],
 }
 
-export interface KritPreset {
-  stil: KritStil
+export interface CritPreset {
+  stil: CritStyle
   bildId?: string
-  bildLage?: KritBildLage
+  bildLage?: CritImagePlacement
 }
 
-export interface KritAnimationen {
-  typen: Partial<Record<KritWaffenart, KritPreset>>
-  waffen: Record<string, KritPreset>
+export interface CritAnimations {
+  typen: Partial<Record<CritWeaponType, CritPreset>>
+  waffen: Record<string, CritPreset>
 }
 
-export interface KritAnimationsBild {
+export interface CritAnimationImage {
   id: string
   v: number
   mime: string
 }
 
-export interface KritAnimationenAntwort extends KritAnimationen {
-  bilder: KritAnimationsBild[]
+export interface CritAnimationsResponse extends CritAnimations {
+  bilder: CritAnimationImage[]
 }
 
-export const KRIT_STANDARD: KritAnimationen['typen'] = {
+export const CRIT_DEFAULTS: CritAnimations['typen'] = {
   schwert: { stil: 'schlag' },
   lanze: { stil: 'stoss' },
   axt: { stil: 'schlag' },
@@ -54,55 +54,55 @@ export const KRIT_STANDARD: KritAnimationen['typen'] = {
   stab: { stil: 'strahl' },
 }
 
-export const MAX_KRIT_BILD_BYTES = 8 * 1024 * 1024
+export const MAX_CRIT_IMAGE_BYTES = 8 * 1024 * 1024
 
-const BILD_ID = /^[a-z0-9_-]{1,60}$/
-const WAFFEN_ID = /^[a-z0-9_-]{1,60}$/
-const WAFFEN_SET = new Set<string>(KRIT_WAFFENARTEN)
-const STIL_SET = new Set<string>(KRIT_STILE)
-const istObjekt = (wert: unknown): wert is Record<string, unknown> => typeof wert === 'object' && wert !== null && !Array.isArray(wert)
+const IMAGE_ID = /^[a-z0-9_-]{1,60}$/
+const WEAPON_ID = /^[a-z0-9_-]{1,60}$/
+const WEAPON_SET = new Set<string>(CRIT_WEAPON_TYPES)
+const STYLE_SET = new Set<string>(CRIT_STYLES)
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 
-function pruefeLage(wert: unknown): KritBildLage | null {
-  if (!istObjekt(wert)) return null
-  const lage = { ...KRIT_BILD_LAGE_STANDARD }
-  for (const k of Object.keys(KRIT_BILD_LAGE_GRENZEN) as Array<keyof KritBildLage>) {
-    const v = wert[k]
+function validatePlacement(value: unknown): CritImagePlacement | null {
+  if (!isObject(value)) return null
+  const placement = { ...CRIT_IMAGE_PLACEMENT_DEFAULT }
+  for (const k of Object.keys(CRIT_IMAGE_PLACEMENT_LIMITS) as Array<keyof CritImagePlacement>) {
+    const v = value[k]
     if (v === undefined) continue
     if (typeof v !== 'number' || !Number.isFinite(v)) return null
-    const [min, max] = KRIT_BILD_LAGE_GRENZEN[k]
-    lage[k] = Math.max(min, Math.min(max, Math.round(v)))
+    const [min, max] = CRIT_IMAGE_PLACEMENT_LIMITS[k]
+    placement[k] = Math.max(min, Math.min(max, Math.round(v)))
   }
-  return lage
+  return placement
 }
 
-function pruefePreset(wert: unknown): KritPreset | null {
-  if (!istObjekt(wert) || typeof wert.stil !== 'string' || !STIL_SET.has(wert.stil)) return null
-  if (wert.bildId !== undefined && (typeof wert.bildId !== 'string' || !BILD_ID.test(wert.bildId))) return null
-  const lage = wert.bildLage === undefined ? undefined : pruefeLage(wert.bildLage)
-  if (lage === null) return null
+function validatePreset(value: unknown): CritPreset | null {
+  if (!isObject(value) || typeof value.stil !== 'string' || !STYLE_SET.has(value.stil)) return null
+  if (value.bildId !== undefined && (typeof value.bildId !== 'string' || !IMAGE_ID.test(value.bildId))) return null
+  const placement = value.bildLage === undefined ? undefined : validatePlacement(value.bildLage)
+  if (placement === null) return null
   return {
-    stil: wert.stil as KritStil,
-    ...(typeof wert.bildId === 'string' ? { bildId: wert.bildId } : {}),
-    ...(lage ? { bildLage: lage } : {}),
+    stil: value.stil as CritStyle,
+    ...(typeof value.bildId === 'string' ? { bildId: value.bildId } : {}),
+    ...(placement ? { bildLage: placement } : {}),
   }
 }
 
-export function pruefeKritAnimationen(wert: unknown): { animationen: KritAnimationen } | { fehler: string } {
-  if (!istObjekt(wert) || !istObjekt(wert.typen) || !istObjekt(wert.waffen)) return { fehler: 'Die Presets müssen Waffenarten und Waffen enthalten.' }
-  const typen: KritAnimationen['typen'] = {}
-  const waffen: KritAnimationen['waffen'] = {}
+export function validateCritAnimations(value: unknown): { animationen: CritAnimations } | { fehler: string } {
+  if (!isObject(value) || !isObject(value.typen) || !isObject(value.waffen)) return { fehler: 'Die Presets müssen Waffenarten und Waffen enthalten.' }
+  const types: CritAnimations['typen'] = {}
+  const weapons: CritAnimations['waffen'] = {}
 
-  for (const [art, preset] of Object.entries(wert.typen)) {
-    if (!WAFFEN_SET.has(art)) return { fehler: 'Unbekannte Waffenart in den Presets.' }
-    const geprueft = pruefePreset(preset)
-    if (!geprueft) return { fehler: `Ungültiges Preset für ${art}.` }
-    typen[art as KritWaffenart] = geprueft
+  for (const [kind, preset] of Object.entries(value.typen)) {
+    if (!WEAPON_SET.has(kind)) return { fehler: 'Unbekannte Waffenart in den Presets.' }
+    const checked = validatePreset(preset)
+    if (!checked) return { fehler: `Ungültiges Preset für ${kind}.` }
+    types[kind as CritWeaponType] = checked
   }
-  for (const [id, preset] of Object.entries(wert.waffen)) {
-    if (!WAFFEN_ID.test(id)) return { fehler: 'Ungültige Waffen-ID in den Presets.' }
-    const geprueft = pruefePreset(preset)
-    if (!geprueft) return { fehler: `Ungültiges Preset für Waffe ${id}.` }
-    waffen[id] = geprueft
+  for (const [id, preset] of Object.entries(value.waffen)) {
+    if (!WEAPON_ID.test(id)) return { fehler: 'Ungültige Waffen-ID in den Presets.' }
+    const checked = validatePreset(preset)
+    if (!checked) return { fehler: `Ungültiges Preset für Waffe ${id}.` }
+    weapons[id] = checked
   }
-  return { animationen: { typen, waffen } }
+  return { animationen: { typen: types, waffen: weapons } }
 }

@@ -3,14 +3,14 @@
  * der Reducer ist rein und deterministisch, damit Server und Browser denselben Stand haben.
  */
 import type { DownedState, MovementRankType, Stats, Strike, WeaponType } from '@faden/rules'
-import type { Erschaffung, FigurState, Slots, SlotWahl } from './figuren.ts'
+import type { Creation, CharacterState, Slots, SlotChoice } from './figuren.ts'
 import { SLOTS } from '@faden/content'
-import type { Ankuendigung, Ausschnitt, EinheitState, ProbenAnfrage, Seite, Spielstand } from './state.ts'
-import { type Ausgang, erkundetFrei, leererStand, SPONTAN } from './state.ts'
-import { nachPhasenende, type ZustandEintrag } from './zustaende.ts'
-import type { Wolke } from './flaeche.ts'
+import type { Announcement, Crop, UnitState, CheckRequest, Side, GameState } from './state.ts'
+import { type Outcome, exploredFree, emptyState, SPONTANEOUS } from './state.ts'
+import { afterPhaseEnd, type StatusEntry } from './zustaende.ts'
+import type { Cloud } from './flaeche.ts'
 
-export interface KampfFolge {
+export interface CombatSequence {
   id: string
   hp: number
   /** Auf 0 HP gefallen: Spielerseite → am Boden, Gegner → gefallen. */
@@ -19,18 +19,18 @@ export interface KampfFolge {
   /** Neue Erstarrung durch Treffer (E-95). */
   erstarrung?: number
   /** Neue Zustände durch Treffer (E-95). */
-  zustaende?: ZustandEintrag[]
+  zustaende?: StatusEntry[]
   /** Zurückgestoßen auf dieses Feld. */
   x?: number
   y?: number
 }
 
-export type Ereignis =
+export type GameEvent =
   | {
       typ: 'begegnung/gestartet'
       begegnung: string
       karte: string
-      einheiten: EinheitState[]
+      einheiten: UnitState[]
       keinRueckzug: boolean
       aufstellung?: string[]
       /** Hinterhalt (E-132): Der Kampf beginnt mit der Gegnerphase (Runde 0, danach Runde 1 mit der Spielerphase). */
@@ -41,11 +41,11 @@ export type Ereignis =
   /** Kampfgespräch vor dem ersten Kampf eines Helden mit einem Gegner (E-133). */
   | { typ: 'gespraech/gezeigt'; gegner: string; held: string; schluessel: string; zeilen: Array<{ sprecher: 'gegner' | 'held'; text: string }> }
   /** Erkundung (E-132): beginnen, frei ziehen, Bereiche aufdecken, Bewegung sperren, Marken setzen, beenden. */
-  | { typ: 'erkundung/gestartet'; karte: string; einheiten: EinheitState[] }
+  | { typ: 'erkundung/gestartet'; karte: string; einheiten: UnitState[] }
   | { typ: 'einheit/gezogen'; id: string; x: number; y: number }
   | { typ: 'bereich/aufgedeckt'; bereich: string; aufgedeckt: boolean }
   | { typ: 'erkundung/gesperrt'; gesperrt: boolean }
-  | { typ: 'marke/gesetzt'; einheit: EinheitState }
+  | { typ: 'marke/gesetzt'; einheit: UnitState }
   | { typ: 'marke/entfernt'; id: string }
   | { typ: 'erkundung/beendet' }
   /** Aufstellung (E-104): eine Einheit auf ein Startfeld, ggf. Tausch mit einer anderen; Kampfbeginn. */
@@ -54,14 +54,14 @@ export type Ereignis =
   /** Zielansage geschlossen (E-125): danach startet die Musik der Begegnung. */
   | { typ: 'ziel/ansage_weg' }
   /** Bildausschnitt für die Krit-Einblendung (E-107); null = entfernen. */
-  | { typ: 'bild/ausschnitt'; schluessel: string; ausschnitt: Ausschnitt | null }
+  | { typ: 'bild/ausschnitt'; schluessel: string; ausschnitt: Crop | null }
   /** Angeforderte Probe (E-103) und ihr Abbruch. */
-  | { typ: 'probe/angefordert'; anfrage: ProbenAnfrage }
+  | { typ: 'probe/angefordert'; anfrage: CheckRequest }
   | { typ: 'probe/abgebrochen'; id: string }
   /** Ausgang festgestellt bzw. zurückgenommen (E-138): ausgang null = weiterkämpfen. */
-  | { typ: 'begegnung/ausgang'; ausgang: Ausgang | null }
+  | { typ: 'begegnung/ausgang'; ausgang: Outcome | null }
   /** ausgang: so ging sie aus (E-138); fehlt = von der SL abgebrochen. */
-  | { typ: 'begegnung/beendet'; ausgang?: Ausgang['art'] }
+  | { typ: 'begegnung/beendet'; ausgang?: Outcome['art'] }
   /** Lager (E-33, E-100): alle Spielerfiguren wieder voll, Wunden und Erstarrung weg. hp: volle HP der Einheiten auf der Erkundungskarte (E-132). */
   | { typ: 'lager/aufgeschlagen'; hp?: Record<string, number> }
   /** Szene/Handout zeigen und beenden (E-102). */
@@ -73,7 +73,7 @@ export type Ereignis =
   /** Zug zurückgenommen (E-109): zurück aufs alte Feld, die Einheit darf wieder ziehen. */
   | { typ: 'einheit/zurueckgenommen'; id: string; x: number; y: number }
   /** Unterstützende Befehle (E-110): Stoßen, Umstellen, Platztausch, Zurückziehen. */
-  | { typ: 'einheit/versetzt'; von: string; ziel: string; art: Unterstuetzung; felder: Array<{ id: string; x: number; y: number }> }
+  | { typ: 'einheit/versetzt'; von: string; ziel: string; art: Support; felder: Array<{ id: string; x: number; y: number }> }
   | { typ: 'einheit/waffe'; id: string; waffe: string }
   | {
       typ: 'kampf'
@@ -83,7 +83,7 @@ export type Ereignis =
       kunst: string | null
       waffe: string
       schlaege: Strike[]
-      folgen: KampfFolge[]
+      folgen: CombatSequence[]
       /** Haltbarkeitsverbrauch durch die Kampfkunst. */
       haltbarkeit: number
     }
@@ -105,22 +105,20 @@ export type Ereignis =
   | { typ: 'gewartet'; id: string }
   | {
       typ: 'phase/gewechselt'
-      phase: Seite
+      phase: Side
       runde: number
       /** Countdown-Ergebnisse zu Beginn der neuen Phase (01 §5.1). */
-      amBoden: Array<{ id: string; zustand: DownedState | null; erstarrung: number; aktiv: boolean; status: EinheitState['status'] }>
+      amBoden: Array<{ id: string; zustand: DownedState | null; erstarrung: number; aktiv: boolean; status: UnitState['status'] }>
     }
   | {
       typ: 'sl/einheit'
       id: string
-      patch: Partial<
-        Pick<EinheitState, 'x' | 'y' | 'hp' | 'erstarrung' | 'aktiv' | 'hatGehandelt' | 'hatBewegt' | 'amBoden' | 'status' | 'waffe' | 'zustaende'>
-      >
+      patch: Partial<Pick<UnitState, 'x' | 'y' | 'hp' | 'erstarrung' | 'aktiv' | 'hatGehandelt' | 'hatBewegt' | 'amBoden' | 'status' | 'waffe' | 'zustaende'>>
     }
   /** Restbewegung nach der Aktion (Canto, E-99). */
   | { typ: 'einheit/rest'; id: string; rest: number }
   /** Zustände und Erstarrung einer Einheit ändern sich (Fähigkeiten, Phasen-Wirkungen). */
-  | { typ: 'einheit/zustand'; id: string; zustaende: ZustandEintrag[]; erstarrung?: number; grund?: string }
+  | { typ: 'einheit/zustand'; id: string; zustaende: StatusEntry[]; erstarrung?: number; grund?: string }
   | {
       typ: 'probe'
       von: string
@@ -140,7 +138,7 @@ export type Ereignis =
   | { typ: 'barriere/getroffen'; id: string; schaden: number; kreise: number; punkte: number; gebrochen: number; versiegelt: boolean; grund?: string }
   | { typ: 'barriere/geoeffnet'; id: string }
   /** Angekündigte Gambits (E-124). */
-  | { typ: 'gambit/angekuendigt'; ankuendigung: Ankuendigung }
+  | { typ: 'gambit/angekuendigt'; ankuendigung: Announcement }
   | { typ: 'gambit/ankuendigung_weg'; id: string }
   /** Auren mit Chance zu Beginn der eigenen Phase (E-123): je Einheit Wurf und Ergebnis. */
   | { typ: 'aura/gewuerfelt'; wuerfe: Array<{ id: string; faehigkeit: string; wurf: number; chance: number; aktiv: boolean }> }
@@ -155,14 +153,14 @@ export type Ereignis =
         id: string
         hp?: number
         erstarrung?: number
-        zustaende?: ZustandEintrag[]
+        zustaende?: StatusEntry[]
         hatBewegt?: boolean
         hatGehandelt?: boolean
         bewegt?: number
         rest?: number
         amBoden?: DownedState
         aktiv?: boolean
-        status?: EinheitState['status']
+        status?: UnitState['status']
       }>
       wurf?: { wurf: number; chance: number; erfolg: boolean }
       text: string
@@ -170,10 +168,10 @@ export type Ereignis =
       felder?: string[]
       treffer?: Array<{ id: string; wurf: number; chance: number; getroffen: boolean; schaden: number; zustand?: string }>
       /** Neue Kristallwolke. */
-      wolke?: Wolke
+      wolke?: Cloud
     }
   /** Herbeigerufene Einheit (Ruf der Leere, E-98). */
-  | { typ: 'einheit/erschienen'; einheit: EinheitState; quelle: string }
+  | { typ: 'einheit/erschienen'; einheit: UnitState; quelle: string }
   | { typ: 'verstaerkung/eingetroffen'; einheiten: Array<{ id: string; x: number; y: number }> }
   // ── Aktionen (2c-3a) ──
   | { typ: 'gegenstand/benutzt'; von: string; ziel: string; gegenstand: string; rest: number; hpDanach: number; erstarrungDanach: number; stehtAuf: boolean }
@@ -203,13 +201,13 @@ export type Ereignis =
   | { typ: 'aktion/eingesetzt'; von: string; faehigkeit: string; ziel?: string; verbraucht: boolean }
   | { typ: 'einheit/gegenstand'; id: string; gegenstand: string; ladungen: number }
   // ── Spielerfiguren (Meilenstein 2b) ──
-  | { typ: 'figur/eingereicht'; figur: string; besitzer: string | null; besitzerName: string; erschaffung: Erschaffung }
+  | { typ: 'figur/eingereicht'; figur: string; besitzer: string | null; besitzerName: string; erschaffung: Creation }
   | { typ: 'figur/zurueckgegeben'; figur: string; kommentar: string }
   | {
       typ: 'figur/freigegeben'
       figur: string
-      erschaffung: Erschaffung
-      start: Pick<FigurState, 'stufe' | 'ep' | 'werte' | 'klasse' | 'rangEp' | 'klassenEp' | 'inventar' | 'storyFrei'>
+      erschaffung: Creation
+      start: Pick<CharacterState, 'stufe' | 'ep' | 'werte' | 'klasse' | 'rangEp' | 'klassenEp' | 'inventar' | 'storyFrei'>
     }
   | { typ: 'figur/geloescht'; figur: string }
   | { typ: 'figur/fortschritt'; figur: string; ep: number; rangEp: Partial<Record<WeaponType | MovementRankType, number>>; klassenEp: number; grund: string }
@@ -225,44 +223,44 @@ export type Ereignis =
   | { typ: 'figur/verliehen'; figur: string; art: 'faehigkeit' | 'kunst'; id: string; entziehen: boolean }
 
 /** Ereignis mit Laufnummer und Zeitpunkt, wie es gespeichert und verschickt wird. */
-export interface GespeichertesEreignis {
+export interface StoredEvent {
   seq: number
   zeit: string
   von: string
-  ereignis: Ereignis
+  ereignis: GameEvent
 }
 
-const mitEinheit = (s: Spielstand, id: string, f: (e: EinheitState) => EinheitState): Spielstand => {
+const withUnit = (s: GameState, id: string, f: (e: UnitState) => UnitState): GameState => {
   const e = s.einheiten[id]
   if (!e) return s
   return { ...s, einheiten: { ...s.einheiten, [id]: f(e) } }
 }
 
-const merkeAktion = (e: EinheitState, schluessel: string): string[] => [...e.aktionen, schluessel].slice(-2)
+const rememberAction = (e: UnitState, key: string): string[] => [...e.aktionen, key].slice(-2)
 
 /** Unterstützende Befehle (E-110). */
-export type Unterstuetzung = 'stossen' | 'umstellen' | 'platztausch' | 'zurueckziehen'
+export type Support = 'stossen' | 'umstellen' | 'platztausch' | 'zurueckziehen'
 
-export function anwenden(stand: Spielstand, ev: Ereignis): Spielstand {
-  const out = weitereZuege(stand, anwendenRoh(stand, ev))
-  return erkundetFrei(out) ? ohneZuege(out) : out
+export function apply(gameState: GameState, ev: GameEvent): GameState {
+  const out = moreTurns(gameState, applyRaw(gameState, ev))
+  return exploredFree(out) ? withoutTurns(out) : out
 }
 
 /** Erkundung (E-132): keine Züge – wer etwas getan hat (Tür geöffnet, gezogen), darf gleich weiter. */
-function ohneZuege(s: Spielstand): Spielstand {
-  let geaendert = false
-  const einheiten: Record<string, EinheitState> = {}
+function withoutTurns(s: GameState): GameState {
+  let changed = false
+  const units: Record<string, UnitState> = {}
   for (const [id, e] of Object.entries(s.einheiten)) {
     if (e.hatBewegt || e.hatGehandelt || e.bewegt || e.vorher) {
-      geaendert = true
-      einheiten[id] = { ...e, hatBewegt: false, hatGehandelt: false, bewegt: 0, vorher: null }
-    } else einheiten[id] = e
+      changed = true
+      units[id] = { ...e, hatBewegt: false, hatGehandelt: false, bewegt: 0, vorher: null }
+    } else units[id] = e
   }
-  return geaendert ? { ...s, einheiten } : s
+  return changed ? { ...s, einheiten: units } : s
 }
 
 /** Einheit für die Erkundung (E-132): alles, was nur im Kampf gilt, zurückgesetzt; HP bleiben. */
-function frischeEinheit(e: EinheitState): EinheitState {
+function freshUnit(e: UnitState): UnitState {
   return {
     ...e,
     aktiv: true,
@@ -285,41 +283,41 @@ function frischeEinheit(e: EinheitState): EinheitState {
 }
 
 /** Kapitel (E-100) aus den Spielereinheiten: HP, Haltbarkeit, Inventar; Rückzug = 1 Wunde. Erstarrung endet mit dem Kampf (E-128). */
-function kapitelAusEinheiten(s: Spielstand): Spielstand['figuren'] {
-  const figuren = { ...s.figuren }
+function chapterFromUnits(s: GameState): GameState['figuren'] {
+  const characters = { ...s.figuren }
   for (const e of Object.values(s.einheiten)) {
     if (e.quelle.kind !== 'figur' || !e.inventar) continue
-    const f = figuren[e.quelle.id]
+    const f = characters[e.quelle.id]
     if (!f || f.status !== 'freigegeben') continue
-    const zurueck = e.status === 'zurueckgezogen'
-    const wunden = (f.kapitel?.wunden ?? 0) + (zurueck ? 1 : 0)
-    const hp = zurueck || e.amBoden || e.hp <= 0 ? 1 : e.hp
-    figuren[f.id] = {
+    const back = e.status === 'zurueckgezogen'
+    const wounds = (f.kapitel?.wunden ?? 0) + (back ? 1 : 0)
+    const hp = back || e.amBoden || e.hp <= 0 ? 1 : e.hp
+    characters[f.id] = {
       ...f,
       inventar: e.inventar.length ? e.inventar : f.inventar,
       ladungen: { ...(e.ladungen ?? {}) },
-      kapitel: { hp, haltbarkeit: { ...e.haltbarkeit }, erstarrung: 0, wunden },
+      kapitel: { hp, haltbarkeit: { ...e.haltbarkeit }, erstarrung: 0, wunden: wounds },
     }
   }
-  return figuren
+  return characters
 }
 
 /**
  * Bosse mit mehreren Handlungen je Phase (E-99): Wer gerade gehandelt hat und noch einen Zug übrig hat,
  * darf noch einmal handeln (Bewegung zählt für alle Züge zusammen).
  */
-function weitereZuege(vorher: Spielstand, nachher: Spielstand): Spielstand {
-  let out = nachher
-  for (const e of Object.values(nachher.einheiten)) {
-    const alt = vorher.einheiten[e.id]
-    if (!alt || alt.hatGehandelt || !e.hatGehandelt || !e.zuegeUebrig || !e.aktiv) continue
+function moreTurns(before: GameState, laterOn: GameState): GameState {
+  let out = laterOn
+  for (const e of Object.values(laterOn.einheiten)) {
+    const old = before.einheiten[e.id]
+    if (!old || old.hatGehandelt || !e.hatGehandelt || !e.zuegeUebrig || !e.aktiv) continue
     out = { ...out, einheiten: { ...out.einheiten, [e.id]: { ...e, hatGehandelt: false, zuegeUebrig: e.zuegeUebrig - 1 } } }
   }
   return out
 }
 
-function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
-  const s = { ...stand, seq: stand.seq + 1 }
+function applyRaw(gameState: GameState, ev: GameEvent): GameState {
+  const s = { ...gameState, seq: gameState.seq + 1 }
   switch (ev.typ) {
     case 'begegnung/gestartet':
       return {
@@ -343,16 +341,16 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
         aufstellung: ev.aufstellung ?? null,
         // Ohne Aufstellung beginnt der Kampf sofort: dann gleich die Zielansage (E-125)
         // Spontaner Kampf auf der Erkundungskarte (E-132): kein Ziel anzusagen, es geht sofort los
-        zielAnsage: !ev.aufstellung && ev.begegnung !== SPONTAN,
+        zielAnsage: !ev.aufstellung && ev.begegnung !== SPONTANEOUS,
       }
     case 'begegnung/ausgang':
       return { ...s, ausgang: ev.ausgang, ...(ev.ausgang ? {} : { ausgangAus: true }) }
     case 'begegnung/beendet': {
       // Kapitel (E-100): Inventar, Ladungen, HP, Haltbarkeit bleiben; Rückzug = 1 Wunde und 1 HP; am Boden = 1 HP
-      const figuren = kapitelAusEinheiten(s)
-      const ende = {
+      const characters = chapterFromUnits(s)
+      const end = {
         ...s,
-        figuren,
+        figuren: characters,
         begegnung: null,
         runde: 0,
         phase: 'spieler' as const,
@@ -365,14 +363,14 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
       }
       if (s.erkundung) {
         // Zurück in die Erkundung auf derselben Karte (E-132): Helden bleiben stehen, wer noch steht, auch
-        const einheiten: Record<string, EinheitState> = {}
+        const units: Record<string, UnitState> = {}
         for (const e of Object.values(s.einheiten)) {
-          const bleibt = e.seite === 'spieler' ? e.status !== 'wartet_auf_einsatz' : e.aktiv && e.status === 'kampfbereit' && e.erstarrung < 4
-          if (bleibt) einheiten[e.id] = frischeEinheit(e)
+          const remains = e.seite === 'spieler' ? e.status !== 'wartet_auf_einsatz' : e.aktiv && e.status === 'kampfbereit' && e.erstarrung < 4
+          if (remains) units[e.id] = freshUnit(e)
         }
-        return { ...ende, einheiten }
+        return { ...end, einheiten: units }
       }
-      return { ...ende, karte: null, einheiten: {}, geoeffnet: [] }
+      return { ...end, karte: null, einheiten: {}, geoeffnet: [] }
     }
     case 'gespraech/gezeigt':
       return { ...s, gespraecheGefuehrt: [...(s.gespraecheGefuehrt ?? []), ev.schluessel] }
@@ -391,7 +389,7 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
         erkundung: { karte: ev.karte, aufgedeckt: [], gesperrt: false },
       }
     case 'einheit/gezogen':
-      return mitEinheit(s, ev.id, (e) => ({ ...e, x: ev.x, y: ev.y }))
+      return withUnit(s, ev.id, (e) => ({ ...e, x: ev.x, y: ev.y }))
     case 'bereich/aufgedeckt': {
       if (!s.erkundung) return s
       const rest = s.erkundung.aufgedeckt.filter((b) => b !== ev.bereich)
@@ -402,20 +400,20 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
     case 'marke/gesetzt':
       return { ...s, einheiten: { ...s.einheiten, [ev.einheit.id]: ev.einheit } }
     case 'marke/entfernt': {
-      const { [ev.id]: _weg, ...einheiten } = s.einheiten
-      return { ...s, einheiten }
+      const { [ev.id]: _gone, ...units } = s.einheiten
+      return { ...s, einheiten: units }
     }
     case 'erkundung/beendet':
-      return { ...s, figuren: kapitelAusEinheiten(s), begegnung: null, karte: null, runde: 0, einheiten: {}, geoeffnet: [], wolken: [], erkundung: null }
+      return { ...s, figuren: chapterFromUnits(s), begegnung: null, karte: null, runde: 0, einheiten: {}, geoeffnet: [], wolken: [], erkundung: null }
     case 'einheit/aufgestellt': {
-      const next = mitEinheit(s, ev.id, (e) => ({ ...e, x: ev.x, y: ev.y }))
-      return ev.tausch ? mitEinheit(next, ev.tausch.id, (e) => ({ ...e, x: ev.tausch!.x, y: ev.tausch!.y })) : next
+      const next = withUnit(s, ev.id, (e) => ({ ...e, x: ev.x, y: ev.y }))
+      return ev.tausch ? withUnit(next, ev.tausch.id, (e) => ({ ...e, x: ev.tausch!.x, y: ev.tausch!.y })) : next
     }
     case 'bild/ausschnitt': {
-      const ausschnitte = { ...s.ausschnitte }
-      if (ev.ausschnitt) ausschnitte[ev.schluessel] = ev.ausschnitt
-      else delete ausschnitte[ev.schluessel]
-      return { ...s, ausschnitte }
+      const crops = { ...s.ausschnitte }
+      if (ev.ausschnitt) crops[ev.schluessel] = ev.ausschnitt
+      else delete crops[ev.schluessel]
+      return { ...s, ausschnitte: crops }
     }
     case 'kampf/begonnen':
       return { ...s, aufstellung: null, zielAnsage: true }
@@ -430,25 +428,25 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
     case 'szene/beendet':
       return { ...s, szene: null }
     case 'lager/aufgeschlagen': {
-      const figuren: typeof s.figuren = {}
+      const characters: typeof s.figuren = {}
       for (const [id, f] of Object.entries(s.figuren)) {
-        const { kapitel: _weg, ...rest } = f
-        figuren[id] = rest
+        const { kapitel: _gone, ...rest } = f
+        characters[id] = rest
       }
       // Auf der Erkundungskarte (E-132): Die Helden dort sind wieder voll
-      const einheiten = { ...s.einheiten }
-      for (const [id, hp] of Object.entries(ev.hp ?? {})) if (einheiten[id]) einheiten[id] = { ...einheiten[id]!, hp, maxHp: hp, erstarrung: 0 }
-      return { ...s, figuren, einheiten }
+      const units = { ...s.einheiten }
+      for (const [id, hp] of Object.entries(ev.hp ?? {})) if (units[id]) units[id] = { ...units[id]!, hp, maxHp: hp, erstarrung: 0 }
+      return { ...s, figuren: characters, einheiten: units }
     }
     case 'zuteilung/gesetzt': {
-      const einheiten = { ...s.einheiten }
+      const units = { ...s.einheiten }
       const id = `figur:${ev.figur}`
-      if (einheiten[id]) einheiten[id] = { ...einheiten[id]!, spielerId: ev.spieler }
-      return { ...s, zuteilung: { ...s.zuteilung, [ev.figur]: ev.spieler }, einheiten }
+      if (units[id]) units[id] = { ...units[id]!, spielerId: ev.spieler }
+      return { ...s, zuteilung: { ...s.zuteilung, [ev.figur]: ev.spieler }, einheiten: units }
     }
     case 'einheit/bewegt':
       // Nach der Aktion: Restbewegung (Canto) verbraucht
-      return mitEinheit(s, ev.id, (e) => ({
+      return withUnit(s, ev.id, (e) => ({
         ...e,
         x: ev.x,
         y: ev.y,
@@ -458,27 +456,27 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
         ...(e.hatGehandelt ? { rest: 0 } : {}),
       }))
     case 'einheit/zurueckgenommen':
-      return mitEinheit(s, ev.id, (e) => ({ ...e, x: ev.x, y: ev.y, hatBewegt: false, bewegt: 0, vorher: null }))
+      return withUnit(s, ev.id, (e) => ({ ...e, x: ev.x, y: ev.y, hatBewegt: false, bewegt: 0, vorher: null }))
     case 'einheit/versetzt': {
-      let next = mitEinheit(s, ev.von, (e) => ({ ...e, hatGehandelt: true, aktionen: merkeAktion(e, 'keine'), vorher: null }))
-      for (const f of ev.felder) next = mitEinheit(next, f.id, (e) => ({ ...e, x: f.x, y: f.y, vorher: null }))
+      let next = withUnit(s, ev.von, (e) => ({ ...e, hatGehandelt: true, aktionen: rememberAction(e, 'keine'), vorher: null }))
+      for (const f of ev.felder) next = withUnit(next, f.id, (e) => ({ ...e, x: f.x, y: f.y, vorher: null }))
       return next
     }
     case 'einheit/rest':
-      return mitEinheit(s, ev.id, (e) => ({ ...e, rest: ev.rest }))
+      return withUnit(s, ev.id, (e) => ({ ...e, rest: ev.rest }))
     case 'einheit/zustand':
-      return mitEinheit(s, ev.id, (e) => ({ ...e, zustaende: ev.zustaende, ...(ev.erstarrung !== undefined ? { erstarrung: ev.erstarrung } : {}) }))
+      return withUnit(s, ev.id, (e) => ({ ...e, zustaende: ev.zustaende, ...(ev.erstarrung !== undefined ? { erstarrung: ev.erstarrung } : {}) }))
     case 'einheit/waffe':
-      return mitEinheit(s, ev.id, (e) => ({ ...e, waffe: ev.waffe }))
+      return withUnit(s, ev.id, (e) => ({ ...e, waffe: ev.waffe }))
     case 'kampf': {
-      let next = mitEinheit(s, ev.angreifer, (e) => ({
+      let next = withUnit(s, ev.angreifer, (e) => ({
         ...e,
         hatGehandelt: true,
-        aktionen: merkeAktion(e, ev.kunst ? `kunst:${ev.kunst}` : `waffe:${ev.waffe}`),
+        aktionen: rememberAction(e, ev.kunst ? `kunst:${ev.kunst}` : `waffe:${ev.waffe}`),
         haltbarkeit: ev.haltbarkeit ? { ...e.haltbarkeit, [ev.waffe]: Math.max(0, (e.haltbarkeit[ev.waffe] ?? 0) - ev.haltbarkeit) } : e.haltbarkeit,
       }))
       for (const f of ev.folgen) {
-        next = mitEinheit(next, f.id, (e) => ({
+        next = withUnit(next, f.id, (e) => ({
           ...e,
           hp: f.hp,
           amBoden: f.amBoden ?? e.amBoden,
@@ -490,74 +488,74 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
       }
       // Siege zählen (E-123): wer im Kampf auf 0 HP fällt, zählt für die andere Seite des Kampfs
       for (const f of ev.folgen) {
-        const vorher = s.einheiten[f.id]
-        if (!vorher || vorher.hp <= 0 || f.hp > 0) continue
-        const sieger = f.id === ev.angreifer ? ev.verteidiger : f.id === ev.verteidiger ? ev.angreifer : null
-        if (sieger) next = mitEinheit(next, sieger, (e) => ({ ...e, siege: (e.siege ?? 0) + 1 }))
+        const before = s.einheiten[f.id]
+        if (!before || before.hp <= 0 || f.hp > 0) continue
+        const winner = f.id === ev.angreifer ? ev.verteidiger : f.id === ev.verteidiger ? ev.angreifer : null
+        if (winner) next = withUnit(next, winner, (e) => ({ ...e, siege: (e.siege ?? 0) + 1 }))
       }
       return next
     }
     case 'heilung': {
-      const next = mitEinheit(s, ev.von, (e) => ({
+      const next = withUnit(s, ev.von, (e) => ({
         ...e,
         hatGehandelt: true,
-        aktionen: merkeAktion(e, 'keine'),
+        aktionen: rememberAction(e, 'keine'),
         ...(ev.selbstHpDanach !== undefined ? { hp: ev.selbstHpDanach } : {}),
         ...(ev.verbrauch ? { haltbarkeit: { ...e.haltbarkeit, [ev.stab]: Math.max(0, (e.haltbarkeit[ev.stab] ?? 0) - ev.verbrauch) } } : {}),
       }))
-      return mitEinheit(next, ev.ziel, (e) => ({
+      return withUnit(next, ev.ziel, (e) => ({
         ...e,
         hp: ev.hpDanach,
         ...(ev.stehtAuf ? { amBoden: null, aufgestandenGenutzt: true, hatGehandelt: true } : {}),
       }))
     }
     case 'wachgeruettelt': {
-      const next = mitEinheit(s, ev.von, (e) => ({ ...e, hatGehandelt: true, aktionen: merkeAktion(e, 'keine') }))
-      return mitEinheit(next, ev.ziel, (e) => ({ ...e, erstarrung: ev.erstarrungDanach }))
+      const next = withUnit(s, ev.von, (e) => ({ ...e, hatGehandelt: true, aktionen: rememberAction(e, 'keine') }))
+      return withUnit(next, ev.ziel, (e) => ({ ...e, erstarrung: ev.erstarrungDanach }))
     }
     case 'gewartet':
-      return mitEinheit(s, ev.id, (e) => ({ ...e, hatGehandelt: true, aktionen: merkeAktion(e, 'keine') }))
+      return withUnit(s, ev.id, (e) => ({ ...e, hatGehandelt: true, aktionen: rememberAction(e, 'keine') }))
     case 'phase/gewechselt': {
-      const einheiten: Record<string, EinheitState> = {}
+      const units: Record<string, UnitState> = {}
       for (const e of Object.values(s.einheiten)) {
         // Zustände, die mit der endenden Phase auslaufen, fallen weg; Restbewegung verfällt
-        const zustaende = nachPhasenende(e.zustaende, s.runde, s.phase)
-        const basis = { ...e, ...(zustaende !== e.zustaende ? { zustaende } : {}), ...(e.rest ? { rest: 0 } : {}) }
-        einheiten[e.id] =
+        const statuses = afterPhaseEnd(e.zustaende, s.runde, s.phase)
+        const base = { ...e, ...(statuses !== e.zustaende ? { zustaende: statuses } : {}), ...(e.rest ? { rest: 0 } : {}) }
+        units[e.id] =
           e.seite === ev.phase
-            ? { ...basis, hatBewegt: false, hatGehandelt: false, bewegt: 0, ...(e.zuegeProPhase ? { zuegeUebrig: e.zuegeProPhase - 1 } : {}) }
-            : basis
+            ? { ...base, hatBewegt: false, hatGehandelt: false, bewegt: 0, ...(e.zuegeProPhase ? { zuegeUebrig: e.zuegeProPhase - 1 } : {}) }
+            : base
       }
       for (const b of ev.amBoden) {
-        const e = einheiten[b.id]
-        if (e) einheiten[b.id] = { ...e, amBoden: b.zustand, erstarrung: b.erstarrung, aktiv: b.aktiv, status: b.status }
+        const e = units[b.id]
+        if (e) units[b.id] = { ...e, amBoden: b.zustand, erstarrung: b.erstarrung, aktiv: b.aktiv, status: b.status }
       }
       // Kristallwolken lösen sich nach ihrer letzten Runde auf
-      const wolken = s.wolken?.filter((w) => w.bisRunde >= ev.runde)
-      return { ...s, phase: ev.phase, runde: ev.runde, einheiten, ...(s.wolken ? { wolken } : {}) }
+      const clouds = s.wolken?.filter((w) => w.bisRunde >= ev.runde)
+      return { ...s, phase: ev.phase, runde: ev.runde, einheiten: units, ...(s.wolken ? { wolken: clouds } : {}) }
     }
     case 'einheit/erschienen': {
       return { ...s, einheiten: { ...s.einheiten, [ev.einheit.id]: ev.einheit } }
     }
     case 'sl/einheit':
-      return mitEinheit(s, ev.id, (e) => ({ ...e, ...ev.patch, ...(ev.patch.x !== undefined || ev.patch.y !== undefined ? { vorher: null } : {}) }))
+      return withUnit(s, ev.id, (e) => ({ ...e, ...ev.patch, ...(ev.patch.x !== undefined || ev.patch.y !== undefined ? { vorher: null } : {}) }))
     case 'barriere/getroffen':
-      return mitEinheit(s, ev.id, (e) => (e.barriere ? { ...e, barriere: { ...e.barriere, kreise: ev.kreise, punkte: ev.punkte } } : e))
+      return withUnit(s, ev.id, (e) => (e.barriere ? { ...e, barriere: { ...e.barriere, kreise: ev.kreise, punkte: ev.punkte } } : e))
     case 'barriere/geoeffnet':
-      return mitEinheit(s, ev.id, (e) => (e.barriere ? { ...e, barriere: { ...e.barriere, versiegelt: false } } : e))
+      return withUnit(s, ev.id, (e) => (e.barriere ? { ...e, barriere: { ...e.barriere, versiegelt: false } } : e))
     case 'gambit/angekuendigt':
       return { ...s, ankuendigungen: [...(s.ankuendigungen ?? []), ev.ankuendigung] }
     case 'gambit/ankuendigung_weg':
       return { ...s, ankuendigungen: (s.ankuendigungen ?? []).filter((a) => a.id !== ev.id) }
     case 'aura/gewuerfelt': {
       let next = s
-      for (const w of ev.wuerfe) next = mitEinheit(next, w.id, (e) => ({ ...e, auraAktiv: w.aktiv }))
+      for (const w of ev.wuerfe) next = withUnit(next, w.id, (e) => ({ ...e, auraAktiv: w.aktiv }))
       return next
     }
     case 'phase/effekte': {
       let next = s
       for (const a of ev.aenderungen)
-        next = mitEinheit(next, a.id, (e) => ({
+        next = withUnit(next, a.id, (e) => ({
           ...e,
           hp: a.hp,
           erstarrung: a.erstarrung,
@@ -568,36 +566,36 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
     }
     case 'aktion/wirkung': {
       // Wer wirkt, hat gehandelt; Nutzung zählen (E-97). Danach die Änderungen (auch an sich selbst).
-      let next = mitEinheit(s, ev.von, (e) => ({
+      let next = withUnit(s, ev.von, (e) => ({
         ...e,
         hatGehandelt: true,
-        aktionen: merkeAktion(e, 'keine'),
+        aktionen: rememberAction(e, 'keine'),
         nutzungen: { ...e.nutzungen, [ev.faehigkeit]: { anzahl: (e.nutzungen?.[ev.faehigkeit]?.anzahl ?? 0) + 1, runde: s.runde } },
       }))
       for (const a of ev.aenderungen) {
         const { id, ...rest } = a
-        next = mitEinheit(next, id, (e) => ({ ...e, ...rest }))
+        next = withUnit(next, id, (e) => ({ ...e, ...rest }))
       }
       return ev.wolke ? { ...next, wolken: [...(next.wolken ?? []), ev.wolke] } : next
     }
     case 'verstaerkung/eingetroffen': {
       let next = s
       for (const a of ev.einheiten)
-        next = mitEinheit(next, a.id, (e) => ({ ...e, aktiv: true, status: 'kampfbereit', x: a.x, y: a.y, hatBewegt: false, hatGehandelt: false, bewegt: 0 }))
+        next = withUnit(next, a.id, (e) => ({ ...e, aktiv: true, status: 'kampfbereit', x: a.x, y: a.y, hatBewegt: false, hatGehandelt: false, bewegt: 0 }))
       return next
     }
     case 'gegenstand/benutzt': {
-      let next = mitEinheit(s, ev.von, (e) => {
-        const ladungen = { ...(e.ladungen ?? {}), [ev.gegenstand]: ev.rest }
-        let inventar = e.inventar ?? []
+      let next = withUnit(s, ev.von, (e) => {
+        const charges = { ...(e.ladungen ?? {}), [ev.gegenstand]: ev.rest }
+        let inventory = e.inventar ?? []
         if (ev.rest <= 0) {
-          const i = inventar.indexOf(ev.gegenstand)
-          inventar = inventar.filter((_, j) => j !== i)
-          delete ladungen[ev.gegenstand]
+          const i = inventory.indexOf(ev.gegenstand)
+          inventory = inventory.filter((_, j) => j !== i)
+          delete charges[ev.gegenstand]
         }
-        return { ...e, inventar, ladungen, hatGehandelt: true, aktionen: merkeAktion(e, 'keine') }
+        return { ...e, inventar: inventory, ladungen: charges, hatGehandelt: true, aktionen: rememberAction(e, 'keine') }
       })
-      next = mitEinheit(next, ev.ziel, (e) => ({
+      next = withUnit(next, ev.ziel, (e) => ({
         ...e,
         hp: ev.hpDanach,
         erstarrung: ev.erstarrungDanach,
@@ -607,38 +605,38 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
     }
     case 'einheit/getauscht': {
       // Nach dem Tauschen lässt sich der Zug nicht mehr zurücknehmen
-      const next = mitEinheit(s, ev.a, (e) => ({ ...e, inventar: ev.inventarA, ladungen: ev.ladungenA, waffe: ev.waffeA, vorher: null }))
-      return mitEinheit(next, ev.b, (e) => ({ ...e, inventar: ev.inventarB, ladungen: ev.ladungenB, waffe: ev.waffeB, vorher: null }))
+      const next = withUnit(s, ev.a, (e) => ({ ...e, inventar: ev.inventarA, ladungen: ev.ladungenA, waffe: ev.waffeA, vorher: null }))
+      return withUnit(next, ev.b, (e) => ({ ...e, inventar: ev.inventarB, ladungen: ev.ladungenB, waffe: ev.waffeB, vorher: null }))
     }
     case 'einheit/gerettet': {
-      const next = mitEinheit(s, ev.von, (e) => ({ ...e, traegt: ev.ziel, hatGehandelt: true, aktionen: merkeAktion(e, 'keine') }))
-      return mitEinheit(next, ev.ziel, (e) => ({ ...e, aktiv: false, getragenVon: ev.von }))
+      const next = withUnit(s, ev.von, (e) => ({ ...e, traegt: ev.ziel, hatGehandelt: true, aktionen: rememberAction(e, 'keine') }))
+      return withUnit(next, ev.ziel, (e) => ({ ...e, aktiv: false, getragenVon: ev.von }))
     }
     case 'einheit/abgesetzt': {
-      const next = mitEinheit(s, ev.von, (e) => ({ ...e, traegt: null, ...(ev.aktion ? { hatGehandelt: true, aktionen: merkeAktion(e, 'keine') } : {}) }))
-      return mitEinheit(next, ev.ziel, (e) => ({ ...e, aktiv: true, getragenVon: null, x: ev.x, y: ev.y }))
+      const next = withUnit(s, ev.von, (e) => ({ ...e, traegt: null, ...(ev.aktion ? { hatGehandelt: true, aktionen: rememberAction(e, 'keine') } : {}) }))
+      return withUnit(next, ev.ziel, (e) => ({ ...e, aktiv: true, getragenVon: null, x: ev.x, y: ev.y }))
     }
     case 'objekt/geoeffnet': {
-      let next: Spielstand = { ...s, geoeffnet: [...s.geoeffnet, `${ev.x},${ev.y}`] }
-      next = mitEinheit(next, ev.von, (e) => {
-        let inventar = e.inventar ?? []
-        const ladungen = { ...(e.ladungen ?? {}) }
+      let next: GameState = { ...s, geoeffnet: [...s.geoeffnet, `${ev.x},${ev.y}`] }
+      next = withUnit(next, ev.von, (e) => {
+        let inventory = e.inventar ?? []
+        const charges = { ...(e.ladungen ?? {}) }
         if (ev.verbraucht) {
-          ladungen[ev.verbraucht.gegenstand] = ev.verbraucht.rest
+          charges[ev.verbraucht.gegenstand] = ev.verbraucht.rest
           if (ev.verbraucht.rest <= 0) {
-            const i = inventar.indexOf(ev.verbraucht.gegenstand)
-            inventar = inventar.filter((_, j) => j !== i)
-            delete ladungen[ev.verbraucht.gegenstand]
+            const i = inventory.indexOf(ev.verbraucht.gegenstand)
+            inventory = inventory.filter((_, j) => j !== i)
+            delete charges[ev.verbraucht.gegenstand]
           }
         }
-        if (ev.gegenstand && ev.ins === 'inventar') inventar = [...inventar, ev.gegenstand]
-        return { ...e, inventar, ladungen, hatGehandelt: true, aktionen: merkeAktion(e, 'keine') }
+        if (ev.gegenstand && ev.ins === 'inventar') inventory = [...inventory, ev.gegenstand]
+        return { ...e, inventar: inventory, ladungen: charges, hatGehandelt: true, aktionen: rememberAction(e, 'keine') }
       })
       if (ev.gegenstand && ev.ins === 'konvoi') next = { ...next, konvoi: [...next.konvoi, ev.gegenstand] }
       return next
     }
     case 'einheit/gegenstand':
-      return mitEinheit(s, ev.id, (e) => ({
+      return withUnit(s, ev.id, (e) => ({
         ...e,
         inventar: [...(e.inventar ?? []), ev.gegenstand],
         ladungen: ev.ladungen ? { ...(e.ladungen ?? {}), [ev.gegenstand]: ev.ladungen } : e.ladungen,
@@ -646,9 +644,9 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
       }))
     case 'aktion/eingesetzt':
       // Nutzung zählen (E-97); verbraucht = es war die Aktion der Einheit
-      return mitEinheit(s, ev.von, (e) => ({
+      return withUnit(s, ev.von, (e) => ({
         ...e,
-        ...(ev.verbraucht ? { hatGehandelt: true, aktionen: merkeAktion(e, `aktion:${ev.faehigkeit}`) } : {}),
+        ...(ev.verbraucht ? { hatGehandelt: true, aktionen: rememberAction(e, `aktion:${ev.faehigkeit}`) } : {}),
         nutzungen: { ...e.nutzungen, [ev.faehigkeit]: { anzahl: (e.nutzungen?.[ev.faehigkeit]?.anzahl ?? 0) + 1, runde: s.runde } },
       }))
     case 'probe':
@@ -656,8 +654,8 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
     case 'chat':
       return s
     case 'figur/eingereicht': {
-      const alt = s.figuren[ev.figur]
-      const basis: FigurState = alt ?? {
+      const old = s.figuren[ev.figur]
+      const base: CharacterState = old ?? {
         id: ev.figur,
         besitzer: ev.besitzer,
         besitzerName: ev.besitzerName,
@@ -672,67 +670,67 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
         inventar: [],
         storyFrei: [],
       }
-      const { kommentar: _k, ...ohne } = basis
-      return mitFigur(s, ev.figur, () => ({ ...ohne, erschaffung: ev.erschaffung, status: 'eingereicht' }), true)
+      const { kommentar: _k, ...without } = base
+      return withCharacter(s, ev.figur, () => ({ ...without, erschaffung: ev.erschaffung, status: 'eingereicht' }), true)
     }
     case 'figur/zurueckgegeben':
-      return mitFigur(s, ev.figur, (f) => ({ ...f, status: 'zurueck', kommentar: ev.kommentar }))
+      return withCharacter(s, ev.figur, (f) => ({ ...f, status: 'zurueck', kommentar: ev.kommentar }))
     case 'figur/freigegeben':
-      return mitFigur(s, ev.figur, (f) => {
-        const { kommentar: _k, ...ohne } = f
-        return { ...ohne, status: 'freigegeben', erschaffung: ev.erschaffung, ...ev.start }
+      return withCharacter(s, ev.figur, (f) => {
+        const { kommentar: _k, ...without } = f
+        return { ...without, status: 'freigegeben', erschaffung: ev.erschaffung, ...ev.start }
       })
     case 'figur/geloescht': {
-      const { [ev.figur]: _weg, ...rest } = s.figuren
-      const { [ev.figur]: _z, ...zuteilung } = s.zuteilung
-      return { ...s, figuren: rest, zuteilung }
+      const { [ev.figur]: _gone, ...rest } = s.figuren
+      const { [ev.figur]: _z, ...assignment } = s.zuteilung
+      return { ...s, figuren: rest, zuteilung: assignment }
     }
     case 'figur/fortschritt': {
-      const next = mitFigur(s, ev.figur, (f) => {
-        const rangEp = { ...f.rangEp }
-        for (const [art, n] of Object.entries(ev.rangEp) as [WeaponType | MovementRankType, number][]) rangEp[art] = (rangEp[art] ?? 0) + n
-        return { ...f, ep: f.ep + ev.ep, rangEp, klassenEp: { ...f.klassenEp, [f.klasse]: (f.klassenEp[f.klasse] ?? 0) + ev.klassenEp } }
+      const next = withCharacter(s, ev.figur, (f) => {
+        const rankExp = { ...f.rangEp }
+        for (const [kind, n] of Object.entries(ev.rangEp) as [WeaponType | MovementRankType, number][]) rankExp[kind] = (rankExp[kind] ?? 0) + n
+        return { ...f, ep: f.ep + ev.ep, rangEp: rankExp, klassenEp: { ...f.klassenEp, [f.klasse]: (f.klassenEp[f.klasse] ?? 0) + ev.klassenEp } }
       })
       return next.begegnung ? { ...next, begegnungEp: { ...next.begegnungEp, [ev.figur]: (next.begegnungEp[ev.figur] ?? 0) + ev.ep } } : next
     }
     case 'figur/aufstieg': {
-      let next = mitFigur(s, ev.figur, (f) => {
-        const werte = { ...f.werte }
-        for (const k of Object.keys(werte) as (keyof Stats)[]) werte[k] += ev.gewinne[k]
-        return { ...f, stufe: ev.stufe, ep: Math.max(0, f.ep - 100), werte }
+      let next = withCharacter(s, ev.figur, (f) => {
+        const stats = { ...f.werte }
+        for (const k of Object.keys(stats) as (keyof Stats)[]) stats[k] += ev.gewinne[k]
+        return { ...f, stufe: ev.stufe, ep: Math.max(0, f.ep - 100), werte: stats }
       })
       // Mitten im Kampf: max. HP steigen sofort mit
-      next = mitEinheit(next, `figur:${ev.figur}`, (e) => ({ ...e, maxHp: e.maxHp + ev.gewinne.hp, hp: e.amBoden ? e.hp : e.hp + ev.gewinne.hp }))
+      next = withUnit(next, `figur:${ev.figur}`, (e) => ({ ...e, maxHp: e.maxHp + ev.gewinne.hp, hp: e.amBoden ? e.hp : e.hp + ev.gewinne.hp }))
       return next
     }
     case 'figur/klasse':
-      return mitFigur(s, ev.figur, (f) => ({ ...f, klasse: ev.klasse, werte: ev.werte }))
+      return withCharacter(s, ev.figur, (f) => ({ ...f, klasse: ev.klasse, werte: ev.werte }))
     case 'figur/storyfrei':
-      return mitFigur(s, ev.figur, (f) => ({ ...f, storyFrei: [...new Set([...f.storyFrei, ev.klasse])] }))
+      return withCharacter(s, ev.figur, (f) => ({ ...f, storyFrei: [...new Set([...f.storyFrei, ev.klasse])] }))
     case 'figur/inventar': {
-      const next = mitFigur(s, ev.figur, (f) => ({ ...f, inventar: ev.inventar }))
+      const next = withCharacter(s, ev.figur, (f) => ({ ...f, inventar: ev.inventar }))
       return { ...next, konvoi: ev.konvoi }
     }
     case 'figur/gelernt':
-      return mitSlots(s, ev.figur, (f) => {
+      return withSlots(s, ev.figur, (f) => {
         if (!f.ausgeruestet) return f
-        const fae = [...f.ausgeruestet.faehigkeiten]
-        const ku = [...f.ausgeruestet.kuenste]
-        for (const id of ev.faehigkeiten) if (fae.length < SLOTS.faehigkeiten && !fae.includes(id)) fae.push(id)
-        for (const id of ev.kuenste) if (ku.length < (ev.kunstSlots ?? SLOTS.kuenste) && !ku.includes(id)) ku.push(id)
-        return { ...f, ausgeruestet: { faehigkeiten: fae, kuenste: ku } }
+        const abl = [...f.ausgeruestet.faehigkeiten]
+        const art = [...f.ausgeruestet.kuenste]
+        for (const id of ev.faehigkeiten) if (abl.length < SLOTS.faehigkeiten && !abl.includes(id)) abl.push(id)
+        for (const id of ev.kuenste) if (art.length < (ev.kunstSlots ?? SLOTS.kuenste) && !art.includes(id)) art.push(id)
+        return { ...f, ausgeruestet: { faehigkeiten: abl, kuenste: art } }
       })
     case 'figur/ausgeruestet':
-      return mitSlots(s, ev.figur, (f) => ({ ...f, ausgeruestet: { faehigkeiten: ev.faehigkeiten, kuenste: ev.kuenste } }))
+      return withSlots(s, ev.figur, (f) => ({ ...f, ausgeruestet: { faehigkeiten: ev.faehigkeiten, kuenste: ev.kuenste } }))
     case 'figur/verliehen':
-      return mitSlots(s, ev.figur, (f) => {
-        const feld = ev.art === 'kunst' ? 'kuenste' : 'faehigkeiten'
-        const leer = (): Slots => ({ faehigkeiten: [], kuenste: [] })
-        const ohne = (sl: Slots | undefined): Slots => ({ ...(sl ?? leer()), [feld]: (sl?.[feld] ?? []).filter((x) => x !== ev.id) })
-        const mit = (sl: Slots | undefined): Slots => ({ ...(sl ?? leer()), [feld]: [...(sl?.[feld] ?? []).filter((x) => x !== ev.id), ev.id] })
+      return withSlots(s, ev.figur, (f) => {
+        const tile = ev.art === 'kunst' ? 'kuenste' : 'faehigkeiten'
+        const empty = (): Slots => ({ faehigkeiten: [], kuenste: [] })
+        const without = (gm: Slots | undefined): Slots => ({ ...(gm ?? empty()), [tile]: (gm?.[tile] ?? []).filter((x) => x !== ev.id) })
+        const withValue = (gm: Slots | undefined): Slots => ({ ...(gm ?? empty()), [tile]: [...(gm?.[tile] ?? []).filter((x) => x !== ev.id), ev.id] })
         return ev.entziehen
-          ? { ...f, verliehen: ohne(f.verliehen), entzogen: mit(f.entzogen), ...(f.ausgeruestet ? { ausgeruestet: ohne(f.ausgeruestet) } : {}) }
-          : { ...f, verliehen: mit(f.verliehen), entzogen: ohne(f.entzogen) }
+          ? { ...f, verliehen: without(f.verliehen), entzogen: withValue(f.entzogen), ...(f.ausgeruestet ? { ausgeruestet: without(f.ausgeruestet) } : {}) }
+          : { ...f, verliehen: withValue(f.verliehen), entzogen: without(f.entzogen) }
       })
     default: {
       // Exhaustive: a new event type without a case here is a compile error.
@@ -745,38 +743,34 @@ function anwendenRoh(stand: Spielstand, ev: Ereignis): Spielstand {
 }
 
 /** Slots einer Spielerfigur ändern – oder, wenn es keine ist, die eines Erben (E-115). */
-function mitSlots(s: Spielstand, id: string, f: <T extends SlotWahl>(alt: T) => T): Spielstand {
-  if (s.figuren[id]) return mitFigur(s, id, f)
+function withSlots(s: GameState, id: string, f: <T extends SlotChoice>(old: T) => T): GameState {
+  if (s.figuren[id]) return withCharacter(s, id, f)
   return { ...s, erbenSlots: { ...s.erbenSlots, [id]: f(s.erbenSlots?.[id] ?? {}) } }
 }
 
-function mitFigur(s: Spielstand, id: string, f: (alt: FigurState) => FigurState, neuErlaubt = false): Spielstand {
-  const alt = s.figuren[id]
-  if (!alt && !neuErlaubt) return s
-  return { ...s, figuren: { ...s.figuren, [id]: f(alt as FigurState) } }
+function withCharacter(s: GameState, id: string, f: (old: CharacterState) => CharacterState, newAllowed = false): GameState {
+  const old = s.figuren[id]
+  if (!old && !newAllowed) return s
+  return { ...s, figuren: { ...s.figuren, [id]: f(old as CharacterState) } }
 }
 
 /** Stand aus einer Ereignisfolge neu aufbauen (z. B. nach „Rückgängig“). */
-export function aufbauen(ereignisse: readonly Ereignis[], start: Spielstand = leererStand()): Spielstand {
-  return ereignisse.reduce(anwenden, start)
+export function build(events: readonly GameEvent[], start: GameState = emptyState()): GameState {
+  return events.reduce(apply, start)
 }
 
 /**
  * Like `aufbauen`, but an event that throws is skipped and reported instead of stopping the replay,
  * so one bad entry in a stored log cannot keep the server from starting.
  */
-export function replayTolerant(
-  ereignisse: readonly Ereignis[],
-  onError: (index: number, error: unknown) => void,
-  start: Spielstand = leererStand(),
-): Spielstand {
-  let stand = start
-  ereignisse.forEach((ev, index) => {
+export function replayTolerant(events: readonly GameEvent[], onError: (index: number, error: unknown) => void, start: GameState = emptyState()): GameState {
+  let gameState = start
+  events.forEach((ev, index) => {
     try {
-      stand = anwenden(stand, ev)
+      gameState = apply(gameState, ev)
     } catch (error) {
       onError(index, error)
     }
   })
-  return stand
+  return gameState
 }

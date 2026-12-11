@@ -4,23 +4,23 @@
  */
 import type { FastifyInstance } from 'fastify'
 import { WebSocket } from 'ws'
-import { INHALT_ARTEN, ladeInhalte } from '@faden/content/dateien'
-import { baueApp, COOKIE, inhaltAusDatenbank, slPasswortSetzen, type Optionen } from './app.ts'
-import { Datenbank } from './db.ts'
+import { CONTENT_KINDS, loadContentFiles } from '@faden/content/dateien'
+import { buildApp, COOKIE, contentFromDatabase, setGmPassword, type Options } from './app.ts'
+import { Database } from './db.ts'
 
 export type Message = Record<string, unknown>
 
 const GM_PASSWORD = 'ein-sicheres-sl-passwort'
 
 /** Fixture content (packages/content/testdaten) written into the database, as a GM would have built it. */
-export function writeFixtureContent(db: Datenbank) {
-  const t = ladeInhalte()
-  db.inhalteSchreiben(INHALT_ARTEN.flatMap((art) => (t[art] as Array<{ id: string }>).map((x) => ({ art, id: x.id, daten: x }))))
+export function writeFixtureContent(db: Database) {
+  const t = loadContentFiles()
+  db.writeContent(CONTENT_KINDS.flatMap((kind) => (t[kind] as Array<{ id: string }>).map((x) => ({ art: kind, id: x.id, daten: x }))))
 }
 
 export interface TestServer {
   app: FastifyInstance
-  db: Datenbank
+  db: Database
   base: string
   gmLogin(): Promise<string>
   invitePlayer(gmCookie: string, name: string): Promise<{ id: string; cookie: string }>
@@ -32,17 +32,17 @@ export interface TestClient {
   ws: WebSocket
   send(message: Message): void
   /** The next message of this type (buffered messages first). */
-  next(typ: string): Promise<Message>
+  next(type: string): Promise<Message>
   /** Sends a command and waits for the answer to it: 'ereignisse' (ok) or 'fehler'. */
-  command(befehl: Message): Promise<Message>
+  command(command: Message): Promise<Message>
   close(): void
 }
 
 /** Starts a server on a fresh in-memory database (or the given one) with the fixture content. */
-export async function startTestServer(db = new Datenbank(':memory:'), options: Partial<Optionen> = {}): Promise<TestServer> {
-  if (db.inhalteAnzahl() === 0) writeFixtureContent(db)
-  if (!db.konfig('sl_passwort')) await slPasswortSetzen(db, GM_PASSWORD)
-  const app = await baueApp({ db, content: inhaltAusDatenbank(db), ...options })
+export async function startTestServer(db = new Database(':memory:'), options: Partial<Options> = {}): Promise<TestServer> {
+  if (db.contentCount() === 0) writeFixtureContent(db)
+  if (!db.config('sl_passwort')) await setGmPassword(db, GM_PASSWORD)
+  const app = await buildApp({ db, content: contentFromDatabase(db), ...options })
   const base = await app.listen({ port: 0, host: '127.0.0.1' })
   const cookieFrom = (res: { cookies: Array<{ name: string; value: string }> }) => {
     const c = res.cookies.find((x) => x.name === COOKIE)
@@ -97,11 +97,11 @@ function connectClient(base: string, cookie: string): Promise<TestClient> {
   const client: TestClient = {
     ws,
     send: (message) => ws.send(JSON.stringify(message)),
-    next: (typ) => nextMatching((m) => m.typ === typ),
-    command(befehl) {
-      const anfrage = `t${++requestCounter}`
-      client.send({ typ: 'befehl', befehl, anfrage })
-      return nextMatching((m) => m.anfrage === anfrage && (m.typ === 'ereignisse' || m.typ === 'fehler'))
+    next: (type) => nextMatching((m) => m.typ === type),
+    command(command) {
+      const request = `t${++requestCounter}`
+      client.send({ typ: 'befehl', befehl: command, anfrage: request })
+      return nextMatching((m) => m.anfrage === request && (m.typ === 'ereignisse' || m.typ === 'fehler'))
     },
     close: () => ws.terminate(),
   }

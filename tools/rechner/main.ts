@@ -14,12 +14,12 @@ import {
   type ProcEffect,
   type SkillEffect,
 } from './rules-bridge.ts'
-import { enemyUnit, figurEinheit, figurMental, toArt, type Content } from '@faden/content'
+import { enemyUnit, characterUnit, characterMental, toArt, type Content } from '@faden/content'
 import { calculatorContent, type InjectedContent } from './content.ts'
 
 /** Injected at build time (scripts/rechner.ts). */
-declare const __INHALTE__: InjectedContent
-const c: Content = calculatorContent(__INHALTE__)
+declare const __CONTENT__: InjectedContent
+const c: Content = calculatorContent(__CONTENT__)
 
 // ── Helfer ───────────────────────────────────────────────────────────────────
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
@@ -42,13 +42,13 @@ for (const b of c.begegnungen.values()) {
   for (const g of [...b.gegner, ...b.verstaerkung]) ONE_SHOT_STUFE[g.vorlage] ??= g.stufe
 }
 
-const EINHEITEN: Array<[string, string]> = [
+const UNITS: Array<[string, string]> = [
   ...[...c.figuren.values()].map((f): [string, string] => [`figur:${f.id}`, `${f.name.split(' ')[0]} – ${c.klassen.get(f.pfad.at(-1)!)!.name}`]),
   ...[...c.gegner.values()].filter((g) => ONE_SHOT_STUFE[g.id] !== undefined).map((g): [string, string] => [`gegner:${g.id}`, `${g.name} (Gegner)`]),
   ...[...c.gegner.values()].filter((g) => ONE_SHOT_STUFE[g.id] === undefined).map((g): [string, string] => [`gegner:${g.id}`, `${g.name} (Kampagne)`]),
 ]
 
-const GELAENDE: Array<[string, string]> = [...c.gelaende.values()]
+const TERRAIN: Array<[string, string]> = [...c.gelaende.values()]
   .filter((g) => g.kosten.infanterie !== null || g.kosten.flieger !== null)
   .map((g) => [
     g.id,
@@ -89,13 +89,13 @@ function sideRefs(s: Side) {
   }
 }
 
-function parseEinheit(v: string): { kind: 'figur' | 'gegner'; id: string } {
+function parseUnit(v: string): { kind: 'figur' | 'gegner'; id: string } {
   const [kind, id] = v.split(':') as ['figur' | 'gegner', string]
   return { kind, id }
 }
 
-function waffenFuer(v: string): Array<[string, string]> {
-  const { kind, id } = parseEinheit(v)
+function weaponsFor(v: string): Array<[string, string]> {
+  const { kind, id } = parseUnit(v)
   if (kind === 'figur') {
     return c.figuren.get(id)!.inventar.map((w) => [w, c.waffen.get(w)!.name])
   }
@@ -106,7 +106,7 @@ function waffenFuer(v: string): Array<[string, string]> {
 
 function syncSide(s: Side) {
   const r = sideRefs(s)
-  const { kind, id } = parseEinheit(r.einheit.value)
+  const { kind, id } = parseUnit(r.einheit.value)
   r.stufeWrap.hidden = kind !== 'gegner'
   if (kind === 'gegner' && r.stufe.dataset.for !== id) {
     r.stufe.value = String(ONE_SHOT_STUFE[id] ?? 38)
@@ -117,7 +117,7 @@ function syncSide(s: Side) {
     r.stufe.dataset.for = id
     r.hp.value = ''
   }
-  fill(r.waffe, waffenFuer(r.einheit.value))
+  fill(r.waffe, weaponsFor(r.einheit.value))
   if (kind === 'gegner') {
     // Waffe der Linie auf dieser Stufe vorwählen
     const g = c.gegner.get(id)!
@@ -129,40 +129,40 @@ function syncSide(s: Side) {
     }
   }
   // Kampfkünste nur für Figuren und nur für die gewählte Waffenart
-  const art = c.waffen.get(r.waffe.value)?.art
-  const kuenste: Array<[string, string]> =
+  const weaponKind = c.waffen.get(r.waffe.value)?.art
+  const arts: Array<[string, string]> =
     kind === 'figur'
       ? c.figuren
           .get(id)!
           .kampfkuenste.map((k) => c.kampfkuenste.get(k)!)
-          .filter((k) => k.art === art)
+          .filter((k) => k.art === weaponKind)
           .map((k) => [k.id, `${k.name} (Hb ${k.hb})`])
       : []
-  fill(r.kunst, [['', 'Normaler Angriff'], ...kuenste])
-  r.kunstWrap.hidden = s !== 'a' || kuenste.length === 0
+  fill(r.kunst, [['', 'Normaler Angriff'], ...arts])
+  r.kunstWrap.hidden = s !== 'a' || arts.length === 0
   // „Mit ihm gesprochen“ nur bei Gegnern mit „Ich vergebe dir“
-  const hatVergeben = kind === 'gegner' && c.gegner.get(id)!.faehigkeiten.includes('ich_vergebe_dir')
-  r.gesprochenWrap.hidden = !hatVergeben
+  const hasAssigned = kind === 'gegner' && c.gegner.get(id)!.faehigkeiten.includes('ich_vergebe_dir')
+  r.gesprochenWrap.hidden = !hasAssigned
 }
 
 function buildUnit(s: Side): CombatUnit {
   const r = sideRefs(s)
-  const { kind, id } = parseEinheit(r.einheit.value)
+  const { kind, id } = parseUnit(r.einheit.value)
   const g = c.gelaende.get(r.gelaende.value)!
   const terrain = { avoid: g.bonus.ausweichen, def: g.bonus.def, res: g.bonus.res }
-  const ohne = !r.gesprochenWrap.hidden && r.gesprochen.checked ? ['ich_vergebe_dir'] : []
-  const opts = { terrain, waffe: r.waffe.value, ohneFaehigkeiten: ohne }
-  let u = kind === 'figur' ? figurEinheit(c, id, opts) : enemyUnit(c, id, Math.max(1, Number(r.stufe.value) || 1), opts)
+  const without = !r.gesprochenWrap.hidden && r.gesprochen.checked ? ['ich_vergebe_dir'] : []
+  const opts = { terrain, waffe: r.waffe.value, ohneFaehigkeiten: without }
+  let u = kind === 'figur' ? characterUnit(c, id, opts) : enemyUnit(c, id, Math.max(1, Number(r.stufe.value) || 1), opts)
   const maxHp = u.stats.hp
   const hp = r.hp.value === '' ? maxHp : Math.max(1, Math.min(maxHp, Number(r.hp.value)))
-  const erstarrung = Number(r.erstarrung.value)
+  const torpor = Number(r.erstarrung.value)
   u = {
     ...u,
     maxHp,
     stats: { ...u.stats, hp },
     predictable: r.vorhersehbar.checked,
-    tags: erstarrung >= 1 ? [...u.tags, 'erstarrt'] : u.tags,
-    bonus: { ...u.bonus, hit: (u.bonus?.hit ?? 0) + (erstarrung >= 1 ? -10 : 0) },
+    tags: torpor >= 1 ? [...u.tags, 'erstarrt'] : u.tags,
+    bonus: { ...u.bonus, hit: (u.bonus?.hit ?? 0) + (torpor >= 1 ? -10 : 0) },
   }
   r.info.textContent = `HP ${hp}/${maxHp} · Str ${u.stats.str} · Mag ${u.stats.mag} · Spd ${u.stats.spd} · Dex ${u.stats.dex} · Def ${u.stats.def} · Res ${u.stats.res} · Lck ${u.stats.lck} · ${u.movement}`
   return u
@@ -177,16 +177,16 @@ function update() {
   const a = buildUnit('a')
   const d = buildUnit('d')
   const distance = Number($<HTMLSelectElement>('distanz').value)
-  const kunstId = $<HTMLSelectElement>('a-kunst').value
-  const art = kunstId ? toArt(c.kampfkuenste.get(kunstId)!) : undefined
+  const artId = $<HTMLSelectElement>('a-kunst').value
+  const weaponKind = artId ? toArt(c.kampfkuenste.get(artId)!) : undefined
   // Erstarrung 3+ beim Verteidiger: kein Gegenangriff (04 §1)
-  const dErst = Number($<HTMLSelectElement>('d-erstarrung').value)
-  const aErst = Number($<HTMLSelectElement>('a-erstarrung').value)
+  const dTorpor = Number($<HTMLSelectElement>('d-erstarrung').value)
+  const aTorpor = Number($<HTMLSelectElement>('a-erstarrung').value)
   const noCounter: SkillEffect = { typ: 'regel', regel: 'kein_gegenangriff_gegner' }
-  const attacker = dErst >= 3 ? { ...a, effects: [...(a.effects ?? []), noCounter] } : a
+  const attacker = dTorpor >= 3 ? { ...a, effects: [...(a.effects ?? []), noCounter] } : a
   const out = $<HTMLElement>('forecast')
   const btn = $<HTMLButtonElement>('angreifen')
-  if (aErst >= 4) {
+  if (aTorpor >= 4) {
     current = null
     out.replaceChildren(el('p', { class: 'warn' }, `${a.name} ist handlungsunfähig (Erstarrung 4) und kann nicht angreifen.`))
     btn.disabled = true
@@ -194,14 +194,14 @@ function update() {
   }
   let fc: Forecast
   try {
-    fc = forecast(attacker, d, distance, art ? { art } : {})
+    fc = forecast(attacker, d, distance, weaponKind ? { art: weaponKind } : {})
   } catch (e) {
     current = null
     out.replaceChildren(el('p', { class: 'warn' }, (e as Error).message.replace('erreicht', 'erreicht mit dieser Waffe').concat('.')))
     btn.disabled = true
     return
   }
-  current = { a: attacker, d, distance, ...(art ? { art } : {}) }
+  current = { a: attacker, d, distance, ...(weaponKind ? { art: weaponKind } : {}) }
   btn.disabled = false
   renderForecast(fc, a, d)
 }
@@ -287,21 +287,21 @@ function swap() {
   }
   $<HTMLInputElement>('a-stufe').dataset.for = ''
   $<HTMLInputElement>('d-stufe').dataset.for = ''
-  const aStufe = $<HTMLInputElement>('a-stufe').value
-  const dStufe = $<HTMLInputElement>('d-stufe').value
+  const aLevel = $<HTMLInputElement>('a-stufe').value
+  const dLevel = $<HTMLInputElement>('d-stufe').value
   const aHp = $<HTMLInputElement>('a-hp').value
   const dHp = $<HTMLInputElement>('d-hp').value
   syncSide('a')
   syncSide('d')
-  $<HTMLInputElement>('a-stufe').value = aStufe
-  $<HTMLInputElement>('d-stufe').value = dStufe
+  $<HTMLInputElement>('a-stufe').value = aLevel
+  $<HTMLInputElement>('d-stufe').value = dLevel
   $<HTMLInputElement>('a-hp').value = aHp
   $<HTMLInputElement>('d-hp').value = dHp
   update()
 }
 
 // ── Proben ───────────────────────────────────────────────────────────────────
-const WERTE: Array<[string, string]> = [
+const STATS: Array<[string, string]> = [
   ['wissen', 'Wissen'],
   ['weisheit', 'Weisheit'],
   ['wille', 'Wille'],
@@ -315,11 +315,11 @@ const WERTE: Array<[string, string]> = [
 
 function probeFill() {
   const fid = $<HTMLSelectElement>('p-figur').value
-  const wert = $<HTMLSelectElement>('p-wert').value
+  const value = $<HTMLSelectElement>('p-wert').value
   if (!fid) return
-  const m = figurMental(c, fid) as Record<string, number>
-  const s = figurEinheit(c, fid).stats as unknown as Record<string, number>
-  $<HTMLInputElement>('p-value').value = String(m[wert] ?? s[wert] ?? 0)
+  const m = characterMental(c, fid) as Record<string, number>
+  const s = characterUnit(c, fid).stats as unknown as Record<string, number>
+  $<HTMLInputElement>('p-value').value = String(m[value] ?? s[value] ?? 0)
   probeUpdate()
 }
 
@@ -351,8 +351,8 @@ function probeRoll() {
 function init() {
   for (const s of ['a', 'd'] as Side[]) {
     const r = sideRefs(s)
-    fill(r.einheit, EINHEITEN, false)
-    fill(r.gelaende, GELAENDE, false)
+    fill(r.einheit, UNITS, false)
+    fill(r.gelaende, TERRAIN, false)
     fill(
       r.erstarrung,
       [
@@ -372,7 +372,7 @@ function init() {
     [...c.figuren.values()].map((f) => [f.id, f.name.split(' ')[0]!]),
     false,
   )
-  fill($<HTMLSelectElement>('p-wert'), WERTE, false)
+  fill($<HTMLSelectElement>('p-wert'), STATS, false)
   fill(
     $<HTMLSelectElement>('p-schwierigkeit'),
     [

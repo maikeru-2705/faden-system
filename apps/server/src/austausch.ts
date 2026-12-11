@@ -3,85 +3,85 @@
  * Abhängigkeiten kommen von selbst mit: eine Begegnung bringt ihre Karte und Gegnervorlagen, Figuren und
  * Vorlagen ihre Kategorie und eigenen Fähigkeiten/Techniken, Beschwörer die gerufene Vorlage.
  */
-import { EIGEN_PRAEFIX, type Content } from '@faden/content'
-import { ID_MUSTER, INHALT_ARTEN, leereInhalte, type InhaltArt, type Inhalte } from '@faden/content/dateien'
+import { OWN_PREFIX, type Content } from '@faden/content'
+import { ID_PATTERN, CONTENT_KINDS, emptyContent, type ContentKind, type ContentFiles } from '@faden/content/dateien'
 
-export const AUSTAUSCH_FORMAT = 'faden-inhalte'
-export const AUSTAUSCH_VERSION = 1
+export const EXCHANGE_FORMAT = 'faden-inhalte'
+export const EXCHANGE_VERSION = 1
 
-export interface Austausch {
-  format: typeof AUSTAUSCH_FORMAT
+export interface Exchange {
+  format: typeof EXCHANGE_FORMAT
   version: number
   erstellt: string
-  inhalte: Inhalte
+  inhalte: ContentFiles
   /** Bildschlüssel → data-URL (base64). */
   bilder?: Record<string, string>
 }
 
-export interface Eintrag {
-  art: InhaltArt
+export interface Entry {
+  art: ContentKind
   id: string
 }
 
-const schluessel = (e: Eintrag) => `${e.art}:${e.id}`
+const key = (e: Entry) => `${e.art}:${e.id}`
 
 /** Alle Texte in einem Wert (tief), um Verweise zu finden. */
-function texte(x: unknown, out = new Set<string>()): Set<string> {
+function texts(x: unknown, out = new Set<string>()): Set<string> {
   if (typeof x === 'string') out.add(x)
-  else if (Array.isArray(x)) for (const y of x) texte(y, out)
-  else if (x && typeof x === 'object') for (const y of Object.values(x)) texte(y, out)
+  else if (Array.isArray(x)) for (const y of x) texts(y, out)
+  else if (x && typeof x === 'object') for (const y of Object.values(x)) texts(y, out)
   return out
 }
 
 /** Auswahl plus alles, was sie braucht. */
-export function mitAbhaengigkeiten(c: Content, auswahl: Eintrag[]): Eintrag[] {
-  const drin = new Map<string, Eintrag>()
-  const offen = [...auswahl]
-  const dazu = (art: InhaltArt, id: string) => {
-    if ((c[art] as ReadonlyMap<string, unknown>).has(id) && !drin.has(`${art}:${id}`)) offen.push({ art, id })
+export function withDependencies(c: Content, selection: Entry[]): Entry[] {
+  const inside = new Map<string, Entry>()
+  const open = [...selection]
+  const add = (kind: ContentKind, id: string) => {
+    if ((c[kind] as ReadonlyMap<string, unknown>).has(id) && !inside.has(`${kind}:${id}`)) open.push({ art: kind, id })
   }
-  const beschwoert = (fid: string) => {
-    for (const fx of c.faehigkeiten.get(fid)?.effekte ?? []) if (fx.typ === 'phase' && fx.beschwoeren) dazu('gegner', fx.beschwoeren.vorlage)
+  const summoned = (fid: string) => {
+    for (const fx of c.faehigkeiten.get(fid)?.effekte ?? []) if (fx.typ === 'phase' && fx.beschwoeren) add('gegner', fx.beschwoeren.vorlage)
   }
-  while (offen.length) {
-    const e = offen.pop()!
-    if (drin.has(schluessel(e))) continue
+  while (open.length) {
+    const e = open.pop()!
+    if (inside.has(key(e))) continue
     const x = (c[e.art] as ReadonlyMap<string, unknown>).get(e.id) as Record<string, unknown> | undefined
     if (!x) continue
     // Eingebaute Fähigkeiten und Techniken gehören zum System, nicht in den Austausch
-    if ((e.art === 'faehigkeiten' || e.art === 'kampfkuenste') && !e.id.startsWith(EIGEN_PRAEFIX)) continue
-    drin.set(schluessel(e), e)
-    const t = texte(x)
+    if ((e.art === 'faehigkeiten' || e.art === 'kampfkuenste') && !e.id.startsWith(OWN_PREFIX)) continue
+    inside.set(key(e), e)
+    const t = texts(x)
     t.delete(e.id)
     if (e.art === 'begegnungen') {
-      dazu('karten', String(x.karte))
-      for (const s of t) if (c.gegner.has(s)) dazu('gegner', s)
+      add('karten', String(x.karte))
+      for (const s of t) if (c.gegner.has(s)) add('gegner', s)
     }
     if (e.art === 'figuren' || e.art === 'gegner') {
-      dazu('kategorien', String(x.kategorie))
+      add('kategorien', String(x.kategorie))
       for (const s of t) {
-        if (!s.startsWith(EIGEN_PRAEFIX)) continue
-        dazu('faehigkeiten', s)
-        dazu('kampfkuenste', s)
+        if (!s.startsWith(OWN_PREFIX)) continue
+        add('faehigkeiten', s)
+        add('kampfkuenste', s)
       }
     }
-    if (e.art === 'gegner') for (const fid of (x.faehigkeiten as string[] | undefined) ?? []) beschwoert(fid)
-    if (e.art === 'faehigkeiten') beschwoert(e.id)
+    if (e.art === 'gegner') for (const fid of (x.faehigkeiten as string[] | undefined) ?? []) summoned(fid)
+    if (e.art === 'faehigkeiten') summoned(e.id)
   }
-  return [...drin.values()].sort((a, b) => INHALT_ARTEN.indexOf(a.art) - INHALT_ARTEN.indexOf(b.art) || a.id.localeCompare(b.id))
+  return [...inside.values()].sort((a, b) => CONTENT_KINDS.indexOf(a.art) - CONTENT_KINDS.indexOf(b.art) || a.id.localeCompare(b.id))
 }
 
 /** Alles, was die SL angelegt hat (eingebaute Fähigkeiten/Techniken nicht). */
-export function alleEintraege(c: Content): Eintrag[] {
-  return INHALT_ARTEN.flatMap((art) =>
-    [...(c[art] as ReadonlyMap<string, { id: string }>).keys()]
-      .filter((id) => (art !== 'faehigkeiten' && art !== 'kampfkuenste') || id.startsWith(EIGEN_PRAEFIX))
-      .map((id) => ({ art, id })),
+export function allEntries(c: Content): Entry[] {
+  return CONTENT_KINDS.flatMap((kind) =>
+    [...(c[kind] as ReadonlyMap<string, { id: string }>).keys()]
+      .filter((id) => (kind !== 'faehigkeiten' && kind !== 'kampfkuenste') || id.startsWith(OWN_PREFIX))
+      .map((id) => ({ art: kind, id })),
   )
 }
 
 /** Bildschlüssel, die zu einem Eintrag gehören. */
-export function bildSchluessel(e: Eintrag): string[] {
+export function imageKey(e: Entry): string[] {
   switch (e.art) {
     case 'figuren':
       return [`figur_${e.id}`, `krit_figur_${e.id}`]
@@ -96,43 +96,43 @@ export function bildSchluessel(e: Eintrag): string[] {
   }
 }
 
-export function exportieren(c: Content, eintraege: Eintrag[]): Austausch {
-  const inhalte = leereInhalte()
-  for (const e of eintraege) {
+export function exportContent(c: Content, entries: Entry[]): Exchange {
+  const content = emptyContent()
+  for (const e of entries) {
     const x = (c[e.art] as ReadonlyMap<string, unknown>).get(e.id)
-    if (x) inhalte[e.art].push(x)
+    if (x) content[e.art].push(x)
   }
-  return { format: AUSTAUSCH_FORMAT, version: AUSTAUSCH_VERSION, erstellt: new Date().toISOString(), inhalte }
+  return { format: EXCHANGE_FORMAT, version: EXCHANGE_VERSION, erstellt: new Date().toISOString(), inhalte: content }
 }
 
 /** Prüft die Hülle einer Austauschdatei; gibt die Einträge mit Daten zurück oder einen Fehlertext. */
-export function austauschLesen(roh: unknown): { eintraege: Array<Eintrag & { daten: Record<string, unknown> }>; bilder: Record<string, string> } | string {
-  const a = roh as Partial<Austausch> | null
-  if (!a || typeof a !== 'object' || a.format !== AUSTAUSCH_FORMAT) return 'Das ist keine Inhalte-Datei der Plattform.'
-  if (typeof a.version !== 'number' || a.version > AUSTAUSCH_VERSION) return 'Diese Datei stammt aus einer neueren Version der Plattform.'
+export function readExchange(raw: unknown): { eintraege: Array<Entry & { daten: Record<string, unknown> }>; bilder: Record<string, string> } | string {
+  const a = raw as Partial<Exchange> | null
+  if (!a || typeof a !== 'object' || a.format !== EXCHANGE_FORMAT) return 'Das ist keine Inhalte-Datei der Plattform.'
+  if (typeof a.version !== 'number' || a.version > EXCHANGE_VERSION) return 'Diese Datei stammt aus einer neueren Version der Plattform.'
   if (!a.inhalte || typeof a.inhalte !== 'object') return 'Die Datei enthält keine Inhalte.'
-  const eintraege: Array<Eintrag & { daten: Record<string, unknown> }> = []
-  for (const art of INHALT_ARTEN) {
-    const liste = (a.inhalte as Partial<Inhalte>)[art] ?? []
-    if (!Array.isArray(liste)) return `„${art}“ ist keine Liste.`
-    for (const daten of liste) {
-      const id = (daten as { id?: unknown } | null)?.id
-      if (!daten || typeof daten !== 'object' || Array.isArray(daten) || typeof id !== 'string' || !ID_MUSTER.test(id))
-        return `Ein Eintrag in „${art}“ hat keine gültige ID.`
-      if ((art === 'faehigkeiten' || art === 'kampfkuenste') && !id.startsWith(EIGEN_PRAEFIX))
-        return `„${id}“: Eigene Fähigkeiten und Techniken beginnen mit „${EIGEN_PRAEFIX}“.`
-      eintraege.push({ art, id, daten: daten as Record<string, unknown> })
+  const entries: Array<Entry & { daten: Record<string, unknown> }> = []
+  for (const kind of CONTENT_KINDS) {
+    const list = (a.inhalte as Partial<ContentFiles>)[kind] ?? []
+    if (!Array.isArray(list)) return `„${kind}“ ist keine Liste.`
+    for (const data of list) {
+      const id = (data as { id?: unknown } | null)?.id
+      if (!data || typeof data !== 'object' || Array.isArray(data) || typeof id !== 'string' || !ID_PATTERN.test(id))
+        return `Ein Eintrag in „${kind}“ hat keine gültige ID.`
+      if ((kind === 'faehigkeiten' || kind === 'kampfkuenste') && !id.startsWith(OWN_PREFIX))
+        return `„${id}“: Eigene Fähigkeiten und Techniken beginnen mit „${OWN_PREFIX}“.`
+      entries.push({ art: kind, id, daten: data as Record<string, unknown> })
     }
   }
-  const bilder: Record<string, string> = {}
-  for (const [k, v] of Object.entries(a.bilder ?? {})) if (typeof v === 'string') bilder[k] = v
-  return { eintraege, bilder }
+  const images: Record<string, string> = {}
+  for (const [k, v] of Object.entries(a.bilder ?? {})) if (typeof v === 'string') images[k] = v
+  return { eintraege: entries, bilder: images }
 }
 
 /** data-URL → Bytes (nur Bilder). */
-export function datenUrlBytes(url: string): Buffer | null {
+export function dataUrlBytes(url: string): Buffer | null {
   const m = /^data:image\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/=]+)$/.exec(url)
   return m ? Buffer.from(m[2]!, 'base64') : null
 }
 
-export const anzeigeName = (x: Record<string, unknown> | undefined, id: string) => String(x?.name ?? x?.titel ?? id)
+export const displayName = (x: Record<string, unknown> | undefined, id: string) => String(x?.name ?? x?.titel ?? id)

@@ -7,14 +7,14 @@
  * außer bei „kein Nachsetzen“. Stäbe und Magie haben keine Kampftechniken.
  */
 import type { z } from 'zod'
-import type { KampfkunstSchema } from '../schemas.ts'
+import type { CombatArtSchema } from '../schemas.ts'
 
-type In = z.input<typeof KampfkunstSchema>
+type In = z.input<typeof CombatArtSchema>
 
 const FW3H = (en: string) => `FW (${en}), Name 3H`
 const FWT = (en: string) => `FW (${en}), Name übersetzt`
 
-export const kampfkuenste: In[] = [
+export const combatArts: In[] = [
   // ── Schwert ─────────────────────────────────────────────────────────────────
   { id: 'zornesschlag', name: 'Zornesschlag', art: 'schwert', rang: 'D', hb: 2, mt: 4, hit: 10, herkunft: FW3H('Wrath Strike'), beschreibung: 'Grundtechnik: sicherer Treffer.' },
   { id: 'nebelschlitzer', name: 'Nebelschlitzer', art: 'schwert', rang: 'D', hb: 2, mt: 3, bonus: { avoid: 10 }, herkunft: FW3H('Haze Slice'), beschreibung: 'Ausweichen +10 im Kampf.' },

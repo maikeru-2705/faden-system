@@ -5,21 +5,21 @@
  * hb = Nutzungen je Begegnung, jeder Angriff oder jede Heilung kostet eine.
  */
 import type { z } from 'zod'
-import type { WaffeSchema } from '../schemas.ts'
+import type { WeaponSchema } from '../schemas.ts'
 
-type In = z.input<typeof WaffeSchema>
-type Zeile = [id: string, name: string, mt: number, hit: number, krit: number, wt: number, hb: number, rang: In['rang']]
+type In = z.input<typeof WeaponSchema>
+type Line = [id: string, name: string, mt: number, hit: number, crit: number, wt: number, hb: number, rankValue: In['rang']]
 
-const reihe = (art: In['art'], basis: Omit<In, 'id' | 'name' | 'art' | 'mt' | 'hit' | 'krit' | 'wt' | 'hb' | 'rang'>, zeilen: Zeile[]): In[] =>
-  zeilen.map(([id, name, mt, hit, krit, wt, hb, rang]) => ({ id, name, art, mt, hit, krit, wt, hb, rang, ...basis }))
+const row = (kind: In['art'], base: Omit<In, 'id' | 'name' | 'art' | 'mt' | 'hit' | 'krit' | 'wt' | 'hb' | 'rang'>, lines: Line[]): In[] =>
+  lines.map(([id, name, mt, hit, crit, wt, hb, rankValue]) => ({ id, name, art: kind, mt, hit, krit: crit, wt, hb, rang: rankValue, ...base }))
 
 const phys1 = { rw: [1, 1] as [number, number], schadensart: 'physisch' as const }
 const mag12 = { rw: [1, 2] as [number, number], schadensart: 'magisch' as const }
 const zauber12 = { ...mag12, zauber: true }
 
-export const waffen: In[] = [
+export const weapons: In[] = [
   // ── Schwert: genau, leicht; Nachsetzen ×1,2 ──────────────────────────────
-  ...reihe('schwert', phys1, [
+  ...row('schwert', phys1, [
     ['bronzeschwert', 'Bronzeschwert', 3, 100, 0, 3, 30, 'E'],
     ['eisenschwert', 'Eisenschwert', 5, 90, 0, 5, 25, 'E'],
     ['stahlschwert', 'Stahlschwert', 8, 85, 0, 8, 20, 'D'],
@@ -30,7 +30,7 @@ export const waffen: In[] = [
   { id: 'panzerbrecher', name: 'Panzerbrecher', art: 'schwert', mt: 7, hit: 75, krit: 0, wt: 9, hb: 15, rang: 'D', ...phys1, effektivGegen: ['gepanzert'] },
 
   // ── Lanze: ausgewogen; effektiv gegen Beritten ───────────────────────────
-  ...reihe('lanze', { ...phys1, effektivGegen: ['beritten'] }, [
+  ...row('lanze', { ...phys1, effektivGegen: ['beritten'] }, [
     ['bronzelanze', 'Bronzelanze', 4, 90, 0, 5, 30, 'E'],
     ['eisenlanze', 'Eisenlanze', 6, 80, 0, 7, 25, 'E'],
     ['stahllanze', 'Stahllanze', 9, 75, 0, 10, 20, 'D'],
@@ -41,7 +41,7 @@ export const waffen: In[] = [
   { id: 'wurfspeer', name: 'Wurfspeer', art: 'lanze', mt: 5, hit: 70, krit: 0, wt: 9, hb: 15, rang: 'D', rw: [1, 2], schadensart: 'physisch', effektivGegen: ['beritten'] },
 
   // ── Axt: schwer, wuchtig; Treffer macht mindestens 5 Schaden ────────────
-  ...reihe('axt', phys1, [
+  ...row('axt', phys1, [
     ['bronzeaxt', 'Bronzeaxt', 6, 75, 0, 7, 30, 'E'],
     ['eisenaxt', 'Eisenaxt', 8, 70, 0, 10, 25, 'E'],
     ['stahlaxt', 'Stahlaxt', 11, 65, 0, 13, 20, 'D'],
@@ -52,7 +52,7 @@ export const waffen: In[] = [
   { id: 'hammer', name: 'Hammer', art: 'axt', mt: 10, hit: 60, krit: 0, wt: 13, hb: 15, rang: 'D', ...phys1, effektivGegen: ['gepanzert'] },
 
   // ── Bogen: Fernkampf; super-effektiv (×3) gegen Flieger ─────────────────
-  ...reihe('bogen', { rw: [2, 2], schadensart: 'physisch', superEffektivGegen: ['flieger'] }, [
+  ...row('bogen', { rw: [2, 2], schadensart: 'physisch', superEffektivGegen: ['flieger'] }, [
     ['bronzebogen', 'Bronzebogen', 4, 90, 0, 3, 30, 'E'],
     ['eisenbogen', 'Eisenbogen', 6, 85, 0, 5, 25, 'E'],
     ['stahlbogen', 'Stahlbogen', 9, 80, 0, 7, 20, 'D'],
@@ -63,7 +63,7 @@ export const waffen: In[] = [
   { id: 'langbogen', name: 'Langbogen', art: 'bogen', mt: 8, hit: 65, krit: 0, wt: 9, hb: 15, rang: 'C', rw: [2, 3], schadensart: 'physisch', superEffektivGegen: ['flieger'] },
 
   // ── Faust: schnell, leicht, hohe Krit ────────────────────────────────────
-  ...reihe('faust', phys1, [
+  ...row('faust', phys1, [
     ['bronzefaust', 'Bronzefaust', 2, 100, 5, 1, 30, 'E'],
     ['eisenfaust', 'Eisenfaust', 3, 95, 10, 2, 25, 'E'],
     ['stahlfaust', 'Stahlfaust', 6, 90, 10, 4, 20, 'D'],
@@ -74,22 +74,22 @@ export const waffen: In[] = [
   // ── Wunschmagie (Angriffsmagie, Zauber E-121): Licht, Bilder, Möglichkeit ─
   // hb = Nutzungen je Begegnung.
   // Nur die starken Zauber (ab Rang B) sind effektiv gegen Geschriebene (E-53).
-  ...reihe('wunschmagie', zauber12, [
+  ...row('wunschmagie', zauber12, [
     ['funke', 'Funke', 4, 90, 0, 3, 12, 'E'],
     ['lichtstrahl', 'Lichtstrahl', 7, 85, 5, 5, 8, 'D'],
   ]),
-  ...reihe('wunschmagie', { ...zauber12, effektivGegen: ['geschrieben'] }, [
+  ...row('wunschmagie', { ...zauber12, effektivGegen: ['geschrieben'] }, [
     ['morgenlicht', 'Morgenlicht', 11, 80, 5, 7, 5, 'B'],
     ['erstes_licht', 'Erstes Licht', 14, 85, 10, 8, 3, 'A'],
   ]),
 
   // ── Willensmagie (Angriffsmagie, Zauber E-121): Feuer, Bann, Kraft ───────
   // Nur die starken Zauber (ab Rang B) sind effektiv gegen die Leere (E-53).
-  ...reihe('willensmagie', zauber12, [
+  ...row('willensmagie', zauber12, [
     ['glut', 'Glut', 5, 85, 0, 4, 12, 'E'],
     ['flamme', 'Flamme', 8, 80, 0, 6, 8, 'D'],
   ]),
-  ...reihe('willensmagie', { ...zauber12, effektivGegen: ['leer'] }, [
+  ...row('willensmagie', { ...zauber12, effektivGegen: ['leer'] }, [
     ['lohe', 'Lohe', 12, 75, 5, 8, 5, 'B'],
     ['ewige_flamme', 'Ewige Flamme', 15, 80, 10, 9, 3, 'A'],
   ]),

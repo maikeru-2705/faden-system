@@ -11,21 +11,21 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   classCap,
   enemyUnit,
-  figurEinheit,
-  figurFaehigkeiten,
-  figurMental,
-  figurWaffen,
-  FigurSchema,
-  gelernteFaehigkeiten,
-  gelernteKuenste,
-  GegnerSchema,
-  ERSCHAFFUNG,
+  characterUnit,
+  characterAbilities,
+  characterMental,
+  characterWeapons,
+  CharacterSchema,
+  learnedAbilities,
+  learnedArts,
+  EnemySchema,
+  CREATION,
   SLOTS,
-  zauberVon,
+  spellsOf,
   type Content,
-  type Figur,
-  type Gegner,
-  type Kategorie,
+  type Character,
+  type Enemy,
+  type Category,
 } from '@faden/content'
 import {
   attackPower,
@@ -41,25 +41,25 @@ import {
   type CombatUnit,
   type Rank,
 } from '@faden/rules'
-import type { Befehl, Spielstand } from '@faden/game'
+import type { Command, GameState } from '@faden/game'
 import type { CSSProperties } from 'react'
-import type { Ich } from '../api.ts'
-import { SpielerfigurAnsicht } from '../figuren/Figuren.tsx'
-import { Erschaffung } from '../figuren/Erschaffung.tsx'
-import { api, ApiFehler } from '../api.ts'
-import { content, heldenAuswahl, inhaltFuer, pruefeEntwurf } from '../inhalt.ts'
-import { GespraecheEditor } from './GespraecheEditor.tsx'
-import { WAFFENART_NAME, WERT_NAME } from '../figuren/bogen.ts'
-import { ErbeBogen } from '../figuren/ErbeBogen.tsx'
-import { FAMILIE_NAME, ROLLE_NAME } from '../EinheitDetails.tsx'
-import { WERT_ERKLAERUNG } from '../erklaerungen.ts'
+import type { Me } from '../api.ts'
+import { PlayerCharacterView } from '../figuren/Figuren.tsx'
+import { Creation } from '../figuren/Erschaffung.tsx'
+import { api, ApiError } from '../api.ts'
+import { content, heroOptions, contentFor, checkDraft } from '../inhalt.ts'
+import { DialoguesEditor } from './GespraecheEditor.tsx'
+import { WEAPON_TYPE_NAME, STAT_LABEL } from '../figuren/bogen.ts'
+import { HeirSheet } from '../figuren/ErbeBogen.tsx'
+import { FAMILY_NAME, ROLE_NAME } from '../EinheitDetails.tsx'
+import { STAT_EXPLANATION } from '../erklaerungen.ts'
 import { Symbol } from '../Symbol.tsx'
-import { idAusName } from './werkzeuge.ts'
+import { idFromName } from './werkzeuge.ts'
 
-type Art = 'figuren' | 'gegner'
-type Meldung = { text: string; probleme?: string[]; gut?: boolean } | null
+type Kind = 'figuren' | 'gegner'
+type Notice = { text: string; probleme?: string[]; gut?: boolean } | null
 const MENTAL = ['wissen', 'weisheit', 'wille', 'wunsch'] as const
-const STUFE_NAME: Record<string, string> = {
+const LEVEL_NAME: Record<string, string> = {
   grund: 'Grund',
   anfaenger: 'Anfänger',
   spezialist: 'Spezialist',
@@ -68,7 +68,7 @@ const STUFE_NAME: Record<string, string> = {
   lore: 'Lore',
 }
 
-const ERBE_ABSCHNITTE = [
+const HEIR_SECTIONS = [
   { id: 'grund', name: 'Grunddaten' },
   { id: 'klasse', name: 'Klasse & Werte' },
   { id: 'waffen', name: 'Waffen' },
@@ -76,19 +76,19 @@ const ERBE_ABSCHNITTE = [
   { id: 'steckbrief', name: 'Steckbrief' },
   { id: 'spiel', name: 'Im Spiel' },
 ] as const
-const GEGNER_ABSCHNITTE = [
+const ENEMY_SECTIONS = [
   { id: 'grund', name: 'Grunddaten' },
   { id: 'werte', name: 'Werte' },
   { id: 'linie', name: 'Klassen & Waffen' },
   { id: 'faehigkeiten', name: 'Fähigkeiten' },
   { id: 'gespraeche', name: 'Gespräche' },
 ] as const
-type Abschnitt = (typeof ERBE_ABSCHNITTE)[number]['id'] | (typeof GEGNER_ABSCHNITTE)[number]['id']
+type Section = (typeof HEIR_SECTIONS)[number]['id'] | (typeof ENEMY_SECTIONS)[number]['id']
 
 /** Welcher Abschnitt ein Problem der Prüfung betrifft (für die Markierung am Reiter). */
-function abschnittVonProblem(art: Art, p: string): Abschnitt {
+function sectionOfProblem(kind: Kind, p: string): Section {
   const t = p.toLowerCase()
-  if (art === 'gegner')
+  if (kind === 'gegner')
     return /gespräch/.test(t)
       ? 'gespraeche'
       : /linie|klasse|waffe/.test(t)
@@ -106,51 +106,51 @@ function abschnittVonProblem(art: Art, p: string): Abschnitt {
 }
 
 /** Kategorien in der Reihenfolge der SL. */
-const kategorienSortiert = (): Kategorie[] => [...content.kategorien.values()].sort((a, b) => a.reihenfolge - b.reihenfolge || a.name.localeCompare(b.name))
+const categoriesSorted = (): Category[] => [...content.kategorien.values()].sort((a, b) => a.reihenfolge - b.reihenfolge || a.name.localeCompare(b.name))
 
 /** Erste Grundklasse mit einer Waffe ihrer Hauptart (für leere Vorlagen). */
-function startKlasse() {
-  const klasse = [...content.klassen.values()].find((k) => k.spielbar && k.stufe === 'grund') ?? [...content.klassen.values()][0]!
-  const art = klasse.waffen.haupt[0]!
-  const waffe = [...content.waffen.values()]
-    .filter((w) => w.art === art && !w.natuerlich && !w.zauber)
+function startClass() {
+  const classId = [...content.klassen.values()].find((k) => k.spielbar && k.stufe === 'grund') ?? [...content.klassen.values()][0]!
+  const kind = classId.waffen.haupt[0]!
+  const weapon = [...content.waffen.values()]
+    .filter((w) => w.art === kind && !w.natuerlich && !w.zauber)
     .sort((a, b) => RANKS.indexOf(a.rang) - RANKS.indexOf(b.rang))[0]
-  return { klasse, art, waffe }
+  return { klasse: classId, art: kind, waffe: weapon }
 }
 
 /** Leere Figur, die die Erschaffungsregeln schon erfüllt (12 Punkte, 350 % Wachstum, Anlagen 16). */
-function leereFigur(k: Kategorie): Figur {
-  const E = ERSCHAFFUNG
-  const { klasse, art, waffe } = startKlasse()
-  const basis = Object.fromEntries(
+function emptyCharacter(k: Category): Character {
+  const E = CREATION
+  const { klasse: classId, art: kind, waffe: weapon } = startClass()
+  const base = Object.fromEntries(
     STAT_KEYS.map((s) => [s, s === 'hp' ? E.grundlinie.hp : E.grundlinie.sonst + (['str', 'mag', 'spd', 'dex', 'def', 'res'].includes(s) ? 2 : 0)]),
-  ) as Figur['basis']
-  const wachstum = Object.fromEntries(STAT_KEYS.map((s) => [s, s === 'hp' ? 70 : 35])) as Figur['wachstum']
-  const anlagen = Object.fromEntries(MENTAL.map((m) => [m, E.anlagenSumme / MENTAL.length])) as Figur['anlagen']
-  const persoenlich = [...content.faehigkeiten.values()].find((x) => x.quelle === 'persoenlich' && !x.stufe)
+  ) as Character['basis']
+  const growthRates = Object.fromEntries(STAT_KEYS.map((s) => [s, s === 'hp' ? 70 : 35])) as Character['wachstum']
+  const aptitudes = Object.fromEntries(MENTAL.map((m) => [m, E.anlagenSumme / MENTAL.length])) as Character['anlagen']
+  const personal = [...content.faehigkeiten.values()].find((x) => x.quelle === 'persoenlich' && !x.stufe)
   return {
     id: '',
     name: '',
     kategorie: k.id,
     titel: '',
     beschreibung: '',
-    pfad: [klasse.id],
+    pfad: [classId.id],
     stufe: 1,
-    basis,
-    wachstum,
-    anlagen,
-    persoenlich: persoenlich?.id ?? '',
+    basis: base,
+    wachstum: growthRates,
+    anlagen: aptitudes,
+    persoenlich: personal?.id ?? '',
     zusatzFaehigkeiten: [],
-    raenge: { [art]: waffe?.rang ?? 'E' },
-    inventar: waffe ? [waffe.id] : [],
+    raenge: { [kind]: weapon?.rang ?? 'E' },
+    inventar: weapon ? [weapon.id] : [],
     kampfkuenste: [],
   }
 }
 
 /** Leere Gegnervorlage: Werte wie eine frisch erschaffene Figur, eine Stufe der Linie. */
-function leererGegner(k: Kategorie): Gegner {
-  const f = leereFigur(k)
-  const { klasse, waffe } = startKlasse()
+function emptyEnemy(k: Category): Enemy {
+  const f = emptyCharacter(k)
+  const { klasse: classId, waffe: weapon } = startClass()
   return {
     id: '',
     name: '',
@@ -159,7 +159,7 @@ function leererGegner(k: Kategorie): Gegner {
     rolle: 'standard',
     basis: f.basis,
     wachstum: f.wachstum,
-    linie: [{ abStufe: 1, klasse: klasse.id, waffe: waffe?.id ?? '' }],
+    linie: [{ abStufe: 1, klasse: classId.id, waffe: weapon?.id ?? '' }],
     tags: [],
     aktionenProPhase: 1,
     faehigkeiten: [],
@@ -168,206 +168,206 @@ function leererGegner(k: Kategorie): Gegner {
   }
 }
 
-const zahl = (v: string) => (v.trim() === '' || Number.isNaN(Number(v)) ? 0 : Math.trunc(Number(v)))
-const liste = (v: string) =>
+const num = (v: string) => (v.trim() === '' || Number.isNaN(Number(v)) ? 0 : Math.trunc(Number(v)))
+const list = (v: string) =>
   v
     .split(',')
     .map((x) => x.trim())
     .filter(Boolean)
 
-export function FigurenEditor({
-  inhaltVersion,
-  stand,
-  ich,
-  befehl,
-  bilder,
-  spielerNamen,
+export function CharactersEditor({
+  inhaltVersion: contentVersion,
+  stand: gameState,
+  ich: me,
+  befehl: command,
+  bilder: images,
+  spielerNamen: playerNames,
 }: {
   inhaltVersion: number
-  stand: Spielstand
-  ich: Ich
-  befehl: (b: Befehl) => Promise<string | null>
+  stand: GameState
+  ich: Me
+  befehl: (b: Command) => Promise<string | null>
   bilder: Record<string, number>
   spielerNamen: Record<string, string>
 }) {
-  const [art, setArt] = useState<Art>('figuren')
+  const [kind, setKind] = useState<Kind>('figuren')
   /** Gewählte Spielerfigur (statt eines Inhalts) bzw. neue Spielerfigur. */
-  const [spieler, setSpieler] = useState<string | null>(null)
-  const [spielerNeu, setSpielerNeu] = useState(false)
+  const [player, setPlayer] = useState<string | null>(null)
+  const [newPlayer, setNewPlayer] = useState(false)
   /** Zugeklappte Kategorien und die gerade bearbeitete (`''` = neue). */
-  const [zu, setZu] = useState<Set<string>>(new Set())
-  const [katBearbeiten, setKatBearbeiten] = useState<string | null>(null)
+  const [closed, setClosed] = useState<Set<string>>(new Set())
+  const [catEditing, setCatEditing] = useState<string | null>(null)
   const [id, setId] = useState<string | null>(null)
-  const [neu, setNeu] = useState(false)
-  const [figur, setFigur] = useState<Figur | null>(null)
-  const [gegner, setGegner] = useState<Gegner | null>(null)
-  const [gespeichert, setGespeichert] = useState('')
-  const [meldung, setMeldung] = useState<Meldung>(null)
-  const [suche, setSuche] = useState('')
-  const [abschnitt, setAbschnitt] = useState<Abschnitt>('grund')
-  const [probleme, setProbleme] = useState<string[]>([])
+  const [isNew, setIsNew] = useState(false)
+  const [character, setCharacter] = useState<Character | null>(null)
+  const [enemy, setEnemy] = useState<Enemy | null>(null)
+  const [saved, setSaved] = useState('')
+  const [message, setMessage] = useState<Notice>(null)
+  const [search, setSearch] = useState('')
+  const [currentSection, setCurrentSection] = useState<Section>('grund')
+  const [problemList, setProblemList] = useState<string[]>([])
 
   // A handful of entries: cheap enough to sort on every render (and always current)
-  const kategorien = kategorienSortiert()
-  const aktuell = spieler || spielerNeu ? null : art === 'figuren' ? figur : gegner
-  const geaendert = neu || (!!aktuell && JSON.stringify(aktuell) !== gespeichert)
+  const categories = categoriesSorted()
+  const current = player || newPlayer ? null : kind === 'figuren' ? character : enemy
+  const changed = isNew || (!!current && JSON.stringify(current) !== saved)
 
   // Eintrag laden; kommen nur neue Inhalte (z. B. eine Kategorie gespeichert), bleibt ein ungespeicherter Entwurf stehen
-  const geladen = useRef<string | null>(null)
+  const loaded = useRef<string | null>(null)
   useEffect(() => {
-    if (neu) return
-    const schluessel = `${art}:${id}`
-    const x = id ? (art === 'figuren' ? content.figuren.get(id) : content.gegner.get(id)) : undefined
+    if (isNew) return
+    const key = `${kind}:${id}`
+    const x = id ? (kind === 'figuren' ? content.figuren.get(id) : content.gegner.get(id)) : undefined
     // Derselbe Eintrag, unverändert auf dem Server, aber ein Entwurf offen: stehen lassen
-    if (geladen.current === schluessel && geaendert && JSON.stringify(x ?? null) === gespeichert) return
-    geladen.current = schluessel
-    const kopie = x ? structuredClone(x) : null
-    if (art === 'figuren') setFigur(kopie as Figur | null)
-    else setGegner(kopie as Gegner | null)
-    setGespeichert(JSON.stringify(kopie))
+    if (loaded.current === key && changed && JSON.stringify(x ?? null) === saved) return
+    loaded.current = key
+    const copy = x ? structuredClone(x) : null
+    if (kind === 'figuren') setCharacter(copy as Character | null)
+    else setEnemy(copy as Enemy | null)
+    setSaved(JSON.stringify(copy))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, neu, art, inhaltVersion])
+  }, [id, isNew, kind, contentVersion])
 
   // Prüfung beim Tippen (kurz verzögert): dieselben Regeln wie beim Speichern
   useEffect(() => {
-    if (!aktuell || !geaendert) return setProbleme([])
+    if (!current || !changed) return setProblemList([])
     const t = setTimeout(() => {
-      const pid = aktuell.id || '__entwurf'
-      const schema = art === 'figuren' ? FigurSchema : GegnerSchema
-      const geprueft = schema.safeParse({ ...aktuell, id: pid })
-      setProbleme(geprueft.success ? pruefeEntwurf(art, geprueft.data) : geprueft.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`))
+      const pid = current.id || '__entwurf'
+      const schema = kind === 'figuren' ? CharacterSchema : EnemySchema
+      const checked = schema.safeParse({ ...current, id: pid })
+      setProblemList(checked.success ? checkDraft(kind, checked.data) : checked.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`))
     }, 350)
     return () => clearTimeout(t)
-  }, [aktuell, geaendert, art])
+  }, [current, changed, kind])
 
-  const waehle = (a: Art, x: string) => {
-    if (a !== art) setAbschnitt('grund')
-    setArt(a)
-    setSpieler(null)
-    setSpielerNeu(false)
-    setNeu(false)
+  const choose = (a: Kind, x: string) => {
+    if (a !== kind) setCurrentSection('grund')
+    setKind(a)
+    setPlayer(null)
+    setNewPlayer(false)
+    setIsNew(false)
     setId(x)
-    setMeldung(null)
+    setMessage(null)
   }
-  const waehleSpieler = (x: string | null) => {
-    setSpieler(x)
-    setSpielerNeu(x === null)
-    setNeu(false)
-    setMeldung(null)
+  const choosePlayer = (x: string | null) => {
+    setPlayer(x)
+    setNewPlayer(x === null)
+    setIsNew(false)
+    setMessage(null)
   }
   /** Neu in einer Kategorie: leere Vorlage der passenden Art. */
-  const anlegen = (k: Kategorie) => {
-    const a: Art = k.art === 'figur' ? 'figuren' : 'gegner'
-    setArt(a)
-    setSpieler(null)
-    setSpielerNeu(false)
-    if (a === 'figuren') setFigur(leereFigur(k))
-    else setGegner(leererGegner(k))
-    setNeu(true)
-    setAbschnitt('grund')
-    setMeldung({ text: `Neu in „${k.name}“ – Namen eingeben, anpassen und speichern.`, gut: true })
+  const create = (k: Category) => {
+    const a: Kind = k.art === 'figur' ? 'figuren' : 'gegner'
+    setKind(a)
+    setPlayer(null)
+    setNewPlayer(false)
+    if (a === 'figuren') setCharacter(emptyCharacter(k))
+    else setEnemy(emptyEnemy(k))
+    setIsNew(true)
+    setCurrentSection('grund')
+    setMessage({ text: `Neu in „${k.name}“ – Namen eingeben, anpassen und speichern.`, gut: true })
   }
-  const kopieren = () => {
-    if (!aktuell) return
-    const kopie = structuredClone(aktuell) as Figur & Gegner
-    kopie.id = ''
-    kopie.name = `${aktuell.name} (Kopie)`
-    if (art === 'figuren') setFigur(kopie)
-    else setGegner(kopie)
-    setNeu(true)
-    setAbschnitt('grund')
-    setMeldung({ text: 'Kopie – Namen ändern und speichern.', gut: true })
+  const copyItem = () => {
+    if (!current) return
+    const copy = structuredClone(current) as Character & Enemy
+    copy.id = ''
+    copy.name = `${current.name} (Kopie)`
+    if (kind === 'figuren') setCharacter(copy)
+    else setEnemy(copy)
+    setIsNew(true)
+    setCurrentSection('grund')
+    setMessage({ text: 'Kopie – Namen ändern und speichern.', gut: true })
   }
-  const speichern = async () => {
-    if (!aktuell) return
-    if (!aktuell.name.trim()) return setMeldung({ text: 'Bitte einen Namen eingeben.' })
-    const vergeben = [...content.figuren.keys(), ...content.gegner.keys()]
-    const nid = neu ? idAusName(aktuell.name, vergeben) : aktuell.id
-    const schema = art === 'figuren' ? FigurSchema : GegnerSchema
-    const geprueft = schema.safeParse({ ...aktuell, id: nid })
-    if (!geprueft.success)
-      return setMeldung({ text: 'Die Eingaben passen noch nicht.', probleme: geprueft.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`) })
+  const save = async () => {
+    if (!current) return
+    if (!current.name.trim()) return setMessage({ text: 'Bitte einen Namen eingeben.' })
+    const assigned = [...content.figuren.keys(), ...content.gegner.keys()]
+    const nid = isNew ? idFromName(current.name, assigned) : current.id
+    const schema = kind === 'figuren' ? CharacterSchema : EnemySchema
+    const checked = schema.safeParse({ ...current, id: nid })
+    if (!checked.success)
+      return setMessage({ text: 'Die Eingaben passen noch nicht.', probleme: checked.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`) })
     try {
-      await api.inhalteSpeichern([{ art, id: nid, daten: geprueft.data }])
-      setNeu(false)
+      await api.inhalteSpeichern([{ art: kind, id: nid, daten: checked.data }])
+      setIsNew(false)
       setId(nid)
-      setMeldung({ text: `Gespeichert („${nid}“). Gilt ab der nächsten Begegnung.`, gut: true })
+      setMessage({ text: `Gespeichert („${nid}“). Gilt ab der nächsten Begegnung.`, gut: true })
     } catch (err) {
-      setMeldung({ text: (err as Error).message, probleme: err instanceof ApiFehler ? err.probleme : undefined })
+      setMessage({ text: (err as Error).message, probleme: err instanceof ApiError ? err.problemList : undefined })
     }
   }
-  const verwerfen = () => {
-    if (neu) {
-      setNeu(false)
-      setMeldung(null)
-    } else if (art === 'figuren') setFigur(JSON.parse(gespeichert))
-    else setGegner(JSON.parse(gespeichert))
+  const discard = () => {
+    if (isNew) {
+      setIsNew(false)
+      setMessage(null)
+    } else if (kind === 'figuren') setCharacter(JSON.parse(saved))
+    else setEnemy(JSON.parse(saved))
   }
-  const loeschen = async () => {
-    if (!aktuell) return
+  const remove = async () => {
+    if (!current) return
     try {
-      await api.inhalteSpeichern([{ art, id: aktuell.id, daten: null }])
+      await api.inhalteSpeichern([{ art: kind, id: current.id, daten: null }])
       setId(null)
-      setMeldung({ text: `„${aktuell.name}“ gelöscht.`, gut: true })
+      setMessage({ text: `„${current.name}“ gelöscht.`, gut: true })
     } catch (err) {
-      setMeldung({ text: (err as Error).message, probleme: err instanceof ApiFehler ? err.probleme : undefined })
+      setMessage({ text: (err as Error).message, probleme: err instanceof ApiError ? err.problemList : undefined })
     }
   }
 
-  const passt = (name: string) => !suche || name.toLowerCase().includes(suche.toLowerCase())
-  const spielerfiguren = Object.values(stand.figuren).filter((x) => passt(x.erschaffung.name))
-  const gruppen = kategorien.map((k) => ({
+  const fits = (name: string) => !search || name.toLowerCase().includes(search.toLowerCase())
+  const playerCharacters = Object.values(gameState.figuren).filter((x) => fits(x.erschaffung.name))
+  const groups = categories.map((k) => ({
     k,
-    eintraege: ((k.art === 'figur' ? [...content.figuren.values()] : [...content.gegner.values()]) as Array<Figur | Gegner>).filter(
-      (x) => x.kategorie === k.id && passt(x.name),
+    eintraege: ((k.art === 'figur' ? [...content.figuren.values()] : [...content.gegner.values()]) as Array<Character | Enemy>).filter(
+      (x) => x.kategorie === k.id && fits(x.name),
     ),
     gesamt: (k.art === 'figur' ? [...content.figuren.values()] : [...content.gegner.values()]).filter((x) => x.kategorie === k.id).length,
   }))
-  const umschalten = (kid: string) => setZu((s) => (s.has(kid) ? new Set([...s].filter((x) => x !== kid)) : new Set([...s, kid])))
-  const kategorie = aktuell ? content.kategorien.get(aktuell.kategorie) : undefined
-  const abschnitte =
-    art === 'figuren'
-      ? ERBE_ABSCHNITTE.filter((a) => a.id !== 'spiel' || (!neu && !!figur && content.figuren.has(figur.id) && !stand.figuren[figur.id]))
-      : GEGNER_ABSCHNITTE
-  const gezeigt: Abschnitt = abschnitte.some((a) => a.id === abschnitt) ? abschnitt : 'grund'
-  const problemAbschnitte = new Set(probleme.map((p) => abschnittVonProblem(art, p)))
+  const toggle = (kid: string) => setClosed((s) => (s.has(kid) ? new Set([...s].filter((x) => x !== kid)) : new Set([...s, kid])))
+  const category = current ? content.kategorien.get(current.kategorie) : undefined
+  const sections =
+    kind === 'figuren'
+      ? HEIR_SECTIONS.filter((a) => a.id !== 'spiel' || (!isNew && !!character && content.figuren.has(character.id) && !gameState.figuren[character.id]))
+      : ENEMY_SECTIONS
+  const shown: Section = sections.some((a) => a.id === currentSection) ? currentSection : 'grund'
+  const problemSections = new Set(problemList.map((p) => sectionOfProblem(kind, p)))
 
   return (
     <main className="figuren-werkstatt">
       <section className="panel figuren-werkstatt-liste">
         <div className="faeh-suche">
-          <input type="search" placeholder="Alle Figuren durchsuchen …" value={suche} onChange={(e) => setSuche(e.target.value)} aria-label="Suchen" />
+          <input type="search" placeholder="Alle Figuren durchsuchen …" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Suchen" />
         </div>
         {/* Spielerfiguren: feste Gruppe oben (Erschaffung, Freigabe, Bogen) */}
         <div className="kategorie-gruppe" style={{ '--kat': 'var(--spieler)' } as CSSProperties}>
           <div className="kategorie-kopf">
-            <button className="kategorie-umschalter" aria-expanded={!zu.has('__spieler')} onClick={() => umschalten('__spieler')}>
+            <button className="kategorie-umschalter" aria-expanded={!closed.has('__spieler')} onClick={() => toggle('__spieler')}>
               <span className="kategorie-pfeil" aria-hidden="true">
-                {zu.has('__spieler') ? '▸' : '▾'}
+                {closed.has('__spieler') ? '▸' : '▾'}
               </span>
               <span className="kategorie-name">Spielerfiguren</span>
-              <span className="kategorie-zahl">{Object.keys(stand.figuren).length}</span>
+              <span className="kategorie-zahl">{Object.keys(gameState.figuren).length}</span>
             </button>
             <button
               className="leise symbol"
               title="Neue Spielerfigur erschaffen"
               aria-label="Neue Spielerfigur"
-              disabled={geaendert}
-              onClick={() => waehleSpieler(null)}
+              disabled={changed}
+              onClick={() => choosePlayer(null)}
             >
               <Symbol name="plus" />
             </button>
           </div>
-          {!zu.has('__spieler') && (
+          {!closed.has('__spieler') && (
             <ul className="werkstatt-eintraege">
-              {spielerfiguren.length === 0 && (
+              {playerCharacters.length === 0 && (
                 <li className="hinweis klein kategorie-leer">
-                  {suche ? 'Kein Treffer.' : 'Noch keine. Spieler erschaffen ihre Figuren selbst und reichen sie ein.'}
+                  {search ? 'Kein Treffer.' : 'Noch keine. Spieler erschaffen ihre Figuren selbst und reichen sie ein.'}
                 </li>
               )}
-              {spielerfiguren.map((x) => (
+              {playerCharacters.map((x) => (
                 <li key={x.id}>
-                  <button className={`faeh-eintrag ${x.id === spieler ? 'gewaehlt' : ''}`} disabled={geaendert} onClick={() => waehleSpieler(x.id)}>
+                  <button className={`faeh-eintrag ${x.id === player ? 'gewaehlt' : ''}`} disabled={changed} onClick={() => choosePlayer(x.id)}>
                     <span className="faeh-eintrag-kopf">
                       <strong>{x.erschaffung.name}</strong>
                       {x.status !== 'freigegeben' && <span className="abzeichen gold">{x.status === 'eingereicht' ? 'wartet' : 'zurück'}</span>}
@@ -383,54 +383,56 @@ export function FigurenEditor({
             </ul>
           )}
         </div>
-        {gruppen.map(({ k, eintraege, gesamt }) => (
+        {groups.map(({ k, eintraege: entries, gesamt: total }) => (
           <div key={k.id} className="kategorie-gruppe" style={{ '--kat': k.farbe } as CSSProperties}>
             <div className="kategorie-kopf">
-              <button className="kategorie-umschalter" aria-expanded={!zu.has(k.id)} onClick={() => umschalten(k.id)}>
+              <button className="kategorie-umschalter" aria-expanded={!closed.has(k.id)} onClick={() => toggle(k.id)}>
                 <span className="kategorie-pfeil" aria-hidden="true">
-                  {zu.has(k.id) ? '▸' : '▾'}
+                  {closed.has(k.id) ? '▸' : '▾'}
                 </span>
                 <span className="kategorie-name">{k.name}</span>
                 <span className="kategorie-zahl" title={k.art === 'figur' ? 'Figuren' : 'Gegnervorlagen'}>
-                  {gesamt}
+                  {total}
                 </span>
               </button>
-              <button className="leise symbol" title={`Neu in „${k.name}“`} aria-label={`Neu in ${k.name}`} disabled={geaendert} onClick={() => anlegen(k)}>
+              <button className="leise symbol" title={`Neu in „${k.name}“`} aria-label={`Neu in ${k.name}`} disabled={changed} onClick={() => create(k)}>
                 <Symbol name="plus" />
               </button>
               <button
                 className="leise symbol"
                 title="Kategorie bearbeiten"
                 aria-label={`${k.name} bearbeiten`}
-                aria-pressed={katBearbeiten === k.id}
-                onClick={() => setKatBearbeiten(katBearbeiten === k.id ? null : k.id)}
+                aria-pressed={catEditing === k.id}
+                onClick={() => setCatEditing(catEditing === k.id ? null : k.id)}
               >
                 <Symbol name="zahnrad" />
               </button>
             </div>
-            {katBearbeiten === k.id && <KategorieFormular k={k} anzahl={gesamt} alle={kategorien} fertig={() => setKatBearbeiten(null)} melde={setMeldung} />}
-            {!zu.has(k.id) && (
+            {catEditing === k.id && <CategoryForm k={k} anzahl={total} alle={categories} fertig={() => setCatEditing(null)} melde={setMessage} />}
+            {!closed.has(k.id) && (
               <ul className="werkstatt-eintraege">
-                {eintraege.length === 0 && <li className="hinweis klein kategorie-leer">{suche ? 'Kein Treffer.' : 'Leer – mit + etwas anlegen.'}</li>}
-                {eintraege.map((x) => {
-                  const a: Art = k.art === 'figur' ? 'figuren' : 'gegner'
-                  const gewaehlt = !spieler && !spielerNeu && !neu && a === art && x.id === id
+                {entries.length === 0 && <li className="hinweis klein kategorie-leer">{search ? 'Kein Treffer.' : 'Leer – mit + etwas anlegen.'}</li>}
+                {entries.map((x) => {
+                  const a: Kind = k.art === 'figur' ? 'figuren' : 'gegner'
+                  const selected = !player && !newPlayer && !isNew && a === kind && x.id === id
                   return (
                     <li key={x.id}>
                       <button
-                        className={`faeh-eintrag ${gewaehlt ? 'gewaehlt' : ''}`}
-                        disabled={geaendert && !gewaehlt}
-                        title={geaendert && !gewaehlt ? 'Erst speichern oder verwerfen' : undefined}
-                        onClick={() => waehle(a, x.id)}
+                        className={`faeh-eintrag ${selected ? 'gewaehlt' : ''}`}
+                        disabled={changed && !selected}
+                        title={changed && !selected ? 'Erst speichern oder verwerfen' : undefined}
+                        onClick={() => choose(a, x.id)}
                       >
                         <span className="faeh-eintrag-kopf">
                           <strong>{x.name}</strong>
-                          {'titel' in x && stand.zuteilung[x.id] && <span className="abzeichen">{spielerNamen[stand.zuteilung[x.id]!] ?? 'zugeteilt'}</span>}
+                          {'titel' in x && gameState.zuteilung[x.id] && (
+                            <span className="abzeichen">{playerNames[gameState.zuteilung[x.id]!] ?? 'zugeteilt'}</span>
+                          )}
                         </span>
                         <span className="faeh-eintrag-text">
                           {'titel' in x
                             ? [x.titel, `Stufe ${x.stufe}`, content.klassen.get(x.pfad.at(-1) ?? '')?.name].filter(Boolean).join(' · ')
-                            : `${ROLLE_NAME[x.rolle]} · ${x.linie.map((l) => content.klassen.get(l.klasse)?.name ?? l.klasse).join(' → ')}`}
+                            : `${ROLE_NAME[x.rolle]} · ${x.linie.map((l) => content.klassen.get(l.klasse)?.name ?? l.klasse).join(' → ')}`}
                         </span>
                       </button>
                     </li>
@@ -440,26 +442,26 @@ export function FigurenEditor({
             )}
           </div>
         ))}
-        {katBearbeiten === '' ? (
-          <KategorieFormular k={null} anzahl={0} alle={kategorien} fertig={() => setKatBearbeiten(null)} melde={setMeldung} />
+        {catEditing === '' ? (
+          <CategoryForm k={null} anzahl={0} alle={categories} fertig={() => setCatEditing(null)} melde={setMessage} />
         ) : (
-          <button className="leise" onClick={() => setKatBearbeiten('')}>
+          <button className="leise" onClick={() => setCatEditing('')}>
             <Symbol name="plus" /> Kategorie
           </button>
         )}
       </section>
 
-      {spieler || spielerNeu ? (
+      {player || newPlayer ? (
         <section className="figuren-werkstatt-spieler">
-          {spielerNeu ? (
-            <Erschaffung befehl={befehl} fertig={(neueId) => (neueId ? waehleSpieler(neueId) : setSpielerNeu(false))} />
-          ) : stand.figuren[spieler!] ? (
-            <SpielerfigurAnsicht key={spieler} f={stand.figuren[spieler!]!} stand={stand} ich={ich} befehl={befehl} bilder={bilder} />
+          {newPlayer ? (
+            <Creation befehl={command} fertig={(newId) => (newId ? choosePlayer(newId) : setNewPlayer(false))} />
+          ) : gameState.figuren[player!] ? (
+            <PlayerCharacterView key={player} f={gameState.figuren[player!]!} stand={gameState} ich={me} befehl={command} bilder={images} />
           ) : (
             <p className="hinweis panel">Diese Spielerfigur gibt es nicht mehr.</p>
           )}
         </section>
-      ) : !aktuell ? (
+      ) : !current ? (
         <section className="panel figuren-werkstatt-leer">
           <p className="hinweis">
             Links eine Figur oder Gegnervorlage wählen, oder mit <strong>+</strong> neben einer Kategorie etwas Neues anlegen. Kategorien legst du unten mit „+
@@ -476,31 +478,31 @@ export function FigurenEditor({
             <header className="werkstatt-kopf">
               <div>
                 <span className="hinweis klein werkstatt-kopf-art">
-                  {kategorie && (
-                    <span className="kategorie-marke" style={{ '--kat': kategorie.farbe } as CSSProperties}>
-                      {kategorie.name}
+                  {category && (
+                    <span className="kategorie-marke" style={{ '--kat': category.farbe } as CSSProperties}>
+                      {category.name}
                     </span>
                   )}
-                  {art === 'figuren' ? 'Figur' : 'Gegnervorlage'}
-                  {neu ? ' · neu' : ` · ${aktuell.id}`}
+                  {kind === 'figuren' ? 'Figur' : 'Gegnervorlage'}
+                  {isNew ? ' · neu' : ` · ${current.id}`}
                 </span>
-                <h2>{aktuell.name || 'Ohne Namen'}</h2>
+                <h2>{current.name || 'Ohne Namen'}</h2>
               </div>
               <div className="knopf-reihe">
-                {geaendert && <span className="abzeichen gold">ungespeichert</span>}
-                <button onClick={verwerfen} disabled={!geaendert}>
+                {changed && <span className="abzeichen gold">ungespeichert</span>}
+                <button onClick={discard} disabled={!changed}>
                   Verwerfen
                 </button>
-                {!neu && (
-                  <button onClick={kopieren} disabled={geaendert} title="Als neuen Eintrag in derselben Kategorie kopieren">
+                {!isNew && (
+                  <button onClick={copyItem} disabled={changed} title="Als neuen Eintrag in derselben Kategorie kopieren">
                     Kopieren
                   </button>
                 )}
-                {!neu && (
+                {!isNew && (
                   <button
                     className="gefahr"
-                    onClick={loeschen}
-                    disabled={geaendert}
+                    onClick={remove}
+                    disabled={changed}
                     title="Löschen (nicht, solange eine Begegnung sie nutzt oder ein Spieler sie spielt)"
                   >
                     Löschen
@@ -508,18 +510,18 @@ export function FigurenEditor({
                 )}
                 <button
                   className="primaer"
-                  onClick={speichern}
-                  disabled={!geaendert}
-                  title={probleme.length ? 'Die Prüfung meldet noch Probleme; der Server lehnt sie ab.' : undefined}
+                  onClick={save}
+                  disabled={!changed}
+                  title={problemList.length ? 'Die Prüfung meldet noch Probleme; der Server lehnt sie ab.' : undefined}
                 >
                   Speichern
                 </button>
               </div>
               <div role="tablist" className="reiter abschnitt-reiter" aria-label="Abschnitte">
-                {abschnitte.map((a) => (
-                  <button key={a.id} role="tab" aria-selected={gezeigt === a.id} onClick={() => setAbschnitt(a.id)}>
+                {sections.map((a) => (
+                  <button key={a.id} role="tab" aria-selected={shown === a.id} onClick={() => setCurrentSection(a.id)}>
                     {a.name}
-                    {problemAbschnitte.has(a.id) && (
+                    {problemSections.has(a.id) && (
                       <span className="problem-punkt" title="Hier passt noch etwas nicht" aria-label="Problem">
                         !
                       </span>
@@ -528,27 +530,28 @@ export function FigurenEditor({
                 ))}
               </div>
             </header>
-            {meldung && (
-              <div className={meldung.gut ? 'hinweis' : 'warn'} role="status">
-                {meldung.text}
-                {meldung.probleme?.length ? (
+            {message && (
+              <div className={message.gut ? 'hinweis' : 'warn'} role="status">
+                {message.text}
+                {message.probleme?.length ? (
                   <ul className="regeln">
-                    {meldung.probleme.map((p) => (
+                    {message.probleme.map((p) => (
                       <li key={p}>{p}</li>
                     ))}
                   </ul>
                 ) : null}
               </div>
             )}
-            {probleme.length > 0 && (
-              <details className="pruefung warn" open={probleme.length <= 3}>
+            {problemList.length > 0 && (
+              <details className="pruefung warn" open={problemList.length <= 3}>
                 <summary>
-                  {probleme.length === 1 ? 'Eine Sache passt noch nicht' : `${probleme.length} Dinge passen noch nicht`} – so würde der Server nicht speichern.
+                  {problemList.length === 1 ? 'Eine Sache passt noch nicht' : `${problemList.length} Dinge passen noch nicht`} – so würde der Server nicht
+                  speichern.
                 </summary>
                 <ul className="regeln">
-                  {probleme.map((p) => (
+                  {problemList.map((p) => (
                     <li key={p}>
-                      <button className="leise verweis" onClick={() => setAbschnitt(abschnittVonProblem(art, p))}>
+                      <button className="leise verweis" onClick={() => setCurrentSection(sectionOfProblem(kind, p))}>
                         {p.replace(/^Figur [^:]+: |^Gegner [^:]+: /, '')}
                       </button>
                     </li>
@@ -556,32 +559,34 @@ export function FigurenEditor({
                 </ul>
               </details>
             )}
-            {art === 'figuren' && figur && gezeigt !== 'spiel' && <ErbeFormular f={figur} setF={setFigur} abschnitt={gezeigt} />}
-            {art === 'figuren' && figur && gezeigt === 'spiel' && (
+            {kind === 'figuren' && character && shown !== 'spiel' && <HeirForm f={character} setF={setCharacter} abschnitt={shown} />}
+            {kind === 'figuren' && character && shown === 'spiel' && (
               <div className="werkstatt-im-spiel">
                 <p className="hinweis klein">
                   Der Bogen im laufenden Spiel: Hier belegst du Fähigkeiten und Techniken (im Lager), verleihst und entziehst. Änderungen gelten sofort, ohne
                   Speichern.
-                  {geaendert && ' Ungespeicherte Änderungen oben gelten hier noch nicht.'}
+                  {changed && ' Ungespeicherte Änderungen oben gelten hier noch nicht.'}
                 </p>
-                <ErbeBogen
-                  key={figur.id}
-                  c={inhaltFuer(stand)}
-                  stand={stand}
-                  id={figur.id}
+                <HeirSheet
+                  key={character.id}
+                  c={contentFor(gameState)}
+                  stand={gameState}
+                  id={character.id}
                   istSl
                   spielt={false}
-                  spielerName={stand.zuteilung[figur.id] ? (spielerNamen[stand.zuteilung[figur.id]!] ?? 'ein Spieler') : null}
-                  befehl={befehl}
-                  {...(bilder[`figur_${figur.id}`] ? { bild: bilder[`figur_${figur.id}`] } : {})}
+                  spielerName={gameState.zuteilung[character.id] ? (playerNames[gameState.zuteilung[character.id]!] ?? 'ein Spieler') : null}
+                  befehl={command}
+                  {...(images[`figur_${character.id}`] ? { bild: images[`figur_${character.id}`] } : {})}
                 />
               </div>
             )}
-            {art === 'gegner' && gegner && <GegnerFormular g={gegner} setG={setGegner} abschnitt={gezeigt} stand={stand} />}
+            {kind === 'gegner' && enemy && <EnemyForm g={enemy} setG={setEnemy} abschnitt={shown} stand={gameState} />}
           </section>
           <aside className="panel figuren-werkstatt-vorschau">
-            {art === 'figuren' && figur && <ErbeVorschau f={{ ...figur, id: figur.id || '__neu' }} bild={figur.id ? bilder[`figur_${figur.id}`] : undefined} />}
-            {art === 'gegner' && gegner && <GegnerVorschau g={{ ...gegner, id: gegner.id || '__neu' }} />}
+            {kind === 'figuren' && character && (
+              <HeirPreview f={{ ...character, id: character.id || '__neu' }} bild={character.id ? images[`figur_${character.id}`] : undefined} />
+            )}
+            {kind === 'gegner' && enemy && <EnemyPreview g={{ ...enemy, id: enemy.id || '__neu' }} />}
           </aside>
         </>
       )}
@@ -592,12 +597,12 @@ export function FigurenEditor({
 // ── Bausteine ────────────────────────────────────────────────────────────────
 
 /** Kategorie einer Figur bzw. Vorlage wählen (nur Kategorien derselben Art). */
-function KategorieWahl({ art, wert, setze }: { art: Kategorie['art']; wert: string; setze: (k: string) => void }) {
-  const passend = kategorienSortiert().filter((k) => k.art === art)
+function CategorySelect({ art: kind, wert: value, setze: set }: { art: Category['art']; wert: string; setze: (k: string) => void }) {
+  const fitting = categoriesSorted().filter((k) => k.art === kind)
   return (
-    <select value={wert} onChange={(e) => setze(e.target.value)}>
-      {!passend.some((k) => k.id === wert) && <option value={wert}>{wert || '– wählen –'}</option>}
-      {passend.map((k) => (
+    <select value={value} onChange={(e) => set(e.target.value)}>
+      {!fitting.some((k) => k.id === value) && <option value={value}>{value || '– wählen –'}</option>}
+      {fitting.map((k) => (
         <option key={k.id} value={k.id}>
           {k.name}
         </option>
@@ -607,65 +612,65 @@ function KategorieWahl({ art, wert, setze }: { art: Kategorie['art']; wert: stri
 }
 
 /** Kategorie anlegen bzw. ändern: Name, Art (nur solange leer), Farbe, Reihenfolge, Löschen (nur leer). */
-function KategorieFormular({
+function CategoryForm({
   k,
-  anzahl,
-  alle,
-  fertig,
-  melde,
+  anzahl: count,
+  alle: all,
+  fertig: done,
+  melde: report,
 }: {
-  k: Kategorie | null
+  k: Category | null
   anzahl: number
-  alle: Kategorie[]
+  alle: Category[]
   fertig: () => void
-  melde: (m: Meldung) => void
+  melde: (m: Notice) => void
 }) {
   const [name, setName] = useState(k?.name ?? '')
-  const [art, setArt] = useState<Kategorie['art']>(k?.art ?? 'vorlage')
-  const [farbe, setFarbe] = useState(k?.farbe ?? '#8a8f98')
-  const fehler = (err: unknown) => melde({ text: (err as Error).message, probleme: err instanceof ApiFehler ? err.probleme : undefined })
-  const daten = (x: Kategorie, reihenfolge = x.reihenfolge) => ({ name: x.name, art: x.art, farbe: x.farbe, reihenfolge })
-  const speichern = async () => {
-    if (!name.trim()) return melde({ text: 'Bitte einen Namen für die Kategorie eingeben.' })
+  const [kind, setKind] = useState<Category['art']>(k?.art ?? 'vorlage')
+  const [color, setColor] = useState(k?.farbe ?? '#8a8f98')
+  const error = (err: unknown) => report({ text: (err as Error).message, probleme: err instanceof ApiError ? err.problemList : undefined })
+  const data = (x: Category, order = x.reihenfolge) => ({ name: x.name, art: x.art, farbe: x.farbe, reihenfolge: order })
+  const save = async () => {
+    if (!name.trim()) return report({ text: 'Bitte einen Namen für die Kategorie eingeben.' })
     const id =
       k?.id ??
-      idAusName(
+      idFromName(
         name,
-        alle.map((x) => x.id),
+        all.map((x) => x.id),
       )
-    const reihenfolge = k?.reihenfolge ?? Math.max(0, ...alle.map((x) => x.reihenfolge)) + 1
+    const order = k?.reihenfolge ?? Math.max(0, ...all.map((x) => x.reihenfolge)) + 1
     try {
-      await api.inhalteSpeichern([{ art: 'kategorien', id, daten: { name: name.trim(), art, farbe, reihenfolge } }])
-      melde({ text: k ? `Kategorie „${name.trim()}“ gespeichert.` : `Kategorie „${name.trim()}“ angelegt.`, gut: true })
-      fertig()
+      await api.inhalteSpeichern([{ art: 'kategorien', id, daten: { name: name.trim(), art: kind, farbe: color, reihenfolge: order } }])
+      report({ text: k ? `Kategorie „${name.trim()}“ gespeichert.` : `Kategorie „${name.trim()}“ angelegt.`, gut: true })
+      done()
     } catch (err) {
-      fehler(err)
+      error(err)
     }
   }
-  const verschieben = async (d: -1 | 1) => {
+  const shift = async (d: -1 | 1) => {
     if (!k) return
-    const i = alle.findIndex((x) => x.id === k.id)
+    const i = all.findIndex((x) => x.id === k.id)
     const j = i + d
-    if (j < 0 || j >= alle.length) return
-    const neu = [...alle]
-    ;[neu[i], neu[j]] = [neu[j]!, neu[i]!]
+    if (j < 0 || j >= all.length) return
+    const isNew = [...all]
+    ;[isNew[i], isNew[j]] = [isNew[j]!, isNew[i]!]
     try {
-      await api.inhalteSpeichern(neu.map((x, n) => ({ art: 'kategorien' as const, id: x.id, daten: daten(x, n) })))
+      await api.inhalteSpeichern(isNew.map((x, n) => ({ art: 'kategorien' as const, id: x.id, daten: data(x, n) })))
     } catch (err) {
-      fehler(err)
+      error(err)
     }
   }
-  const entfernen = async () => {
+  const remove = async () => {
     if (!k) return
     try {
       await api.inhalteSpeichern([{ art: 'kategorien', id: k.id, daten: null }])
-      melde({ text: `Kategorie „${k.name}“ gelöscht.`, gut: true })
-      fertig()
+      report({ text: `Kategorie „${k.name}“ gelöscht.`, gut: true })
+      done()
     } catch (err) {
-      fehler(err)
+      error(err)
     }
   }
-  const i = k ? alle.findIndex((x) => x.id === k.id) : -1
+  const i = k ? all.findIndex((x) => x.id === k.id) : -1
   return (
     <div className="kategorie-formular">
       <label>
@@ -674,7 +679,7 @@ function KategorieFormular({
           value={name}
           autoFocus
           onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && void speichern()}
+          onKeyDown={(e) => e.key === 'Enter' && void save()}
           placeholder="z. B. Banditen, NSCs Ostmark"
         />
       </label>
@@ -682,10 +687,10 @@ function KategorieFormular({
         <label>
           Art
           <select
-            value={art}
-            disabled={!!k && anzahl > 0}
-            title={k && anzahl > 0 ? 'Erst leeren, dann die Art ändern' : undefined}
-            onChange={(e) => setArt(e.target.value as Kategorie['art'])}
+            value={kind}
+            disabled={!!k && count > 0}
+            title={k && count > 0 ? 'Erst leeren, dann die Art ändern' : undefined}
+            onChange={(e) => setKind(e.target.value as Category['art'])}
           >
             <option value="vorlage">Gegnervorlagen</option>
             <option value="figur">Figuren</option>
@@ -693,25 +698,25 @@ function KategorieFormular({
         </label>
         <label>
           Farbe
-          <input type="color" value={farbe} onChange={(e) => setFarbe(e.target.value)} />
+          <input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
         </label>
       </div>
       <div className="knopf-reihe">
-        <button className="primaer" onClick={speichern}>
+        <button className="primaer" onClick={save}>
           {k ? 'Speichern' : 'Anlegen'}
         </button>
-        <button className="leise" onClick={fertig}>
+        <button className="leise" onClick={done}>
           Abbrechen
         </button>
         {k && (
           <>
-            <button className="leise symbol" aria-label="Nach oben" title="Nach oben" disabled={i <= 0} onClick={() => verschieben(-1)}>
+            <button className="leise symbol" aria-label="Nach oben" title="Nach oben" disabled={i <= 0} onClick={() => shift(-1)}>
               ↑
             </button>
-            <button className="leise symbol" aria-label="Nach unten" title="Nach unten" disabled={i === alle.length - 1} onClick={() => verschieben(1)}>
+            <button className="leise symbol" aria-label="Nach unten" title="Nach unten" disabled={i === all.length - 1} onClick={() => shift(1)}>
               ↓
             </button>
-            <button className="gefahr" disabled={anzahl > 0} title={anzahl > 0 ? 'Nur leere Kategorien lassen sich löschen' : undefined} onClick={entfernen}>
+            <button className="gefahr" disabled={count > 0} title={count > 0 ? 'Nur leere Kategorien lassen sich löschen' : undefined} onClick={remove}>
               Löschen
             </button>
           </>
@@ -721,34 +726,34 @@ function KategorieFormular({
   )
 }
 
-function Feld({ titel, children, breit, hilfe }: { titel: string; children: ReactNode; breit?: boolean; hilfe?: string }) {
+function Tile({ titel: trackTitle, children, breit: wide, hilfe: helpText }: { titel: string; children: ReactNode; breit?: boolean; hilfe?: string }) {
   return (
-    <label className={breit ? 'breit' : ''}>
-      {titel}
+    <label className={wide ? 'breit' : ''}>
+      {trackTitle}
       {children}
-      {hilfe && <span className="hinweis klein">{hilfe}</span>}
+      {helpText && <span className="hinweis klein">{helpText}</span>}
     </label>
   )
 }
 
-function Karte({ titel, children, hinweis }: { titel: string; children: ReactNode; hinweis?: string }) {
+function GameMap({ titel: trackTitle, children, hinweis: hint }: { titel: string; children: ReactNode; hinweis?: string }) {
   return (
     <fieldset className="werkstatt-karte">
-      <legend>{titel}</legend>
-      {hinweis && <p className="hinweis klein">{hinweis}</p>}
+      <legend>{trackTitle}</legend>
+      {hint && <p className="hinweis klein">{hint}</p>}
       {children}
     </fieldset>
   )
 }
 
 /** Tabelle der neun Werte: Basis und Wachstum (für Erben und Gegner gleich). */
-function WerteTabelle({
-  basis,
-  wachstum,
-  setBasis,
-  setWachstum,
-  ergebnis,
-  grenze,
+function StatsTable({
+  basis: base,
+  wachstum: growthRates,
+  setBasis: setBase,
+  setWachstum: setGrowthRates,
+  ergebnis: result,
+  grenze: limit,
 }: {
   basis: Record<string, number>
   wachstum: Record<string, number>
@@ -764,8 +769,8 @@ function WerteTabelle({
           <tr>
             <th />
             {STAT_KEYS.map((s) => (
-              <th key={s} title={WERT_ERKLAERUNG[s]}>
-                {WERT_NAME[s]}
+              <th key={s} title={STAT_EXPLANATION[s]}>
+                {STAT_LABEL[s]}
               </th>
             ))}
           </tr>
@@ -779,9 +784,9 @@ function WerteTabelle({
                   type="number"
                   min={0}
                   max={99}
-                  value={basis[s] ?? 0}
-                  onChange={(e) => setBasis(s, zahl(e.target.value))}
-                  aria-label={`Basis ${WERT_NAME[s]}`}
+                  value={base[s] ?? 0}
+                  onChange={(e) => setBase(s, num(e.target.value))}
+                  aria-label={`Basis ${STAT_LABEL[s]}`}
                 />
               </td>
             ))}
@@ -795,19 +800,19 @@ function WerteTabelle({
                   min={0}
                   max={300}
                   step={5}
-                  value={wachstum[s] ?? 0}
-                  onChange={(e) => setWachstum(s, zahl(e.target.value))}
-                  aria-label={`Wachstum ${WERT_NAME[s]}`}
+                  value={growthRates[s] ?? 0}
+                  onChange={(e) => setGrowthRates(s, num(e.target.value))}
+                  aria-label={`Wachstum ${STAT_LABEL[s]}`}
                 />
               </td>
             ))}
           </tr>
-          {ergebnis && (
+          {result && (
             <tr className="werte-ergebnis">
               <th>Auf der Stufe</th>
               {STAT_KEYS.map((s) => (
-                <td key={s} className={grenze && ergebnis[s]! >= grenze[s]! ? 'am-limit' : ''} title={grenze ? `Grenze ${grenze[s]}` : ''}>
-                  {ergebnis[s]}
+                <td key={s} className={limit && result[s]! >= limit[s]! ? 'am-limit' : ''} title={limit ? `Grenze ${limit[s]}` : ''}>
+                  {result[s]}
                 </td>
               ))}
             </tr>
@@ -824,13 +829,13 @@ type Option = { id: string; name: string; text?: string; marke?: string }
  * Auswahl mehrerer IDs als Kärtchen: Gewählte stehen oben (mit ×), darunter ein Suchfeld,
  * das passende Einträge zum Hinzufügen zeigt (Enter nimmt den ersten). Ersetzt die langen Häkchen-Listen.
  */
-function ChipWahl({
-  optionen,
-  gewaehlt,
-  setze,
+function ChipSelect({
+  optionen: options,
+  gewaehlt: selected,
+  setze: set,
   max,
-  leer,
-  platzhalter,
+  leer: empty,
+  platzhalter: placeholder,
 }: {
   optionen: Option[]
   gewaehlt: readonly string[]
@@ -839,29 +844,29 @@ function ChipWahl({
   leer?: string
   platzhalter?: string
 }) {
-  const [suche, setSuche] = useState('')
-  const [offen, setOffen] = useState(false)
-  const nachId = new Map(optionen.map((o) => [o.id, o]))
-  const voll = max !== undefined && gewaehlt.length >= max
-  const q = suche.trim().toLowerCase()
-  const treffer = optionen.filter((o) => !gewaehlt.includes(o.id) && (!q || `${o.name} ${o.text ?? ''} ${o.marke ?? ''}`.toLowerCase().includes(q)))
-  const dazu = (oid: string) => {
-    setze([...gewaehlt, oid])
-    setSuche('')
+  const [search, setSearch] = useState('')
+  const [open, setOpen] = useState(false)
+  const byId = new Map(options.map((o) => [o.id, o]))
+  const full = max !== undefined && selected.length >= max
+  const q = search.trim().toLowerCase()
+  const hits = options.filter((o) => !selected.includes(o.id) && (!q || `${o.name} ${o.text ?? ''} ${o.marke ?? ''}`.toLowerCase().includes(q)))
+  const add = (oid: string) => {
+    set([...selected, oid])
+    setSearch('')
   }
   return (
     <div className="chip-wahl">
       <div className="chip-kopf">
         {max !== undefined && (
-          <span className={`abzeichen ${voll ? 'gold' : ''}`}>
-            {gewaehlt.length}/{max} belegt
+          <span className={`abzeichen ${full ? 'gold' : ''}`}>
+            {selected.length}/{max} belegt
           </span>
         )}
       </div>
-      {gewaehlt.length > 0 ? (
+      {selected.length > 0 ? (
         <ul className="chips">
-          {gewaehlt.map((gid) => {
-            const o = nachId.get(gid)
+          {selected.map((gid) => {
+            const o = byId.get(gid)
             return (
               <li key={gid} className={`chip ${o ? '' : 'unbekannt'}`} title={o?.text}>
                 <span className="chip-name">
@@ -869,7 +874,7 @@ function ChipWahl({
                   {o?.marke && <span className="abzeichen">{o.marke}</span>}
                 </span>
                 {o?.text ? <span className="chip-text">{o.text}</span> : !o && <span className="chip-text warn">nicht (mehr) verfügbar</span>}
-                <button className="leise symbol" aria-label={`${o?.name ?? gid} entfernen`} onClick={() => setze(gewaehlt.filter((x) => x !== gid))}>
+                <button className="leise symbol" aria-label={`${o?.name ?? gid} entfernen`} onClick={() => set(selected.filter((x) => x !== gid))}>
                   <Symbol name="schliessen" />
                 </button>
               </li>
@@ -879,36 +884,36 @@ function ChipWahl({
       ) : (
         <p className="hinweis klein">Noch nichts gewählt.</p>
       )}
-      {!optionen.length ? (
-        <p className="hinweis klein">{leer ?? 'Nichts zur Auswahl.'}</p>
-      ) : voll ? (
+      {!options.length ? (
+        <p className="hinweis klein">{empty ?? 'Nichts zur Auswahl.'}</p>
+      ) : full ? (
         <p className="hinweis klein">Alle Plätze belegt. Zum Tauschen erst eins entfernen.</p>
       ) : (
         <div className="chip-suche">
           <Symbol name="plus" />
           <input
             type="search"
-            placeholder={platzhalter ?? 'Hinzufügen: Name oder Wirkung suchen …'}
-            value={suche}
+            placeholder={placeholder ?? 'Hinzufügen: Name oder Wirkung suchen …'}
+            value={search}
             onChange={(e) => {
-              setSuche(e.target.value)
-              setOffen(true)
+              setSearch(e.target.value)
+              setOpen(true)
             }}
-            onFocus={() => setOffen(true)}
-            onBlur={() => setTimeout(() => setOffen(false), 150)}
+            onFocus={() => setOpen(true)}
+            onBlur={() => setTimeout(() => setOpen(false), 150)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && treffer[0]) {
+              if (e.key === 'Enter' && hits[0]) {
                 e.preventDefault()
-                dazu(treffer[0].id)
-              } else if (e.key === 'Escape') setOffen(false)
+                add(hits[0].id)
+              } else if (e.key === 'Escape') setOpen(false)
             }}
-            aria-label={platzhalter ?? 'Hinzufügen'}
+            aria-label={placeholder ?? 'Hinzufügen'}
           />
-          {offen && (
+          {open && (
             <ul className="chip-treffer" role="listbox">
-              {treffer.slice(0, 60).map((o) => (
+              {hits.slice(0, 60).map((o) => (
                 <li key={o.id} role="option" aria-selected={false}>
-                  <button onMouseDown={(e) => e.preventDefault()} onClick={() => dazu(o.id)}>
+                  <button onMouseDown={(e) => e.preventDefault()} onClick={() => add(o.id)}>
                     <span className="chip-name">
                       <strong>{o.name}</strong>
                       {o.marke && <span className="abzeichen">{o.marke}</span>}
@@ -917,8 +922,8 @@ function ChipWahl({
                   </button>
                 </li>
               ))}
-              {treffer.length === 0 && <li className="hinweis klein">Kein Treffer.</li>}
-              {treffer.length > 60 && <li className="hinweis klein">… weiter eingrenzen ({treffer.length} Treffer)</li>}
+              {hits.length === 0 && <li className="hinweis klein">Kein Treffer.</li>}
+              {hits.length > 60 && <li className="hinweis klein">… weiter eingrenzen ({hits.length} Treffer)</li>}
             </ul>
           )}
         </div>
@@ -929,70 +934,70 @@ function ChipWahl({
 
 // ── Erben ────────────────────────────────────────────────────────────────────
 
-function ErbeFormular({ f, setF, abschnitt }: { f: Figur; setF: (f: Figur) => void; abschnitt: Abschnitt }) {
+function HeirForm({ f, setF, abschnitt: currentSection }: { f: Character; setF: (f: Character) => void; abschnitt: Section }) {
   const c = content
-  const set = <K extends keyof Figur>(k: K, v: Figur[K]) => setF({ ...f, [k]: v })
+  const set = <K extends keyof Character>(k: K, v: Character[K]) => setF({ ...f, [k]: v })
   const sb = f.steckbrief ?? { geschichte: [], mag: [], magNicht: [], interessen: [], wichtig: [] }
   const setSb = (patch: Partial<typeof sb>) => set('steckbrief', { ...sb, ...patch })
-  const klassen = [...c.klassen.values()].filter((k) => k.stufe !== 'lore')
-  const aktiv = c.klassen.get(f.pfad.at(-1) ?? '')
-  const gelernt = gelernteFaehigkeiten(c, f)
-  const kuenste = gelernteKuenste(c, f)
-  const kunstMax = SLOTS.kuenste + (aktiv?.kunstSlots ?? 0)
-  const fuehrbar = new Set([...(aktiv?.waffen.haupt ?? []), ...(aktiv?.waffen.neben ?? [])])
-  const waffen = [...c.waffen.values()].filter((w) => !w.natuerlich && !w.zauber)
-  const zauber = zauberVon(c, f)
-  const gegenstaende = [...c.gegenstaende.values()]
-  const [neuesTeil, setNeuesTeil] = useState('')
+  const classes = [...c.klassen.values()].filter((k) => k.stufe !== 'lore')
+  const active = c.klassen.get(f.pfad.at(-1) ?? '')
+  const learned = learnedAbilities(c, f)
+  const arts = learnedArts(c, f)
+  const artMax = SLOTS.kuenste + (active?.kunstSlots ?? 0)
+  const wieldable = new Set([...(active?.waffen.haupt ?? []), ...(active?.waffen.neben ?? [])])
+  const weapons = [...c.waffen.values()].filter((w) => !w.natuerlich && !w.zauber)
+  const spell = spellsOf(c, f)
+  const items = [...c.gegenstaende.values()]
+  const [newPart, setNewPart] = useState('')
   const name = (id: string) => c.waffen.get(id)?.name ?? c.gegenstaende.get(id)?.name ?? id
-  const persoenlich = c.faehigkeiten.get(f.persoenlich)
+  const personal = c.faehigkeiten.get(f.persoenlich)
 
-  if (abschnitt === 'grund')
+  if (currentSection === 'grund')
     return (
       <div className="werkstatt-formular">
-        <Karte titel="Grunddaten">
+        <GameMap titel="Grunddaten">
           <div className="feld-raster">
-            <Feld titel="Name">
+            <Tile titel="Name">
               <input value={f.name} onChange={(e) => set('name', e.target.value)} />
-            </Feld>
-            <Feld titel="Kategorie">
-              <KategorieWahl art="figur" wert={f.kategorie} setze={(k) => set('kategorie', k)} />
-            </Feld>
-            <Feld titel="Titel">
+            </Tile>
+            <Tile titel="Kategorie">
+              <CategorySelect art="figur" wert={f.kategorie} setze={(k) => set('kategorie', k)} />
+            </Tile>
+            <Tile titel="Titel">
               <input value={f.titel} onChange={(e) => set('titel', e.target.value)} />
-            </Feld>
-            <Feld titel="Stufe">
-              <input type="number" min={1} max={99} value={f.stufe} onChange={(e) => set('stufe', Math.max(1, zahl(e.target.value)))} />
-            </Feld>
-            <Feld titel="Tiergestalt">
-              <input value={f.tierform ?? ''} onChange={(e) => setF({ ...f, tierform: e.target.value || undefined } as Figur)} />
-            </Feld>
-            <Feld titel="Beschreibung" breit>
+            </Tile>
+            <Tile titel="Stufe">
+              <input type="number" min={1} max={99} value={f.stufe} onChange={(e) => set('stufe', Math.max(1, num(e.target.value)))} />
+            </Tile>
+            <Tile titel="Tiergestalt">
+              <input value={f.tierform ?? ''} onChange={(e) => setF({ ...f, tierform: e.target.value || undefined } as Character)} />
+            </Tile>
+            <Tile titel="Beschreibung" breit>
               <textarea rows={3} value={f.beschreibung} onChange={(e) => set('beschreibung', e.target.value)} />
-            </Feld>
+            </Tile>
           </div>
-        </Karte>
+        </GameMap>
       </div>
     )
 
-  if (abschnitt === 'klasse')
+  if (currentSection === 'klasse')
     return (
       <div className="werkstatt-formular">
-        <Karte
+        <GameMap
           titel="Klassenweg"
           hinweis="In der Reihenfolge, in der die Figur die Klassen durchlaufen hat. Die letzte ist aktiv; alle davor gelten als gemeistert."
         >
           <ol className="pfad-liste">
             {f.pfad.map((kid, i) => {
-              const vorher = f.pfad[i - 1]
-              const moeglich = i === 0 ? klassen.filter((k) => k.stufe === 'grund') : klassen.filter((k) => vorher && k.von.includes(vorher))
-              const liste = moeglich.some((k) => k.id === kid) ? moeglich : [...moeglich, ...klassen.filter((k) => k.id === kid)]
+              const before = f.pfad[i - 1]
+              const possible = i === 0 ? classes.filter((k) => k.stufe === 'grund') : classes.filter((k) => before && k.von.includes(before))
+              const list = possible.some((k) => k.id === kid) ? possible : [...possible, ...classes.filter((k) => k.id === kid)]
               return (
                 <li key={`${kid}${i}`}>
                   <select value={kid} onChange={(e) => set('pfad', [...f.pfad.slice(0, i), e.target.value])} aria-label={`Klasse ${i + 1}`}>
-                    {liste.map((k) => (
+                    {list.map((k) => (
                       <option key={k.id} value={k.id}>
-                        {k.name} ({STUFE_NAME[k.stufe]})
+                        {k.name} ({LEVEL_NAME[k.stufe]})
                       </option>
                     ))}
                   </select>
@@ -1007,9 +1012,9 @@ function ErbeFormular({ f, setF, abschnitt }: { f: Figur; setF: (f: Figur) => vo
             })}
           </ol>
           {(() => {
-            const naechste = klassen.filter((k) => k.von.includes(f.pfad.at(-1) ?? ''))
-            return naechste.length ? (
-              <button onClick={() => set('pfad', [...f.pfad, naechste[0]!.id])}>
+            const nextOne = classes.filter((k) => k.von.includes(f.pfad.at(-1) ?? ''))
+            return nextOne.length ? (
+              <button onClick={() => set('pfad', [...f.pfad, nextOne[0]!.id])}>
                 <Symbol name="plus" /> Nächste Klasse
               </button>
             ) : (
@@ -1017,37 +1022,37 @@ function ErbeFormular({ f, setF, abschnitt }: { f: Figur; setF: (f: Figur) => vo
             )
           })()}
           <p className="hinweis klein">Ändert man eine Klasse, fallen die danach weg: Jede Stufe zeigt nur, was auf die vorige folgen kann.</p>
-        </Karte>
+        </GameMap>
 
-        <Karte
+        <GameMap
           titel="Werte"
           hinweis="Basis auf Stufe 1 und Wachstum; der Wert auf der Stufe ergibt sich entlang des Klassenwegs (Erwartungswert, wie bei den Erben üblich)."
         >
-          <WerteTabelle
+          <StatsTable
             basis={f.basis}
             wachstum={f.wachstum}
             setBasis={(k, v) => set('basis', { ...f.basis, [k]: v })}
             setWachstum={(k, v) => set('wachstum', { ...f.wachstum, [k]: v })}
-            {...vorschauWerte(f)}
+            {...previewStats(f)}
           />
           <div className="feld-raster schmal">
             {MENTAL.map((m) => (
-              <Feld key={m} titel={`Anlage ${m[0]!.toUpperCase() + m.slice(1)}`}>
-                <input type="number" min={0} max={10} value={f.anlagen[m]} onChange={(e) => set('anlagen', { ...f.anlagen, [m]: zahl(e.target.value) })} />
-              </Feld>
+              <Tile key={m} titel={`Anlage ${m[0]!.toUpperCase() + m.slice(1)}`}>
+                <input type="number" min={0} max={10} value={f.anlagen[m]} onChange={(e) => set('anlagen', { ...f.anlagen, [m]: num(e.target.value) })} />
+              </Tile>
             ))}
           </div>
-        </Karte>
+        </GameMap>
 
-        <Karte
+        <GameMap
           titel="Waffenränge"
           hinweis="Bestimmen Waffen, Kampftechniken, Waffenrang-Fähigkeiten und Zauber (Magie und Stab). Golden: Waffenarten, die die aktive Klasse führen kann."
         >
           <div className="rang-editor">
             {WEAPON_TYPES.map((a) => (
-              <Feld key={a} titel={WAFFENART_NAME[a]}>
+              <Tile key={a} titel={WEAPON_TYPE_NAME[a]}>
                 <select
-                  className={fuehrbar.has(a) ? 'fuehrbar' : ''}
+                  className={wieldable.has(a) ? 'fuehrbar' : ''}
                   value={f.raenge[a] ?? ''}
                   onChange={(e) => {
                     const r = { ...f.raenge }
@@ -1063,24 +1068,24 @@ function ErbeFormular({ f, setF, abschnitt }: { f: Figur; setF: (f: Figur) => vo
                     </option>
                   ))}
                 </select>
-              </Feld>
+              </Tile>
             ))}
           </div>
-        </Karte>
+        </GameMap>
       </div>
     )
 
-  if (abschnitt === 'waffen')
+  if (currentSection === 'waffen')
     return (
       <div className="werkstatt-formular">
-        <Karte
+        <GameMap
           titel="Inventar"
-          hinweis={`Höchstens 5 Dinge. Die erste Waffe ist zu Kampfbeginn ausgerüstet, wenn unten nichts anderes steht. ${aktiv ? `${aktiv.name} führt: ${[...fuehrbar].map((a) => WAFFENART_NAME[a]).join(', ')}.` : ''}`}
+          hinweis={`Höchstens 5 Dinge. Die erste Waffe ist zu Kampfbeginn ausgerüstet, wenn unten nichts anderes steht. ${active ? `${active.name} führt: ${[...wieldable].map((a) => WEAPON_TYPE_NAME[a]).join(', ')}.` : ''}`}
         >
           <ol className="inventar-editor">
             {f.inventar.map((x, i) => {
               const w = c.waffen.get(x)
-              const passt = !w || fuehrbar.has(w.art)
+              const fits = !w || wieldable.has(w.art)
               return (
                 <li key={`${x}${i}`}>
                   <span>
@@ -1088,10 +1093,10 @@ function ErbeFormular({ f, setF, abschnitt }: { f: Figur; setF: (f: Figur) => vo
                     {w && (
                       <span className="hinweis klein">
                         {' '}
-                        {WAFFENART_NAME[w.art]} {w.rang} · Mt {w.mt} · Rw {w.rw[0] === w.rw[1] ? w.rw[0] : `${w.rw[0]}–${w.rw[1]}`}
+                        {WEAPON_TYPE_NAME[w.art]} {w.rang} · Mt {w.mt} · Rw {w.rw[0] === w.rw[1] ? w.rw[0] : `${w.rw[0]}–${w.rw[1]}`}
                       </span>
                     )}
-                    {!passt && <span className="abzeichen warn">Klasse kann sie nicht führen</span>}
+                    {!fits && <span className="abzeichen warn">Klasse kann sie nicht führen</span>}
                   </span>
                   <span className="knopf-reihe">
                     {i > 0 && (
@@ -1125,65 +1130,65 @@ function ErbeFormular({ f, setF, abschnitt }: { f: Figur; setF: (f: Figur) => vo
           </ol>
           {f.inventar.length < 5 && (
             <div className="zeile">
-              <select value={neuesTeil} onChange={(e) => setNeuesTeil(e.target.value)} aria-label="Hinzufügen">
+              <select value={newPart} onChange={(e) => setNewPart(e.target.value)} aria-label="Hinzufügen">
                 <option value="">Hinzufügen …</option>
                 <optgroup label="Waffen, die die Klasse führt">
-                  {waffen
-                    .filter((w) => fuehrbar.has(w.art))
+                  {weapons
+                    .filter((w) => wieldable.has(w.art))
                     .map((w) => (
                       <option key={w.id} value={w.id}>
-                        {w.name} ({WAFFENART_NAME[w.art]} {w.rang})
+                        {w.name} ({WEAPON_TYPE_NAME[w.art]} {w.rang})
                       </option>
                     ))}
                 </optgroup>
                 <optgroup label="Gegenstände">
-                  {gegenstaende.map((g) => (
+                  {items.map((g) => (
                     <option key={g.id} value={g.id}>
                       {g.name}
                     </option>
                   ))}
                 </optgroup>
                 <optgroup label="Andere Waffen">
-                  {waffen
-                    .filter((w) => !fuehrbar.has(w.art))
+                  {weapons
+                    .filter((w) => !wieldable.has(w.art))
                     .map((w) => (
                       <option key={w.id} value={w.id}>
-                        {w.name} ({WAFFENART_NAME[w.art]} {w.rang})
+                        {w.name} ({WEAPON_TYPE_NAME[w.art]} {w.rang})
                       </option>
                     ))}
                 </optgroup>
               </select>
-              <button disabled={!neuesTeil} onClick={() => (set('inventar', [...f.inventar, neuesTeil]), setNeuesTeil(''))}>
+              <button disabled={!newPart} onClick={() => (set('inventar', [...f.inventar, newPart]), setNewPart(''))}>
                 Hinzufügen
               </button>
             </div>
           )}
-        </Karte>
-        <Karte titel="Zu Kampfbeginn">
-          <Feld titel="Ausgerüstete Waffe">
-            <select value={f.waffe ?? ''} onChange={(e) => setF({ ...f, waffe: e.target.value || undefined } as Figur)}>
+        </GameMap>
+        <GameMap titel="Zu Kampfbeginn">
+          <Tile titel="Ausgerüstete Waffe">
+            <select value={f.waffe ?? ''} onChange={(e) => setF({ ...f, waffe: e.target.value || undefined } as Character)}>
               <option value="">erste Waffe im Inventar</option>
-              {[...f.inventar.filter((x) => c.waffen.has(x)), ...zauber].map((x) => (
+              {[...f.inventar.filter((x) => c.waffen.has(x)), ...spell].map((x) => (
                 <option key={x} value={x}>
                   {name(x)}
                   {c.waffen.get(x)?.zauber ? ' (Zauber)' : ''}
                 </option>
               ))}
             </select>
-          </Feld>
+          </Tile>
           <p className="hinweis klein">
-            {zauber.length > 0
-              ? `Gelernte Zauber (über die Ränge, nicht im Inventar): ${zauber.map(name).join(', ')}.`
+            {spell.length > 0
+              ? `Gelernte Zauber (über die Ränge, nicht im Inventar): ${spell.map(name).join(', ')}.`
               : 'Keine Zauber: Die kommen über Ränge in Magie oder Stab.'}
           </p>
-        </Karte>
+        </GameMap>
       </div>
     )
 
-  if (abschnitt === 'faehigkeiten')
+  if (currentSection === 'faehigkeiten')
     return (
       <div className="werkstatt-formular">
-        <Karte
+        <GameMap
           titel="Persönlich"
           hinweis="Gilt immer. Die Stufen der persönlichen Linie (ab 20 und 35) lernt der Erbe von selbst; man belegt sie unten wie andere Fähigkeiten."
         >
@@ -1196,103 +1201,103 @@ function ErbeFormular({ f, setF, abschnitt }: { f: Figur; setF: (f: Figur) => vo
                 </option>
               ))}
           </select>
-          {persoenlich && <p className="hinweis">{persoenlich.beschreibung}</p>}
-        </Karte>
-        <Karte
+          {personal && <p className="hinweis">{personal.beschreibung}</p>}
+        </GameMap>
+        <GameMap
           titel={`Ausgerüstet (${SLOTS.faehigkeiten} Plätze)`}
           hinweis="Aus allem, was der Erbe gelernt hat: Meisterungen des Klassenwegs, Waffenrang-Fähigkeiten, die persönliche Linie."
         >
-          <ChipWahl
-            optionen={gelernt.map((id) => {
+          <ChipSelect
+            optionen={learned.map((id) => {
               const x = c.faehigkeiten.get(id)
-              return { id, name: x?.name ?? id, text: x?.beschreibung ?? '', marke: x ? QUELLE_NAME[x.quelle] : '' }
+              return { id, name: x?.name ?? id, text: x?.beschreibung ?? '', marke: x ? SOURCE_NAME[x.quelle] : '' }
             })}
-            gewaehlt={(f.ausgeruestet ?? gelernt.slice(0, SLOTS.faehigkeiten)).filter((x) => gelernt.includes(x))}
+            gewaehlt={(f.ausgeruestet ?? learned.slice(0, SLOTS.faehigkeiten)).filter((x) => learned.includes(x))}
             setze={(ids) => set('ausgeruestet', ids)}
             max={SLOTS.faehigkeiten}
             leer="Noch nichts gelernt: Meisterungen kommen aus dem Klassenweg, Waffenrang-Fähigkeiten aus den Rängen."
           />
-        </Karte>
-        <Karte titel={`Kampftechniken (${kunstMax} Plätze)`} hinweis="Gelernt über die Waffenränge (ab D) und die Klasse.">
-          <ChipWahl
-            optionen={kuenste.map((id) => {
+        </GameMap>
+        <GameMap titel={`Kampftechniken (${artMax} Plätze)`} hinweis="Gelernt über die Waffenränge (ab D) und die Klasse.">
+          <ChipSelect
+            optionen={arts.map((id) => {
               const k = c.kampfkuenste.get(id)
-              return { id, name: k?.name ?? id, text: k?.beschreibung ?? '', marke: k ? `${WAFFENART_NAME[k.art]} ${k.rang}` : '' }
+              return { id, name: k?.name ?? id, text: k?.beschreibung ?? '', marke: k ? `${WEAPON_TYPE_NAME[k.art]} ${k.rang}` : '' }
             })}
-            gewaehlt={f.kampfkuenste.filter((x) => kuenste.includes(x))}
+            gewaehlt={f.kampfkuenste.filter((x) => arts.includes(x))}
             setze={(ids) => set('kampfkuenste', ids)}
-            max={kunstMax}
+            max={artMax}
             leer="Keine Kampftechniken gelernt (ab Waffenrang D)."
           />
-        </Karte>
-        <Karte titel="Lore und Zusatz" hinweis="Lore-Fähigkeiten gelten immer (z. B. Unberechenbar); Meisterungen hier kommen zu den gelernten dazu.">
-          <ChipWahl
+        </GameMap>
+        <GameMap titel="Lore und Zusatz" hinweis="Lore-Fähigkeiten gelten immer (z. B. Unberechenbar); Meisterungen hier kommen zu den gelernten dazu.">
+          <ChipSelect
             optionen={[...c.faehigkeiten.values()]
               .filter((x) => x.quelle === 'lore' || x.quelle === 'meisterung')
-              .map((x) => ({ id: x.id, name: x.name, text: x.beschreibung, marke: QUELLE_NAME[x.quelle] }))}
+              .map((x) => ({ id: x.id, name: x.name, text: x.beschreibung, marke: SOURCE_NAME[x.quelle] }))}
             gewaehlt={f.zusatzFaehigkeiten}
             setze={(ids) => set('zusatzFaehigkeiten', ids)}
           />
-        </Karte>
+        </GameMap>
       </div>
     )
 
   return (
     <div className="werkstatt-formular">
-      <Karte titel="Steckbrief" hinweis="Erscheint im Statusbild (Seiten 4 und 5). Alles freiwillig.">
+      <GameMap titel="Steckbrief" hinweis="Erscheint im Statusbild (Seiten 4 und 5). Alles freiwillig.">
         <div className="feld-raster">
-          <Feld titel="Alter">
+          <Tile titel="Alter">
             <input value={sb.alter ?? ''} onChange={(e) => setSb({ alter: e.target.value || undefined })} />
-          </Feld>
-          <Feld titel="Geburtstag">
+          </Tile>
+          <Tile titel="Geburtstag">
             <input value={sb.geburtstag ?? ''} onChange={(e) => setSb({ geburtstag: e.target.value || undefined })} />
-          </Feld>
-          <Feld titel="Größe">
+          </Tile>
+          <Tile titel="Größe">
             <input value={sb.groesse ?? ''} onChange={(e) => setSb({ groesse: e.target.value || undefined })} />
-          </Feld>
-          <Feld titel="Herkunft">
+          </Tile>
+          <Tile titel="Herkunft">
             <input value={sb.herkunft ?? ''} onChange={(e) => setSb({ herkunft: e.target.value || undefined })} />
-          </Feld>
-          <Feld titel="Familie" breit>
+          </Tile>
+          <Tile titel="Familie" breit>
             <input value={sb.familie ?? ''} onChange={(e) => setSb({ familie: e.target.value || undefined })} />
-          </Feld>
-          <Feld titel="Zitat" breit>
+          </Tile>
+          <Tile titel="Zitat" breit>
             <input value={sb.zitat ?? ''} onChange={(e) => setSb({ zitat: e.target.value || undefined })} />
-          </Feld>
+          </Tile>
         </div>
-      </Karte>
-      <Karte titel="Vorlieben">
+      </GameMap>
+      <GameMap titel="Vorlieben">
         <div className="feld-raster">
-          <Feld titel="Mag" breit hilfe="Mit Komma getrennt">
-            <input defaultValue={sb.mag.join(', ')} onBlur={(e) => setSb({ mag: liste(e.target.value) })} />
-          </Feld>
-          <Feld titel="Mag nicht" breit hilfe="Mit Komma getrennt">
-            <input defaultValue={sb.magNicht.join(', ')} onBlur={(e) => setSb({ magNicht: liste(e.target.value) })} />
-          </Feld>
-          <Feld titel="Interessen" breit hilfe="Mit Komma getrennt">
-            <input defaultValue={sb.interessen.join(', ')} onBlur={(e) => setSb({ interessen: liste(e.target.value) })} />
-          </Feld>
+          <Tile titel="Mag" breit hilfe="Mit Komma getrennt">
+            <input defaultValue={sb.mag.join(', ')} onBlur={(e) => setSb({ mag: list(e.target.value) })} />
+          </Tile>
+          <Tile titel="Mag nicht" breit hilfe="Mit Komma getrennt">
+            <input defaultValue={sb.magNicht.join(', ')} onBlur={(e) => setSb({ magNicht: list(e.target.value) })} />
+          </Tile>
+          <Tile titel="Interessen" breit hilfe="Mit Komma getrennt">
+            <input defaultValue={sb.interessen.join(', ')} onBlur={(e) => setSb({ interessen: list(e.target.value) })} />
+          </Tile>
         </div>
-      </Karte>
-      <Karte titel="Geschichte">
-        <ZeilenListe
+      </GameMap>
+      <GameMap titel="Geschichte">
+        <LineList
           zeilen={sb.geschichte.map((g) => [g.wann, g.text])}
           titel={['Wann', 'Was']}
-          setze={(z) => setSb({ geschichte: z.map(([wann, text]) => ({ wann, text })) })}
+          setze={(z) => setSb({ geschichte: z.map(([when, text]) => ({ wann: when, text })) })}
         />
-      </Karte>
-      <Karte titel="Wichtige Gegenstände">
-        <ZeilenListe
+      </GameMap>
+      <GameMap titel="Wichtige Gegenstände">
+        <LineList
           zeilen={sb.wichtig.map((g) => [g.name, g.text])}
           titel={['Name', 'Beschreibung']}
           setze={(z) => setSb({ wichtig: z.map(([name, text]) => ({ name, text })) })}
         />
-      </Karte>
+      </GameMap>
     </div>
   )
 }
 
-const QUELLE_NAME: Record<string, string> = {
+const SOURCE_NAME: Record<string, string> = {
   klasse: 'Klasse',
   meisterung: 'Meisterung',
   waffenrang: 'Waffenrang',
@@ -1302,19 +1307,37 @@ const QUELLE_NAME: Record<string, string> = {
 }
 
 /** Liste aus Zeilen mit zwei Textfeldern (Geschichte, wichtige Gegenstände). */
-function ZeilenListe({ zeilen, titel, setze }: { zeilen: Array<[string, string]>; titel: [string, string]; setze: (z: Array<[string, string]>) => void }) {
+function LineList({
+  zeilen: lines,
+  titel: trackTitle,
+  setze: set,
+}: {
+  zeilen: Array<[string, string]>
+  titel: [string, string]
+  setze: (z: Array<[string, string]>) => void
+}) {
   return (
     <div className="zeilen-liste">
-      {zeilen.map(([a, b], i) => (
+      {lines.map(([a, b], i) => (
         <div key={i} className="zeilen-zeile">
-          <input value={a} placeholder={titel[0]} aria-label={titel[0]} onChange={(e) => setze(zeilen.map((z, j) => (j === i ? [e.target.value, z[1]] : z)))} />
-          <input value={b} placeholder={titel[1]} aria-label={titel[1]} onChange={(e) => setze(zeilen.map((z, j) => (j === i ? [z[0], e.target.value] : z)))} />
-          <button className="leise symbol" aria-label="Entfernen" onClick={() => setze(zeilen.filter((_, j) => j !== i))}>
+          <input
+            value={a}
+            placeholder={trackTitle[0]}
+            aria-label={trackTitle[0]}
+            onChange={(e) => set(lines.map((z, j) => (j === i ? [e.target.value, z[1]] : z)))}
+          />
+          <input
+            value={b}
+            placeholder={trackTitle[1]}
+            aria-label={trackTitle[1]}
+            onChange={(e) => set(lines.map((z, j) => (j === i ? [z[0], e.target.value] : z)))}
+          />
+          <button className="leise symbol" aria-label="Entfernen" onClick={() => set(lines.filter((_, j) => j !== i))}>
             <Symbol name="schliessen" />
           </button>
         </div>
       ))}
-      <button className="leise" onClick={() => setze([...zeilen, ['', '']])}>
+      <button className="leise" onClick={() => set([...lines, ['', '']])}>
         <Symbol name="plus" /> Zeile
       </button>
     </div>
@@ -1322,17 +1345,17 @@ function ZeilenListe({ zeilen, titel, setze }: { zeilen: Array<[string, string]>
 }
 
 /** Inhalt mit dem Entwurf statt des gespeicherten Eintrags (für die Vorschau). */
-function mitFigur(f: Figur): Content {
+function withCharacter(f: Character): Content {
   return { ...content, figuren: new Map(content.figuren).set(f.id, f) }
 }
-function mitGegner(g: Gegner): Content {
+function withEnemy(g: Enemy): Content {
   return { ...content, gegner: new Map(content.gegner).set(g.id, g) }
 }
 
-function vorschauWerte(f: Figur): { ergebnis?: Record<string, number>; grenze?: Record<string, number> } {
+function previewStats(f: Character): { ergebnis?: Record<string, number>; grenze?: Record<string, number> } {
   try {
-    const c = mitFigur({ ...f, id: f.id || '__neu' })
-    const u = figurEinheit(c, f.id || '__neu', { ohneFaehigkeiten: [...c.faehigkeiten.keys()] })
+    const c = withCharacter({ ...f, id: f.id || '__neu' })
+    const u = characterUnit(c, f.id || '__neu', { ohneFaehigkeiten: [...c.faehigkeiten.keys()] })
     const k = c.klassen.get(f.pfad.at(-1) ?? '')
     return { ergebnis: u.stats, ...(k ? { grenze: Object.fromEntries(STAT_KEYS.map((s) => [s, classCap(k, s)])) } : {}) }
   } catch {
@@ -1340,8 +1363,8 @@ function vorschauWerte(f: Figur): { ergebnis?: Record<string, number>; grenze?: 
   }
 }
 
-function KampfVorschau({ u, mov }: { u: CombatUnit; mov?: number }) {
-  const werte: Array<[string, number]> = [
+function CombatPreview({ u, mov }: { u: CombatUnit; mov?: number }) {
+  const stats: Array<[string, number]> = [
     ['Angriff', attackPower(u)],
     ['AT', attackSpeed(u)],
     ['Treffer', hitRate(u)],
@@ -1358,14 +1381,14 @@ function KampfVorschau({ u, mov }: { u: CombatUnit; mov?: number }) {
       <dl className="details-werte">
         {STAT_KEYS.map((s) => (
           <div key={s}>
-            <dt>{WERT_NAME[s]}</dt>
+            <dt>{STAT_LABEL[s]}</dt>
             <dd>{u.stats[s]}</dd>
           </div>
         ))}
       </dl>
       <h3>Kampf{u.weapon ? ` · ${u.weapon.name}` : ''}</h3>
       <dl className="details-werte">
-        {werte.map(([k, v]) => (
+        {stats.map(([k, v]) => (
           <div key={k}>
             <dt>{k}</dt>
             <dd>{v}</dd>
@@ -1376,30 +1399,30 @@ function KampfVorschau({ u, mov }: { u: CombatUnit; mov?: number }) {
   )
 }
 
-function ErbeVorschau({ f, bild }: { f: Figur; bild?: number }) {
-  let inhalt: ReactNode
+function HeirPreview({ f, bild: image }: { f: Character; bild?: number }) {
+  let contentData: ReactNode
   try {
-    const c = mitFigur(f)
-    const u = figurEinheit(c, f.id)
-    const m = figurMental(c, f.id)
+    const c = withCharacter(f)
+    const u = characterUnit(c, f.id)
+    const m = characterMental(c, f.id)
     const k = c.klassen.get(f.pfad.at(-1) ?? '')
-    const waffen = figurWaffen(c, f)
-    const faeh = figurFaehigkeiten(c, f.id)
-    inhalt = (
+    const weapons = characterWeapons(c, f)
+    const abl = characterAbilities(c, f.id)
+    contentData = (
       <>
         <div className="vorschau-kopf">
-          <div className="vorschau-bild">{bild ? <img src={`/api/bilder/figur_${f.id}?v=${bild}`} alt="" /> : <span>{f.name[0] ?? '?'}</span>}</div>
+          <div className="vorschau-bild">{image ? <img src={`/api/bilder/figur_${f.id}?v=${image}`} alt="" /> : <span>{f.name[0] ?? '?'}</span>}</div>
           <div>
             <strong>{f.name || 'Ohne Namen'}</strong>
             <span className="hinweis klein">{[f.titel, k?.name, `Stufe ${f.stufe}`].filter(Boolean).join(' · ')}</span>
             <span className="hinweis klein">
               {Object.entries(f.raenge)
-                .map(([a, r]) => `${WAFFENART_NAME[a as keyof typeof WAFFENART_NAME] ?? a} ${r}`)
+                .map(([a, r]) => `${WEAPON_TYPE_NAME[a as keyof typeof WEAPON_TYPE_NAME] ?? a} ${r}`)
                 .join(' · ') || 'keine Ränge'}
             </span>
           </div>
         </div>
-        <KampfVorschau u={u} mov={k?.mov} />
+        <CombatPreview u={u} mov={k?.mov} />
         <h3>Mental</h3>
         <dl className="details-werte">
           {MENTAL.map((x) => (
@@ -1411,15 +1434,15 @@ function ErbeVorschau({ f, bild }: { f: Figur; bild?: number }) {
         </dl>
         <h3>Waffen und Zauber</h3>
         <ul className="vorschau-marken">
-          {waffen.map((w) => (
-            <li key={w} className={w === (f.waffe ?? waffen[0]) ? 'an' : ''}>
+          {weapons.map((w) => (
+            <li key={w} className={w === (f.waffe ?? weapons[0]) ? 'an' : ''}>
               {c.waffen.get(w)?.name ?? w}
             </li>
           ))}
         </ul>
         <h3>Fähigkeiten im Kampf</h3>
         <ul className="vorschau-marken">
-          {faeh.map((x) => (
+          {abl.map((x) => (
             <li key={x} title={c.faehigkeiten.get(x)?.beschreibung}>
               {c.faehigkeiten.get(x)?.name ?? x}
             </li>
@@ -1440,47 +1463,47 @@ function ErbeVorschau({ f, bild }: { f: Figur; bild?: number }) {
       </>
     )
   } catch (err) {
-    inhalt = <p className="warn">Vorschau nicht möglich: {(err as Error).message}</p>
+    contentData = <p className="warn">Vorschau nicht möglich: {(err as Error).message}</p>
   }
   return (
     <>
       <h2>Vorschau</h2>
       <p className="hinweis klein">Mit Fähigkeiten und ausgerüsteter Waffe, so wie im Kampf.</p>
-      {inhalt}
+      {contentData}
     </>
   )
 }
 
 // ── Gegner ───────────────────────────────────────────────────────────────────
 
-function GegnerFormular({ g, setG, abschnitt, stand }: { g: Gegner; setG: (g: Gegner) => void; abschnitt: Abschnitt; stand: Spielstand }) {
+function EnemyForm({ g, setG, abschnitt: currentSection, stand: gameState }: { g: Enemy; setG: (g: Enemy) => void; abschnitt: Section; stand: GameState }) {
   const c = content
-  const set = <K extends keyof Gegner>(k: K, v: Gegner[K]) => setG({ ...g, [k]: v })
-  const klassen = [...c.klassen.values()]
-  const waffen = [...c.waffen.values()]
-  const [alleFaehigkeiten, setAlle] = useState(false)
+  const set = <K extends keyof Enemy>(k: K, v: Enemy[K]) => setG({ ...g, [k]: v })
+  const classes = [...c.klassen.values()]
+  const weapons = [...c.waffen.values()]
+  const [allAbilities, setAll] = useState(false)
 
-  if (abschnitt === 'werte')
+  if (currentSection === 'werte')
     return (
       <div className="werkstatt-formular">
-        <Karte
+        <GameMap
           titel="Werte"
           hinweis="Wert auf Stufe n = Basis + ⌊(n − 1) × Wachstum ÷ 100⌋, gedeckelt durch die Klasse. Die Vorschau rechts zeigt eine Stufe deiner Wahl."
         >
-          <WerteTabelle
+          <StatsTable
             basis={g.basis}
             wachstum={g.wachstum}
             setBasis={(k, v) => set('basis', { ...g.basis, [k]: v })}
             setWachstum={(k, v) => set('wachstum', { ...g.wachstum, [k]: v })}
           />
-        </Karte>
+        </GameMap>
       </div>
     )
 
-  if (abschnitt === 'linie')
+  if (currentSection === 'linie')
     return (
       <div className="werkstatt-formular">
-        <Karte titel="Klassen und Waffen je Stufe" hinweis="Ab welcher Stufe der Vorlage welche Klasse und Waffe gilt (aufsteigend).">
+        <GameMap titel="Klassen und Waffen je Stufe" hinweis="Ab welcher Stufe der Vorlage welche Klasse und Waffe gilt (aufsteigend).">
           <table className="linie-editor">
             <thead>
               <tr>
@@ -1493,8 +1516,8 @@ function GegnerFormular({ g, setG, abschnitt, stand }: { g: Gegner; setG: (g: Ge
             <tbody>
               {g.linie.map((l, i) => {
                 const k = c.klassen.get(l.klasse)
-                const arten = new Set([...(k?.waffen.haupt ?? []), ...(k?.waffen.neben ?? [])])
-                const passend = waffen.filter((w) => arten.has(w.art) || w.natuerlich || w.id === l.waffe)
+                const kinds = new Set([...(k?.waffen.haupt ?? []), ...(k?.waffen.neben ?? [])])
+                const fitting = weapons.filter((w) => kinds.has(w.art) || w.natuerlich || w.id === l.waffe)
                 return (
                   <tr key={i}>
                     <td>
@@ -1506,7 +1529,7 @@ function GegnerFormular({ g, setG, abschnitt, stand }: { g: Gegner; setG: (g: Ge
                         onChange={(e) =>
                           set(
                             'linie',
-                            g.linie.map((x, j) => (j === i ? { ...x, abStufe: Math.max(1, zahl(e.target.value)) } : x)),
+                            g.linie.map((x, j) => (j === i ? { ...x, abStufe: Math.max(1, num(e.target.value)) } : x)),
                           )
                         }
                         aria-label="ab Stufe"
@@ -1523,7 +1546,7 @@ function GegnerFormular({ g, setG, abschnitt, stand }: { g: Gegner; setG: (g: Ge
                         }
                         aria-label="Klasse"
                       >
-                        {klassen.map((kl) => (
+                        {classes.map((kl) => (
                           <option key={kl.id} value={kl.id}>
                             {kl.name}
                           </option>
@@ -1541,9 +1564,9 @@ function GegnerFormular({ g, setG, abschnitt, stand }: { g: Gegner; setG: (g: Ge
                         }
                         aria-label="Waffe"
                       >
-                        {passend.map((w) => (
+                        {fitting.map((w) => (
                           <option key={w.id} value={w.id}>
-                            {w.name} ({WAFFENART_NAME[w.art]} {w.rang}
+                            {w.name} ({WEAPON_TYPE_NAME[w.art]} {w.rang}
                             {w.natuerlich ? ', natürlich' : w.zauber ? ', Zauber' : ''})
                           </option>
                         ))}
@@ -1574,98 +1597,98 @@ function GegnerFormular({ g, setG, abschnitt, stand }: { g: Gegner; setG: (g: Ge
             <Symbol name="plus" /> Stufe anhängen
           </button>
           <p className="hinweis klein">Die Waffenliste zeigt nur, was die gewählte Klasse führen kann (und natürliche Waffen).</p>
-        </Karte>
+        </GameMap>
       </div>
     )
 
-  if (abschnitt === 'gespraeche')
+  if (currentSection === 'gespraeche')
     return (
       <div className="werkstatt-formular">
-        <Karte
+        <GameMap
           titel="Kampfgespräche"
           hinweis="Wie in Fire Emblem: Vor dem ersten Kampf mit einem Helden erscheint das Gesicht mit Sprechblase. Gilt überall, wo diese Vorlage kämpft; in einer Begegnung lässt es sich je Gegner ersetzen."
         >
-          <GespraecheEditor wert={g.gespraeche} setze={(gs) => set('gespraeche', gs)} figuren={heldenAuswahl(stand)} gegnerName={g.name} />
-        </Karte>
+          <DialoguesEditor wert={g.gespraeche} setze={(gs) => set('gespraeche', gs)} figuren={heroOptions(gameState)} gegnerName={g.name} />
+        </GameMap>
       </div>
     )
 
-  if (abschnitt === 'faehigkeiten')
+  if (currentSection === 'faehigkeiten')
     return (
       <div className="werkstatt-formular">
-        <Karte titel="Fähigkeiten" hinweis="Gelten auf jeder Stufe der Vorlage.">
+        <GameMap titel="Fähigkeiten" hinweis="Gelten auf jeder Stufe der Vorlage.">
           <label className="zeile">
-            <input type="checkbox" checked={alleFaehigkeiten} onChange={(e) => setAlle(e.target.checked)} /> auch Fähigkeiten von Figuren anbieten
+            <input type="checkbox" checked={allAbilities} onChange={(e) => setAll(e.target.checked)} /> auch Fähigkeiten von Figuren anbieten
           </label>
-          <ChipWahl
+          <ChipSelect
             optionen={[...c.faehigkeiten.values()]
-              .filter((x) => alleFaehigkeiten || x.quelle === 'gegner' || x.quelle === 'lore' || g.faehigkeiten.includes(x.id))
-              .map((x) => ({ id: x.id, name: x.name, text: x.beschreibung, marke: QUELLE_NAME[x.quelle] ?? x.quelle }))}
+              .filter((x) => allAbilities || x.quelle === 'gegner' || x.quelle === 'lore' || g.faehigkeiten.includes(x.id))
+              .map((x) => ({ id: x.id, name: x.name, text: x.beschreibung, marke: SOURCE_NAME[x.quelle] ?? x.quelle }))}
             gewaehlt={g.faehigkeiten}
             setze={(ids) => set('faehigkeiten', ids)}
           />
-        </Karte>
+        </GameMap>
       </div>
     )
 
   return (
     <div className="werkstatt-formular">
-      <Karte titel="Grunddaten">
+      <GameMap titel="Grunddaten">
         <div className="feld-raster">
-          <Feld titel="Name">
+          <Tile titel="Name">
             <input value={g.name} onChange={(e) => set('name', e.target.value)} />
-          </Feld>
-          <Feld titel="Kategorie">
-            <KategorieWahl art="vorlage" wert={g.kategorie} setze={(k) => set('kategorie', k)} />
-          </Feld>
-          <Feld titel="Familie (Regeln)" hilfe="Für Regeln wie „Tröstende Hand“ (heilt Geschriebene). Die Gruppierung in der Liste macht die Kategorie.">
-            <select value={g.familie} onChange={(e) => set('familie', e.target.value as Gegner['familie'])}>
-              {Object.entries(FAMILIE_NAME).map(([k, n]) => (
+          </Tile>
+          <Tile titel="Kategorie">
+            <CategorySelect art="vorlage" wert={g.kategorie} setze={(k) => set('kategorie', k)} />
+          </Tile>
+          <Tile titel="Familie (Regeln)" hilfe="Für Regeln wie „Tröstende Hand“ (heilt Geschriebene). Die Gruppierung in der Liste macht die Kategorie.">
+            <select value={g.familie} onChange={(e) => set('familie', e.target.value as Enemy['familie'])}>
+              {Object.entries(FAMILY_NAME).map(([k, n]) => (
                 <option key={k} value={k}>
                   {n}
                 </option>
               ))}
             </select>
-          </Feld>
-          <Feld titel="Rolle">
-            <select value={g.rolle} onChange={(e) => set('rolle', e.target.value as Gegner['rolle'])}>
-              {Object.entries(ROLLE_NAME).map(([k, n]) => (
+          </Tile>
+          <Tile titel="Rolle">
+            <select value={g.rolle} onChange={(e) => set('rolle', e.target.value as Enemy['rolle'])}>
+              {Object.entries(ROLE_NAME).map(([k, n]) => (
                 <option key={k} value={k}>
                   {n}
                 </option>
               ))}
             </select>
-          </Feld>
-          <Feld titel="Aktionen pro Gegnerphase">
+          </Tile>
+          <Tile titel="Aktionen pro Gegnerphase">
             <input
               type="number"
               min={1}
               max={3}
               value={g.aktionenProPhase}
-              onChange={(e) => set('aktionenProPhase', Math.min(3, Math.max(1, zahl(e.target.value))))}
+              onChange={(e) => set('aktionenProPhase', Math.min(3, Math.max(1, num(e.target.value))))}
             />
-          </Feld>
-          <Feld titel="Tags" breit hilfe="Mit Komma getrennt, z. B. flieger, gepanzert">
-            <input defaultValue={g.tags.join(', ')} onBlur={(e) => set('tags', liste(e.target.value))} />
-          </Feld>
-          <Feld titel="Beschreibung" breit>
+          </Tile>
+          <Tile titel="Tags" breit hilfe="Mit Komma getrennt, z. B. flieger, gepanzert">
+            <input defaultValue={g.tags.join(', ')} onBlur={(e) => set('tags', list(e.target.value))} />
+          </Tile>
+          <Tile titel="Beschreibung" breit>
             <textarea rows={3} value={g.beschreibung} onChange={(e) => set('beschreibung', e.target.value)} />
-          </Feld>
+          </Tile>
         </div>
-      </Karte>
+      </GameMap>
     </div>
   )
 }
 
-function GegnerVorschau({ g }: { g: Gegner }) {
-  const [stufe, setStufe] = useState(g.linie.at(-1)?.abStufe ?? 1)
-  let inhalt: ReactNode
+function EnemyPreview({ g }: { g: Enemy }) {
+  const [level, setLevel] = useState(g.linie.at(-1)?.abStufe ?? 1)
+  let contentData: ReactNode
   try {
-    const c = mitGegner(g)
-    const u = enemyUnit(c, g.id, stufe)
-    const step = [...g.linie].reverse().find((l) => l.abStufe <= stufe) ?? g.linie[0]!
+    const c = withEnemy(g)
+    const u = enemyUnit(c, g.id, level)
+    const step = [...g.linie].reverse().find((l) => l.abStufe <= level) ?? g.linie[0]!
     const k = c.klassen.get(step.klasse)
-    inhalt = (
+    contentData = (
       <>
         <div className="vorschau-kopf">
           <div className="vorschau-bild">
@@ -1674,11 +1697,11 @@ function GegnerVorschau({ g }: { g: Gegner }) {
           <div>
             <strong>{g.name || 'Ohne Namen'}</strong>
             <span className="hinweis klein">
-              {[FAMILIE_NAME[g.familie], ROLLE_NAME[g.rolle], k?.name, c.waffen.get(step.waffe)?.name].filter(Boolean).join(' · ')}
+              {[FAMILY_NAME[g.familie], ROLE_NAME[g.rolle], k?.name, c.waffen.get(step.waffe)?.name].filter(Boolean).join(' · ')}
             </span>
           </div>
         </div>
-        <KampfVorschau u={u} mov={k?.mov} />
+        <CombatPreview u={u} mov={k?.mov} />
         {g.faehigkeiten.length > 0 && (
           <>
             <h3>Fähigkeiten</h3>
@@ -1694,16 +1717,16 @@ function GegnerVorschau({ g }: { g: Gegner }) {
       </>
     )
   } catch (err) {
-    inhalt = <p className="warn">Vorschau nicht möglich: {(err as Error).message}</p>
+    contentData = <p className="warn">Vorschau nicht möglich: {(err as Error).message}</p>
   }
   return (
     <>
       <h2>Vorschau</h2>
       <label className="zeile">
         Auf Stufe
-        <input type="number" min={1} max={99} value={stufe} onChange={(e) => setStufe(Math.max(1, zahl(e.target.value)))} className="schmal" />
+        <input type="number" min={1} max={99} value={level} onChange={(e) => setLevel(Math.max(1, num(e.target.value)))} className="schmal" />
       </label>
-      {inhalt}
+      {contentData}
     </>
   )
 }

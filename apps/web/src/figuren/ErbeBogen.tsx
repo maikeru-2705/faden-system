@@ -4,33 +4,33 @@
  */
 import { useState } from 'react'
 import type { Content } from '@faden/content'
-import type { Befehl, Spielstand } from '@faden/game'
-import { erbeBogenDaten, WAFFENART_NAME, WERT_NAME } from './bogen.ts'
-import { Faehigkeiten } from './Bogen.tsx'
-import { erklaerung, WERT_ERKLAERUNG } from '../erklaerungen.ts'
+import type { Command, GameState } from '@faden/game'
+import { heirSheetData, WEAPON_TYPE_NAME, STAT_LABEL } from './bogen.ts'
+import { Abilities } from './Bogen.tsx'
+import { explanation, STAT_EXPLANATION } from '../erklaerungen.ts'
 
 interface Props {
   c: Content
-  stand: Spielstand
+  stand: GameState
   id: string
   istSl: boolean
   /** Spielt der angemeldete Spieler diesen Erben? */
   spielt: boolean
   spielerName: string | null
-  befehl: (b: Befehl) => Promise<string | null>
+  befehl: (b: Command) => Promise<string | null>
   bild?: number
 }
 
-export function ErbeBogen({ c, stand, id, istSl, spielt, spielerName, befehl, bild }: Props) {
-  const d = erbeBogenDaten(c, id, stand.erbenSlots?.[id])
-  const [meldung, setMeldung] = useState<string | null>(null)
-  const aus = async (b: Befehl) => setMeldung(await befehl(b))
+export function HeirSheet({ c, stand: gameState, id, istSl: isGm, spielt: playing, spielerName: playerName, befehl: command, bild: image }: Props) {
+  const d = heirSheetData(c, id, gameState.erbenSlots?.[id])
+  const [message, setMessage] = useState<string | null>(null)
+  const off = async (b: Command) => setMessage(await command(b))
   return (
     <div className="bogen">
       <header className="bogen-kopf">
         <div className="portraet">
           <div className="portraet-bild">
-            {bild ? <img src={`/api/bilder/figur_${id}?v=${bild}`} alt={`Bild von ${d.name}`} /> : <span>{d.name[0] ?? '?'}</span>}
+            {image ? <img src={`/api/bilder/figur_${id}?v=${image}`} alt={`Bild von ${d.name}`} /> : <span>{d.name[0] ?? '?'}</span>}
           </div>
         </div>
         <div className="wachsen">
@@ -41,7 +41,7 @@ export function ErbeBogen({ c, stand, id, istSl, spielt, spielerName, befehl, bi
               d.klasse,
               `Stufe ${d.stufe}`,
               d.tierform && `Tierform: ${d.tierform}`,
-              spielerName ? `gespielt von ${spielerName}` : 'bei der Spielleitung',
+              playerName ? `gespielt von ${playerName}` : 'bei der Spielleitung',
             ]
               .filter(Boolean)
               .join(' · ')}
@@ -49,9 +49,9 @@ export function ErbeBogen({ c, stand, id, istSl, spielt, spielerName, befehl, bi
         </div>
         <span className="abzeichen">Erbe</span>
       </header>
-      {meldung && (
+      {message && (
         <p className="warn" role="alert">
-          {meldung}
+          {message}
         </p>
       )}
       {d.beschreibung && <p className="bogen-beschreibung">{d.beschreibung}</p>}
@@ -70,8 +70,8 @@ export function ErbeBogen({ c, stand, id, istSl, spielt, spielerName, befehl, bi
             <tbody>
               {d.werte.map((w) => (
                 <tr key={w.k}>
-                  <th className="erklaert" title={WERT_ERKLAERUNG[w.k]}>
-                    {WERT_NAME[w.k]}
+                  <th className="erklaert" title={STAT_EXPLANATION[w.k]}>
+                    {STAT_LABEL[w.k]}
                   </th>
                   <td className={`zahl gross ${w.gezeigt >= w.grenze ? 'am-limit' : ''}`}>{w.gezeigt}</td>
                   <td className="zahl hinweis">{w.grenze}</td>
@@ -86,7 +86,7 @@ export function ErbeBogen({ c, stand, id, istSl, spielt, spielerName, befehl, bi
           <dl className="werte-liste">
             {d.kampf.map(([k, v]) => (
               <div key={k}>
-                <dt className="erklaert" title={erklaerung(k)}>
+                <dt className="erklaert" title={explanation(k)}>
                   {k}
                 </dt>
                 <dd>{v}</dd>
@@ -97,7 +97,7 @@ export function ErbeBogen({ c, stand, id, istSl, spielt, spielerName, befehl, bi
           <dl className="werte-liste">
             {d.mental.map(([k, v]) => (
               <div key={k}>
-                <dt className="erklaert" title={erklaerung(k)}>
+                <dt className="erklaert" title={explanation(k)}>
                   {k}
                 </dt>
                 <dd>{v}</dd>
@@ -111,7 +111,7 @@ export function ErbeBogen({ c, stand, id, istSl, spielt, spielerName, befehl, bi
           <ul className="liste klein">
             {d.raenge.map((r) => (
               <li key={r.art} className="rang-zeile">
-                <span>{WAFFENART_NAME[r.art]}</span>
+                <span>{WEAPON_TYPE_NAME[r.art]}</span>
                 <strong>{r.rang}</strong>
                 {r.freischaltung && <span className="hinweis rang-frei">{r.freischaltung}</span>}
               </li>
@@ -120,7 +120,7 @@ export function ErbeBogen({ c, stand, id, istSl, spielt, spielerName, befehl, bi
           <p className="hinweis">Die Erben sind fertig: Ränge, Werte und Inventar stehen fest.</p>
         </section>
 
-        <Faehigkeiten c={c} d={d} figur={id} darf={istSl || spielt} lager={!stand.begegnung} istSl={istSl} aus={aus} />
+        <Abilities c={c} d={d} figur={id} darf={isGm || playing} lager={!gameState.begegnung} istSl={isGm} aus={off} />
 
         <section className="panel">
           <h2>Inventar</h2>
@@ -135,7 +135,7 @@ export function ErbeBogen({ c, stand, id, istSl, spielt, spielerName, befehl, bi
               </li>
             ))}
           </ul>
-          {istSl && <p className="hinweis">Gegenstände im Kampf: Spiel → SL → Eingreifen.</p>}
+          {isGm && <p className="hinweis">Gegenstände im Kampf: Spiel → SL → Eingreifen.</p>}
         </section>
       </div>
     </div>

@@ -6,16 +6,16 @@ import { createReadStream, existsSync, mkdirSync, renameSync, statSync, unlinkSy
 import { open } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Readable } from 'node:stream'
-import { musikPosition, naechsterTitel, stilleMusik, type MusikAktion, type MusikTitel, type MusikZustand } from '@faden/game'
-import type { Datenbank } from './db.ts'
-import { kurzeId } from './sicherheit.ts'
+import { musicPosition, nextTrack, silentMusic, type MusicAction, type MusicTrack, type MusicState } from '@faden/game'
+import type { Database } from './db.ts'
+import { shortId } from './sicherheit.ts'
 import { streamToFile } from './upload.ts'
 
-export const MAX_MUSIK_BYTES = 60 * 1024 * 1024
+export const MAX_MUSIC_BYTES = 60 * 1024 * 1024
 const ID = /^[A-Za-z0-9_-]{6,40}$/
 
 /** Format am Dateianfang erkennen (nicht an Endung oder Content-Type). */
-export function erkenneFormat(k: Buffer): { mime: string; endung: string } | null {
+export function detectFormat(k: Buffer): { mime: string; endung: string } | null {
   const s = (a: number, b: number) => k.subarray(a, b).toString('latin1')
   if (s(0, 3) === 'ID3' || (k[0] === 0xff && (k[1]! & 0xe0) === 0xe0)) return { mime: 'audio/mpeg', endung: 'mp3' }
   if (s(0, 4) === 'OggS') return { mime: 'audio/ogg', endung: 'ogg' }
@@ -26,93 +26,93 @@ export function erkenneFormat(k: Buffer): { mime: string; endung: string } | nul
 }
 
 /** Musik vor einem Kampf auf der Erkundungskarte (E-132). */
-interface VorKampf {
+interface PreCombat {
   titel: string
   position: number
   lief: boolean
-  wiederholen: MusikZustand['wiederholen']
+  wiederholen: MusicState['wiederholen']
 }
 
-export class MusikDienst {
-  zustand: MusikZustand
+export class MusicService {
+  status: MusicState
   private timer: ReturnType<typeof setTimeout> | undefined
 
   constructor(
-    private db: Datenbank,
-    readonly ordner: string,
+    private db: Database,
+    readonly dir: string,
     /** Wird nach jeder Änderung aufgerufen (an alle senden). */
-    private geaendert: () => void,
-    private jetzt: () => number = Date.now,
-    private zufall: () => number = Math.random,
+    private changed: () => void,
+    private now: () => number = Date.now,
+    private random: () => number = Math.random,
   ) {
-    mkdirSync(ordner, { recursive: true })
-    const gespeichert = db.konfig('musik_zustand')
-    this.zustand = gespeichert ? { ...stilleMusik(), ...(JSON.parse(gespeichert) as MusikZustand) } : stilleMusik()
-    if (this.zustand.titel && !this.titel().some((t) => t.id === this.zustand.titel))
-      this.zustand = { ...stilleMusik(), wiederholen: this.zustand.wiederholen, zufall: this.zustand.zufall }
-    this.planen()
+    mkdirSync(dir, { recursive: true })
+    const saved = db.config('musik_zustand')
+    this.status = saved ? { ...silentMusic(), ...(JSON.parse(saved) as MusicState) } : silentMusic()
+    if (this.status.titel && !this.trackTitle().some((t) => t.id === this.status.titel))
+      this.status = { ...silentMusic(), wiederholen: this.status.wiederholen, zufall: this.status.zufall }
+    this.plan()
   }
 
-  titel(): MusikTitel[] {
-    return this.db.musikListe()
+  trackTitle(): MusicTrack[] {
+    return this.db.musicList()
   }
 
   /** Datei eines Titels (oder undefined). */
-  datei(id: string): { pfad: string; mime: string; groesse: number } | undefined {
+  file(id: string): { pfad: string; mime: string; groesse: number } | undefined {
     if (!ID.test(id)) return undefined
-    const t = this.titel().find((x) => x.id === id)
+    const t = this.trackTitle().find((x) => x.id === id)
     if (!t) return undefined
-    const pfad = join(this.ordner, `${id}.${erkenneEndung(t.mime)}`)
-    return existsSync(pfad) ? { pfad, mime: t.mime, groesse: statSync(pfad).size } : undefined
+    const path = join(this.dir, `${id}.${detectExtension(t.mime)}`)
+    return existsSync(path) ? { pfad: path, mime: t.mime, groesse: statSync(path).size } : undefined
   }
 
   /** Hochladen: Strom in eine Hilfsdatei, Größe begrenzen, Format prüfen, dann übernehmen. */
-  async hochladen(strom: Readable, meta: { name: string; liste: string; dauer: number }): Promise<MusikTitel | string> {
-    const id = kurzeId() + kurzeId()
-    const tmp = join(this.ordner, `${id}.upload`)
-    const { size: groesse, tooLarge } = await streamToFile(strom, tmp, MAX_MUSIK_BYTES)
-    const weg = () => existsSync(tmp) && unlinkSync(tmp)
-    if (tooLarge) return `Die Datei ist größer als ${MAX_MUSIK_BYTES / 1024 / 1024} MB.`
-    if (groesse === 0) return (weg(), 'Die Datei ist leer.')
+  async upload(stream: Readable, meta: { name: string; liste: string; dauer: number }): Promise<MusicTrack | string> {
+    const id = shortId() + shortId()
+    const tmp = join(this.dir, `${id}.upload`)
+    const { size: size, tooLarge } = await streamToFile(stream, tmp, MAX_MUSIC_BYTES)
+    const away = () => existsSync(tmp) && unlinkSync(tmp)
+    if (tooLarge) return `Die Datei ist größer als ${MAX_MUSIC_BYTES / 1024 / 1024} MB.`
+    if (size === 0) return (away(), 'Die Datei ist leer.')
     const fh = await open(tmp, 'r')
-    const kopf = Buffer.alloc(16)
-    await fh.read(kopf, 0, 16, 0)
+    const head = Buffer.alloc(16)
+    await fh.read(head, 0, 16, 0)
     await fh.close()
-    const format = erkenneFormat(kopf)
-    if (!format) return (weg(), 'Das ist keine unterstützte Audiodatei (MP3, OGG/Opus, M4A, WAV, FLAC).')
-    renameSync(tmp, join(this.ordner, `${id}.${format.endung}`))
-    const liste = meta.liste.trim().slice(0, 40) || 'Allgemein'
-    const pos = this.titel().filter((t) => t.liste === liste).length
-    const t: MusikTitel = {
+    const format = detectFormat(head)
+    if (!format) return (away(), 'Das ist keine unterstützte Audiodatei (MP3, OGG/Opus, M4A, WAV, FLAC).')
+    renameSync(tmp, join(this.dir, `${id}.${format.endung}`))
+    const list = meta.liste.trim().slice(0, 40) || 'Allgemein'
+    const pos = this.trackTitle().filter((t) => t.liste === list).length
+    const t: MusicTrack = {
       id,
       name: meta.name.trim().slice(0, 80) || 'Ohne Titel',
-      liste,
+      liste: list,
       dauer: Number.isFinite(meta.dauer) && meta.dauer > 0 && meta.dauer < 24 * 3600 ? meta.dauer : 0,
       pos,
       mime: format.mime,
-      groesse,
+      groesse: size,
     }
-    this.db.musikAnlegen(t)
-    this.geaendert()
+    this.db.createMusic(t)
+    this.changed()
     return t
   }
 
-  aendern(id: string, p: { name?: unknown; liste?: unknown; pos?: unknown }): string | null {
-    const patch: Partial<Pick<MusikTitel, 'name' | 'liste' | 'pos'>> = {}
+  change(id: string, p: { name?: unknown; liste?: unknown; pos?: unknown }): string | null {
+    const patch: Partial<Pick<MusicTrack, 'name' | 'liste' | 'pos'>> = {}
     if (typeof p.name === 'string' && p.name.trim()) patch.name = p.name.trim().slice(0, 80)
     if (typeof p.liste === 'string' && p.liste.trim()) patch.liste = p.liste.trim().slice(0, 40)
     if (typeof p.pos === 'number' && Number.isInteger(p.pos)) patch.pos = p.pos
-    if (!this.db.musikAendern(id, patch)) return 'Diesen Titel gibt es nicht.'
-    this.geaendert()
+    if (!this.db.changeMusic(id, patch)) return 'Diesen Titel gibt es nicht.'
+    this.changed()
     return null
   }
 
-  loeschen(id: string): boolean {
-    const d = this.datei(id)
-    if (!this.db.musikLoeschen(id)) return false
+  remove(id: string): boolean {
+    const d = this.file(id)
+    if (!this.db.deleteMusic(id)) return false
     if (d) unlinkSync(d.pfad)
-    if (this.zustand.titel === id) this.setzen({ ...this.zustand, titel: null, start: null, position: 0 })
-    else this.geaendert()
+    if (this.status.titel === id) this.set({ ...this.status, titel: null, start: null, position: 0 })
+    else this.changed()
     return true
   }
 
@@ -120,123 +120,123 @@ export class MusikDienst {
    * Musik einer Begegnung starten (E-125): fester Titel in Schleife, sonst die Liste
    * (erster Titel, bei Zufall ein beliebiger) mit Wiederholen der Liste. Fehlertext oder null.
    */
-  begegnungStarten(m: { titel?: string | undefined; liste?: string | undefined }): string | null {
-    const alle = this.titel()
-    const jetzt = this.jetzt()
-    if (m.titel && alle.some((t) => t.id === m.titel)) return this.setzen({ ...this.zustand, titel: m.titel, start: jetzt, position: 0, wiederholen: 'titel' })
-    const liste = alle.filter((t) => t.liste === m.liste).sort((a, b) => a.pos - b.pos || a.name.localeCompare(b.name))
-    if (!liste.length) return 'Die Musik dieser Begegnung gibt es nicht (mehr).'
-    const t = this.zustand.zufall ? liste[Math.min(liste.length - 1, Math.floor(this.zufall() * liste.length))]! : liste[0]!
-    return this.setzen({ ...this.zustand, titel: t.id, start: jetzt, position: 0, wiederholen: 'liste' })
+  startEncounter(m: { titel?: string | undefined; liste?: string | undefined }): string | null {
+    const all = this.trackTitle()
+    const now = this.now()
+    if (m.titel && all.some((t) => t.id === m.titel)) return this.set({ ...this.status, titel: m.titel, start: now, position: 0, wiederholen: 'titel' })
+    const list = all.filter((t) => t.liste === m.liste).sort((a, b) => a.pos - b.pos || a.name.localeCompare(b.name))
+    if (!list.length) return 'Die Musik dieser Begegnung gibt es nicht (mehr).'
+    const t = this.status.zufall ? list[Math.min(list.length - 1, Math.floor(this.random() * list.length))]! : list[0]!
+    return this.set({ ...this.status, titel: t.id, start: now, position: 0, wiederholen: 'liste' })
   }
 
   /**
    * Erkundung (E-132): Was vor dem Kampf lief, merken (Titel, Position, lief es?), damit es nach dem Kampf
    * weitergeht. Übersteht einen Neustart (Konfiguration).
    */
-  vorKampfMerken() {
-    const z = this.zustand
-    const v: VorKampf | null = z.titel
-      ? { titel: z.titel, position: z.start === null ? z.position : musikPosition(z, this.jetzt()), lief: z.start !== null, wiederholen: z.wiederholen }
+  rememberPreCombat() {
+    const z = this.status
+    const v: PreCombat | null = z.titel
+      ? { titel: z.titel, position: z.start === null ? z.position : musicPosition(z, this.now()), lief: z.start !== null, wiederholen: z.wiederholen }
       : null
-    this.db.setzeKonfig('musik_vor_kampf', JSON.stringify(v))
+    this.db.setConfig('musik_vor_kampf', JSON.stringify(v))
   }
 
   /** Nach dem Kampf in der Erkundung: die gemerkte Musik dort fortsetzen, wo sie war (ohne gemerkte Musik: Stille). */
-  vorKampfFortsetzen(): string | null {
-    const roh = this.db.konfig('musik_vor_kampf')
-    this.db.setzeKonfig('musik_vor_kampf', 'null')
-    const v = roh ? (JSON.parse(roh) as VorKampf | null) : null
-    if (!v || !this.titel().some((t) => t.id === v.titel)) return this.aktion({ art: 'stopp' })
-    const jetzt = this.jetzt()
-    return this.setzen({
-      ...this.zustand,
+  resumePreCombat(): string | null {
+    const raw = this.db.config('musik_vor_kampf')
+    this.db.setConfig('musik_vor_kampf', 'null')
+    const v = raw ? (JSON.parse(raw) as PreCombat | null) : null
+    if (!v || !this.trackTitle().some((t) => t.id === v.titel)) return this.action({ art: 'stopp' })
+    const now = this.now()
+    return this.set({
+      ...this.status,
       titel: v.titel,
       wiederholen: v.wiederholen,
-      start: v.lief ? jetzt - v.position * 1000 : null,
+      start: v.lief ? now - v.position * 1000 : null,
       position: v.lief ? 0 : v.position,
     })
   }
 
   /** Steuerung durch die SL. Gibt einen Fehlertext zurück oder null. */
-  aktion(a: MusikAktion): string | null {
-    const z = this.zustand
-    const liste = this.titel()
-    const jetzt = this.jetzt()
+  action(a: MusicAction): string | null {
+    const z = this.status
+    const list = this.trackTitle()
+    const now = this.now()
     switch (a?.art) {
       case 'spielen':
-        if (!liste.some((t) => t.id === a.titel)) return 'Diesen Titel gibt es nicht.'
-        return this.setzen({ ...z, titel: a.titel, start: jetzt, position: 0 })
+        if (!list.some((t) => t.id === a.titel)) return 'Diesen Titel gibt es nicht.'
+        return this.set({ ...z, titel: a.titel, start: now, position: 0 })
       case 'pause':
         if (!z.titel || z.start === null) return null
-        return this.setzen({ ...z, start: null, position: musikPosition(z, jetzt) })
+        return this.set({ ...z, start: null, position: musicPosition(z, now) })
       case 'fortsetzen':
         if (!z.titel) {
-          const erster = liste[0]
-          return erster ? this.setzen({ ...z, titel: erster.id, start: jetzt, position: 0 }) : 'Noch keine Musik hochgeladen.'
+          const firstOne = list[0]
+          return firstOne ? this.set({ ...z, titel: firstOne.id, start: now, position: 0 }) : 'Noch keine Musik hochgeladen.'
         }
         if (z.start !== null) return null
-        return this.setzen({ ...z, start: jetzt - z.position * 1000 })
+        return this.set({ ...z, start: now - z.position * 1000 })
       case 'naechster': {
-        const akt = liste.find((t) => t.id === z.titel)
-        const n = akt ? naechsterTitel(liste, akt, z, this.zufall(), false) : liste[0]
-        return n ? this.setzen({ ...z, titel: n.id, start: jetzt, position: 0 }) : 'Noch keine Musik hochgeladen.'
+        const act = list.find((t) => t.id === z.titel)
+        const n = act ? nextTrack(list, act, z, this.random(), false) : list[0]
+        return n ? this.set({ ...z, titel: n.id, start: now, position: 0 }) : 'Noch keine Musik hochgeladen.'
       }
       case 'stopp':
-        return this.setzen({ ...z, titel: null, start: null, position: 0 })
+        return this.set({ ...z, titel: null, start: null, position: 0 })
       case 'springen': {
         if (!z.titel || !Number.isFinite(a.position) || a.position < 0) return 'Ungültige Position.'
-        return this.setzen(z.start === null ? { ...z, position: a.position } : { ...z, start: jetzt - a.position * 1000 })
+        return this.set(z.start === null ? { ...z, position: a.position } : { ...z, start: now - a.position * 1000 })
       }
       case 'wiederholen':
         if (!['liste', 'titel', 'aus'].includes(a.modus)) return 'Unbekannter Modus.'
-        return this.setzen({ ...z, wiederholen: a.modus })
+        return this.set({ ...z, wiederholen: a.modus })
       case 'zufall':
-        return this.setzen({ ...z, zufall: !!a.an })
+        return this.set({ ...z, zufall: !!a.an })
       default:
         return 'Unbekannte Musik-Aktion.'
     }
   }
 
   /** Neuen Zustand übernehmen, speichern, an alle senden, nächsten Titel planen. */
-  private setzen(z: MusikZustand): null {
-    this.zustand = z
-    this.db.setzeKonfig('musik_zustand', JSON.stringify(z))
-    this.planen()
-    this.geaendert()
+  private set(z: MusicState): null {
+    this.status = z
+    this.db.setConfig('musik_zustand', JSON.stringify(z))
+    this.plan()
+    this.changed()
     return null
   }
 
   /** Am Ende des Titels automatisch weiter (E-77). */
-  private planen() {
+  private plan() {
     clearTimeout(this.timer)
-    const z = this.zustand
+    const z = this.status
     if (!z.titel || z.start === null) return
-    const t = this.titel().find((x) => x.id === z.titel)
+    const t = this.trackTitle().find((x) => x.id === z.titel)
     if (!t || t.dauer <= 0) return
-    const rest = z.start + t.dauer * 1000 - this.jetzt()
-    this.timer = setTimeout(() => this.titelEnde(), Math.max(0, rest))
+    const rest = z.start + t.dauer * 1000 - this.now()
+    this.timer = setTimeout(() => this.trackEnd(), Math.max(0, rest))
     this.timer.unref?.()
   }
 
-  private titelEnde() {
-    const z = this.zustand
-    const liste = this.titel()
-    const akt = liste.find((t) => t.id === z.titel)
-    if (!akt) return
-    const n = naechsterTitel(liste, akt, z, this.zufall(), true)
-    this.setzen(n ? { ...z, titel: n.id, start: this.jetzt(), position: 0 } : { ...z, titel: null, start: null, position: 0 })
+  private trackEnd() {
+    const z = this.status
+    const list = this.trackTitle()
+    const act = list.find((t) => t.id === z.titel)
+    if (!act) return
+    const n = nextTrack(list, act, z, this.random(), true)
+    this.set(n ? { ...z, titel: n.id, start: this.now(), position: 0 } : { ...z, titel: null, start: null, position: 0 })
   }
 
-  beenden() {
+  end() {
     clearTimeout(this.timer)
   }
 
   /** Datei (ganz oder Bereich) als Strom, für Range-Anfragen. */
-  strom(pfad: string, bereich?: { start: number; end: number }) {
-    return createReadStream(pfad, bereich)
+  stream(path: string, area?: { start: number; end: number }) {
+    return createReadStream(path, area)
   }
 }
 
-const erkenneEndung = (mime: string) =>
+const detectExtension = (mime: string) =>
   ({ 'audio/mpeg': 'mp3', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/mp4': 'm4a', 'audio/flac': 'flac' })[mime] ?? 'bin'

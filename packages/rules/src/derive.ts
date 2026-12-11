@@ -103,11 +103,11 @@ export function healAmount(u: CombatUnit, staff: Weapon): number {
 }
 
 /** Mentale Werte (01 §1.3). */
-export function mentalStats(anlage: MentalStats, classBonus: MentalStats, s: Stats): MentalStats {
+export function mentalStats(aptitude: MentalStats, classBonus: MentalStats, s: Stats): MentalStats {
   return {
-    wissen: anlage.wissen + classBonus.wissen + floor((s.mag + s.dex) / 3),
-    weisheit: anlage.weisheit + classBonus.weisheit + floor((s.res + s.lck) / 3),
-    wille: anlage.wille + classBonus.wille + floor((s.def + s.str) / 3),
-    wunsch: anlage.wunsch + classBonus.wunsch + floor((s.cha + s.lck) / 3),
+    wissen: aptitude.wissen + classBonus.wissen + floor((s.mag + s.dex) / 3),
+    weisheit: aptitude.weisheit + classBonus.weisheit + floor((s.res + s.lck) / 3),
+    wille: aptitude.wille + classBonus.wille + floor((s.def + s.str) / 3),
+    wunsch: aptitude.wunsch + classBonus.wunsch + floor((s.cha + s.lck) / 3),
   }
 }

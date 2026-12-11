@@ -9,25 +9,25 @@
 import { describe, expect, it } from 'vitest'
 import { seededRng } from '@faden/shared'
 import { loadCoreContent } from '@faden/content/dateien'
-import { anwenden, aufbauen, type Ereignis } from './events.ts'
-import { angriffVorhersage, befehlAusfuehren, type Akteur, type Befehl } from './befehle.ts'
-import { bewegungsbereich, waffenVon } from './einheiten.ts'
-import { leererStand, type Spielstand } from './state.ts'
+import { apply, build, type GameEvent } from './events.ts'
+import { attackForecast, executeCommand, type Actor, type Command } from './befehle.ts'
+import { moveRange, weaponsOf } from './einheiten.ts'
+import { emptyState, type GameState } from './state.ts'
 
 const c = loadCoreContent()
-const GM: Akteur = { rolle: 'sl', name: 'SL' }
+const GM: Actor = { rolle: 'sl', name: 'SL' }
 
 /**
  * Greedy hero move for the test session: from every reachable field, the attack with the highest expected damage.
  * Returns the commands to issue (move, then attack). Without a target in reach: move as close to an enemy as possible.
  */
-function heroTurn(state: Spielstand, id: string): Befehl[] {
+function heroTurn(state: GameState, id: string): Command[] {
   const hero = state.einheiten[id]!
   const enemies = Object.values(state.einheiten).filter((u) => u.seite === 'gegner' && u.aktiv)
   const distance = (x: number, y: number) => Math.min(...enemies.map((u) => Math.abs(u.x - x) + Math.abs(u.y - y)))
-  let best: { value: number; commands: Befehl[] } = { value: 0, commands: [{ typ: 'warten', id }] }
-  let closest = { distance: distance(hero.x, hero.y), commands: [{ typ: 'warten', id }] as Befehl[] }
-  for (const [key, kosten] of bewegungsbereich(c, state, id)) {
+  let best: { value: number; commands: Command[] } = { value: 0, commands: [{ typ: 'warten', id }] }
+  let closest = { distance: distance(hero.x, hero.y), commands: [{ typ: 'warten', id }] as Command[] }
+  for (const [key, cost] of moveRange(c, state, id)) {
     const [x, y] = key.split(',').map(Number) as [number, number]
     if (distance(x, y) < closest.distance)
       closest = {
@@ -37,14 +37,14 @@ function heroTurn(state: Spielstand, id: string): Befehl[] {
           { typ: 'warten', id },
         ],
       }
-    const moved = x === hero.x && y === hero.y ? state : anwenden(state, { typ: 'einheit/bewegt', id, x, y, kosten })
+    const moved = x === hero.x && y === hero.y ? state : apply(state, { typ: 'einheit/bewegt', id, x, y, kosten: cost })
     for (const target of enemies) {
-      for (const waffe of waffenVon(c, hero)) {
-        const fc = angriffVorhersage(c, moved, id, target.id, waffe)
+      for (const weapon of weaponsOf(c, hero)) {
+        const fc = attackForecast(c, moved, id, target.id, weapon)
         if (typeof fc === 'string') continue
         const value = (fc.attacker.damage * fc.attacker.attacks * fc.attacker.hit) / 100
         if (value > best.value) {
-          const attack: Befehl = { typ: 'angreifen', id, ziel: target.id, waffe }
+          const attack: Command = { typ: 'angreifen', id, ziel: target.id, waffe: weapon }
           best = { value, commands: moved === state ? [attack] : [{ typ: 'bewegen', id, x, y }, attack] }
         }
       }
@@ -56,20 +56,20 @@ function heroTurn(state: Spielstand, id: string): Befehl[] {
 /** A seeded session: act 1 of the one-shot; heroes attack greedily, the enemy AI answers, until an outcome or the round limit. */
 function session(rounds = 4) {
   const rng = seededRng(7)
-  let state: Spielstand = leererStand()
-  const events: Ereignis[] = []
-  const states: Spielstand[] = [state]
-  const run = (actor: Akteur, command: Befehl) => {
-    const r = befehlAusfuehren(c, state, actor, command, rng)
+  let state: GameState = emptyState()
+  const events: GameEvent[] = []
+  const states: GameState[] = [state]
+  const run = (actor: Actor, command: Command) => {
+    const r = executeCommand(c, state, actor, command, rng)
     if (!r.ok) return r.fehler
     for (const e of r.ereignisse) {
-      state = anwenden(state, e)
+      state = apply(state, e)
       events.push(e)
       states.push(state)
     }
     return null
   }
-  const setup: Befehl[] = [
+  const setup: Command[] = [
     { typ: 'zuteilen', figur: 'ysolde', spieler: 'p1' },
     { typ: 'zuteilen', figur: 'bram', spieler: 'p2' },
     { typ: 'begegnung_starten', begegnung: 'oneshot_akt1_geschriebene', startzone: 'brueckenkopf_west', teilnehmer: ['ysolde', 'bram', 'nima', 'tavi'] },
@@ -103,16 +103,16 @@ describe('event log replay', () => {
   })
 
   it('replaying the whole log gives exactly the incrementally built state', () => {
-    expect(aufbauen(events)).toEqual(state)
+    expect(build(events)).toEqual(state)
   })
 
   it('the log survives a JSON round trip (as stored in SQLite)', () => {
-    const stored = JSON.parse(JSON.stringify(events)) as Ereignis[]
-    expect(aufbauen(stored)).toEqual(state)
+    const stored = JSON.parse(JSON.stringify(events)) as GameEvent[]
+    expect(build(stored)).toEqual(state)
   })
 
   it('every prefix replays to the matching intermediate state (the reducer is pure)', () => {
-    for (let k = 0; k <= events.length; k++) expect(aufbauen(events.slice(0, k))).toEqual(states[k])
+    for (let k = 0; k <= events.length; k++) expect(build(events.slice(0, k))).toEqual(states[k])
   })
 
   it('a seeded session is deterministic', () => {

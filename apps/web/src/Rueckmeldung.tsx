@@ -2,23 +2,23 @@
  * Rückmeldung durch Bewegung (E-90): Phasenbanner und Randhinweise für das, was gerade passiert.
  */
 import { useEffect, useRef, useState } from 'react'
-import type { GespeichertesEreignis, Spielstand } from '@faden/game'
-import { beschreibe } from './inhalt.ts'
-import { sfx, type Klang } from './klang/sfx.ts'
+import type { StoredEvent, GameState } from '@faden/game'
+import { describe } from './inhalt.ts'
+import { sfx, type Sound } from './klang/sfx.ts'
 
 /** „Spielerphase“ / „Gegnerphase“ fegt über den Bildschirm, wenn die Phase wechselt. */
-export function PhasenBanner({ stand }: { stand: Spielstand }) {
-  const vorher = useRef<string | null | undefined>(undefined)
+export function PhaseBanner({ stand: gameState }: { stand: GameState }) {
+  const before = useRef<string | null | undefined>(undefined)
   const [banner, setBanner] = useState<{ phase: string; runde: number; n: number } | null>(null)
   useEffect(() => {
     // Erst nach Aufstellung und Zielansage (E-125): das Banner kommt mit der Musik
-    const jetzt = stand.begegnung && !stand.aufstellung && !stand.zielAnsage ? `${stand.begegnung}:${stand.runde}:${stand.phase}` : null
-    if (vorher.current !== undefined && jetzt && jetzt !== vorher.current) {
-      setBanner((b) => ({ phase: stand.phase, runde: stand.runde, n: (b?.n ?? 0) + 1 }))
-      sfx(stand.phase === 'spieler' ? 'phase_spieler' : 'phase_gegner')
+    const now = gameState.begegnung && !gameState.aufstellung && !gameState.zielAnsage ? `${gameState.begegnung}:${gameState.runde}:${gameState.phase}` : null
+    if (before.current !== undefined && now && now !== before.current) {
+      setBanner((b) => ({ phase: gameState.phase, runde: gameState.runde, n: (b?.n ?? 0) + 1 }))
+      sfx(gameState.phase === 'spieler' ? 'phase_spieler' : 'phase_gegner')
     }
-    vorher.current = jetzt
-  }, [stand.begegnung, stand.runde, stand.phase, stand.aufstellung, stand.zielAnsage])
+    before.current = now
+  }, [gameState.begegnung, gameState.runde, gameState.phase, gameState.aufstellung, gameState.zielAnsage])
   useEffect(() => {
     if (!banner) return
     const t = setTimeout(() => setBanner(null), 1700)
@@ -36,7 +36,7 @@ export function PhasenBanner({ stand }: { stand: Spielstand }) {
 }
 
 /** Klang je Ereignis (Kämpfe klingen in der Szene bzw. beim Treffer auf der Karte). */
-const EREIGNIS_KLANG: Record<string, Klang> = {
+const EVENT_SOUND: Record<string, Sound> = {
   'einheit/bewegt': 'schritt',
   heilung: 'heilen',
   'gegenstand/benutzt': 'heilen',
@@ -58,28 +58,28 @@ const EREIGNIS_KLANG: Record<string, Klang> = {
 }
 
 /** Spielt zu live eintreffenden Ereignissen einen Klang (höchstens einen je Art und Schub). */
-export function useEreignisKlaenge(protokoll: GespeichertesEreignis[]) {
-  const gesehen = useRef<number | null>(null)
+export function useEventSounds(log: StoredEvent[]) {
+  const seen = useRef<number | null>(null)
   useEffect(() => {
-    const letzte = protokoll.at(-1)?.seq ?? 0
-    if (gesehen.current === null) {
-      gesehen.current = letzte
+    const last = log.at(-1)?.seq ?? 0
+    if (seen.current === null) {
+      seen.current = last
       return
     }
     // Nach „Zurücknehmen“ ist das Protokoll kürzer: dort weiterzählen
-    if (letzte < gesehen.current) gesehen.current = letzte
-    const neu = protokoll.filter((e) => e.seq > gesehen.current!)
-    gesehen.current = Math.max(gesehen.current, letzte)
+    if (last < seen.current) seen.current = last
+    const isNew = log.filter((e) => e.seq > seen.current!)
+    seen.current = Math.max(seen.current, last)
     // Sieg/Niederlage klingen mit ihrer Einblendung (E-139, Spiel.tsx), nicht schon hier mitten in der Kampfszene
-    const klaenge = new Set(neu.map((e) => EREIGNIS_KLANG[e.ereignis.typ]).filter((k): k is Klang => !!k))
+    const sounds = new Set(isNew.map((e) => EVENT_SOUND[e.ereignis.typ]).filter((k): k is Sound => !!k))
     // Phasenwechsel hat seinen eigenen Klang im Banner; Schritte der Gegnerphase nicht stapeln
     let i = 0
-    for (const k of klaenge) sfx(k, i++ * 0.12)
-  }, [protokoll])
+    for (const k of sounds) sfx(k, i++ * 0.12)
+  }, [log])
 }
 
 /** Ereignisse, die als Randhinweis erscheinen (Kämpfe zeigt die Szene, Bewegung sieht man auf der Karte). */
-const HINWEIS_TYPEN = new Set([
+const HINT_TYPES = new Set([
   'begegnung/gestartet',
   'begegnung/beendet',
   'heilung',
@@ -100,41 +100,41 @@ const HINWEIS_TYPEN = new Set([
   'figur/eingereicht',
 ])
 
-interface Hinweis {
+interface Hint {
   seq: number
   text: string
   art: string
 }
 
 /** Randhinweise oben rechts: kommen herein, bleiben ein paar Sekunden, gleiten hinaus. */
-export function Randhinweise({ protokoll, stand, ichName }: { protokoll: GespeichertesEreignis[]; stand: Spielstand; ichName: string | undefined }) {
-  const gesehen = useRef<number | null>(null)
-  const [liste, setListe] = useState<Hinweis[]>([])
+export function EdgeHints({ protokoll: log, stand: gameState, ichName: myName }: { protokoll: StoredEvent[]; stand: GameState; ichName: string | undefined }) {
+  const seen = useRef<number | null>(null)
+  const [list, setList] = useState<Hint[]>([])
   useEffect(() => {
-    const letzte = protokoll.at(-1)?.seq ?? 0
-    if (gesehen.current === null) {
-      gesehen.current = letzte
+    const last = log.at(-1)?.seq ?? 0
+    if (seen.current === null) {
+      seen.current = last
       return
     }
     // Nach „Zurücknehmen“ ist das Protokoll kürzer: dort weiterzählen
-    if (letzte < gesehen.current) gesehen.current = letzte
-    const neu = protokoll.filter((e) => e.seq > gesehen.current! && HINWEIS_TYPEN.has(e.ereignis.typ) && !(e.ereignis.typ === 'chat' && e.von === ichName))
-    gesehen.current = Math.max(gesehen.current, letzte)
-    if (neu.length === 0) return
-    setListe((l) => [...l, ...neu.map((e) => ({ seq: e.seq, text: beschreibe(e, stand), art: e.ereignis.typ.split('/')[0]! }))].slice(-4))
+    if (last < seen.current) seen.current = last
+    const isNew = log.filter((e) => e.seq > seen.current! && HINT_TYPES.has(e.ereignis.typ) && !(e.ereignis.typ === 'chat' && e.von === myName))
+    seen.current = Math.max(seen.current, last)
+    if (isNew.length === 0) return
+    setList((l) => [...l, ...isNew.map((e) => ({ seq: e.seq, text: describe(e, gameState), art: e.ereignis.typ.split('/')[0]! }))].slice(-4))
     // stand absichtlich nicht als Abhängigkeit: Texte mit dem Stand beim Eintreffen
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [protokoll])
+  }, [log])
   useEffect(() => {
-    if (liste.length === 0) return
-    const t = setTimeout(() => setListe((l) => l.slice(1)), 4500)
+    if (list.length === 0) return
+    const t = setTimeout(() => setList((l) => l.slice(1)), 4500)
     return () => clearTimeout(t)
-  }, [liste])
-  if (liste.length === 0) return null
+  }, [list])
+  if (list.length === 0) return null
   return (
     <div className="randhinweise" aria-live="polite">
-      {liste.map((h) => (
-        <div key={h.seq} className={`randhinweis art-${h.art}`} onClick={() => setListe((l) => l.filter((x) => x.seq !== h.seq))}>
+      {list.map((h) => (
+        <div key={h.seq} className={`randhinweis art-${h.art}`} onClick={() => setList((l) => l.filter((x) => x.seq !== h.seq))}>
           {h.text}
         </div>
       ))}

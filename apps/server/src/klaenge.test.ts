@@ -4,34 +4,34 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { FastifyInstance } from 'fastify'
 import { loadCoreContent } from '@faden/content/dateien'
-import { baueApp, COOKIE, slPasswortSetzen } from './app.ts'
-import { Datenbank } from './db.ts'
+import { buildApp, COOKIE, setGmPassword } from './app.ts'
+import { Database } from './db.ts'
 
-const PASSWORT = 'ein-sicheres-sl-passwort'
+const PASSWORD = 'ein-sicheres-sl-passwort'
 
 describe('Eigene Klangdateien (E-92)', () => {
   let app: FastifyInstance
-  let ordner: string
+  let dir: string
 
   beforeEach(async () => {
-    const db = new Datenbank(':memory:')
-    await slPasswortSetzen(db, PASSWORT)
-    ordner = mkdtempSync(join(tmpdir(), 'faden-klaenge-'))
-    for (const d of ['treffer.ogg', 'treffer-2.ogg', 'schlag_schwert.mp3', 'Laut.wav', 'notizen.txt', 'phase_gegner.wav']) writeFileSync(join(ordner, d), 'x')
-    app = await baueApp({ db, content: loadCoreContent(), klaengeOrdner: ordner })
+    const db = new Database(':memory:')
+    await setGmPassword(db, PASSWORD)
+    dir = mkdtempSync(join(tmpdir(), 'faden-klaenge-'))
+    for (const d of ['treffer.ogg', 'treffer-2.ogg', 'schlag_schwert.mp3', 'Laut.wav', 'notizen.txt', 'phase_gegner.wav']) writeFileSync(join(dir, d), 'x')
+    app = await buildApp({ db, content: loadCoreContent(), klaengeOrdner: dir })
   })
   afterEach(async () => {
     await app.close()
   })
-  const sl = async () => {
-    const r = await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORT } })
+  const gm = async () => {
+    const r = await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORD } })
     return `${COOKIE}=${r.cookies.find((c) => c.name === COOKIE)!.value}`
   }
 
   it('listet passende Dateien mit Klangname und Variante, nur für Angemeldete', async () => {
     expect((await app.inject({ url: '/api/klaenge' })).statusCode).toBe(401)
-    const liste = (await app.inject({ url: '/api/klaenge', headers: { cookie: await sl() } })).json() as Array<{ datei: string; klang: string }>
-    expect(liste.map((k) => `${k.klang}:${k.datei}`).sort()).toEqual([
+    const list = (await app.inject({ url: '/api/klaenge', headers: { cookie: await gm() } })).json() as Array<{ datei: string; klang: string }>
+    expect(list.map((k) => `${k.klang}:${k.datei}`).sort()).toEqual([
       'laut:Laut.wav',
       'phase_gegner:phase_gegner.wav',
       'schlag_schwert:schlag_schwert.mp3',
@@ -41,7 +41,7 @@ describe('Eigene Klangdateien (E-92)', () => {
   })
 
   it('liefert nur gelistete Dateien mit passendem Typ', async () => {
-    const c = await sl()
+    const c = await gm()
     const r = await app.inject({ url: '/api/klaenge/treffer.ogg', headers: { cookie: c } })
     expect(r.statusCode).toBe(200)
     expect(r.headers['content-type']).toBe('audio/ogg')
@@ -50,30 +50,30 @@ describe('Eigene Klangdateien (E-92)', () => {
   })
 
   it('SL kann Klangdateien hochladen, ersetzen und zur Synthese zurücksetzen', async () => {
-    const c = await sl()
-    const einladung = await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name: 'Anna' }, headers: { cookie: c } })
-    const token = (einladung.json() as { pfad: string }).pfad.split('/').pop()!
-    const spieler = await app.inject({ method: 'POST', url: '/api/einladung', payload: { token } })
-    const spielerCookie = `${COOKIE}=${spieler.cookies.find((x) => x.name === COOKIE)!.value}`
-    const upload = (klang: string, daten: Buffer, cookie = c) =>
+    const c = await gm()
+    const invitation = await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name: 'Anna' }, headers: { cookie: c } })
+    const token = (invitation.json() as { pfad: string }).pfad.split('/').pop()!
+    const player = await app.inject({ method: 'POST', url: '/api/einladung', payload: { token } })
+    const playerCookie = `${COOKIE}=${player.cookies.find((x) => x.name === COOKIE)!.value}`
+    const upload = (sound: string, data: Buffer, cookie = c) =>
       app.inject({
         method: 'PUT',
-        url: `/api/sl/klaenge/${klang}`,
-        payload: daten,
+        url: `/api/sl/klaenge/${sound}`,
+        payload: data,
         headers: { cookie, 'content-type': 'audio/ogg' },
       })
 
-    expect((await upload('treffer', Buffer.from('OggSdata'), spielerCookie)).statusCode).toBe(401)
+    expect((await upload('treffer', Buffer.from('OggSdata'), playerCookie)).statusCode).toBe(401)
     expect((await upload('treffer', Buffer.from('kein Klang'))).statusCode).toBe(400)
     expect((await upload('unbekannt', Buffer.from('OggSdata'))).statusCode).toBe(400)
     expect((await upload('treffer', Buffer.from('OggSdata'))).statusCode).toBe(200)
-    expect(readdirSync(ordner)).not.toContain('treffer-2.ogg')
+    expect(readdirSync(dir)).not.toContain('treffer-2.ogg')
 
     const webm = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x01])
     expect((await upload('treffer', webm)).statusCode).toBe(200)
-    expect(readdirSync(ordner)).toContain('treffer.webm')
-    expect(readdirSync(ordner)).not.toContain('treffer.ogg')
+    expect(readdirSync(dir)).toContain('treffer.webm')
+    expect(readdirSync(dir)).not.toContain('treffer.ogg')
     expect((await app.inject({ method: 'DELETE', url: '/api/sl/klaenge/treffer', headers: { cookie: c } })).statusCode).toBe(200)
-    expect(readdirSync(ordner).some((name) => name.startsWith('treffer'))).toBe(false)
+    expect(readdirSync(dir).some((name) => name.startsWith('treffer'))).toBe(false)
   })
 })

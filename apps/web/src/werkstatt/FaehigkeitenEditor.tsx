@@ -3,16 +3,16 @@
  * IDs mit „eigen_“. Eingebaute sind nur zum Ansehen und Kopieren. Die SL verleiht sie auf dem Figurenbogen.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { EIGEN_PRAEFIX, enemyUnit, REGELN, PROC_WIRKUNGEN, toArt, ZUSTAENDE, type Effekt, type Faehigkeit, type Kampfkunst } from '@faden/content'
+import { OWN_PREFIX, enemyUnit, RULES, PROC_EFFECTS, toArt, STATUSES, type Effect, type Ability, type CombatArtDef } from '@faden/content'
 import { forecast, MENTAL_KEYS, RANKS, STAT_KEYS, WEAPON_TYPES, type WeaponType } from '@faden/rules'
-import { api, ApiFehler } from '../api.ts'
+import { api, ApiError } from '../api.ts'
 import { content } from '../inhalt.ts'
-import { WAFFENART_NAME, WERT_NAME } from '../figuren/bogen.ts'
-import { idAusName } from './werkzeuge.ts'
+import { WEAPON_TYPE_NAME, STAT_LABEL } from '../figuren/bogen.ts'
+import { idFromName } from './werkzeuge.ts'
 import { Symbol } from '../Symbol.tsx'
 
 /** Gruppen der Liste: Fähigkeiten nach Herkunft (Waffenrang je Waffenart), Kampftechniken nach Waffenart; Eigene zuerst. */
-const QUELLE_TITEL: Record<string, [titel: string, hinweis: string]> = {
+const SOURCE_TITLE: Record<string, [trackTitle: string, hint: string]> = {
   persoenlich: [
     'Persönlich',
     'Die Grundfähigkeit wählt man bei der Erschaffung (gilt immer); ihre Stufenfähigkeiten kommen ab Stufe 20 und 35 dazu und belegen einen Slot.',
@@ -21,30 +21,30 @@ const QUELLE_TITEL: Record<string, [titel: string, hinweis: string]> = {
   meisterung: ['Meisterung', 'Lernt man, wenn man eine Klasse meistert.'],
   gegner: ['Gegner', 'Nur für Gegnervorlagen.'],
 }
-type Eintrag = Faehigkeit | Kampfkunst
-function gruppieren(xs: Eintrag[]): Array<{ key: string; titel: string; hinweis?: string; eintraege: Eintrag[] }> {
-  const m = new Map<string, { key: string; titel: string; hinweis?: string; eintraege: Eintrag[] }>()
-  const rein = (key: string, titel: string, x: Eintrag, hinweis?: string) => {
-    if (!m.has(key)) m.set(key, { key, titel, ...(hinweis ? { hinweis } : {}), eintraege: [] })
+type Entry = Ability | CombatArtDef
+function groupBy(xs: Entry[]): Array<{ key: string; titel: string; hinweis?: string; eintraege: Entry[] }> {
+  const m = new Map<string, { key: string; titel: string; hinweis?: string; eintraege: Entry[] }>()
+  const inward = (key: string, trackTitle: string, x: Entry, hint?: string) => {
+    if (!m.has(key)) m.set(key, { key, titel: trackTitle, ...(hint ? { hinweis: hint } : {}), eintraege: [] })
     m.get(key)!.eintraege.push(x)
   }
   for (const x of xs) {
-    if (x.id.startsWith(EIGEN_PRAEFIX)) rein('eigen', 'Eigene', x, 'In der Werkstatt angelegt; änderbar.')
+    if (x.id.startsWith(OWN_PREFIX)) inward('eigen', 'Eigene', x, 'In der Werkstatt angelegt; änderbar.')
     else if ('quelle' in x) {
       if (x.quelle === 'persoenlich' && x.nichtWaehlbar)
-        rein('persoenlich_alt', 'Persönlich · alte Fassung', x, 'Nicht mehr wählbar; bestehende Figuren behalten sie.')
-      else if (x.quelle === 'waffenrang' && x.waffenrang) rein(`rang:${x.waffenrang.art}`, `Waffenrang · ${WAFFENART_NAME[x.waffenrang.art]}`, x)
+        inward('persoenlich_alt', 'Persönlich · alte Fassung', x, 'Nicht mehr wählbar; bestehende Figuren behalten sie.')
+      else if (x.quelle === 'waffenrang' && x.waffenrang) inward(`rang:${x.waffenrang.art}`, `Waffenrang · ${WEAPON_TYPE_NAME[x.waffenrang.art]}`, x)
       else {
-        const [titel, hinweis] = QUELLE_TITEL[x.quelle] ?? [x.quelle, '']
-        rein(x.quelle, titel, x, hinweis)
+        const [trackTitle, hint] = SOURCE_TITLE[x.quelle] ?? [x.quelle, '']
+        inward(x.quelle, trackTitle, x, hint)
       }
-    } else rein(`art:${x.art}`, WAFFENART_NAME[x.art], x)
+    } else inward(`art:${x.art}`, WEAPON_TYPE_NAME[x.art], x)
   }
-  const rangIndex = (x: Eintrag) => ('quelle' in x ? (x.waffenrang ? RANKS.indexOf(x.waffenrang.rang) : 0) : RANKS.indexOf(x.rang))
+  const rankIndex = (x: Entry) => ('quelle' in x ? (x.waffenrang ? RANKS.indexOf(x.waffenrang.rang) : 0) : RANKS.indexOf(x.rang))
   // Persönliche Linien zusammen: Grundfähigkeit, dann ihre Stufenfähigkeiten (E-123)
-  const linie = (x: Eintrag) =>
+  const line = (x: Entry) =>
     'quelle' in x && x.stufe ? `${content.faehigkeiten.get(x.stufe.von)?.name ?? x.stufe.von} ${String(x.stufe.ab).padStart(3, '0')}` : `${x.name} 000`
-  const reihenfolge = [
+  const order = [
     'eigen',
     'persoenlich',
     'lore',
@@ -59,13 +59,13 @@ function gruppieren(xs: Eintrag[]): Array<{ key: string; titel: string; hinweis?
       ...g,
       eintraege:
         g.key === 'persoenlich'
-          ? g.eintraege.sort((a, b) => linie(a).localeCompare(linie(b), 'de'))
-          : g.eintraege.sort((a, b) => rangIndex(a) - rangIndex(b) || a.name.localeCompare(b.name, 'de')),
+          ? g.eintraege.sort((a, b) => line(a).localeCompare(line(b), 'de'))
+          : g.eintraege.sort((a, b) => rankIndex(a) - rankIndex(b) || a.name.localeCompare(b.name, 'de')),
     }))
-    .sort((a, b) => reihenfolge.indexOf(a.key) - reihenfolge.indexOf(b.key))
+    .sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
 }
 /** Kleine Marken an einem Listeneintrag: Rang, Klasse, Nutzung, Vorbild. */
-function marken(x: Eintrag): string[] {
+function markers(x: Entry): string[] {
   if ('quelle' in x) {
     return [
       x.waffenrang ? `Rang ${x.waffenrang.rang}` : '',
@@ -77,18 +77,18 @@ function marken(x: Eintrag): string[] {
   return [`Rang ${x.rang}`, `−${x.hb} Hb`, x.klasse ? (content.klassen.get(x.klasse)?.name ?? x.klasse) : ''].filter(Boolean)
 }
 
-type Art = 'faehigkeiten' | 'kampfkuenste'
-type Meldung = { text: string; probleme?: string[]; gut?: boolean } | null
+type Kind = 'faehigkeiten' | 'kampfkuenste'
+type Notice = { text: string; probleme?: string[]; gut?: boolean } | null
 
 /** Quellen, die man in der Werkstatt vergeben kann (Klassenfähigkeiten hängen an den Klassen-Daten). */
-const QUELLEN: Array<[Faehigkeit['quelle'], string]> = [
+const SOURCES: Array<[Ability['quelle'], string]> = [
   ['lore', 'Lore / Story (verleiht die SL)'],
   ['persoenlich', 'Persönlich (Auswahl bei der Erschaffung; mit „ab Stufe“: Stufenfähigkeit einer Linie)'],
   ['waffenrang', 'Waffenrang (lernt jeder beim Rang)'],
   ['meisterung', 'Meisterung (verleiht die SL)'],
   ['gegner', 'Gegner'],
 ]
-const BONUS: Array<[keyof Extract<Effekt, { typ: 'kampf' }>['bonus'], string]> = [
+const BONUS: Array<[keyof Extract<Effect, { typ: 'kampf' }>['bonus'], string]> = [
   ['atk', 'Angriff'],
   ['hit', 'Treffer'],
   ['avoid', 'Ausweichen'],
@@ -97,7 +97,7 @@ const BONUS: Array<[keyof Extract<Effekt, { typ: 'kampf' }>['bonus'], string]> =
   ['prot', 'Schutz/Abwehr'],
   ['as', 'AT'],
 ]
-const EFFEKT_TYPEN: Array<[Effekt['typ'], string]> = [
+const EFFECT_TYPES: Array<[Effect['typ'], string]> = [
   ['kampf', 'Kampfbonus'],
   ['werte', 'Werte'],
   ['mental', 'Mentale Werte'],
@@ -109,7 +109,7 @@ const EFFEKT_TYPEN: Array<[Effekt['typ'], string]> = [
   ['zustandsschutz', 'Zustandsschutz'],
   ['aktion', 'Aktion (SL handhabt)'],
 ]
-const REGEL_NAME: Record<(typeof REGELN)[number], string> = {
+const RULE_NAME: Record<(typeof RULES)[number], string> = {
   nachsetzen_garantiert: 'Nachsetzen garantiert',
   nachsetz_schwelle: 'Nachsetzen ab n AT Vorsprung',
   kein_gegenangriff_gegner: 'Gegner kann nicht kontern',
@@ -122,7 +122,7 @@ const REGEL_NAME: Record<(typeof REGELN)[number], string> = {
   gelaende_ignorieren: 'ignoriert Geländeboni des Gegners',
   erlittener_schaden_prozent: 'erlittener Schaden in %',
 }
-const WIRKUNG_NAME: Record<(typeof PROC_WIRKUNGEN)[number], string> = {
+const EFFECT_NAME: Record<(typeof PROC_EFFECTS)[number], string> = {
   zweiter_schlag: 'zusätzlicher Schlag mit halbem Schaden',
   schaden_halbieren: 'erlittenen Schaden halbieren',
   verteidigung_halbieren: 'halbiert Schutz/Abwehr des Ziels',
@@ -133,16 +133,16 @@ const WIRKUNG_NAME: Record<(typeof PROC_WIRKUNGEN)[number], string> = {
   ueberleben: 'überlebt einen tödlichen Treffer mit 1 HP',
 }
 
-const vorzeichen = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n)}`
+const signed = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n)}`
 
 /** Bedingung als Text, z. B. „Beim Angreifen mit Schwert“. */
-function bedingungText(b: Extract<Effekt, { typ: 'kampf' }>['bedingung']): string {
+function conditionText(b: Extract<Effect, { typ: 'kampf' }>['bedingung']): string {
   if (!b) return ''
   const t: string[] = []
   if (b.initiiert === true) t.push('beim Angreifen')
   if (b.initiiert === false) t.push('beim Verteidigen')
-  if (b.waffenart?.length) t.push(`mit ${b.waffenart.map((a) => WAFFENART_NAME[a]).join('/')}`)
-  if (b.gegnerWaffenart?.length) t.push(`gegen ${b.gegnerWaffenart.map((a) => WAFFENART_NAME[a]).join('/')}`)
+  if (b.waffenart?.length) t.push(`mit ${b.waffenart.map((a) => WEAPON_TYPE_NAME[a]).join('/')}`)
+  if (b.gegnerWaffenart?.length) t.push(`gegen ${b.gegnerWaffenart.map((a) => WEAPON_TYPE_NAME[a]).join('/')}`)
   if (b.hpUnterProzent) t.push(`unter ${b.hpUnterProzent} % HP`)
   if (b.hpVoll) t.push('bei vollen HP')
   if (b.hpAbProzent) t.push(`ab ${b.hpAbProzent} % HP`)
@@ -154,45 +154,45 @@ function bedingungText(b: Extract<Effekt, { typ: 'kampf' }>['bedingung']): strin
 }
 
 /** Regeltext zu einem Effekt (Vorschlag für die Beschreibung). */
-export function effektText(e: Effekt): string {
+export function effectText(e: Effect): string {
   switch (e.typ) {
     case 'kampf':
       return (
-        bedingungText(e.bedingung) +
+        conditionText(e.bedingung) +
         BONUS.filter(([k]) => e.bonus[k])
-          .map(([k, n]) => `${n} ${vorzeichen(e.bonus[k]!)}`)
+          .map(([k, n]) => `${n} ${signed(e.bonus[k]!)}`)
           .join(', ')
       )
     case 'werte':
       return Object.entries(e.werte)
-        .map(([k, v]) => `${WERT_NAME[k as keyof typeof WERT_NAME] ?? k} ${vorzeichen(v)}`)
+        .map(([k, v]) => `${STAT_LABEL[k as keyof typeof STAT_LABEL] ?? k} ${signed(v)}`)
         .join(', ')
     case 'mental':
       return Object.entries(e.werte)
-        .map(([k, v]) => `${k[0]!.toUpperCase() + k.slice(1)} ${vorzeichen(v)}`)
+        .map(([k, v]) => `${k[0]!.toUpperCase() + k.slice(1)} ${signed(v)}`)
         .join(', ')
     case 'regel':
       return (
-        bedingungText(e.bedingung) +
+        conditionText(e.bedingung) +
         (e.regel === 'nachsetz_schwelle'
           ? `Nachsetzen schon ab ${e.wert ?? 4} AT Vorsprung`
           : e.regel === 'erlittener_schaden_prozent'
             ? `Erlittener Schaden ${e.wert ?? 100} %`
             : e.regel === 'effektivitaetsschutz'
               ? `Hebt Effektivität gegen ${(e.tags ?? []).join(', ')} auf`
-              : REGEL_NAME[e.regel])
+              : RULE_NAME[e.regel])
       )
     case 'ausloeser':
       return (
-        bedingungText(e.bedingung) +
-        `Chance ${'fest' in e.chance ? `${e.chance.fest}` : `${e.chance.wert[0]!.toUpperCase() + e.chance.wert.slice(1)}×${e.chance.faktor}`} %: ${WIRKUNG_NAME[e.wirkung]}`
+        conditionText(e.bedingung) +
+        `Chance ${'fest' in e.chance ? `${e.chance.fest}` : `${e.chance.wert[0]!.toUpperCase() + e.chance.wert.slice(1)}×${e.chance.faktor}`} %: ${EFFECT_NAME[e.wirkung]}`
       )
     case 'reichweite':
-      return `${e.waffenart.map((a) => WAFFENART_NAME[a]).join('/')}-Reichweite ${vorzeichen(e.plus)}`
+      return `${e.waffenart.map((a) => WEAPON_TYPE_NAME[a]).join('/')}-Reichweite ${signed(e.plus)}`
     case 'bewegung':
-      return [e.mov && `Mov ${vorzeichen(e.mov)}`, e.restbewegung && `Nach dem Angriff: ${e.restbewegung} Felder Restbewegung`].filter(Boolean).join(', ')
+      return [e.mov && `Mov ${signed(e.mov)}`, e.restbewegung && `Nach dem Angriff: ${e.restbewegung} Felder Restbewegung`].filter(Boolean).join(', ')
     case 'heilung':
-      return `Heilung ${vorzeichen(e.plus)}${e.selbstProzent ? `, heilt sich um ${e.selbstProzent} % mit` : ''}`
+      return `Heilung ${signed(e.plus)}${e.selbstProzent ? `, heilt sich um ${e.selbstProzent} % mit` : ''}`
     case 'zustandsschutz':
       return [e.minus && `Zustandschancen gegen sie −${e.minus}`, e.immun?.length && `immun gegen ${e.immun.join(', ')}`].filter(Boolean).join(', ')
     case 'aktion':
@@ -202,7 +202,7 @@ export function effektText(e: Effekt): string {
   }
 }
 
-const neuerEffekt = (typ: Effekt['typ']): Effekt =>
+const newEffect = (type: Effect['typ']): Effect =>
   (
     ({
       kampf: { typ: 'kampf', bonus: { hit: 10 } },
@@ -215,11 +215,11 @@ const neuerEffekt = (typ: Effekt['typ']): Effekt =>
       heilung: { typ: 'heilung', plus: 5 },
       zustandsschutz: { typ: 'zustandsschutz', minus: 20 },
       aktion: { typ: 'aktion', aktion: 'eigene' },
-    }) as Partial<Record<Effekt['typ'], Effekt>>
-  )[typ] ?? { typ: 'aktion', aktion: 'eigene' }
+    }) as Partial<Record<Effect['typ'], Effect>>
+  )[type] ?? { typ: 'aktion', aktion: 'eigene' }
 
-const leereFaehigkeit = (): Faehigkeit => ({ id: '', name: '', quelle: 'lore', beschreibung: '', effekte: [] })
-const leereKunst = (): Kampfkunst => ({
+const emptyAbility = (): Ability => ({ id: '', name: '', quelle: 'lore', beschreibung: '', effekte: [] })
+const emptyArt = (): CombatArtDef => ({
   id: '',
   name: '',
   art: 'schwert',
@@ -242,7 +242,7 @@ const leereKunst = (): Kampfkunst => ({
 })
 
 /** Kampfkunst ohne Standardwerte (kürzere Dateien). */
-function kunstDaten(k: Kampfkunst) {
+function artData(k: CombatArtDef) {
   const out: Record<string, unknown> = { id: k.id, name: k.name, art: k.art, rang: k.rang, hb: k.hb }
   if (k.klasse) out.klasse = k.klasse
   for (const f of ['mt', 'hit', 'krit', 'rwPlus', 'zurueckstossen'] as const) if (k[f]) out[f] = k[f]
@@ -256,94 +256,94 @@ function kunstDaten(k: Kampfkunst) {
   return out
 }
 
-export function FaehigkeitenEditor({ inhaltVersion }: { inhaltVersion: number }) {
-  const [art, setArt] = useState<Art>('faehigkeiten')
-  const [suche, setSuche] = useState('')
-  const [gruppe, setGruppe] = useState<string | null>(null)
+export function AbilitiesEditor({ inhaltVersion: contentVersion }: { inhaltVersion: number }) {
+  const [kind, setKind] = useState<Kind>('faehigkeiten')
+  const [search, setSearch] = useState('')
+  const [group, setGroup] = useState<string | null>(null)
   const [id, setId] = useState<string | null>(null)
-  const [neu, setNeu] = useState(false)
-  const [f, setF] = useState<Faehigkeit>(leereFaehigkeit())
-  const [k, setK] = useState<Kampfkunst>(leereKunst())
-  const [gespeichert, setGespeichert] = useState('')
-  const [meldung, setMeldung] = useState<Meldung>(null)
+  const [isNew, setIsNew] = useState(false)
+  const [f, setF] = useState<Ability>(emptyAbility())
+  const [k, setK] = useState<CombatArtDef>(emptyArt())
+  const [saved, setSaved] = useState('')
+  const [message, setMessage] = useState<Notice>(null)
 
   // The content object is replaced as a whole when new content arrives (the inhaltVersion prop re-renders us)
-  const basisInhalt = content
-  const alle = useMemo(
+  const baseContent = content
+  const all = useMemo(
     () =>
-      (art === 'faehigkeiten' ? [...basisInhalt.faehigkeiten.values()].filter((x) => x.quelle !== 'klasse') : [...basisInhalt.kampfkuenste.values()]) as Array<
-        Faehigkeit | Kampfkunst
+      (kind === 'faehigkeiten' ? [...baseContent.faehigkeiten.values()].filter((x) => x.quelle !== 'klasse') : [...baseContent.kampfkuenste.values()]) as Array<
+        Ability | CombatArtDef
       >,
-    [art, basisInhalt],
+    [kind, baseContent],
   )
-  const treffer = alle.filter((x) => !suche || `${x.name} ${x.beschreibung}`.toLowerCase().includes(suche.toLowerCase()))
-  const gruppenAlle = gruppieren(treffer)
-  const gruppen = gruppenAlle.filter((g) => gruppe === null || g.key === gruppe)
-  const aktuell = art === 'faehigkeiten' ? f : k
-  const eigen = neu || aktuell.id.startsWith(EIGEN_PRAEFIX)
-  const geaendert = neu || JSON.stringify(aktuell) !== gespeichert
+  const hits = all.filter((x) => !search || `${x.name} ${x.beschreibung}`.toLowerCase().includes(search.toLowerCase()))
+  const allGroups = groupBy(hits)
+  const groups = allGroups.filter((g) => group === null || g.key === group)
+  const current = kind === 'faehigkeiten' ? f : k
+  const own = isNew || current.id.startsWith(OWN_PREFIX)
+  const changed = isNew || JSON.stringify(current) !== saved
 
   useEffect(() => {
-    if (neu) return
-    if (art === 'faehigkeiten') {
+    if (isNew) return
+    if (kind === 'faehigkeiten') {
       const x = id ? content.faehigkeiten.get(id) : undefined
-      const kopie = x ? structuredClone(x) : leereFaehigkeit()
-      setF(kopie)
-      setGespeichert(JSON.stringify(kopie))
+      const copy = x ? structuredClone(x) : emptyAbility()
+      setF(copy)
+      setSaved(JSON.stringify(copy))
     } else {
       const x = id ? content.kampfkuenste.get(id) : undefined
-      const kopie = x ? structuredClone(x) : leereKunst()
-      setK(kopie)
-      setGespeichert(JSON.stringify(kopie))
+      const copy = x ? structuredClone(x) : emptyArt()
+      setK(copy)
+      setSaved(JSON.stringify(copy))
     }
-  }, [id, neu, art, inhaltVersion])
+  }, [id, isNew, kind, contentVersion])
 
-  const wechsleArt = (a: Art) => {
-    setArt(a)
-    setGruppe(null)
+  const switchKind = (a: Kind) => {
+    setKind(a)
+    setGroup(null)
     setId(null)
-    setNeu(false)
-    setMeldung(null)
+    setIsNew(false)
+    setMessage(null)
   }
-  const anlegen = (vorlage?: Faehigkeit | Kampfkunst) => {
-    setNeu(true)
-    setMeldung(null)
-    if (art === 'faehigkeiten')
+  const create = (template?: Ability | CombatArtDef) => {
+    setIsNew(true)
+    setMessage(null)
+    if (kind === 'faehigkeiten')
       setF(
-        vorlage
+        template
           ? {
-              ...structuredClone(vorlage as Faehigkeit),
+              ...structuredClone(template as Ability),
               id: '',
-              name: `${vorlage.name} (eigen)`,
-              quelle: (vorlage as Faehigkeit).quelle === 'klasse' ? 'lore' : (vorlage as Faehigkeit).quelle,
+              name: `${template.name} (eigen)`,
+              quelle: (template as Ability).quelle === 'klasse' ? 'lore' : (template as Ability).quelle,
             }
-          : leereFaehigkeit(),
+          : emptyAbility(),
       )
-    else setK(vorlage ? { ...structuredClone(vorlage as Kampfkunst), id: '', name: `${vorlage.name} (eigen)` } : leereKunst())
+    else setK(template ? { ...structuredClone(template as CombatArtDef), id: '', name: `${template.name} (eigen)` } : emptyArt())
   }
 
-  const speichern = async () => {
-    if (!aktuell.name.trim()) return setMeldung({ text: 'Bitte einen Namen eingeben.' })
-    if (!aktuell.beschreibung.trim()) return setMeldung({ text: 'Bitte einen Regeltext (Beschreibung) eingeben.' })
-    const vergeben = [...content.faehigkeiten.keys(), ...content.kampfkuenste.keys()].map((x) => x.slice(EIGEN_PRAEFIX.length))
-    const nid = neu ? EIGEN_PRAEFIX + idAusName(aktuell.name, vergeben) : aktuell.id
-    const daten = art === 'faehigkeiten' ? { ...f, id: nid, ...(f.quelle === 'waffenrang' ? {} : { waffenrang: undefined }) } : kunstDaten({ ...k, id: nid })
+  const save = async () => {
+    if (!current.name.trim()) return setMessage({ text: 'Bitte einen Namen eingeben.' })
+    if (!current.beschreibung.trim()) return setMessage({ text: 'Bitte einen Regeltext (Beschreibung) eingeben.' })
+    const assigned = [...content.faehigkeiten.keys(), ...content.kampfkuenste.keys()].map((x) => x.slice(OWN_PREFIX.length))
+    const nid = isNew ? OWN_PREFIX + idFromName(current.name, assigned) : current.id
+    const data = kind === 'faehigkeiten' ? { ...f, id: nid, ...(f.quelle === 'waffenrang' ? {} : { waffenrang: undefined }) } : artData({ ...k, id: nid })
     try {
-      await api.inhalteSpeichern([{ art, id: nid, daten }])
-      setNeu(false)
+      await api.inhalteSpeichern([{ art: kind, id: nid, daten: data }])
+      setIsNew(false)
       setId(nid)
-      setMeldung({ text: `Gespeichert: „${nid}“`, gut: true })
+      setMessage({ text: `Gespeichert: „${nid}“`, gut: true })
     } catch (err) {
-      setMeldung({ text: (err as Error).message, probleme: err instanceof ApiFehler ? err.probleme : undefined })
+      setMessage({ text: (err as Error).message, probleme: err instanceof ApiError ? err.problemList : undefined })
     }
   }
-  const loeschen = async () => {
+  const remove = async () => {
     try {
-      await api.inhalteSpeichern([{ art, id: aktuell.id, daten: null }])
+      await api.inhalteSpeichern([{ art: kind, id: current.id, daten: null }])
       setId(null)
-      setMeldung({ text: 'Gelöscht. Wer sie hatte, verliert sie still.', gut: true })
+      setMessage({ text: 'Gelöscht. Wer sie hatte, verliert sie still.', gut: true })
     } catch (err) {
-      setMeldung({ text: (err as Error).message, probleme: err instanceof ApiFehler ? err.probleme : undefined })
+      setMessage({ text: (err as Error).message, probleme: err instanceof ApiError ? err.problemList : undefined })
     }
   }
 
@@ -351,32 +351,32 @@ export function FaehigkeitenEditor({ inhaltVersion }: { inhaltVersion: number })
     <main className="buehne faehigkeiten-werkstatt">
       <section className="panel faehigkeiten-liste">
         <div role="tablist" className="reiter">
-          <button role="tab" aria-selected={art === 'faehigkeiten'} onClick={() => wechsleArt('faehigkeiten')}>
+          <button role="tab" aria-selected={kind === 'faehigkeiten'} onClick={() => switchKind('faehigkeiten')}>
             Fähigkeiten
           </button>
-          <button role="tab" aria-selected={art === 'kampfkuenste'} onClick={() => wechsleArt('kampfkuenste')}>
+          <button role="tab" aria-selected={kind === 'kampfkuenste'} onClick={() => switchKind('kampfkuenste')}>
             Kampftechniken
           </button>
         </div>
         <div className="faeh-suche">
-          <input type="search" placeholder="Name oder Regeltext suchen …" value={suche} onChange={(e) => setSuche(e.target.value)} aria-label="Suchen" />
-          <button className="primaer" disabled={geaendert && !neu && !!id} onClick={() => anlegen()}>
-            <Symbol name="plus" /> {art === 'faehigkeiten' ? 'Neue Fähigkeit' : 'Neue Technik'}
+          <input type="search" placeholder="Name oder Regeltext suchen …" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Suchen" />
+          <button className="primaer" disabled={changed && !isNew && !!id} onClick={() => create()}>
+            <Symbol name="plus" /> {kind === 'faehigkeiten' ? 'Neue Fähigkeit' : 'Neue Technik'}
           </button>
         </div>
         <div className="filter-chips" role="group" aria-label="Gruppe">
-          <button className={gruppe === null ? 'gewaehlt' : ''} onClick={() => setGruppe(null)}>
-            Alle <span>{treffer.length}</span>
+          <button className={group === null ? 'gewaehlt' : ''} onClick={() => setGroup(null)}>
+            Alle <span>{hits.length}</span>
           </button>
-          {gruppenAlle.map((g) => (
-            <button key={g.key} className={gruppe === g.key ? 'gewaehlt' : ''} onClick={() => setGruppe(gruppe === g.key ? null : g.key)}>
+          {allGroups.map((g) => (
+            <button key={g.key} className={group === g.key ? 'gewaehlt' : ''} onClick={() => setGroup(group === g.key ? null : g.key)}>
               {g.titel} <span>{g.eintraege.length}</span>
             </button>
           ))}
         </div>
         <div className="faeh-gruppen">
-          {gruppen.length === 0 && <p className="hinweis">Nichts gefunden.</p>}
-          {gruppen.map((g) => (
+          {groups.length === 0 && <p className="hinweis">Nichts gefunden.</p>}
+          {groups.map((g) => (
             <section key={g.key} className="faeh-gruppe">
               <h3>
                 {g.titel} <span className="faeh-zaehler">{g.eintraege.length}</span>
@@ -386,18 +386,18 @@ export function FaehigkeitenEditor({ inhaltVersion }: { inhaltVersion: number })
                 {g.eintraege.map((x) => (
                   <li key={x.id}>
                     <button
-                      className={`faeh-eintrag ${x.id === id && !neu ? 'gewaehlt' : ''}`}
-                      disabled={geaendert && !neu && !!id && x.id !== id}
-                      onClick={() => (setNeu(false), setId(x.id), setMeldung(null))}
+                      className={`faeh-eintrag ${x.id === id && !isNew ? 'gewaehlt' : ''}`}
+                      disabled={changed && !isNew && !!id && x.id !== id}
+                      onClick={() => (setIsNew(false), setId(x.id), setMessage(null))}
                     >
                       <span className="faeh-eintrag-kopf">
                         <strong>{x.name}</strong>
-                        {marken(x).map((m) => (
+                        {markers(x).map((m) => (
                           <span key={m} className="abzeichen">
                             {m}
                           </span>
                         ))}
-                        {x.id.startsWith(EIGEN_PRAEFIX) && <span className="abzeichen gold">eigen</span>}
+                        {x.id.startsWith(OWN_PREFIX) && <span className="abzeichen gold">eigen</span>}
                       </span>
                       <span className="faeh-eintrag-text">{x.beschreibung}</span>
                     </button>
@@ -409,7 +409,7 @@ export function FaehigkeitenEditor({ inhaltVersion }: { inhaltVersion: number })
         </div>
       </section>
       <aside className="seite werkstatt-seite">
-        {!neu && !id ? (
+        {!isNew && !id ? (
           <section className="panel">
             <p className="hinweis">
               Links etwas wählen oder neu anlegen. Eingebautes lässt sich ansehen und als eigene Vorlage kopieren. Verliehen wird auf dem Figurenbogen
@@ -420,52 +420,49 @@ export function FaehigkeitenEditor({ inhaltVersion }: { inhaltVersion: number })
           <section className="panel">
             <header className="faeh-editor-kopf">
               <span className="hinweis klein">
-                {art === 'faehigkeiten' ? 'Fähigkeit' : 'Kampftechnik'} · {neu ? 'neu' : eigen ? 'eigen' : 'eingebaut'}
+                {kind === 'faehigkeiten' ? 'Fähigkeit' : 'Kampftechnik'} · {isNew ? 'neu' : own ? 'eigen' : 'eingebaut'}
               </span>
-              <h2>{aktuell.name || 'Ohne Namen'}</h2>
-              {aktuell.beschreibung && <p>{aktuell.beschreibung}</p>}
+              <h2>{current.name || 'Ohne Namen'}</h2>
+              {current.beschreibung && <p>{current.beschreibung}</p>}
             </header>
             <div className="knopf-reihe">
-              {eigen ? (
+              {own ? (
                 <>
-                  <button className="primaer" onClick={speichern} disabled={!geaendert}>
+                  <button className="primaer" onClick={save} disabled={!changed}>
                     Speichern
                   </button>
                   <button
-                    onClick={() => (
-                      neu ? setNeu(false) : art === 'faehigkeiten' ? setF(JSON.parse(gespeichert)) : setK(JSON.parse(gespeichert)),
-                      setMeldung(null)
-                    )}
-                    disabled={!geaendert}
+                    onClick={() => (isNew ? setIsNew(false) : kind === 'faehigkeiten' ? setF(JSON.parse(saved)) : setK(JSON.parse(saved)), setMessage(null))}
+                    disabled={!changed}
                   >
                     Verwerfen
                   </button>
-                  {geaendert && <span className="abzeichen gold">ungespeichert</span>}
+                  {changed && <span className="abzeichen gold">ungespeichert</span>}
                 </>
               ) : (
                 <>
                   <span className="abzeichen">eingebaut, nur lesen</span>
-                  <button onClick={() => anlegen(aktuell)}>Als eigene kopieren</button>
+                  <button onClick={() => create(current)}>Als eigene kopieren</button>
                 </>
               )}
             </div>
-            {meldung && (
-              <div className={meldung.gut ? 'hinweis' : 'warn'} role="status">
-                {meldung.text}
-                {meldung.probleme?.length ? (
+            {message && (
+              <div className={message.gut ? 'hinweis' : 'warn'} role="status">
+                {message.text}
+                {message.probleme?.length ? (
                   <ul className="regeln">
-                    {meldung.probleme.map((p) => (
+                    {message.probleme.map((p) => (
                       <li key={p}>{p}</li>
                     ))}
                   </ul>
                 ) : null}
               </div>
             )}
-            <fieldset disabled={!eigen} className="faehigkeit-formular">
-              {art === 'faehigkeiten' ? <FaehigkeitFormular f={f} setF={setF} /> : <KunstFormular k={k} setK={setK} />}
+            <fieldset disabled={!own} className="faehigkeit-formular">
+              {kind === 'faehigkeiten' ? <AbilityForm f={f} setF={setF} /> : <ArtForm k={k} setK={setK} />}
             </fieldset>
-            {eigen && !neu && (
-              <button className="leise gefahr" onClick={loeschen}>
+            {own && !isNew && (
+              <button className="leise gefahr" onClick={remove}>
                 Löschen
               </button>
             )}
@@ -476,9 +473,9 @@ export function FaehigkeitenEditor({ inhaltVersion }: { inhaltVersion: number })
   )
 }
 
-function FaehigkeitFormular({ f, setF }: { f: Faehigkeit; setF: (f: Faehigkeit) => void }) {
-  const vorschlag = f.effekte.map(effektText).filter(Boolean).join('. ') + (f.effekte.length ? '.' : '')
-  const setEffekt = (i: number, e: Effekt) => setF({ ...f, effekte: f.effekte.map((x, j) => (j === i ? e : x)) })
+function AbilityForm({ f, setF }: { f: Ability; setF: (f: Ability) => void }) {
+  const suggestion = f.effekte.map(effectText).filter(Boolean).join('. ') + (f.effekte.length ? '.' : '')
+  const setEffect = (i: number, e: Effect) => setF({ ...f, effekte: f.effekte.map((x, j) => (j === i ? e : x)) })
   return (
     <>
       <label>
@@ -492,12 +489,12 @@ function FaehigkeitFormular({ f, setF }: { f: Faehigkeit; setF: (f: Faehigkeit) 
           onChange={(e) =>
             setF({
               ...f,
-              quelle: e.target.value as Faehigkeit['quelle'],
+              quelle: e.target.value as Ability['quelle'],
               ...(e.target.value === 'waffenrang' && !f.waffenrang ? { waffenrang: { art: 'schwert', rang: 'C' } } : {}),
             })
           }
         >
-          {QUELLEN.map(([q, n]) => (
+          {SOURCES.map(([q, n]) => (
             <option key={q} value={q}>
               {n}
             </option>
@@ -506,21 +503,21 @@ function FaehigkeitFormular({ f, setF }: { f: Faehigkeit; setF: (f: Faehigkeit) 
       </label>
       {f.quelle === 'waffenrang' && f.waffenrang && (
         <div className="zeile">
-          <WaffenWahl wert={f.waffenrang.art} ohneStab={false} onChange={(a) => setF({ ...f, waffenrang: { ...f.waffenrang!, art: a } })} />
-          <RangWahl wert={f.waffenrang.rang} onChange={(r) => setF({ ...f, waffenrang: { ...f.waffenrang!, rang: r } })} />
+          <WeaponSelect wert={f.waffenrang.art} ohneStab={false} onChange={(a) => setF({ ...f, waffenrang: { ...f.waffenrang!, art: a } })} />
+          <RankSelect wert={f.waffenrang.rang} onChange={(r) => setF({ ...f, waffenrang: { ...f.waffenrang!, rang: r } })} />
         </div>
       )}
       <h3>Wirkung</h3>
       {f.effekte.map((e, i) => (
-        <EffektZeile key={i} e={e} onChange={(x) => setEffekt(i, x)} onLoeschen={() => setF({ ...f, effekte: f.effekte.filter((_, j) => j !== i) })} />
+        <EffectRow key={i} e={e} onChange={(x) => setEffect(i, x)} onLoeschen={() => setF({ ...f, effekte: f.effekte.filter((_, j) => j !== i) })} />
       ))}
       <select
         value=""
         aria-label="Wirkung hinzufügen"
-        onChange={(e) => e.target.value && setF({ ...f, effekte: [...f.effekte, neuerEffekt(e.target.value as Effekt['typ'])] })}
+        onChange={(e) => e.target.value && setF({ ...f, effekte: [...f.effekte, newEffect(e.target.value as Effect['typ'])] })}
       >
         <option value="">+ Wirkung hinzufügen …</option>
-        {EFFEKT_TYPEN.map(([t, n]) => (
+        {EFFECT_TYPES.map(([t, n]) => (
           <option key={t} value={t}>
             {n}
           </option>
@@ -531,10 +528,10 @@ function FaehigkeitFormular({ f, setF }: { f: Faehigkeit; setF: (f: Faehigkeit) 
         Regeltext (Beschreibung)
         <textarea rows={3} value={f.beschreibung} onChange={(e) => setF({ ...f, beschreibung: e.target.value })} />
       </label>
-      {vorschlag && vorschlag !== f.beschreibung && (
+      {suggestion && suggestion !== f.beschreibung && (
         <p className="hinweis">
-          Vorschlag: „{vorschlag}“{' '}
-          <button className="leise klein" onClick={() => setF({ ...f, beschreibung: vorschlag })}>
+          Vorschlag: „{suggestion}“{' '}
+          <button className="leise klein" onClick={() => setF({ ...f, beschreibung: suggestion })}>
             übernehmen
           </button>
         </p>
@@ -570,59 +567,59 @@ function FaehigkeitFormular({ f, setF }: { f: Faehigkeit; setF: (f: Faehigkeit) 
 }
 
 /** Eine Wirkung bearbeiten: häufige Arten mit Feldern, seltene als JSON. */
-function EffektZeile({ e, onChange, onLoeschen }: { e: Effekt; onChange: (e: Effekt) => void; onLoeschen: () => void }) {
+function EffectRow({ e, onChange, onLoeschen: onDelete }: { e: Effect; onChange: (e: Effect) => void; onLoeschen: () => void }) {
   const [json, setJson] = useState<string | null>(null)
-  const zahl = (wert: number | undefined, setzen: (n: number) => void, label: string) => (
+  const num = (value: number | undefined, set: (n: number) => void, label: string) => (
     <label>
       {label}
-      <input type="number" className="schmal" value={wert ?? 0} onChange={(x) => setzen(Number(x.target.value) || 0)} />
+      <input type="number" className="schmal" value={value ?? 0} onChange={(x) => set(Number(x.target.value) || 0)} />
     </label>
   )
-  const ohneNull = <T extends Record<string, number | undefined>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v)) as T
-  let felder: ReactNode = null
+  const withoutZero = <T extends Record<string, number | undefined>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v)) as T
+  let tiles: ReactNode = null
   switch (e.typ) {
     case 'kampf':
-      felder = (
+      tiles = (
         <>
           <div className="zeile umbruch">
             {BONUS.map(([key, n]) => (
-              <span key={key}>{zahl(e.bonus[key], (v) => onChange({ ...e, bonus: ohneNull({ ...e.bonus, [key]: v }) }), n)}</span>
+              <span key={key}>{num(e.bonus[key], (v) => onChange({ ...e, bonus: withoutZero({ ...e.bonus, [key]: v }) }), n)}</span>
             ))}
           </div>
-          <BedingungFelder b={e.bedingung} onChange={(b) => onChange({ ...e, bedingung: b })} />
+          <ConditionFields b={e.bedingung} onChange={(b) => onChange({ ...e, bedingung: b })} />
         </>
       )
       break
     case 'werte':
-      felder = (
+      tiles = (
         <div className="zeile umbruch">
           {STAT_KEYS.map((s) => (
-            <span key={s}>{zahl(e.werte[s], (v) => onChange({ ...e, werte: ohneNull({ ...e.werte, [s]: v }) }), WERT_NAME[s])}</span>
+            <span key={s}>{num(e.werte[s], (v) => onChange({ ...e, werte: withoutZero({ ...e.werte, [s]: v }) }), STAT_LABEL[s])}</span>
           ))}
         </div>
       )
       break
     case 'mental':
-      felder = (
+      tiles = (
         <div className="zeile umbruch">
           {MENTAL_KEYS.map((s) => (
-            <span key={s}>{zahl(e.werte[s], (v) => onChange({ ...e, werte: ohneNull({ ...e.werte, [s]: v }) }), s)}</span>
+            <span key={s}>{num(e.werte[s], (v) => onChange({ ...e, werte: withoutZero({ ...e.werte, [s]: v }) }), s)}</span>
           ))}
         </div>
       )
       break
     case 'regel':
-      felder = (
+      tiles = (
         <>
-          <select value={e.regel} onChange={(x) => onChange({ ...e, regel: x.target.value as (typeof REGELN)[number] })}>
-            {REGELN.map((r) => (
+          <select value={e.regel} onChange={(x) => onChange({ ...e, regel: x.target.value as (typeof RULES)[number] })}>
+            {RULES.map((r) => (
               <option key={r} value={r}>
-                {REGEL_NAME[r]}
+                {RULE_NAME[r]}
               </option>
             ))}
           </select>
-          {e.regel === 'nachsetz_schwelle' && zahl(e.wert ?? 4, (v) => onChange({ ...e, wert: v }), 'AT-Vorsprung')}
-          {e.regel === 'erlittener_schaden_prozent' && zahl(e.wert ?? 90, (v) => onChange({ ...e, wert: v }), 'Prozent')}
+          {e.regel === 'nachsetz_schwelle' && num(e.wert ?? 4, (v) => onChange({ ...e, wert: v }), 'AT-Vorsprung')}
+          {e.regel === 'erlittener_schaden_prozent' && num(e.wert ?? 90, (v) => onChange({ ...e, wert: v }), 'Prozent')}
           {e.regel === 'effektivitaetsschutz' && (
             <label>
               gegen (Tags, mit Komma)
@@ -640,12 +637,12 @@ function EffektZeile({ e, onChange, onLoeschen }: { e: Effekt; onChange: (e: Eff
               />
             </label>
           )}
-          <BedingungFelder b={e.bedingung} onChange={(b) => onChange({ ...e, bedingung: b })} />
+          <ConditionFields b={e.bedingung} onChange={(b) => onChange({ ...e, bedingung: b })} />
         </>
       )
       break
     case 'ausloeser':
-      felder = (
+      tiles = (
         <>
           <div className="zeile">
             <select
@@ -657,12 +654,12 @@ function EffektZeile({ e, onChange, onLoeschen }: { e: Effekt; onChange: (e: Eff
               <option value="fest">feste Chance</option>
               {STAT_KEYS.map((s) => (
                 <option key={s} value={s}>
-                  Chance aus {WERT_NAME[s]}
+                  Chance aus {STAT_LABEL[s]}
                 </option>
               ))}
             </select>
             {'fest' in e.chance ? (
-              zahl(e.chance.fest, (v) => onChange({ ...e, chance: { fest: Math.max(0, Math.min(100, v)) } }), '%')
+              num(e.chance.fest, (v) => onChange({ ...e, chance: { fest: Math.max(0, Math.min(100, v)) } }), '%')
             ) : (
               <label>
                 Faktor
@@ -679,46 +676,46 @@ function EffektZeile({ e, onChange, onLoeschen }: { e: Effekt; onChange: (e: Eff
               </label>
             )}
           </div>
-          <select value={e.wirkung} onChange={(x) => onChange({ ...e, wirkung: x.target.value as (typeof PROC_WIRKUNGEN)[number] })}>
-            {PROC_WIRKUNGEN.map((w) => (
+          <select value={e.wirkung} onChange={(x) => onChange({ ...e, wirkung: x.target.value as (typeof PROC_EFFECTS)[number] })}>
+            {PROC_EFFECTS.map((w) => (
               <option key={w} value={w}>
-                {WIRKUNG_NAME[w]}
+                {EFFECT_NAME[w]}
               </option>
             ))}
           </select>
-          <BedingungFelder b={e.bedingung} onChange={(b) => onChange({ ...e, bedingung: b })} />
+          <ConditionFields b={e.bedingung} onChange={(b) => onChange({ ...e, bedingung: b })} />
         </>
       )
       break
     case 'reichweite':
-      felder = (
+      tiles = (
         <div className="zeile">
-          <WaffenWahl wert={e.waffenart[0]!} ohneStab={false} onChange={(a) => onChange({ ...e, waffenart: [a] })} />
-          {zahl(e.plus, (v) => onChange({ ...e, plus: v }), 'Felder')}
+          <WeaponSelect wert={e.waffenart[0]!} ohneStab={false} onChange={(a) => onChange({ ...e, waffenart: [a] })} />
+          {num(e.plus, (v) => onChange({ ...e, plus: v }), 'Felder')}
         </div>
       )
       break
     case 'bewegung':
-      felder = (
+      tiles = (
         <div className="zeile">
-          {zahl(e.mov, (v) => onChange({ ...e, mov: v || undefined }), 'Mov')}
-          {zahl(e.restbewegung, (v) => onChange({ ...e, restbewegung: v || undefined }), 'Restbewegung nach Angriff')}
+          {num(e.mov, (v) => onChange({ ...e, mov: v || undefined }), 'Mov')}
+          {num(e.restbewegung, (v) => onChange({ ...e, restbewegung: v || undefined }), 'Restbewegung nach Angriff')}
         </div>
       )
       break
     case 'heilung':
-      felder = (
+      tiles = (
         <div className="zeile">
-          {zahl(e.plus, (v) => onChange({ ...e, plus: v }), 'Heilung +')}
-          {zahl(e.selbstProzent, (v) => onChange({ ...e, selbstProzent: v ? Math.max(1, Math.min(100, v)) : undefined }), 'selbst mit %')}
+          {num(e.plus, (v) => onChange({ ...e, plus: v }), 'Heilung +')}
+          {num(e.selbstProzent, (v) => onChange({ ...e, selbstProzent: v ? Math.max(1, Math.min(100, v)) : undefined }), 'selbst mit %')}
         </div>
       )
       break
     case 'zustandsschutz':
-      felder = (
+      tiles = (
         <div className="zeile umbruch">
-          {zahl(e.minus, (v) => onChange({ ...e, minus: v || undefined }), 'Chancen −')}
-          {ZUSTAENDE.map((z) => (
+          {num(e.minus, (v) => onChange({ ...e, minus: v || undefined }), 'Chancen −')}
+          {STATUSES.map((z) => (
             <label key={z} className="zeile">
               <input
                 type="checkbox"
@@ -732,18 +729,18 @@ function EffektZeile({ e, onChange, onLoeschen }: { e: Effekt; onChange: (e: Eff
       )
       break
     case 'aktion':
-      felder = <p className="hinweis">Erscheint als Befehl im Spiel; die SL handhabt die Wirkung (E-87).</p>
+      tiles = <p className="hinweis">Erscheint als Befehl im Spiel; die SL handhabt die Wirkung (E-87).</p>
       break
   }
   return (
     <div className="effekt-zeile">
       <div className="zeile">
-        <strong>{EFFEKT_TYPEN.find(([t]) => t === e.typ)?.[1] ?? e.typ}</strong>
-        <span className="hinweis wachsen">{effektText(e)}</span>
+        <strong>{EFFECT_TYPES.find(([t]) => t === e.typ)?.[1] ?? e.typ}</strong>
+        <span className="hinweis wachsen">{effectText(e)}</span>
         <button className="leise klein" onClick={() => setJson(json === null ? JSON.stringify(e, null, 1) : null)}>
           JSON
         </button>
-        <button className="leise klein" onClick={onLoeschen} aria-label="Wirkung entfernen">
+        <button className="leise klein" onClick={onDelete} aria-label="Wirkung entfernen">
           ✕
         </button>
       </div>
@@ -756,7 +753,7 @@ function EffektZeile({ e, onChange, onLoeschen }: { e: Effekt; onChange: (e: Eff
             onChange={(x) => {
               setJson(x.target.value)
               try {
-                onChange(JSON.parse(x.target.value) as Effekt)
+                onChange(JSON.parse(x.target.value) as Effect)
               } catch {
                 // erst bei gültigem JSON übernehmen
               }
@@ -764,33 +761,33 @@ function EffektZeile({ e, onChange, onLoeschen }: { e: Effekt; onChange: (e: Eff
           />
         </label>
       ) : (
-        felder
+        tiles
       )}
     </div>
   )
 }
 
-function BedingungFelder({
+function ConditionFields({
   b,
   onChange,
 }: {
-  b: Extract<Effekt, { typ: 'kampf' }>['bedingung']
-  onChange: (b: Extract<Effekt, { typ: 'kampf' }>['bedingung']) => void
+  b: Extract<Effect, { typ: 'kampf' }>['bedingung']
+  onChange: (b: Extract<Effect, { typ: 'kampf' }>['bedingung']) => void
 }) {
   const x = b ?? {}
-  const setzen = (neu: typeof x) => {
-    const sauber = Object.fromEntries(Object.entries(neu).filter(([, v]) => v !== undefined && !(Array.isArray(v) && v.length === 0)))
-    onChange(Object.keys(sauber).length ? sauber : undefined)
+  const set = (isNew: typeof x) => {
+    const clean = Object.fromEntries(Object.entries(isNew).filter(([, v]) => v !== undefined && !(Array.isArray(v) && v.length === 0)))
+    onChange(Object.keys(clean).length ? clean : undefined)
   }
   return (
     <details className="bedingung" open={!!b}>
-      <summary>Bedingung {b ? `(${bedingungText(b).replace(/: $/, '')})` : '(immer)'}</summary>
+      <summary>Bedingung {b ? `(${conditionText(b).replace(/: $/, '')})` : '(immer)'}</summary>
       <div className="zeile umbruch">
         <label>
           Wann
           <select
             value={x.initiiert === undefined ? '' : x.initiiert ? 'a' : 'v'}
-            onChange={(e) => setzen({ ...x, initiiert: e.target.value === '' ? undefined : e.target.value === 'a' })}
+            onChange={(e) => set({ ...x, initiiert: e.target.value === '' ? undefined : e.target.value === 'a' })}
           >
             <option value="">immer</option>
             <option value="a">beim Angreifen</option>
@@ -799,11 +796,11 @@ function BedingungFelder({
         </label>
         <label>
           Mit Waffe
-          <select value={x.waffenart?.[0] ?? ''} onChange={(e) => setzen({ ...x, waffenart: e.target.value ? [e.target.value as WeaponType] : undefined })}>
+          <select value={x.waffenart?.[0] ?? ''} onChange={(e) => set({ ...x, waffenart: e.target.value ? [e.target.value as WeaponType] : undefined })}>
             <option value="">jede</option>
             {WEAPON_TYPES.map((a) => (
               <option key={a} value={a}>
-                {WAFFENART_NAME[a]}
+                {WEAPON_TYPE_NAME[a]}
               </option>
             ))}
           </select>
@@ -816,7 +813,7 @@ function BedingungFelder({
             max={100}
             className="schmal"
             value={x.hpUnterProzent ?? 0}
-            onChange={(e) => setzen({ ...x, hpUnterProzent: Number(e.target.value) || undefined })}
+            onChange={(e) => set({ ...x, hpUnterProzent: Number(e.target.value) || undefined })}
           />
         </label>
         <label>
@@ -827,7 +824,7 @@ function BedingungFelder({
             max={9}
             className="schmal"
             value={x.entfernungMin ?? 0}
-            onChange={(e) => setzen({ ...x, entfernungMin: Number(e.target.value) || undefined })}
+            onChange={(e) => set({ ...x, entfernungMin: Number(e.target.value) || undefined })}
           />
         </label>
         <label>
@@ -838,7 +835,7 @@ function BedingungFelder({
             max={20}
             className="schmal"
             value={x.bewegtMin ?? 0}
-            onChange={(e) => setzen({ ...x, bewegtMin: Number(e.target.value) || undefined })}
+            onChange={(e) => set({ ...x, bewegtMin: Number(e.target.value) || undefined })}
           />
         </label>
       </div>
@@ -846,21 +843,21 @@ function BedingungFelder({
   )
 }
 
-function WaffenWahl({ wert, ohneStab, onChange }: { wert: WeaponType; ohneStab: boolean; onChange: (a: WeaponType) => void }) {
+function WeaponSelect({ wert: value, ohneStab: withoutStaff, onChange }: { wert: WeaponType; ohneStab: boolean; onChange: (a: WeaponType) => void }) {
   return (
-    <select value={wert} onChange={(e) => onChange(e.target.value as WeaponType)} aria-label="Waffenart">
-      {WEAPON_TYPES.filter((a) => !ohneStab || !['stab', 'wunschmagie', 'willensmagie'].includes(a)).map((a) => (
+    <select value={value} onChange={(e) => onChange(e.target.value as WeaponType)} aria-label="Waffenart">
+      {WEAPON_TYPES.filter((a) => !withoutStaff || !['stab', 'wunschmagie', 'willensmagie'].includes(a)).map((a) => (
         <option key={a} value={a}>
-          {WAFFENART_NAME[a]}
+          {WEAPON_TYPE_NAME[a]}
         </option>
       ))}
     </select>
   )
 }
 
-function RangWahl({ wert, onChange }: { wert: (typeof RANKS)[number]; onChange: (r: (typeof RANKS)[number]) => void }) {
+function RankSelect({ wert: value, onChange }: { wert: (typeof RANKS)[number]; onChange: (r: (typeof RANKS)[number]) => void }) {
   return (
-    <select value={wert} onChange={(e) => onChange(e.target.value as (typeof RANKS)[number])} aria-label="Rang">
+    <select value={value} onChange={(e) => onChange(e.target.value as (typeof RANKS)[number])} aria-label="Rang">
       {RANKS.filter((r) => r !== 'E').map((r) => (
         <option key={r} value={r}>
           Rang {r}
@@ -870,28 +867,28 @@ function RangWahl({ wert, onChange }: { wert: (typeof RANKS)[number]; onChange: 
   )
 }
 
-function KunstFormular({ k, setK }: { k: Kampfkunst; setK: (k: Kampfkunst) => void }) {
-  const klassen = [...content.klassen.values()].filter((x) => x.spielbar && [...x.waffen.haupt, ...x.waffen.neben].includes(k.art))
-  const zahl = (feld: 'hb' | 'mt' | 'hit' | 'krit' | 'rwPlus' | 'zurueckstossen', label: string, min = -99) => (
+function ArtForm({ k, setK }: { k: CombatArtDef; setK: (k: CombatArtDef) => void }) {
+  const classes = [...content.klassen.values()].filter((x) => x.spielbar && [...x.waffen.haupt, ...x.waffen.neben].includes(k.art))
+  const num = (tile: 'hb' | 'mt' | 'hit' | 'krit' | 'rwPlus' | 'zurueckstossen', label: string, min = -99) => (
     <label>
       {label}
-      <input type="number" min={min} className="schmal" value={k[feld]} onChange={(e) => setK({ ...k, [feld]: Math.max(min, Number(e.target.value) || 0) })} />
+      <input type="number" min={min} className="schmal" value={k[tile]} onChange={(e) => setK({ ...k, [tile]: Math.max(min, Number(e.target.value) || 0) })} />
     </label>
   )
-  const kampf = (feld: 'avoid' | 'prot' | 'as' | 'critAvoid', label: string) => (
+  const combat = (tile: 'avoid' | 'prot' | 'as' | 'critAvoid', label: string) => (
     <label>
       {label}
       <input
         type="number"
         className="schmal"
-        value={k.bonus?.[feld] ?? 0}
-        onChange={(e) => setK({ ...k, bonus: { ...k.bonus, [feld]: Number(e.target.value) || 0 } })}
+        value={k.bonus?.[tile] ?? 0}
+        onChange={(e) => setK({ ...k, bonus: { ...k.bonus, [tile]: Number(e.target.value) || 0 } })}
       />
     </label>
   )
-  const schalter = (feld: 'mutig' | 'keinGegenangriff' | 'verteidigungHalbieren' | 'heilenSchaden' | 'keinNachsetzen' | 'magisch', label: string) => (
+  const toggle = (tile: 'mutig' | 'keinGegenangriff' | 'verteidigungHalbieren' | 'heilenSchaden' | 'keinNachsetzen' | 'magisch', label: string) => (
     <label className="zeile">
-      <input type="checkbox" checked={k[feld]} onChange={(e) => setK({ ...k, [feld]: e.target.checked })} /> {label}
+      <input type="checkbox" checked={k[tile]} onChange={(e) => setK({ ...k, [tile]: e.target.checked })} /> {label}
     </label>
   )
   return (
@@ -901,11 +898,11 @@ function KunstFormular({ k, setK }: { k: Kampfkunst; setK: (k: Kampfkunst) => vo
         <input value={k.name} onChange={(e) => setK({ ...k, name: e.target.value })} />
       </label>
       <div className="zeile">
-        <WaffenWahl wert={k.art} ohneStab onChange={(a) => setK({ ...k, art: a as Kampfkunst['art'], klasse: undefined })} />
-        <RangWahl wert={k.rang} onChange={(r) => setK({ ...k, rang: r })} />
+        <WeaponSelect wert={k.art} ohneStab onChange={(a) => setK({ ...k, art: a as CombatArtDef['art'], klasse: undefined })} />
+        <RankSelect wert={k.rang} onChange={(r) => setK({ ...k, rang: r })} />
         <select value={k.klasse ?? ''} onChange={(e) => setK({ ...k, klasse: e.target.value || undefined })} aria-label="Klassenkunst">
           <option value="">für alle (Waffenrang)</option>
-          {klassen.map((x) => (
+          {classes.map((x) => (
             <option key={x.id} value={x.id}>
               nur {x.name}
             </option>
@@ -913,12 +910,12 @@ function KunstFormular({ k, setK }: { k: Kampfkunst; setK: (k: Kampfkunst) => vo
         </select>
       </div>
       <div className="zeile umbruch">
-        {zahl('hb', 'Hb', 1)}
-        {zahl('mt', 'Mt')}
-        {zahl('hit', 'Treffer')}
-        {zahl('krit', 'Krit')}
-        {zahl('rwPlus', 'Reichweite +', 0)}
-        {zahl('zurueckstossen', 'Zurückstoßen', 0)}
+        {num('hb', 'Hb', 1)}
+        {num('mt', 'Mt')}
+        {num('hit', 'Treffer')}
+        {num('krit', 'Krit')}
+        {num('rwPlus', 'Reichweite +', 0)}
+        {num('zurueckstossen', 'Zurückstoßen', 0)}
         <label>
           Mindestschaden
           <input
@@ -936,10 +933,10 @@ function KunstFormular({ k, setK }: { k: Kampfkunst; setK: (k: Kampfkunst) => vo
       </div>
       <p className="hinweis">Im ganzen Kampf (auch beim Gegenangriff des Ziels):</p>
       <div className="zeile umbruch">
-        {kampf('avoid', 'Ausweichen')}
-        {kampf('prot', 'Schutz/Abwehr')}
-        {kampf('as', 'AT')}
-        {kampf('critAvoid', 'Krit-Ausweichen')}
+        {combat('avoid', 'Ausweichen')}
+        {combat('prot', 'Schutz/Abwehr')}
+        {combat('as', 'AT')}
+        {combat('critAvoid', 'Krit-Ausweichen')}
       </div>
       <div className="zeile umbruch">
         <label>
@@ -987,10 +984,13 @@ function KunstFormular({ k, setK }: { k: Kampfkunst; setK: (k: Kampfkunst) => vo
         {k.proc && (
           <label>
             Chance = Wert / 2
-            <select value={k.proc.wert} onChange={(e) => setK({ ...k, proc: { ...k.proc!, wert: e.target.value as NonNullable<Kampfkunst['proc']>['wert'] } })}>
+            <select
+              value={k.proc.wert}
+              onChange={(e) => setK({ ...k, proc: { ...k.proc!, wert: e.target.value as NonNullable<CombatArtDef['proc']>['wert'] } })}
+            >
               {STAT_KEYS.filter((s) => s !== 'hp').map((s) => (
                 <option key={s} value={s}>
-                  {WERT_NAME[s]}
+                  {STAT_LABEL[s]}
                 </option>
               ))}
             </select>
@@ -998,12 +998,12 @@ function KunstFormular({ k, setK }: { k: Kampfkunst; setK: (k: Kampfkunst) => vo
         )}
       </div>
       <div className="zeile umbruch">
-        {schalter('mutig', 'zwei Schläge')}
-        {schalter('keinGegenangriff', 'kein Gegenangriff')}
-        {schalter('verteidigungHalbieren', 'halbiert Schutz/Abwehr')}
-        {schalter('heilenSchaden', 'heilt um den Schaden')}
-        {schalter('keinNachsetzen', 'kein Nachsetzen')}
-        {schalter('magisch', 'magischer Angriff')}
+        {toggle('mutig', 'zwei Schläge')}
+        {toggle('keinGegenangriff', 'kein Gegenangriff')}
+        {toggle('verteidigungHalbieren', 'halbiert Schutz/Abwehr')}
+        {toggle('heilenSchaden', 'heilt um den Schaden')}
+        {toggle('keinNachsetzen', 'kein Nachsetzen')}
+        {toggle('magisch', 'magischer Angriff')}
       </div>
       <label>
         Effektiv gegen (Tags, mit Komma: beritten, flieger, gepanzert …)
@@ -1024,22 +1024,22 @@ function KunstFormular({ k, setK }: { k: Kampfkunst; setK: (k: Kampfkunst) => vo
         Beschreibung
         <textarea rows={2} value={k.beschreibung} onChange={(e) => setK({ ...k, beschreibung: e.target.value })} />
       </label>
-      <KunstVorschau k={k} />
+      <ArtPreview k={k} />
     </>
   )
 }
 
 /** Beispielrechnung: Söldner Stufe 20 mit einer Waffe der Art gegen einen Soldaten Stufe 20, ohne und mit Kunst. */
-function KunstVorschau({ k }: { k: Kampfkunst }) {
-  const waffe = [...content.waffen.values()].find((w) => w.art === k.art && !w.natuerlich && (w.rang === 'E' || w.rang === 'D'))
-  if (!waffe) return null
+function ArtPreview({ k }: { k: CombatArtDef }) {
+  const weapon = [...content.waffen.values()].find((w) => w.art === k.art && !w.natuerlich && (w.rang === 'E' || w.rang === 'D'))
+  if (!weapon) return null
   try {
-    const a = enemyUnit(content, 'soeldner', 20, { waffe: waffe.id })
+    const a = enemyUnit(content, 'soeldner', 20, { waffe: weapon.id })
     const d = enemyUnit(content, 'soldat', 20)
-    const dist = Math.max(1, waffe.rw[0]!)
-    const ohne = forecast(a, d, dist)
-    const mit = forecast(a, d, dist, { art: toArt({ ...k, id: k.id || 'vorschau' }) })
-    const zeile = (n: string, f: typeof ohne) => (
+    const dist = Math.max(1, weapon.rw[0]!)
+    const without = forecast(a, d, dist)
+    const withValue = forecast(a, d, dist, { art: toArt({ ...k, id: k.id || 'vorschau' }) })
+    const line = (n: string, f: typeof without) => (
       <tr>
         <th>{n}</th>
         <td className="zahl">
@@ -1055,7 +1055,7 @@ function KunstVorschau({ k }: { k: Kampfkunst }) {
     return (
       <div className="kunst-vorschau">
         <p className="hinweis">
-          Beispiel: Söldner Stufe 20 mit {waffe.name} gegen Soldat Stufe 20 (Entfernung {dist})
+          Beispiel: Söldner Stufe 20 mit {weapon.name} gegen Soldat Stufe 20 (Entfernung {dist})
         </p>
         <table className="werte-tabelle klein">
           <thead>
@@ -1068,8 +1068,8 @@ function KunstVorschau({ k }: { k: Kampfkunst }) {
             </tr>
           </thead>
           <tbody>
-            {zeile('normal', ohne)}
-            {zeile(k.name || 'mit Technik', mit)}
+            {line('normal', without)}
+            {line(k.name || 'mit Technik', withValue)}
           </tbody>
         </table>
       </div>

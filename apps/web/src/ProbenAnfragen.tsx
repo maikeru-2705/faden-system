@@ -1,27 +1,27 @@
 /** Angeforderte Proben (E-103): Der Spieler sieht die Chance und würfelt selbst. */
-import { angeforderteProbe, type Befehl, type Spielstand } from '@faden/game'
-import type { Ich } from './api.ts'
-import { inhaltFuer } from './inhalt.ts'
+import { requestedCheck, type Command, type GameState } from '@faden/game'
+import type { Me } from './api.ts'
+import { contentFor } from './inhalt.ts'
 import { Symbol } from './Symbol.tsx'
 
-export function ProbenAnfragen({
-  stand,
-  ich,
-  befehl,
-  meldung,
+export function CheckRequests({
+  stand: gameState,
+  ich: me,
+  befehl: command,
+  meldung: message,
 }: {
-  stand: Spielstand
-  ich: Ich
-  befehl: (b: Befehl) => Promise<string | null>
+  stand: GameState
+  ich: Me
+  befehl: (b: Command) => Promise<string | null>
   meldung: (t: string | null) => void
 }) {
-  const offen = (stand.probenAnfragen ?? []).filter((a) => ich.rolle !== 'sl' && a.spieler === ich.id)
-  if (offen.length === 0) return null
-  const c = inhaltFuer(stand)
+  const open = (gameState.probenAnfragen ?? []).filter((a) => me.rolle !== 'sl' && a.spieler === me.id)
+  if (open.length === 0) return null
+  const c = contentFor(gameState)
   return (
     <div className="proben-anfragen" role="alert">
-      {offen.map((a) => {
-        const p = angeforderteProbe(c, stand, a)
+      {open.map((a) => {
+        const p = requestedCheck(c, gameState, a)
         return (
           <div key={a.id} className="probe-anfrage">
             <p className="befehl-titel">Die SL fordert eine Probe</p>
@@ -33,7 +33,7 @@ export function ProbenAnfragen({
             <button
               className="primaer"
               onClick={async () =>
-                meldung(await befehl({ typ: 'probe', anfrage: a.id, wer: p.wer, wert: p.wertName, zahl: p.zahl, schwierigkeit: a.schwierigkeit }))
+                message(await command({ typ: 'probe', anfrage: a.id, wer: p.wer, wert: p.wertName, zahl: p.zahl, schwierigkeit: a.schwierigkeit }))
               }
             >
               <Symbol name="stern" /> W100 würfeln

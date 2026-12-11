@@ -8,9 +8,9 @@
  */
 import { z } from 'zod'
 import { DIFFICULTY, MENTAL_KEYS, MOVEMENT_RANK_TYPES, STAT_KEYS, WEAPON_TYPES, type Difficulty } from '@faden/rules'
-import { GRUNDKLASSEN, HERKUENFTE, HINTERGRUENDE } from '@faden/content'
-import type { Befehl } from './befehle.ts'
-import type { Erschaffung } from './figuren.ts'
+import { BASE_CLASSES, ORIGINS, BACKGROUNDS } from '@faden/content'
+import type { Command } from './befehle.ts'
+import type { Creation } from './figuren.ts'
 
 const id = z.string().min(1).max(120)
 const ids = z.array(id).max(200)
@@ -27,31 +27,31 @@ const record = <K extends string>(keys: readonly K[], value: z.ZodTypeAny) =>
 
 const oneOf = <T>(values: readonly T[], what: string) => z.custom<T>((v) => values.includes(v as T), `Unbekannte ${what}.`)
 
-const erschaffung: z.ZodType<Erschaffung> = z.object({
+const creation: z.ZodType<Creation> = z.object({
   name: text(80),
   beschreibung: text(2000),
   herkunft: oneOf(
-    HERKUENFTE.map((h) => h.id),
+    ORIGINS.map((h) => h.id),
     'Herkunft',
   ),
   hintergrund: oneOf(
-    HINTERGRUENDE.map((h) => h.id),
+    BACKGROUNDS.map((h) => h.id),
     'Hintergrund',
   ),
-  grundklasse: oneOf(GRUNDKLASSEN, 'Grundklasse'),
+  grundklasse: oneOf(BASE_CLASSES, 'Grundklasse'),
   punkte: record(STAT_KEYS, int),
   wachstum: record(STAT_KEYS, int),
   anlagen: record(MENTAL_KEYS, int),
   persoenlich: id.nullable(),
   persoenlichText: text(2000).optional(),
   talente: z.array(z.enum(tuple(WEAPON_TYPES))).max(8),
-}) as z.ZodType<Erschaffung>
+}) as z.ZodType<Creation>
 
 const downed = z.union([
   z.object({ kind: z.literal('countdown'), remaining: int, carried: z.boolean() }),
   z.object({ kind: z.literal('todesproben'), successes: int, failures: int, carried: z.boolean() }),
 ])
-const zustand = z.object({
+const status = z.object({
   art: z.enum(['festgesetzt', 'handlungsunfaehig', 'beschwert', 'markiert', 'gestaerkt']),
   bis: z.object({ runde: int, phase: side }).optional(),
   quelle: text(200).optional(),
@@ -68,12 +68,12 @@ const unitPatch = z
     amBoden: downed.nullable(),
     status: z.enum(['kampfbereit', 'gefallen', 'zurueckgezogen', 'wartet_auf_einsatz']),
     waffe: id,
-    zustaende: z.array(zustand).max(50),
+    zustaende: z.array(status).max(50),
   })
   .partial()
   .strict()
 
-const c = <T extends string, S extends z.ZodRawShape>(typ: T, shape: S) => z.object({ typ: z.literal(typ), ...shape })
+const c = <T extends string, S extends z.ZodRawShape>(type: T, shape: S) => z.object({ typ: z.literal(type), ...shape })
 const unitAt = { id, x: coord, y: coord }
 
 const commands = [
@@ -129,7 +129,7 @@ const commands = [
   c('chat', { text: text(4000), nurSl: z.boolean().optional(), an: ids.optional(), anNamen: z.array(text(80)).max(200).optional() }),
   c('gegner_zug', { id: id.optional() }),
   // Characters
-  c('figur_einreichen', { figur: id.optional(), erschaffung }),
+  c('figur_einreichen', { figur: id.optional(), erschaffung: creation }),
   c('figur_zurueckgeben', { figur: id, kommentar: text(2000) }),
   c('figur_freigeben', { figur: id, persoenlich: id.optional() }),
   c('figur_loeschen', { figur: id }),
@@ -170,22 +170,22 @@ byType.set('marke_setzen', z.union([markerFromTemplate, markerFromCharacter]))
 
 export const COMMAND_TYPES: ReadonlySet<string> = new Set(byType.keys())
 
-export type ParsedCommand = { ok: true; befehl: Befehl } | { ok: false; fehler: string }
+export type ParsedCommand = { ok: true; befehl: Command } | { ok: false; fehler: string }
 
 /** Checks an untrusted command. Unknown fields are dropped; unknown types and wrong shapes are rejected. */
 export function parseCommand(raw: unknown): ParsedCommand {
-  const typ = typeof raw === 'object' && raw !== null ? (raw as { typ?: unknown }).typ : undefined
-  const schema = typeof typ === 'string' ? byType.get(typ) : undefined
+  const type = typeof raw === 'object' && raw !== null ? (raw as { typ?: unknown }).typ : undefined
+  const schema = typeof type === 'string' ? byType.get(type) : undefined
   if (!schema) return { ok: false, fehler: 'Unbekannter Befehl.' }
   const r = schema.safeParse(raw)
-  if (r.success) return { ok: true, befehl: r.data as Befehl }
+  if (r.success) return { ok: true, befehl: r.data as Command }
   const first = r.error.issues[0]
   const where = first?.path.length ? ` (${first.path.join('.')})` : ''
-  return { ok: false, fehler: `Ungültiger Befehl „${typ}“${where}.` }
+  return { ok: false, fehler: `Ungültiger Befehl „${type}“${where}.` }
 }
 
 // Compile-time drift check: every schema produces a valid Befehl, and every Befehl type has a schema.
 type Parsed = z.infer<(typeof commands)[number]> | z.infer<typeof markerFromTemplate> | z.infer<typeof markerFromCharacter>
 type AssertAssignable<_A extends B, B> = true
-export type _ParsedIsCommand = AssertAssignable<Parsed, Befehl>
-export type _EveryCommandHasSchema = AssertAssignable<Befehl['typ'], Parsed['typ']>
+export type _ParsedIsCommand = AssertAssignable<Parsed, Command>
+export type _EveryCommandHasSchema = AssertAssignable<Command['typ'], Parsed['typ']>

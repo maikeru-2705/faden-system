@@ -1,114 +1,114 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from './api.ts'
-import { KLANG_AUSWAHL, sfx, setzeSfx, useSfxEinstellung } from './klang/sfx.ts'
+import { SOUND_CHOICES, sfx, setSfx, useSfxSetting } from './klang/sfx.ts'
 import { WEAPON_TYPES, type WeaponType } from '@faden/rules'
-import { WAFFENART_NAME } from './figuren/bogen.ts'
-import { setzeKampfszeneEinstellungen, setzeKampfszeneStandard, useKampfszeneEinstellungen, type Angriffseffekt } from './kampf/kampfszeneEinstellungen.ts'
-import { KritAnimationenEditor } from './kampf/KritAnimationenEditor.tsx'
+import { WEAPON_TYPE_NAME } from './figuren/bogen.ts'
+import { setCombatSceneSettings, resetCombatSceneSettings, useCombatSceneSettings, type AttackEffect } from './kampf/kampfszeneEinstellungen.ts'
+import { CritAnimationsEditor } from './kampf/KritAnimationenEditor.tsx'
 import { Symbol } from './Symbol.tsx'
 import { useKeyLayer } from './hooks/useKeyLayer.ts'
 import { useDialogFocus } from './hooks/useDialogFocus.ts'
 
-type KlangAuswahl = (typeof KLANG_AUSWAHL)[number]
-type KlangDatei = { datei: string; klang: string; v: number }
+type SoundSelect = (typeof SOUND_CHOICES)[number]
+type SoundFile = { datei: string; klang: string; v: number }
 
-const klangName = (name: string) => (name === 'schlag' ? 'Waffenschwung (allgemein)' : name.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase()))
+const soundName = (name: string) => (name === 'schlag' ? 'Waffenschwung (allgemein)' : name.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase()))
 
-export function Einstellungen({ offen, istSl, schliessen }: { offen: boolean; istSl: boolean; schliessen: () => void }) {
-  const [einstellung, setEinstellung] = useState<KlangDatei[]>([])
-  const [klang, setKlang] = useState<KlangAuswahl>('treffer')
-  const [meldung, setMeldung] = useState<string | null>(null)
-  const [fehler, setFehler] = useState<string | null>(null)
-  const [laedt, setLaedt] = useState(false)
-  const dateiRef = useRef<HTMLInputElement>(null)
-  const sfxEinstellung = useSfxEinstellung()
-  const kampfEinstellungen = useKampfszeneEinstellungen()
-  const animationGeaendert =
-    kampfEinstellungen.angriffTempo !== 1 ||
-    kampfEinstellungen.kritTempo !== 1 ||
-    WEAPON_TYPES.some((art) => kampfEinstellungen.angriffseffekte[art] !== 'waffenart') ||
-    Object.values(kampfEinstellungen.kritTeile).some((an) => !an)
-  const vorhandeneDatei = einstellung.some((x) => x.klang === klang)
+export function Settings({ offen: open, istSl: isGm, schliessen: close }: { offen: boolean; istSl: boolean; schliessen: () => void }) {
+  const [setting, setSetting] = useState<SoundFile[]>([])
+  const [sound, setSound] = useState<SoundSelect>('treffer')
+  const [message, setMessage] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const sfxEinstellung = useSfxSetting()
+  const combatSettings = useCombatSceneSettings()
+  const animationChanged =
+    combatSettings.angriffTempo !== 1 ||
+    combatSettings.kritTempo !== 1 ||
+    WEAPON_TYPES.some((kind) => combatSettings.angriffseffekte[kind] !== 'waffenart') ||
+    Object.values(combatSettings.kritTeile).some((an) => !an)
+  const existingFile = setting.some((x) => x.klang === sound)
 
   useEffect(() => {
-    if (!offen) return
-    let aktiv = true
+    if (!open) return
+    let active = true
     void api
       .klaenge()
-      .then((dateien) => {
-        if (aktiv) setEinstellung(dateien)
+      .then((files) => {
+        if (active) setSetting(files)
       })
       .catch((err: unknown) => {
-        if (aktiv) setFehler(err instanceof Error ? err.message : 'Klangeffekte konnten nicht geladen werden.')
+        if (active) setError(err instanceof Error ? err.message : 'Klangeffekte konnten nicht geladen werden.')
       })
     return () => {
-      aktiv = false
+      active = false
     }
-  }, [offen])
+  }, [open])
   const dialogRef = useRef<HTMLElement>(null)
-  useDialogFocus(dialogRef, offen)
+  useDialogFocus(dialogRef, open)
   useKeyLayer(
     (ev) => {
       if (ev.key !== 'Escape') return false
-      schliessen()
+      close()
       return true
     },
-    { level: 'dialog', active: offen },
+    { level: 'dialog', active: open },
   )
 
-  if (!offen) return null
+  if (!open) return null
 
-  const aktualisieren = async () => {
-    const dateien = await api.klaenge()
-    setEinstellung(dateien)
+  const refresh = async () => {
+    const files = await api.klaenge()
+    setSetting(files)
   }
-  const hochladen = async (datei?: File) => {
-    if (!datei) return
-    setLaedt(true)
-    setFehler(null)
-    setMeldung(null)
+  const upload = async (file?: File) => {
+    if (!file) return
+    setLoading(true)
+    setError(null)
+    setMessage(null)
     try {
-      await api.klangHochladen(klang, datei)
-      await aktualisieren()
-      setMeldung(`${klangName(klang)} gespeichert. Der neue Klang ist jetzt aktiv.`)
+      await api.klangHochladen(sound, file)
+      await refresh()
+      setMessage(`${soundName(sound)} gespeichert. Der neue Klang ist jetzt aktiv.`)
     } catch (err) {
-      setFehler(err instanceof Error ? err.message : 'Der Klang konnte nicht hochgeladen werden.')
+      setError(err instanceof Error ? err.message : 'Der Klang konnte nicht hochgeladen werden.')
     } finally {
-      setLaedt(false)
-      if (dateiRef.current) dateiRef.current.value = ''
+      setLoading(false)
+      if (fileRef.current) fileRef.current.value = ''
     }
   }
-  const entfernen = async () => {
-    setLaedt(true)
-    setFehler(null)
-    setMeldung(null)
+  const remove = async () => {
+    setLoading(true)
+    setError(null)
+    setMessage(null)
     try {
-      await api.klangLoeschen(klang)
-      await aktualisieren()
-      setMeldung(`${klangName(klang)} wird wieder synthetisch erzeugt.`)
+      await api.klangLoeschen(sound)
+      await refresh()
+      setMessage(`${soundName(sound)} wird wieder synthetisch erzeugt.`)
     } catch (err) {
-      setFehler(err instanceof Error ? err.message : 'Der Klang konnte nicht entfernt werden.')
+      setError(err instanceof Error ? err.message : 'Der Klang konnte nicht entfernt werden.')
     } finally {
-      setLaedt(false)
+      setLoading(false)
     }
   }
 
   return (
-    <div className="details-hintergrund einstellungen-hintergrund" onMouseDown={(ev) => ev.target === ev.currentTarget && schliessen()}>
+    <div className="details-hintergrund einstellungen-hintergrund" onMouseDown={(ev) => ev.target === ev.currentTarget && close()}>
       <section className="einstellungen" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="einstellungen-titel">
         <header className="einstellungen-kopf">
           <div>
             <h2 id="einstellungen-titel">Einstellungen</h2>
             <p className="hinweis">Persönliche Wiedergabe und Klangeffekte</p>
           </div>
-          <button className="symbol leise" onClick={schliessen} aria-label="Einstellungen schließen">
+          <button className="symbol leise" onClick={close} aria-label="Einstellungen schließen">
             <Symbol name="schliessen" />
           </button>
         </header>
 
-        {(meldung || fehler) && (
-          <p className={fehler ? 'meldung-einstellung fehler' : 'meldung-einstellung'} role={fehler ? 'alert' : 'status'}>
-            {fehler ?? meldung}
+        {(message || error) && (
+          <p className={error ? 'meldung-einstellung fehler' : 'meldung-einstellung'} role={error ? 'alert' : 'status'}>
+            {error ?? message}
           </p>
         )}
 
@@ -119,7 +119,7 @@ export function Einstellungen({ offen, istSl, schliessen }: { offen: boolean; is
               className="symbol leise"
               aria-label={sfxEinstellung.stumm ? 'Klangeffekte an' : 'Klangeffekte aus'}
               title={sfxEinstellung.stumm ? 'Klangeffekte an' : 'Klangeffekte aus'}
-              onClick={() => setzeSfx({ stumm: !sfxEinstellung.stumm })}
+              onClick={() => setSfx({ stumm: !sfxEinstellung.stumm })}
             >
               <Symbol name={sfxEinstellung.stumm ? 'stumm' : 'laut'} />
             </button>
@@ -131,7 +131,7 @@ export function Einstellungen({ offen, istSl, schliessen }: { offen: boolean; is
               step={0.05}
               value={sfxEinstellung.laut}
               aria-label="Lautstärke der Klangeffekte"
-              onChange={(ev) => setzeSfx({ laut: Number(ev.target.value), stumm: false })}
+              onChange={(ev) => setSfx({ laut: Number(ev.target.value), stumm: false })}
               onPointerUp={() => sfx('treffer')}
             />
             <span className="hinweis">{Math.round(sfxEinstellung.laut * 100)}%</span>
@@ -143,13 +143,13 @@ export function Einstellungen({ offen, istSl, schliessen }: { offen: boolean; is
           <h3>Kampfanimationen</h3>
           <h4>Angriffseffekt je Waffenart</h4>
           <div className="waffen-effekte">
-            {WEAPON_TYPES.map((art: WeaponType) => (
-              <label className="waffen-effekt" key={art}>
-                <span>{WAFFENART_NAME[art]}</span>
+            {WEAPON_TYPES.map((kind: WeaponType) => (
+              <label className="waffen-effekt" key={kind}>
+                <span>{WEAPON_TYPE_NAME[kind]}</span>
                 <select
-                  value={kampfEinstellungen.angriffseffekte[art]}
-                  aria-label={`${WAFFENART_NAME[art]} Angriffseffekt`}
-                  onChange={(ev) => setzeKampfszeneEinstellungen({ angriffseffekte: { [art]: ev.target.value as Angriffseffekt } })}
+                  value={combatSettings.angriffseffekte[kind]}
+                  aria-label={`${WEAPON_TYPE_NAME[kind]} Angriffseffekt`}
+                  onChange={(ev) => setCombatSceneSettings({ angriffseffekte: { [kind]: ev.target.value as AttackEffect } })}
                 >
                   <option value="waffenart">Waffenstandard</option>
                   <option value="schnitt">Schnitt</option>
@@ -167,24 +167,24 @@ export function Einstellungen({ offen, istSl, schliessen }: { offen: boolean; is
             <label>
               <input
                 type="checkbox"
-                checked={kampfEinstellungen.kritTeile.cutin}
-                onChange={(ev) => setzeKampfszeneEinstellungen({ kritTeile: { cutin: ev.target.checked } })}
+                checked={combatSettings.kritTeile.cutin}
+                onChange={(ev) => setCombatSceneSettings({ kritTeile: { cutin: ev.target.checked } })}
               />
               Portrait-Einblendung
             </label>
             <label>
               <input
                 type="checkbox"
-                checked={kampfEinstellungen.kritTeile.aufladen}
-                onChange={(ev) => setzeKampfszeneEinstellungen({ kritTeile: { aufladen: ev.target.checked } })}
+                checked={combatSettings.kritTeile.aufladen}
+                onChange={(ev) => setCombatSceneSettings({ kritTeile: { aufladen: ev.target.checked } })}
               />
               Aufladen und Aura
             </label>
             <label>
               <input
                 type="checkbox"
-                checked={kampfEinstellungen.kritTeile.einschlag}
-                onChange={(ev) => setzeKampfszeneEinstellungen({ kritTeile: { einschlag: ev.target.checked } })}
+                checked={combatSettings.kritTeile.einschlag}
+                onChange={(ev) => setCombatSceneSettings({ kritTeile: { einschlag: ev.target.checked } })}
               />
               Einschlagseffekte
             </label>
@@ -196,11 +196,11 @@ export function Einstellungen({ offen, istSl, schliessen }: { offen: boolean; is
               min={0.6}
               max={1.6}
               step={0.1}
-              value={kampfEinstellungen.angriffTempo}
+              value={combatSettings.angriffTempo}
               aria-label="Tempo der Angriffsanimationen"
-              onChange={(ev) => setzeKampfszeneEinstellungen({ angriffTempo: Number(ev.target.value) })}
+              onChange={(ev) => setCombatSceneSettings({ angriffTempo: Number(ev.target.value) })}
             />
-            <span className="hinweis">{kampfEinstellungen.angriffTempo.toFixed(1)}×</span>
+            <span className="hinweis">{combatSettings.angriffTempo.toFixed(1)}×</span>
           </label>
           <label className="animation-tempo">
             <span>Kritische Treffer</span>
@@ -209,22 +209,22 @@ export function Einstellungen({ offen, istSl, schliessen }: { offen: boolean; is
               min={0.6}
               max={1.6}
               step={0.1}
-              value={kampfEinstellungen.kritTempo}
+              value={combatSettings.kritTempo}
               aria-label="Tempo der Krit-Animationen"
-              onChange={(ev) => setzeKampfszeneEinstellungen({ kritTempo: Number(ev.target.value) })}
+              onChange={(ev) => setCombatSceneSettings({ kritTempo: Number(ev.target.value) })}
             />
-            <span className="hinweis">{kampfEinstellungen.kritTempo.toFixed(1)}×</span>
+            <span className="hinweis">{combatSettings.kritTempo.toFixed(1)}×</span>
           </label>
           <div className="zeile">
             <span className="hinweis klein">Standard-Effekte und Tempo gelten nur in diesem Browser; eigene Krit-Animationen werden geteilt.</span>
-            {animationGeaendert && (
-              <button className="leise" onClick={setzeKampfszeneStandard}>
+            {animationChanged && (
+              <button className="leise" onClick={resetCombatSceneSettings}>
                 Animationen zurücksetzen
               </button>
             )}
           </div>
-          {istSl ? (
-            <KritAnimationenEditor />
+          {isGm ? (
+            <CritAnimationsEditor />
           ) : (
             <p className="hinweis klein">Eigene kritische Animationen für Waffenarten werden von der Spielleitung gestaltet und für alle geteilt.</p>
           )}
@@ -233,25 +233,25 @@ export function Einstellungen({ offen, istSl, schliessen }: { offen: boolean; is
         <section className="einstellungen-abschnitt">
           <h3>Einzellautstärke</h3>
           <ul className="klang-lautstaerken">
-            {KLANG_AUSWAHL.map((name) => {
-              const laut = sfxEinstellung.einzel[name] ?? 1
+            {SOUND_CHOICES.map((name) => {
+              const volume = sfxEinstellung.einzel[name] ?? 1
               return (
                 <li key={name}>
                   <label className="einzel-klang">
-                    <span>{klangName(name)}</span>
+                    <span>{soundName(name)}</span>
                     <input
                       type="range"
                       min={0}
                       max={1}
                       step={0.05}
-                      value={laut}
-                      aria-label={`${klangName(name)} Lautstärke`}
-                      onChange={(ev) => setzeSfx({ einzel: { ...sfxEinstellung.einzel, [name]: Number(ev.target.value) } })}
+                      value={volume}
+                      aria-label={`${soundName(name)} Lautstärke`}
+                      onChange={(ev) => setSfx({ einzel: { ...sfxEinstellung.einzel, [name]: Number(ev.target.value) } })}
                       onPointerUp={() => sfx(name)}
                     />
-                    <span className="hinweis">{Math.round(laut * 100)}%</span>
+                    <span className="hinweis">{Math.round(volume * 100)}%</span>
                   </label>
-                  <button className="symbol leise" aria-label={`${klangName(name)} probehören`} title="Probehören" onClick={() => sfx(name)}>
+                  <button className="symbol leise" aria-label={`${soundName(name)} probehören`} title="Probehören" onClick={() => sfx(name)}>
                     <Symbol name="abspielen" groesse={14} />
                   </button>
                 </li>
@@ -265,34 +265,34 @@ export function Einstellungen({ offen, istSl, schliessen }: { offen: boolean; is
 
         <section className="einstellungen-abschnitt">
           <h3>Eigene Klangeffekte</h3>
-          {istSl ? (
+          {isGm ? (
             <>
               <label className="einstellung-feld">
                 <span>Klang zum Ersetzen</span>
-                <select value={klang} onChange={(ev) => setKlang(ev.target.value as KlangAuswahl)}>
-                  {KLANG_AUSWAHL.map((name) => (
+                <select value={sound} onChange={(ev) => setSound(ev.target.value as SoundSelect)}>
+                  {SOUND_CHOICES.map((name) => (
                     <option key={name} value={name}>
-                      {klangName(name)}
-                      {einstellung.some((x) => x.klang === name) ? ' · eigene Datei' : ''}
+                      {soundName(name)}
+                      {setting.some((x) => x.klang === name) ? ' · eigene Datei' : ''}
                     </option>
                   ))}
                 </select>
               </label>
               <div className="zeile einstellung-aktionen">
                 <label className="primaer datei-auswaehlen">
-                  {laedt ? 'Wird gespeichert …' : vorhandeneDatei ? 'Datei ersetzen' : 'Datei hochladen'}
+                  {loading ? 'Wird gespeichert …' : existingFile ? 'Datei ersetzen' : 'Datei hochladen'}
                   <input
-                    ref={dateiRef}
+                    ref={fileRef}
                     type="file"
                     accept="audio/*,.ogg,.mp3,.wav,.m4a,.flac,.webm"
-                    disabled={laedt}
-                    onChange={(ev) => void hochladen(ev.target.files?.[0])}
+                    disabled={loading}
+                    onChange={(ev) => void upload(ev.target.files?.[0])}
                   />
                 </label>
-                <button className="leise" disabled={laedt || !vorhandeneDatei} onClick={() => void entfernen()}>
+                <button className="leise" disabled={loading || !existingFile} onClick={() => void remove()}>
                   Zur Synthese zurück
                 </button>
-                <button className="leise" disabled={laedt} onClick={() => sfx(klang)}>
+                <button className="leise" disabled={loading} onClick={() => sfx(sound)}>
                   Probehören
                 </button>
               </div>

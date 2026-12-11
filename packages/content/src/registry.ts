@@ -2,62 +2,62 @@
  * Lädt und prüft die Spieldaten: Zod-Schemas + Referenzprüfung (Muster aus ttrpg-aldgrove, src/content/).
  * Fehler werden gesammelt und gemeinsam geworfen, damit man alle auf einmal sieht.
  */
-import { gegenstaende as gegenstaendeDaten } from './data/gegenstaende.ts'
-import { faehigkeiten as faehigkeitenDaten } from './data/faehigkeiten.ts'
-import { kampfkuenste as kampfkuensteDaten } from './data/kampfkuenste.ts'
-import { gelaende as gelaendeDaten } from './data/gelaende.ts'
-import { klassen as klassenDaten } from './data/klassen.ts'
-import { waffen as waffenDaten } from './data/waffen.ts'
+import { items as itemsData } from './data/gegenstaende.ts'
+import { abilities as abilitiesData } from './data/faehigkeiten.ts'
+import { combatArts as combatArtsData } from './data/kampfkuenste.ts'
+import { terrain as terrainData } from './data/gelaende.ts'
+import { classes as classesData } from './data/klassen.ts'
+import { weapons as weaponsData } from './data/waffen.ts'
 import {
-  BegegnungSchema,
-  SzeneSchema,
-  KategorieSchema,
-  ERSCHAFFUNG,
-  KarteSchema,
-  FaehigkeitSchema,
-  FigurSchema,
-  GegenstandSchema,
-  STUFE_AB,
-  KampfkunstSchema,
-  GegnerSchema,
-  GelaendeSchema,
-  KLASSENSTUFEN,
-  KlasseSchema,
+  EncounterSchema,
+  SceneSchema,
+  CategorySchema,
+  CREATION,
+  MapSchema,
+  AbilitySchema,
+  CharacterSchema,
+  ItemSchema,
+  LEVEL_FROM,
+  CombatArtSchema,
+  EnemySchema,
+  TerrainSchema,
+  CLASS_TIERS,
+  ClassSchema,
   SLOTS,
-  kunstSlotsVon,
-  WaffeSchema,
-  type Begegnung,
-  type Szene,
-  type Kategorie,
-  type Faehigkeit,
-  type Figur,
-  type Gegenstand,
-  type Karte,
-  type Kampfkunst,
-  type Gegner,
-  type Gelaende,
-  type Klasse,
-  type Waffe,
+  artSlotsOf,
+  WeaponSchema,
+  type Encounter,
+  type Scene,
+  type Category,
+  type Ability,
+  type Character,
+  type Item,
+  type GameMap,
+  type CombatArtDef,
+  type Enemy,
+  type Terrain,
+  type CharClass,
+  type WeaponDef,
 } from './schemas.ts'
 import type { z } from 'zod'
-import { gelernteFaehigkeiten } from './units.ts'
+import { learnedAbilities } from './units.ts'
 import { RANKS, STAT_KEYS, type Rank } from '@faden/rules'
 
 export interface Content {
-  klassen: ReadonlyMap<string, Klasse>
-  waffen: ReadonlyMap<string, Waffe>
+  klassen: ReadonlyMap<string, CharClass>
+  waffen: ReadonlyMap<string, WeaponDef>
   /** Gegenstände ohne Waffe (Verbrauch, Schlüssel, Dietrich). */
-  gegenstaende: ReadonlyMap<string, Gegenstand>
-  gelaende: ReadonlyMap<string, Gelaende>
-  gegner: ReadonlyMap<string, Gegner>
-  faehigkeiten: ReadonlyMap<string, Faehigkeit>
-  kampfkuenste: ReadonlyMap<string, Kampfkunst>
-  figuren: ReadonlyMap<string, Figur>
-  karten: ReadonlyMap<string, Karte>
-  begegnungen: ReadonlyMap<string, Begegnung>
-  szenen: ReadonlyMap<string, Szene>
+  gegenstaende: ReadonlyMap<string, Item>
+  gelaende: ReadonlyMap<string, Terrain>
+  gegner: ReadonlyMap<string, Enemy>
+  faehigkeiten: ReadonlyMap<string, Ability>
+  kampfkuenste: ReadonlyMap<string, CombatArtDef>
+  figuren: ReadonlyMap<string, Character>
+  karten: ReadonlyMap<string, GameMap>
+  begegnungen: ReadonlyMap<string, Encounter>
+  szenen: ReadonlyMap<string, Scene>
   /** Kategorien der SL für Figuren und Gegnervorlagen (E-136). */
-  kategorien: ReadonlyMap<string, Kategorie>
+  kategorien: ReadonlyMap<string, Category>
 }
 
 export interface RawContent {
@@ -81,7 +81,7 @@ export class ContentError extends Error {
   }
 }
 
-const TIER_ORDER = Object.fromEntries(KLASSENSTUFEN.map((s, i) => [s, i])) as Record<Klasse['stufe'], number>
+const TIER_ORDER = Object.fromEntries(CLASS_TIERS.map((s, i) => [s, i])) as Record<CharClass['stufe'], number>
 
 function parseAll<T extends { id: string }>(kind: string, schema: z.ZodType<T, z.ZodTypeDef, unknown>, rows: unknown[], problems: string[]): Map<string, T> {
   const out = new Map<string, T>()
@@ -100,77 +100,76 @@ function parseAll<T extends { id: string }>(kind: string, schema: z.ZodType<T, z
 
 export function loadContent(raw: RawContent): Content {
   const problems: string[] = []
-  const klassen = parseAll('Klasse', KlasseSchema, raw.klassen, problems)
-  const waffen = parseAll('Waffe', WaffeSchema, raw.waffen, problems)
-  const gegenstaende = parseAll('Gegenstand', GegenstandSchema, raw.gegenstaende ?? [], problems)
-  for (const id of gegenstaende.keys()) if (waffen.has(id)) problems.push(`Gegenstand ${id}: ID ist schon eine Waffe`)
-  const gelaende = parseAll('Gelände', GelaendeSchema, raw.gelaende, problems)
-  const gegner = parseAll('Gegner', GegnerSchema, raw.gegner, problems)
-  const faehigkeiten = parseAll('Fähigkeit', FaehigkeitSchema, raw.faehigkeiten, problems)
-  const kampfkuenste = parseAll('Kampfkunst', KampfkunstSchema, raw.kampfkuenste, problems)
-  const figuren = parseAll('Figur', FigurSchema, raw.figuren ?? [], problems)
-  const karten = parseAll('Karte', KarteSchema, raw.karten ?? [], problems)
-  const begegnungen = parseAll('Begegnung', BegegnungSchema, raw.begegnungen ?? [], problems)
-  const szenen = parseAll('Szene', SzeneSchema, raw.szenen ?? [], problems)
-  const kategorien = parseAll('Kategorie', KategorieSchema, raw.kategorien ?? [], problems)
+  const classes = parseAll('Klasse', ClassSchema, raw.klassen, problems)
+  const weapons = parseAll('Waffe', WeaponSchema, raw.waffen, problems)
+  const items = parseAll('Gegenstand', ItemSchema, raw.gegenstaende ?? [], problems)
+  for (const id of items.keys()) if (weapons.has(id)) problems.push(`Gegenstand ${id}: ID ist schon eine Waffe`)
+  const terrain = parseAll('Gelände', TerrainSchema, raw.gelaende, problems)
+  const enemy = parseAll('Gegner', EnemySchema, raw.gegner, problems)
+  const abilities = parseAll('Fähigkeit', AbilitySchema, raw.faehigkeiten, problems)
+  const combatArts = parseAll('Kampfkunst', CombatArtSchema, raw.kampfkuenste, problems)
+  const characters = parseAll('Figur', CharacterSchema, raw.figuren ?? [], problems)
+  const maps = parseAll('Karte', MapSchema, raw.karten ?? [], problems)
+  const encounters = parseAll('Begegnung', EncounterSchema, raw.begegnungen ?? [], problems)
+  const scenes = parseAll('Szene', SceneSchema, raw.szenen ?? [], problems)
+  const categories = parseAll('Kategorie', CategorySchema, raw.kategorien ?? [], problems)
   // Kategorien (E-136): muss es geben und zur Art passen
-  const kategoriePruefen = (wer: string, k: string, art: 'figur' | 'vorlage') => {
-    const kat = kategorien.get(k)
-    if (!kat) problems.push(`${wer}: Kategorie ${k} gibt es nicht`)
-    else if (kat.art !== art) problems.push(`${wer}: Kategorie ${kat.name} ist für ${kat.art === 'figur' ? 'Figuren' : 'Gegnervorlagen'}`)
+  const checkCategory = (who: string, k: string, kind: 'figur' | 'vorlage') => {
+    const cat = categories.get(k)
+    if (!cat) problems.push(`${who}: Kategorie ${k} gibt es nicht`)
+    else if (cat.art !== kind) problems.push(`${who}: Kategorie ${cat.name} ist für ${cat.art === 'figur' ? 'Figuren' : 'Gegnervorlagen'}`)
   }
-  for (const g of gegner.values()) kategoriePruefen(`Gegner ${g.id}`, g.kategorie, 'vorlage')
+  for (const g of enemy.values()) checkCategory(`Gegner ${g.id}`, g.kategorie, 'vorlage')
   // Beschwörungen (E-135): die gerufene Vorlage muss es geben
-  for (const g of gegner.values())
+  for (const g of enemy.values())
     for (const fid of g.faehigkeiten)
-      for (const fx of faehigkeiten.get(fid)?.effekte ?? [])
-        if (fx.typ === 'phase' && fx.beschwoeren && !gegner.has(fx.beschwoeren.vorlage))
+      for (const fx of abilities.get(fid)?.effekte ?? [])
+        if (fx.typ === 'phase' && fx.beschwoeren && !enemy.has(fx.beschwoeren.vorlage))
           problems.push(`Gegner ${g.id}: ${fid} ruft ${fx.beschwoeren.vorlage}, diese Vorlage gibt es nicht`)
-  for (const f of figuren.values()) kategoriePruefen(`Figur ${f.id}`, f.kategorie, 'figur')
+  for (const f of characters.values()) checkCategory(`Figur ${f.id}`, f.kategorie, 'figur')
 
   // Fähigkeiten der Klassen
-  for (const k of klassen.values()) {
-    for (const [feld, fid] of [
+  for (const k of classes.values()) {
+    for (const [tile, fid] of [
       ['faehigkeit', k.faehigkeit],
       ['meisterung', k.meisterung],
     ] as const) {
-      if (fid && !faehigkeiten.has(fid)) problems.push(`Klasse ${k.id}: unbekannte ${feld} ${fid}`)
+      if (fid && !abilities.has(fid)) problems.push(`Klasse ${k.id}: unbekannte ${tile} ${fid}`)
     }
     // Anfänger haben keine Klassenfähigkeit; jede spielbare Klasse hat eine Meisterung oder eine Meisterungs-Technik
     if (k.spielbar && !k.meisterung && !k.meisterKunst) problems.push(`Klasse ${k.id}: spielbare Klasse ohne Meisterung`)
-    if (k.meisterKunst && !kampfkuenste.has(k.meisterKunst)) problems.push(`Klasse ${k.id}: unbekannte Meisterungs-Technik ${k.meisterKunst}`)
+    if (k.meisterKunst && !combatArts.has(k.meisterKunst)) problems.push(`Klasse ${k.id}: unbekannte Meisterungs-Technik ${k.meisterKunst}`)
   }
-  for (const g of gegenstaende.values())
-    if (g.faehigkeit && !faehigkeiten.has(g.faehigkeit)) problems.push(`Gegenstand ${g.id}: unbekannte Fähigkeit ${g.faehigkeit}`)
+  for (const g of items.values()) if (g.faehigkeit && !abilities.has(g.faehigkeit)) problems.push(`Gegenstand ${g.id}: unbekannte Fähigkeit ${g.faehigkeit}`)
   // Kampftechniken: je physischer Waffenart mindestens eine je Rang D/C/B/A (E-47, E-117); Klassentechniken mit bekannter Klasse (E-113)
-  for (const art of ['schwert', 'lanze', 'axt', 'bogen', 'faust'] as const) {
-    for (const rang of ['D', 'C', 'B', 'A'] as const) {
-      if (![...kampfkuenste.values()].some((k) => k.art === art && k.rang === rang && !k.klasse && !k.nurMeisterung))
-        problems.push(`Kampftechnik: keine für ${art} Rang ${rang}`)
+  for (const kind of ['schwert', 'lanze', 'axt', 'bogen', 'faust'] as const) {
+    for (const rankValue of ['D', 'C', 'B', 'A'] as const) {
+      if (![...combatArts.values()].some((k) => k.art === kind && k.rang === rankValue && !k.klasse && !k.nurMeisterung))
+        problems.push(`Kampftechnik: keine für ${kind} Rang ${rankValue}`)
     }
   }
-  for (const k of kampfkuenste.values()) {
+  for (const k of combatArts.values()) {
     if (!k.klasse) continue
-    const kl = klassen.get(k.klasse)
+    const kl = classes.get(k.klasse)
     if (!kl) problems.push(`Kampftechnik ${k.id}: unbekannte Klasse ${k.klasse}`)
     else if (![...kl.waffen.haupt, ...kl.waffen.neben].includes(k.art)) problems.push(`Kampftechnik ${k.id}: ${kl.name} führt keine Waffe der Art ${k.art}`)
   }
-  for (const s of faehigkeiten.values()) {
+  for (const s of abilities.values()) {
     if (s.quelle === 'waffenrang' && !s.waffenrang) problems.push(`Fähigkeit ${s.id}: Waffenrang-Fähigkeit ohne Art und Rang`)
     if (s.stufe) {
-      const von = faehigkeiten.get(s.stufe.von)
+      const from = abilities.get(s.stufe.von)
       if (s.quelle !== 'persoenlich') problems.push(`Fähigkeit ${s.id}: Stufenfähigkeiten gehören zu einer persönlichen Linie (quelle persoenlich)`)
-      if (!von || von.quelle !== 'persoenlich' || von.stufe) problems.push(`Fähigkeit ${s.id}: ${s.stufe.von} ist keine persönliche Grundfähigkeit`)
+      if (!from || from.quelle !== 'persoenlich' || from.stufe) problems.push(`Fähigkeit ${s.id}: ${s.stufe.von} ist keine persönliche Grundfähigkeit`)
     }
   }
 
   // Klassenbaum
-  for (const k of klassen.values()) {
+  for (const k of classes.values()) {
     if (k.spielbar && k.stufe !== 'grund' && k.stufe !== 'lore' && k.von.length === 0) {
       problems.push(`Klasse ${k.id}: spielbare Klasse ohne Vorgänger (von)`)
     }
     for (const v of k.von) {
-      const prev = klassen.get(v)
+      const prev = classes.get(v)
       if (!prev) problems.push(`Klasse ${k.id}: unbekannter Vorgänger ${v}`)
       else if (TIER_ORDER[prev.stufe] >= TIER_ORDER[k.stufe]) {
         problems.push(`Klasse ${k.id}: Vorgänger ${v} ist nicht niedriger (${prev.stufe} → ${k.stufe})`)
@@ -178,26 +177,26 @@ export function loadContent(raw: RawContent): Content {
     }
   }
   // Erreichbarkeit aus den Grundklassen
-  const reached = new Set([...klassen.values()].filter((k) => k.stufe === 'grund').map((k) => k.id))
+  const reached = new Set([...classes.values()].filter((k) => k.stufe === 'grund').map((k) => k.id))
   let grew = true
   while (grew) {
     grew = false
-    for (const k of klassen.values()) {
+    for (const k of classes.values()) {
       if (!reached.has(k.id) && k.von.some((v) => reached.has(v))) {
         reached.add(k.id)
         grew = true
       }
     }
   }
-  for (const k of klassen.values()) {
+  for (const k of classes.values()) {
     if (k.spielbar && !reached.has(k.id)) problems.push(`Klasse ${k.id}: von den Grundklassen aus nicht erreichbar`)
   }
 
   // Gegnervorlagen
-  for (const g of gegner.values()) {
+  for (const g of enemy.values()) {
     for (const step of g.linie) {
-      const k = klassen.get(step.klasse)
-      const w = waffen.get(step.waffe)
+      const k = classes.get(step.klasse)
+      const w = weapons.get(step.waffe)
       if (!k) problems.push(`Gegner ${g.id}: unbekannte Klasse ${step.klasse}`)
       if (!w) problems.push(`Gegner ${g.id}: unbekannte Waffe ${step.waffe}`)
       if (k && w && ![...k.waffen.haupt, ...k.waffen.neben].includes(w.art)) {
@@ -205,124 +204,124 @@ export function loadContent(raw: RawContent): Content {
       }
     }
     for (const fid of g.faehigkeiten) {
-      if (!faehigkeiten.has(fid)) problems.push(`Gegner ${g.id}: unbekannte Fähigkeit ${fid}`)
+      if (!abilities.has(fid)) problems.push(`Gegner ${g.id}: unbekannte Fähigkeit ${fid}`)
     }
   }
 
   // Figuren
   const rankOk = (have: Rank | undefined, need: Rank) => have !== undefined && RANKS.indexOf(have) >= RANKS.indexOf(need)
-  for (const f of figuren.values()) {
+  for (const f of characters.values()) {
     const p = (msg: string) => problems.push(`Figur ${f.id}: ${msg}`)
     f.pfad.forEach((kid, i) => {
-      const k = klassen.get(kid)
+      const k = classes.get(kid)
       if (!k) return p(`unbekannte Klasse ${kid}`)
       if (i === 0 && k.stufe !== 'grund') p(`Pfad beginnt nicht mit einer Grundklasse (${kid})`)
       if (i > 0 && !k.von.includes(f.pfad[i - 1]!)) p(`${kid} folgt nicht auf ${f.pfad[i - 1]}`)
     })
-    const aktiv = klassen.get(f.pfad.at(-1)!)
-    if (aktiv && f.stufe < STUFE_AB[aktiv.stufe]) p(`Stufe ${f.stufe} zu niedrig für ${aktiv.name}`)
+    const active = classes.get(f.pfad.at(-1)!)
+    if (active && f.stufe < LEVEL_FROM[active.stufe]) p(`Stufe ${f.stufe} zu niedrig für ${active.name}`)
     // Erschaffung (02 §2)
-    const E = ERSCHAFFUNG
-    let punkte = 0
+    const E = CREATION
+    let points = 0
     for (const s of STAT_KEYS) {
-      const grund = s === 'hp' ? E.grundlinie.hp : E.grundlinie.sonst
-      const extra = f.basis[s] - grund
+      const reason = s === 'hp' ? E.grundlinie.hp : E.grundlinie.sonst
+      const extra = f.basis[s] - reason
       const pts = s === 'hp' ? extra / E.hpPunktWert : extra
       if (pts < 0 || pts > E.maxProWert || !Number.isInteger(pts)) p(`Basis ${s} = ${f.basis[s]} verletzt die Erschaffungsregeln`)
-      punkte += pts
+      points += pts
       if (f.wachstum[s] < E.wachstumMin || f.wachstum[s] > E.wachstumMax) p(`Wachstum ${s} = ${f.wachstum[s]} % außerhalb ${E.wachstumMin}–${E.wachstumMax}`)
     }
-    if (punkte !== E.punkte) p(`${punkte} statt ${E.punkte} Erschaffungspunkte verteilt`)
-    const wSumme = STAT_KEYS.reduce((sum, s) => sum + f.wachstum[s], 0)
-    if (wSumme !== E.wachstumSumme) p(`Wachstum ${wSumme} % statt ${E.wachstumSumme} %`)
-    const anlagen = Object.values(f.anlagen)
-    if (anlagen.reduce((a, b) => a + b, 0) !== E.anlagenSumme) p(`Anlagen ergeben nicht ${E.anlagenSumme}`)
-    if (anlagen.some((a) => a < E.anlageMin || a > E.anlageMax)) p(`Anlagen außerhalb ${E.anlageMin}–${E.anlageMax}`)
+    if (points !== E.punkte) p(`${points} statt ${E.punkte} Erschaffungspunkte verteilt`)
+    const wSum = STAT_KEYS.reduce((sum, s) => sum + f.wachstum[s], 0)
+    if (wSum !== E.wachstumSumme) p(`Wachstum ${wSum} % statt ${E.wachstumSumme} %`)
+    const aptitudes = Object.values(f.anlagen)
+    if (aptitudes.reduce((a, b) => a + b, 0) !== E.anlagenSumme) p(`Anlagen ergeben nicht ${E.anlagenSumme}`)
+    if (aptitudes.some((a) => a < E.anlageMin || a > E.anlageMax)) p(`Anlagen außerhalb ${E.anlageMin}–${E.anlageMax}`)
     // Fähigkeiten, Waffen, Künste
-    for (const fid of [f.persoenlich, ...f.zusatzFaehigkeiten]) if (!faehigkeiten.has(fid)) p(`unbekannte Fähigkeit ${fid}`)
+    for (const fid of [f.persoenlich, ...f.zusatzFaehigkeiten]) if (!abilities.has(fid)) p(`unbekannte Fähigkeit ${fid}`)
     for (const wid of f.inventar) {
-      if (gegenstaende.has(wid)) continue
-      const w = waffen.get(wid)
+      if (items.has(wid)) continue
+      const w = weapons.get(wid)
       if (!w) {
         p(`unbekannte Waffe oder unbekannter Gegenstand ${wid}`)
         continue
       }
-      if (aktiv && ![...aktiv.waffen.haupt, ...aktiv.waffen.neben].includes(w.art)) p(`${aktiv.name} kann ${w.name} nicht führen`)
+      if (active && ![...active.waffen.haupt, ...active.waffen.neben].includes(w.art)) p(`${active.name} kann ${w.name} nicht führen`)
       if (!rankOk(f.raenge[w.art], w.rang)) p(`${w.name} braucht Rang ${w.rang} in ${w.art}`)
     }
     for (const kid of f.kampfkuenste) {
-      const k = kampfkuenste.get(kid)
+      const k = combatArts.get(kid)
       if (!k) {
         p(`unbekannte Kampftechnik ${kid}`)
         continue
       }
       if (!rankOk(f.raenge[k.art], k.rang)) p(`${k.name} braucht Rang ${k.rang} in ${k.art}`)
       if (k.klasse && k.klasse !== f.pfad.at(-1)) p(`${k.name} ist eine Technik der Klasse ${k.klasse}`)
-      if (k.nurMeisterung && !f.pfad.slice(0, -1).some((kl) => klassen.get(kl)?.meisterKunst === kid)) p(`${k.name} lernt man nur mit einer Meisterung`)
+      if (k.nurMeisterung && !f.pfad.slice(0, -1).some((kl) => classes.get(kl)?.meisterKunst === kid)) p(`${k.name} lernt man nur mit einer Meisterung`)
     }
-    if (f.kampfkuenste.length > kunstSlotsVon(aktiv)) p(`mehr als ${kunstSlotsVon(aktiv)} Kampftechniken ausgerüstet`)
+    if (f.kampfkuenste.length > artSlotsOf(active)) p(`mehr als ${artSlotsOf(active)} Kampftechniken ausgerüstet`)
     if (f.ausgeruestet) {
-      const gelernt = new Set(gelernteFaehigkeiten({ klassen, faehigkeiten, kampfkuenste }, f))
-      for (const fid of f.ausgeruestet) if (!gelernt.has(fid)) p(`ausgerüstete Fähigkeit ${fid} ist nicht gelernt`)
+      const learned = new Set(learnedAbilities({ klassen: classes, faehigkeiten: abilities, kampfkuenste: combatArts }, f))
+      for (const fid of f.ausgeruestet) if (!learned.has(fid)) p(`ausgerüstete Fähigkeit ${fid} ist nicht gelernt`)
       if (new Set(f.ausgeruestet).size !== f.ausgeruestet.length) p('eine Fähigkeit ist doppelt ausgerüstet')
-    } else if (gelernteFaehigkeiten({ klassen, faehigkeiten, kampfkuenste }, f).length > SLOTS.faehigkeiten) {
+    } else if (learnedAbilities({ klassen: classes, faehigkeiten: abilities, kampfkuenste: combatArts }, f).length > SLOTS.faehigkeiten) {
       p(`mehr als ${SLOTS.faehigkeiten} gelernte Fähigkeiten – \`ausgeruestet\` angeben`)
     }
-    if (aktiv) {
-      const haupt = aktiv.waffen.haupt[0]!
-      const need = ({ anfaenger: 'D', spezialist: 'C', fortgeschritten: 'B', meister: 'A' } as Record<string, Rank>)[aktiv.stufe]
-      const arten = aktiv.stufe === 'anfaenger' ? [...aktiv.waffen.haupt, ...aktiv.waffen.neben] : [haupt]
-      if (need && !arten.some((a) => rankOk(f.raenge[a], need))) p(`${aktiv.name} braucht Rang ${need} in ${arten.join(' oder ')}`)
+    if (active) {
+      const main = active.waffen.haupt[0]!
+      const need = ({ anfaenger: 'D', spezialist: 'C', fortgeschritten: 'B', meister: 'A' } as Record<string, Rank>)[active.stufe]
+      const kinds = active.stufe === 'anfaenger' ? [...active.waffen.haupt, ...active.waffen.neben] : [main]
+      if (need && !kinds.some((a) => rankOk(f.raenge[a], need))) p(`${active.name} braucht Rang ${need} in ${kinds.join(' oder ')}`)
     }
   }
 
   // Karten: Legende verweist auf bekannte Gelände
-  for (const k of karten.values()) {
-    for (const [ch, gid] of Object.entries(k.legende)) if (!gelaende.has(gid)) problems.push(`Karte ${k.id}: Zeichen „${ch}“ → unbekanntes Gelände ${gid}`)
+  for (const k of maps.values()) {
+    for (const [ch, gid] of Object.entries(k.legende)) if (!terrain.has(gid)) problems.push(`Karte ${k.id}: Zeichen „${ch}“ → unbekanntes Gelände ${gid}`)
     for (const o of k.objekte)
-      if (o.inhalt && !gegenstaende.has(o.inhalt) && !waffen.has(o.inhalt)) problems.push(`Karte ${k.id}: ${o.name} enthält Unbekanntes (${o.inhalt})`)
+      if (o.inhalt && !items.has(o.inhalt) && !weapons.has(o.inhalt)) problems.push(`Karte ${k.id}: ${o.name} enthält Unbekanntes (${o.inhalt})`)
   }
   // Kampfgespräche (E-133): je Held höchstens eines, und höchstens ein allgemeines
-  const doppelt = (wo: string, gs: ReadonlyArray<{ mit?: string | undefined }> | undefined) => {
-    const schl = (gs ?? []).map((g) => g.mit ?? '')
-    const d = schl.find((x, i) => schl.indexOf(x) !== i)
-    if (d !== undefined) problems.push(`${wo}: zwei Kampfgespräche ${d ? `mit ${d}` : 'für alle'}`)
+  const duplicate = (where: string, gs: ReadonlyArray<{ mit?: string | undefined }> | undefined) => {
+    const key = (gs ?? []).map((g) => g.mit ?? '')
+    const d = key.find((x, i) => key.indexOf(x) !== i)
+    if (d !== undefined) problems.push(`${where}: zwei Kampfgespräche ${d ? `mit ${d}` : 'für alle'}`)
   }
-  for (const g of gegner.values()) doppelt(`Gegner ${g.id}`, g.gespraeche)
-  for (const b of begegnungen.values()) b.gegner.forEach((g, i) => doppelt(`Begegnung ${b.id}, Gegner ${i + 1}`, g.gespraeche))
+  for (const g of enemy.values()) duplicate(`Gegner ${g.id}`, g.gespraeche)
+  for (const b of encounters.values()) b.gegner.forEach((g, i) => duplicate(`Begegnung ${b.id}, Gegner ${i + 1}`, g.gespraeche))
   // Begegnungen: Karte, Zonen, Gegner auf betretbaren, freien Feldern
-  for (const b of begegnungen.values()) {
+  for (const b of encounters.values()) {
     const p = (msg: string) => problems.push(`Begegnung ${b.id}: ${msg}`)
-    const k = karten.get(b.karte)
+    const k = maps.get(b.karte)
     if (!k) {
       p(`unbekannte Karte ${b.karte}`)
       continue
     }
-    const zonen = new Set(k.zonen.map((z) => z.id))
-    for (const z of b.startzonen) if (!zonen.has(z)) p(`Startzone ${z} gibt es auf ${k.id} nicht`)
-    const belegt = new Set<string>()
-    const pruefeFeld = (vorlage: string, [x, y]: [number, number]) => {
-      const g = gegner.get(vorlage)
-      if (!g) return p(`unbekannte Gegnervorlage ${vorlage}`)
-      const zeile = k.zeilen[y]
-      const ch = zeile?.[x]
-      if (ch === undefined) return p(`${vorlage} auf [${x}, ${y}] liegt außerhalb der Karte`)
-      const gel = gelaende.get(k.legende[ch]!)
-      const art = klassen.get(g.linie[0]!.klasse)?.bewegungsart ?? 'infanterie'
-      if (gel && gel.kosten[art] === null) p(`${vorlage} steht auf [${x}, ${y}] (${gel.name}), das für ${art} nicht betretbar ist`)
+    const zones = new Set(k.zonen.map((z) => z.id))
+    for (const z of b.startzonen) if (!zones.has(z)) p(`Startzone ${z} gibt es auf ${k.id} nicht`)
+    const occupied = new Set<string>()
+    const checkTile = (template: string, [x, y]: [number, number]) => {
+      const g = enemy.get(template)
+      if (!g) return p(`unbekannte Gegnervorlage ${template}`)
+      const line = k.zeilen[y]
+      const ch = line?.[x]
+      if (ch === undefined) return p(`${template} auf [${x}, ${y}] liegt außerhalb der Karte`)
+      const ter = terrain.get(k.legende[ch]!)
+      const kind = classes.get(g.linie[0]!.klasse)?.bewegungsart ?? 'infanterie'
+      if (ter && ter.kosten[kind] === null) p(`${template} steht auf [${x}, ${y}] (${ter.name}), das für ${kind} nicht betretbar ist`)
       const key = `${x},${y}`
-      if (belegt.has(key)) p(`zwei Einheiten auf [${x}, ${y}]`)
-      belegt.add(key)
+      if (occupied.has(key)) p(`zwei Einheiten auf [${x}, ${y}]`)
+      occupied.add(key)
     }
-    for (const e of b.gegner) pruefeFeld(e.vorlage, e.feld)
+    for (const e of b.gegner) checkTile(e.vorlage, e.feld)
     for (const v of b.verstaerkung) {
-      if (v.zone && !zonen.has(v.zone)) p(`Verstärkung: unbekannte Zone ${v.zone}`)
+      if (v.zone && !zones.has(v.zone)) p(`Verstärkung: unbekannte Zone ${v.zone}`)
       if (!v.zone && v.felder.length === 0) p(`Verstärkung in Runde ${v.runde} ohne Felder oder Zone`)
-      for (const f of v.felder) pruefeFeld(v.vorlage, f)
-      if (!gegner.has(v.vorlage)) p(`unbekannte Gegnervorlage ${v.vorlage}`)
+      for (const f of v.felder) checkTile(v.vorlage, f)
+      if (!enemy.has(v.vorlage)) p(`unbekannte Gegnervorlage ${v.vorlage}`)
     }
     for (const s of b.sieg) {
-      if (s.art === 'feld_erreichen' && !zonen.has(s.zone)) p(`Siegbedingung: unbekannte Zone ${s.zone}`)
+      if (s.art === 'feld_erreichen' && !zones.has(s.zone)) p(`Siegbedingung: unbekannte Zone ${s.zone}`)
       if (s.art === 'besiegen' && ![...b.gegner, ...b.verstaerkung].some((g) => g.vorlage === s.vorlage)) {
         p(`Siegbedingung: ${s.vorlage} kommt in dieser Begegnung nicht vor`)
       }
@@ -330,19 +329,32 @@ export function loadContent(raw: RawContent): Content {
   }
 
   if (problems.length > 0) throw new ContentError(problems)
-  return { klassen, waffen, gegenstaende, gelaende, gegner, faehigkeiten, kampfkuenste, figuren, karten, begegnungen, szenen, kategorien }
+  return {
+    klassen: classes,
+    waffen: weapons,
+    gegenstaende: items,
+    gelaende: terrain,
+    gegner: enemy,
+    faehigkeiten: abilities,
+    kampfkuenste: combatArts,
+    figuren: characters,
+    karten: maps,
+    begegnungen: encounters,
+    szenen: scenes,
+    kategorien: categories,
+  }
 }
 
 /** Präfix eigener Fähigkeiten und Kampftechniken aus der Werkstatt (E-114). */
-export const EIGEN_PRAEFIX = 'eigen_'
+export const OWN_PREFIX = 'eigen_'
 
 /**
  * Kerndaten plus Inhalte aus der Werkstatt (E-66, E-114, E-135): Karten, Begegnungen, Szenen, Figuren, Gegnervorlagen und
  * Kategorien kommen ganz aus den Dateien; eigene Fähigkeiten und Kampftechniken kommen zu den eingebauten dazu.
  */
-export function mitEigenenInhalten(
-  kern: RawContent,
-  inhalte: {
+export function withOwnContent(
+  core: RawContent,
+  content: {
     karten?: unknown[]
     begegnungen?: unknown[]
     szenen?: unknown[]
@@ -354,35 +366,35 @@ export function mitEigenenInhalten(
   },
 ): RawContent {
   return {
-    ...kern,
-    karten: inhalte.karten ?? [],
-    begegnungen: inhalte.begegnungen ?? [],
-    szenen: inhalte.szenen ?? [],
-    kategorien: inhalte.kategorien ?? [],
-    faehigkeiten: [...kern.faehigkeiten, ...(inhalte.faehigkeiten ?? [])],
-    kampfkuenste: [...kern.kampfkuenste, ...(inhalte.kampfkuenste ?? [])],
-    figuren: inhalte.figuren ?? [],
-    gegner: inhalte.gegner ?? [],
+    ...core,
+    karten: content.karten ?? [],
+    begegnungen: content.begegnungen ?? [],
+    szenen: content.szenen ?? [],
+    kategorien: content.kategorien ?? [],
+    faehigkeiten: [...core.faehigkeiten, ...(content.faehigkeiten ?? [])],
+    kampfkuenste: [...core.kampfkuenste, ...(content.kampfkuenste ?? [])],
+    figuren: content.figuren ?? [],
+    gegner: content.gegner ?? [],
   }
 }
 
 /** Nur die eigenen (Werkstatt-)Einträge einer Liste. */
-export const eigene = <T extends { id: string }>(m: ReadonlyMap<string, T>): T[] => [...m.values()].filter((x) => x.id.startsWith(EIGEN_PRAEFIX))
+export const own = <T extends { id: string }>(m: ReadonlyMap<string, T>): T[] => [...m.values()].filter((x) => x.id.startsWith(OWN_PREFIX))
 
 /**
  * Die mitgelieferten Regeldaten: Klassen, Waffen, Gegenstände, Gelände, Fähigkeiten, Kampftechniken.
  * Karten, Begegnungen, Szenen, Figuren, Gegnervorlagen und Kategorien liegen als Dateien in `inhalte/` (E-66, E-135).
  * Browser-tauglich; in Node lädt `loadCoreContent` aus `@faden/content/dateien` alles zusammen.
  */
-export function kernDaten(): RawContent {
+export function coreData(): RawContent {
   return {
-    klassen: klassenDaten,
-    waffen: waffenDaten,
-    gegenstaende: gegenstaendeDaten,
-    gelaende: gelaendeDaten,
+    klassen: classesData,
+    waffen: weaponsData,
+    gegenstaende: itemsData,
+    gelaende: terrainData,
     gegner: [],
-    faehigkeiten: faehigkeitenDaten,
-    kampfkuenste: kampfkuensteDaten,
+    faehigkeiten: abilitiesData,
+    kampfkuenste: combatArtsData,
     figuren: [],
   }
 }

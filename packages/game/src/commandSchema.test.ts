@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { leereErschaffung } from './figuren.ts'
+import { emptyCreation } from './figuren.ts'
 import { parseCommand } from './commandSchema.ts'
 
 describe('parseCommand', () => {
@@ -14,9 +14,9 @@ describe('parseCommand', () => {
     { typ: 'marke_setzen', vorlage: 'geschriebener_soldat', stufe: 3, x: 1, y: 2 },
     { typ: 'marke_setzen', figur: 'nima', x: 1, y: 2 },
     { typ: 'training', figur: 'bram', art: 'beritten', menge: 10 },
-    { typ: 'figur_einreichen', erschaffung: leereErschaffung() },
-  ])('accepts $typ', (befehl) => {
-    expect(parseCommand(befehl)).toEqual({ ok: true, befehl })
+    { typ: 'figur_einreichen', erschaffung: emptyCreation() },
+  ])('accepts $typ', (command) => {
+    expect(parseCommand(command)).toEqual({ ok: true, befehl: command })
   })
 
   it.each([
@@ -27,8 +27,8 @@ describe('parseCommand', () => {
     ['an unknown patch field', { typ: 'sl_einheit', id: 'g1', patch: { maxHp: 999 } }],
     ['an over-long chat', { typ: 'chat', text: 'x'.repeat(5000) }],
     ['a marker mixing both shapes badly', { typ: 'marke_setzen', x: 1, y: 2 }],
-  ])('rejects %s', (_what, befehl) => {
-    expect(parseCommand(befehl).ok).toBe(false)
+  ])('rejects %s', (_what, command) => {
+    expect(parseCommand(command).ok).toBe(false)
   })
 
   it('rejects unknown and missing command types', () => {

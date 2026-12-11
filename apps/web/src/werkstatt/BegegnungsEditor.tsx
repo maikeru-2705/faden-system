@@ -1,46 +1,46 @@
 /** Begegnungs-Editor der Werkstatt (06 M4): Karte, Gegner, Verstärkung, Startzonen, Budget. */
 import { useEffect, useMemo, useState, type PointerEvent as RPointerEvent } from 'react'
-import { budgetVon, SCHWIERIGKEIT_ZIEL, VERHALTEN, type Begegnung, type Sieg } from '@faden/content'
-import { kuerzelVon, type Spielstand } from '@faden/game'
-import type { MusikDaten } from '../verbindung.ts'
-import { api, ApiFehler } from '../api.ts'
-import { content, heldenAuswahl } from '../inhalt.ts'
-import { GespraecheEditor } from './GespraecheEditor.tsx'
-import { GelaendeFelder, kartenBildUrl, MusterDefs, Raster, Z } from '../KartenGrafik.tsx'
-import { ZONEN_FARBE } from './KartenEditor.tsx'
-import { useVerlauf } from './verlauf.ts'
-import { useKartenAnsicht } from '../kartenAnsicht.ts'
+import { budgetOf, DIFFICULTY_TARGET, BEHAVIORS, type Encounter, type Victory } from '@faden/content'
+import { abbreviationOf, type GameState } from '@faden/game'
+import type { MusicData } from '../verbindung.ts'
+import { api, ApiError } from '../api.ts'
+import { content, heroOptions } from '../inhalt.ts'
+import { DialoguesEditor } from './GespraecheEditor.tsx'
+import { TerrainTiles, mapImageUrl, PatternDefs, Grid, Z } from '../KartenGrafik.tsx'
+import { ZONE_COLOR } from './KartenEditor.tsx'
+import { useHistory } from './verlauf.ts'
+import { useMapView } from '../kartenAnsicht.ts'
 import { Symbol } from '../Symbol.tsx'
-import { breiteVon, hoeheVon, idAusName, imFeld, type Feld } from './werkzeuge.ts'
+import { widthOf, heightOf, idFromName, onField, type Tile } from './werkzeuge.ts'
 import { inFormField, useKeyLayer } from '../hooks/useKeyLayer.ts'
 
-type Gegner = Begegnung['gegner'][number]
-type Verstaerkung = Begegnung['verstaerkung'][number]
+type Enemy = Encounter['gegner'][number]
+type Reinforcement = Encounter['verstaerkung'][number]
 
-const SCHWIERIGKEITEN: Array<[Begegnung['schwierigkeit'], string]> = [
+const DIFFICULTIES: Array<[Encounter['schwierigkeit'], string]> = [
   ['leicht', 'leicht'],
   ['mittel', 'mittel'],
   ['schwer', 'schwer'],
   ['boss', 'Bosskampf'],
   ['besonders', 'besonders (kein Budget)'],
 ]
-const VERHALTEN_NAME: Record<(typeof VERHALTEN)[number], string> = {
+const BEHAVIOR_NAME: Record<(typeof BEHAVIORS)[number], string> = {
   angreifen: 'greift an',
   halten: 'hält die Stellung',
   bereich_bewachen: 'bewacht einen Bereich',
   ignoriert: 'greift nicht ein',
 }
 
-const gegnerName = (g: Pick<Gegner, 'vorlage' | 'name'>) => g.name || content.gegner.get(g.vorlage)?.name || g.vorlage
+const enemyName = (g: Pick<Enemy, 'vorlage' | 'name'>) => g.name || content.gegner.get(g.vorlage)?.name || g.vorlage
 
-function leereBegegnung(id: string, name: string, karte: string): Begegnung {
-  const k = content.karten.get(karte)
+function emptyEncounter(id: string, name: string, map: string): Encounter {
+  const k = content.karten.get(map)
   const start = k?.zonen.filter((z) => z.art === 'start').map((z) => z.id) ?? []
   return {
     id,
     name,
     ort: '',
-    karte,
+    karte: map,
     schwierigkeit: 'mittel',
     startzonen: start.slice(0, 1),
     gegner: [],
@@ -52,160 +52,160 @@ function leereBegegnung(id: string, name: string, karte: string): Begegnung {
   }
 }
 
-export function BegegnungsEditor({
-  imSpielStarten,
-  bilder,
-  musik,
-  stand,
+export function EncounterEditor({
+  imSpielStarten: startInGame,
+  bilder: images,
+  musik: music,
+  stand: gameState,
 }: {
   inhaltVersion: number
   imSpielStarten: (id: string) => void
   bilder: Record<string, number>
-  musik: MusikDaten | null
-  stand: Spielstand
+  musik: MusicData | null
+  stand: GameState
 }) {
   // The content object is replaced as a whole when new content arrives (the inhaltVersion prop re-renders us)
-  const aktuell = content
-  const ids = useMemo(() => [...aktuell.begegnungen.keys()], [aktuell])
+  const current = content
+  const ids = useMemo(() => [...current.begegnungen.keys()], [current])
   const [id, setId] = useState<string | null>(ids[0] ?? null)
-  const [neu, setNeu] = useState(false)
-  const verlauf = useVerlauf<Begegnung | null>(null)
-  const [gespeichertJson, setGespeichertJson] = useState('')
-  const b = verlauf.wert
-  const geaendert = !!b && (neu || JSON.stringify(b) !== gespeichertJson)
-  const karte = b ? content.karten.get(b.karte) : undefined
+  const [isNew, setIsNew] = useState(false)
+  const history = useHistory<Encounter | null>(null)
+  const [savedJson, setSavedJson] = useState('')
+  const b = history.wert
+  const changed = !!b && (isNew || JSON.stringify(b) !== savedJson)
+  const map = b ? content.karten.get(b.karte) : undefined
 
-  const [gewaehlt, setGewaehlt] = useState<number | null>(null)
-  const [vorlage, setVorlage] = useState(() => [...content.gegner.keys()][0] ?? '')
-  const [stufe, setStufe] = useState(10)
-  const [verhalten, setVerhalten] = useState<Gegner['verhalten']>('angreifen')
-  const [heldenText, setHeldenText] = useState('38, 38, 38, 38')
-  const [meldung, setMeldung] = useState<{ text: string; probleme?: string[]; gut?: boolean } | null>(null)
-  const [hover, setHover] = useState<Feld | null>(null)
+  const [selected, setSelected] = useState<number | null>(null)
+  const [template, setTemplate] = useState(() => [...content.gegner.keys()][0] ?? '')
+  const [level, setLevel] = useState(10)
+  const [behavior, setBehavior] = useState<Enemy['verhalten']>('angreifen')
+  const [heroText, setHeroText] = useState('38, 38, 38, 38')
+  const [message, setMessage] = useState<{ text: string; probleme?: string[]; gut?: boolean } | null>(null)
+  const [hover, setHover] = useState<Tile | null>(null)
 
   useEffect(() => {
-    if (neu) return
-    if (verlauf.wert?.id === id) return
+    if (isNew) return
+    if (history.wert?.id === id) return
     const x = id ? content.begegnungen.get(id) : undefined
-    if (!x) return verlauf.zuruecksetzen(null)
-    const kopie = structuredClone(x) as Begegnung
-    verlauf.zuruecksetzen(kopie)
-    setGespeichertJson(JSON.stringify(kopie))
-    setGewaehlt(null)
-    setMeldung(null)
+    if (!x) return history.zuruecksetzen(null)
+    const copy = structuredClone(x) as Encounter
+    history.zuruecksetzen(copy)
+    setSavedJson(JSON.stringify(copy))
+    setSelected(null)
+    setMessage(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, neu])
+  }, [id, isNew])
 
   useKeyLayer(
     (ev) => {
       if (inFormField(ev)) return false
       if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') {
-        if (ev.shiftKey) verlauf.wiederholen()
-        else verlauf.rueckgaengig()
+        if (ev.shiftKey) history.wiederholen()
+        else history.rueckgaengig()
       } else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'y') {
-        verlauf.wiederholen()
-      } else if (ev.key === 'Delete' && gewaehlt !== null) {
-        verlauf.setzen((x) => (x ? { ...x, gegner: x.gegner.filter((_, i) => i !== gewaehlt) } : x))
-        setGewaehlt(null)
-      } else if (ev.key === 'Escape') setGewaehlt(null)
+        history.wiederholen()
+      } else if (ev.key === 'Delete' && selected !== null) {
+        history.setzen((x) => (x ? { ...x, gegner: x.gegner.filter((_, i) => i !== selected) } : x))
+        setSelected(null)
+      } else if (ev.key === 'Escape') setSelected(null)
       else return false
       return true
     },
     { level: 'screen' },
   )
 
-  const aendern = (f: (b: Begegnung) => Begegnung, schritt = true) => {
-    const fn = (x: Begegnung | null) => (x ? f(x) : x)
-    if (schritt) verlauf.setzen(fn)
-    else verlauf.ersetzen(fn)
+  const change = (f: (b: Encounter) => Encounter, step = true) => {
+    const fn = (x: Encounter | null) => (x ? f(x) : x)
+    if (step) history.setzen(fn)
+    else history.ersetzen(fn)
   }
 
-  const heldenStufen = heldenText
+  const heroLevels = heroText
     .split(/[ ,;]+/)
     .map(Number)
     .filter((n) => Number.isFinite(n) && n > 0)
-  const budget = b ? budgetVon(content, b, heldenStufen) : null
-  const ziel = b && b.schwierigkeit !== 'besonders' ? SCHWIERIGKEIT_ZIEL[b.schwierigkeit] : null
+  const budget = b ? budgetOf(content, b, heroLevels) : null
+  const target = b && b.schwierigkeit !== 'besonders' ? DIFFICULTY_TARGET[b.schwierigkeit] : null
 
-  const ansicht = useKartenAnsicht(karte ? breiteVon(karte) * Z : Z, karte ? hoeheVon(karte) * Z : Z, {
+  const view = useMapView(map ? widthOf(map) * Z : Z, map ? heightOf(map) * Z : Z, {
     ziehenMit: 'mitte',
     einFingerZiehen: false,
     minBreite: 6 * Z,
   })
-  const klick = (ev: RPointerEvent<SVGSVGElement>) => {
-    ansicht.handler.onPointerDown(ev)
-    if (ansicht.zeigerAnzahl() > 1) return
-    if (!b || !karte || ev.button !== 0) return
+  const click = (ev: RPointerEvent<SVGSVGElement>) => {
+    view.handler.onPointerDown(ev)
+    if (view.zeigerAnzahl() > 1) return
+    if (!b || !map || ev.button !== 0) return
     const svg = ev.currentTarget
     const pt = svg.createSVGPoint()
     pt.x = ev.clientX
     pt.y = ev.clientY
     const p = pt.matrixTransform(svg.getScreenCTM()!.inverse())
-    const f: Feld = [Math.floor(p.x / Z), Math.floor(p.y / Z)]
-    if (!imFeld(karte, f)) return
-    const da = b.gegner.findIndex((g) => g.feld[0] === f[0] && g.feld[1] === f[1])
-    if (da >= 0) {
+    const f: Tile = [Math.floor(p.x / Z), Math.floor(p.y / Z)]
+    if (!onField(map, f)) return
+    const here = b.gegner.findIndex((g) => g.feld[0] === f[0] && g.feld[1] === f[1])
+    if (here >= 0) {
       // Gegner anklicken = auswählen (nochmal = abwählen)
-      setGewaehlt(da === gewaehlt ? null : da)
+      setSelected(here === selected ? null : here)
       return
     }
-    if (gewaehlt !== null) {
-      aendern((x) => ({ ...x, gegner: x.gegner.map((g, i) => (i === gewaehlt ? { ...g, feld: f } : g)) }))
+    if (selected !== null) {
+      change((x) => ({ ...x, gegner: x.gegner.map((g, i) => (i === selected ? { ...g, feld: f } : g)) }))
       return
     }
-    aendern((x) => ({ ...x, gegner: [...x.gegner, { vorlage, stufe, feld: f, verhalten }] }))
+    change((x) => ({ ...x, gegner: [...x.gegner, { vorlage: template, stufe: level, feld: f, verhalten: behavior }] }))
   }
 
-  const speichern = async () => {
+  const save = async () => {
     if (!b) return
     try {
       await api.inhalteSpeichern([{ art: 'begegnungen', id: b.id, daten: b }])
-      setNeu(false)
+      setIsNew(false)
       setId(b.id)
-      setGespeichertJson(JSON.stringify(b))
-      verlauf.zuruecksetzen(b)
-      setMeldung({ text: `Gespeichert: Begegnung „${b.id}“.`, gut: true })
+      setSavedJson(JSON.stringify(b))
+      history.zuruecksetzen(b)
+      setMessage({ text: `Gespeichert: Begegnung „${b.id}“.`, gut: true })
     } catch (err) {
-      setMeldung({ text: (err as Error).message, probleme: err instanceof ApiFehler ? err.probleme : undefined })
+      setMessage({ text: (err as Error).message, probleme: err instanceof ApiError ? err.problemList : undefined })
     }
   }
-  const verwerfen = () => {
-    if (neu || !id) {
-      setNeu(false)
+  const discard = () => {
+    if (isNew || !id) {
+      setIsNew(false)
       setId(ids[0] ?? null)
-      verlauf.zuruecksetzen(null)
+      history.zuruecksetzen(null)
     } else {
       const x = content.begegnungen.get(id)
-      if (x) verlauf.zuruecksetzen(structuredClone(x) as Begegnung)
+      if (x) history.zuruecksetzen(structuredClone(x) as Encounter)
     }
-    setGewaehlt(null)
-    setMeldung(null)
+    setSelected(null)
+    setMessage(null)
   }
 
-  const gw = gewaehlt !== null ? b?.gegner[gewaehlt] : undefined
+  const gw = selected !== null ? b?.gegner[selected] : undefined
 
   return (
     <main className="buehne">
       <div className="karte-rahmen">
-        {b && karte && (
+        {b && map && (
           <div className="werkstatt-werkzeuge" role="toolbar" aria-label="Werkzeuge">
-            <button className="symbol" onClick={verlauf.rueckgaengig} disabled={!verlauf.kannZurueck} title="Rückgängig (Strg+Z)" aria-label="Rückgängig">
+            <button className="symbol" onClick={history.rueckgaengig} disabled={!history.kannZurueck} title="Rückgängig (Strg+Z)" aria-label="Rückgängig">
               <Symbol name="zurueck" />
             </button>
-            <button className="symbol" onClick={verlauf.wiederholen} disabled={!verlauf.kannVor} title="Wiederholen (Strg+Y)" aria-label="Wiederholen">
+            <button className="symbol" onClick={history.wiederholen} disabled={!history.kannVor} title="Wiederholen (Strg+Y)" aria-label="Wiederholen">
               <Symbol name="vor" />
             </button>
             <span className="werkzeug-trenner" />
-            <button className="symbol" onClick={ansicht.zoomRein} title="Hineinzoomen (Mausrad)" aria-label="Hineinzoomen">
+            <button className="symbol" onClick={view.zoomRein} title="Hineinzoomen (Mausrad)" aria-label="Hineinzoomen">
               <Symbol name="plus" />
             </button>
-            <button className="symbol" onClick={ansicht.zoomRaus} title="Herauszoomen (Mausrad)" aria-label="Herauszoomen">
+            <button className="symbol" onClick={view.zoomRaus} title="Herauszoomen (Mausrad)" aria-label="Herauszoomen">
               <Symbol name="minus" />
             </button>
             <button
               className="symbol"
-              onClick={ansicht.einpassen}
-              disabled={!ansicht.gezoomt}
+              onClick={view.einpassen}
+              disabled={!view.gezoomt}
               title="Ganze Karte; mittlere Maustaste verschiebt"
               aria-label="Ganze Karte zeigen"
             >
@@ -213,37 +213,37 @@ export function BegegnungsEditor({
             </button>
           </div>
         )}
-        {b && karte ? (
+        {b && map ? (
           <svg
-            ref={ansicht.svgRef}
+            ref={view.svgRef}
             className="karte werkstatt-flaeche"
-            viewBox={ansicht.viewBox}
-            onPointerDown={klick}
-            onPointerUp={ansicht.handler.onPointerUp}
-            onPointerCancel={ansicht.handler.onPointerCancel}
+            viewBox={view.viewBox}
+            onPointerDown={click}
+            onPointerUp={view.handler.onPointerUp}
+            onPointerCancel={view.handler.onPointerCancel}
             onAuxClick={(e) => e.preventDefault()}
             onPointerMove={(ev) => {
-              ansicht.handler.onPointerMove(ev)
+              view.handler.onPointerMove(ev)
               const svg = ev.currentTarget
               const pt = svg.createSVGPoint()
               pt.x = ev.clientX
               pt.y = ev.clientY
               const p = pt.matrixTransform(svg.getScreenCTM()!.inverse())
-              const f: Feld = [Math.floor(p.x / Z), Math.floor(p.y / Z)]
-              setHover(imFeld(karte, f) ? f : null)
+              const f: Tile = [Math.floor(p.x / Z), Math.floor(p.y / Z)]
+              setHover(onField(map, f) ? f : null)
             }}
             onPointerLeave={() => setHover(null)}
             role="application"
-            aria-label={`Begegnung ${b.name} auf ${karte.name} bearbeiten`}
+            aria-label={`Begegnung ${b.name} auf ${map.name} bearbeiten`}
           >
-            <MusterDefs />
-            <GelaendeFelder karte={karte} bild={kartenBildUrl(karte, bilder)} />
-            <Raster breite={breiteVon(karte)} hoehe={hoeheVon(karte)} />
+            <PatternDefs />
+            <TerrainTiles karte={map} bild={mapImageUrl(map, images)} />
+            <Grid breite={widthOf(map)} hoehe={heightOf(map)} />
             <g pointerEvents="none">
-              {karte.zonen
+              {map.zonen
                 .filter((z) => z.art === 'start' || z.art === 'verstaerkung' || z.art === 'ziel')
                 .map((z) => (
-                  <g key={z.id} className={`zone ${b.startzonen.includes(z.id) ? 'aktiv' : ''}`} style={{ color: ZONEN_FARBE[z.art] }}>
+                  <g key={z.id} className={`zone ${b.startzonen.includes(z.id) ? 'aktiv' : ''}`} style={{ color: ZONE_COLOR[z.art] }}>
                     {z.felder.map(([x, y]) => (
                       <rect key={`${x},${y}`} x={x * Z + 3} y={y * Z + 3} width={Z - 6} height={Z - 6} className="zone-feld" />
                     ))}
@@ -266,10 +266,10 @@ export function BegegnungsEditor({
               )}
             </g>
             {b.gegner.map((g, i) => (
-              <g key={i} className={`marke gegner ${i === gewaehlt ? 'gewaehlt' : ''}`} pointerEvents="none">
+              <g key={i} className={`marke gegner ${i === selected ? 'gewaehlt' : ''}`} pointerEvents="none">
                 <circle cx={g.feld[0] * Z + Z / 2} cy={g.feld[1] * Z + Z / 2} r={15} className="marke-kreis" />
                 <text x={g.feld[0] * Z + Z / 2} y={g.feld[1] * Z + Z / 2 + 1} className="marke-text">
-                  {kuerzelVon(g.vorlage)}
+                  {abbreviationOf(g.vorlage)}
                 </text>
                 <text x={g.feld[0] * Z + Z - 3} y={g.feld[1] * Z + Z - 3} className="stufe-text">
                   {g.stufe}
@@ -289,8 +289,8 @@ export function BegegnungsEditor({
         <section className="panel">
           <label>
             Begegnung
-            <select value={neu ? '' : (id ?? '')} disabled={geaendert} onChange={(e) => setId(e.target.value)}>
-              {neu && <option value="">(neu, ungespeichert)</option>}
+            <select value={isNew ? '' : (id ?? '')} disabled={changed} onChange={(e) => setId(e.target.value)}>
+              {isNew && <option value="">(neu, ungespeichert)</option>}
               {ids.map((x) => (
                 <option key={x} value={x}>
                   {content.begegnungen.get(x)?.name ?? x}
@@ -298,16 +298,16 @@ export function BegegnungsEditor({
               ))}
             </select>
           </label>
-          {geaendert ? (
+          {changed ? (
             <p className="hinweis">Ungespeicherte Änderungen: erst speichern oder verwerfen, dann wechseln.</p>
           ) : (
-            <NeueBegegnung
+            <NewEncounter
               ids={ids}
               onAnlegen={(x) => {
-                setNeu(true)
-                verlauf.zuruecksetzen(x)
-                setGewaehlt(null)
-                setMeldung(null)
+                setIsNew(true)
+                history.zuruecksetzen(x)
+                setSelected(null)
+                setMessage(null)
               }}
             />
           )}
@@ -317,23 +317,23 @@ export function BegegnungsEditor({
           <>
             <section className="panel">
               <div className="knopf-reihe">
-                <button className="primaer" onClick={speichern} disabled={!geaendert}>
+                <button className="primaer" onClick={save} disabled={!changed}>
                   Speichern
                 </button>
-                <button onClick={verwerfen} disabled={!geaendert}>
+                <button onClick={discard} disabled={!changed}>
                   Verwerfen
                 </button>
-                {geaendert && <span className="abzeichen gold">ungespeichert</span>}
-                <button onClick={() => imSpielStarten(b.id)} disabled={geaendert || neu} title={geaendert ? 'Erst speichern' : undefined}>
+                {changed && <span className="abzeichen gold">ungespeichert</span>}
+                <button onClick={() => startInGame(b.id)} disabled={changed || isNew} title={changed ? 'Erst speichern' : undefined}>
                   Im Spiel starten
                 </button>
               </div>
-              {meldung && (
-                <div className={meldung.gut ? 'hinweis' : 'warn'} role="status">
-                  {meldung.text}
-                  {meldung.probleme && meldung.probleme.length > 0 && (
+              {message && (
+                <div className={message.gut ? 'hinweis' : 'warn'} role="status">
+                  {message.text}
+                  {message.probleme && message.probleme.length > 0 && (
                     <ul className="regeln">
-                      {meldung.probleme.map((p) => (
+                      {message.probleme.map((p) => (
                         <li key={p}>{p}</li>
                       ))}
                     </ul>
@@ -342,16 +342,16 @@ export function BegegnungsEditor({
               )}
               <p className="hinweis">
                 ID <code>{b.id}</code>
-                {hover && karte && ` · Feld [${hover[0]}, ${hover[1]}]`}
+                {hover && map && ` · Feld [${hover[0]}, ${hover[1]}]`}
               </p>
               <div className="raster-2">
                 <label>
                   Name
-                  <input value={b.name} onChange={(e) => aendern((x) => ({ ...x, name: e.target.value }), false)} />
+                  <input value={b.name} onChange={(e) => change((x) => ({ ...x, name: e.target.value }), false)} />
                 </label>
                 <label>
                   Ort im Abenteuer
-                  <input value={b.ort} placeholder="z. B. Arc 1, Session 3" onChange={(e) => aendern((x) => ({ ...x, ort: e.target.value }), false)} />
+                  <input value={b.ort} placeholder="z. B. Arc 1, Session 3" onChange={(e) => change((x) => ({ ...x, ort: e.target.value }), false)} />
                 </label>
                 <label>
                   Karte
@@ -364,8 +364,8 @@ export function BegegnungsEditor({
                           .get(k)
                           ?.zonen.filter((z) => z.art === 'start')
                           .map((z) => z.id) ?? []
-                      aendern((x) => ({ ...x, karte: k, startzonen: start.slice(0, 1), gegner: [], verstaerkung: [], sieg: [{ art: 'alle_besiegen' }] }))
-                      setGewaehlt(null)
+                      change((x) => ({ ...x, karte: k, startzonen: start.slice(0, 1), gegner: [], verstaerkung: [], sieg: [{ art: 'alle_besiegen' }] }))
+                      setSelected(null)
                     }}
                   >
                     {[...content.karten.values()].map((k) => (
@@ -377,8 +377,8 @@ export function BegegnungsEditor({
                 </label>
                 <label>
                   Schwierigkeit
-                  <select value={b.schwierigkeit} onChange={(e) => aendern((x) => ({ ...x, schwierigkeit: e.target.value as Begegnung['schwierigkeit'] }))}>
-                    {SCHWIERIGKEITEN.map(([s, n]) => (
+                  <select value={b.schwierigkeit} onChange={(e) => change((x) => ({ ...x, schwierigkeit: e.target.value as Encounter['schwierigkeit'] }))}>
+                    {DIFFICULTIES.map(([s, n]) => (
                       <option key={s} value={s}>
                         {n}
                       </option>
@@ -390,14 +390,14 @@ export function BegegnungsEditor({
                 <div className="budget">
                   <label>
                     Stufen der Helden
-                    <input value={heldenText} onChange={(e) => setHeldenText(e.target.value)} />
+                    <input value={heroText} onChange={(e) => setHeroText(e.target.value)} />
                   </label>
                   <p>
                     Gegnerkraft {Math.round(budget.gegnerkraft)} ÷ Gruppenkraft {Math.round(budget.gruppenkraft)} ={' '}
-                    <strong className={ziel && Math.abs(budget.verhaeltnis - ziel) > 0.25 ? 'warn' : ''}>
+                    <strong className={target && Math.abs(budget.verhaeltnis - target) > 0.25 ? 'warn' : ''}>
                       {Number.isFinite(budget.verhaeltnis) ? budget.verhaeltnis.toFixed(2) : '–'}
                     </strong>
-                    {ziel && ` (Ziel ${b.schwierigkeit}: ≈ ${ziel.toFixed(1)})`}
+                    {target && ` (Ziel ${b.schwierigkeit}: ≈ ${target.toFixed(1)})`}
                   </p>
                 </div>
               )}
@@ -408,21 +408,21 @@ export function BegegnungsEditor({
               {gw ? (
                 <div className="aktionen">
                   <p className="hinweis">Ausgewählt. Freies Feld anklicken = versetzen, Entf = löschen, Esc = abwählen.</p>
-                  <GegnerFelder
-                    stand={stand}
+                  <EnemyFields
+                    stand={gameState}
                     g={gw}
-                    setzen={(neuG) => aendern((x) => ({ ...x, gegner: x.gegner.map((g, i) => (i === gewaehlt ? neuG : g)) }), false)}
+                    setzen={(newEnemy) => change((x) => ({ ...x, gegner: x.gegner.map((g, i) => (i === selected ? newEnemy : g)) }), false)}
                   />
                   <div className="knopf-reihe">
                     <button
                       onClick={() => {
-                        aendern((x) => ({ ...x, gegner: x.gegner.filter((_, i) => i !== gewaehlt) }))
-                        setGewaehlt(null)
+                        change((x) => ({ ...x, gegner: x.gegner.filter((_, i) => i !== selected) }))
+                        setSelected(null)
                       }}
                     >
                       Löschen
                     </button>
-                    <button className="leise" onClick={() => setGewaehlt(null)}>
+                    <button className="leise" onClick={() => setSelected(null)}>
                       Fertig
                     </button>
                   </div>
@@ -433,7 +433,7 @@ export function BegegnungsEditor({
                   <div className="raster-2">
                     <label>
                       Vorlage
-                      <select value={vorlage} onChange={(e) => setVorlage(e.target.value)}>
+                      <select value={template} onChange={(e) => setTemplate(e.target.value)}>
                         {[...content.gegner.values()].map((g) => (
                           <option key={g.id} value={g.id}>
                             {g.name} ({g.rolle})
@@ -443,14 +443,14 @@ export function BegegnungsEditor({
                     </label>
                     <label>
                       Stufe
-                      <input type="number" min={1} max={60} value={stufe} onChange={(e) => setStufe(Math.max(1, Number(e.target.value) || 1))} />
+                      <input type="number" min={1} max={60} value={level} onChange={(e) => setLevel(Math.max(1, Number(e.target.value) || 1))} />
                     </label>
                     <label>
                       Verhalten
-                      <select value={verhalten} onChange={(e) => setVerhalten(e.target.value as Gegner['verhalten'])}>
-                        {VERHALTEN.map((v) => (
+                      <select value={behavior} onChange={(e) => setBehavior(e.target.value as Enemy['verhalten'])}>
+                        {BEHAVIORS.map((v) => (
                           <option key={v} value={v}>
-                            {VERHALTEN_NAME[v]}
+                            {BEHAVIOR_NAME[v]}
                           </option>
                         ))}
                       </select>
@@ -462,8 +462,8 @@ export function BegegnungsEditor({
                 <ul className="liste klein">
                   {b.gegner.map((g, i) => (
                     <li key={i}>
-                      <button className={`zonen-knopf ${i === gewaehlt ? 'gewaehlt' : ''}`} onClick={() => setGewaehlt(i === gewaehlt ? null : i)}>
-                        {gegnerName(g)} · Stufe {g.stufe} · [{g.feld[0]}, {g.feld[1]}]{g.verhalten !== 'angreifen' ? ` · ${VERHALTEN_NAME[g.verhalten]}` : ''}
+                      <button className={`zonen-knopf ${i === selected ? 'gewaehlt' : ''}`} onClick={() => setSelected(i === selected ? null : i)}>
+                        {enemyName(g)} · Stufe {g.stufe} · [{g.feld[0]}, {g.feld[1]}]{g.verhalten !== 'angreifen' ? ` · ${BEHAVIOR_NAME[g.verhalten]}` : ''}
                       </button>
                     </li>
                   ))}
@@ -473,9 +473,9 @@ export function BegegnungsEditor({
 
             <section className="panel">
               <h2>Startzonen der Helden</h2>
-              {karte && karte.zonen.length > 0 ? (
+              {map && map.zonen.length > 0 ? (
                 <div className="aktionen">
-                  {karte.zonen
+                  {map.zonen
                     .filter((z) => z.art === 'start' || b.startzonen.includes(z.id))
                     .map((z) => (
                       <label key={z.id} className="check">
@@ -483,16 +483,16 @@ export function BegegnungsEditor({
                           type="checkbox"
                           checked={b.startzonen.includes(z.id)}
                           onChange={(e) =>
-                            aendern((x) => ({ ...x, startzonen: e.target.checked ? [...x.startzonen, z.id] : x.startzonen.filter((s) => s !== z.id) }))
+                            change((x) => ({ ...x, startzonen: e.target.checked ? [...x.startzonen, z.id] : x.startzonen.filter((s) => s !== z.id) }))
                           }
                         />
                         {z.name}
                       </label>
                     ))}
-                  {b.startzonen.some((id) => (karte.zonen.find((z) => z.id === id)?.felder.length ?? 0) < 4) && (
+                  {b.startzonen.some((id) => (map.zonen.find((z) => z.id === id)?.felder.length ?? 0) < 4) && (
                     <p className="warn">Eine Startzone hat weniger als 4 Felder – nicht alle Erben finden dort Platz.</p>
                   )}
-                  {!karte.zonen.some((z) => z.art === 'start') && (
+                  {!map.zonen.some((z) => z.art === 'start') && (
                     <p className="warn">Die Karte hat keine Startzone. Im Karten-Editor eine Zone der Art „Start der Helden“ anlegen.</p>
                   )}
                 </div>
@@ -501,8 +501,8 @@ export function BegegnungsEditor({
               )}
             </section>
 
-            <VerstaerkungListe b={b} aendern={aendern} />
-            <SiegEditor b={b} aendern={aendern} />
+            <ReinforcementList b={b} aendern={change} />
+            <VictoryEditor b={b} aendern={change} />
 
             <section className="panel">
               <h2>Zielansage und Musik</h2>
@@ -514,8 +514,8 @@ export function BegegnungsEditor({
                 <textarea
                   rows={2}
                   value={b.niederlage.join('\n')}
-                  onChange={(e) => aendern((x) => ({ ...x, niederlage: e.target.value.split('\n') }), false)}
-                  onBlur={() => aendern((x) => ({ ...x, niederlage: x.niederlage.map((r) => r.trim()).filter(Boolean) }), false)}
+                  onChange={(e) => change((x) => ({ ...x, niederlage: e.target.value.split('\n') }), false)}
+                  onBlur={() => change((x) => ({ ...x, niederlage: x.niederlage.map((r) => r.trim()).filter(Boolean) }), false)}
                 />
               </label>
               <label>
@@ -524,8 +524,8 @@ export function BegegnungsEditor({
                   value={b.musik?.titel ? `t:${b.musik.titel}` : b.musik?.liste ? `l:${b.musik.liste}` : ''}
                   onChange={(e) => {
                     const v = e.target.value
-                    aendern((x) => {
-                      const { musik: _weg, ...rest } = x
+                    change((x) => {
+                      const { musik: _gone, ...rest } = x
                       return v.startsWith('t:')
                         ? { ...rest, musik: { titel: v.slice(2) } }
                         : v.startsWith('l:')
@@ -536,20 +536,20 @@ export function BegegnungsEditor({
                 >
                   <option value="">keine (Musik bleibt, wie sie ist)</option>
                   <optgroup label="Ganze Liste">
-                    {[...new Set((musik?.titel ?? []).map((t) => t.liste))].map((l) => (
+                    {[...new Set((music?.titel ?? []).map((t) => t.liste))].map((l) => (
                       <option key={l} value={`l:${l}`}>
-                        {l} ({(musik?.titel ?? []).filter((t) => t.liste === l).length} Titel)
+                        {l} ({(music?.titel ?? []).filter((t) => t.liste === l).length} Titel)
                       </option>
                     ))}
                   </optgroup>
                   <optgroup label="Ein Titel (in Schleife)">
-                    {(musik?.titel ?? []).map((t) => (
+                    {(music?.titel ?? []).map((t) => (
                       <option key={t.id} value={`t:${t.id}`}>
                         {t.name} · {t.liste}
                       </option>
                     ))}
                   </optgroup>
-                  {b.musik?.titel && !(musik?.titel ?? []).some((t) => t.id === b.musik!.titel) && (
+                  {b.musik?.titel && !(music?.titel ?? []).some((t) => t.id === b.musik!.titel) && (
                     <option value={`t:${b.musik.titel}`}>(Titel gelöscht)</option>
                   )}
                 </select>
@@ -559,25 +559,25 @@ export function BegegnungsEditor({
             <section className="panel">
               <label>
                 Siegbedingung als Text (nur SL, darf Spoiler enthalten)
-                <input value={b.siegbedingung} onChange={(e) => aendern((x) => ({ ...x, siegbedingung: e.target.value }), false)} />
+                <input value={b.siegbedingung} onChange={(e) => change((x) => ({ ...x, siegbedingung: e.target.value }), false)} />
               </label>
               <label>
                 Sonderregeln (eine pro Zeile, nur die SL sieht sie)
                 <textarea
                   rows={4}
                   value={b.regeln.join('\n')}
-                  onChange={(e) => aendern((x) => ({ ...x, regeln: e.target.value.split('\n') }), false)}
-                  onBlur={() => aendern((x) => ({ ...x, regeln: x.regeln.map((r) => r.trim()).filter(Boolean) }), false)}
+                  onChange={(e) => change((x) => ({ ...x, regeln: e.target.value.split('\n') }), false)}
+                  onBlur={() => change((x) => ({ ...x, regeln: x.regeln.map((r) => r.trim()).filter(Boolean) }), false)}
                 />
               </label>
-              {!neu && (
-                <BegegnungLoeschen
+              {!isNew && (
+                <EncounterDelete
                   id={b.id}
                   onGeloescht={() => {
                     setId(ids.find((x) => x !== b.id) ?? null)
-                    verlauf.zuruecksetzen(null)
+                    history.zuruecksetzen(null)
                   }}
-                  setMeldung={setMeldung}
+                  setMeldung={setMessage}
                 />
               )}
             </section>
@@ -588,15 +588,15 @@ export function BegegnungsEditor({
   )
 }
 
-function GegnerFelder({ g, setzen, stand }: { g: Gegner; setzen: (g: Gegner) => void; stand: Spielstand }) {
-  const vorlage = content.gegner.get(g.vorlage)
-  const eigeneName = g.name ?? vorlage?.name ?? g.vorlage
+function EnemyFields({ g, setzen: set, stand: gameState }: { g: Enemy; setzen: (g: Enemy) => void; stand: GameState }) {
+  const template = content.gegner.get(g.vorlage)
+  const ownName = g.name ?? template?.name ?? g.vorlage
   return (
     <>
       <div className="raster-2">
         <label>
           Vorlage
-          <select value={g.vorlage} onChange={(e) => setzen({ ...g, vorlage: e.target.value })}>
+          <select value={g.vorlage} onChange={(e) => set({ ...g, vorlage: e.target.value })}>
             {[...content.gegner.values()].map((x) => (
               <option key={x.id} value={x.id}>
                 {x.name} ({x.rolle})
@@ -606,48 +606,47 @@ function GegnerFelder({ g, setzen, stand }: { g: Gegner; setzen: (g: Gegner) => 
         </label>
         <label>
           Stufe
-          <input type="number" min={1} max={60} value={g.stufe} onChange={(e) => setzen({ ...g, stufe: Math.max(1, Number(e.target.value) || 1) })} />
+          <input type="number" min={1} max={60} value={g.stufe} onChange={(e) => set({ ...g, stufe: Math.max(1, Number(e.target.value) || 1) })} />
         </label>
         <label>
           Eigener Name
-          <input value={g.name ?? ''} placeholder="leer = Name der Vorlage" onChange={(e) => setzen({ ...g, name: e.target.value || undefined })} />
+          <input value={g.name ?? ''} placeholder="leer = Name der Vorlage" onChange={(e) => set({ ...g, name: e.target.value || undefined })} />
         </label>
         <label>
           Verhalten
-          <select value={g.verhalten} onChange={(e) => setzen({ ...g, verhalten: e.target.value as Gegner['verhalten'] })}>
-            {VERHALTEN.map((v) => (
+          <select value={g.verhalten} onChange={(e) => set({ ...g, verhalten: e.target.value as Enemy['verhalten'] })}>
+            {BEHAVIORS.map((v) => (
               <option key={v} value={v}>
-                {VERHALTEN_NAME[v]}
+                {BEHAVIOR_NAME[v]}
               </option>
             ))}
           </select>
         </label>
         <label className="ganz">
           Notiz (nur SL)
-          <input value={g.notiz ?? ''} onChange={(e) => setzen({ ...g, notiz: e.target.value || undefined })} />
+          <input value={g.notiz ?? ''} onChange={(e) => set({ ...g, notiz: e.target.value || undefined })} />
         </label>
       </div>
       <details className="klappe" open={(g.gespraeche?.length ?? 0) > 0 || undefined}>
         <summary>
-          Kampfgespräche ({g.gespraeche?.length ?? 0} eigene, {vorlage?.gespraeche.length ?? 0} aus der Vorlage)
+          Kampfgespräche ({g.gespraeche?.length ?? 0} eigene, {template?.gespraeche.length ?? 0} aus der Vorlage)
         </summary>
-        <GespraecheEditor
+        <DialoguesEditor
           wert={g.gespraeche ?? []}
-          setze={(gs) => setzen({ ...g, gespraeche: gs.length ? gs : undefined })}
-          figuren={heldenAuswahl(stand)}
-          gegnerName={eigeneName}
-          hinweis={`Nur in dieser Begegnung. Ersetzt das Gespräch der Vorlage mit demselben Helden (bzw. das allgemeine); die übrigen der Vorlage gelten weiter.${vorlage?.gespraeche.length ? ` Vorlage: ${vorlage.gespraeche.map((x) => (x.mit ? (content.figuren.get(x.mit)?.name ?? x.mit) : 'allgemein')).join(', ')}.` : ''}`}
+          setze={(gs) => set({ ...g, gespraeche: gs.length ? gs : undefined })}
+          figuren={heroOptions(gameState)}
+          gegnerName={ownName}
+          hinweis={`Nur in dieser Begegnung. Ersetzt das Gespräch der Vorlage mit demselben Helden (bzw. das allgemeine); die übrigen der Vorlage gelten weiter.${template?.gespraeche.length ? ` Vorlage: ${template.gespraeche.map((x) => (x.mit ? (content.figuren.get(x.mit)?.name ?? x.mit) : 'allgemein')).join(', ')}.` : ''}`}
         />
       </details>
     </>
   )
 }
 
-function VerstaerkungListe({ b, aendern }: { b: Begegnung; aendern: (f: (b: Begegnung) => Begegnung, schritt?: boolean) => void }) {
-  const karte = content.karten.get(b.karte)
-  const zonen = karte?.zonen ?? []
-  const setzen = (i: number, v: Verstaerkung, schritt = false) =>
-    aendern((x) => ({ ...x, verstaerkung: x.verstaerkung.map((y, j) => (j === i ? v : y)) }), schritt)
+function ReinforcementList({ b, aendern: change }: { b: Encounter; aendern: (f: (b: Encounter) => Encounter, step?: boolean) => void }) {
+  const map = content.karten.get(b.karte)
+  const zones = map?.zonen ?? []
+  const set = (i: number, v: Reinforcement, step = false) => change((x) => ({ ...x, verstaerkung: x.verstaerkung.map((y, j) => (j === i ? v : y)) }), step)
   return (
     <details className="panel klappe" open={b.verstaerkung.length > 0 || undefined}>
       <summary>Verstärkung ({b.verstaerkung.length})</summary>
@@ -656,15 +655,15 @@ function VerstaerkungListe({ b, aendern }: { b: Begegnung; aendern: (f: (b: Bege
           <div className="raster-2">
             <label>
               Runde
-              <input type="number" min={1} value={v.runde} onChange={(e) => setzen(i, { ...v, runde: Math.max(1, Number(e.target.value) || 1) })} />
+              <input type="number" min={1} value={v.runde} onChange={(e) => set(i, { ...v, runde: Math.max(1, Number(e.target.value) || 1) })} />
             </label>
             <label>
               Anzahl
-              <input type="number" min={1} value={v.anzahl} onChange={(e) => setzen(i, { ...v, anzahl: Math.max(1, Number(e.target.value) || 1) })} />
+              <input type="number" min={1} value={v.anzahl} onChange={(e) => set(i, { ...v, anzahl: Math.max(1, Number(e.target.value) || 1) })} />
             </label>
             <label>
               Vorlage
-              <select value={v.vorlage} onChange={(e) => setzen(i, { ...v, vorlage: e.target.value })}>
+              <select value={v.vorlage} onChange={(e) => set(i, { ...v, vorlage: e.target.value })}>
                 {[...content.gegner.values()].map((x) => (
                   <option key={x.id} value={x.id}>
                     {x.name}
@@ -674,13 +673,13 @@ function VerstaerkungListe({ b, aendern }: { b: Begegnung; aendern: (f: (b: Bege
             </label>
             <label>
               Stufe
-              <input type="number" min={1} max={60} value={v.stufe} onChange={(e) => setzen(i, { ...v, stufe: Math.max(1, Number(e.target.value) || 1) })} />
+              <input type="number" min={1} max={60} value={v.stufe} onChange={(e) => set(i, { ...v, stufe: Math.max(1, Number(e.target.value) || 1) })} />
             </label>
             <label>
               Zone
-              <select value={v.zone ?? ''} onChange={(e) => setzen(i, { ...v, zone: e.target.value || undefined }, true)}>
+              <select value={v.zone ?? ''} onChange={(e) => set(i, { ...v, zone: e.target.value || undefined }, true)}>
                 <option value="">(keine)</option>
-                {zonen.map((z) => (
+                {zones.map((z) => (
                   <option key={z.id} value={z.id}>
                     {z.name}
                   </option>
@@ -689,17 +688,17 @@ function VerstaerkungListe({ b, aendern }: { b: Begegnung; aendern: (f: (b: Bege
             </label>
             <label>
               Bedingung (nur SL)
-              <input value={v.bedingung ?? ''} onChange={(e) => setzen(i, { ...v, bedingung: e.target.value || undefined })} />
+              <input value={v.bedingung ?? ''} onChange={(e) => set(i, { ...v, bedingung: e.target.value || undefined })} />
             </label>
           </div>
-          <button className="leise" onClick={() => aendern((x) => ({ ...x, verstaerkung: x.verstaerkung.filter((_, j) => j !== i) }))}>
+          <button className="leise" onClick={() => change((x) => ({ ...x, verstaerkung: x.verstaerkung.filter((_, j) => j !== i) }))}>
             Welle entfernen
           </button>
         </div>
       ))}
       <button
         onClick={() =>
-          aendern((x) => ({
+          change((x) => ({
             ...x,
             verstaerkung: [
               ...x.verstaerkung,
@@ -709,7 +708,7 @@ function VerstaerkungListe({ b, aendern }: { b: Begegnung; aendern: (f: (b: Bege
                 stufe: x.gegner[0]?.stufe ?? 10,
                 anzahl: 1,
                 felder: [],
-                zone: zonen.find((z) => z.art === 'verstaerkung')?.id,
+                zone: zones.find((z) => z.art === 'verstaerkung')?.id,
               },
             ],
           }))
@@ -722,19 +721,19 @@ function VerstaerkungListe({ b, aendern }: { b: Begegnung; aendern: (f: (b: Bege
   )
 }
 
-function NeueBegegnung({ ids, onAnlegen }: { ids: string[]; onAnlegen: (b: Begegnung) => void }) {
-  const [offen, setOffen] = useState(false)
+function NewEncounter({ ids, onAnlegen: onCreate }: { ids: string[]; onAnlegen: (b: Encounter) => void }) {
+  const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
-  const [karte, setKarte] = useState(() => [...content.karten.keys()][0] ?? '')
-  if (!offen) return <button onClick={() => setOffen(true)}>Neue Begegnung …</button>
-  const id = idAusName(name || 'neue begegnung', ids)
+  const [map, setMap] = useState(() => [...content.karten.keys()][0] ?? '')
+  if (!open) return <button onClick={() => setOpen(true)}>Neue Begegnung …</button>
+  const id = idFromName(name || 'neue begegnung', ids)
   return (
     <form
       className="aktionen"
       onSubmit={(e) => {
         e.preventDefault()
-        onAnlegen(leereBegegnung(id, name.trim() || 'Neue Begegnung', karte))
-        setOffen(false)
+        onCreate(emptyEncounter(id, name.trim() || 'Neue Begegnung', map))
+        setOpen(false)
       }}
     >
       <label>
@@ -746,7 +745,7 @@ function NeueBegegnung({ ids, onAnlegen }: { ids: string[]; onAnlegen: (b: Begeg
       </p>
       <label>
         Karte
-        <select value={karte} onChange={(e) => setKarte(e.target.value)}>
+        <select value={map} onChange={(e) => setMap(e.target.value)}>
           {[...content.karten.values()].map((k) => (
             <option key={k.id} value={k.id}>
               {k.name}
@@ -755,10 +754,10 @@ function NeueBegegnung({ ids, onAnlegen }: { ids: string[]; onAnlegen: (b: Begeg
         </select>
       </label>
       <div className="knopf-reihe">
-        <button className="primaer" type="submit" disabled={!karte}>
+        <button className="primaer" type="submit" disabled={!map}>
           Anlegen
         </button>
-        <button type="button" className="leise" onClick={() => setOffen(false)}>
+        <button type="button" className="leise" onClick={() => setOpen(false)}>
           Abbrechen
         </button>
       </div>
@@ -766,11 +765,19 @@ function NeueBegegnung({ ids, onAnlegen }: { ids: string[]; onAnlegen: (b: Begeg
   )
 }
 
-function BegegnungLoeschen({ id, onGeloescht, setMeldung }: { id: string; onGeloescht: () => void; setMeldung: (m: { text: string }) => void }) {
-  const [sicher, setSicher] = useState(false)
-  if (!sicher)
+function EncounterDelete({
+  id,
+  onGeloescht: onDeleted,
+  setMeldung: setMessage,
+}: {
+  id: string
+  onGeloescht: () => void
+  setMeldung: (m: { text: string }) => void
+}) {
+  const [secure, setSecure] = useState(false)
+  if (!secure)
     return (
-      <button className="leise" onClick={() => setSicher(true)}>
+      <button className="leise" onClick={() => setSecure(true)}>
         Begegnung löschen …
       </button>
     )
@@ -781,23 +788,23 @@ function BegegnungLoeschen({ id, onGeloescht, setMeldung }: { id: string; onGelo
         onClick={async () => {
           try {
             await api.begegnungLoeschen(id)
-            onGeloescht()
+            onDeleted()
           } catch (err) {
-            setMeldung({ text: (err as Error).message })
+            setMessage({ text: (err as Error).message })
           }
-          setSicher(false)
+          setSecure(false)
         }}
       >
         Ja, löschen
       </button>
-      <button className="leise" onClick={() => setSicher(false)}>
+      <button className="leise" onClick={() => setSecure(false)}>
         Abbrechen
       </button>
     </div>
   )
 }
 
-const SIEG_ARTEN: Array<[Sieg['art'], string]> = [
+const VICTORY_KINDS: Array<[Victory['art'], string]> = [
   ['alle_besiegen', 'Alle Gegner besiegen'],
   ['besiegen', 'Bestimmte Gegner besiegen'],
   ['feld_erreichen', 'Zone erreichen'],
@@ -805,18 +812,18 @@ const SIEG_ARTEN: Array<[Sieg['art'], string]> = [
 ]
 
 /** Ziel der Begegnung (E-84): für alle sichtbar, automatisch geprüft; eine erfüllte Bedingung genügt. */
-function SiegEditor({ b, aendern }: { b: Begegnung; aendern: (f: (b: Begegnung) => Begegnung, schritt?: boolean) => void }) {
-  const karte = content.karten.get(b.karte)
-  const vorlagen = [...new Set([...b.gegner, ...b.verstaerkung].map((g) => g.vorlage))]
-  const neu = (art: Sieg['art']): Sieg =>
-    art === 'besiegen'
-      ? { art, vorlage: vorlagen[0] ?? '' }
-      : art === 'feld_erreichen'
-        ? { art, zone: karte?.zonen.find((z) => z.art === 'ziel')?.id ?? karte?.zonen[0]?.id ?? '', wer: 'einer' }
-        : art === 'ueberleben'
-          ? { art, runden: 5 }
+function VictoryEditor({ b, aendern: change }: { b: Encounter; aendern: (f: (b: Encounter) => Encounter, step?: boolean) => void }) {
+  const map = content.karten.get(b.karte)
+  const templates = [...new Set([...b.gegner, ...b.verstaerkung].map((g) => g.vorlage))]
+  const isNew = (kind: Victory['art']): Victory =>
+    kind === 'besiegen'
+      ? { art: kind, vorlage: templates[0] ?? '' }
+      : kind === 'feld_erreichen'
+        ? { art: kind, zone: map?.zonen.find((z) => z.art === 'ziel')?.id ?? map?.zonen[0]?.id ?? '', wer: 'einer' }
+        : kind === 'ueberleben'
+          ? { art: kind, runden: 5 }
           : { art: 'alle_besiegen' }
-  const setzen = (i: number, s: Sieg) => aendern((x) => ({ ...x, sieg: x.sieg.map((y, j) => (j === i ? s : y)) }))
+  const set = (i: number, s: Victory) => change((x) => ({ ...x, sieg: x.sieg.map((y, j) => (j === i ? s : y)) }))
   return (
     <section className="panel">
       <h2>Ziel (für alle sichtbar)</h2>
@@ -829,8 +836,8 @@ function SiegEditor({ b, aendern }: { b: Begegnung; aendern: (f: (b: Begegnung) 
           <div className="raster-2">
             <label>
               Bedingung
-              <select value={s.art} onChange={(e) => setzen(i, neu(e.target.value as Sieg['art']))}>
-                {SIEG_ARTEN.map(([a, n]) => (
+              <select value={s.art} onChange={(e) => set(i, isNew(e.target.value as Victory['art']))}>
+                {VICTORY_KINDS.map(([a, n]) => (
                   <option key={a} value={a}>
                     {n}
                   </option>
@@ -840,8 +847,8 @@ function SiegEditor({ b, aendern }: { b: Begegnung; aendern: (f: (b: Begegnung) 
             {s.art === 'besiegen' && (
               <label>
                 Gegnervorlage
-                <select value={s.vorlage} onChange={(e) => setzen(i, { ...s, vorlage: e.target.value })}>
-                  {vorlagen.map((v) => (
+                <select value={s.vorlage} onChange={(e) => set(i, { ...s, vorlage: e.target.value })}>
+                  {templates.map((v) => (
                     <option key={v} value={v}>
                       {content.gegner.get(v)?.name ?? v}
                     </option>
@@ -853,8 +860,8 @@ function SiegEditor({ b, aendern }: { b: Begegnung; aendern: (f: (b: Begegnung) 
               <>
                 <label>
                   Zone
-                  <select value={s.zone} onChange={(e) => setzen(i, { ...s, zone: e.target.value })}>
-                    {(karte?.zonen ?? []).map((z) => (
+                  <select value={s.zone} onChange={(e) => set(i, { ...s, zone: e.target.value })}>
+                    {(map?.zonen ?? []).map((z) => (
                       <option key={z.id} value={z.id}>
                         {z.name}
                       </option>
@@ -863,7 +870,7 @@ function SiegEditor({ b, aendern }: { b: Begegnung; aendern: (f: (b: Begegnung) 
                 </label>
                 <label>
                   Wer
-                  <select value={s.wer} onChange={(e) => setzen(i, { ...s, wer: e.target.value as 'einer' | 'alle' })}>
+                  <select value={s.wer} onChange={(e) => set(i, { ...s, wer: e.target.value as 'einer' | 'alle' })}>
                     <option value="einer">eine Figur</option>
                     <option value="alle">alle Figuren</option>
                   </select>
@@ -875,8 +882,8 @@ function SiegEditor({ b, aendern }: { b: Begegnung; aendern: (f: (b: Begegnung) 
                     min={1}
                     value={s.bisRunde ?? ''}
                     onChange={(e) => {
-                      const { bisRunde: _alt, ...rest } = s
-                      setzen(i, e.target.value ? { ...rest, bisRunde: Math.max(1, Number(e.target.value)) } : rest)
+                      const { bisRunde: _old, ...rest } = s
+                      set(i, e.target.value ? { ...rest, bisRunde: Math.max(1, Number(e.target.value)) } : rest)
                     }}
                   />
                 </label>
@@ -885,16 +892,16 @@ function SiegEditor({ b, aendern }: { b: Begegnung; aendern: (f: (b: Begegnung) 
             {s.art === 'ueberleben' && (
               <label>
                 Bis zum Ende von Runde
-                <input type="number" min={1} value={s.runden} onChange={(e) => setzen(i, { ...s, runden: Math.max(1, Number(e.target.value) || 1) })} />
+                <input type="number" min={1} value={s.runden} onChange={(e) => set(i, { ...s, runden: Math.max(1, Number(e.target.value) || 1) })} />
               </label>
             )}
           </div>
-          <button className="leise" onClick={() => aendern((x) => ({ ...x, sieg: x.sieg.filter((_, j) => j !== i) }))}>
+          <button className="leise" onClick={() => change((x) => ({ ...x, sieg: x.sieg.filter((_, j) => j !== i) }))}>
             Bedingung entfernen
           </button>
         </div>
       ))}
-      <button onClick={() => aendern((x) => ({ ...x, sieg: [...x.sieg, neu('alle_besiegen')] }))}>Bedingung hinzufügen</button>
+      <button onClick={() => change((x) => ({ ...x, sieg: [...x.sieg, isNew('alle_besiegen')] }))}>Bedingung hinzufügen</button>
     </section>
   )
 }

@@ -1,33 +1,33 @@
 import { useEffect, useState } from 'react'
 import { WEAPON_TYPES, type WeaponType } from '@faden/rules'
 
-export type Angriffseffekt = 'waffenart' | 'schnitt' | 'stich' | 'pfeil' | 'magie' | 'impuls' | 'aus'
-export type KritTeil = 'cutin' | 'aufladen' | 'einschlag'
+export type AttackEffect = 'waffenart' | 'schnitt' | 'stich' | 'pfeil' | 'magie' | 'impuls' | 'aus'
+export type CritPart = 'cutin' | 'aufladen' | 'einschlag'
 
-export interface KampfszeneEinstellungen {
+export interface CombatSceneSettings {
   angriffTempo: number
   kritTempo: number
-  angriffseffekte: Record<WeaponType, Angriffseffekt>
-  kritTeile: Record<KritTeil, boolean>
+  angriffseffekte: Record<WeaponType, AttackEffect>
+  kritTeile: Record<CritPart, boolean>
 }
 
-type Patch = Partial<Omit<KampfszeneEinstellungen, 'angriffseffekte' | 'kritTeile'>> & {
-  angriffseffekte?: Partial<Record<WeaponType, Angriffseffekt>>
-  kritTeile?: Partial<Record<KritTeil, boolean>>
+type Patch = Partial<Omit<CombatSceneSettings, 'angriffseffekte' | 'kritTeile'>> & {
+  angriffseffekte?: Partial<Record<WeaponType, AttackEffect>>
+  kritTeile?: Partial<Record<CritPart, boolean>>
 }
 
-const SCHLUESSEL = 'faden_kampfszene_einstellungen'
-const ALTER_SCHLUESSEL = 'faden_kampfszene_tempo'
-const OPTIONEN: readonly Angriffseffekt[] = ['waffenart', 'schnitt', 'stich', 'pfeil', 'magie', 'impuls', 'aus']
+const KEY = 'faden_kampfszene_einstellungen'
+const OLD_KEY = 'faden_kampfszene_tempo'
+const OPTIONS: readonly AttackEffect[] = ['waffenart', 'schnitt', 'stich', 'pfeil', 'magie', 'impuls', 'aus']
 /** Krit-Einblendung (Porträt, Schriftzug); muss zur Dauer in kampfszene.css passen. */
-export const KRIT_CUTIN_MS = 900
+export const CRIT_CUTIN_MS = 900
 /** Aufladen (Aura, Glanz) vor dem Krit-Move. */
-export const KRIT_AUFLADEN_MS = 360
+export const CRIT_CHARGE_MS = 360
 /** Krit-Move bis zum Einschlag: Bewegung bzw. Geschossflug enden genau hier (Treffer, Zahl, Blitz). */
-export const KRIT_TREFFER_MS = 300
+export const CRIT_HIT_MS = 300
 /** Krit-Move vom Start bis zum nächsten Schlag (Einschlag plus Nachwirkung). */
-export const KRIT_SCHLAG_MS = 1150
-const STANDARD: KampfszeneEinstellungen = {
+export const CRIT_STRIKE_MS = 1150
+const DEFAULTS: CombatSceneSettings = {
   angriffTempo: 1,
   kritTempo: 1,
   angriffseffekte: {
@@ -42,32 +42,31 @@ const STANDARD: KampfszeneEinstellungen = {
   },
   kritTeile: { cutin: true, aufladen: true, einschlag: true },
 }
-let einstellungen = lies()
-const hoerer = new Set<(v: KampfszeneEinstellungen) => void>()
+let settings = read()
+const listener = new Set<(v: CombatSceneSettings) => void>()
 
-function begrenzeTempo(v: unknown) {
+function limitSpeed(v: unknown) {
   return typeof v === 'number' && Number.isFinite(v) ? Math.max(0.6, Math.min(1.6, v)) : 1
 }
 
-function istAngriffseffekt(v: unknown): v is Angriffseffekt {
-  return typeof v === 'string' && OPTIONEN.includes(v as Angriffseffekt)
+function isAttackEffect(v: unknown): v is AttackEffect {
+  return typeof v === 'string' && OPTIONS.includes(v as AttackEffect)
 }
 
-function lies(): KampfszeneEinstellungen {
+function read(): CombatSceneSettings {
   try {
-    const gespeicherterWert = localStorage.getItem(SCHLUESSEL)
-    const v = JSON.parse(gespeicherterWert ?? 'null') as Partial<KampfszeneEinstellungen> | null
-    const alt =
-      gespeicherterWert === null ? (JSON.parse(localStorage.getItem(ALTER_SCHLUESSEL) ?? 'null') as { angriff?: unknown; krit?: unknown } | null) : null
-    const angriffseffekte = { ...STANDARD.angriffseffekte }
-    for (const art of WEAPON_TYPES) {
-      const effekt = v?.angriffseffekte?.[art]
-      if (istAngriffseffekt(effekt)) angriffseffekte[art] = effekt
+    const storedValue = localStorage.getItem(KEY)
+    const v = JSON.parse(storedValue ?? 'null') as Partial<CombatSceneSettings> | null
+    const old = storedValue === null ? (JSON.parse(localStorage.getItem(OLD_KEY) ?? 'null') as { angriff?: unknown; krit?: unknown } | null) : null
+    const attackEffects = { ...DEFAULTS.angriffseffekte }
+    for (const kind of WEAPON_TYPES) {
+      const effect = v?.angriffseffekte?.[kind]
+      if (isAttackEffect(effect)) attackEffects[kind] = effect
     }
     return {
-      angriffTempo: begrenzeTempo(v?.angriffTempo ?? alt?.angriff),
-      kritTempo: begrenzeTempo(v?.kritTempo ?? alt?.krit),
-      angriffseffekte,
+      angriffTempo: limitSpeed(v?.angriffTempo ?? old?.angriff),
+      kritTempo: limitSpeed(v?.kritTempo ?? old?.krit),
+      angriffseffekte: attackEffects,
       kritTeile: {
         cutin: v?.kritTeile?.cutin === false ? false : true,
         aufladen: v?.kritTeile?.aufladen === false ? false : true,
@@ -75,59 +74,59 @@ function lies(): KampfszeneEinstellungen {
       },
     }
   } catch {
-    return STANDARD
+    return DEFAULTS
   }
 }
 
-export function leseKampfszeneEinstellungen() {
-  return einstellungen
+export function readCombatSceneSettings() {
+  return settings
 }
 
-export function kritAblaufZeiten(startMs: number, tempo: number) {
-  const t = begrenzeTempo(tempo)
+export function critTimings(startMs: number, speed: number) {
+  const t = limitSpeed(speed)
   return {
     animationStart: startMs,
-    treffer: startMs + KRIT_TREFFER_MS / t,
-    naechsterSchlag: startMs + KRIT_SCHLAG_MS / t,
+    treffer: startMs + CRIT_HIT_MS / t,
+    naechsterSchlag: startMs + CRIT_STRIKE_MS / t,
   }
 }
 
-export function setzeKampfszeneEinstellungen(patch: Patch) {
-  einstellungen = {
-    ...einstellungen,
+export function setCombatSceneSettings(patch: Patch) {
+  settings = {
+    ...settings,
     ...patch,
-    angriffTempo: patch.angriffTempo === undefined ? einstellungen.angriffTempo : begrenzeTempo(patch.angriffTempo),
-    kritTempo: patch.kritTempo === undefined ? einstellungen.kritTempo : begrenzeTempo(patch.kritTempo),
-    angriffseffekte: { ...einstellungen.angriffseffekte, ...patch.angriffseffekte },
-    kritTeile: { ...einstellungen.kritTeile, ...patch.kritTeile },
+    angriffTempo: patch.angriffTempo === undefined ? settings.angriffTempo : limitSpeed(patch.angriffTempo),
+    kritTempo: patch.kritTempo === undefined ? settings.kritTempo : limitSpeed(patch.kritTempo),
+    angriffseffekte: { ...settings.angriffseffekte, ...patch.angriffseffekte },
+    kritTeile: { ...settings.kritTeile, ...patch.kritTeile },
   }
   try {
-    localStorage.setItem(SCHLUESSEL, JSON.stringify(einstellungen))
+    localStorage.setItem(KEY, JSON.stringify(settings))
   } catch {
     /* Nur browserlokal; die aktuelle Sitzung behält den Wert. */
   }
-  hoerer.forEach((h) => h(einstellungen))
+  listener.forEach((h) => h(settings))
 }
 
-export function setzeKampfszeneStandard() {
-  einstellungen = {
-    ...STANDARD,
-    angriffseffekte: { ...STANDARD.angriffseffekte },
-    kritTeile: { ...STANDARD.kritTeile },
+export function resetCombatSceneSettings() {
+  settings = {
+    ...DEFAULTS,
+    angriffseffekte: { ...DEFAULTS.angriffseffekte },
+    kritTeile: { ...DEFAULTS.kritTeile },
   }
   try {
-    localStorage.setItem(SCHLUESSEL, JSON.stringify(einstellungen))
+    localStorage.setItem(KEY, JSON.stringify(settings))
   } catch {
     /* Nur browserlokal; die aktuelle Sitzung behält den Wert. */
   }
-  hoerer.forEach((h) => h(einstellungen))
+  listener.forEach((h) => h(settings))
 }
 
-export function useKampfszeneEinstellungen() {
-  const [v, setV] = useState(einstellungen)
+export function useCombatSceneSettings() {
+  const [v, setV] = useState(settings)
   useEffect(() => {
-    hoerer.add(setV)
-    return () => void hoerer.delete(setV)
+    listener.add(setV)
+    return () => void listener.delete(setV)
   }, [])
   return v
 }

@@ -8,17 +8,17 @@
  * Basis, Wachstum, Anlagen und persönliche Linie bleiben gleich.
  */
 import type { z } from 'zod'
-import type { FigurSchema } from '../schemas.ts'
+import type { CharacterSchema } from '../schemas.ts'
 
-type In = z.input<typeof FigurSchema>
+type In = z.input<typeof CharacterSchema>
 
 /** Ein Stand im Stufenplan: was sich gegenüber dem Grundeintrag ändert. */
-export type BegleiterStand = Pick<In, 'stufe' | 'pfad' | 'raenge' | 'inventar' | 'kampfkuenste'> & Partial<Pick<In, 'waffe' | 'ausgeruestet'>> & {
+export type CompanionState = Pick<In, 'stufe' | 'pfad' | 'raenge' | 'inventar' | 'kampfkuenste'> & Partial<Pick<In, 'waffe' | 'ausgeruestet'>> & {
   /** Überschrift im Bogen, z. B. „Arc 2 (Beginn)“. */
   wann: string
 }
 
-export const begleiterStufen: Record<string, BegleiterStand[]> = {
+export const companionLevels: Record<string, CompanionState[]> = {
   lio: [
     { wann: 'Arc 1 (Beginn)', stufe: 3, pfad: ['novize'], raenge: { stab: 'E', wunschmagie: 'E' }, inventar: ['heiltrank'], waffe: 'funke', kampfkuenste: [] },
     { wann: 'Arc 1 (Mitte)', stufe: 10, pfad: ['novize', 'pfleger'], raenge: { stab: 'D', wunschmagie: 'E' }, inventar: ['heiltrank'], waffe: 'funke', kampfkuenste: [] },
@@ -44,7 +44,7 @@ export const begleiterStufen: Record<string, BegleiterStand[]> = {
 }
 
 /** Ein Begleiter (aus inhalte/figuren) auf einem Stand des Stufenplans (für Bögen, Tests und die SL). */
-export function begleiterAuf(basis: In, stand: BegleiterStand): In {
-  const { wann: _wann, ...rest } = stand
-  return { ...basis, ...rest }
+export function companionsOn(base: In, gameState: CompanionState): In {
+  const { wann: _when, ...rest } = gameState
+  return { ...base, ...rest }
 }

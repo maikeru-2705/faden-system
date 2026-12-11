@@ -1,5 +1,5 @@
 /** Eigener Symbolsatz (E-88): schlichte Linien auf 24er-Raster, Farbe = Schriftfarbe. Keine Fremdpakete. */
-const PFADE = {
+const PATHS = {
   angriff: 'M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2',
   heilen: 'M12 21s-7-4.4-9.3-8.6C1 9.3 3 5.5 6.6 5.5c2 0 3.4 1.1 4.4 2.6 1-1.5 2.4-2.6 4.4-2.6 3.6 0 5.6 3.8 3.9 6.9C19 16.6 12 21 12 21zM12 9v6M9 12h6',
   beutel: 'M6 8h12l-1 12H7L6 8zM9 8V6a3 3 0 0 1 6 0v2',
@@ -57,25 +57,25 @@ const PFADE = {
   vor: 'M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3',
 } as const
 
-export type SymbolName = keyof typeof PFADE
+export type SymbolName = keyof typeof PATHS
 
-export function Symbol({ name, titel, groesse = 18 }: { name: SymbolName; titel?: string; groesse?: number }) {
+export function Symbol({ name, titel: trackTitle, groesse: size = 18 }: { name: SymbolName; titel?: string; groesse?: number }) {
   return (
     <svg
       className="symbol-svg"
       viewBox="0 0 24 24"
-      width={groesse}
-      height={groesse}
+      width={size}
+      height={size}
       fill="none"
       stroke="currentColor"
       strokeWidth={1.8}
       strokeLinecap="round"
       strokeLinejoin="round"
-      aria-hidden={titel ? undefined : true}
-      role={titel ? 'img' : undefined}
+      aria-hidden={trackTitle ? undefined : true}
+      role={trackTitle ? 'img' : undefined}
     >
-      {titel && <title>{titel}</title>}
-      <path d={PFADE[name]} />
+      {trackTitle && <title>{trackTitle}</title>}
+      <path d={PATHS[name]} />
     </svg>
   )
 }

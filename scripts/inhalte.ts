@@ -5,24 +5,24 @@
 import { existsSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { kernDaten, loadContent, mitEigenenInhalten, type Content } from '@faden/content'
-import { ladeInhalte, type Inhalte } from '@faden/content/dateien'
-import { Datenbank } from '../apps/server/src/db.ts'
+import { coreData, loadContent, withOwnContent, type Content } from '@faden/content'
+import { loadContentFiles, type ContentFiles } from '@faden/content/dateien'
+import { Database } from '../apps/server/src/db.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-export function skriptInhalte(): Inhalte {
-  const pfad = process.env.FADEN_DATEN ?? resolve(root, 'daten/faden.db')
-  if (existsSync(pfad)) {
-    const db = new Datenbank(pfad)
+export function scriptContentFiles(): ContentFiles {
+  const path = process.env.FADEN_DATEN ?? resolve(root, 'daten/faden.db')
+  if (existsSync(path)) {
+    const db = new Database(path)
     try {
-      if (db.inhalteAnzahl() > 0) return db.inhalteLaden()
+      if (db.contentCount() > 0) return db.loadContentRows()
     } finally {
       db.db.close()
     }
   }
-  console.warn(`Keine Inhalte in ${pfad} – es wird mit den Testdaten gerechnet (packages/content/testdaten).`)
-  return ladeInhalte()
+  console.warn(`Keine Inhalte in ${path} – es wird mit den Testdaten gerechnet (packages/content/testdaten).`)
+  return loadContentFiles()
 }
 
-export const skriptContent = (): Content => loadContent(mitEigenenInhalten(kernDaten(), skriptInhalte()))
+export const scriptContent = (): Content => loadContent(withOwnContent(coreData(), scriptContentFiles()))

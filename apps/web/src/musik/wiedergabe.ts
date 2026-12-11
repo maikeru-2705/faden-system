@@ -10,154 +10,154 @@
  * (inaudible), large drift (tab was in the background, network stall) by jumping.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { musikPosition } from '@faden/game'
-import type { MusikDaten } from '../verbindung.ts'
+import { musicPosition } from '@faden/game'
+import type { MusicData } from '../verbindung.ts'
 import { audioContext, audioRunning, onAudioRunning } from '../klang/audioContext.ts'
 
-const UEBERBLENDEN_MS = 1500
-const RUHE_MS = 700
+const CROSSFADE_MS = 1500
+const QUIET_MS = 700
 /** Drift (s) below which nothing is done. */
-const GLEICH = 0.05
+const SAME = 0.05
 /** Drift (s) up to which the playback rate is nudged; beyond it, jump. */
-const SPRUNG_AB = 1.5
+const JUMP_FROM = 1.5
 /** Largest rate change for nudging (±4 % is not audible as a pitch or tempo change with preservesPitch). */
-const HOECHSTE_RATE = 0.04
-const NACHZIEH_MS = 1000
+const MAX_RATE = 0.04
+const CATCHUP_MS = 1000
 
 /**
  * Musik im Browser kurz verstummen lassen (E-140), z. B. während der Sieg-Einblendung: Die Musik läuft auf dem
  * Server weiter (alle bleiben im Takt), hier wird sie nur ausgeblendet und später wieder eingeblendet.
  */
-const ruheHoerer = new Set<(an: boolean) => void>()
-let ruhe = false
-export function musikRuhe(an: boolean) {
-  if (ruhe === an) return
-  ruhe = an
-  for (const h of ruheHoerer) h(an)
+const quietListeners = new Set<(an: boolean) => void>()
+let quiet = false
+export function musicQuiet(an: boolean) {
+  if (quiet === an) return
+  quiet = an
+  for (const h of quietListeners) h(an)
 }
 
-function lies<T>(schluessel: string, standard: T): T {
+function read<T>(key: string, standardValue: T): T {
   try {
-    const v = localStorage.getItem(schluessel)
-    return v === null ? standard : (JSON.parse(v) as T)
+    const v = localStorage.getItem(key)
+    return v === null ? standardValue : (JSON.parse(v) as T)
   } catch {
-    return standard
+    return standardValue
   }
 }
-function schreib(schluessel: string, wert: unknown) {
+function write(key: string, value: unknown) {
   try {
-    localStorage.setItem(schluessel, JSON.stringify(wert))
+    localStorage.setItem(key, JSON.stringify(value))
   } catch {
     /* privates Fenster o. Ä. – dann eben nicht merken */
   }
 }
 
 /** A value moving linearly from `von` to `nach`, timed by performance.now(). */
-interface Rampe {
+interface Ramp {
   von: number
   nach: number
   t0: number
   ms: number
 }
-const fest = (v: number): Rampe => ({ von: v, nach: v, t0: 0, ms: 0 })
-const wertBei = (r: Rampe, jetzt: number) => (r.ms <= 0 || jetzt >= r.t0 + r.ms ? r.nach : r.von + ((r.nach - r.von) * (jetzt - r.t0)) / r.ms)
+const fixed = (v: number): Ramp => ({ von: v, nach: v, t0: 0, ms: 0 })
+const valueAt = (r: Ramp, now: number) => (r.ms <= 0 || now >= r.t0 + r.ms ? r.nach : r.von + ((r.nach - r.von) * (now - r.t0)) / r.ms)
 
 /**
  * The volume chain of the music element: fade (track changes), quiet (E-140) and the user's setting.
  * Works with gain nodes once audio runs, with `audio.volume` before that.
  */
-export class Lautstaerke {
-  private blende = fest(1)
-  private still = fest(ruhe ? 0 : 1)
-  private nutzer = 1
-  private knoten: { blende: GainNode; still: GainNode; nutzer: GainNode } | null = null
+export class Volume {
+  private fade = fixed(1)
+  private silent = fixed(quiet ? 0 : 1)
+  private user = 1
+  private node: { blende: GainNode; still: GainNode; nutzer: GainNode } | null = null
   private ticker: ReturnType<typeof setInterval> | undefined
 
   constructor(private readonly audio: HTMLAudioElement) {}
 
   /** Route the element through Web Audio (once; cannot be undone for this element). */
-  verbinden(ctx: AudioContext) {
-    if (this.knoten) return
+  connect(ctx: AudioContext) {
+    if (this.node) return
     try {
-      const quelle = ctx.createMediaElementSource(this.audio)
-      const blende = ctx.createGain()
-      const still = ctx.createGain()
-      const nutzer = ctx.createGain()
-      quelle.connect(blende).connect(still).connect(nutzer).connect(ctx.destination)
-      this.knoten = { blende, still, nutzer }
+      const source = ctx.createMediaElementSource(this.audio)
+      const fade = ctx.createGain()
+      const silent = ctx.createGain()
+      const user = ctx.createGain()
+      source.connect(fade).connect(silent).connect(user).connect(ctx.destination)
+      this.node = { blende: fade, still: silent, nutzer: user }
       this.audio.volume = 1
       clearInterval(this.ticker)
-      this.anwenden()
+      this.apply()
     } catch {
       /* already routed or not allowed: stay with audio.volume */
     }
   }
 
-  blenden(nach: number, ms: number) {
-    this.blende = this.rampe(this.blende, nach, ms)
-    this.anwenden()
+  fadeTo(after: number, ms: number) {
+    this.fade = this.ramp(this.fade, after, ms)
+    this.apply()
   }
-  stillen(nach: number, ms: number) {
-    this.still = this.rampe(this.still, nach, ms)
-    this.anwenden()
+  silence(after: number, ms: number) {
+    this.silent = this.ramp(this.silent, after, ms)
+    this.apply()
   }
-  setNutzer(v: number) {
-    this.nutzer = v
-    this.anwenden()
+  setUser(v: number) {
+    this.user = v
+    this.apply()
   }
   /** Current fade value (0 = silent from a fade). */
   get blendeJetzt() {
-    return wertBei(this.blende, performance.now())
+    return valueAt(this.fade, performance.now())
   }
-  beenden() {
+  end() {
     clearInterval(this.ticker)
   }
 
-  private rampe(alt: Rampe, nach: number, ms: number): Rampe {
-    const jetzt = performance.now()
-    return { von: wertBei(alt, jetzt), nach, t0: jetzt, ms }
+  private ramp(old: Ramp, after: number, ms: number): Ramp {
+    const now = performance.now()
+    return { von: valueAt(old, now), nach: after, t0: now, ms }
   }
 
-  private anwenden() {
-    const k = this.knoten
+  private apply() {
+    const k = this.node
     if (k) {
       const ctx = k.blende.context
       const t = ctx.currentTime
-      const jetzt = performance.now()
+      const now = performance.now()
       for (const [gain, r] of [
-        [k.blende.gain, this.blende],
-        [k.still.gain, this.still],
+        [k.blende.gain, this.fade],
+        [k.still.gain, this.silent],
       ] as const) {
         gain.cancelScheduledValues(t)
-        gain.setValueAtTime(wertBei(r, jetzt), t)
-        const rest = Math.max(0, r.t0 + r.ms - jetzt) / 1000
+        gain.setValueAtTime(valueAt(r, now), t)
+        const rest = Math.max(0, r.t0 + r.ms - now) / 1000
         if (rest > 0) gain.linearRampToValueAtTime(r.nach, t + rest)
       }
-      k.nutzer.gain.setTargetAtTime(this.nutzer, t, 0.02)
+      k.nutzer.gain.setTargetAtTime(this.user, t, 0.02)
       return
     }
     // Fallback: step audio.volume while a ramp is running
-    const schritt = () => {
-      const jetzt = performance.now()
-      const v = this.nutzer * wertBei(this.blende, jetzt) * wertBei(this.still, jetzt)
+    const step = () => {
+      const now = performance.now()
+      const v = this.user * valueAt(this.fade, now) * valueAt(this.silent, now)
       this.audio.volume = Math.max(0, Math.min(1, v))
-      const fertig = jetzt >= this.blende.t0 + this.blende.ms && jetzt >= this.still.t0 + this.still.ms
-      if (fertig) clearInterval(this.ticker)
+      const done = now >= this.fade.t0 + this.fade.ms && now >= this.silent.t0 + this.silent.ms
+      if (done) clearInterval(this.ticker)
     }
     clearInterval(this.ticker)
-    schritt()
-    this.ticker = setInterval(schritt, 40)
+    step()
+    this.ticker = setInterval(step, 40)
   }
 }
 
-export function useMusikWiedergabe(musik: MusikDaten | null, uhrVersatz: number) {
+export function useMusicPlayback(music: MusicData | null, clockOffset: number) {
   const [audio, setAudio] = useState<HTMLAudioElement | null>(null)
-  const laut = useRef<Lautstaerke | null>(null)
-  const [lautstaerke, setLautstaerkeRoh] = useState(() => lies('faden_lautstaerke', 0.6))
-  const [stumm, setStummRoh] = useState(() => lies('faden_stumm', false))
-  const [blockiert, setBlockiert] = useState(false)
+  const volumeLevel = useRef<Volume | null>(null)
+  const [volume, setVolumeRaw] = useState(() => read('faden_lautstaerke', 0.6))
+  const [muted, setMutedRaw] = useState(() => read('faden_stumm', false))
+  const [blocked, setBlocked] = useState(false)
   /** Pending "after the fade" work (pause, switch track); a newer decision cancels it. */
-  const nachBlende = useRef<ReturnType<typeof setTimeout>>()
+  const afterFade = useRef<ReturnType<typeof setTimeout>>()
 
   // The element lives as long as the component (created here, not during render: StrictMode-safe)
   useEffect(() => {
@@ -168,164 +168,164 @@ export function useMusikWiedergabe(musik: MusikDaten | null, uhrVersatz: number)
     a.id = 'faden-musik'
     a.hidden = true
     document.body.appendChild(a)
-    const l = new Lautstaerke(a)
-    laut.current = l
-    const routen = () => {
+    const l = new Volume(a)
+    volumeLevel.current = l
+    const route = () => {
       const ctx = audioContext()
-      if (ctx && audioRunning()) l.verbinden(ctx)
+      if (ctx && audioRunning()) l.connect(ctx)
     }
-    routen()
-    const abmelden = onAudioRunning(routen)
+    route()
+    const logout = onAudioRunning(route)
     setAudio(a)
     return () => {
-      abmelden()
-      clearTimeout(nachBlende.current)
-      l.beenden()
+      logout()
+      clearTimeout(afterFade.current)
+      l.end()
       a.pause()
       a.removeAttribute('src')
       a.load()
       a.remove()
-      laut.current = null
+      volumeLevel.current = null
       setAudio(null)
     }
   }, [])
 
   useEffect(() => {
-    laut.current?.setNutzer(stumm ? 0 : lautstaerke)
-    schreib('faden_lautstaerke', lautstaerke)
-    schreib('faden_stumm', stumm)
-  }, [lautstaerke, stumm, audio])
+    volumeLevel.current?.setUser(muted ? 0 : volume)
+    write('faden_lautstaerke', volume)
+    write('faden_stumm', muted)
+  }, [volume, muted, audio])
 
   useEffect(() => {
-    const h = (an: boolean) => laut.current?.stillen(an ? 0 : 1, RUHE_MS)
-    ruheHoerer.add(h)
-    return () => void ruheHoerer.delete(h)
+    const h = (an: boolean) => volumeLevel.current?.silence(an ? 0 : 1, QUIET_MS)
+    quietListeners.add(h)
+    return () => void quietListeners.delete(h)
   }, [])
 
   /** Fade, then (if still current) do something. */
-  const blenden = useCallback((nach: 0 | 1, ms: number, danach?: () => void) => {
-    clearTimeout(nachBlende.current)
-    laut.current?.blenden(nach, ms)
-    if (danach) nachBlende.current = setTimeout(danach, ms)
+  const fadeTo = useCallback((after: 0 | 1, ms: number, afterwards?: () => void) => {
+    clearTimeout(afterFade.current)
+    volumeLevel.current?.fadeTo(after, ms)
+    if (afterwards) afterFade.current = setTimeout(afterwards, ms)
   }, [])
 
-  const abspielen = useCallback(() => {
+  const play = useCallback(() => {
     if (!audio) return
     audio
       .play()
-      .then(() => setBlockiert(false))
+      .then(() => setBlocked(false))
       .catch((e: Error) => {
         // Browser spielen Ton erst nach einem Klick auf der Seite
-        if (e.name === 'NotAllowedError') setBlockiert(true)
+        if (e.name === 'NotAllowedError') setBlocked(true)
       })
   }, [audio])
 
-  const zustand = musik?.zustand
-  const titel = zustand?.titel ? musik?.titel.find((t) => t.id === zustand.titel) : undefined
-  const soll = useCallback(() => (zustand ? musikPosition(zustand, Date.now() + uhrVersatz) : 0), [zustand, uhrVersatz])
+  const status = music?.zustand
+  const trackTitle = status?.titel ? music?.titel.find((t) => t.id === status.titel) : undefined
+  const target = useCallback(() => (status ? musicPosition(status, Date.now() + clockOffset) : 0), [status, clockOffset])
 
   // Dem Serverzustand folgen
   useEffect(() => {
     const a = audio
     if (!a) return
     // Listeners of an earlier decision (e.g. metadata of the previous track) must not act any more
-    const abbruch = new AbortController()
-    const fertig = () => abbruch.abort()
-    if (!zustand || !titel) {
+    const abort = new AbortController()
+    const done = () => abort.abort()
+    if (!status || !trackTitle) {
       if (a.dataset.titel) {
-        blenden(0, 800, () => {
+        fadeTo(0, 800, () => {
           a.pause()
           a.removeAttribute('src')
           a.load()
           a.dataset.titel = ''
         })
       }
-      return fertig
+      return done
     }
-    const laeuft = zustand.start !== null
-    const anStelle = () => {
+    const running = status.start !== null
+    const atPosition = () => {
       try {
-        a.currentTime = titel.dauer > 0 ? Math.min(soll(), titel.dauer) : soll()
+        a.currentTime = trackTitle.dauer > 0 ? Math.min(target(), trackTitle.dauer) : target()
       } catch {
         /* noch nicht ladebereit */
       }
-      if (laeuft) {
-        abspielen()
-        blenden(1, UEBERBLENDEN_MS)
+      if (running) {
+        play()
+        fadeTo(1, CROSSFADE_MS)
       } else a.pause()
     }
-    if (a.dataset.titel !== titel.id) {
-      const wechseln = () => {
-        if (abbruch.signal.aborted) return
+    if (a.dataset.titel !== trackTitle.id) {
+      const switchTo = () => {
+        if (abort.signal.aborted) return
         a.playbackRate = 1
-        a.src = `/api/musik/${titel.id}`
-        a.dataset.titel = titel.id
-        laut.current?.blenden(0, 0)
-        if (a.readyState >= 1) anStelle()
-        else a.addEventListener('loadedmetadata', anStelle, { once: true, signal: abbruch.signal })
+        a.src = `/api/musik/${trackTitle.id}`
+        a.dataset.titel = trackTitle.id
+        volumeLevel.current?.fadeTo(0, 0)
+        if (a.readyState >= 1) atPosition()
+        else a.addEventListener('loadedmetadata', atPosition, { once: true, signal: abort.signal })
       }
-      if (!a.paused && a.dataset.titel) blenden(0, UEBERBLENDEN_MS, wechseln)
-      else wechseln()
-      return fertig
+      if (!a.paused && a.dataset.titel) fadeTo(0, CROSSFADE_MS, switchTo)
+      else switchTo()
+      return done
     }
-    if (!laeuft) {
-      blenden(0, 300, () => a.pause())
+    if (!running) {
+      fadeTo(0, 300, () => a.pause())
       try {
-        a.currentTime = zustand.position
+        a.currentTime = status.position
       } catch {
         /* egal */
       }
-      return fertig
+      return done
     }
-    if (Math.abs(a.currentTime - soll()) > SPRUNG_AB) a.currentTime = soll()
+    if (Math.abs(a.currentTime - target()) > JUMP_FROM) a.currentTime = target()
     if (a.paused) {
-      abspielen()
-      blenden(1, 600)
-    } else if ((laut.current?.blendeJetzt ?? 1) < 1) blenden(1, 600)
-    return fertig
-  }, [audio, zustand, titel, soll, abspielen, blenden])
+      play()
+      fadeTo(1, 600)
+    } else if ((volumeLevel.current?.blendeJetzt ?? 1) < 1) fadeTo(1, 600)
+    return done
+  }, [audio, status, trackTitle, target, play, fadeTo])
 
   // Nachziehen gegen Drift: sanft über die Abspielrate, bei großem Abstand per Sprung
   useEffect(() => {
     const a = audio
-    if (!a || !zustand || zustand.start === null || !titel) return
-    const nachziehen = () => {
-      if (a.paused || a.dataset.titel !== titel.id || a.readyState < 2) return
-      const ziel = soll()
-      if (titel.dauer > 0 && ziel > titel.dauer) return // der Server schaltet gleich weiter
-      const abstand = ziel - a.currentTime // > 0: we are behind
-      if (Math.abs(abstand) > SPRUNG_AB) {
+    if (!a || !status || status.start === null || !trackTitle) return
+    const catchUp = () => {
+      if (a.paused || a.dataset.titel !== trackTitle.id || a.readyState < 2) return
+      const targetPos = target()
+      if (trackTitle.dauer > 0 && targetPos > trackTitle.dauer) return // der Server schaltet gleich weiter
+      const gap = targetPos - a.currentTime // > 0: we are behind
+      if (Math.abs(gap) > JUMP_FROM) {
         a.playbackRate = 1
-        a.currentTime = ziel
-      } else if (Math.abs(abstand) > GLEICH) {
-        a.playbackRate = 1 + Math.max(-HOECHSTE_RATE, Math.min(HOECHSTE_RATE, abstand * 0.1))
+        a.currentTime = targetPos
+      } else if (Math.abs(gap) > SAME) {
+        a.playbackRate = 1 + Math.max(-MAX_RATE, Math.min(MAX_RATE, gap * 0.1))
       } else if (a.playbackRate !== 1) a.playbackRate = 1
     }
-    const t = setInterval(nachziehen, NACHZIEH_MS)
+    const t = setInterval(catchUp, CATCHUP_MS)
     // Back from the background: timers were throttled there, so check at once
-    const sichtbar = () => {
-      if (document.visibilityState === 'visible') nachziehen()
+    const visible = () => {
+      if (document.visibilityState === 'visible') catchUp()
     }
-    document.addEventListener('visibilitychange', sichtbar)
+    document.addEventListener('visibilitychange', visible)
     return () => {
       clearInterval(t)
-      document.removeEventListener('visibilitychange', sichtbar)
+      document.removeEventListener('visibilitychange', visible)
       a.playbackRate = 1
     }
-  }, [audio, zustand, titel, soll])
+  }, [audio, status, trackTitle, target])
 
   return {
-    titel,
-    laeuft: !!zustand && zustand.start !== null && !!titel,
-    blockiert,
+    titel: trackTitle,
+    laeuft: !!status && status.start !== null && !!trackTitle,
+    blockiert: blocked,
     /** „Ton an“: braucht einen Klick, danach darf der Browser abspielen. */
-    tonAn: abspielen,
-    lautstaerke,
-    setLautstaerke: (v: number) => setLautstaerkeRoh(Math.max(0, Math.min(1, v))),
-    stumm,
-    setStumm: setStummRoh,
+    tonAn: play,
+    lautstaerke: volume,
+    setLautstaerke: (v: number) => setVolumeRaw(Math.max(0, Math.min(1, v))),
+    stumm: muted,
+    setStumm: setMutedRaw,
     /** Aktuelle Sollposition in Sekunden (stable between server updates, so intervals using it keep running). */
-    position: soll,
+    position: target,
   }
 }
 

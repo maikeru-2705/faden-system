@@ -10,7 +10,7 @@
  * Map and content secrets (notes, hidden areas on the map itself) are handled where content is sent.
  */
 import type { Content } from '@faden/content'
-import { anwenden, verdeckteFelderKarte, type EinheitState, type Ereignis, type GespeichertesEreignis, type Spielstand } from '@faden/game'
+import { apply, hiddenTilesMap, type UnitState, type GameEvent, type StoredEvent, type GameState } from '@faden/game'
 
 export interface Viewer {
   rolle: 'sl' | 'spieler'
@@ -18,16 +18,16 @@ export interface Viewer {
 }
 
 /** Fields of the current exploration map the group has not uncovered yet ("x,y"). */
-function hiddenFields(stand: Spielstand, content: Content): ReadonlySet<string> {
-  const erkundung = stand.erkundung
-  if (!erkundung) return new Set()
-  const karteId = stand.karte ?? erkundung.karte
-  if (karteId !== erkundung.karte) return new Set()
-  const karte = content.karten.get(karteId)
-  return karte ? verdeckteFelderKarte(karte, erkundung.aufgedeckt) : new Set()
+function hiddenFields(gameState: GameState, content: Content): ReadonlySet<string> {
+  const exploration = gameState.erkundung
+  if (!exploration) return new Set()
+  const mapId = gameState.karte ?? exploration.karte
+  if (mapId !== exploration.karte) return new Set()
+  const map = content.karten.get(mapId)
+  return map ? hiddenTilesMap(map, exploration.aufgedeckt) : new Set()
 }
 
-function unitVisible(u: EinheitState, hidden: ReadonlySet<string>): boolean {
+function unitVisible(u: UnitState, hidden: ReadonlySet<string>): boolean {
   if (u.status === 'wartet_auf_einsatz') return false
   // Heroes always stay visible (the GM may have moved one into a hidden area)
   if (u.quelle.kind === 'figur') return true
@@ -37,21 +37,21 @@ function unitVisible(u: EinheitState, hidden: ReadonlySet<string>): boolean {
 const characterVisible = (viewer: Viewer, f: { besitzer: string | null; status: string }) => f.besitzer === viewer.id || f.status === 'freigegeben'
 
 /** The game state as this viewer may see it. */
-export function projectStateFor(viewer: Viewer, stand: Spielstand, content: Content): Spielstand {
-  if (viewer.rolle === 'sl') return stand
-  const hidden = hiddenFields(stand, content)
-  const einheiten: Spielstand['einheiten'] = {}
-  for (const [id, u] of Object.entries(stand.einheiten)) if (unitVisible(u, hidden)) einheiten[id] = u
-  const figuren: Spielstand['figuren'] = {}
-  for (const [id, f] of Object.entries(stand.figuren)) if (characterVisible(viewer, f)) figuren[id] = f
-  return { ...stand, einheiten, figuren }
+export function projectStateFor(viewer: Viewer, gameState: GameState, content: Content): GameState {
+  if (viewer.rolle === 'sl') return gameState
+  const hidden = hiddenFields(gameState, content)
+  const units: GameState['einheiten'] = {}
+  for (const [id, u] of Object.entries(gameState.einheiten)) if (unitVisible(u, hidden)) units[id] = u
+  const characters: GameState['figuren'] = {}
+  for (const [id, f] of Object.entries(gameState.figuren)) if (characterVisible(viewer, f)) characters[id] = f
+  return { ...gameState, einheiten: units, figuren: characters }
 }
 
 /**
  * One stored event as this viewer may see it, judged against the current state: `null` if they may not
  * see it at all, otherwise the event (with hidden units removed from it).
  */
-export function projectEventFor(viewer: Viewer, e: GespeichertesEreignis, stand: Spielstand, content: Content): GespeichertesEreignis | null {
+export function projectEventFor(viewer: Viewer, e: StoredEvent, gameState: GameState, content: Content): StoredEvent | null {
   if (viewer.rolle === 'sl') return e
   const ev = e.ereignis
   switch (ev.typ) {
@@ -61,43 +61,43 @@ export function projectEventFor(viewer: Viewer, e: GespeichertesEreignis, stand:
       return e
     case 'begegnung/gestartet':
     case 'erkundung/gestartet': {
-      const hidden = hiddenFields(stand, content)
-      const einheiten = ev.einheiten.filter((u) => unitVisible(u, hidden))
-      return einheiten.length === ev.einheiten.length ? e : { ...e, ereignis: { ...ev, einheiten } as Ereignis }
+      const hidden = hiddenFields(gameState, content)
+      const units = ev.einheiten.filter((u) => unitVisible(u, hidden))
+      return units.length === ev.einheiten.length ? e : { ...e, ereignis: { ...ev, einheiten: units } as GameEvent }
     }
     case 'marke/gesetzt':
-      return unitVisible(ev.einheit, hiddenFields(stand, content)) ? e : null
+      return unitVisible(ev.einheit, hiddenFields(gameState, content)) ? e : null
     case 'figur/eingereicht':
-      return ev.besitzer === viewer.id || stand.figuren[ev.figur]?.status === 'freigegeben' ? e : null
+      return ev.besitzer === viewer.id || gameState.figuren[ev.figur]?.status === 'freigegeben' ? e : null
     default: {
       // Other character events: hidden while the character is someone else's unreleased draft
-      const figur = ev.typ.startsWith('figur/') ? (ev as { figur?: unknown }).figur : undefined
-      const f = typeof figur === 'string' ? stand.figuren[figur] : undefined
+      const character = ev.typ.startsWith('figur/') ? (ev as { figur?: unknown }).figur : undefined
+      const f = typeof character === 'string' ? gameState.figuren[character] : undefined
       return f && !characterVisible(viewer, f) ? null : e
     }
   }
 }
 
-export function projectLogFor(viewer: Viewer, log: readonly GespeichertesEreignis[], stand: Spielstand, content: Content): GespeichertesEreignis[] {
+export function projectLogFor(viewer: Viewer, log: readonly StoredEvent[], gameState: GameState, content: Content): StoredEvent[] {
   if (viewer.rolle === 'sl') return [...log]
-  const out: GespeichertesEreignis[] = []
+  const out: StoredEvent[] = []
   for (const e of log) {
-    const p = projectEventFor(viewer, e, stand, content)
+    const p = projectEventFor(viewer, e, gameState, content)
     if (p) out.push(p)
   }
   return out
 }
 
 /** State comparison for the "does the client still agree" check; the event counter may differ (hidden chat). */
-const comparable = (s: Spielstand) => JSON.stringify({ ...s, seq: 0 })
+const comparable = (s: GameState) => JSON.stringify({ ...s, seq: 0 })
 
 /**
  * Would a client holding `before` (already projected) end up at `after` (projected) by applying `events`?
  * If not, it must get the full state instead of the events.
  */
-export function clientStaysInSync(before: Spielstand, events: readonly GespeichertesEreignis[], after: Spielstand): boolean {
+export function clientStaysInSync(before: GameState, events: readonly StoredEvent[], after: GameState): boolean {
   try {
-    const expected = events.reduce((s, e) => anwenden(s, e.ereignis), before)
+    const expected = events.reduce((s, e) => apply(s, e.ereignis), before)
     return comparable(expected) === comparable(after)
   } catch {
     return false

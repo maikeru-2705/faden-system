@@ -4,13 +4,13 @@
  */
 import { manhattan, type Forecast } from '@faden/rules'
 import type { Content } from '@faden/content'
-import { anwenden } from './events.ts'
-import { bewegungsbereich, waffenVon } from './einheiten.ts'
-import { kannHandeln, type EinheitState, type Spielstand } from './state.ts'
-import { angriffVorhersage } from './befehle.ts'
-import { aktiveFaehigkeiten } from './faehigkeiten.ts'
+import { apply } from './events.ts'
+import { moveRange, weaponsOf } from './einheiten.ts'
+import { canAct, type UnitState, type GameState } from './state.ts'
+import { attackForecast } from './befehle.ts'
+import { activeAbilities } from './faehigkeiten.ts'
 
-export interface Vorschlag {
+export interface Suggestion {
   id: string
   /** Zielfeld (gleich dem aktuellen = stehen bleiben). */
   feld: [number, number]
@@ -23,60 +23,60 @@ export interface Vorschlag {
 }
 
 /** Radius um den Startpunkt für „bereich_bewachen“. */
-export const WACHBEREICH = 3
+export const GUARD_RANGE = 3
 
 /** Erwarteter Schaden einer Seite (Treffer- und Krit-Chance eingerechnet). */
-function erwartet(s: Forecast['attacker']): number {
-  const proSchlag = s.damage * (1 + (2 * s.crit) / 100)
-  return (s.hit / 100) * proSchlag * s.attacks * s.strikes
+function expected(s: Forecast['attacker']): number {
+  const perStrike = s.damage * (1 + (2 * s.crit) / 100)
+  return (s.hit / 100) * perStrike * s.attacks * s.strikes
 }
 
 /** Die Gegner, die in dieser Phase noch handeln können (in fester Reihenfolge). */
-export function offeneGegner(stand: Spielstand): EinheitState[] {
-  return Object.values(stand.einheiten)
-    .filter((e) => e.seite === 'gegner' && kannHandeln(e) && !e.hatGehandelt)
+export function openEnemies(gameState: GameState): UnitState[] {
+  return Object.values(gameState.einheiten)
+    .filter((e) => e.seite === 'gegner' && canAct(e) && !e.hatGehandelt)
     .sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }))
 }
 
-export function gegnerVorschlag(c: Content, stand: Spielstand, id: string): Vorschlag | null {
-  const e = stand.einheiten[id]
-  if (!e || e.seite !== 'gegner' || !kannHandeln(e) || e.hatGehandelt) return null
-  const verhalten = e.verhalten ?? 'angreifen'
-  const hier: [number, number] = [e.x, e.y]
-  const bleiben: Vorschlag = { id, feld: hier, kosten: 0, angriff: null, text: 'wartet' }
-  if (verhalten === 'ignoriert') return { ...bleiben, text: 'greift nicht ein' }
+export function enemySuggestion(c: Content, gameState: GameState, id: string): Suggestion | null {
+  const e = gameState.einheiten[id]
+  if (!e || e.seite !== 'gegner' || !canAct(e) || e.hatGehandelt) return null
+  const behavior = e.verhalten ?? 'angreifen'
+  const here: [number, number] = [e.x, e.y]
+  const stay: Suggestion = { id, feld: here, kosten: 0, angriff: null, text: 'wartet' }
+  if (behavior === 'ignoriert') return { ...stay, text: 'greift nicht ein' }
 
-  const start = e.start ?? hier
-  const imBereich = ([x, y]: [number, number]) => manhattan({ x, y }, { x: start[0], y: start[1] }) <= WACHBEREICH
-  const bereich = verhalten === 'halten' || e.hatBewegt ? new Map([[`${e.x},${e.y}`, 0]]) : bewegungsbereich(c, stand, id)
-  const felder = [...bereich.entries()]
-    .map(([k, kosten]) => ({ feld: k.split(',').map(Number) as [number, number], kosten }))
-    .filter(({ feld }) => verhalten !== 'bereich_bewachen' || imBereich(feld))
-  const ziele = Object.values(stand.einheiten).filter((u) => u.aktiv && u.seite === 'spieler' && !u.amBoden)
-  if (ziele.length === 0) return { ...bleiben, text: 'kein Ziel' }
+  const start = e.start ?? here
+  const inArea = ([x, y]: [number, number]) => manhattan({ x, y }, { x: start[0], y: start[1] }) <= GUARD_RANGE
+  const area = behavior === 'halten' || e.hatBewegt ? new Map([[`${e.x},${e.y}`, 0]]) : moveRange(c, gameState, id)
+  const tiles = [...area.entries()]
+    .map(([k, cost]) => ({ feld: k.split(',').map(Number) as [number, number], kosten: cost }))
+    .filter(({ feld: tile }) => behavior !== 'bereich_bewachen' || inArea(tile))
+  const targets = Object.values(gameState.einheiten).filter((u) => u.aktiv && u.seite === 'spieler' && !u.amBoden)
+  if (targets.length === 0) return { ...stay, text: 'kein Ziel' }
 
   // Alle Angriffe aus allen erreichbaren Feldern bewerten
-  let bester: { wert: number; v: Vorschlag } | null = null
-  for (const { feld, kosten } of felder) {
-    const gezogen = feld[0] === e.x && feld[1] === e.y ? stand : anwenden(stand, { typ: 'einheit/bewegt', id, x: feld[0], y: feld[1], kosten })
-    for (const z of ziele) {
-      for (const w of waffenVon(c, e)) {
-        const fc = angriffVorhersage(c, gezogen, id, z.id, w)
+  let bestOne: { wert: number; v: Suggestion } | null = null
+  for (const { feld: tile, kosten: cost } of tiles) {
+    const moved = tile[0] === e.x && tile[1] === e.y ? gameState : apply(gameState, { typ: 'einheit/bewegt', id, x: tile[0], y: tile[1], kosten: cost })
+    for (const z of targets) {
+      for (const w of weaponsOf(c, e)) {
+        const fc = attackForecast(c, moved, id, z.id, w)
         if (typeof fc === 'string') continue
-        const schaden = erwartet(fc.attacker)
-        const sieg = fc.attacker.damage * fc.attacker.attacks * fc.attacker.strikes >= z.hp ? 50 * (fc.attacker.hit / 100) : 0
-        const gegen = fc.defender ? erwartet(fc.defender) : 0
-        const wert = schaden + sieg - gegen / 2 - kosten * 0.01
-        if (!bester || wert > bester.wert) {
-          const art = fc.attacker.attacks === 2 ? ' ×2' : ''
-          bester = {
-            wert,
+        const damage = expected(fc.attacker)
+        const victory = fc.attacker.damage * fc.attacker.attacks * fc.attacker.strikes >= z.hp ? 50 * (fc.attacker.hit / 100) : 0
+        const against = fc.defender ? expected(fc.defender) : 0
+        const value = damage + victory - against / 2 - cost * 0.01
+        if (!bestOne || value > bestOne.wert) {
+          const kind = fc.attacker.attacks === 2 ? ' ×2' : ''
+          bestOne = {
+            wert: value,
             v: {
               id,
-              feld,
-              kosten,
+              feld: tile,
+              kosten: cost,
               angriff: { ziel: z.id, waffe: w, fc },
-              text: `greift ${z.name} an: ${fc.attacker.damage}${art} Schaden, ${fc.attacker.hit} % Treffer${fc.attacker.crit ? `, ${fc.attacker.crit} % Krit` : ''}`,
+              text: `greift ${z.name} an: ${fc.attacker.damage}${kind} Schaden, ${fc.attacker.hit} % Treffer${fc.attacker.crit ? `, ${fc.attacker.crit} % Krit` : ''}`,
             },
           }
         }
@@ -84,28 +84,30 @@ export function gegnerVorschlag(c: Content, stand: Spielstand, id: string): Vors
     }
   }
   // Fähigkeiten (E-98): von jedem Feld aus bewerten; besser als der beste Angriff → einsetzen
-  for (const { feld, kosten } of felder) {
-    const gezogen = feld[0] === e.x && feld[1] === e.y ? stand : anwenden(stand, { typ: 'einheit/bewegt', id, x: feld[0], y: feld[1], kosten })
-    for (const a of aktiveFaehigkeiten(c, gezogen, id)) {
+  for (const { feld: tile, kosten: cost } of tiles) {
+    const moved = tile[0] === e.x && tile[1] === e.y ? gameState : apply(gameState, { typ: 'einheit/bewegt', id, x: tile[0], y: tile[1], kosten: cost })
+    for (const a of activeAbilities(c, moved, id)) {
       if (!a.automatisch || a.gesperrt) continue
-      const optionen = a.ziele === 'selbst' ? [] : a.ziele
-      for (const o of optionen) {
-        const wert = (o.wert ?? 0) - kosten * 0.01
-        if (wert <= 0 || (bester && wert <= bester.wert)) continue
-        bester = { wert, v: { id, feld, kosten, angriff: null, faehigkeit: { id: a.id, ziel: o.id }, text: `${a.name}: ${o.text}` } }
+      const options = a.ziele === 'selbst' ? [] : a.ziele
+      for (const o of options) {
+        const value = (o.wert ?? 0) - cost * 0.01
+        if (value <= 0 || (bestOne && value <= bestOne.wert)) continue
+        bestOne = { wert: value, v: { id, feld: tile, kosten: cost, angriff: null, faehigkeit: { id: a.id, ziel: o.id }, text: `${a.name}: ${o.text}` } }
       }
     }
   }
-  if (bester) return bester.v
-  if (verhalten === 'halten') return { ...bleiben, text: 'hält die Stellung (niemand in Reichweite)' }
+  if (bestOne) return bestOne.v
+  if (behavior === 'halten') return { ...stay, text: 'hält die Stellung (niemand in Reichweite)' }
 
   // Kein Angriff möglich: auf das nächste Ziel zurücken (bei „bereich_bewachen“ nur, wenn es nahe am Bereich ist)
-  const abstand = ([x, y]: [number, number]) => Math.min(...ziele.map((z) => manhattan({ x, y }, z)))
-  if (verhalten === 'bereich_bewachen' && Math.min(...ziele.map((z) => manhattan(z, { x: start[0], y: start[1] }))) > WACHBEREICH * 2) {
-    return { ...bleiben, text: 'bewacht seinen Bereich' }
+  const gap = ([x, y]: [number, number]) => Math.min(...targets.map((z) => manhattan({ x, y }, z)))
+  if (behavior === 'bereich_bewachen' && Math.min(...targets.map((z) => manhattan(z, { x: start[0], y: start[1] }))) > GUARD_RANGE * 2) {
+    return { ...stay, text: 'bewacht seinen Bereich' }
   }
-  const ziel = felder.reduce((a, b) => (abstand(b.feld) < abstand(a.feld) || (abstand(b.feld) === abstand(a.feld) && b.kosten < a.kosten) ? b : a))
-  if (ziel.feld[0] === e.x && ziel.feld[1] === e.y) return { ...bleiben, text: 'kommt nicht näher heran' }
-  const naechster = ziele.reduce((a, b) => (manhattan(b, { x: ziel.feld[0], y: ziel.feld[1] }) < manhattan(a, { x: ziel.feld[0], y: ziel.feld[1] }) ? b : a))
-  return { id, feld: ziel.feld, kosten: ziel.kosten, angriff: null, text: `rückt auf ${naechster.name} vor` }
+  const target = tiles.reduce((a, b) => (gap(b.feld) < gap(a.feld) || (gap(b.feld) === gap(a.feld) && b.kosten < a.kosten) ? b : a))
+  if (target.feld[0] === e.x && target.feld[1] === e.y) return { ...stay, text: 'kommt nicht näher heran' }
+  const nextOf = targets.reduce((a, b) =>
+    manhattan(b, { x: target.feld[0], y: target.feld[1] }) < manhattan(a, { x: target.feld[0], y: target.feld[1] }) ? b : a,
+  )
+  return { id, feld: target.feld, kosten: target.kosten, angriff: null, text: `rückt auf ${nextOf.name} vor` }
 }

@@ -10,14 +10,14 @@ import type { Readable } from 'node:stream'
 import { randomBytes } from 'node:crypto'
 import { streamToFile } from './upload.ts'
 
-export const MAX_BILD_BYTES = 10 * 1024 * 1024
-export const BILD_SCHLUESSEL = /^(krit_figur|krit_gegner|figur|gegner|karte|szene)_[a-z0-9_]{1,60}$/
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024
+export const IMAGE_KEY = /^(krit_figur|krit_gegner|figur|gegner|karte|szene)_[a-z0-9_]{1,60}$/
 
 const FORMATE = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' } as const
-type Endung = keyof typeof FORMATE
+type Extension = keyof typeof FORMATE
 
 /** Format am Dateianfang (SVG bewusst nicht: könnte Skripte enthalten). */
-export function erkenneBild(k: Buffer): Endung | null {
+export function detectImage(k: Buffer): Extension | null {
   if (k.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'png'
   if (k[0] === 0xff && k[1] === 0xd8 && k[2] === 0xff) return 'jpg'
   if (k.subarray(0, 4).toString('latin1') === 'RIFF' && k.subarray(8, 12).toString('latin1') === 'WEBP') return 'webp'
@@ -25,67 +25,67 @@ export function erkenneBild(k: Buffer): Endung | null {
   return null
 }
 
-export class BilderDienst {
+export class ImageService {
   constructor(
-    readonly ordner: string,
-    private geaendert: () => void,
+    readonly dir: string,
+    private changed: () => void,
   ) {
-    mkdirSync(ordner, { recursive: true })
+    mkdirSync(dir, { recursive: true })
   }
 
   /** Schlüssel → Version (Änderungszeit), damit Browser ein neues Bild neu laden. */
-  liste(): Record<string, number> {
+  list(): Record<string, number> {
     const out: Record<string, number> = {}
-    for (const f of readdirSync(this.ordner)) {
+    for (const f of readdirSync(this.dir)) {
       const m = /^(.+)\.(png|jpg|webp|gif)$/.exec(f)
-      if (m && BILD_SCHLUESSEL.test(m[1]!)) out[m[1]!] = Math.round(statSync(join(this.ordner, f)).mtimeMs)
+      if (m && IMAGE_KEY.test(m[1]!)) out[m[1]!] = Math.round(statSync(join(this.dir, f)).mtimeMs)
     }
     return out
   }
 
-  datei(schluessel: string): { pfad: string; mime: string; groesse: number } | undefined {
-    if (!BILD_SCHLUESSEL.test(schluessel)) return undefined
-    for (const e of Object.keys(FORMATE) as Endung[]) {
-      const pfad = join(this.ordner, `${schluessel}.${e}`)
-      if (existsSync(pfad)) return { pfad, mime: FORMATE[e], groesse: statSync(pfad).size }
+  file(key: string): { pfad: string; mime: string; groesse: number } | undefined {
+    if (!IMAGE_KEY.test(key)) return undefined
+    for (const e of Object.keys(FORMATE) as Extension[]) {
+      const path = join(this.dir, `${key}.${e}`)
+      if (existsSync(path)) return { pfad: path, mime: FORMATE[e], groesse: statSync(path).size }
     }
     return undefined
   }
 
-  async speichern(schluessel: string, strom: Readable): Promise<string | null> {
-    if (!BILD_SCHLUESSEL.test(schluessel)) return 'Ungültiger Schlüssel.'
+  async save(key: string, stream: Readable): Promise<string | null> {
+    if (!IMAGE_KEY.test(key)) return 'Ungültiger Schlüssel.'
     // Random suffix: two simultaneous uploads for the same key must not share a temp file.
-    const tmp = join(this.ordner, `${schluessel}.${randomBytes(6).toString('hex')}.upload`)
-    const { tooLarge } = await streamToFile(strom, tmp, MAX_BILD_BYTES)
-    const weg = () => existsSync(tmp) && unlinkSync(tmp)
-    if (tooLarge) return `Das Bild ist größer als ${MAX_BILD_BYTES / 1024 / 1024} MB.`
+    const tmp = join(this.dir, `${key}.${randomBytes(6).toString('hex')}.upload`)
+    const { tooLarge } = await streamToFile(stream, tmp, MAX_IMAGE_BYTES)
+    const away = () => existsSync(tmp) && unlinkSync(tmp)
+    if (tooLarge) return `Das Bild ist größer als ${MAX_IMAGE_BYTES / 1024 / 1024} MB.`
     const fh = await open(tmp, 'r')
-    const kopf = Buffer.alloc(16)
-    await fh.read(kopf, 0, 16, 0)
+    const head = Buffer.alloc(16)
+    await fh.read(head, 0, 16, 0)
     await fh.close()
-    const endung = erkenneBild(kopf)
-    if (!endung) return (weg(), 'Das ist kein unterstütztes Bild (PNG, JPEG, WebP, GIF).')
-    this.loeschenOhneMeldung(schluessel)
-    renameSync(tmp, join(this.ordner, `${schluessel}.${endung}`))
-    this.geaendert()
+    const extension = detectImage(head)
+    if (!extension) return (away(), 'Das ist kein unterstütztes Bild (PNG, JPEG, WebP, GIF).')
+    this.removeQuietly(key)
+    renameSync(tmp, join(this.dir, `${key}.${extension}`))
+    this.changed()
     return null
   }
 
-  private loeschenOhneMeldung(schluessel: string) {
+  private removeQuietly(key: string) {
     for (const e of Object.keys(FORMATE)) {
-      const p = join(this.ordner, `${schluessel}.${e}`)
+      const p = join(this.dir, `${key}.${e}`)
       if (existsSync(p)) unlinkSync(p)
     }
   }
 
-  loeschen(schluessel: string): boolean {
-    if (!this.datei(schluessel)) return false
-    this.loeschenOhneMeldung(schluessel)
-    this.geaendert()
+  remove(key: string): boolean {
+    if (!this.file(key)) return false
+    this.removeQuietly(key)
+    this.changed()
     return true
   }
 
-  strom(pfad: string) {
-    return createReadStream(pfad)
+  stream(path: string) {
+    return createReadStream(path)
   }
 }

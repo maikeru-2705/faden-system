@@ -54,7 +54,8 @@ const WEAPON_PER_TYPE: Partial<Record<WeaponType, [string, string, string]>> = {
   will_magic: ['glut', 'flamme', 'lohe'],
 }
 const weaponLevel = (lvl: number) => (lvl < 20 ? 0 : lvl < 35 ? 1 : 2)
-const ENEMIES = ['soldat', 'soeldner', 'kaempfer', 'bogenschuetze', 'ritter', 'flier', 'wunschmagier', 'willensmagier']
+// Content IDs (German by design, see docs/glossar.md), not the movement type 'flier'.
+const ENEMIES = ['soldat', 'soeldner', 'kaempfer', 'bogenschuetze', 'ritter', 'flieger', 'wunschmagier', 'willensmagier']
 
 // ── Helden bauen ──────────────────────────────────────────────────────────
 const isMagicClass = (k: CharClass) => ['wish_magic', 'will_magic', 'staff'].includes(k.weapons.main[0]!)

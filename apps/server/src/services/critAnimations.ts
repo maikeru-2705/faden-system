@@ -1,22 +1,13 @@
-import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Readable } from 'node:stream'
 import { upcastJson } from '@faden/content/migrations'
+import { detectImage, findMedia, IMAGE_FORMATS, receiveUpload, removeMedia, removeStaleUploads, type ImageExtension, type MediaFile } from './mediaStore.ts'
 import { MAX_CRIT_IMAGE_BYTES, validateCritAnimations, type CritAnimations, type CritAnimationsResponse, type CritAnimationImage } from '@faden/shared'
 
-const FORMATE = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' } as const
-type Extension = keyof typeof FORMATE
 const IMAGE_ID = /^[a-z0-9_-]{1,60}$/
 const FILE = /^([a-z0-9_-]{1,60})\.(png|jpg|webp|gif)$/
-
-export function detectCritImage(data: Buffer): Extension | null {
-  if (data.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'png'
-  if (data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff) return 'jpg'
-  if (data.subarray(0, 4).toString('latin1') === 'RIFF' && data.subarray(8, 12).toString('latin1') === 'WEBP') return 'webp'
-  if (data.subarray(0, 4).toString('latin1') === 'GIF8') return 'gif'
-  return null
-}
 
 export class CritAnimationService {
   private animations: CritAnimations = { types: {}, weapons: {} }
@@ -26,6 +17,7 @@ export class CritAnimationService {
     private changed: () => void = () => {},
   ) {
     mkdirSync(dir, { recursive: true })
+    removeStaleUploads(dir)
     const path = join(dir, 'presets.json')
     if (!existsSync(path)) return
     try {
@@ -49,54 +41,26 @@ export class CritAnimationService {
       .map(({ file, hits }) => ({
         id: hits[1]!,
         v: Math.round(statSync(join(this.dir, file)).mtimeMs),
-        mime: FORMATE[hits[2] as Extension],
+        mime: IMAGE_FORMATS[hits[2] as ImageExtension],
       }))
       .sort((a, b) => a.id.localeCompare(b.id))
   }
 
-  file(id: string): { path: string; mime: string; size: number } | undefined {
-    if (!IMAGE_ID.test(id)) return undefined
-    for (const [extension, mime] of Object.entries(FORMATE) as Array<[Extension, string]>) {
-      const path = join(this.dir, `${id}.${extension}`)
-      if (existsSync(path)) return { path, mime, size: statSync(path).size }
-    }
-    return undefined
-  }
-
-  stream(path: string) {
-    return createReadStream(path)
+  file(id: string): MediaFile | undefined {
+    return IMAGE_ID.test(id) ? findMedia(this.dir, id, IMAGE_FORMATS) : undefined
   }
 
   async saveImage(id: string, stream: Readable): Promise<string | null> {
     if (!IMAGE_ID.test(id)) return 'Ungültige Bild-ID.'
-    const parts: Buffer[] = []
-    let size = 0
-    for await (const part of stream) {
-      const buffer = Buffer.isBuffer(part) ? part : Buffer.from(part)
-      size += buffer.length
-      if (size > MAX_CRIT_IMAGE_BYTES) return `Das Bild ist größer als ${MAX_CRIT_IMAGE_BYTES / 1024 / 1024} MB.`
-      parts.push(buffer)
-    }
-    if (size === 0) return 'Das Bild ist leer.'
-    const data = Buffer.concat(parts)
-    const extension = detectCritImage(data)
-    if (!extension) return 'Unterstützt werden PNG, JPEG, WebP und GIF.'
-    const target = join(this.dir, `${id}.${extension}`)
-    const temp = `${target}.upload`
-    try {
-      await new Promise<void>((resolve, reject) => {
-        const off = createWriteStream(temp)
-        off.on('error', reject)
-        off.on('finish', resolve)
-        off.end(data)
-      })
-      this.deleteImageQuietly(id)
-      renameSync(temp, target)
-      this.changed()
-      return null
-    } finally {
-      if (existsSync(temp)) unlinkSync(temp)
-    }
+    const r = await receiveUpload(stream, { dir: this.dir, name: id, maxBytes: MAX_CRIT_IMAGE_BYTES, formats: IMAGE_FORMATS, detect: detectImage })
+    if (!r.ok)
+      return r.reason === 'tooLarge'
+        ? `Das Bild ist größer als ${MAX_CRIT_IMAGE_BYTES / 1024 / 1024} MB.`
+        : r.reason === 'empty'
+          ? 'Das Bild ist leer.'
+          : 'Unterstützt werden PNG, JPEG, WebP und GIF.'
+    this.changed()
+    return null
   }
 
   deleteImage(id: string): string | null {
@@ -105,7 +69,7 @@ export class CritAnimationService {
       return 'Das Bild wird noch in einer Animation verwendet. Entferne zuerst das Element oder ändere die Animation.'
     }
     if (!this.file(id)) return 'Bild nicht gefunden.'
-    this.deleteImageQuietly(id)
+    removeMedia(this.dir, id, IMAGE_FORMATS)
     this.changed()
     return null
   }
@@ -127,12 +91,5 @@ export class CritAnimationService {
     this.animations = check.animations
     this.changed()
     return null
-  }
-
-  private deleteImageQuietly(id: string) {
-    for (const extension of Object.keys(FORMATE) as Extension[]) {
-      const path = join(this.dir, `${id}.${extension}`)
-      if (existsSync(path)) unlinkSync(path)
-    }
   }
 }

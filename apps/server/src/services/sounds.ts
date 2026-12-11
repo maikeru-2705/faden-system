@@ -2,12 +2,12 @@
  * Custom sound files (E-92): files in `daten/klaenge/` replace the synthetic sound effects.
  * The GM can upload sound files via settings; existing files in the data folder stay compatible.
  */
-import { createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, statSync, unlinkSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, statSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Readable } from 'node:stream'
 import { SOUND_NAMES, soundName } from '@faden/shared'
+import { AUDIO_FORMATS, detectAudio, receiveUpload, removeStaleUploads, type AudioExtension, type MediaFile } from './mediaStore.ts'
 
-const MIME: Record<string, string> = { ogg: 'audio/ogg', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', flac: 'audio/flac', webm: 'audio/webm' }
 const PATTERN = /^([a-z]+(?:_[a-z]+)*)(?:-(\d+))?\.(ogg|mp3|wav|m4a|flac|webm)$/
 export const MAX_SOUND_BYTES = 10 * 1024 * 1024
 export { SOUND_NAMES, type SoundName } from '@faden/shared'
@@ -25,6 +25,7 @@ export class SoundService {
     private changed: () => void = () => {},
   ) {
     mkdirSync(dir, { recursive: true })
+    removeStaleUploads(dir)
   }
 
   list(): SoundFile[] {
@@ -40,47 +41,32 @@ export class SoundService {
   }
 
   /** Only files from the list (no path from outside). */
-  file(name: string): { path: string; mime: string; size: number } | undefined {
+  file(name: string): MediaFile | undefined {
     const entry = this.list().find((k) => k.file === name)
     if (!entry) return undefined
     const path = join(this.dir, entry.file)
-    return { path, mime: MIME[entry.file.split('.').pop()!.toLowerCase()]!, size: statSync(path).size }
-  }
-
-  stream(path: string) {
-    return createReadStream(path)
+    return { path, mime: AUDIO_FORMATS[entry.file.split('.').pop()!.toLowerCase() as AudioExtension], size: statSync(path).size }
   }
 
   async save(sound: string, stream: Readable): Promise<string | null> {
     if (!(SOUND_NAMES as readonly string[]).includes(sound)) return 'Unbekannter Klang.'
-    const parts: Buffer[] = []
-    let size = 0
-    for await (const part of stream) {
-      const buffer = Buffer.isBuffer(part) ? part : Buffer.from(part)
-      size += buffer.length
-      if (size > MAX_SOUND_BYTES) return `Die Datei ist größer als ${MAX_SOUND_BYTES / 1024 / 1024} MB.`
-      parts.push(buffer)
-    }
-    if (!size) return 'Die Datei ist leer.'
-    const data = Buffer.concat(parts)
-    const format = detectSoundFormat(data)
-    if (!format) return 'Das ist keine unterstützte Audiodatei (MP3, OGG, WAV, M4A, FLAC, WebM).'
-    const target = join(this.dir, `${sound}.${format.extension}`)
-    const temp = `${target}.upload`
-    try {
-      await new Promise<void>((resolve, reject) => {
-        const off = createWriteStream(temp)
-        off.on('error', reject)
-        off.on('finish', resolve)
-        off.end(data)
-      })
-      this.removeQuietly(sound)
-      renameSync(temp, target)
-      this.changed()
-      return null
-    } finally {
-      if (existsSync(temp)) unlinkSync(temp)
-    }
+    // The old file of this sound may be a variant or an old German name, so the list decides what goes
+    const r = await receiveUpload(stream, {
+      dir: this.dir,
+      name: sound,
+      maxBytes: MAX_SOUND_BYTES,
+      formats: AUDIO_FORMATS,
+      detect: detectAudio,
+      removeOld: () => this.removeQuietly(sound),
+    })
+    if (!r.ok)
+      return r.reason === 'tooLarge'
+        ? `Die Datei ist größer als ${MAX_SOUND_BYTES / 1024 / 1024} MB.`
+        : r.reason === 'empty'
+          ? 'Die Datei ist leer.'
+          : 'Das ist keine unterstützte Audiodatei (MP3, OGG, WAV, M4A, FLAC, WebM).'
+    this.changed()
+    return null
   }
 
   remove(sound: string): boolean {
@@ -95,15 +81,4 @@ export class SoundService {
   private removeQuietly(sound: string) {
     for (const { file } of this.list().filter((k) => k.sound === sound)) unlinkSync(join(this.dir, file))
   }
-}
-
-function detectSoundFormat(data: Buffer): { mime: string; extension: string } | null {
-  const s = (a: number, b: number) => data.subarray(a, b).toString('latin1')
-  if (s(0, 3) === 'ID3' || (data[0] === 0xff && (data[1]! & 0xe0) === 0xe0)) return { mime: 'audio/mpeg', extension: 'mp3' }
-  if (s(0, 4) === 'OggS') return { mime: 'audio/ogg', extension: 'ogg' }
-  if (s(0, 4) === 'RIFF' && s(8, 12) === 'WAVE') return { mime: 'audio/wav', extension: 'wav' }
-  if (s(4, 8) === 'ftyp') return { mime: 'audio/mp4', extension: 'm4a' }
-  if (s(0, 4) === 'fLaC') return { mime: 'audio/flac', extension: 'flac' }
-  if (data.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))) return { mime: 'audio/webm', extension: 'webm' }
-  return null
 }

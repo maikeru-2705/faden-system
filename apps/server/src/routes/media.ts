@@ -1,10 +1,25 @@
 /** Music, images, crit animations and sounds: upload, change, fetch. */
-import { type FastifyReply, type FastifyRequest } from 'fastify'
+import { createReadStream } from 'node:fs'
+import type { Readable } from 'node:stream'
+import { type FastifyReply, type FastifyRequest, type RouteHandlerMethod } from 'fastify'
 import { imageCharacter } from '@faden/shared'
-
-import { Readable } from 'node:stream'
-
 import type { ServerContext } from '../app.ts'
+import type { MediaFile } from '../services/mediaStore.ts'
+
+/** False (and a 415 reply) unless the body was sent with a content type that starts with `prefix`. */
+const hasType = (req: FastifyRequest, reply: FastifyReply, prefix: 'audio/' | 'image/', error: string) => {
+  if (String(req.headers['content-type'] ?? '').startsWith(prefix)) return true
+  void reply.code(415).send({ error })
+  return false
+}
+
+/** Sends a stored file that never changes under its URL (the client adds a version). */
+const sendFile = (reply: FastifyReply, file: MediaFile) =>
+  reply
+    .header('Content-Type', file.mime)
+    .header('Content-Length', file.size)
+    .header('Cache-Control', 'private, max-age=31536000, immutable')
+    .send(createReadStream(file.path))
 
 export function registerMediaRoutes(ctx: ServerContext) {
   const { app, session, meFrom, gmOnly, music, images, sounds, critAnimations } = ctx
@@ -13,7 +28,7 @@ export function registerMediaRoutes(ctx: ServerContext) {
   app.addContentTypeParser(/^audio\//, (_req, payload, done) => done(null, payload))
   app.put('/api/gm/music', { preHandler: gmOnly, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
     if (!music) return reply.code(503).send({ error: 'Musik ist nicht eingerichtet.' })
-    if (!String(req.headers['content-type'] ?? '').startsWith('audio/')) return reply.code(415).send({ error: 'Bitte als Audiodatei senden.' })
+    if (!hasType(req, reply, 'audio/', 'Bitte als Audiodatei senden.')) return reply
     const q = req.query as { name?: string; list?: string; duration?: string }
     const r = await music.upload(req.body as Readable, { name: q.name ?? '', list: q.list ?? '', duration: Number(q.duration) })
     if (typeof r === 'string') return reply.code(400).send({ error: r })
@@ -45,10 +60,10 @@ export function registerMediaRoutes(ctx: ServerContext) {
         .code(206)
         .header('Content-Range', `bytes ${start}-${end}/${d.size}`)
         .header('Content-Length', end - start + 1)
-      return reply.send(music!.stream(d.path, { start, end }))
+      return reply.send(createReadStream(d.path, { start, end }))
     }
     reply.header('Content-Length', d.size)
-    return reply.send(music!.stream(d.path))
+    return reply.send(createReadStream(d.path))
   })
 
   // ── Images: upload, delete, fetch (E-81) ─────────────────────────────
@@ -65,32 +80,25 @@ export function registerMediaRoutes(ctx: ServerContext) {
     if (!meFrom(req)) return reply.code(401).send({ error: 'Nicht angemeldet.' })
     if (!mayEditImage(req, (req.params as { key: string }).key)) return reply.code(403).send({ error: 'Nur das Bild deiner eigenen Figur.' })
   }
-  app.put('/api/images/:key', { preHandler: onlyImageEditors, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
+  const saveImage: RouteHandlerMethod = async (req, reply) => {
     if (!images) return reply.code(503).send({ error: 'Bilder sind nicht eingerichtet.' })
-    if (!String(req.headers['content-type'] ?? '').startsWith('image/')) return reply.code(415).send({ error: 'Bitte als Bild senden.' })
+    if (!hasType(req, reply, 'image/', 'Bitte als Bild senden.')) return reply
     const f = await images.save((req.params as { key: string }).key, req.body as Readable)
     return f ? reply.code(400).send({ error: f }) : { ok: true }
-  })
-  app.delete('/api/images/:key', { preHandler: onlyImageEditors }, async (req, reply) => {
+  }
+  const removeImage: RouteHandlerMethod = async (req, reply) => {
     if (!images) return reply.code(503).send({ error: 'Bilder sind nicht eingerichtet.' })
     return images.remove((req.params as { key: string }).key) ? { ok: true } : reply.code(404).send({ error: 'Kein Bild.' })
-  })
-  app.put('/api/gm/images/:key', { preHandler: gmOnly, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
-    if (!images) return reply.code(503).send({ error: 'Bilder sind nicht eingerichtet.' })
-    if (!String(req.headers['content-type'] ?? '').startsWith('image/')) return reply.code(415).send({ error: 'Bitte als Bild senden.' })
-    const f = await images.save((req.params as { key: string }).key, req.body as Readable)
-    return f ? reply.code(400).send({ error: f }) : { ok: true }
-  })
-  app.delete('/api/gm/images/:key', { preHandler: gmOnly }, async (req, reply) => {
-    if (!images) return reply.code(503).send({ error: 'Bilder sind nicht eingerichtet.' })
-    return images.remove((req.params as { key: string }).key) ? { ok: true } : reply.code(404).send({ error: 'Kein Bild.' })
-  })
+  }
+  app.put('/api/images/:key', { preHandler: onlyImageEditors, bodyLimit: Number.MAX_SAFE_INTEGER }, saveImage)
+  app.delete('/api/images/:key', { preHandler: onlyImageEditors }, removeImage)
+  app.put('/api/gm/images/:key', { preHandler: gmOnly, bodyLimit: Number.MAX_SAFE_INTEGER }, saveImage)
+  app.delete('/api/gm/images/:key', { preHandler: gmOnly }, removeImage)
   app.get('/api/images/:key', async (req, reply) => {
     if (!meFrom(req)) return reply.code(401).send({ error: 'Nicht angemeldet.' })
     const d = images?.file((req.params as { key: string }).key)
     if (!d) return reply.code(404).send({ error: 'Kein Bild.' })
-    reply.header('Content-Type', d.mime).header('Content-Length', d.size).header('Cache-Control', 'private, max-age=31536000, immutable')
-    return reply.send(images!.stream(d.path))
+    return sendFile(reply, d)
   })
 
   app.put('/api/gm/crit-animations', { preHandler: gmOnly, bodyLimit: 512 * 1024 }, async (req, reply) => {
@@ -100,7 +108,7 @@ export function registerMediaRoutes(ctx: ServerContext) {
   })
   app.put('/api/gm/crit-animations/images/:id', { preHandler: gmOnly, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
     if (!critAnimations) return reply.code(503).send({ error: 'Kritische Animationen sind nicht eingerichtet.' })
-    if (!String(req.headers['content-type'] ?? '').startsWith('image/')) return reply.code(415).send({ error: 'Bitte ein Bild senden.' })
+    if (!hasType(req, reply, 'image/', 'Bitte ein Bild senden.')) return reply
     const error = await critAnimations.saveImage((req.params as { id: string }).id, req.body as Readable)
     return error ? reply.code(400).send({ error }) : { ok: true }
   })
@@ -117,12 +125,11 @@ export function registerMediaRoutes(ctx: ServerContext) {
     if (!meFrom(req)) return reply.code(401).send({ error: 'Nicht angemeldet.' })
     const file = critAnimations?.file((req.params as { id: string }).id)
     if (!file) return reply.code(404).send({ error: 'Bild nicht gefunden.' })
-    reply.header('Content-Type', file.mime).header('Content-Length', file.size).header('Cache-Control', 'private, max-age=31536000, immutable')
-    return reply.send(critAnimations!.stream(file.path))
+    return sendFile(reply, file)
   })
   app.put('/api/gm/sounds/:sound', { preHandler: gmOnly, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
     if (!sounds) return reply.code(503).send({ error: 'Klangeffekte sind nicht eingerichtet.' })
-    if (!String(req.headers['content-type'] ?? '').startsWith('audio/')) return reply.code(415).send({ error: 'Bitte eine Audiodatei senden.' })
+    if (!hasType(req, reply, 'audio/', 'Bitte eine Audiodatei senden.')) return reply
     const f = await sounds.save((req.params as { sound: string }).sound, req.body as Readable)
     return f ? reply.code(400).send({ error: f }) : { ok: true }
   })
@@ -140,7 +147,6 @@ export function registerMediaRoutes(ctx: ServerContext) {
     if (!meFrom(req)) return reply.code(401).send({ error: 'Nicht angemeldet.' })
     const d = sounds?.file((req.params as { file: string }).file)
     if (!d) return reply.code(404).send({ error: 'Kein Klang.' })
-    reply.header('Content-Type', d.mime).header('Content-Length', d.size).header('Cache-Control', 'private, max-age=31536000, immutable')
-    return reply.send(sounds!.stream(d.path))
+    return sendFile(reply, d)
   })
 }

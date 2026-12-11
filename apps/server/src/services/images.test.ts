@@ -6,7 +6,7 @@ import type { FastifyInstance } from 'fastify'
 import { loadCoreContent } from '@faden/content/contentFiles'
 import { buildApp, setGmPassword } from '../app.ts'
 import { Database } from '../db/index.ts'
-import { detectImage } from './images.ts'
+import { detectImage } from './mediaStore.ts'
 import { COOKIE } from '../auth.ts'
 
 const PASSWORD = 'ein-sicheres-sl-passwort'

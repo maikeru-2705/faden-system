@@ -9,21 +9,22 @@ import { loadCoreContent } from '@faden/content/contentFiles'
 import { nextTrack, type MusicTrack } from '@faden/game'
 import { buildApp, setGmPassword } from '../app.ts'
 import { CONFIG, Database } from '../db/index.ts'
-import { detectFormat, MAX_MUSIC_BYTES, MusicService } from './music.ts'
+import { MAX_MUSIC_BYTES, MusicService } from './music.ts'
+import { detectAudio } from './mediaStore.ts'
 import { COOKIE } from '../auth.ts'
 
 const PASSWORD = 'ein-sicheres-sl-passwort'
 /** Smallest "MP3": ID3 header + some content. */
 const MP3 = Buffer.concat([Buffer.from('ID3\x04\x00\x00\x00\x00\x00\x00', 'latin1'), Buffer.alloc(2000, 7)])
 
-describe('Formaterkennung (E-75)', () => {
+describe('Format detection (E-75)', () => {
   it('recognizes the formats at the start of the file', () => {
-    expect(detectFormat(MP3)?.mime).toBe('audio/mpeg')
-    expect(detectFormat(Buffer.from([0xff, 0xfb, 0x90, 0x00]))?.mime).toBe('audio/mpeg')
-    expect(detectFormat(Buffer.from('OggS\x00\x02', 'latin1'))?.mime).toBe('audio/ogg')
-    expect(detectFormat(Buffer.from('RIFF\x00\x00\x00\x00WAVEfmt ', 'latin1'))?.mime).toBe('audio/wav')
-    expect(detectFormat(Buffer.from('\x00\x00\x00\x20ftypM4A ', 'latin1'))?.mime).toBe('audio/mp4')
-    expect(detectFormat(Buffer.from('<html><script>', 'latin1'))).toBeNull()
+    expect(detectAudio(MP3)).toBe('mp3')
+    expect(detectAudio(Buffer.from([0xff, 0xfb, 0x90, 0x00]))).toBe('mp3')
+    expect(detectAudio(Buffer.from('OggS\x00\x02', 'latin1'))).toBe('ogg')
+    expect(detectAudio(Buffer.from('RIFF\x00\x00\x00\x00WAVEfmt ', 'latin1'))).toBe('wav')
+    expect(detectAudio(Buffer.from('\x00\x00\x00\x20ftypM4A ', 'latin1'))).toBe('m4a')
+    expect(detectAudio(Buffer.from('<html><script>', 'latin1'))).toBeNull()
   })
 })
 

@@ -3,28 +3,14 @@
  * Keys: "figur_<id>", "gegner_<vorlage>", "karte_<id>" (map image, E-105) or "szene_<id>" (E-102)
  * – also the file name, hence only a–z, 0–9, _.
  */
-import { createReadStream, existsSync, mkdirSync, readdirSync, renameSync, statSync, unlinkSync } from 'node:fs'
-import { open } from 'node:fs/promises'
+import { mkdirSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Readable } from 'node:stream'
-import { randomBytes } from 'node:crypto'
-import { streamToFile } from './upload.ts'
 import { UPLOAD_KEY } from '@faden/shared'
+import { detectImage, findMedia, IMAGE_FORMATS, receiveUpload, removeMedia, removeStaleUploads, type MediaFile } from './mediaStore.ts'
 
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 export const IMAGE_KEY = UPLOAD_KEY
-
-const FORMATE = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' } as const
-type Extension = keyof typeof FORMATE
-
-/** Format at the start of the file (deliberately not SVG: it could contain scripts). */
-export function detectImage(k: Buffer): Extension | null {
-  if (k.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'png'
-  if (k[0] === 0xff && k[1] === 0xd8 && k[2] === 0xff) return 'jpg'
-  if (k.subarray(0, 4).toString('latin1') === 'RIFF' && k.subarray(8, 12).toString('latin1') === 'WEBP') return 'webp'
-  if (k.subarray(0, 4).toString('latin1') === 'GIF8') return 'gif'
-  return null
-}
 
 export class ImageService {
   constructor(
@@ -32,6 +18,7 @@ export class ImageService {
     private changed: () => void,
   ) {
     mkdirSync(dir, { recursive: true })
+    removeStaleUploads(dir)
   }
 
   /** Key → version (modification time), so browsers reload a new image. */
@@ -44,49 +31,25 @@ export class ImageService {
     return out
   }
 
-  file(key: string): { path: string; mime: string; size: number } | undefined {
-    if (!IMAGE_KEY.test(key)) return undefined
-    for (const e of Object.keys(FORMATE) as Extension[]) {
-      const path = join(this.dir, `${key}.${e}`)
-      if (existsSync(path)) return { path, mime: FORMATE[e], size: statSync(path).size }
-    }
-    return undefined
+  file(key: string): MediaFile | undefined {
+    return IMAGE_KEY.test(key) ? findMedia(this.dir, key, IMAGE_FORMATS) : undefined
   }
 
   async save(key: string, stream: Readable): Promise<string | null> {
     if (!IMAGE_KEY.test(key)) return 'Ungültiger Schlüssel.'
-    // Random suffix: two simultaneous uploads for the same key must not share a temp file.
-    const tmp = join(this.dir, `${key}.${randomBytes(6).toString('hex')}.upload`)
-    const { tooLarge } = await streamToFile(stream, tmp, MAX_IMAGE_BYTES)
-    const away = () => existsSync(tmp) && unlinkSync(tmp)
-    if (tooLarge) return `Das Bild ist größer als ${MAX_IMAGE_BYTES / 1024 / 1024} MB.`
-    const fh = await open(tmp, 'r')
-    const head = Buffer.alloc(16)
-    await fh.read(head, 0, 16, 0)
-    await fh.close()
-    const extension = detectImage(head)
-    if (!extension) return (away(), 'Das ist kein unterstütztes Bild (PNG, JPEG, WebP, GIF).')
-    this.removeQuietly(key)
-    renameSync(tmp, join(this.dir, `${key}.${extension}`))
+    const r = await receiveUpload(stream, { dir: this.dir, name: key, maxBytes: MAX_IMAGE_BYTES, formats: IMAGE_FORMATS, detect: detectImage })
+    if (!r.ok)
+      return r.reason === 'tooLarge'
+        ? `Das Bild ist größer als ${MAX_IMAGE_BYTES / 1024 / 1024} MB.`
+        : 'Das ist kein unterstütztes Bild (PNG, JPEG, WebP, GIF).'
     this.changed()
     return null
   }
 
-  private removeQuietly(key: string) {
-    for (const e of Object.keys(FORMATE)) {
-      const p = join(this.dir, `${key}.${e}`)
-      if (existsSync(p)) unlinkSync(p)
-    }
-  }
-
   remove(key: string): boolean {
     if (!this.file(key)) return false
-    this.removeQuietly(key)
+    removeMedia(this.dir, key, IMAGE_FORMATS)
     this.changed()
     return true
-  }
-
-  stream(path: string) {
-    return createReadStream(path)
   }
 }

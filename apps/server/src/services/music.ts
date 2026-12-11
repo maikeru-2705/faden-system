@@ -2,28 +2,21 @@
  * Music at the table (E-75 to E-77): files in data/music, track list in the database,
  * shared playback state with automatic next track.
  */
-import { createReadStream, existsSync, mkdirSync, renameSync, statSync, unlinkSync } from 'node:fs'
-import { open } from 'node:fs/promises'
+import { existsSync, mkdirSync, statSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Readable } from 'node:stream'
 import { musicPosition, nextTrack, silentMusic, type MusicAction, type MusicTrack, type MusicState } from '@faden/game'
 import { CONFIG, type Database } from '../db/index.ts'
 import { shortId } from '../security.ts'
-import { streamToFile } from './upload.ts'
+import { AUDIO_FORMATS, detectAudio, receiveUpload, removeStaleUploads, type MediaFile } from './mediaStore.ts'
 
 export const MAX_MUSIC_BYTES = 60 * 1024 * 1024
 const ID = /^[A-Za-z0-9_-]{6,40}$/
 
-/** Detect the format from the start of the file (not from the extension or content type). */
-export function detectFormat(k: Buffer): { mime: string; extension: string } | null {
-  const s = (a: number, b: number) => k.subarray(a, b).toString('latin1')
-  if (s(0, 3) === 'ID3' || (k[0] === 0xff && (k[1]! & 0xe0) === 0xe0)) return { mime: 'audio/mpeg', extension: 'mp3' }
-  if (s(0, 4) === 'OggS') return { mime: 'audio/ogg', extension: 'ogg' }
-  if (s(0, 4) === 'RIFF' && s(8, 12) === 'WAVE') return { mime: 'audio/wav', extension: 'wav' }
-  if (s(4, 8) === 'ftyp') return { mime: 'audio/mp4', extension: 'm4a' }
-  if (s(0, 4) === 'fLaC') return { mime: 'audio/flac', extension: 'flac' }
-  return null
-}
+/** Formats for music tracks (WebM is not offered here). */
+const MUSIC_FORMATS = { mp3: AUDIO_FORMATS.mp3, ogg: AUDIO_FORMATS.ogg, wav: AUDIO_FORMATS.wav, m4a: AUDIO_FORMATS.m4a, flac: AUDIO_FORMATS.flac } as const
+type MusicExtension = keyof typeof MUSIC_FORMATS
+const extensionOf = (mime: string) => (Object.keys(MUSIC_FORMATS) as MusicExtension[]).find((e) => MUSIC_FORMATS[e] === mime) ?? 'bin'
 
 /** Music before a fight on the exploration map (E-132). */
 interface PreCombat {
@@ -46,6 +39,7 @@ export class MusicService {
     private random: () => number = Math.random,
   ) {
     mkdirSync(dir, { recursive: true })
+    removeStaleUploads(dir)
     const saved = db.config(CONFIG.musicState)
     this.status = saved ? { ...silentMusic(), ...(JSON.parse(saved) as MusicState) } : silentMusic()
     if (this.status.title && !this.trackTitle().some((t) => t.id === this.status.title))
@@ -58,29 +52,25 @@ export class MusicService {
   }
 
   /** File of a track (or undefined). */
-  file(id: string): { path: string; mime: string; size: number } | undefined {
+  file(id: string): MediaFile | undefined {
     if (!ID.test(id)) return undefined
     const t = this.trackTitle().find((x) => x.id === id)
     if (!t) return undefined
-    const path = join(this.dir, `${id}.${detectExtension(t.mime)}`)
+    const path = join(this.dir, `${id}.${extensionOf(t.mime)}`)
     return existsSync(path) ? { path, mime: t.mime, size: statSync(path).size } : undefined
   }
 
   /** Upload: stream into a temp file, limit the size, check the format, then accept. */
   async upload(stream: Readable, meta: { name: string; list: string; duration: number }): Promise<MusicTrack | string> {
     const id = shortId() + shortId()
-    const tmp = join(this.dir, `${id}.upload`)
-    const { size, tooLarge } = await streamToFile(stream, tmp, MAX_MUSIC_BYTES)
-    const away = () => existsSync(tmp) && unlinkSync(tmp)
-    if (tooLarge) return `Die Datei ist größer als ${MAX_MUSIC_BYTES / 1024 / 1024} MB.`
-    if (size === 0) return (away(), 'Die Datei ist leer.')
-    const fh = await open(tmp, 'r')
-    const head = Buffer.alloc(16)
-    await fh.read(head, 0, 16, 0)
-    await fh.close()
-    const format = detectFormat(head)
-    if (!format) return (away(), 'Das ist keine unterstützte Audiodatei (MP3, OGG/Opus, M4A, WAV, FLAC).')
-    renameSync(tmp, join(this.dir, `${id}.${format.extension}`))
+    const r = await receiveUpload(stream, { dir: this.dir, name: id, maxBytes: MAX_MUSIC_BYTES, formats: MUSIC_FORMATS, detect: detectAudio })
+    if (!r.ok)
+      return r.reason === 'tooLarge'
+        ? `Die Datei ist größer als ${MAX_MUSIC_BYTES / 1024 / 1024} MB.`
+        : r.reason === 'empty'
+          ? 'Die Datei ist leer.'
+          : 'Das ist keine unterstützte Audiodatei (MP3, OGG/Opus, M4A, WAV, FLAC).'
+    const { size } = r
     const list = meta.list.trim().slice(0, 40) || 'Allgemein'
     const pos = this.trackTitle().filter((t) => t.list === list).length
     const t: MusicTrack = {
@@ -89,7 +79,7 @@ export class MusicService {
       list,
       duration: Number.isFinite(meta.duration) && meta.duration > 0 && meta.duration < 24 * 3600 ? meta.duration : 0,
       pos,
-      mime: format.mime,
+      mime: MUSIC_FORMATS[r.extension],
       size,
     }
     this.db.createMusic(t)
@@ -233,10 +223,4 @@ export class MusicService {
   }
 
   /** File (whole or a range) as a stream, for range requests. */
-  stream(path: string, area?: { start: number; end: number }) {
-    return createReadStream(path, area)
-  }
 }
-
-const detectExtension = (mime: string) =>
-  ({ 'audio/mpeg': 'mp3', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/mp4': 'm4a', 'audio/flac': 'flac' })[mime] ?? 'bin'

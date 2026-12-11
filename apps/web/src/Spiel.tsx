@@ -40,11 +40,11 @@ import { Symbol, type SymbolName } from './Symbol.tsx'
 import { Settings } from './Einstellungen.tsx'
 import { inFormField, useKeyLayer } from './hooks/useKeyLayer.ts'
 
-type Tab = 'einheit' | 'protokoll' | 'sl'
-type View = 'spiel' | 'figuren' | 'werkstatt'
+type Tab = 'unit' | 'log' | 'gm'
+type View = 'game' | 'characters' | 'workshop'
 
-export function Game({ spiel: game }: { spiel: GameStatus }) {
-  const { stand: gameState, ich: me, befehl: command } = game
+export function Game({ game: game }: { game: GameStatus }) {
+  const { state: gameState, me: me, command: command } = game
   const [selection, setSelection] = useState<string | null>(null)
   /** Erkundung: zuletzt gezogene Figur, damit die Leiste Türen und Truhen neben ihr anbietet. */
   const [last, setLast] = useState<string | null>(null)
@@ -55,47 +55,41 @@ export function Game({ spiel: game }: { spiel: GameStatus }) {
   const [placing, setPlacingRaw] = useState<{ f: (x: number, y: number) => void } | null>(null)
   const setPlacing = useCallback((f: ((x: number, y: number) => void) | null) => setPlacingRaw(f ? { f } : null), [])
   const [message, setMessage] = useState<string | null>(null)
-  const [tab, setTab] = useState<Tab>('einheit')
-  const [view, setView] = useState<View>('spiel')
+  const [tab, setTab] = useState<Tab>('unit')
+  const [view, setView] = useState<View>('game')
   const [menuOpen, setMenuOpen] = useState(false)
-  const [mode, setMode] = useState<MenuMode>('menue')
+  const [mode, setMode] = useState<MenuMode>('menu')
   const [preview, setPreview] = useState<string[] | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
   const targetAnnouncementBefore = useRef<boolean | undefined>(undefined)
-  const isGm = me?.rolle === 'sl'
-  const controllable = useCallback((e: UnitState) => isGm || (e.seite === 'spieler' && e.spielerId === me?.id), [isGm, me?.id])
-  const selected = selection ? (gameState.einheiten[selection] ?? null) : null
-  const barCharacter = [selected, last ? gameState.einheiten[last] : undefined].find((e): e is UnitState => !!e && e.aktiv && controllable(e)) ?? null
+  const isGm = me?.role === 'gm'
+  const controllable = useCallback((e: UnitState) => isGm || (e.side === 'player' && e.playerId === me?.id), [isGm, me?.id])
+  const selected = selection ? (gameState.units[selection] ?? null) : null
+  const barCharacter = [selected, last ? gameState.units[last] : undefined].find((e): e is UnitState => !!e && e.active && controllable(e)) ?? null
   // Statusbild (E-116): Spieler sehen verbündete Einheiten an, die SL alle
   const [details, setDetails] = useState<string | null>(null)
-  const mayView = (u: UnitState) => isGm || u.seite === 'spieler'
-  const detailUnit = details ? gameState.einheiten[details] : undefined
+  const mayView = (u: UnitState) => isGm || u.side === 'player'
+  const detailUnit = details ? gameState.units[details] : undefined
   const closeDetails = useCallback(() => setDetails(null), [])
   // Erkundung (E-132): frei ziehen, kein Befehlsmenü
   const free = exploredFree(gameState)
   const canNow =
-    !free &&
-    !!selected &&
-    !gameState.aufstellung &&
-    controllable(selected) &&
-    canAct(selected) &&
-    !selected.hatGehandelt &&
-    (isGm || gameState.phase === 'spieler')
+    !free && !!selected && !gameState.deployment && controllable(selected) && canAct(selected) && !selected.hasActed && (isGm || gameState.phase === 'player')
 
   // Menü schließen, wenn die Einheit fertig ist oder die Auswahl wechselt
   useEffect(() => {
     if (!canNow) {
       setMenuOpen(false)
-      setMode('menue')
+      setMode('menu')
     }
   }, [canNow])
   // Nach dem Ziehen öffnet das Menü von selbst
   const movedBefore = useRef(false)
   useEffect(() => {
-    if (selected?.hatBewegt && !movedBefore.current && canNow) setMenuOpen(true)
-    movedBefore.current = !!selected?.hatBewegt
-  }, [selected?.hatBewegt, canNow])
+    if (selected?.hasMoved && !movedBefore.current && canNow) setMenuOpen(true)
+    movedBefore.current = !!selected?.hasMoved
+  }, [selected?.hasMoved, canNow])
 
   // Esc schließt Menü bzw. geht einen Schritt zurück
   // Only reached when no dialog or fight scene is open above the game (useKeyLayer)
@@ -110,11 +104,11 @@ export function Game({ spiel: game }: { spiel: GameStatus }) {
       if (e.key !== 'Escape') return false
       if (details) setDetails(null)
       else if (target) setTarget(null)
-      else if (mode !== 'menue') setMode('menue')
-      else if (selected && canNow && selected.hatBewegt && selected.vorher) {
+      else if (mode !== 'menu') setMode('menu')
+      else if (selected && canNow && selected.hasMoved && selected.before) {
         // „B“: Zug zurücknehmen (E-109)
         setMenuOpen(false)
-        void command({ typ: 'zug_zuruecknehmen', id: selected.id }).then(setMessage)
+        void command({ type: 'undo_turn', id: selected.id }).then(setMessage)
       } else if (menuOpen) setMenuOpen(false)
       else setSelection(null)
       return true
@@ -124,72 +118,72 @@ export function Game({ spiel: game }: { spiel: GameStatus }) {
 
   const baseContent = content
   const areas: Areas = useMemo(() => {
-    const empty: Areas = { bewegung: new Set(), angriff: new Set(), bedrohung: new Set(), ziele: new Set() }
-    if (!gameState.karte) return empty
+    const empty: Areas = { movement: new Set(), attack: new Set(), threat: new Set(), targets: new Set() }
+    if (!gameState.map) return empty
     const c = contentFor(gameState, baseContent)
-    if (showThreat) empty.bedrohung = threat(c, gameState, gameState.phase === 'spieler' ? 'gegner' : 'spieler')
-    if (!selected || !selected.aktiv) return empty
+    if (showThreat) empty.threat = threat(c, gameState, gameState.phase === 'player' ? 'enemy' : 'player')
+    if (!selected || !selected.active) return empty
     if (free) {
-      if (controllable(selected) && (isGm || !gameState.erkundung?.gesperrt)) {
-        empty.bewegung = new Set(explorationRange(c, gameState, selected.id, isGm).keys())
-        empty.bewegung.delete(`${selected.x},${selected.y}`)
-        empty.ohneFarbe = true
+      if (controllable(selected) && (isGm || !gameState.exploration?.locked)) {
+        empty.movement = new Set(explorationRange(c, gameState, selected.id, isGm).keys())
+        empty.movement.delete(`${selected.x},${selected.y}`)
+        empty.withoutColor = true
       }
       return empty
     }
     // Aufstellung (E-104): Startfelder zeigen
-    if (gameState.aufstellung) {
-      if (controllable(selected) && selected.seite === 'spieler')
-        empty.bewegung = new Set(gameState.aufstellung.filter((k) => k !== `${selected.x},${selected.y}`))
+    if (gameState.deployment) {
+      if (controllable(selected) && selected.side === 'player')
+        empty.movement = new Set(gameState.deployment.filter((k) => k !== `${selected.x},${selected.y}`))
       return empty
     }
     // Canto (E-99): nach der Aktion noch Restbewegung
-    if (controllable(selected) && selected.hatGehandelt && (selected.rest ?? 0) > 0) {
-      empty.bewegung = new Set(moveRange(c, gameState, selected.id).keys())
-      empty.bewegung.delete(`${selected.x},${selected.y}`)
+    if (controllable(selected) && selected.hasActed && (selected.rest ?? 0) > 0) {
+      empty.movement = new Set(moveRange(c, gameState, selected.id).keys())
+      empty.movement.delete(`${selected.x},${selected.y}`)
       return empty
     }
-    if (controllable(selected) && !selected.hatGehandelt && !selected.amBoden) {
-      if (!selected.hatBewegt && !menuOpen) {
-        empty.bewegung = new Set(moveRange(c, gameState, selected.id).keys())
-        empty.bewegung.delete(`${selected.x},${selected.y}`)
-        empty.angriff = attackRange(c, gameState, selected.id)
-        empty.heilung = staffRange(c, gameState, selected.id)
+    if (controllable(selected) && !selected.hasActed && !selected.downed) {
+      if (!selected.hasMoved && !menuOpen) {
+        empty.movement = new Set(moveRange(c, gameState, selected.id).keys())
+        empty.movement.delete(`${selected.x},${selected.y}`)
+        empty.attack = attackRange(c, gameState, selected.id)
+        empty.healing = staffRange(c, gameState, selected.id)
       }
-      if (!menuOpen || mode === 'angriff') {
+      if (!menuOpen || mode === 'attack') {
         const [min, max] = range(c, gameState, selected.id)
-        for (const u of Object.values(gameState.einheiten)) {
-          if (!u.aktiv || u.seite === selected.seite) continue
+        for (const u of Object.values(gameState.units)) {
+          if (!u.active || u.side === selected.side) continue
           const d = manhattan(selected, u)
-          if (d >= min && d <= max) empty.ziele.add(`${u.x},${u.y}`)
+          if (d >= min && d <= max) empty.targets.add(`${u.x},${u.y}`)
         }
-        if (mode === 'angriff') for (const u of attackable(gameState, selected)) empty.ziele.add(`${u.x},${u.y}`)
+        if (mode === 'attack') for (const u of attackable(gameState, selected)) empty.targets.add(`${u.x},${u.y}`)
       }
     }
     return empty
   }, [gameState, selected, showThreat, baseContent, menuOpen, mode, free, isGm, controllable])
 
   const onUnit = (id: string) => {
-    const u = gameState.einheiten[id]
+    const u = gameState.units[id]
     if (!u) return
     // Aufstellung: zweite eigene Einheit anklicken = tauschen
     if (
-      gameState.aufstellung &&
+      gameState.deployment &&
       selected &&
       selected.id !== id &&
       controllable(selected) &&
-      u.seite === 'spieler' &&
-      gameState.aufstellung.includes(`${u.x},${u.y}`)
+      u.side === 'player' &&
+      gameState.deployment.includes(`${u.x},${u.y}`)
     ) {
-      void command({ typ: 'aufstellen', id: selected.id, x: u.x, y: u.y }).then(setMessage)
+      void command({ type: 'deploy', id: selected.id, x: u.x, y: u.y }).then(setMessage)
       setSelection(null)
       return
     }
     // Gegner anklicken, während eine eigene Einheit gewählt ist: Ziel → Vorhersage
-    if (selected && controllable(selected) && u.seite !== selected.seite) {
+    if (selected && controllable(selected) && u.side !== selected.side) {
       if (canNow && attackable(gameState, selected).some((x) => x.id === id)) {
         setTarget(id)
-        setMode('angriff')
+        setMode('attack')
         setMenuOpen(true)
         return
       }
@@ -208,15 +202,15 @@ export function Game({ spiel: game }: { spiel: GameStatus }) {
     // Gewählte eigene Einheit noch einmal anklicken: Befehlsmenü an Ort und Stelle
     if (id === selection && canNow) {
       setMenuOpen((o) => !o)
-      setMode('menue')
+      setMode('menu')
       return
     }
     setSelection(id)
     setTarget(null)
     setRelocate(false)
     setMenuOpen(false)
-    setMode('menue')
-    setTab((r) => (r === 'sl' && isGm ? 'sl' : 'einheit'))
+    setMode('menu')
+    setTab((r) => (r === 'gm' && isGm ? 'gm' : 'unit'))
   }
 
   const onTile = async (x: number, y: number) => {
@@ -226,17 +220,17 @@ export function Game({ spiel: game }: { spiel: GameStatus }) {
     }
     if (relocate && selected && isGm) {
       setRelocate(false)
-      setMessage(await command({ typ: 'sl_einheit', id: selected.id, patch: { x, y } }))
+      setMessage(await command({ type: 'gm_unit', id: selected.id, patch: { x, y } }))
       return
     }
-    const onto = Object.values(gameState.einheiten).find((u) => u.aktiv && u.x === x && u.y === y)
+    const onto = Object.values(gameState.units).find((u) => u.active && u.x === x && u.y === y)
     if (onto) return onUnit(onto.id)
-    if (gameState.aufstellung && selected && areas.bewegung.has(`${x},${y}`)) {
-      setMessage(await command({ typ: 'aufstellen', id: selected.id, x, y }))
+    if (gameState.deployment && selected && areas.movement.has(`${x},${y}`)) {
+      setMessage(await command({ type: 'deploy', id: selected.id, x, y }))
       return
     }
-    if (selected && areas.bewegung.has(`${x},${y}`)) {
-      const m = await command(free ? { typ: 'erkunden_ziehen', id: selected.id, x, y } : { typ: 'bewegen', id: selected.id, x, y })
+    if (selected && areas.movement.has(`${x},${y}`)) {
+      const m = await command(free ? { type: 'explore_move', id: selected.id, x, y } : { type: 'move', id: selected.id, x, y })
       setMessage(m)
       // Erkundung (E-134): ein Klick, ein Zug; danach ist die Figur wieder abgewählt (die Leiste bietet Türen usw. weiter an)
       if (free && !m) {
@@ -247,7 +241,7 @@ export function Game({ spiel: game }: { spiel: GameStatus }) {
     }
     if (menuOpen) {
       setMenuOpen(false)
-      setMode('menue')
+      setMode('menu')
       setTarget(null)
       return
     }
@@ -255,24 +249,23 @@ export function Game({ spiel: game }: { spiel: GameStatus }) {
     setTarget(null)
   }
 
-  const encounter = gameState.begegnung ? content.begegnungen.get(gameState.begegnung) : undefined
-  const explorationMap = gameState.erkundung ? content.karten.get(gameState.erkundung.karte) : undefined
-  const trackTitle = encounter ? encounter.name : gameState.begegnung ? 'Kampf' : explorationMap ? explorationMap.name : 'Faden-System'
-  const own = Object.values(gameState.einheiten).filter((e) => e.aktiv && e.seite === 'spieler' && e.spielerId === me?.id)
+  const encounter = gameState.encounter ? content.encounters.get(gameState.encounter) : undefined
+  const explorationMap = gameState.exploration ? content.maps.get(gameState.exploration.map) : undefined
+  const trackTitle = encounter ? encounter.name : gameState.encounter ? 'Kampf' : explorationMap ? explorationMap.name : 'Faden-System'
+  const own = Object.values(gameState.units).filter((e) => e.active && e.side === 'player' && e.playerId === me?.id)
   // Kampfgespräche (E-133): vor der Kampfszene
-  const dialogue = useCombatDialogues(game.protokoll, gameState, game.bilder)
+  const dialogue = useCombatDialogues(game.log, gameState, game.images)
   // Die Karte zeigt Schaden, Niederlagen usw. erst, wenn Gespräch und Kampfszene vorbei sind (E-137)
   const [shownUntil, setShownUntil] = useState<number | null>(null)
   const mapStateBefore = useRef(gameState)
   const frozen =
-    !!dialogue.aktuell ||
-    (shownUntil !== null && game.protokoll.some((e) => e.seq > shownUntil && (e.ereignis.typ === 'kampf' || e.ereignis.typ === 'gespraech/gezeigt')))
+    !!dialogue.current || (shownUntil !== null && game.log.some((e) => e.seq > shownUntil && (e.event.type === 'combat' || e.event.type === 'dialogue/shown')))
   if (!frozen) mapStateBefore.current = gameState
   const mapState = frozen ? mapStateBefore.current : gameState
-  const hits = useHits(game.protokoll, frozen ? null : shownUntil)
+  const hits = useHits(game.log, frozen ? null : shownUntil)
   // Sieg/Niederlage (E-139): erst wenn die Karte nachgezogen hat und der Besiegte vergangen ist; dann Klang und Einblendung.
   // Beim Laden einer schon entschiedenen Begegnung gleich, ohne Klang. Von der SL ausgerufen: sofort.
-  const mapOutcome = mapState.ausgang ?? null
+  const mapOutcome = mapState.outcome ?? null
   const [showOutcome, setShowOutcome] = useState(!!mapOutcome)
   const outcomeBefore = useRef(mapOutcome)
   useEffect(() => {
@@ -294,39 +287,39 @@ export function Game({ spiel: game }: { spiel: GameStatus }) {
         // Musik verstummt, Fanfare und Einblendung kommen – alles im selben Moment (E-140)
         musicQuiet(true)
         setShowOutcome(true)
-        sfx(mapOutcome.art === 'sieg' ? 'sieg' : 'niederlage')
+        sfx(mapOutcome.kind === 'victory' ? 'victory' : 'defeat')
       },
       mapOutcome.auto ? FADE_OUT_MS + 150 : 0,
     )
     return () => clearTimeout(t)
   }, [mapOutcome])
   // Ein Porträt für das Vorwärmen der Kampfszene (E-106)
-  const portraitKey = Object.keys(game.bilder).find((k) => k.startsWith('figur_') || k.startsWith('gegner_'))
-  const prewarmImage = portraitKey ? `/api/bilder/${portraitKey}?v=${game.bilder[portraitKey]}` : null
-  useEventSounds(game.protokoll)
+  const portraitKey = Object.keys(game.images).find((k) => k.startsWith('figur_') || k.startsWith('gegner_'))
+  const prewarmImage = portraitKey ? `/api/bilder/${portraitKey}?v=${game.images[portraitKey]}` : null
+  useEventSounds(game.log)
   useEffect(() => {
-    if (gameState.zielAnsage && targetAnnouncementBefore.current !== true) sfx('zielansage')
-    targetAnnouncementBefore.current = !!gameState.zielAnsage
-  }, [gameState.zielAnsage])
+    if (gameState.targetAnnouncement && targetAnnouncementBefore.current !== true) sfx('objective')
+    targetAnnouncementBefore.current = !!gameState.targetAnnouncement
+  }, [gameState.targetAnnouncement])
   useEffect(() => void loadSounds(), [])
 
   const views: Array<[View, string, SymbolName]> = [
-    ['spiel', 'Spiel', 'karte'],
-    ['figuren', 'Figuren', 'figuren'],
-    ...(isGm ? ([['werkstatt', 'Werkstatt', 'werkstatt']] as Array<[View, string, SymbolName]>) : []),
+    ['game', 'Spiel', 'map'],
+    ['characters', 'Figuren', 'characters'],
+    ...(isGm ? ([['workshop', 'Werkstatt', 'workshop']] as Array<[View, string, SymbolName]>) : []),
   ]
 
   return (
     <div className="spiel">
       <header className="kopf">
         <div className="titel">
-          <strong className="titel-name">{view === 'werkstatt' ? 'Werkstatt' : view === 'figuren' ? 'Figuren' : trackTitle}</strong>
-          {view === 'spiel' && gameState.begegnung && (
+          <strong className="titel-name">{view === 'workshop' ? 'Werkstatt' : view === 'characters' ? 'Figuren' : trackTitle}</strong>
+          {view === 'game' && gameState.encounter && (
             <span className={`phase ${gameState.phase}`}>
-              {gameState.runde === 0 ? 'Hinterhalt' : `Runde ${gameState.runde}`} · {gameState.phase === 'spieler' ? 'Spielerphase' : 'Gegnerphase'}
+              {gameState.round === 0 ? 'Hinterhalt' : `Runde ${gameState.round}`} · {gameState.phase === 'player' ? 'Spielerphase' : 'Gegnerphase'}
             </span>
           )}
-          {view === 'spiel' && free && <span className="phase erkundung">Erkundung</span>}
+          {view === 'game' && free && <span className="phase exploration">Erkundung</span>}
         </div>
         <nav className="umschalter" aria-label="Ansicht">
           {views.map(([a, text, symbol]) => (
@@ -337,138 +330,138 @@ export function Game({ spiel: game }: { spiel: GameStatus }) {
           ))}
         </nav>
         <div className="kopf-rechts">
-          <MusicBar musik={game.musik} uhrVersatz={game.uhrVersatz} istSl={isGm} musikBefehl={game.musikBefehl} meldung={setMessage} />
+          <MusicBar music={game.music} clockOffset={game.clockOffset} isGm={isGm} musicCommand={game.musicCommand} message={setMessage} />
           <span
-            className={`verbindungs-punkt ${game.verbunden ? 'an' : 'aus'}`}
-            title={game.verbunden ? 'verbunden' : 'verbinde …'}
-            aria-label={game.verbunden ? 'verbunden' : 'Verbindung wird aufgebaut'}
+            className={`verbindungs-punkt ${game.connected ? 'an' : 'aus'}`}
+            title={game.connected ? 'verbunden' : 'verbinde …'}
+            aria-label={game.connected ? 'verbunden' : 'Verbindung wird aufgebaut'}
             role="status"
           />
-          <UserMenu name={me?.name ?? ''} rolle={isGm ? 'Spielleitung' : 'Spieler'} einstellungen={() => setSettingsOpen(true)} />
+          <UserMenu name={me?.name ?? ''} role={isGm ? 'Spielleitung' : 'Spieler'} settings={() => setSettingsOpen(true)} />
         </div>
       </header>
 
-      {(message || game.fehler) && (
+      {(message || game.error) && (
         <div className="meldung" role="alert">
-          <Symbol name="warnung" />
-          <span className="wachsen">{message ?? game.fehler}</span>
+          <Symbol name="warning" />
+          <span className="wachsen">{message ?? game.error}</span>
           <button
             className="leise symbol"
             onClick={() => {
               setMessage(null)
-              game.fehlerLoeschen()
+              game.clearError()
             }}
             aria-label="Meldung schließen"
           >
-            <Symbol name="schliessen" />
+            <Symbol name="close" />
           </button>
         </div>
       )}
 
-      {view === 'spiel' && gameState.begegnung && <TargetBar stand={gameState} />}
-      {view === 'spiel' && free && <ExplorationBar stand={gameState} gewaehlt={barCharacter} istSl={isGm} befehl={command} meldung={setMessage} />}
-      {view === 'spiel' && gameState.aufstellung && (
+      {view === 'game' && gameState.encounter && <TargetBar state={gameState} />}
+      {view === 'game' && free && <ExplorationBar state={gameState} selected={barCharacter} isGm={isGm} command={command} message={setMessage} />}
+      {view === 'game' && gameState.deployment && (
         <div className="aufstellung-leiste" role="status">
           <strong>Aufstellung</strong>
           <span className="wachsen">Eigene Einheit wählen, dann ein Startfeld oder eine andere eigene Einheit (tauschen). Die SL beginnt den Kampf.</span>
           {isGm && (
-            <button className="primaer" onClick={async () => setMessage(await command({ typ: 'kampf_beginnen' }))}>
+            <button className="primaer" onClick={async () => setMessage(await command({ type: 'begin_combat' }))}>
               Kampf beginnen
             </button>
           )}
         </div>
       )}
-      {me && <CheckRequests stand={gameState} ich={me} befehl={command} meldung={setMessage} />}
-      <LevelUp protokoll={game.protokoll} stand={gameState} />
-      {dialogue.aktuell && <CombatDialogue key={dialogue.aktuell.seq} gespraech={dialogue.aktuell} fertig={dialogue.weiter} />}
+      {me && <CheckRequests state={gameState} me={me} command={command} message={setMessage} />}
+      <LevelUp log={game.log} state={gameState} />
+      {dialogue.current && <CombatDialogue key={dialogue.current.seq} dialogue={dialogue.current} done={dialogue.further} />}
       <CombatScene
-        protokoll={game.protokoll}
-        stand={gameState}
-        bilder={game.bilder}
-        kritAnimationen={game.kritAnimationen}
-        pausiert={!!dialogue.aktuell}
-        gezeigtBis={setShownUntil}
+        log={game.log}
+        state={gameState}
+        images={game.images}
+        critAnimations={game.critAnimations}
+        paused={!!dialogue.current}
+        shownUntil={setShownUntil}
       />
-      <ScenePrewarm bild={prewarmImage} />
-      {view === 'spiel' && <PhaseBanner stand={gameState} />}
-      {view === 'spiel' && gameState.begegnung && gameState.zielAnsage && <TargetAnnouncement stand={gameState} befehl={command} />}
-      <EdgeHints protokoll={game.protokoll} stand={gameState} ichName={me?.name} />
-      {view !== 'werkstatt' && (
-        <SceneDisplay stand={gameState} bilder={game.bilder} istSl={isGm} namen={Object.fromEntries(game.anwesenheit.spieler.map((p) => [p.id, p.name]))} />
+      <ScenePrewarm image={prewarmImage} />
+      {view === 'game' && <PhaseBanner state={gameState} />}
+      {view === 'game' && gameState.encounter && gameState.targetAnnouncement && <TargetAnnouncement state={gameState} command={command} />}
+      <EdgeHints log={game.log} state={gameState} myName={me?.name} />
+      {view !== 'workshop' && (
+        <SceneDisplay state={gameState} images={game.images} isGm={isGm} names={Object.fromEntries(game.presence.player.map((p) => [p.id, p.name]))} />
       )}
-      <Settings offen={settingsOpen} istSl={!!isGm} schliessen={closeSettings} />
-      {view === 'figuren' && me ? (
+      <Settings open={settingsOpen} isGm={!!isGm} close={closeSettings} />
+      {view === 'characters' && me ? (
         <Characters
-          stand={gameState}
-          ich={me}
-          befehl={command}
-          bilder={game.bilder}
-          inhaltVersion={game.inhaltVersion}
-          spielerNamen={Object.fromEntries(game.anwesenheit.spieler.map((p) => [p.id, p.name]))}
+          state={gameState}
+          me={me}
+          command={command}
+          images={game.images}
+          contentVersion={game.contentVersion}
+          playerNames={Object.fromEntries(game.presence.player.map((p) => [p.id, p.name]))}
         />
-      ) : view === 'werkstatt' && isGm ? (
+      ) : view === 'workshop' && isGm ? (
         <Workshop
-          inhaltVersion={game.inhaltVersion}
-          stand={gameState}
-          bilder={game.bilder}
-          musik={game.musik}
-          befehl={command}
-          imSpielStarten={async (id) => {
-            setView('spiel')
+          contentVersion={game.contentVersion}
+          state={gameState}
+          images={game.images}
+          music={game.music}
+          command={command}
+          startInGame={async (id) => {
+            setView('game')
             setSelection(null)
             setTarget(null)
-            setMessage(await command({ typ: 'begegnung_starten', begegnung: id }))
+            setMessage(await command({ type: 'start_encounter', encounter: id }))
           }}
         />
       ) : (
         <main className="buehne">
           <GameMap
-            stand={mapState}
-            auswahl={selection}
-            bereiche={areas}
-            steuerbar={controllable}
-            onFeld={onTile}
-            onEinheit={onUnit}
-            bilder={game.bilder}
-            bedrohungZeigen={showThreat}
-            setBedrohungZeigen={setShowThreat}
-            eigene={own}
-            treffer={hits}
-            ueberlagerung={
+            state={mapState}
+            selection={selection}
+            areas={areas}
+            controllable={controllable}
+            onTile={onTile}
+            onUnit={onUnit}
+            images={game.images}
+            showThreat={showThreat}
+            setShowThreat={setShowThreat}
+            own={own}
+            hits={hits}
+            overlay={
               mapOutcome && showOutcome ? (
-                <OutcomeOverlay ausgang={mapOutcome} istSl={!!isGm} abschliessen={async () => setMessage(await command({ typ: 'begegnung_beenden' }))} />
+                <OutcomeOverlay outcome={mapOutcome} isGm={!!isGm} finish={async () => setMessage(await command({ type: 'end_encounter' }))} />
               ) : null
             }
-            vorschau={menuOpen ? preview : null}
-            istSl={isGm}
-            leerText={
+            preview={menuOpen ? preview : null}
+            isGm={isGm}
+            emptyText={
               isGm ? 'Noch keine Begegnung. Starte sie im Reiter „SL“ oder in der Werkstatt.' : 'Noch keine Begegnung. Die Spielleitung startet sie gleich.'
             }
-            menue={
-              menuOpen && selected && canNow && !gameState.ausgang
+            menu={
+              menuOpen && selected && canNow && !gameState.outcome
                 ? {
                     x: selected.x,
                     y: selected.y,
-                    inhalt: (
+                    content: (
                       <CommandMenu
-                        stand={gameState}
+                        state={gameState}
                         e={selected}
-                        modus={mode}
-                        setModus={setMode}
-                        ziel={target}
-                        setZiel={setTarget}
-                        befehl={command}
-                        meldung={setMessage}
-                        schliessen={() => {
+                        mode={mode}
+                        setMode={setMode}
+                        target={target}
+                        setTarget={setTarget}
+                        command={command}
+                        message={setMessage}
+                        close={() => {
                           setMenuOpen(false)
-                          setMode('menue')
+                          setMode('menu')
                           setTarget(null)
                         }}
-                        mehr={() => {
+                        more={() => {
                           setMenuOpen(false)
-                          setTab('einheit')
+                          setTab('unit')
                         }}
-                        setVorschau={setPreview}
+                        setPreview={setPreview}
                         details={() => setDetails(selected.id)}
                       />
                     ),
@@ -478,37 +471,37 @@ export function Game({ spiel: game }: { spiel: GameStatus }) {
           />
           <aside className="seite">
             <div role="tablist" className="reiter">
-              <button role="tab" aria-selected={tab === 'einheit'} onClick={() => setTab('einheit')}>
+              <button role="tab" aria-selected={tab === 'unit'} onClick={() => setTab('unit')}>
                 Einheit
               </button>
-              <button role="tab" aria-selected={tab === 'protokoll'} onClick={() => setTab('protokoll')}>
+              <button role="tab" aria-selected={tab === 'log'} onClick={() => setTab('log')}>
                 Protokoll
               </button>
               {isGm && (
-                <button role="tab" aria-selected={tab === 'sl'} onClick={() => setTab('sl')}>
+                <button role="tab" aria-selected={tab === 'gm'} onClick={() => setTab('gm')}>
                   SL
                 </button>
               )}
             </div>
-            {tab === 'einheit' &&
+            {tab === 'unit' &&
               (selected ? (
                 <UnitPanel
-                  stand={gameState}
-                  einheit={selected}
-                  ziel={target}
-                  setZiel={setTarget}
-                  steuerbar={controllable(selected)}
-                  befehl={command}
-                  meldung={setMessage}
+                  state={gameState}
+                  unit={selected}
+                  target={target}
+                  setTarget={setTarget}
+                  controllable={controllable(selected)}
+                  command={command}
+                  message={setMessage}
                   {...(mayView(selected) ? { details: () => setDetails(selected.id) } : {})}
                 />
               ) : (
                 <section className="panel leer-hinweis">
-                  <Symbol name="karte" groesse={28} />
+                  <Symbol name="map" size={28} />
                   <p className="hinweis">
                     {free
                       ? 'Erkundung: Eine eigene Figur anklicken, dann ein Feld – ohne Züge. Danach ist sie abgewählt; für den nächsten Zug wieder anklicken. Türen und Truhen öffnet ihr in der Leiste oben, wenn ihr daneben steht.'
-                      : gameState.karte
+                      : gameState.map
                         ? 'Eine eigene Einheit anklicken: Blau zeigt, wohin sie kann, Rot, wen sie erreicht. Nach dem Ziehen erscheinen die Befehle neben ihr; noch einmal anklicken öffnet sie an Ort und Stelle.'
                         : isGm
                           ? 'Im Reiter „SL“ Spieler einladen, Erben zuteilen und eine Begegnung starten.'
@@ -516,26 +509,24 @@ export function Game({ spiel: game }: { spiel: GameStatus }) {
                   </p>
                 </section>
               ))}
-            {tab === 'protokoll' && me && (
-              <LogPanel stand={gameState} protokoll={game.protokoll} ich={me} befehl={command} meldung={setMessage} anwesenheit={game.anwesenheit} />
-            )}
-            {tab === 'sl' && isGm && (
+            {tab === 'log' && me && <LogPanel state={gameState} log={game.log} me={me} command={command} message={setMessage} presence={game.presence} />}
+            {tab === 'gm' && isGm && (
               <GmPanel
-                stand={gameState}
-                anwesenheit={game.anwesenheit}
-                auswahl={selected}
-                befehl={command}
-                rueckgaengig={game.rueckgaengig}
-                meldung={setMessage}
-                versetzen={relocate}
-                setVersetzen={setRelocate}
-                musikBefehl={game.musikBefehl}
-                platzieren={placing?.f ?? null}
-                setPlatzieren={setPlacing}
+                state={gameState}
+                presence={game.presence}
+                selection={selected}
+                command={command}
+                undo={game.undo}
+                message={setMessage}
+                relocate={relocate}
+                setRelocate={setRelocate}
+                musicCommand={game.musicCommand}
+                placing={placing?.f ?? null}
+                setPlacing={setPlacing}
               />
             )}
           </aside>
-          {detailUnit && mayView(detailUnit) && <UnitDetails stand={gameState} e={detailUnit} bilder={game.bilder} schliessen={closeDetails} />}
+          {detailUnit && mayView(detailUnit) && <UnitDetails state={gameState} e={detailUnit} images={game.images} close={closeDetails} />}
         </main>
       )}
     </div>
@@ -543,7 +534,7 @@ export function Game({ spiel: game }: { spiel: GameStatus }) {
 }
 
 /** Nutzermenü in der Kopfzeile: Name, Rolle, Abmelden. */
-function UserMenu({ name, rolle: role, einstellungen: settings }: { name: string; rolle: string; einstellungen: () => void }) {
+function UserMenu({ name, role: role, settings: settings }: { name: string; role: string; settings: () => void }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -573,10 +564,10 @@ function UserMenu({ name, rolle: role, einstellungen: settings }: { name: string
               settings()
             }}
           >
-            <Symbol name="zahnrad" /> Einstellungen
+            <Symbol name="gear" /> Einstellungen
           </button>
-          <button role="menuitem" className="leise" onClick={() => api.abmelden().finally(() => (location.href = '/'))}>
-            <Symbol name="abmelden" /> Abmelden
+          <button role="menuitem" className="leise" onClick={() => api.logout().finally(() => (location.href = '/'))}>
+            <Symbol name="logout" /> Abmelden
           </button>
         </div>
       )}
@@ -590,10 +581,10 @@ function UserMenu({ name, rolle: role, einstellungen: settings }: { name: string
  */
 function useHits(log: StoredEvent[], until: number | null) {
   const seen = useRef<number | null>(null)
-  const [hits, setHits] = useState<Record<string, { text: string; krit: boolean; n: number }>>({})
+  const [hits, setHits] = useState<Record<string, { text: string; crit: boolean; n: number }>>({})
   // One timer for hiding the markers: a new hit restarts it (the old one would wipe the new markers early)
   const away = useRef<ReturnType<typeof setTimeout>>()
-  const show = useCallback((x: Record<string, { text: string; krit: boolean; n: number }>) => {
+  const show = useCallback((x: Record<string, { text: string; crit: boolean; n: number }>) => {
     setHits(x)
     clearTimeout(away.current)
     away.current = setTimeout(() => setHits({}), 1300)
@@ -608,16 +599,15 @@ function useHits(log: StoredEvent[], until: number | null) {
     // Nach „Zurücknehmen“ ist das Protokoll kürzer: dort weiterzählen
     if (last < seen.current) seen.current = last
     // Gambits (E-96) zeigen ihre Treffer sofort auf der Karte
-    const gambits = log.filter((e) => e.seq > seen.current! && e.ereignis.typ === 'aktion/wirkung' && !!e.ereignis.treffer?.length)
+    const gambits = log.filter((e) => e.seq > seen.current! && e.event.type === 'action/effect' && !!e.event.hits?.length)
     if (gambits.length) {
-      const x: Record<string, { text: string; krit: boolean; n: number }> = {}
+      const x: Record<string, { text: string; crit: boolean; n: number }> = {}
       for (const e of gambits) {
-        const w = e.ereignis as Extract<typeof e.ereignis, { typ: 'aktion/wirkung' }>
-        for (const t of w.treffer ?? [])
-          x[t.id] = { text: t.getroffen ? (t.schaden > 0 ? `−${t.schaden}` : (t.zustand ?? 'Treffer')) : 'Verfehlt', krit: false, n: e.seq }
+        const w = e.event as Extract<typeof e.event, { type: 'action/effect' }>
+        for (const t of w.hits ?? []) x[t.id] = { text: t.hit ? (t.damage > 0 ? `−${t.damage}` : (t.status ?? 'Treffer')) : 'Verfehlt', crit: false, n: e.seq }
       }
       show(x)
-      sfx(Object.values(x).some((t) => t.text !== 'Verfehlt') ? 'treffer' : 'verfehlt')
+      sfx(Object.values(x).some((t) => t.text !== 'Verfehlt') ? 'hit' : 'miss')
     }
     seen.current = Math.max(seen.current, last)
   }, [log, show])
@@ -629,29 +619,29 @@ function useHits(log: StoredEvent[], until: number | null) {
     const before = combatUntil.current
     combatUntil.current = until
     if (before === null) return // erster Stand: nichts Altes zeigen
-    const isNew = log.filter((e) => e.seq > before && e.seq <= until && e.ereignis.typ === 'kampf')
+    const isNew = log.filter((e) => e.seq > before && e.seq <= until && e.event.type === 'combat')
     if (isNew.length === 0) return
     // Mit Kampfszene klang es dort; ohne klingt der Treffer auf der Karte
-    const withoutScene = readSceneSetting() === 'aus'
+    const withoutScene = readSceneSetting() === 'off'
     const t = setTimeout(() => {
-      const x: Record<string, { text: string; krit: boolean; n: number }> = {}
+      const x: Record<string, { text: string; crit: boolean; n: number }> = {}
       for (const e of isNew) {
-        const k = e.ereignis as Extract<typeof e.ereignis, { typ: 'kampf' }>
+        const k = e.event as Extract<typeof e.event, { type: 'combat' }>
         for (const [who, id] of [
-          ['attacker', k.verteidiger],
-          ['defender', k.angreifer],
+          ['attacker', k.defender],
+          ['defender', k.attacker],
         ] as const) {
-          const strikesList = k.schlaege.filter((s: Strike) => s.by === who)
+          const strikesList = k.strikes.filter((s: Strike) => s.by === who)
           if (!strikesList.length) continue
           const damage = strikesList.reduce((a: number, s: Strike) => a + (s.hit ? s.damage : 0), 0)
-          x[id] = { text: damage > 0 ? `−${damage}` : 'Verfehlt', krit: strikesList.some((s: Strike) => s.crit && s.hit), n: e.seq }
+          x[id] = { text: damage > 0 ? `−${damage}` : 'Verfehlt', crit: strikesList.some((s: Strike) => s.crit && s.hit), n: e.seq }
         }
       }
       show(x)
       // Ohne Kampfszene klingt der Treffer auf der Karte
       if (withoutScene) {
         const stats = Object.values(x)
-        sfx(stats.some((w) => w.krit) ? 'krit' : stats.some((w) => w.text !== 'Verfehlt') ? 'treffer' : 'verfehlt')
+        sfx(stats.some((w) => w.crit) ? 'crit' : stats.some((w) => w.text !== 'Verfehlt') ? 'hit' : 'miss')
       }
     }, 0)
     return () => clearTimeout(t)
@@ -662,35 +652,35 @@ function useHits(log: StoredEvent[], until: number | null) {
 
 /** Erkundung (E-132): Hinweis, Sperre und Türen/Truhen/Hebel neben der gewählten Figur. */
 function ExplorationBar({
-  stand: gameState,
-  gewaehlt: selected,
-  istSl: isGm,
-  befehl: command,
-  meldung: message,
+  state: gameState,
+  selected: selected,
+  isGm: isGm,
+  command: command,
+  message: message,
 }: {
-  stand: GameStatus['stand']
-  gewaehlt: UnitState | null
-  istSl: boolean
-  befehl: GameStatus['befehl']
-  meldung: (m: string | null) => void
+  state: GameStatus['state']
+  selected: UnitState | null
+  isGm: boolean
+  command: GameStatus['command']
+  message: (m: string | null) => void
 }) {
-  const map = gameState.karte ? content.karten.get(gameState.karte) : undefined
+  const map = gameState.map ? content.maps.get(gameState.map) : undefined
   const near =
     selected && map
-      ? map.objekte.filter(
+      ? map.objects.filter(
           (o) =>
-            ['tuer', 'truhe', 'hebel'].includes(o.art) &&
-            manhattan(selected, { x: o.feld[0], y: o.feld[1] }) <= 1 &&
-            !gameState.geoeffnet.includes(`${o.feld[0]},${o.feld[1]}`) &&
-            (o.art !== 'tuer' || o.geschlossen),
+            ['door', 'chest', 'lever'].includes(o.kind) &&
+            manhattan(selected, { x: o.tile[0], y: o.tile[1] }) <= 1 &&
+            !gameState.opened.includes(`${o.tile[0]},${o.tile[1]}`) &&
+            (o.kind !== 'door' || o.closed),
         )
       : []
-  const doIt = { tuer: 'öffnen', truhe: 'öffnen', hebel: 'umlegen' } as Record<string, string>
+  const doIt = { door: 'öffnen', chest: 'öffnen', lever: 'umlegen' } as Record<string, string>
   return (
     <div className="erkundung-leiste" role="status">
       <strong>Erkundung</strong>
       <span className="wachsen">
-        {gameState.erkundung?.gesperrt && !isGm
+        {gameState.exploration?.locked && !isGm
           ? 'Die Spielleitung hat die Bewegung angehalten.'
           : selected
             ? `${selected.name}: ein Feld anklicken. Esc oder die Figur noch einmal anklicken hebt die Auswahl auf.`
@@ -698,8 +688,8 @@ function ExplorationBar({
       </span>
       {selected &&
         near.map((o) => (
-          <button key={`${o.feld}`} onClick={async () => message(await command({ typ: 'interagieren', id: selected.id, x: o.feld[0], y: o.feld[1] }))}>
-            {o.name} {doIt[o.art]}
+          <button key={`${o.tile}`} onClick={async () => message(await command({ type: 'interact', id: selected.id, x: o.tile[0], y: o.tile[1] }))}>
+            {o.name} {doIt[o.kind]}
           </button>
         ))}
     </div>
@@ -707,21 +697,21 @@ function ExplorationBar({
 }
 
 /** Ziel der Begegnung für alle, mit Fortschritt (E-84). Der SL-Text mit Spoilern bleibt im SL-Reiter. */
-function TargetBar({ stand: gameState }: { stand: GameStatus['stand'] }) {
+function TargetBar({ state: gameState }: { state: GameStatus['state'] }) {
   const s = victoryState(contentFor(gameState), gameState)
   if (!s) return null
   return (
     <div className="ziel-leiste" role="status" aria-label="Ziel der Begegnung">
       <strong>Ziel</strong>
-      {s.nurSl ? (
+      {s.gmOnly ? (
         <span className="hinweis">sagt die Spielleitung an</span>
       ) : (
-        s.zeilen.map((z, i) => (
-          <span key={i} className={`ziel ${z.erfuellt ? 'erfuellt' : ''}`}>
+        s.rows.map((z, i) => (
+          <span key={i} className={`target ${z.fulfilled ? 'erfuellt' : ''}`}>
             {i > 0 && <span className="oder">oder</span>}
-            {z.erfuellt && <Symbol name="haken" groesse={14} />}
+            {z.fulfilled && <Symbol name="check" size={14} />}
             {z.text}
-            <span className="fortschritt">({z.fortschritt})</span>
+            <span className="fortschritt">({z.progress})</span>
           </span>
         ))
       )}

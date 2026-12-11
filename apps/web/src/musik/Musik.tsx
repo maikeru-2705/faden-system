@@ -10,46 +10,46 @@ import { useDialogFocus } from '../hooks/useDialogFocus.ts'
 const SUGGESTIONS = ['Kampf', 'Boss', 'Erkundung', 'Lager', 'Stimmung', 'Spannung']
 
 interface Props {
-  musik: MusicData | null
-  uhrVersatz: number
-  istSl: boolean
-  musikBefehl: (a: MusicAction) => Promise<string | null>
-  meldung: (t: string | null) => void
+  music: MusicData | null
+  clockOffset: number
+  isGm: boolean
+  musicCommand: (a: MusicAction) => Promise<string | null>
+  message: (t: string | null) => void
 }
 
-export function MusicBar({ musik: music, uhrVersatz: clockOffset, istSl: isGm, musikBefehl: musicCommand, meldung: message }: Props) {
+export function MusicBar({ music: music, clockOffset: clockOffset, isGm: isGm, musicCommand: musicCommand, message: message }: Props) {
   const w = useMusicPlayback(music, clockOffset)
   const [open, setOpen] = useState(false)
   if (!music) return null
-  const z = music.zustand
+  const z = music.status
   const off = async (a: MusicAction) => message(await musicCommand(a))
   return (
     <div className="musik-leiste" role="group" aria-label="Musik">
-      {w.blockiert && w.laeuft && (
+      {w.blocked && w.running && (
         <button className="ton-an" onClick={w.tonAn}>
           🔊 Ton an
         </button>
       )}
-      <span className={`musik-titel ${w.laeuft ? 'laeuft' : ''}`} title={w.titel ? `${w.titel.name} (${w.titel.liste})` : 'Keine Musik'}>
-        ♪ {w.titel ? w.titel.name : 'Stille'}
-        {w.titel && !w.laeuft ? ' (Pause)' : ''}
+      <span className={`musik-titel ${w.running ? 'laeuft' : ''}`} title={w.title ? `${w.title.name} (${w.title.list})` : 'Keine Musik'}>
+        ♪ {w.title ? w.title.name : 'Stille'}
+        {w.title && !w.running ? ' (Pause)' : ''}
       </span>
       {isGm && (
         <>
           <button
             className="symbol"
-            aria-label={w.laeuft ? 'Pause' : 'Abspielen'}
-            title={w.laeuft ? 'Pause' : 'Abspielen'}
-            onClick={() => off({ art: w.laeuft ? 'pause' : 'fortsetzen' })}
+            aria-label={w.running ? 'Pause' : 'Abspielen'}
+            title={w.running ? 'Pause' : 'Abspielen'}
+            onClick={() => off({ kind: w.running ? 'pause' : 'resume' })}
           >
-            {w.laeuft ? '❚❚' : '▶'}
+            {w.running ? '❚❚' : '▶'}
           </button>
           <button
             className="symbol"
             aria-label="Nächster Titel"
             title="Nächster Titel"
-            onClick={() => off({ art: 'naechster' })}
-            disabled={music.titel.length === 0}
+            onClick={() => off({ kind: 'next' })}
+            disabled={music.title.length === 0}
           >
             ⏭
           </button>
@@ -57,11 +57,11 @@ export function MusicBar({ musik: music, uhrVersatz: clockOffset, istSl: isGm, m
       )}
       <button
         className="symbol"
-        aria-label={w.stumm ? 'Ton einschalten' : 'Stumm schalten'}
-        title={w.stumm ? 'Ton einschalten' : 'Stumm'}
-        onClick={() => w.setStumm(!w.stumm)}
+        aria-label={w.muted ? 'Ton einschalten' : 'Stumm schalten'}
+        title={w.muted ? 'Ton einschalten' : 'Stumm'}
+        onClick={() => w.setMuted(!w.muted)}
       >
-        {w.stumm || w.lautstaerke === 0 ? '🔇' : '🔈'}
+        {w.muted || w.volume === 0 ? '🔇' : '🔈'}
       </button>
       <input
         className="lautstaerke"
@@ -69,10 +69,10 @@ export function MusicBar({ musik: music, uhrVersatz: clockOffset, istSl: isGm, m
         min={0}
         max={1}
         step={0.05}
-        value={w.lautstaerke}
+        value={w.volume}
         onChange={(e) => {
-          w.setLautstaerke(Number(e.target.value))
-          if (w.stumm) w.setStumm(false)
+          w.setVolume(Number(e.target.value))
+          if (w.muted) w.setMuted(false)
         }}
         aria-label="Lautstärke (nur für dich)"
         title="Lautstärke (nur für dich)"
@@ -84,14 +84,14 @@ export function MusicBar({ musik: music, uhrVersatz: clockOffset, istSl: isGm, m
       )}
       {open && isGm && (
         <MusicWindow
-          musik={music}
-          zustandPosition={w.position}
-          titel={w.titel}
-          laeuft={w.laeuft}
-          aus={off}
-          schliessen={() => setOpen(false)}
-          wiederholen={z.wiederholen}
-          zufall={z.zufall}
+          music={music}
+          statusPosition={w.position}
+          title={w.title}
+          running={w.running}
+          off={off}
+          close={() => setOpen(false)}
+          repeat={z.repeat}
+          random={z.random}
         />
       )}
     </div>
@@ -99,23 +99,23 @@ export function MusicBar({ musik: music, uhrVersatz: clockOffset, istSl: isGm, m
 }
 
 function MusicWindow({
-  musik: music,
-  zustandPosition: statusPosition,
-  titel: trackTitle,
-  laeuft: running,
-  aus: off,
-  schliessen: close,
-  wiederholen: repeat,
-  zufall: random,
+  music: music,
+  statusPosition: statusPosition,
+  title: trackTitle,
+  running: running,
+  off: off,
+  close: close,
+  repeat: repeat,
+  random: random,
 }: {
-  musik: MusicData
-  zustandPosition: () => number
-  titel: MusicTrack | undefined
-  laeuft: boolean
-  aus: (a: MusicAction) => void
-  schliessen: () => void
-  wiederholen: Repeat
-  zufall: boolean
+  music: MusicData
+  statusPosition: () => number
+  title: MusicTrack | undefined
+  running: boolean
+  off: (a: MusicAction) => void
+  close: () => void
+  repeat: Repeat
+  random: boolean
 }) {
   const [list, setList] = useState('Kampf')
   const [status, setStatus] = useState<string[]>([])
@@ -125,7 +125,7 @@ function MusicWindow({
   const [drag, setDrag] = useState<number | null>(null)
   const release = () => {
     if (drag === null) return
-    off({ art: 'springen', position: drag })
+    off({ kind: 'jump', position: drag })
     setDrag(null)
   }
 
@@ -146,9 +146,9 @@ function MusicWindow({
 
   const listen = useMemo(() => {
     const m = new Map<string, MusicTrack[]>()
-    for (const t of music.titel) m.set(t.liste, [...(m.get(t.liste) ?? []), t])
+    for (const t of music.title) m.set(t.list, [...(m.get(t.list) ?? []), t])
     return [...m.entries()].sort(([a], [b]) => a.localeCompare(b))
-  }, [music.titel])
+  }, [music.title])
   const allLists = [...new Set([...listen.map(([l]) => l), ...SUGGESTIONS])]
 
   const upload = async (files: FileList) => {
@@ -157,7 +157,7 @@ function MusicWindow({
       setStatus((s) => [...s, `${name}: lädt …`])
       const duration = await length(d)
       try {
-        await api.musikHochladen(d, name, list, duration)
+        await api.uploadMusic(d, name, list, duration)
         setStatus((s) => s.map((x) => (x === `${name}: lädt …` ? `${name}: fertig (${mmss(duration)})` : x)))
       } catch (err) {
         setStatus((s) => s.map((x) => (x === `${name}: lädt …` ? `${name}: ${(err as Error).message}` : x)))
@@ -179,7 +179,7 @@ function MusicWindow({
           <p className="musik-jetzt">
             {trackTitle ? (
               <>
-                <strong>{trackTitle.name}</strong> <span className="hinweis">· {trackTitle.liste}</span>
+                <strong>{trackTitle.name}</strong> <span className="hinweis">· {trackTitle.list}</span>
               </>
             ) : (
               <span className="hinweis">Es läuft nichts.</span>
@@ -188,14 +188,14 @@ function MusicWindow({
           {trackTitle && (
             <label>
               <span>
-                {mmss(drag ?? position)} / {mmss(trackTitle.dauer)}
+                {mmss(drag ?? position)} / {mmss(trackTitle.duration)}
               </span>
               <input
                 type="range"
                 min={0}
-                max={Math.max(1, trackTitle.dauer)}
+                max={Math.max(1, trackTitle.duration)}
                 step={1}
-                value={drag ?? Math.min(position, trackTitle.dauer || position)}
+                value={drag ?? Math.min(position, trackTitle.duration || position)}
                 onChange={(e) => setDrag(Number(e.target.value))}
                 onPointerUp={release}
                 onKeyUp={release}
@@ -205,21 +205,21 @@ function MusicWindow({
             </label>
           )}
           <div className="knopf-reihe">
-            <button className="primaer" onClick={() => off({ art: running ? 'pause' : 'fortsetzen' })} disabled={music.titel.length === 0}>
+            <button className="primaer" onClick={() => off({ kind: running ? 'pause' : 'resume' })} disabled={music.title.length === 0}>
               {running ? '❚❚ Pause' : '▶ Abspielen'}
             </button>
-            <button onClick={() => off({ art: 'naechster' })} disabled={music.titel.length === 0}>
+            <button onClick={() => off({ kind: 'next' })} disabled={music.title.length === 0}>
               ⏭ Nächster
             </button>
-            <button onClick={() => off({ art: 'stopp' })} disabled={!trackTitle}>
+            <button onClick={() => off({ kind: 'stop' })} disabled={!trackTitle}>
               ⏹ Stopp
             </button>
           </div>
           <div className="zeile">
             <label className="check">
-              <input type="checkbox" checked={random} onChange={(e) => off({ art: 'zufall', an: e.target.checked })} /> Zufall
+              <input type="checkbox" checked={random} onChange={(e) => off({ kind: 'shuffle', on: e.target.checked })} /> Zufall
             </label>
-            <select value={repeat} onChange={(e) => off({ art: 'wiederholen', modus: e.target.value as Repeat })} aria-label="Wiederholen">
+            <select value={repeat} onChange={(e) => off({ kind: 'repeat', mode: e.target.value as Repeat })} aria-label="Wiederholen">
               <option value="liste">Liste wiederholen</option>
               <option value="titel">Titel wiederholen</option>
               <option value="aus">Nicht wiederholen</option>
@@ -270,24 +270,24 @@ function MusicWindow({
               <ul className="liste musik-titelliste">
                 {trackList.map((t) => (
                   <li key={t.id} className={t.id === trackTitle?.id ? 'aktiv' : ''}>
-                    <button className="symbol" onClick={() => off({ art: 'spielen', titel: t.id })} aria-label={`${t.name} abspielen`} title="Abspielen">
+                    <button className="symbol" onClick={() => off({ kind: 'play', title: t.id })} aria-label={`${t.name} abspielen`} title="Abspielen">
                       ▶
                     </button>
                     <input
                       defaultValue={t.name}
                       aria-label="Name"
-                      onBlur={(e) => e.target.value.trim() && e.target.value !== t.name && api.musikAendern(t.id, { name: e.target.value })}
+                      onBlur={(e) => e.target.value.trim() && e.target.value !== t.name && api.changeMusic(t.id, { name: e.target.value })}
                     />
-                    <select value={t.liste} onChange={(e) => api.musikAendern(t.id, { liste: e.target.value })} aria-label="Liste">
+                    <select value={t.list} onChange={(e) => api.changeMusic(t.id, { list: e.target.value })} aria-label="Liste">
                       {allLists.map((l) => (
                         <option key={l} value={l}>
                           {l}
                         </option>
                       ))}
                     </select>
-                    <span className="hinweis zahl">{mmss(t.dauer)}</span>
+                    <span className="hinweis zahl">{mmss(t.duration)}</span>
                     {remove === t.id ? (
-                      <button onClick={() => api.musikLoeschen(t.id).finally(() => setRemove(null))}>Löschen?</button>
+                      <button onClick={() => api.deleteMusic(t.id).finally(() => setRemove(null))}>Löschen?</button>
                     ) : (
                       <button className="leise symbol" onClick={() => setRemove(t.id)} aria-label={`${t.name} löschen`} title="Löschen">
                         ✕

@@ -5,35 +5,35 @@
 import { DEFAULT_LEGEND, type Encounter, type GameMap } from '@faden/content'
 
 export type Tile = [number, number]
-export type Zone = GameMap['zonen'][number]
-export type MapObject = GameMap['objekte'][number]
+export type Zone = GameMap['zones'][number]
+export type MapObject = GameMap['objects'][number]
 
-export const widthOf = (k: GameMap) => k.zeilen[0]?.length ?? 0
-export const heightOf = (k: GameMap) => k.zeilen.length
+export const widthOf = (k: GameMap) => k.rows[0]?.length ?? 0
+export const heightOf = (k: GameMap) => k.rows.length
 export const onField = (k: GameMap, [x, y]: Tile) => x >= 0 && y >= 0 && x < widthOf(k) && y < heightOf(k)
 
 /** Reserve-Zeichen, falls eine Geländeart nicht in der Standardlegende steht. */
 const RESERVE = 'ABCDEGHIJKLMNOPQUVXYZabcdefghijklmopqtuvyz0123456789+*=%&$!?<>^'
 
 /** Liefert das Zeichen für eine Geländeart und ergänzt die Legende, falls nötig. */
-export function charFor(k: GameMap, terrain: string): { karte: GameMap; zeichen: string } {
-  const existing = Object.entries(k.legende).find(([, g]) => g === terrain)?.[0]
-  if (existing) return { karte: k, zeichen: existing }
+export function charFor(k: GameMap, terrain: string): { map: GameMap; char: string } {
+  const existing = Object.entries(k.legend).find(([, g]) => g === terrain)?.[0]
+  if (existing) return { map: k, char: existing }
   const standardValue = Object.entries(DEFAULT_LEGEND).find(([, g]) => g === terrain)?.[0]
-  const char = standardValue && !(standardValue in k.legende) ? standardValue : [...RESERVE].find((c) => !(c in k.legende))
+  const char = standardValue && !(standardValue in k.legend) ? standardValue : [...RESERVE].find((c) => !(c in k.legend))
   if (!char) throw new Error('Die Legende ist voll.')
-  return { karte: { ...k, legende: { ...k.legende, [char]: terrain } }, zeichen: char }
+  return { map: { ...k, legend: { ...k.legend, [char]: terrain } }, char: char }
 }
 
 export const terrainAt = (k: GameMap, [x, y]: Tile): string | undefined => {
-  const ch = k.zeilen[y]?.[x]
-  return ch === undefined ? undefined : k.legende[ch]
+  const ch = k.rows[y]?.[x]
+  return ch === undefined ? undefined : k.legend[ch]
 }
 
 /** Setzt die Felder auf ein Gelände. Felder außerhalb werden ignoriert. */
 export function paint(k: GameMap, tiles: Tile[], terrain: string): GameMap {
-  const { karte: map, zeichen: char } = charFor(k, terrain)
-  const lines = map.zeilen.map((z) => [...z])
+  const { map: map, char: char } = charFor(k, terrain)
+  const lines = map.rows.map((z) => [...z])
   let changed = false
   for (const f of tiles) {
     if (!onField(map, f)) continue
@@ -44,7 +44,7 @@ export function paint(k: GameMap, tiles: Tile[], terrain: string): GameMap {
     }
   }
   if (!changed && map === k) return k
-  return { ...map, zeilen: lines.map((z) => z.join('')) }
+  return { ...map, rows: lines.map((z) => z.join('')) }
 }
 
 export function rectTiles([x1, y1]: Tile, [x2, y2]: Tile): Tile[] {
@@ -56,14 +56,14 @@ export function rectTiles([x1, y1]: Tile, [x2, y2]: Tile): Tile[] {
 /** Alle zusammenhängenden Felder (4er-Nachbarschaft) mit demselben Gelände wie das Startfeld. */
 export function fillTiles(k: GameMap, start: Tile): Tile[] {
   if (!onField(k, start)) return []
-  const target = k.zeilen[start[1]]![start[0]]
+  const target = k.rows[start[1]]![start[0]]
   const seen = new Set<string>()
   const out: Tile[] = []
   const stack: Tile[] = [start]
   while (stack.length) {
     const [x, y] = stack.pop()!
     const key = `${x},${y}`
-    if (seen.has(key) || !onField(k, [x, y]) || k.zeilen[y]![x] !== target) continue
+    if (seen.has(key) || !onField(k, [x, y]) || k.rows[y]![x] !== target) continue
     seen.add(key)
     out.push([x, y])
     stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1])
@@ -73,54 +73,54 @@ export function fillTiles(k: GameMap, start: Tile): Tile[] {
 
 /** Ränder ändern: positive Zahl = so viele Reihen/Spalten anfügen, negative = abschneiden. */
 export interface Edges {
-  oben: number
-  unten: number
-  links: number
+  top: number
+  bottom: number
+  left: number
   rechts: number
 }
 
 export function resize(k: GameMap, r: Edges, fillTerrain: string): GameMap {
-  const { karte: map, zeichen: char } = charFor(k, fillTerrain)
+  const { map: map, char: char } = charFor(k, fillTerrain)
   const oldWidth = widthOf(map)
-  const newWidth = oldWidth + r.links + r.rechts
-  const newHeight = heightOf(map) + r.oben + r.unten
+  const newWidth = oldWidth + r.left + r.rechts
+  const newHeight = heightOf(map) + r.top + r.bottom
   if (newWidth < 1 || newHeight < 1) throw new Error('Die Karte braucht mindestens ein Feld.')
   if (newWidth > 80 || newHeight > 80) throw new Error('Höchstens 80 × 80 Felder.')
   const empty = char.repeat(newWidth)
   const lines: string[] = []
   for (let y = 0; y < newHeight; y++) {
-    const old = map.zeilen[y - r.oben]
+    const old = map.rows[y - r.top]
     if (old === undefined) {
       lines.push(empty)
       continue
     }
     let z = old
-    z = r.links >= 0 ? char.repeat(r.links) + z : z.slice(-r.links)
+    z = r.left >= 0 ? char.repeat(r.left) + z : z.slice(-r.left)
     z = r.rechts >= 0 ? z + char.repeat(r.rechts) : z.slice(0, z.length + r.rechts)
     lines.push(z)
   }
-  const shift = ([x, y]: Tile): Tile => [x + r.links, y + r.oben]
-  const isNew: GameMap = { ...map, zeilen: lines }
+  const shift = ([x, y]: Tile): Tile => [x + r.left, y + r.top]
+  const isNew: GameMap = { ...map, rows: lines }
   const inside = (f: Tile) => onField(isNew, f)
   return {
     ...isNew,
-    objekte: map.objekte.map((o) => ({ ...o, feld: shift(o.feld) })).filter((o) => inside(o.feld)),
-    zonen: map.zonen.map((z) => ({ ...z, felder: z.felder.map(shift).filter(inside) })).filter((z) => z.felder.length > 0),
-    ...(map.vorlageAusrichtung
-      ? { vorlageAusrichtung: { ...map.vorlageAusrichtung, x: map.vorlageAusrichtung.x + r.links, y: map.vorlageAusrichtung.y + r.oben } }
+    objects: map.objects.map((o) => ({ ...o, tile: shift(o.tile) })).filter((o) => inside(o.tile)),
+    zones: map.zones.map((z) => ({ ...z, tiles: z.tiles.map(shift).filter(inside) })).filter((z) => z.tiles.length > 0),
+    ...(map.templateAlignment
+      ? { templateAlignment: { ...map.templateAlignment, x: map.templateAlignment.x + r.left, y: map.templateAlignment.y + r.top } }
       : {}),
   }
 }
 
 /** Verschiebt die Gegner einer Begegnung mit der Karte. Was danach außerhalb liegt, fällt weg (und wird gemeldet). */
-export function moveEncounter(b: Encounter, dx: number, dy: number, width: number, height: number): { begegnung: Encounter; entfernt: string[] } {
+export function moveEncounter(b: Encounter, dx: number, dy: number, width: number, height: number): { encounter: Encounter; removed: string[] } {
   const inside = ([x, y]: Tile) => x >= 0 && y >= 0 && x < width && y < height
   const removed: string[] = []
-  const enemy = b.gegner
-    .map((g) => ({ ...g, feld: [g.feld[0] + dx, g.feld[1] + dy] as Tile }))
-    .filter((g) => (inside(g.feld) ? true : (removed.push(g.name ?? g.vorlage), false)))
-  const reinforcement = b.verstaerkung.map((v) => ({ ...v, felder: v.felder.map(([x, y]) => [x + dx, y + dy] as Tile).filter(inside) }))
-  return { begegnung: { ...b, gegner: enemy, verstaerkung: reinforcement }, entfernt: removed }
+  const enemy = b.enemies
+    .map((g) => ({ ...g, tile: [g.tile[0] + dx, g.tile[1] + dy] as Tile }))
+    .filter((g) => (inside(g.tile) ? true : (removed.push(g.name ?? g.template), false)))
+  const reinforcement = b.reinforcement.map((v) => ({ ...v, tiles: v.tiles.map(([x, y]) => [x + dx, y + dy] as Tile).filter(inside) }))
+  return { encounter: { ...b, enemies: enemy, reinforcement: reinforcement }, removed: removed }
 }
 
 /** Nimmt ein Feld in die Zone auf oder wieder heraus. */
@@ -128,26 +128,26 @@ export function toggleZoneTile(k: GameMap, zoneId: string, [x, y]: Tile): GameMa
   if (!onField(k, [x, y])) return k
   return {
     ...k,
-    zonen: k.zonen.map((z) => {
+    zones: k.zones.map((z) => {
       if (z.id !== zoneId) return z
-      const hat = z.felder.some(([a, b]) => a === x && b === y)
-      return { ...z, felder: hat ? z.felder.filter(([a, b]) => a !== x || b !== y) : [...z.felder, [x, y]] }
+      const hat = z.tiles.some(([a, b]) => a === x && b === y)
+      return { ...z, tiles: hat ? z.tiles.filter(([a, b]) => a !== x || b !== y) : [...z.tiles, [x, y]] }
     }),
   }
 }
 
 /** Setzt ein Objekt auf das Feld oder entfernt das, das dort liegt. */
-export function toggleObject(k: GameMap, tile: Tile, isNew: Omit<MapObject, 'feld'>): GameMap {
+export function toggleObject(k: GameMap, tile: Tile, isNew: Omit<MapObject, 'tile'>): GameMap {
   if (!onField(k, tile)) return k
-  const here = k.objekte.findIndex((o) => o.feld[0] === tile[0] && o.feld[1] === tile[1])
-  if (here >= 0) return { ...k, objekte: k.objekte.filter((_, i) => i !== here) }
-  return { ...k, objekte: [...k.objekte, { ...isNew, feld: tile }] }
+  const here = k.objects.findIndex((o) => o.tile[0] === tile[0] && o.tile[1] === tile[1])
+  if (here >= 0) return { ...k, objects: k.objects.filter((_, i) => i !== here) }
+  return { ...k, objects: [...k.objects, { ...isNew, tile: tile }] }
 }
 
 export function emptyMap(id: string, name: string, width: number, height: number, terrain = 'ebene'): GameMap {
-  const empty: GameMap = { id, name, art: 'kampf', feldMeter: 3, legende: { ...DEFAULT_LEGEND }, zeilen: ['.'], objekte: [], zonen: [], beschreibung: '' }
-  const { karte: map, zeichen: char } = charFor(empty, terrain)
-  return { ...map, zeilen: Array.from({ length: height }, () => char.repeat(width)) }
+  const empty: GameMap = { id, name, kind: 'combat', tileMeters: 3, legend: { ...DEFAULT_LEGEND }, rows: ['.'], objects: [], zones: [], description: '' }
+  const { map: map, char: char } = charFor(empty, terrain)
+  return { ...map, rows: Array.from({ length: height }, () => char.repeat(width)) }
 }
 
 /** ID aus einem Namen: klein, Umlaute ausgeschrieben, nur a–z, 0–9, _. Hängt _2, _3 … an, falls vergeben. */

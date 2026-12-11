@@ -12,19 +12,19 @@ import { useKeyLayer } from '../hooks/useKeyLayer.ts'
 
 interface Display {
   seq: number
-  figur: string
+  character: string
   name: string
-  stufe: number
-  klasse: string
+  level: number
+  classId: string
   /** Fehlt bei reinem Lernen (ohne Aufstieg). */
-  gewinne?: Stats
-  werte?: Stats
-  gelernt: string[]
+  gains?: Stats
+  stats?: Stats
+  learned: string[]
 }
 
-type Ev<T extends string> = Extract<StoredEvent['ereignis'], { typ: T }>
+type Ev<T extends string> = Extract<StoredEvent['event'], { type: T }>
 
-export function LevelUp({ protokoll: log, stand: gameState }: { protokoll: StoredEvent[]; stand: GameState }) {
+export function LevelUp({ log: log, state: gameState }: { log: StoredEvent[]; state: GameState }) {
   const seen = useRef<number | null>(null)
   const [queue, setQueue] = useState<Display[]>([])
 
@@ -37,39 +37,39 @@ export function LevelUp({ protokoll: log, stand: gameState }: { protokoll: Store
     }
     // Nach „Zurücknehmen“ ist das Protokoll kürzer: dort weiterzählen
     if (last < seen.current) seen.current = last
-    const isNew = log.filter((e) => e.seq > seen.current! && (e.ereignis.typ === 'figur/aufstieg' || e.ereignis.typ === 'figur/gelernt'))
+    const isNew = log.filter((e) => e.seq > seen.current! && (e.event.type === 'character/leveled_up' || e.event.type === 'character/learned'))
     seen.current = Math.max(seen.current, last)
     if (isNew.length === 0) return
     const show: Display[] = []
     for (const e of isNew) {
-      const id = (e.ereignis as Ev<'figur/aufstieg' | 'figur/gelernt'>).figur
-      const f = gameState.figuren[id]
-      const heir = f ? undefined : content.figuren.get(id)
+      const id = (e.event as Ev<'character/leveled_up' | 'character/learned'>).character
+      const f = gameState.characters[id]
+      const heir = f ? undefined : content.characters.get(id)
       const base = {
         seq: e.seq,
-        figur: id,
-        name: f?.erschaffung.name ?? heir?.name ?? id,
-        stufe: f?.stufe ?? heir?.stufe ?? 0,
-        klasse: content.klassen.get(f?.klasse ?? heir?.pfad.at(-1) ?? '')?.name ?? '',
+        character: id,
+        name: f?.creation.name ?? heir?.name ?? id,
+        level: f?.level ?? heir?.level ?? 0,
+        classId: content.classes.get(f?.classId ?? heir?.path.at(-1) ?? '')?.name ?? '',
       }
-      if (e.ereignis.typ === 'figur/gelernt') {
-        const ev = e.ereignis as Ev<'figur/gelernt'>
-        const names = [...ev.faehigkeiten.map((id) => content.faehigkeiten.get(id)?.name ?? id), ...ev.kuenste.map((id) => `Technik: ${artName(id)}`)]
+      if (e.event.type === 'character/learned') {
+        const ev = e.event as Ev<'character/learned'>
+        const names = [...ev.abilities.map((id) => content.abilities.get(id)?.name ?? id), ...ev.arts.map((id) => `Technik: ${artName(id)}`)]
         // Gehört zum letzten Aufstieg derselben Figur in diesem Schub
-        const add = [...show].reverse().find((a) => a.figur === ev.figur && a.gewinne)
-        if (add) add.gelernt.push(...names)
-        else show.push({ ...base, gelernt: names })
+        const add = [...show].reverse().find((a) => a.character === ev.character && a.gains)
+        if (add) add.learned.push(...names)
+        else show.push({ ...base, learned: names })
         continue
       }
-      const ev = e.ereignis as Ev<'figur/aufstieg'>
+      const ev = e.event as Ev<'character/leveled_up'>
       // Werte zum Zeitpunkt dieses Aufstiegs: aktueller Stand minus alle späteren Aufstiege derselben Figur
-      const stats = { ...(f?.werte ?? ev.gewinne) }
+      const stats = { ...(f?.stats ?? ev.gains) }
       for (const later of log) {
-        const x = later.ereignis
-        if (later.seq <= e.seq || x.typ !== 'figur/aufstieg' || x.figur !== ev.figur) continue
-        for (const k of STAT_KEYS) stats[k] -= x.gewinne[k]
+        const x = later.event
+        if (later.seq <= e.seq || x.type !== 'character/leveled_up' || x.character !== ev.character) continue
+        for (const k of STAT_KEYS) stats[k] -= x.gains[k]
       }
-      show.push({ ...base, stufe: ev.stufe, gewinne: ev.gewinne, werte: stats, gelernt: [] })
+      show.push({ ...base, level: ev.level, gains: ev.gains, stats: stats, learned: [] })
     }
     setQueue((s) => [...s, ...show])
   }, [log, gameState])
@@ -90,30 +90,30 @@ export function LevelUp({ protokoll: log, stand: gameState }: { protokoll: Store
   return (
     <div className="aufstieg-hintergrund" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="aufstieg-titel" onClick={close}>
       <div className="aufstieg" onClick={(e) => e.stopPropagation()}>
-        <p className="aufstieg-oben">{a.gewinne ? 'Stufenaufstieg!' : 'Neu gelernt!'}</p>
+        <p className="aufstieg-oben">{a.gains ? 'Stufenaufstieg!' : 'Neu gelernt!'}</p>
         <h2 id="aufstieg-titel">
           {a.name}{' '}
           <span>
-            · {a.klasse}
-            {a.gewinne ? ` · Stufe ${a.stufe}` : ''}
+            · {a.classId}
+            {a.gains ? ` · Stufe ${a.level}` : ''}
           </span>
         </h2>
-        {a.gewinne && a.werte && (
+        {a.gains && a.stats && (
           <ul className="aufstieg-werte">
             {STAT_KEYS.map((k, i) => (
-              <li key={k} className={a.gewinne![k] > 0 ? 'gestiegen' : ''} style={{ animationDelay: `${200 + i * 120}ms` }}>
+              <li key={k} className={a.gains![k] > 0 ? 'gestiegen' : ''} style={{ animationDelay: `${200 + i * 120}ms` }}>
                 <span>{STAT_LABEL[k]}</span>
-                <strong>{a.werte![k]}</strong>
-                <em>{a.gewinne![k] > 0 ? `+${a.gewinne![k]}` : ''}</em>
+                <strong>{a.stats![k]}</strong>
+                <em>{a.gains![k] > 0 ? `+${a.gains![k]}` : ''}</em>
               </li>
             ))}
           </ul>
         )}
-        {a.gelernt.length > 0 && (
+        {a.learned.length > 0 && (
           <div className="aufstieg-gelernt">
-            {a.gewinne && <p className="aufstieg-oben">Neu gelernt</p>}
+            {a.gains && <p className="aufstieg-oben">Neu gelernt</p>}
             <ul>
-              {a.gelernt.map((n) => (
+              {a.learned.map((n) => (
                 <li key={n}>{n}</li>
               ))}
             </ul>

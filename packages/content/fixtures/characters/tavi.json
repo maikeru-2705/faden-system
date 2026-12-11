@@ -1,0 +1,87 @@
+{
+  "id": "tavi",
+  "name": "Tavi Hald",
+  "category": "erben",
+  "title": "Der Sternenleser",
+  "description": "Der Jüngste. Weiß nicht, ob er Wunsch oder Wille ist. Kennt jeden Stern; will einmal etwas sehen, das niemand vorhergesagt hat.",
+  "path": ["novize", "wunschlehrling", "sternendeuter", "sternenleser"],
+  "level": 38,
+  "base": {
+    "hp": 20,
+    "str": 4,
+    "mag": 8,
+    "spd": 5,
+    "dex": 4,
+    "def": 4,
+    "res": 7,
+    "lck": 7,
+    "cha": 4
+  },
+  "growthRates": {
+    "hp": 65,
+    "str": 5,
+    "mag": 60,
+    "spd": 35,
+    "dex": 35,
+    "def": 20,
+    "res": 45,
+    "lck": 55,
+    "cha": 30
+  },
+  "aptitudes": {
+    "knowledge": 4,
+    "wisdom": 7,
+    "will": 2,
+    "wish": 3
+  },
+  "personal": "gnadenlicht",
+  "extraAbilities": [],
+  "ranks": {
+    "wish_magic": "B",
+    "staff": "B"
+  },
+  "inventory": ["heiltrank"],
+  "weapon": "morgenlicht",
+  "combatArts": [],
+  "equipped": ["gabe_des_glaubens_plus", "magiegrundlagen", "bindung_dex", "rang_wunschmagie_b", "rang_stab_b"],
+  "beastForm": "Streunerkatze",
+  "profile": {
+    "age": "15 Jahre",
+    "birthday": "14. August",
+    "size": "1,62 m",
+    "origin": "Haus Hald",
+    "family": "Der Jüngste; Sohn von Lio und Jorin",
+    "quote": "Die Sterne bewegen sich noch. Ich glaube, sie sind zu weit weg, als dass er sie erreichen könnte.",
+    "story": [
+      {
+        "when": "Geburt",
+        "text": "Geboren, als die Herkunft schon frei war. Hat nie einen Sonnenaufgang gesehen."
+      },
+      {
+        "when": "Kindheit",
+        "text": "Versteckt sich als kleine graue Katze; die Geschriebenen finden ihn nie."
+      },
+      {
+        "when": "vor 3 Nächten",
+        "text": "Sieht ein blaugrünes Glimmen auf der Spitze des Herzlichts."
+      }
+    ],
+    "mag": ["Sternschnuppen", "Dinge, die keiner vorhergesagt hat", "Brams Schultern als Aussichtsturm"],
+    "notMag": ["den weißen Himmel bei Tag", "Wiederholungen", "wenn die anderen ihn schonen"],
+    "interests": ["Sterne", "Sternbilder"],
+    "important": [
+      {
+        "name": "Sternenkarte",
+        "text": "Auf Lios altem Gildenschal, von Tavi bestickt."
+      },
+      {
+        "name": "Stück Glas",
+        "text": "Spiegelt einen Stern, wenn man es dreht."
+      },
+      {
+        "name": "Holzschild",
+        "text": ""
+      }
+    ]
+  }
+}

@@ -4,43 +4,43 @@ import { useCallback, useState } from 'react'
 const MAX = 200
 
 interface Status<T> {
-  vorher: T[]
-  jetzt: T
-  nachher: T[]
+  before: T[]
+  now: T
+  afterwards: T[]
 }
 
 export function useHistory<T>(start: T) {
-  const [z, setZ] = useState<Status<T>>({ vorher: [], jetzt: start, nachher: [] })
+  const [z, setZ] = useState<Status<T>>({ before: [], now: start, afterwards: [] })
 
   /** Neuer Schritt. */
   const set = useCallback((f: (old: T) => T) => {
     setZ((z) => {
-      const isNew = f(z.jetzt)
-      if (isNew === z.jetzt) return z
-      return { vorher: [...z.vorher, z.jetzt].slice(-MAX), jetzt: isNew, nachher: [] }
+      const isNew = f(z.now)
+      if (isNew === z.now) return z
+      return { before: [...z.before, z.now].slice(-MAX), now: isNew, afterwards: [] }
     })
   }, [])
   /** Ändert den aktuellen Schritt, ohne einen neuen anzulegen (z. B. weitermalen beim Ziehen). */
-  const replace = useCallback((f: (old: T) => T) => setZ((z) => ({ ...z, jetzt: f(z.jetzt) })), [])
+  const replace = useCallback((f: (old: T) => T) => setZ((z) => ({ ...z, now: f(z.now) })), [])
   const undoStep = useCallback(
-    () => setZ((z) => (z.vorher.length ? { vorher: z.vorher.slice(0, -1), jetzt: z.vorher.at(-1)!, nachher: [z.jetzt, ...z.nachher] } : z)),
+    () => setZ((z) => (z.before.length ? { before: z.before.slice(0, -1), now: z.before.at(-1)!, afterwards: [z.now, ...z.afterwards] } : z)),
     [],
   )
   const repeat = useCallback(
-    () => setZ((z) => (z.nachher.length ? { vorher: [...z.vorher, z.jetzt], jetzt: z.nachher[0]!, nachher: z.nachher.slice(1) } : z)),
+    () => setZ((z) => (z.afterwards.length ? { before: [...z.before, z.now], now: z.afterwards[0]!, afterwards: z.afterwards.slice(1) } : z)),
     [],
   )
   /** Neuer Anfang ohne Verlauf (nach Laden oder Speichern). */
-  const reset = useCallback((value: T) => setZ({ vorher: [], jetzt: value, nachher: [] }), [])
+  const reset = useCallback((value: T) => setZ({ before: [], now: value, afterwards: [] }), [])
 
   return {
-    wert: z.jetzt,
-    setzen: set,
-    ersetzen: replace,
-    rueckgaengig: undoStep,
-    wiederholen: repeat,
-    zuruecksetzen: reset,
-    kannZurueck: z.vorher.length > 0,
-    kannVor: z.nachher.length > 0,
+    value: z.now,
+    set: set,
+    replace: replace,
+    undo: undoStep,
+    repeat: repeat,
+    reset: reset,
+    canUndo: z.before.length > 0,
+    canRedo: z.afterwards.length > 0,
   }
 }

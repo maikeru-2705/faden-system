@@ -1,0 +1,52 @@
+{
+  "id": "eiferer",
+  "name": "Eiferer",
+  "category": "stille_haende",
+  "family": "silent_hands",
+  "role": "elite",
+  "base": {
+    "hp": 20,
+    "str": 3,
+    "mag": 6,
+    "spd": 6,
+    "dex": 6,
+    "def": 2,
+    "res": 5,
+    "lck": 4,
+    "cha": 3
+  },
+  "growthRates": {
+    "hp": 70,
+    "str": 20,
+    "mag": 45,
+    "spd": 40,
+    "dex": 40,
+    "def": 20,
+    "res": 35,
+    "lck": 30,
+    "cha": 20
+  },
+  "line": [
+    {
+      "fromLevel": 1,
+      "classId": "lore_stille_hand",
+      "weapon": "glut"
+    },
+    {
+      "fromLevel": 20,
+      "classId": "lore_stille_hand",
+      "weapon": "flamme"
+    },
+    {
+      "fromLevel": 35,
+      "classId": "lore_stille_hand",
+      "weapon": "lohe"
+    }
+  ],
+  "tags": [],
+  "actionsPerPhase": 1,
+  "abilities": ["kristallwolke_zuenden"],
+  "dialogues": [],
+  "old5e": "Cultist Fanatic (HG 2)",
+  "description": "Seher und Prediger des Kults: lesen im Drehbuch, kämpfen ungern."
+}

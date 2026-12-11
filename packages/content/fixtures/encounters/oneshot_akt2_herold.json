@@ -1,0 +1,62 @@
+{
+  "id": "oneshot_akt2_herold",
+  "name": "Der Herold der Stille",
+  "place": "One-Shot, Akt 2, Szene 6 (Weg über die Brücke)",
+  "map": "mittelbogen_oneshot",
+  "difficulty": "boss",
+  "startZones": ["lichtufer"],
+  "enemies": [
+    {
+      "template": "herold_der_stille",
+      "level": 43,
+      "tile": [16, 6],
+      "behavior": "hold",
+      "note": "Zielt auf Erstarrung, nicht auf Schaden – bis jemand zu Kael hinab will."
+    },
+    {
+      "template": "gewissheitswaechter",
+      "level": 41,
+      "tile": [14, 5],
+      "behavior": "attack",
+      "note": "Stößt Erben zu den Löchern hin."
+    },
+    {
+      "template": "geschriebener_soldat",
+      "level": 35,
+      "tile": [18, 5],
+      "behavior": "attack"
+    },
+    {
+      "template": "geschriebener_soldat",
+      "level": 35,
+      "tile": [18, 8],
+      "behavior": "attack"
+    },
+    {
+      "template": "geschriebener_soldat",
+      "level": 35,
+      "tile": [20, 6],
+      "behavior": "attack"
+    }
+  ],
+  "reinforcement": [],
+  "victoryCondition": "Der Herold fällt auf 0 HP (er stirbt nicht; die Prozession trägt ihn fort). Danach zerfallen die übrigen Geschriebenen nicht – sie folgen der Prozession.",
+  "victory": [
+    {
+      "kind": "defeat_target",
+      "template": "herold_der_stille"
+    }
+  ],
+  "defeat": ["Alle Helden fallen oder sind erstarrt."],
+  "music": {
+    "title": "rgoaWOvZ-hDn1GxD"
+  },
+  "rules": [
+    "Vor dem Kampf: das Gespräch ausspielen (Nima: „Kleine. Du bist groß geworden.“).",
+    "„Ich vergebe dir“: Wer in seinem Zug mit dem Herold spricht, gegen den gilt dessen Schutz +10 nicht. Sprechen kostet keine Aktion – ein echter Satz an ihn vor dem Angriff genügt.",
+    "Die Prozession zieht mitten durch den Kampf nach Westen. Ihre Felder kosten doppelte Bewegung. Flächeneffekte treffen die Singenden.",
+    "Löcher zum Riss: Wer hineingestoßen wird, macht eine Spd-Probe (Schwer), sonst ist er zeitverloren (04 §10).",
+    "Fällt ein Erbe auf 0 HP, kniet der Herold sich zu ihm und betet, statt weiterzukämpfen (Gegner ignorieren Einheiten am Boden ohnehin)."
+  ],
+  "old5e": "Herold + Gewissheitswächter + 4 Geschriebene Soldaten (≈ 11.700 EP, High)"
+}

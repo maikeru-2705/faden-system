@@ -50,152 +50,140 @@ export const STAT_LABEL: Record<(typeof STAT_KEYS)[number], string> = {
   lck: 'Lck',
   cha: 'Cha',
 }
-export const WEAPON_TYPE_NAME: Record<(typeof WEAPON_TYPES)[number], string> = {
-  schwert: 'Schwert',
-  lanze: 'Lanze',
-  axt: 'Axt',
-  bogen: 'Bogen',
-  faust: 'Faust',
-  wunschmagie: 'Wunschmagie',
-  willensmagie: 'Willensmagie',
-  stab: 'Stab',
-}
-export const MOVEMENT_TYPE_NAME: Record<MovementRankType, string> = {
-  infanterie: 'Infanterie',
-  gepanzert: 'Schwere Rüstung',
-  beritten: 'Reiten',
-  flieger: 'Fliegen',
-}
+import { WEAPON_TYPE_LABEL as WEAPON_TYPE_NAME, MOVEMENT_RANK_LABEL as MOVEMENT_TYPE_NAME } from '@faden/content'
+export { WEAPON_TYPE_NAME, MOVEMENT_TYPE_NAME }
 
 export interface SheetData {
   name: string
-  klasse: string
-  stufe: number
-  ep: number
-  hintergrund: string
-  herkunft: string
-  werte: Array<{ k: (typeof STAT_KEYS)[number]; persoenlich: number; mod: number; gezeigt: number; grenze: number; wachstum: number }>
-  kampf: Array<[string, number | string]>
+  classId: string
+  level: number
+  exp: number
+  background: string
+  origin: string
+  stats: Array<{ k: (typeof STAT_KEYS)[number]; personal: number; mod: number; shown: number; limit: number; growthRates: number }>
+  combat: Array<[string, number | string]>
   mental: Array<[string, number]>
-  fertigkeiten: string[]
-  raenge: Array<{ art: (typeof WEAPON_TYPES)[number]; rang: string; ep: number; naechste: number | null; talent: boolean; freischaltung: string | null }>
-  bewegungsraenge: Array<{ art: MovementRankType; rang: string; ep: number; naechste: number | null }>
+  skills: string[]
+  ranks: Array<{ kind: (typeof WEAPON_TYPES)[number]; rank: string; exp: number; next: number | null; talent: boolean; unlocking: string | null }>
+  movementRanks: Array<{ kind: MovementRankType; rank: string; exp: number; next: number | null }>
   /** Wirksame Fähigkeiten: persönlich, Klasse, ausgerüstet. */
-  faehigkeiten: Array<{ name: string; beschreibung: string }>
-  persoenlich: Entry
-  klassenFaehigkeit: Entry | null
+  abilities: Array<{ name: string; description: string }>
+  personal: Entry
+  classAbility: Entry | null
   /** Lore und Talismane: gelten immer, ohne Slot (E-118). */
-  weitere: Entry[]
+  more: Entry[]
   /** Kampftechnik-Slots der Klasse (3 + Klassenbonus, E-117). */
-  kunstSlots: number
+  artSlots: number
   /** Alles Gelernte mit Slot-Status (E-111). */
-  gelernt: Entry[]
-  kuenste: Entry[]
-  inventar: Array<{ id: string; name: string; info: string }>
+  learned: Entry[]
+  arts: Entry[]
+  inventory: Array<{ id: string; name: string; info: string }>
 }
 
 /** Eine Fähigkeit oder Kampfkunst auf dem Bogen. */
 export interface Entry {
   id: string
   name: string
-  beschreibung: string
+  description: string
   /** Herkunft, z. B. „Meisterung“, „Schwert C“, „Klasse Reiter“, „verliehen“. */
-  quelle: string
-  aus: boolean
+  source: string
+  off: boolean
 }
 
 /** Woher eine gelernte Fähigkeit kommt. */
 export function abilitySource(c: Content, id: string, f?: SlotChoice): string {
-  const x = c.faehigkeiten.get(id)
+  const x = c.abilities.get(id)
   if (!x) return ''
-  if (f?.verliehen?.faehigkeiten.includes(id)) return 'verliehen'
-  if (x.waffenrang) return `${WEAPON_TYPE_NAME[x.waffenrang.art]} ${x.waffenrang.rang}`
-  return { klasse: 'Klasse', meisterung: 'Meisterung', waffenrang: 'Waffenrang', persoenlich: 'Persönlich', lore: 'Lore', gegner: 'verliehen' }[x.quelle]
+  if (f?.granted?.abilities.includes(id)) return 'verliehen'
+  if (x.weaponRank) return `${WEAPON_TYPE_NAME[x.weaponRank.kind]} ${x.weaponRank.rank}`
+  return { class: 'Klasse', mastery: 'Meisterung', weapon_rank: 'Waffenrang', personal: 'Persönlich', lore: 'Lore', enemy: 'verliehen' }[x.source]
 }
 
 /** Werte-Zeile einer Kampfkunst. */
 export function artInfo(c: Content, id: string): string {
-  const k = c.kampfkuenste.get(id)
+  const k = c.combatArts.get(id)
   if (!k) return ''
   const t = [
-    `Hb ${k.hb}`,
+    `Hb ${k.uses}`,
     k.mt && `Mt ${k.mt > 0 ? '+' : ''}${k.mt}`,
     k.hit && `Tr ${k.hit > 0 ? '+' : ''}${k.hit}`,
-    k.krit && `Kr +${k.krit}`,
-    k.rwPlus && `Rw +${k.rwPlus}`,
+    k.crit && `Kr +${k.crit}`,
+    k.rangePlus && `Rw +${k.rangePlus}`,
   ].filter(Boolean)
-  return `${t.join(' · ')} – ${k.beschreibung}`
+  return `${t.join(' · ')} – ${k.description}`
 }
 
 /** Was beim nächsten Rang dieser Waffenart dazukommt. */
-function unlocking(c: Content, f: { klasse: string }, kind: (typeof WEAPON_TYPES)[number], rankValue: string): string | null {
+function unlocking(c: Content, f: { classId: string }, kind: (typeof WEAPON_TYPES)[number], rankValue: string): string | null {
   const nextOf = RANKS[RANKS.indexOf(rankValue as (typeof RANKS)[number]) + 1]
   if (!nextOf) return null
   const isNew = [
-    ...[...c.faehigkeiten.values()].filter((x) => x.waffenrang?.art === kind && x.waffenrang.rang === nextOf).map((x) => x.name),
-    ...[...c.kampfkuenste.values()].filter((k) => k.art === kind && k.rang === nextOf && (!k.klasse || k.klasse === f.klasse)).map((k) => `Technik ${k.name}`),
+    ...[...c.abilities.values()].filter((x) => x.weaponRank?.kind === kind && x.weaponRank.rank === nextOf).map((x) => x.name),
+    ...[...c.combatArts.values()]
+      .filter((k) => k.kind === kind && k.rank === nextOf && (!k.classId || k.classId === f.classId))
+      .map((k) => `Technik ${k.name}`),
   ]
   return isNew.length ? `Bei ${nextOf}: ${isNew.join(', ')}` : null
 }
 
 /** Der Fähigkeiten-Teil des Bogens (E-111): persönlich, Klasse, Gelerntes mit Slot-Status. */
-export type AbilitiesData = Pick<SheetData, 'persoenlich' | 'klassenFaehigkeit' | 'weitere' | 'kunstSlots' | 'gelernt' | 'kuenste'>
+export type AbilitiesData = Pick<SheetData, 'personal' | 'classAbility' | 'more' | 'artSlots' | 'learned' | 'arts'>
 
 function abilitiesData(
   c: Content,
   o: {
-    persoenlich: string
-    persoenlichText?: string
-    klasse: string
-    gelernt: Slots
+    personal: string
+    personalText?: string
+    classId: string
+    learned: Slots
     slots: Slots
-    wahl: SlotChoice
+    choice: SlotChoice
     lore?: readonly string[]
-    inventar: readonly string[]
+    inventory: readonly string[]
   },
 ): AbilitiesData {
-  const k = c.klassen.get(o.klasse)!
-  const px = c.faehigkeiten.get(o.persoenlich)
+  const k = c.classes.get(o.classId)!
+  const px = c.abilities.get(o.personal)
   const personal: Entry = {
-    id: o.persoenlich,
-    name: px?.name ?? o.persoenlich,
-    beschreibung: o.persoenlich === 'eigene' && o.persoenlichText ? o.persoenlichText : (px?.beschreibung ?? ''),
-    quelle: 'Persönlich',
-    aus: true,
+    id: o.personal,
+    name: px?.name ?? o.personal,
+    description: o.personal === 'eigene' && o.personalText ? o.personalText : (px?.description ?? ''),
+    source: 'Persönlich',
+    off: true,
   }
-  const kx = k.faehigkeit ? c.faehigkeiten.get(k.faehigkeit) : undefined
-  const classAbility: Entry | null = kx ? { id: kx.id, name: kx.name, beschreibung: kx.beschreibung, quelle: `Klasse ${k.name}`, aus: true } : null
-  const learned: Entry[] = o.gelernt.faehigkeiten.map((id) => {
-    const x = c.faehigkeiten.get(id)
-    return { id, name: x?.name ?? id, beschreibung: x?.beschreibung ?? '', quelle: abilitySource(c, id, o.wahl), aus: o.slots.faehigkeiten.includes(id) }
+  const kx = k.ability ? c.abilities.get(k.ability) : undefined
+  const classAbility: Entry | null = kx ? { id: kx.id, name: kx.name, description: kx.description, source: `Klasse ${k.name}`, off: true } : null
+  const learned: Entry[] = o.learned.abilities.map((id) => {
+    const x = c.abilities.get(id)
+    return { id, name: x?.name ?? id, description: x?.description ?? '', source: abilitySource(c, id, o.choice), off: o.slots.abilities.includes(id) }
   })
-  const arts: Entry[] = o.gelernt.kuenste.map((id) => {
-    const x = c.kampfkuenste.get(id)
+  const arts: Entry[] = o.learned.arts.map((id) => {
+    const x = c.combatArts.get(id)
     const source = !x
       ? ''
-      : o.wahl.verliehen?.kuenste.includes(id)
+      : o.choice.granted?.arts.includes(id)
         ? 'verliehen'
-        : x.klasse
-          ? `Klasse ${c.klassen.get(x.klasse)?.name ?? x.klasse}`
-          : `${WEAPON_TYPE_NAME[x.art]} ${x.rang}`
-    return { id, name: x?.name ?? id, beschreibung: artInfo(c, id), quelle: source, aus: o.slots.kuenste.includes(id) }
+        : x.classId
+          ? `Klasse ${c.classes.get(x.classId)?.name ?? x.classId}`
+          : `${WEAPON_TYPE_NAME[x.kind]} ${x.rank}`
+    return { id, name: x?.name ?? id, description: artInfo(c, id), source: source, off: o.slots.arts.includes(id) }
   })
-  const loreIds = [...(o.lore ?? []), ...(o.wahl.verliehen?.faehigkeiten ?? [])].filter((id) => c.faehigkeiten.get(id)?.quelle === 'lore')
+  const loreIds = [...(o.lore ?? []), ...(o.choice.granted?.abilities ?? [])].filter((id) => c.abilities.get(id)?.source === 'lore')
   const more: Entry[] = [
     ...[...new Set(loreIds)].map((id) => ({
       id,
-      name: c.faehigkeiten.get(id)!.name,
-      beschreibung: c.faehigkeiten.get(id)!.beschreibung,
-      quelle: 'Lore',
-      aus: true,
+      name: c.abilities.get(id)!.name,
+      description: c.abilities.get(id)!.description,
+      source: 'Lore',
+      off: true,
     })),
-    ...o.inventar.flatMap((gid) => {
-      const g = c.gegenstaende.get(gid)
-      const x = g?.art === 'talisman' && g.faehigkeit ? c.faehigkeiten.get(g.faehigkeit) : undefined
-      return x ? [{ id: x.id, name: x.name, beschreibung: x.beschreibung, quelle: `Talisman: ${g!.name}`, aus: true }] : []
+    ...o.inventory.flatMap((gid) => {
+      const g = c.items.get(gid)
+      const x = g?.kind === 'talisman' && g.ability ? c.abilities.get(g.ability) : undefined
+      return x ? [{ id: x.id, name: x.name, description: x.description, source: `Talisman: ${g!.name}`, off: true }] : []
     }),
   ]
-  return { persoenlich: personal, klassenFaehigkeit: classAbility, weitere: more, kunstSlots: artSlotsOf(k), gelernt: learned, kuenste: arts }
+  return { personal: personal, classAbility: classAbility, more: more, artSlots: artSlotsOf(k), learned: learned, arts: arts }
 }
 
 /** Kampfwerte einer Figur der Spieldaten (Spielerfigur oder Erbe). */
@@ -203,7 +191,7 @@ function combatStats(c: Content, id: string, weapon: string | undefined, mov: nu
   const u = characterUnit(c, id)
   const w = u.weapon
   return [
-    ['Waffe', w ? (c.waffen.get(weapon ?? '')?.name ?? '–') : '–'],
+    ['Waffe', w ? (c.weapons.get(weapon ?? '')?.name ?? '–') : '–'],
     ['Angriff', w ? attackPower(u) : '–'],
     ['Angriffstempo', attackSpeed(u)],
     ['Treffer', w ? hitRate(u) : '–'],
@@ -216,13 +204,13 @@ function combatStats(c: Content, id: string, weapon: string | undefined, mov: nu
 }
 
 function inventoryRow(c: Content, id: string, charges?: Record<string, number>): { id: string; name: string; info: string } {
-  const g = c.gegenstaende.get(id)
-  if (g) return { id, name: g.name, info: `${charges?.[id] ?? g.ladungen}/${g.ladungen} Ladungen · ${g.beschreibung}` }
-  const x = c.waffen.get(id)
+  const g = c.items.get(id)
+  if (g) return { id, name: g.name, info: `${charges?.[id] ?? g.charges}/${g.charges} Ladungen · ${g.description}` }
+  const x = c.weapons.get(id)
   return {
     id,
     name: x?.name ?? id,
-    info: x ? `${WEAPON_TYPE_NAME[x.art]} ${x.rang} · Mt ${x.mt} · Tr ${x.hit} · Kr ${x.krit} · Gw ${x.wt} · Rw ${x.rw.join('–')}` : '',
+    info: x ? `${WEAPON_TYPE_NAME[x.kind]} ${x.rank} · Mt ${x.mt} · Tr ${x.hit} · Kr ${x.crit} · Gw ${x.wt} · Rw ${x.range.join('–')}` : '',
   }
 }
 
@@ -230,143 +218,143 @@ function inventoryRow(c: Content, id: string, charges?: Record<string, number>):
 export interface HeirSheetData extends AbilitiesData {
   id: string
   name: string
-  titel: string
-  beschreibung: string
-  klasse: string
-  stufe: number
-  tierform: string | null
-  werte: Array<{ k: (typeof STAT_KEYS)[number]; gezeigt: number; grenze: number }>
-  kampf: Array<[string, number | string]>
+  title: string
+  description: string
+  classId: string
+  level: number
+  beastForm: string | null
+  stats: Array<{ k: (typeof STAT_KEYS)[number]; shown: number; limit: number }>
+  combat: Array<[string, number | string]>
   mental: Array<[string, number]>
-  raenge: Array<{ art: (typeof WEAPON_TYPES)[number]; rang: string; freischaltung: string | null }>
-  inventar: Array<{ id: string; name: string; info: string }>
+  ranks: Array<{ kind: (typeof WEAPON_TYPES)[number]; rank: string; unlocking: string | null }>
+  inventory: Array<{ id: string; name: string; info: string }>
 }
 
 export function heirSheetData(c: Content, id: string, choice: SlotChoice = {}): HeirSheetData {
-  const f = c.figuren.get(id)!
-  const k = c.klassen.get(f.pfad.at(-1)!)!
+  const f = c.characters.get(id)!
+  const k = c.classes.get(f.path.at(-1)!)!
   const p = characterPersonalStats(c, id)
-  const stats = STAT_KEYS.map((s) => ({ k: s, gezeigt: Math.min(p[s] + (k.modifikatoren[s] ?? 0), classCap(k, s)), grenze: classCap(k, s) }))
+  const stats = STAT_KEYS.map((s) => ({ k: s, shown: Math.min(p[s] + (k.modifiers[s] ?? 0), classCap(k, s)), limit: classCap(k, s) }))
   const m = characterMental(c, id)
   const learned = heirLearned(c, f, choice)
   const ranks = WEAPON_TYPES.flatMap((kind) => {
-    const rankValue = f.raenge[kind]
-    return rankValue && rankValue !== 'E' ? [{ art: kind, rang: rankValue, freischaltung: unlocking(c, { klasse: k.id }, kind, rankValue) }] : []
+    const rankValue = f.ranks[kind]
+    return rankValue && rankValue !== 'E' ? [{ kind: kind, rank: rankValue, unlocking: unlocking(c, { classId: k.id }, kind, rankValue) }] : []
   })
   return {
     id,
     name: f.name,
-    titel: f.titel,
-    beschreibung: f.beschreibung,
-    klasse: k.name,
-    stufe: f.stufe,
-    tierform: f.tierform ?? null,
-    werte: stats,
-    kampf: combatStats(
+    title: f.title,
+    description: f.description,
+    classId: k.name,
+    level: f.level,
+    beastForm: f.beastForm ?? null,
+    stats: stats,
+    combat: combatStats(
       c,
       id,
-      f.inventar.find((x) => c.waffen.has(x)),
+      f.inventory.find((x) => c.weapons.has(x)),
       k.mov,
     ),
     mental: [
-      ['Wissen', m.wissen],
-      ['Weisheit', m.weisheit],
-      ['Wille', m.wille],
-      ['Wunsch', m.wunsch],
+      ['Wissen', m.knowledge],
+      ['Weisheit', m.wisdom],
+      ['Wille', m.will],
+      ['Wunsch', m.wish],
     ],
-    raenge: ranks,
-    inventar: f.inventar.map((x) => inventoryRow(c, x)),
+    ranks: ranks,
+    inventory: f.inventory.map((x) => inventoryRow(c, x)),
     ...abilitiesData(c, {
-      persoenlich: f.persoenlich,
-      klasse: k.id,
-      gelernt: learned,
+      personal: f.personal,
+      classId: k.id,
+      learned: learned,
       slots: heirEquipped(c, f, choice, learned),
-      wahl: choice,
-      lore: f.zusatzFaehigkeiten,
-      inventar: f.inventar,
+      choice: choice,
+      lore: f.extraAbilities,
+      inventory: f.inventory,
     }),
   }
 }
 
 export function sheetData(c: Content, f: CharacterState): SheetData {
-  const k = c.klassen.get(f.klasse)!
+  const k = c.classes.get(f.classId)!
   const growthRates = growthOf(c, f)
   const stats = STAT_KEYS.map((s) => ({
     k: s,
-    persoenlich: f.werte[s],
-    mod: k.modifikatoren[s] ?? 0,
-    gezeigt: Math.min(f.werte[s] + (k.modifikatoren[s] ?? 0), classCap(k, s)),
-    grenze: classCap(k, s),
-    wachstum: growthRates[s],
+    personal: f.stats[s],
+    mod: k.modifiers[s] ?? 0,
+    shown: Math.min(f.stats[s] + (k.modifiers[s] ?? 0), classCap(k, s)),
+    limit: classCap(k, s),
+    growthRates: growthRates[s],
   }))
-  const combat = combatStats(c, f.id, f.inventar[0], k.mov)
+  const combat = combatStats(c, f.id, f.inventory[0], k.mov)
   const m = characterMental(c, f.id)
   const mental: Array<[string, number]> = [
-    ['Wissen', m.wissen],
-    ['Weisheit', m.weisheit],
-    ['Wille', m.wille],
-    ['Wunsch', m.wunsch],
+    ['Wissen', m.knowledge],
+    ['Weisheit', m.wisdom],
+    ['Wille', m.will],
+    ['Wunsch', m.wish],
   ]
   const thresholds = Object.values(RANK_EXP)
   const ranks = WEAPON_TYPES.map((kind) => {
-    const ep = f.rangEp[kind] ?? 0
+    const ep = f.rankExp[kind] ?? 0
     const rankValue = rankOf(ep)
     return {
-      art: kind,
-      rang: rankValue,
-      ep,
-      naechste: thresholds.find((x) => x > ep) ?? null,
-      talent: f.erschaffung.talente.includes(kind),
-      freischaltung: unlocking(c, f, kind, rankValue),
+      kind: kind,
+      rank: rankValue,
+      exp: ep,
+      next: thresholds.find((x) => x > ep) ?? null,
+      talent: f.creation.talents.includes(kind),
+      unlocking: unlocking(c, f, kind, rankValue),
     }
   })
   const movementRanks = MOVEMENT_RANK_TYPES.map((kind) => {
-    const ep = f.rangEp[kind] ?? 0
-    return { art: kind, rang: rankOf(ep), ep, naechste: thresholds.find((x) => x > ep) ?? null }
+    const ep = f.rankExp[kind] ?? 0
+    return { kind: kind, rank: rankOf(ep), exp: ep, next: thresholds.find((x) => x > ep) ?? null }
   })
   const g = characterLearned(c, f)
   const {
-    persoenlich: personal,
-    klassenFaehigkeit: classAbility,
-    weitere: more,
-    kunstSlots: artSlots,
-    gelernt: learned,
-    kuenste: arts,
+    personal: personal,
+    classAbility: classAbility,
+    more: more,
+    artSlots: artSlots,
+    learned: learned,
+    arts: arts,
   } = abilitiesData(c, {
-    persoenlich: f.erschaffung.persoenlich ?? 'eigene',
-    ...(f.erschaffung.persoenlichText ? { persoenlichText: f.erschaffung.persoenlichText } : {}),
-    klasse: f.klasse,
-    gelernt: g,
+    personal: f.creation.personal ?? 'eigene',
+    ...(f.creation.personalText ? { personalText: f.creation.personalText } : {}),
+    classId: f.classId,
+    learned: g,
     slots: equippedOf(c, f, g),
-    wahl: f,
-    inventar: f.inventar,
+    choice: f,
+    inventory: f.inventory,
   })
-  const abilities = [personal, ...(classAbility ? [classAbility] : []), ...more, ...learned.filter((x) => x.aus)].map((x) => ({
+  const abilities = [personal, ...(classAbility ? [classAbility] : []), ...more, ...learned.filter((x) => x.off)].map((x) => ({
     name: x === classAbility ? `${x.name} (Klasse)` : x.name,
-    beschreibung: x.beschreibung,
+    description: x.description,
   }))
-  const inventory = f.inventar.map((id) => inventoryRow(c, id, f.ladungen))
+  const inventory = f.inventory.map((id) => inventoryRow(c, id, f.charges))
   return {
-    name: f.erschaffung.name,
-    klasse: k.name,
-    stufe: f.stufe,
-    ep: f.ep,
-    hintergrund: BACKGROUNDS.find((h) => h.id === f.erschaffung.hintergrund)?.name ?? '',
-    herkunft: ORIGINS.find((h) => h.id === f.erschaffung.herkunft)?.name ?? '',
-    werte: stats,
-    kampf: combat,
+    name: f.creation.name,
+    classId: k.name,
+    level: f.level,
+    exp: f.exp,
+    background: BACKGROUNDS.find((h) => h.id === f.creation.background)?.name ?? '',
+    origin: ORIGINS.find((h) => h.id === f.creation.origin)?.name ?? '',
+    stats: stats,
+    combat: combat,
     mental,
-    fertigkeiten: skillsOf(f.erschaffung).map((id) => SKILLS.find((x) => x.id === id)?.name ?? id),
-    raenge: ranks,
-    bewegungsraenge: movementRanks,
-    faehigkeiten: abilities,
-    persoenlich: personal,
-    klassenFaehigkeit: classAbility,
-    weitere: more,
-    kunstSlots: artSlots,
-    gelernt: learned,
-    kuenste: arts,
-    inventar: inventory,
+    skills: skillsOf(f.creation).map((id) => SKILLS.find((x) => x.id === id)?.name ?? id),
+    ranks: ranks,
+    movementRanks: movementRanks,
+    abilities: abilities,
+    personal: personal,
+    classAbility: classAbility,
+    more: more,
+    artSlots: artSlots,
+    learned: learned,
+    arts: arts,
+    inventory: inventory,
   }
 }
 
@@ -374,30 +362,30 @@ export function sheetData(c: Content, f: CharacterState): SheetData {
 export function sheetMarkdown(c: Content, f: CharacterState): string {
   const d = sheetData(c, f)
   const z: string[] = []
-  z.push(`# ${d.name}`, '', `${d.klasse} · Stufe ${d.stufe} · ${d.ep} EP · ${d.hintergrund} · ${d.herkunft}`, '')
-  if (f.erschaffung.beschreibung) z.push(f.erschaffung.beschreibung, '')
-  z.push('## Werte', '', `| | ${d.werte.map((w) => STAT_LABEL[w.k]).join(' | ')} |`, `|---|${d.werte.map(() => '---').join('|')}|`)
-  z.push(`| Wert | ${d.werte.map((w) => w.gezeigt).join(' | ')} |`)
-  z.push(`| Grenze | ${d.werte.map((w) => w.grenze).join(' | ')} |`)
-  z.push(`| Wachstum | ${d.werte.map((w) => `${w.wachstum} %`).join(' | ')} |`, '')
-  z.push('## Kampf', '', ...d.kampf.map(([k, v]) => `- **${k}:** ${v}`), '')
+  z.push(`# ${d.name}`, '', `${d.classId} · Stufe ${d.level} · ${d.exp} EP · ${d.background} · ${d.origin}`, '')
+  if (f.creation.description) z.push(f.creation.description, '')
+  z.push('## Werte', '', `| | ${d.stats.map((w) => STAT_LABEL[w.k]).join(' | ')} |`, `|---|${d.stats.map(() => '---').join('|')}|`)
+  z.push(`| Wert | ${d.stats.map((w) => w.shown).join(' | ')} |`)
+  z.push(`| Grenze | ${d.stats.map((w) => w.limit).join(' | ')} |`)
+  z.push(`| Wachstum | ${d.stats.map((w) => `${w.growthRates} %`).join(' | ')} |`, '')
+  z.push('## Kampf', '', ...d.combat.map(([k, v]) => `- **${k}:** ${v}`), '')
   z.push('## Mentale Werte', '', d.mental.map(([k, v]) => `${k} ${v}`).join(' · '), '')
-  z.push('## Fertigkeiten', '', d.fertigkeiten.join(', ') || '–', '')
+  z.push('## Fertigkeiten', '', d.skills.join(', ') || '–', '')
   z.push(
     '## Ränge',
     '',
-    d.raenge
-      .filter((r) => r.ep > 0 || r.talent)
-      .map((r) => `${WEAPON_TYPE_NAME[r.art]} ${r.rang} (${r.ep} Rang-EP${r.talent ? ', Talent' : ''})`)
+    d.ranks
+      .filter((r) => r.exp > 0 || r.talent)
+      .map((r) => `${WEAPON_TYPE_NAME[r.kind]} ${r.rank} (${r.exp} Rang-EP${r.talent ? ', Talent' : ''})`)
       .join(' · ') || '–',
     '',
   )
-  z.push('## Fähigkeiten', '', ...d.faehigkeiten.map((x) => `- **${x.name}:** ${x.beschreibung}`), '')
-  const reserve = d.gelernt.filter((x) => !x.aus)
+  z.push('## Fähigkeiten', '', ...d.abilities.map((x) => `- **${x.name}:** ${x.description}`), '')
+  const reserve = d.learned.filter((x) => !x.off)
   if (reserve.length) z.push('Gelernt, nicht ausgerüstet: ' + reserve.map((x) => x.name).join(', '), '')
-  const arts = d.kuenste.filter((x) => x.aus)
-  z.push('## Kampftechniken', '', ...(arts.length ? arts.map((x) => `- **${x.name}** (${x.quelle}): ${x.beschreibung}`) : ['–']), '')
-  z.push('## Inventar', '', ...d.inventar.map((x, i) => `- ${x.name}${i === 0 ? ' (ausgerüstet)' : ''} – ${x.info}`), '')
+  const arts = d.arts.filter((x) => x.off)
+  z.push('## Kampftechniken', '', ...(arts.length ? arts.map((x) => `- **${x.name}** (${x.source}): ${x.description}`) : ['–']), '')
+  z.push('## Inventar', '', ...d.inventory.map((x, i) => `- ${x.name}${i === 0 ? ' (ausgerüstet)' : ''} – ${x.info}`), '')
   z.push(`*Export aus dem Faden-System, ${new Date().toLocaleDateString('de-DE')}.*`, '')
   return z.join('\n')
 }

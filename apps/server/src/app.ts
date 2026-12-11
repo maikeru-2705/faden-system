@@ -12,14 +12,14 @@ import fastifyRateLimit from '@fastify/rate-limit'
 import fastifyStatic from '@fastify/static'
 import fastifyWebsocket from '@fastify/websocket'
 import type { WebSocket } from 'ws'
-import { seededRng } from '@faden/shared'
+import { seededRng, type ImportStatus } from '@faden/shared'
 import { ContentError, OWN_PREFIX, own, coreData, loadContent, withOwnContent, type Encounter, type Content, type GameMap, type Scene } from '@faden/content'
 
 import { ID_PATTERN, type ContentKind, type ContentFiles, CONTENT_KINDS, emptyContent } from '@faden/content/dateien'
 import { allEntries, displayName, readExchange, imageKey, dataUrlBytes, exportContent, withDependencies, type Entry } from './austausch.ts'
 
 import { apply, executeCommand, mapInFog, emptyState, parseCommand, replayTolerant, type Actor, type StoredEvent, type GameState } from '@faden/game'
-import { Database } from './db.ts'
+import { CONFIG, Database } from './db.ts'
 import { clientStaysInSync, projectLogFor, projectStateFor } from './projection.ts'
 import { MusicService } from './musik.ts'
 import { ImageService, MAX_IMAGE_BYTES } from './bilder.ts'
@@ -31,9 +31,9 @@ import { secretValue, secretHash, shortId, passwordHash, verifyPassword } from '
 
 /** A stored content item that did not load and was left out. */
 export interface SkippedContent {
-  art: ContentKind
+  kind: ContentKind
   id: string
-  probleme: string[]
+  problems: string[]
 }
 
 /**
@@ -61,25 +61,25 @@ export function contentFromDatabase(db: Database, onSkipped?: (skipped: SkippedC
     }
   }
   // Items can depend on each other (an encounter on a map): repeat until a pass accepts nothing new
-  let rest = CONTENT_KINDS.flatMap((kind) => (content[kind] as unknown[]).map((item) => ({ art: kind, item })))
+  let rest = CONTENT_KINDS.flatMap((kind) => (content[kind] as unknown[]).map((item) => ({ kind: kind, item })))
   let last = new Map<unknown, string[]>()
   for (let progress = true; progress && rest.length;) {
     progress = false
     last = new Map()
     const next: typeof rest = []
     for (const r of rest) {
-      const problems = accepts(r.art, r.item)
+      const problems = accepts(r.kind, r.item)
       if (problems) {
         next.push(r)
         last.set(r.item, problems)
       } else {
-        ;(accepted[r.art] as unknown[]).push(r.item)
+        ;(accepted[r.kind] as unknown[]).push(r.item)
         progress = true
       }
     }
     rest = next
   }
-  onSkipped?.(rest.map(({ art: kind, item }) => ({ art: kind, id: String((item as { id?: unknown }).id), probleme: last.get(item) ?? [] })))
+  onSkipped?.(rest.map(({ kind: kind, item }) => ({ kind: kind, id: String((item as { id?: unknown }).id), problems: last.get(item) ?? [] })))
   return loadContent(withOwnContent(coreData(), accepted))
 }
 
@@ -96,19 +96,19 @@ export interface Options {
    */
   content?: Content
   /** Ordner für hochgeladene Musik (E-75). Ohne ihn gibt es keine Musik. */
-  musikOrdner?: string
+  musicDir?: string
   /** Ordner für Bilder der Kampfszene (E-81). */
-  bilderOrdner?: string
+  imageDir?: string
   /** Eigene Klangdateien (E-92), z. B. daten/klaenge. */
-  klaengeOrdner?: string
+  soundsDir?: string
   /** Gemeinsame kritische Animationen und deren Grafiken. */
-  kritAnimationenOrdner?: string
+  critAnimationsDir?: string
   /** Ordner der gebauten Web-App (apps/web/dist); fehlt er, liefert der Server nur die API. */
   webRoot?: string
   /** Cookies immer mit „Secure“ (hinter HTTPS, z. B. Tailscale Funnel). */
   secureCookies?: boolean
   /** Öffentliche Adresse(n), z. B. https://pc.tailnet.ts.net – zusätzlich zum Host-Header als Ursprung erlaubt. */
-  urspruenge?: string[]
+  origins?: string[]
   logger?: boolean
   /**
    * Which proxies may tell us the client's address (X-Forwarded-For), e.g. 'loopback' behind Tailscale Funnel.
@@ -120,7 +120,7 @@ export interface Options {
 }
 
 export interface Me {
-  rolle: 'sl' | 'spieler'
+  role: 'gm' | 'player'
   id: string | null
   name: string
 }
@@ -130,7 +130,7 @@ const alive = new WeakMap<WebSocket, boolean>()
 
 interface Connection {
   socket: WebSocket
-  ich: Me
+  me: Me
 }
 
 export async function buildApp(opt: Options): Promise<FastifyInstance> {
@@ -139,7 +139,7 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
   let content =
     opt.content ??
     contentFromDatabase(db, (skipped) => {
-      for (const s of skipped) app.log.error({ art: s.art, id: s.id, probleme: s.probleme }, 'stored content does not load; left out until it is fixed')
+      for (const s of skipped) app.log.error({ kind: s.kind, id: s.id, problems: s.problems }, 'stored content does not load; left out until it is fixed')
     })
 
   await app.register(fastifyCookie)
@@ -156,7 +156,7 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
       "default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
     )
   })
-  const allowed = new Set((opt.urspruenge ?? []).map((u) => new URL(u).host))
+  const allowed = new Set((opt.origins ?? []).map((u) => new URL(u).host))
   const foreignOrigin = (req: FastifyRequest) => {
     const origin = req.headers.origin
     if (!origin) return false
@@ -169,14 +169,14 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
   }
   app.addHook('preHandler', async (req, reply) => {
     if (req.method !== 'GET' && req.method !== 'HEAD' && foreignOrigin(req)) {
-      return reply.code(403).send({ fehler: 'Fremder Ursprung.' })
+      return reply.code(403).send({ error: 'Fremder Ursprung.' })
     }
   })
 
   // ── Sitzungen ──────────────────────────────────────────────────────────────
   // Hinter Tailscale Funnel (HTTPS) startet man mit FADEN_SECURE=1; lokal (http://localhost) ohne.
   const isSecure = () => opt.secureCookies === true
-  const startSession = (_req: FastifyRequest, reply: FastifyReply, role: 'sl' | 'spieler', playerId: string | null) => {
+  const startSession = (_req: FastifyRequest, reply: FastifyReply, role: 'gm' | 'player', playerId: string | null) => {
     const id = secretValue()
     db.createSession(secretHash(id), role, playerId, SESSION_DAYS)
     reply.setCookie(COOKIE, id, {
@@ -192,14 +192,14 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
     if (!id) return null
     const s = db.session(secretHash(id))
     if (!s) return null
-    if (s.rolle === 'sl') return { rolle: 'sl', id: null, name: GM_NAME }
-    const sp = s.spieler_id ? db.player(s.spieler_id) : undefined
-    if (!sp || sp.widerrufen) return null
-    return { rolle: 'spieler', id: sp.id, name: sp.name }
+    if (s.role === 'gm') return { role: 'gm', id: null, name: GM_NAME }
+    const sp = s.player_id ? db.player(s.player_id) : undefined
+    if (!sp || sp.revoked) return null
+    return { role: 'player', id: sp.id, name: sp.name }
   }
   const gmOnly = async (req: FastifyRequest, reply: FastifyReply) => {
     const me = meFrom(req)
-    if (me?.rolle !== 'sl') return reply.code(401).send({ fehler: 'Nur für die Spielleitung.' })
+    if (me?.role !== 'gm') return reply.code(401).send({ error: 'Nur für die Spielleitung.' })
   }
 
   // ── Spielzustand ───────────────────────────────────────────────────────────
@@ -209,7 +209,7 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
   const replayLog = () => {
     events = db.allEvents(({ seq, error }) => app.log.error({ seq, err: error }, 'stored event is not valid JSON; skipped'))
     gameState = replayTolerant(
-      events.map((e) => e.ereignis),
+      events.map((e) => e.event),
       (i, error) => app.log.error({ seq: events[i]?.seq, err: error }, 'stored event could not be applied; skipped'),
     )
   }
@@ -224,179 +224,179 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
   }
   const present = () => {
     const online = new Map<string, string>()
-    for (const v of connections) online.set(v.ich.id ?? 'sl', v.ich.name)
+    for (const v of connections) online.set(v.me.id ?? 'gm', v.me.name)
     return [...online.entries()].map(([id, name]) => ({ id, name }))
   }
   const playersFor = (me: Me) =>
     db
       .listPlayers()
-      .filter((s) => !s.widerrufen || me.rolle === 'sl')
-      .map((s) => ({ id: s.id, name: s.name, widerrufen: !!s.widerrufen }))
+      .filter((s) => !s.revoked || me.role === 'gm')
+      .map((s) => ({ id: s.id, name: s.name, revoked: !!s.revoked }))
   const sendPresence = () => {
-    for (const v of connections) send(v, { typ: 'anwesenheit', online: present(), spieler: playersFor(v.ich) })
+    for (const v of connections) send(v, { type: 'presence', online: present(), player: playersFor(v.me) })
   }
   const sendState = () => {
     for (const v of connections) {
-      send(v, { typ: 'stand', stand: stateFor(v.ich), ereignisse: logFor(v.ich) })
+      send(v, { type: 'state', state: stateFor(v.me), events: logFor(v.me) })
     }
   }
 
   // ── Musik (E-75 bis E-77) ──────────────────────────────────────────────────
-  const musicData = () => (music ? { zustand: music.status, titel: music.trackTitle(), jetzt: Date.now() } : null)
-  const music = opt.musikOrdner
-    ? new MusicService(db, opt.musikOrdner, () => {
-        for (const v of connections) send(v, { typ: 'musik', musik: musicData() })
+  const musicData = () => (music ? { status: music.status, title: music.trackTitle(), now: Date.now() } : null)
+  const music = opt.musicDir
+    ? new MusicService(db, opt.musicDir, () => {
+        for (const v of connections) send(v, { type: 'music', music: musicData() })
       })
     : null
   app.addHook('onClose', async () => music?.end())
 
   // ── Bilder für die Kampfszene (E-81) ───────────────────────────────────────
-  const images = opt.bilderOrdner
-    ? new ImageService(opt.bilderOrdner, () => {
-        for (const v of connections) send(v, { typ: 'bilder', bilder: images!.list() })
+  const images = opt.imageDir
+    ? new ImageService(opt.imageDir, () => {
+        for (const v of connections) send(v, { type: 'images', images: images!.list() })
       })
     : null
 
   // ── Inhalte: Karten und Begegnungen (E-66, E-68) ───────────────────────────
   const rawContent = (): ContentFiles => ({
-    karten: [...content.karten.values()],
-    begegnungen: [...content.begegnungen.values()],
-    szenen: [...content.szenen.values()],
-    faehigkeiten: own(content.faehigkeiten),
-    kampfkuenste: own(content.kampfkuenste),
-    figuren: [...content.figuren.values()],
-    gegner: [...content.gegner.values()],
-    kategorien: [...content.kategorien.values()],
+    maps: [...content.maps.values()],
+    encounters: [...content.encounters.values()],
+    scenes: [...content.scenes.values()],
+    abilities: own(content.abilities),
+    combatArts: own(content.combatArts),
+    characters: [...content.characters.values()],
+    enemies: [...content.enemies.values()],
+    categories: [...content.categories.values()],
   })
   /** Spieler sehen keine SL-Notizen (E-68) und nur die Szene, die ihnen gerade gezeigt wird (E-102). */
   const contentFor = (
     me: Me,
   ): {
-    karten: GameMap[]
-    begegnungen: Encounter[]
-    szenen: Scene[]
-    faehigkeiten: unknown[]
-    kampfkuenste: unknown[]
-    figuren: unknown[]
-    gegner: unknown[]
-    kategorien: unknown[]
+    maps: GameMap[]
+    encounters: Encounter[]
+    scenes: Scene[]
+    abilities: unknown[]
+    combatArts: unknown[]
+    characters: unknown[]
+    enemies: unknown[]
+    categories: unknown[]
   } => {
-    const maps = [...content.karten.values()]
-    const encounters = [...content.begegnungen.values()]
+    const maps = [...content.maps.values()]
+    const encounters = [...content.encounters.values()]
     // Eigene Fähigkeiten und Künste brauchen alle (Bogen, Vorhersage); sie sind keine SL-Geheimnisse
     // Werte der Erben und Gegner aus der Werkstatt ebenso (Statusbild, Vorhersage, Bögen)
     const rules = {
-      faehigkeiten: own(content.faehigkeiten),
-      kampfkuenste: own(content.kampfkuenste),
-      figuren: [...content.figuren.values()],
-      gegner: [...content.gegner.values()],
-      kategorien: [...content.kategorien.values()],
+      abilities: own(content.abilities),
+      combatArts: own(content.combatArts),
+      characters: [...content.characters.values()],
+      enemies: [...content.enemies.values()],
+      categories: [...content.categories.values()],
     }
-    if (me.rolle === 'sl') return { karten: maps, begegnungen: encounters, szenen: [...content.szenen.values()], ...rules }
+    if (me.role === 'gm') return { maps: maps, encounters: encounters, scenes: [...content.scenes.values()], ...rules }
     const shown =
-      gameState.szene && (gameState.szene.an === null || (me.id !== null && gameState.szene.an.includes(me.id)))
-        ? content.szenen.get(gameState.szene.id)
+      gameState.scene && (gameState.scene.on === null || (me.id !== null && gameState.scene.on.includes(me.id)))
+        ? content.scenes.get(gameState.scene.id)
         : undefined
     // Erkundungskarten im Nebel (E-132): Zonen, auf die Begegnungen verweisen, bleiben
     const needed = new Set(
       encounters.flatMap((b) => [
-        ...b.startzonen,
-        ...b.verstaerkung.flatMap((v) => (v.zone ? [v.zone] : [])),
-        ...b.sieg.flatMap((s) => (s.art === 'feld_erreichen' ? [s.zone] : [])),
+        ...b.startZones,
+        ...b.reinforcement.flatMap((v) => (v.zone ? [v.zone] : [])),
+        ...b.victory.flatMap((s) => (s.kind === 'reach_tile' ? [s.zone] : [])),
       ]),
     )
-    const revealed = (id: string) => (gameState.erkundung?.karte === id ? gameState.erkundung.aufgedeckt : [])
+    const revealed = (id: string) => (gameState.exploration?.map === id ? gameState.exploration.revealed : [])
     return {
       ...rules,
       // Kampfgespräche (E-133) erfahren Spieler erst, wenn sie laufen
-      gegner: rules.gegner.map((g) => ({ ...(g as object), gespraeche: [] })),
-      szenen: shown ? [{ ...shown, notiz: undefined }] : [],
-      karten: maps
+      enemies: rules.enemies.map((g) => ({ ...(g as object), dialogues: [] })),
+      scenes: shown ? [{ ...shown, note: undefined }] : [],
+      maps: maps
         .map((k) => mapInFog(k, revealed(k.id), needed))
         .map((k) => ({
           ...k,
-          vorlage: undefined,
-          vorlageAusrichtung: undefined,
-          objekte: k.objekte.map(({ hinweis: _h, ...o }) => o),
+          template: undefined,
+          templateAlignment: undefined,
+          objects: k.objects.map(({ hint: _h, ...o }) => o),
           // Zonen bleiben (Begegnungen verweisen darauf), nur die SL-Hinweise fallen weg
-          zonen: k.zonen.map(({ hinweis: _h, ...z }) => z),
+          zones: k.zones.map(({ hint: _h, ...z }) => z),
         })),
-      begegnungen: encounters.map((b) => ({
+      encounters: encounters.map((b) => ({
         ...b,
-        regeln: [],
-        alt5e: undefined,
-        gegner: b.gegner.map(({ notiz: _n, gespraeche: _g, ...g }) => g),
-        verstaerkung: b.verstaerkung.map(({ bedingung: _b, ...v }) => v),
+        rules: [],
+        old5e: undefined,
+        enemies: b.enemies.map(({ note: _n, dialogues: _g, ...g }) => g),
+        reinforcement: b.reinforcement.map(({ condition: _b, ...v }) => v),
       })),
     }
   }
   const sendContent = () => {
-    for (const v of connections) send(v, { typ: 'inhalt', inhalt: contentFor(v.ich) })
+    for (const v of connections) send(v, { type: 'content', content: contentFor(v.me) })
   }
   /**
    * Prüft alle Inhalte mit den Änderungen (`daten: null` = löschen). Nur wenn alles passt, werden die
    * Dateien geschrieben und alle Verbindungen bekommen den neuen Stand.
    */
-  type Change = { art: ContentKind; id: string; daten: unknown | null }
-  type Result = { ok: true } | { ok: false; code: number; fehler: string; probleme?: string[] }
-  const changeContent = (changes: Change[], { hoechstens: atMost = 100, nurPruefen: checkOnly = false } = {}): Result => {
-    if (changes.length === 0 || changes.length > atMost) return { ok: false, code: 400, fehler: 'Keine oder zu viele Änderungen.' }
+  type Change = { kind: ContentKind; id: string; data: unknown | null }
+  type Result = { ok: true } | { ok: false; code: number; error: string; problems?: string[] }
+  const changeContent = (changes: Change[], { atMost: atMost = 100, checkOnly: checkOnly = false } = {}): Result => {
+    if (changes.length === 0 || changes.length > atMost) return { ok: false, code: 400, error: 'Keine oder zu viele Änderungen.' }
     const raw = rawContent()
     const listen: Record<ContentKind, Array<{ id: string }>> = {
-      karten: raw.karten as Array<{ id: string }>,
-      begegnungen: raw.begegnungen as Array<{ id: string }>,
-      szenen: raw.szenen as Array<{ id: string }>,
-      faehigkeiten: raw.faehigkeiten as Array<{ id: string }>,
-      kampfkuenste: raw.kampfkuenste as Array<{ id: string }>,
-      figuren: raw.figuren as Array<{ id: string }>,
-      gegner: raw.gegner as Array<{ id: string }>,
-      kategorien: raw.kategorien as Array<{ id: string }>,
+      maps: raw.maps as Array<{ id: string }>,
+      encounters: raw.encounters as Array<{ id: string }>,
+      scenes: raw.scenes as Array<{ id: string }>,
+      abilities: raw.abilities as Array<{ id: string }>,
+      combatArts: raw.combatArts as Array<{ id: string }>,
+      characters: raw.characters as Array<{ id: string }>,
+      enemies: raw.enemies as Array<{ id: string }>,
+      categories: raw.categories as Array<{ id: string }>,
     }
-    for (const { art: kind, id, daten: data } of changes) {
-      if (!(CONTENT_KINDS as readonly string[]).includes(kind)) return { ok: false, code: 400, fehler: 'Unbekannte Inhaltsart.' }
-      if (typeof id !== 'string' || !ID_PATTERN.test(id)) return { ok: false, code: 400, fehler: 'Ungültige ID: nur a–z, 0–9 und _ (höchstens 60 Zeichen).' }
-      if ((kind === 'faehigkeiten' || kind === 'kampfkuenste') && !id.startsWith(OWN_PREFIX))
-        return { ok: false, code: 400, fehler: `Eigene Fähigkeiten und Künste beginnen mit „${OWN_PREFIX}“; eingebaute lassen sich nicht ändern.` }
+    for (const { kind: kind, id, data: data } of changes) {
+      if (!(CONTENT_KINDS as readonly string[]).includes(kind)) return { ok: false, code: 400, error: 'Unbekannte Inhaltsart.' }
+      if (typeof id !== 'string' || !ID_PATTERN.test(id)) return { ok: false, code: 400, error: 'Ungültige ID: nur a–z, 0–9 und _ (höchstens 60 Zeichen).' }
+      if ((kind === 'abilities' || kind === 'combatArts') && !id.startsWith(OWN_PREFIX))
+        return { ok: false, code: 400, error: `Eigene Fähigkeiten und Künste beginnen mit „${OWN_PREFIX}“; eingebaute lassen sich nicht ändern.` }
       // Erben und Gegner: nicht, solange sie in der laufenden Begegnung stehen (Werte, HP, Waffen gelten ab Kampfbeginn)
       if (
-        (kind === 'figuren' || kind === 'gegner') &&
-        gameState.begegnung &&
-        Object.values(gameState.einheiten).some((e) =>
-          kind === 'figuren' ? e.quelle.kind === 'figur' && e.quelle.id === id : e.quelle.kind === 'gegner' && e.quelle.vorlage === id,
+        (kind === 'characters' || kind === 'enemies') &&
+        gameState.encounter &&
+        Object.values(gameState.units).some((e) =>
+          kind === 'characters' ? e.source.kind === 'character' && e.source.id === id : e.source.kind === 'enemy' && e.source.template === id,
         )
       ) {
-        return { ok: false, code: 409, fehler: `„${id}“ steht in der laufenden Begegnung. Erst die Begegnung beenden, dann ändern.` }
+        return { ok: false, code: 409, error: `„${id}“ steht in der laufenden Begegnung. Erst die Begegnung beenden, dann ändern.` }
       }
       // The running fight: its map and the encounter itself stay as they were when it started
       // (otherwise walls, zones and reinforcements would change under the units)
-      if (data !== null && gameState.begegnung && ((kind === 'karten' && gameState.karte === id) || (kind === 'begegnungen' && gameState.begegnung === id))) {
+      if (data !== null && gameState.encounter && ((kind === 'maps' && gameState.map === id) || (kind === 'encounters' && gameState.encounter === id))) {
         return {
           ok: false,
           code: 409,
-          fehler:
-            kind === 'karten'
+          error:
+            kind === 'maps'
               ? 'Auf dieser Karte läuft gerade eine Begegnung. Erst die Begegnung beenden, dann ändern.'
               : 'Diese Begegnung läuft gerade. Erst die Begegnung beenden, dann ändern.',
         }
       }
-      if (kind === 'figuren' && data !== null && gameState.figuren[id]) return { ok: false, code: 409, fehler: 'Diese ID gehört einer Spielerfigur.' }
-      if (kind === 'figuren' && data === null && gameState.zuteilung[id])
-        return { ok: false, code: 409, fehler: 'Diese Figur ist einem Spieler zugeteilt. Erst die Zuteilung aufheben, dann löschen.' }
-      if (data === null && (kind === 'karten' ? gameState.karte === id : kind === 'begegnungen' ? gameState.begegnung === id : gameState.szene?.id === id)) {
+      if (kind === 'characters' && data !== null && gameState.characters[id]) return { ok: false, code: 409, error: 'Diese ID gehört einer Spielerfigur.' }
+      if (kind === 'characters' && data === null && gameState.assignment[id])
+        return { ok: false, code: 409, error: 'Diese Figur ist einem Spieler zugeteilt. Erst die Zuteilung aufheben, dann löschen.' }
+      if (data === null && (kind === 'maps' ? gameState.map === id : kind === 'encounters' ? gameState.encounter === id : gameState.scene?.id === id)) {
         return {
           ok: false,
           code: 409,
-          fehler:
-            kind === 'karten'
+          error:
+            kind === 'maps'
               ? 'Auf dieser Karte läuft gerade eine Begegnung.'
-              : kind === 'begegnungen'
+              : kind === 'encounters'
                 ? 'Diese Begegnung läuft gerade.'
                 : 'Diese Szene wird gerade gezeigt.',
         }
       }
       listen[kind] = listen[kind].filter((x) => x.id !== id)
       if (data !== null) {
-        if (typeof data !== 'object' || Array.isArray(data)) return { ok: false, code: 400, fehler: 'Ungültige Daten.' }
+        if (typeof data !== 'object' || Array.isArray(data)) return { ok: false, code: 400, error: 'Ungültige Daten.' }
         listen[kind].push({ ...(data as object), id })
       }
     }
@@ -404,13 +404,13 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
     try {
       isNew = loadContent(withOwnContent(coreData(), listen))
     } catch (err) {
-      if (err instanceof ContentError) return { ok: false, code: 400, fehler: 'Die Prüfung hat Fehler gefunden.', probleme: err.problems }
+      if (err instanceof ContentError) return { ok: false, code: 400, error: 'Die Prüfung hat Fehler gefunden.', problems: err.problems }
       throw err
     }
     if (checkOnly) return { ok: true }
     // In die Datenbank (E-141): geprüft und normalisiert, alle Änderungen in einem Zug
     db.writeContent(
-      changes.map(({ art: kind, id, daten: data }) => ({ art: kind, id, daten: data === null ? null : (isNew[kind] as ReadonlyMap<string, unknown>).get(id) })),
+      changes.map(({ kind: kind, id, data: data }) => ({ kind: kind, id, data: data === null ? null : (isNew[kind] as ReadonlyMap<string, unknown>).get(id) })),
     )
     content = isNew
     sendContent()
@@ -420,21 +420,21 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
   // ── API ────────────────────────────────────────────────────────────────────
   app.get('/api/ich', async (req, reply) => {
     const me = meFrom(req)
-    if (!me) return reply.code(401).send({ fehler: 'Nicht angemeldet.' })
-    return { ...me, slEingerichtet: db.config('sl_passwort') !== undefined }
+    if (!me) return reply.code(401).send({ error: 'Nicht angemeldet.' })
+    return { ...me, gmSetUp: db.config(CONFIG.gmPassword) !== undefined }
   })
 
-  app.get('/api/status', async () => ({ slEingerichtet: db.config('sl_passwort') !== undefined }))
+  app.get('/api/status', async () => ({ gmSetUp: db.config(CONFIG.gmPassword) !== undefined }))
 
   app.post('/api/sl/anmelden', { config: { rateLimit: { max: 8, timeWindow: '1 minute' } } }, async (req, reply) => {
-    const { passwort: password } = (req.body ?? {}) as { passwort?: unknown }
-    const saved = db.config('sl_passwort')
-    if (!saved) return reply.code(409).send({ fehler: 'Es ist noch kein SL-Passwort eingerichtet. Siehe README: npm run sl-passwort.' })
+    const { password: password } = (req.body ?? {}) as { password?: unknown }
+    const saved = db.config(CONFIG.gmPassword)
+    if (!saved) return reply.code(409).send({ error: 'Es ist noch kein SL-Passwort eingerichtet. Siehe README: npm run sl-passwort.' })
     if (typeof password !== 'string' || !(await verifyPassword(password, saved))) {
-      return reply.code(401).send({ fehler: 'Passwort falsch.' })
+      return reply.code(401).send({ error: 'Passwort falsch.' })
     }
-    startSession(req, reply, 'sl', null)
-    return { rolle: 'sl', name: GM_NAME }
+    startSession(req, reply, 'gm', null)
+    return { role: 'gm', name: GM_NAME }
   })
 
   app.post('/api/abmelden', async (req, reply) => {
@@ -446,32 +446,32 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
 
   app.post('/api/einladung', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req, reply) => {
     const { token, name } = (req.body ?? {}) as { token?: unknown; name?: unknown }
-    if (typeof token !== 'string' || token.length < 20 || token.length > 100) return reply.code(400).send({ fehler: 'Ungültiger Link.' })
+    if (typeof token !== 'string' || token.length < 20 || token.length > 100) return reply.code(400).send({ error: 'Ungültiger Link.' })
     const sp = db.playerByToken(secretHash(token))
-    if (!sp || sp.widerrufen) return reply.code(404).send({ fehler: 'Dieser Einladungslink gilt nicht (mehr). Bitte die Spielleitung um einen neuen.' })
+    if (!sp || sp.revoked) return reply.code(404).send({ error: 'Dieser Einladungslink gilt nicht (mehr). Bitte die Spielleitung um einen neuen.' })
     if (typeof name === 'string' && name.trim()) db.renamePlayer(sp.id, name.trim().slice(0, 40))
-    startSession(req, reply, 'spieler', sp.id)
+    startSession(req, reply, 'player', sp.id)
     sendPresence()
-    return { rolle: 'spieler', id: sp.id, name: db.player(sp.id)!.name }
+    return { role: 'player', id: sp.id, name: db.player(sp.id)!.name }
   })
 
-  app.get('/api/sl/spieler', { preHandler: gmOnly }, async () => playersFor({ rolle: 'sl', id: null, name: GM_NAME }))
+  app.get('/api/sl/spieler', { preHandler: gmOnly }, async () => playersFor({ role: 'gm', id: null, name: GM_NAME }))
 
   app.post('/api/sl/spieler', { preHandler: gmOnly }, async (req, reply) => {
     const { name } = (req.body ?? {}) as { name?: unknown }
-    if (typeof name !== 'string' || !name.trim()) return reply.code(400).send({ fehler: 'Bitte einen Namen angeben.' })
+    if (typeof name !== 'string' || !name.trim()) return reply.code(400).send({ error: 'Bitte einen Namen angeben.' })
     const token = secretValue()
     const id = shortId()
     db.createPlayer(id, name.trim().slice(0, 40), secretHash(token))
     sendPresence()
-    return { id, name: name.trim().slice(0, 40), pfad: `/einladung/${token}` }
+    return { id, name: name.trim().slice(0, 40), path: `/einladung/${token}` }
   })
 
   app.post('/api/sl/spieler/:id/widerrufen', { preHandler: gmOnly }, async (req, reply) => {
     const { id } = req.params as { id: string }
-    if (!db.player(id)) return reply.code(404).send({ fehler: 'Spieler nicht gefunden.' })
+    if (!db.player(id)) return reply.code(404).send({ error: 'Spieler nicht gefunden.' })
     db.revokePlayer(id)
-    for (const v of connections) if (v.ich.id === id) v.socket.close(4001, 'widerrufen')
+    for (const v of connections) if (v.me.id === id) v.socket.close(4001, 'widerrufen')
     sendPresence()
     return { ok: true }
   })
@@ -479,54 +479,54 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
   app.post('/api/sl/spieler/:id/neuer-link', { preHandler: gmOnly }, async (req, reply) => {
     const { id } = req.params as { id: string }
     const sp = db.player(id)
-    if (!sp) return reply.code(404).send({ fehler: 'Spieler nicht gefunden.' })
+    if (!sp) return reply.code(404).send({ error: 'Spieler nicht gefunden.' })
     const token = secretValue()
     db.newPlayerToken(id, secretHash(token))
-    for (const v of connections) if (v.ich.id === id) v.socket.close(4001, 'neuer Link')
-    return { id, name: sp.name, pfad: `/einladung/${token}` }
+    for (const v of connections) if (v.me.id === id) v.socket.close(4001, 'neuer Link')
+    return { id, name: sp.name, path: `/einladung/${token}` }
   })
 
   // ── Musik: Hochladen, Ändern, Abrufen ──────────────────────────────────────
   // Rohdaten (audio/*) als Strom an den Handler; die Größe begrenzt der Musikdienst selbst.
   app.addContentTypeParser(/^audio\//, (_req, payload, done) => done(null, payload))
   app.put('/api/sl/musik', { preHandler: gmOnly, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
-    if (!music) return reply.code(503).send({ fehler: 'Musik ist nicht eingerichtet.' })
-    if (!String(req.headers['content-type'] ?? '').startsWith('audio/')) return reply.code(415).send({ fehler: 'Bitte als Audiodatei senden.' })
-    const q = req.query as { name?: string; liste?: string; dauer?: string }
-    const r = await music.upload(req.body as Readable, { name: q.name ?? '', liste: q.liste ?? '', dauer: Number(q.dauer) })
-    if (typeof r === 'string') return reply.code(400).send({ fehler: r })
+    if (!music) return reply.code(503).send({ error: 'Musik ist nicht eingerichtet.' })
+    if (!String(req.headers['content-type'] ?? '').startsWith('audio/')) return reply.code(415).send({ error: 'Bitte als Audiodatei senden.' })
+    const q = req.query as { name?: string; list?: string; duration?: string }
+    const r = await music.upload(req.body as Readable, { name: q.name ?? '', list: q.list ?? '', duration: Number(q.duration) })
+    if (typeof r === 'string') return reply.code(400).send({ error: r })
     return r
   })
   app.post('/api/sl/musik/:id', { preHandler: gmOnly }, async (req, reply) => {
-    if (!music) return reply.code(503).send({ fehler: 'Musik ist nicht eingerichtet.' })
+    if (!music) return reply.code(503).send({ error: 'Musik ist nicht eingerichtet.' })
     const f = music.change((req.params as { id: string }).id, (req.body ?? {}) as Record<string, unknown>)
-    return f ? reply.code(404).send({ fehler: f }) : { ok: true }
+    return f ? reply.code(404).send({ error: f }) : { ok: true }
   })
   app.delete('/api/sl/musik/:id', { preHandler: gmOnly }, async (req, reply) => {
-    if (!music) return reply.code(503).send({ fehler: 'Musik ist nicht eingerichtet.' })
-    return music.remove((req.params as { id: string }).id) ? { ok: true } : reply.code(404).send({ fehler: 'Diesen Titel gibt es nicht.' })
+    if (!music) return reply.code(503).send({ error: 'Musik ist nicht eingerichtet.' })
+    return music.remove((req.params as { id: string }).id) ? { ok: true } : reply.code(404).send({ error: 'Diesen Titel gibt es nicht.' })
   })
   /** Abruf für alle Angemeldeten, mit Range (Springen im Titel). */
   app.get('/api/musik/:id', async (req, reply) => {
-    if (!meFrom(req)) return reply.code(401).send({ fehler: 'Nicht angemeldet.' })
+    if (!meFrom(req)) return reply.code(401).send({ error: 'Nicht angemeldet.' })
     const d = music?.file((req.params as { id: string }).id)
-    if (!d) return reply.code(404).send({ fehler: 'Titel nicht gefunden.' })
+    if (!d) return reply.code(404).send({ error: 'Titel nicht gefunden.' })
     reply.header('Accept-Ranges', 'bytes').header('Content-Type', d.mime).header('Cache-Control', 'private, max-age=86400')
     const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ''))
     if (range && (range[1] || range[2])) {
-      let start = range[1] ? Number(range[1]) : d.groesse - Number(range[2])
-      let end = range[1] && range[2] ? Number(range[2]) : d.groesse - 1
+      let start = range[1] ? Number(range[1]) : d.size - Number(range[2])
+      let end = range[1] && range[2] ? Number(range[2]) : d.size - 1
       start = Math.max(0, start)
-      end = Math.min(d.groesse - 1, end)
-      if (start > end) return reply.code(416).header('Content-Range', `bytes */${d.groesse}`).send()
+      end = Math.min(d.size - 1, end)
+      if (start > end) return reply.code(416).header('Content-Range', `bytes */${d.size}`).send()
       reply
         .code(206)
-        .header('Content-Range', `bytes ${start}-${end}/${d.groesse}`)
+        .header('Content-Range', `bytes ${start}-${end}/${d.size}`)
         .header('Content-Length', end - start + 1)
-      return reply.send(music!.stream(d.pfad, { start, end: end }))
+      return reply.send(music!.stream(d.path, { start, end: end }))
     }
-    reply.header('Content-Length', d.groesse)
-    return reply.send(music!.stream(d.pfad))
+    reply.header('Content-Length', d.size)
+    return reply.send(music!.stream(d.path))
   })
 
   // ── Bilder: Hochladen, Löschen, Abrufen (E-81) ─────────────────────────────
@@ -535,101 +535,101 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
   const mayEditImage = (req: FastifyRequest, key: string) => {
     const me = meFrom(req)
     if (!me) return false
-    if (me.rolle === 'sl') return true
+    if (me.role === 'gm') return true
     const m = /^(?:krit_)?figur_(.+)$/.exec(key)
-    return !!m && gameState.figuren[m[1]!]?.besitzer === me.id
+    return !!m && gameState.characters[m[1]!]?.owner === me.id
   }
   const onlyImageEditors = async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!meFrom(req)) return reply.code(401).send({ fehler: 'Nicht angemeldet.' })
-    if (!mayEditImage(req, (req.params as { schluessel: string }).schluessel)) return reply.code(403).send({ fehler: 'Nur das Bild deiner eigenen Figur.' })
+    if (!meFrom(req)) return reply.code(401).send({ error: 'Nicht angemeldet.' })
+    if (!mayEditImage(req, (req.params as { key: string }).key)) return reply.code(403).send({ error: 'Nur das Bild deiner eigenen Figur.' })
   }
-  app.put('/api/bilder/:schluessel', { preHandler: onlyImageEditors, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
-    if (!images) return reply.code(503).send({ fehler: 'Bilder sind nicht eingerichtet.' })
-    if (!String(req.headers['content-type'] ?? '').startsWith('image/')) return reply.code(415).send({ fehler: 'Bitte als Bild senden.' })
-    const f = await images.save((req.params as { schluessel: string }).schluessel, req.body as Readable)
-    return f ? reply.code(400).send({ fehler: f }) : { ok: true }
+  app.put('/api/bilder/:key', { preHandler: onlyImageEditors, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
+    if (!images) return reply.code(503).send({ error: 'Bilder sind nicht eingerichtet.' })
+    if (!String(req.headers['content-type'] ?? '').startsWith('image/')) return reply.code(415).send({ error: 'Bitte als Bild senden.' })
+    const f = await images.save((req.params as { key: string }).key, req.body as Readable)
+    return f ? reply.code(400).send({ error: f }) : { ok: true }
   })
-  app.delete('/api/bilder/:schluessel', { preHandler: onlyImageEditors }, async (req, reply) => {
-    if (!images) return reply.code(503).send({ fehler: 'Bilder sind nicht eingerichtet.' })
-    return images.remove((req.params as { schluessel: string }).schluessel) ? { ok: true } : reply.code(404).send({ fehler: 'Kein Bild.' })
+  app.delete('/api/bilder/:key', { preHandler: onlyImageEditors }, async (req, reply) => {
+    if (!images) return reply.code(503).send({ error: 'Bilder sind nicht eingerichtet.' })
+    return images.remove((req.params as { key: string }).key) ? { ok: true } : reply.code(404).send({ error: 'Kein Bild.' })
   })
-  app.put('/api/sl/bilder/:schluessel', { preHandler: gmOnly, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
-    if (!images) return reply.code(503).send({ fehler: 'Bilder sind nicht eingerichtet.' })
-    if (!String(req.headers['content-type'] ?? '').startsWith('image/')) return reply.code(415).send({ fehler: 'Bitte als Bild senden.' })
-    const f = await images.save((req.params as { schluessel: string }).schluessel, req.body as Readable)
-    return f ? reply.code(400).send({ fehler: f }) : { ok: true }
+  app.put('/api/sl/bilder/:key', { preHandler: gmOnly, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
+    if (!images) return reply.code(503).send({ error: 'Bilder sind nicht eingerichtet.' })
+    if (!String(req.headers['content-type'] ?? '').startsWith('image/')) return reply.code(415).send({ error: 'Bitte als Bild senden.' })
+    const f = await images.save((req.params as { key: string }).key, req.body as Readable)
+    return f ? reply.code(400).send({ error: f }) : { ok: true }
   })
-  app.delete('/api/sl/bilder/:schluessel', { preHandler: gmOnly }, async (req, reply) => {
-    if (!images) return reply.code(503).send({ fehler: 'Bilder sind nicht eingerichtet.' })
-    return images.remove((req.params as { schluessel: string }).schluessel) ? { ok: true } : reply.code(404).send({ fehler: 'Kein Bild.' })
+  app.delete('/api/sl/bilder/:key', { preHandler: gmOnly }, async (req, reply) => {
+    if (!images) return reply.code(503).send({ error: 'Bilder sind nicht eingerichtet.' })
+    return images.remove((req.params as { key: string }).key) ? { ok: true } : reply.code(404).send({ error: 'Kein Bild.' })
   })
-  app.get('/api/bilder/:schluessel', async (req, reply) => {
-    if (!meFrom(req)) return reply.code(401).send({ fehler: 'Nicht angemeldet.' })
-    const d = images?.file((req.params as { schluessel: string }).schluessel)
-    if (!d) return reply.code(404).send({ fehler: 'Kein Bild.' })
-    reply.header('Content-Type', d.mime).header('Content-Length', d.groesse).header('Cache-Control', 'private, max-age=31536000, immutable')
-    return reply.send(images!.stream(d.pfad))
+  app.get('/api/bilder/:key', async (req, reply) => {
+    if (!meFrom(req)) return reply.code(401).send({ error: 'Nicht angemeldet.' })
+    const d = images?.file((req.params as { key: string }).key)
+    if (!d) return reply.code(404).send({ error: 'Kein Bild.' })
+    reply.header('Content-Type', d.mime).header('Content-Length', d.size).header('Cache-Control', 'private, max-age=31536000, immutable')
+    return reply.send(images!.stream(d.path))
   })
 
-  const sounds = opt.klaengeOrdner
-    ? new SoundService(opt.klaengeOrdner, () => {
-        for (const v of connections) send(v, { typ: 'klaenge' })
+  const sounds = opt.soundsDir
+    ? new SoundService(opt.soundsDir, () => {
+        for (const v of connections) send(v, { type: 'sounds' })
       })
     : null
-  const critAnimations = opt.kritAnimationenOrdner
-    ? new CritAnimationService(opt.kritAnimationenOrdner, () => {
-        for (const v of connections) send(v, { typ: 'kritAnimationen', ...critAnimations!.answer() })
+  const critAnimations = opt.critAnimationsDir
+    ? new CritAnimationService(opt.critAnimationsDir, () => {
+        for (const v of connections) send(v, { type: 'critAnimations', ...critAnimations!.answer() })
       })
     : null
   app.put('/api/sl/krit-animationen', { preHandler: gmOnly, bodyLimit: 512 * 1024 }, async (req, reply) => {
-    if (!critAnimations) return reply.code(503).send({ fehler: 'Kritische Animationen sind nicht eingerichtet.' })
+    if (!critAnimations) return reply.code(503).send({ error: 'Kritische Animationen sind nicht eingerichtet.' })
     const error = await critAnimations.save(req.body)
-    return error ? reply.code(400).send({ fehler: error }) : { ok: true }
+    return error ? reply.code(400).send({ error: error }) : { ok: true }
   })
   app.put('/api/sl/krit-animationen/bilder/:id', { preHandler: gmOnly, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
-    if (!critAnimations) return reply.code(503).send({ fehler: 'Kritische Animationen sind nicht eingerichtet.' })
-    if (!String(req.headers['content-type'] ?? '').startsWith('image/')) return reply.code(415).send({ fehler: 'Bitte ein Bild senden.' })
+    if (!critAnimations) return reply.code(503).send({ error: 'Kritische Animationen sind nicht eingerichtet.' })
+    if (!String(req.headers['content-type'] ?? '').startsWith('image/')) return reply.code(415).send({ error: 'Bitte ein Bild senden.' })
     const error = await critAnimations.saveImage((req.params as { id: string }).id, req.body as Readable)
-    return error ? reply.code(400).send({ fehler: error }) : { ok: true }
+    return error ? reply.code(400).send({ error: error }) : { ok: true }
   })
   app.delete('/api/sl/krit-animationen/bilder/:id', { preHandler: gmOnly }, async (req, reply) => {
-    if (!critAnimations) return reply.code(503).send({ fehler: 'Kritische Animationen sind nicht eingerichtet.' })
+    if (!critAnimations) return reply.code(503).send({ error: 'Kritische Animationen sind nicht eingerichtet.' })
     const error = critAnimations.deleteImage((req.params as { id: string }).id)
-    return error ? reply.code(400).send({ fehler: error }) : { ok: true }
+    return error ? reply.code(400).send({ error: error }) : { ok: true }
   })
   app.get('/api/krit-animationen', async (req, reply) => {
-    if (!meFrom(req)) return reply.code(401).send({ fehler: 'Nicht angemeldet.' })
-    return critAnimations?.answer() ?? { typen: {}, waffen: {}, bilder: [] }
+    if (!meFrom(req)) return reply.code(401).send({ error: 'Nicht angemeldet.' })
+    return critAnimations?.answer() ?? { types: {}, weapons: {}, images: [] }
   })
   app.get('/api/krit-animationen/bilder/:id', async (req, reply) => {
-    if (!meFrom(req)) return reply.code(401).send({ fehler: 'Nicht angemeldet.' })
+    if (!meFrom(req)) return reply.code(401).send({ error: 'Nicht angemeldet.' })
     const file = critAnimations?.file((req.params as { id: string }).id)
-    if (!file) return reply.code(404).send({ fehler: 'Bild nicht gefunden.' })
-    reply.header('Content-Type', file.mime).header('Content-Length', file.groesse).header('Cache-Control', 'private, max-age=31536000, immutable')
-    return reply.send(critAnimations!.stream(file.pfad))
+    if (!file) return reply.code(404).send({ error: 'Bild nicht gefunden.' })
+    reply.header('Content-Type', file.mime).header('Content-Length', file.size).header('Cache-Control', 'private, max-age=31536000, immutable')
+    return reply.send(critAnimations!.stream(file.path))
   })
-  app.put('/api/sl/klaenge/:klang', { preHandler: gmOnly, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
-    if (!sounds) return reply.code(503).send({ fehler: 'Klangeffekte sind nicht eingerichtet.' })
-    if (!String(req.headers['content-type'] ?? '').startsWith('audio/')) return reply.code(415).send({ fehler: 'Bitte eine Audiodatei senden.' })
-    const f = await sounds.save((req.params as { klang: string }).klang, req.body as Readable)
-    return f ? reply.code(400).send({ fehler: f }) : { ok: true }
+  app.put('/api/sl/klaenge/:sound', { preHandler: gmOnly, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
+    if (!sounds) return reply.code(503).send({ error: 'Klangeffekte sind nicht eingerichtet.' })
+    if (!String(req.headers['content-type'] ?? '').startsWith('audio/')) return reply.code(415).send({ error: 'Bitte eine Audiodatei senden.' })
+    const f = await sounds.save((req.params as { sound: string }).sound, req.body as Readable)
+    return f ? reply.code(400).send({ error: f }) : { ok: true }
   })
-  app.delete('/api/sl/klaenge/:klang', { preHandler: gmOnly }, async (req, reply) => {
-    if (!sounds) return reply.code(503).send({ fehler: 'Klangeffekte sind nicht eingerichtet.' })
-    return sounds.remove((req.params as { klang: string }).klang)
+  app.delete('/api/sl/klaenge/:sound', { preHandler: gmOnly }, async (req, reply) => {
+    if (!sounds) return reply.code(503).send({ error: 'Klangeffekte sind nicht eingerichtet.' })
+    return sounds.remove((req.params as { sound: string }).sound)
       ? { ok: true }
-      : reply.code(404).send({ fehler: 'Für diesen Klang ist keine Datei hinterlegt.' })
+      : reply.code(404).send({ error: 'Für diesen Klang ist keine Datei hinterlegt.' })
   })
   app.get('/api/klaenge', async (req, reply) => {
-    if (!meFrom(req)) return reply.code(401).send({ fehler: 'Nicht angemeldet.' })
+    if (!meFrom(req)) return reply.code(401).send({ error: 'Nicht angemeldet.' })
     return sounds?.list() ?? []
   })
-  app.get('/api/klaenge/:datei', async (req, reply) => {
-    if (!meFrom(req)) return reply.code(401).send({ fehler: 'Nicht angemeldet.' })
-    const d = sounds?.file((req.params as { datei: string }).datei)
-    if (!d) return reply.code(404).send({ fehler: 'Kein Klang.' })
-    reply.header('Content-Type', d.mime).header('Content-Length', d.groesse).header('Cache-Control', 'private, max-age=31536000, immutable')
-    return reply.send(sounds!.stream(d.pfad))
+  app.get('/api/klaenge/:file', async (req, reply) => {
+    if (!meFrom(req)) return reply.code(401).send({ error: 'Nicht angemeldet.' })
+    const d = sounds?.file((req.params as { file: string }).file)
+    if (!d) return reply.code(404).send({ error: 'Kein Klang.' })
+    reply.header('Content-Type', d.mime).header('Content-Length', d.size).header('Cache-Control', 'private, max-age=31536000, immutable')
+    return reply.send(sounds!.stream(d.path))
   })
 
   // ── Sicherung (E-101) ───────────────────────────────────────────────────────
@@ -650,28 +650,28 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
   // ── Werkstatt (nur SL) ─────────────────────────────────────────────────────
   const LARGE = { bodyLimit: 512 * 1024 }
   const answer = (reply: FastifyReply, e: Result) =>
-    e.ok ? { ok: true } : reply.code(e.code).send({ fehler: e.fehler, ...(e.probleme ? { probleme: e.probleme } : {}) })
+    e.ok ? { ok: true } : reply.code(e.code).send({ error: e.error, ...(e.problems ? { problems: e.problems } : {}) })
 
   /** Mehrere Änderungen auf einmal, z. B. Karte vergrößern und ihre Begegnungen mitverschieben. */
   app.post('/api/sl/inhalte', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
-    const { aenderungen: changes } = (req.body ?? {}) as { aenderungen?: unknown }
-    if (!Array.isArray(changes)) return reply.code(400).send({ fehler: 'aenderungen fehlt.' })
+    const { changes: changes } = (req.body ?? {}) as { changes?: unknown }
+    if (!Array.isArray(changes)) return reply.code(400).send({ error: 'aenderungen fehlt.' })
     return answer(reply, changeContent(changes as Change[]))
   })
   // ── Austausch (E-141): Export als Datei, Import mit Vorschau ─────────────────
   app.post('/api/sl/inhalte/export', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
-    const { auswahl: selection, bilder: withImages } = (req.body ?? {}) as { auswahl?: unknown; bilder?: unknown }
+    const { selection: selection, images: withImages } = (req.body ?? {}) as { selection?: unknown; images?: unknown }
     const selected = Array.isArray(selection)
-      ? (selection as Entry[]).filter((e) => e && (CONTENT_KINDS as readonly string[]).includes(e.art) && typeof e.id === 'string')
+      ? (selection as Entry[]).filter((e) => e && (CONTENT_KINDS as readonly string[]).includes(e.kind) && typeof e.id === 'string')
       : allEntries(content)
-    if (selected.length === 0) return reply.code(400).send({ fehler: 'Nichts ausgewählt.' })
+    if (selected.length === 0) return reply.code(400).send({ error: 'Nichts ausgewählt.' })
     const entries = withDependencies(content, selected)
     const file = exportContent(content, entries)
     if (withImages === true && images) {
-      file.bilder = {}
+      file.images = {}
       for (const k of entries.flatMap(imageKey)) {
         const d = images.file(k)
-        if (d) file.bilder[k] = `data:${d.mime};base64,${readFileSync(d.pfad).toString('base64')}`
+        if (d) file.images[k] = `data:${d.mime};base64,${readFileSync(d.path).toString('base64')}`
       }
     }
     const name = `faden-inhalte-${new Date().toISOString().slice(0, 10)}.json`
@@ -683,30 +683,30 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
    * mit der Auswahl. Vorhandenes wird nur ersetzt, wenn es ausgewählt ist. Bilder kommen mit ihren Einträgen.
    */
   app.post('/api/sl/inhalte/import', { bodyLimit: 200 * 1024 * 1024, preHandler: gmOnly }, async (req, reply) => {
-    const { datei: file, uebernehmen: take, auswahl: selection } = (req.body ?? {}) as { datei?: unknown; uebernehmen?: unknown; auswahl?: unknown }
+    const { file: file, take: take, selection: selection } = (req.body ?? {}) as { file?: unknown; take?: unknown; selection?: unknown }
     const read = readExchange(file)
-    if (typeof read === 'string') return reply.code(400).send({ fehler: read })
-    const preview = read.eintraege.map((e) => {
-      const existing = (content[e.art] as ReadonlyMap<string, unknown>).get(e.id) as Record<string, unknown> | undefined
-      const status = !existing ? 'neu' : JSON.stringify({ ...existing }) === JSON.stringify({ ...e.daten }) ? 'gleich' : 'vorhanden'
-      return { art: e.art, id: e.id, name: displayName(e.daten, e.id), status, bilder: imageKey(e).filter((k) => read.bilder[k]).length }
+    if (typeof read === 'string') return reply.code(400).send({ error: read })
+    const preview = read.entries.map((e) => {
+      const existing = (content[e.kind] as ReadonlyMap<string, unknown>).get(e.id) as Record<string, unknown> | undefined
+      const status: ImportStatus = !existing ? 'new' : JSON.stringify({ ...existing }) === JSON.stringify({ ...e.data }) ? 'same' : 'existing'
+      return { kind: e.kind, id: e.id, name: displayName(e.data, e.id), status, images: imageKey(e).filter((k) => read.images[k]).length }
     })
     // Standard: Neues ja, Vorhandenes nur auf Wunsch, Unverändertes nie
-    const selected = new Set(Array.isArray(selection) ? (selection as string[]) : preview.filter((v) => v.status === 'neu').map((v) => `${v.art}:${v.id}`))
-    const changes = read.eintraege
-      .filter((e) => selected.has(`${e.art}:${e.id}`) && preview.find((v) => v.art === e.art && v.id === e.id)!.status !== 'gleich')
-      .map((e) => ({ art: e.art, id: e.id, daten: e.daten }))
-    const check = changes.length ? changeContent(changes, { hoechstens: 5000, nurPruefen: true }) : ({ ok: true } as Result)
-    if (take !== true) return { vorschau: preview, auswahl: [...selected], pruefung: check }
-    if (!changes.length) return reply.code(400).send({ fehler: 'Nichts zu übernehmen.' })
-    const r = changeContent(changes, { hoechstens: 5000 })
+    const selected = new Set(Array.isArray(selection) ? (selection as string[]) : preview.filter((v) => v.status === 'new').map((v) => `${v.kind}:${v.id}`))
+    const changes = read.entries
+      .filter((e) => selected.has(`${e.kind}:${e.id}`) && preview.find((v) => v.kind === e.kind && v.id === e.id)!.status !== 'same')
+      .map((e) => ({ kind: e.kind, id: e.id, data: e.data }))
+    const check = changes.length ? changeContent(changes, { atMost: 5000, checkOnly: true }) : ({ ok: true } as Result)
+    if (take !== true) return { preview: preview, selection: [...selected], check: check }
+    if (!changes.length) return reply.code(400).send({ error: 'Nichts zu übernehmen.' })
+    const r = changeContent(changes, { atMost: 5000 })
     if (!r.ok) return answer(reply, r)
     // Bilder der übernommenen Einträge
     const error: string[] = []
     if (images)
       for (const e of changes)
         for (const k of imageKey(e)) {
-          const url = read.bilder[k]
+          const url = read.images[k]
           if (!url) continue
           const bytes = dataUrlBytes(url)
           if (!bytes || bytes.length > MAX_IMAGE_BYTES) {
@@ -716,38 +716,38 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
           const f = await images.save(k, Readable.from(bytes))
           if (f) error.push(`${k}: ${f}`)
         }
-    return { ok: true, uebernommen: changes.length, bildFehler: error }
+    return { ok: true, taken: changes.length, imageError: error }
   })
   app.put('/api/sl/karten/:id', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
     const { id } = req.params as { id: string }
-    return answer(reply, changeContent([{ art: 'karten', id, daten: req.body ?? {} }]))
+    return answer(reply, changeContent([{ kind: 'maps', id, data: req.body ?? {} }]))
   })
   app.delete('/api/sl/karten/:id', { preHandler: gmOnly }, async (req, reply) => {
     const { id } = req.params as { id: string }
-    if (!content.karten.has(id)) return reply.code(404).send({ fehler: 'Karte nicht gefunden.' })
-    if (gameState.karte === id) return reply.code(409).send({ fehler: 'Auf dieser Karte läuft gerade eine Begegnung.' })
-    const user = [...content.begegnungen.values()].filter((b) => b.karte === id).map((b) => b.name)
-    if (user.length > 0) return reply.code(409).send({ fehler: `Diese Karte nutzen noch: ${user.join(', ')}.` })
-    return answer(reply, changeContent([{ art: 'karten', id, daten: null }]))
+    if (!content.maps.has(id)) return reply.code(404).send({ error: 'Karte nicht gefunden.' })
+    if (gameState.map === id) return reply.code(409).send({ error: 'Auf dieser Karte läuft gerade eine Begegnung.' })
+    const user = [...content.encounters.values()].filter((b) => b.map === id).map((b) => b.name)
+    if (user.length > 0) return reply.code(409).send({ error: `Diese Karte nutzen noch: ${user.join(', ')}.` })
+    return answer(reply, changeContent([{ kind: 'maps', id, data: null }]))
   })
   app.put('/api/sl/szenen/:id', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
     const { id } = req.params as { id: string }
-    return answer(reply, changeContent([{ art: 'szenen', id, daten: req.body ?? {} }]))
+    return answer(reply, changeContent([{ kind: 'scenes', id, data: req.body ?? {} }]))
   })
   app.delete('/api/sl/szenen/:id', { preHandler: gmOnly }, async (req, reply) => {
     const { id } = req.params as { id: string }
-    if (!content.szenen.has(id)) return reply.code(404).send({ fehler: 'Szene nicht gefunden.' })
-    return answer(reply, changeContent([{ art: 'szenen', id, daten: null }]))
+    if (!content.scenes.has(id)) return reply.code(404).send({ error: 'Szene nicht gefunden.' })
+    return answer(reply, changeContent([{ kind: 'scenes', id, data: null }]))
   })
   app.put('/api/sl/begegnungen/:id', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
     const { id } = req.params as { id: string }
-    return answer(reply, changeContent([{ art: 'begegnungen', id, daten: req.body ?? {} }]))
+    return answer(reply, changeContent([{ kind: 'encounters', id, data: req.body ?? {} }]))
   })
   app.delete('/api/sl/begegnungen/:id', { preHandler: gmOnly }, async (req, reply) => {
     const { id } = req.params as { id: string }
-    if (!content.begegnungen.has(id)) return reply.code(404).send({ fehler: 'Begegnung nicht gefunden.' })
-    if (gameState.begegnung === id) return reply.code(409).send({ fehler: 'Diese Begegnung läuft gerade.' })
-    return answer(reply, changeContent([{ art: 'begegnungen', id, daten: null }]))
+    if (!content.encounters.has(id)) return reply.code(404).send({ error: 'Begegnung nicht gefunden.' })
+    if (gameState.encounter === id) return reply.code(409).send({ error: 'Diese Begegnung läuft gerade.' })
+    return answer(reply, changeContent([{ kind: 'encounters', id, data: null }]))
   })
 
   // ── WebSocket: das Live-Spiel ──────────────────────────────────────────────
@@ -771,30 +771,30 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
       socket.close(4401, 'nicht angemeldet')
       return
     }
-    const v: Connection = { socket, ich: me }
+    const v: Connection = { socket, me: me }
     connections.add(v)
     alive.set(socket, true)
     socket.on('pong', () => alive.set(socket, true))
     send(v, {
-      typ: 'willkommen',
-      ich: me,
-      stand: stateFor(me),
-      ereignisse: logFor(me),
-      inhalt: contentFor(me),
-      musik: musicData(),
-      bilder: images?.list() ?? {},
-      kritAnimationen: critAnimations?.answer() ?? { typen: {}, waffen: {}, bilder: [] },
+      type: 'welcome',
+      me: me,
+      state: stateFor(me),
+      events: logFor(me),
+      content: contentFor(me),
+      music: musicData(),
+      images: images?.list() ?? {},
+      critAnimations: critAnimations?.answer() ?? { types: {}, weapons: {}, images: [] },
     })
     sendPresence()
 
     const onMessage = (raw: Buffer) => {
-      let msgText: { typ?: unknown; befehl?: unknown; anfrage?: unknown }
+      let msgText: { type?: unknown; command?: unknown; request?: unknown }
       try {
         msgText = JSON.parse(raw.toString('utf8'))
       } catch {
-        return send(v, { typ: 'fehler', text: 'Nachricht nicht lesbar.' })
+        return send(v, { type: 'error', text: 'Nachricht nicht lesbar.' })
       }
-      const request = typeof msgText.anfrage === 'string' ? msgText.anfrage : undefined
+      const request = typeof msgText.request === 'string' ? msgText.request : undefined
       // aktuelle Rechte (Link kann inzwischen widerrufen sein)
       const current = meFrom(req)
       if (!current) {
@@ -802,72 +802,72 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
         return
       }
       // Client heartbeat: lets a browser notice a dead connection (it cannot see protocol-level pings)
-      if (msgText.typ === 'ping') {
+      if (msgText.type === 'ping') {
         // Echo the client's send time and add ours: the client derives round trip and clock offset from it
         const t = (msgText as { t?: unknown }).t
-        return send(v, { typ: 'pong', ...(typeof t === 'number' ? { t } : {}), jetzt: Date.now() })
+        return send(v, { type: 'pong', ...(typeof t === 'number' ? { t } : {}), now: Date.now() })
       }
-      if (msgText.typ === 'musik') {
-        if (current.rolle !== 'sl') return send(v, { typ: 'fehler', text: 'Die Musik steuert die Spielleitung.', anfrage: request })
-        if (!music) return send(v, { typ: 'fehler', text: 'Musik ist nicht eingerichtet.', anfrage: request })
-        const f = music.action((msgText as { aktion?: MusicAction }).aktion as MusicAction)
-        return send(v, f ? { typ: 'fehler', text: f, anfrage: request } : { typ: 'ok', anfrage: request })
+      if (msgText.type === 'music') {
+        if (current.role !== 'gm') return send(v, { type: 'error', text: 'Die Musik steuert die Spielleitung.', request: request })
+        if (!music) return send(v, { type: 'error', text: 'Musik ist nicht eingerichtet.', request: request })
+        const f = music.action((msgText as { action?: MusicAction }).action as MusicAction)
+        return send(v, f ? { type: 'error', text: f, request: request } : { type: 'ok', request: request })
       }
-      if (msgText.typ === 'rueckgaengig') {
-        if (current.rolle !== 'sl') return send(v, { typ: 'fehler', text: 'Nur die Spielleitung kann zurücknehmen.', anfrage: request })
-        if (db.undoLastCommand() === 0) return send(v, { typ: 'fehler', text: 'Nichts zum Zurücknehmen.', anfrage: request })
+      if (msgText.type === 'undo') {
+        if (current.role !== 'gm') return send(v, { type: 'error', text: 'Nur die Spielleitung kann zurücknehmen.', request: request })
+        if (db.undoLastCommand() === 0) return send(v, { type: 'error', text: 'Nichts zum Zurücknehmen.', request: request })
         replayLog()
         // Undo can hide areas or a scene again: content first, then the state
         sendContent()
         sendState()
-        if (request) send(v, { typ: 'ok', anfrage: request })
+        if (request) send(v, { type: 'ok', request: request })
         return
       }
-      if (msgText.typ !== 'befehl' || typeof msgText.befehl !== 'object' || msgText.befehl === null) {
-        return send(v, { typ: 'fehler', text: 'Unbekannte Nachricht.', anfrage: request })
+      if (msgText.type !== 'command' || typeof msgText.command !== 'object' || msgText.command === null) {
+        return send(v, { type: 'error', text: 'Unbekannte Nachricht.', request: request })
       }
-      const checked = parseCommand(msgText.befehl)
-      if (!checked.ok) return send(v, { typ: 'fehler', text: checked.fehler, anfrage: request })
-      const command = checked.befehl
-      const actor: Actor = current.rolle === 'sl' ? { rolle: 'sl', name: current.name } : { rolle: 'spieler', id: current.id!, name: current.name }
+      const checked = parseCommand(msgText.command)
+      if (!checked.ok) return send(v, { type: 'error', text: checked.error, request: request })
+      const command = checked.command
+      const actor: Actor = current.role === 'gm' ? { role: 'gm', name: current.name } : { role: 'player', id: current.id!, name: current.name }
       let result
       try {
         result = executeCommand(content, gameState, actor, command, seededRng(randomInt(2 ** 32)))
       } catch (err) {
         app.log.warn(err)
-        return send(v, { typ: 'fehler', text: 'Dieser Befehl ist ungültig.', anfrage: request })
+        return send(v, { type: 'error', text: 'Dieser Befehl ist ungültig.', request: request })
       }
-      if (!result) return send(v, { typ: 'fehler', text: 'Unbekannter Befehl.', anfrage: request })
-      if (!result.ok) return send(v, { typ: 'fehler', text: result.fehler, anfrage: request })
+      if (!result) return send(v, { type: 'error', text: 'Unbekannter Befehl.', request: request })
+      if (!result.ok) return send(v, { type: 'error', text: result.error, request: request })
       // Apply in memory first: only a command whose events all apply cleanly is stored, in one transaction
-      const encounterBefore = gameState.begegnung
+      const encounterBefore = gameState.encounter
       let nextOf = gameState
       try {
-        for (const ev of result.ereignisse) nextOf = apply(nextOf, ev)
+        for (const ev of result.events) nextOf = apply(nextOf, ev)
       } catch (err) {
-        app.log.error({ err, befehl: command }, 'command produced events that cannot be applied; nothing stored')
-        return send(v, { typ: 'fehler', text: 'Dieser Befehl ließ sich nicht anwenden; es wurde nichts gespeichert.', anfrage: request })
+        app.log.error({ err, command: command }, 'command produced events that cannot be applied; nothing stored')
+        return send(v, { type: 'error', text: 'Dieser Befehl ließ sich nicht anwenden; es wurde nichts gespeichert.', request: request })
       }
-      const isNew = db.appendEvents(current.name, result.ereignisse, randomUUID())
+      const isNew = db.appendEvents(current.name, result.events, randomUUID())
       const stateBefore = gameState
       gameState = nextOf
       events.push(...isNew)
       if (events.length > 5000) events = events.slice(-LOG_LENGTH)
       // Zielansage geschlossen (E-125): Musik der Begegnung starten
-      if (music && isNew.some((e) => e.ereignis.typ === 'ziel/ansage_weg')) {
-        const m = gameState.begegnung ? content.begegnungen.get(gameState.begegnung)?.musik : undefined
-        const f = m && (m.titel || m.liste) ? music.startEncounter(m) : null
+      if (music && isNew.some((e) => e.event.type === 'target/announcement_cleared')) {
+        const m = gameState.encounter ? content.encounters.get(gameState.encounter)?.music : undefined
+        const f = m && (m.title || m.list) ? music.startEncounter(m) : null
         if (f) app.log.warn(f)
       }
       // Kampf auf der Erkundungskarte (E-132): die laufende Musik merken
-      if (music && gameState.erkundung && isNew.some((e) => e.ereignis.typ === 'begegnung/gestartet')) music.rememberPreCombat()
+      if (music && gameState.exploration && isNew.some((e) => e.event.type === 'encounter/started')) music.rememberPreCombat()
       // Begegnung beendet (E-125): auch die Musik der Begegnung für alle stoppen.
       // Auf der Erkundungskarte (E-132): Hatte der Kampf eigene Musik, läuft danach wieder die von vorher; sonst läuft sie einfach weiter.
-      if (music && isNew.some((e) => e.ereignis.typ === 'begegnung/beendet')) {
-        if (!gameState.erkundung) music.action({ art: 'stopp' })
+      if (music && isNew.some((e) => e.event.type === 'encounter/ended')) {
+        if (!gameState.exploration) music.action({ kind: 'stop' })
         else {
-          const m = encounterBefore ? content.begegnungen.get(encounterBefore)?.musik : undefined
-          if (m && (m.titel || m.liste)) music.resumePreCombat()
+          const m = encounterBefore ? content.encounters.get(encounterBefore)?.music : undefined
+          if (m && (m.title || m.list)) music.resumePreCombat()
         }
       }
       // Szene gezeigt/beendet: zuerst den passenden Inhalt schicken (nur Berechtigte bekommen den Text, E-102)
@@ -875,26 +875,26 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
       const fog = (t: string) =>
         t.startsWith('szene/') ||
         t.startsWith('bereich/') ||
-        t === 'erkundung/gestartet' ||
-        t === 'erkundung/beendet' ||
-        (t === 'begegnung/gestartet' && !!gameState.erkundung)
-      if (isNew.some((e) => fog(e.ereignis.typ))) sendContent()
+        t === 'exploration/started' ||
+        t === 'exploration/ended' ||
+        (t === 'encounter/started' && !!gameState.exploration)
+      if (isNew.some((e) => fog(e.event.type))) sendContent()
       for (const w of connections) {
-        const answer = w === v && request ? { anfrage: request } : {}
-        if (w.ich.rolle === 'sl') {
-          send(w, { typ: 'ereignisse', liste: isNew, ...answer })
+        const answer = w === v && request ? { request: request } : {}
+        if (w.me.role === 'gm') {
+          send(w, { type: 'events', list: isNew, ...answer })
           continue
         }
-        const list = projectLogFor(w.ich, isNew, gameState, content)
+        const list = projectLogFor(w.me, isNew, gameState, content)
         // Applying only what the player may see must land on what they may see; otherwise send the whole state
-        if (!clientStaysInSync(projectStateFor(w.ich, stateBefore, content), list, stateFor(w.ich))) {
-          send(w, { typ: 'stand', stand: stateFor(w.ich), ereignisse: logFor(w.ich) })
-          if (w === v && request) send(w, { typ: 'ok', anfrage: request })
+        if (!clientStaysInSync(projectStateFor(w.me, stateBefore, content), list, stateFor(w.me))) {
+          send(w, { type: 'state', state: stateFor(w.me), events: logFor(w.me) })
+          if (w === v && request) send(w, { type: 'ok', request: request })
           continue
         }
         // Wer nichts davon sehen darf, bekommt auch keine (leere) Nachricht.
         if (list.length === 0 && w !== v) continue
-        send(w, { typ: 'ereignisse', liste: list, ...answer })
+        send(w, { type: 'events', list: list, ...answer })
       }
     }
     socket.on('message', (raw: Buffer) => {
@@ -903,7 +903,7 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
       } catch (err) {
         // Nothing may escape the listener: that would take the whole server down
         app.log.error({ err }, 'websocket message failed')
-        send(v, { typ: 'fehler', text: 'Interner Fehler – bitte noch einmal versuchen.' })
+        send(v, { type: 'error', text: 'Interner Fehler – bitte noch einmal versuchen.' })
       }
     })
     socket.on('close', () => {
@@ -921,7 +921,7 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
       // Fehlende Assets nie als HTML ausliefern (sonst lädt ein veralteter Tab eine leere Seite)
       const spaRoute = !path.startsWith('/api') && !path.startsWith('/ws') && !path.startsWith('/assets/') && !/\.[a-z0-9]+$/i.test(path)
       if (req.method === 'GET' && spaRoute) return reply.sendFile('index.html')
-      return reply.code(404).send({ fehler: 'Nicht gefunden.' })
+      return reply.code(404).send({ error: 'Nicht gefunden.' })
     })
   }
 
@@ -931,5 +931,5 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
 /** SL-Passwort setzen (Kommandozeile oder erster Start). */
 export async function setGmPassword(db: Database, password: string) {
   if (password.length < 10) throw new Error('Das SL-Passwort braucht mindestens 10 Zeichen.')
-  db.setConfig('sl_passwort', await passwordHash(password))
+  db.setConfig(CONFIG.gmPassword, await passwordHash(password))
 }

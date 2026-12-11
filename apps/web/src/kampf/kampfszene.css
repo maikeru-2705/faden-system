@@ -47,10 +47,10 @@
     opacity 600ms,
     filter 600ms;
 }
-.kaempfer.links {
+.kaempfer.left {
   left: 7%;
 }
-.kaempfer.rechts {
+.kaempfer.right {
   right: 7%;
 }
 .kaempfer img {
@@ -75,19 +75,19 @@
     0 10px 24px rgba(0, 0, 0, 0.5),
     inset 0 -10px 24px rgba(0, 0, 0, 0.35);
 }
-.kaempfer.spieler .silhouette {
+.kaempfer.player .silhouette {
   background: radial-gradient(circle at 35% 30%, #6fe0d4, #1e7a73 70%);
 }
-.kaempfer.gegner .silhouette {
+.kaempfer.enemy .silhouette {
   background: radial-gradient(circle at 35% 30%, #f29ab0, #a5364f 70%);
 }
 /* Angriff (E-93): ausholen (kurz zurück), vorstürmen, beim Einschlag stehen bleiben, zurückgehen.
    Nahkampf stürmt weit vor, Fernkampf und Magie machen nur einen Schritt. Zwei gleiche Keyframes (a/b),
    damit ein zweiter Schlag derselben Seite (Nachsetzen) die Bewegung neu startet. */
-.kaempfer.links {
+.kaempfer.left {
   --r: 1;
 }
-.kaempfer.rechts {
+.kaempfer.right {
   --r: -1;
 }
 .kaempfer.nah {
@@ -140,11 +140,11 @@
     translate: 0 0;
   }
 }
-.kaempfer.links.ausweichen {
+.kaempfer.left.ausweichen {
   transform: translateX(-16%);
   opacity: 0.75;
 }
-.kaempfer.rechts.ausweichen {
+.kaempfer.right.ausweichen {
   transform: translateX(16%);
   opacity: 0.75;
 }
@@ -226,10 +226,10 @@
   aspect-ratio: 1;
   pointer-events: none;
 }
-.effekt.nach-rechts {
+.effekt.nach-right {
   right: 12%;
 }
-.effekt.nach-links {
+.effekt.nach-left {
   left: 12%;
 }
 .effekt.daneben {
@@ -244,8 +244,8 @@
   margin: auto;
 }
 
-.art-schwert::before,
-.art-schwert::after {
+.art-sword::before,
+.art-sword::after {
   height: 4px;
   width: 110%;
   left: -5%;
@@ -256,11 +256,11 @@
   scale: 0 1;
   animation: szene-hieb 300ms ease-out forwards;
 }
-.art-schwert::after {
+.art-sword::after {
   rotate: 35deg;
   animation-delay: 90ms;
 }
-.art-axt::before {
+.art-axe::before {
   height: 10px;
   width: 120%;
   left: -10%;
@@ -271,7 +271,7 @@
   scale: 0 1;
   animation: szene-hieb 260ms ease-in forwards;
 }
-.art-lanze::before {
+.art-lance::before {
   height: 6px;
   width: 190%;
   top: 0;
@@ -283,59 +283,59 @@
   transform-origin: right;
   animation: szene-stoss 240ms ease-out forwards;
 }
-.nach-links.art-lanze::before {
+.nach-left.art-lance::before {
   right: auto;
   left: 0;
   transform-origin: left;
   background: linear-gradient(270deg, transparent, #e8f2ff 40%, #fff);
 }
-.art-bogen::before {
+.art-bow::before {
   height: 3px;
   width: 40%;
   background: linear-gradient(90deg, #c8a96a, #fff);
   box-shadow: 0 0 6px #fff;
-  animation: szene-pfeil-rechts 260ms linear forwards;
+  animation: szene-pfeil-right 260ms linear forwards;
 }
-.nach-links.art-bogen::before {
+.nach-left.art-bow::before {
   background: linear-gradient(270deg, #c8a96a, #fff);
-  animation-name: szene-pfeil-links;
+  animation-name: szene-pfeil-left;
 }
-.art-faust::before,
-.art-faust::after {
+.art-fist::before,
+.art-fist::after {
   width: 50%;
   height: 50%;
   border-radius: 50%;
   border: 4px solid #fff;
   animation: szene-einschlag 260ms ease-out forwards;
 }
-.art-faust::after {
+.art-fist::after {
   width: 35%;
   height: 35%;
   animation-delay: 130ms;
   opacity: 0;
 }
-.art-wunschmagie::before {
+.art-wish_magic::before {
   width: 80%;
   height: 80%;
   border-radius: 50%;
   background: radial-gradient(circle, #fff 0%, #ffe9a6 30%, rgba(255, 200, 80, 0.4) 60%, transparent 70%);
   animation: szene-zauber 420ms ease-out forwards;
 }
-.art-wunschmagie::after {
+.art-wish_magic::after {
   width: 100%;
   height: 100%;
   border-radius: 50%;
   border: 2px dashed #ffe08a;
   animation: szene-ring 420ms ease-out forwards;
 }
-.art-willensmagie::before {
+.art-will_magic::before {
   width: 85%;
   height: 85%;
   border-radius: 50% 50% 40% 40%;
   background: radial-gradient(circle at 50% 65%, #fff 0%, #ffd27a 20%, #ff6a2a 45%, rgba(180, 30, 10, 0.5) 65%, transparent 72%);
   animation: szene-flamme 420ms ease-out forwards;
 }
-.art-stab::before {
+.art-staff::before {
   width: 70%;
   height: 70%;
   border-radius: 50%;
@@ -344,11 +344,11 @@
 }
 
 /* Alternative Attack visuals selectable per weapon type in personal settings. */
-.effekt.fx-aus {
+.effekt.fx-off {
   display: none;
 }
-.effekt.fx-schnitt::before,
-.effekt.fx-schnitt::after {
+.effekt.fx-slash::before,
+.effekt.fx-slash::after {
   height: 4px;
   width: 110%;
   left: -5%;
@@ -359,11 +359,11 @@
   scale: 0 1;
   animation: szene-hieb 300ms ease-out forwards;
 }
-.effekt.fx-schnitt::after {
+.effekt.fx-slash::after {
   rotate: 35deg;
   animation-delay: 90ms;
 }
-.effekt.fx-stich::before {
+.effekt.fx-thrust::before {
   height: 6px;
   width: 190%;
   top: 0;
@@ -375,46 +375,46 @@
   transform-origin: right;
   animation: szene-stoss 240ms ease-out forwards;
 }
-.effekt.nach-links.fx-stich::before {
+.effekt.nach-left.fx-thrust::before {
   right: auto;
   left: 0;
   transform-origin: left;
   background: linear-gradient(270deg, transparent, #e8f2ff 40%, #fff);
 }
-.effekt.fx-pfeil::before {
+.effekt.fx-arrow::before {
   height: 3px;
   width: 40%;
   background: linear-gradient(90deg, #c8a96a, #fff);
   box-shadow: 0 0 6px #fff;
-  animation: szene-pfeil-rechts 260ms linear forwards;
+  animation: szene-pfeil-right 260ms linear forwards;
 }
-.effekt.nach-links.fx-pfeil::before {
+.effekt.nach-left.fx-arrow::before {
   background: linear-gradient(270deg, #c8a96a, #fff);
-  animation-name: szene-pfeil-links;
+  animation-name: szene-pfeil-left;
 }
-.effekt.fx-magie::before {
+.effekt.fx-magic::before {
   width: 80%;
   height: 80%;
   border-radius: 50%;
   background: radial-gradient(circle, #fff 0%, #ffe9a6 30%, rgba(255, 200, 80, 0.4) 60%, transparent 70%);
   animation: szene-zauber 420ms ease-out forwards;
 }
-.effekt.fx-magie::after {
+.effekt.fx-magic::after {
   width: 100%;
   height: 100%;
   border-radius: 50%;
   border: 2px dashed #ffe08a;
   animation: szene-ring 420ms ease-out forwards;
 }
-.effekt.fx-impuls::before,
-.effekt.fx-impuls::after {
+.effekt.fx-pulse::before,
+.effekt.fx-pulse::after {
   width: 50%;
   height: 50%;
   border-radius: 50%;
   border: 4px solid #fff;
   animation: szene-einschlag 260ms ease-out forwards;
 }
-.effekt.fx-impuls::after {
+.effekt.fx-pulse::after {
   width: 35%;
   height: 35%;
   animation-delay: 130ms;
@@ -452,7 +452,7 @@
     opacity: 0;
   }
 }
-@keyframes szene-pfeil-rechts {
+@keyframes szene-pfeil-right {
   0% {
     translate: -260% 0;
     opacity: 1;
@@ -465,7 +465,7 @@
     opacity: 0;
   }
 }
-@keyframes szene-pfeil-links {
+@keyframes szene-pfeil-left {
   0% {
     translate: 260% 0;
     opacity: 1;
@@ -542,10 +542,10 @@
     0 0 18px rgba(0, 0, 0, 0.6);
   animation: szene-zahl 700ms ease-out forwards;
 }
-.zahl-pop.links {
+.zahl-pop.left {
   left: 18%;
 }
-.zahl-pop.rechts {
+.zahl-pop.right {
   right: 18%;
 }
 .zahl-pop.krit {
@@ -590,10 +590,10 @@
   text-transform: uppercase;
   animation: szene-zahl 900ms ease-out forwards;
 }
-.ansage.links {
+.ansage.left {
   left: 10%;
 }
-.ansage.rechts {
+.ansage.right {
   right: 10%;
 }
 
@@ -614,10 +614,10 @@
   display: grid;
   gap: 6px;
 }
-.leiste.spieler {
+.leiste.player {
   box-shadow: inset 0 3px 0 #4fc0b5;
 }
-.leiste.gegner {
+.leiste.enemy {
   box-shadow: inset 0 3px 0 #e2768f;
 }
 .leiste-kopf {
@@ -651,7 +651,7 @@
   background: linear-gradient(90deg, #4cc36a, #8ce08e);
   transition: width 450ms ease-out;
 }
-.leiste.gegner .hp-balken > div {
+.leiste.enemy .hp-balken > div {
   background: linear-gradient(90deg, #d84a64, #f08a9c);
 }
 
@@ -770,16 +770,16 @@
 .szene-kamera.kamera-nah {
   transform: scale(1.03);
 }
-.szene-kamera.kamera-zu-rechts {
+.szene-kamera.kamera-zu-right {
   transform: scale(1.09) translateX(-4%);
 }
-.szene-kamera.kamera-zu-links {
+.szene-kamera.kamera-zu-left {
   transform: scale(1.09) translateX(4%);
 }
-.szene-kamera.kamera-krit.kamera-zu-rechts {
+.szene-kamera.kamera-krit.kamera-zu-right {
   transform: scale(1.17) translateX(-8%);
 }
-.szene-kamera.kamera-krit.kamera-zu-links {
+.szene-kamera.kamera-krit.kamera-zu-left {
   transform: scale(1.17) translateX(8%);
 }
 
@@ -910,13 +910,13 @@
     opacity: 0;
   }
 }
-.kaempfer.kommt.links {
-  animation: auftritt-links 420ms 260ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+.kaempfer.kommt.left {
+  animation: auftritt-left 420ms 260ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
-.kaempfer.kommt.rechts {
-  animation: auftritt-rechts 420ms 260ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+.kaempfer.kommt.right {
+  animation: auftritt-right 420ms 260ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
-@keyframes auftritt-links {
+@keyframes auftritt-left {
   from {
     translate: -160% 0;
     opacity: 0.4;
@@ -928,7 +928,7 @@
     translate: 0 0;
   }
 }
-@keyframes auftritt-rechts {
+@keyframes auftritt-right {
   from {
     translate: 160% 0;
     opacity: 0.4;
@@ -987,17 +987,17 @@
   overflow: visible;
   transform: skewY(-5deg);
 }
-.cutin-band.gegner {
+.cutin-band.enemy {
   background: linear-gradient(90deg, rgba(24, 4, 8, 0.95), rgba(90, 16, 30, 0.95) 45%, rgba(24, 4, 8, 0.95));
 }
-.von-links .cutin-band {
-  animation: cutin-von-links 750ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+.von-left .cutin-band {
+  animation: cutin-von-left 750ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
-.von-rechts .cutin-band {
+.von-right .cutin-band {
   flex-direction: row-reverse;
-  animation: cutin-von-rechts 750ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  animation: cutin-von-right 750ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
-@keyframes cutin-von-links {
+@keyframes cutin-von-left {
   0% {
     transform: skewY(-5deg) translateX(-110%);
   }
@@ -1010,7 +1010,7 @@
     opacity: 0.6;
   }
 }
-@keyframes cutin-von-rechts {
+@keyframes cutin-von-right {
   0% {
     transform: skewY(-5deg) translateX(110%);
   }
@@ -1110,13 +1110,13 @@
   animation: gesicht-zoom 750ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
   background-color: #120a02;
 }
-.cutin-gesicht.kreis {
+.cutin-gesicht.circle {
   border-radius: 50%;
 }
-.cutin-gesicht.quadrat {
+.cutin-gesicht.square {
   border-radius: 6px;
 }
-.cutin-band.gegner .cutin-gesicht {
+.cutin-band.enemy .cutin-gesicht {
   border-color: #e2768f;
   box-shadow:
     0 0 0 4px rgba(0, 0, 0, 0.45),
@@ -1129,7 +1129,7 @@
   color: #fff;
   background: radial-gradient(circle at 35% 30%, #6fe0d4, #1e7a73 70%);
 }
-.cutin-band.gegner .cutin-gesicht.ohne-bild {
+.cutin-band.enemy .cutin-gesicht.ohne-bild {
   background: radial-gradient(circle at 35% 30%, #f29ab0, #a5364f 70%);
 }
 @keyframes gesicht-zoom {
@@ -1154,10 +1154,10 @@
    Einblendung: Abdunkeln, Zierstreifen, deckendes Band mit Tempolinien, Gesicht fährt ein,
    Glanz läuft darüber, Schriftzug knallt herein, weißer Blitz. Dann Aufladen, dann der Schlag
    mit Strahlenkranz, Druckwelle und starkem Wackeln. Nur transform/opacity (ohne Grafikbeschleunigung billig). */
-.von-links {
+.von-left {
   --s: -1;
 }
-.von-rechts {
+.von-right {
   --s: 1;
 }
 .krit-cutin {
@@ -1184,15 +1184,15 @@
     0 0 0 2px rgba(0, 0, 0, 0.6),
     0 0 60px rgba(255, 200, 80, 0.45);
 }
-.cutin-band.gegner {
+.cutin-band.enemy {
   background: linear-gradient(90deg, #160307, #5e1222 45%, #160307);
   border-color: #e2768f;
   box-shadow:
     0 0 0 2px rgba(0, 0, 0, 0.6),
     0 0 60px rgba(226, 118, 143, 0.45);
 }
-.von-links .cutin-band,
-.von-rechts .cutin-band {
+.von-left .cutin-band,
+.von-right .cutin-band {
   animation: krit-band 900ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 @keyframes krit-band {
@@ -1249,7 +1249,7 @@
   animation: krit-linien 240ms linear infinite;
   will-change: transform;
 }
-.von-rechts .cutin-linien::before {
+.von-right .cutin-linien::before {
   animation-direction: reverse;
 }
 @keyframes krit-linien {
@@ -1260,7 +1260,7 @@
     transform: translateX(520px);
   }
 }
-.cutin-band.gegner .cutin-linien::before {
+.cutin-band.enemy .cutin-linien::before {
   background: repeating-linear-gradient(
     0deg,
     transparent 0 11px,
@@ -1281,7 +1281,7 @@
   transform: skewY(-5deg);
   pointer-events: none;
 }
-.cutin-streifen.gegner {
+.cutin-streifen.enemy {
   background: linear-gradient(90deg, transparent, #e2768f 30%, #ffe1e8 50%, #e2768f 70%, transparent);
 }
 .cutin-streifen.oben {
@@ -1387,7 +1387,7 @@
     3px 4px 0 #3a1e00;
   animation: krit-text 900ms both;
 }
-.cutin-band.gegner .cutin-text {
+.cutin-band.enemy .cutin-text {
   color: #fffafa;
   -webkit-text-stroke-color: #c23a55;
   text-shadow:
@@ -1440,11 +1440,11 @@
 }
 
 /* Aufladen: Kamera auf den Angreifer, Aura, Glanzstern an der Waffe */
-.szene-kamera.kamera-auf-links {
+.szene-kamera.kamera-auf-left {
   transform: scale(1.16) translateX(9%);
   transition-duration: 300ms;
 }
-.szene-kamera.kamera-auf-rechts {
+.szene-kamera.kamera-auf-right {
   transform: scale(1.16) translateX(-9%);
   transition-duration: 300ms;
 }
@@ -1470,7 +1470,7 @@
   background: radial-gradient(circle, rgba(255, 236, 170, 0.5) 0%, rgba(255, 200, 80, 0.75) 32%, rgba(255, 170, 40, 0.35) 50%, rgba(255, 150, 30, 0) 68%);
   animation: krit-aura 360ms ease-out both;
 }
-.kaempfer.gegner.laedt-auf::before {
+.kaempfer.enemy.laedt-auf::before {
   background: radial-gradient(circle, rgba(255, 220, 230, 0.95) 0%, rgba(226, 80, 110, 0.55) 35%, rgba(200, 40, 70, 0) 68%);
 }
 @keyframes krit-aura {
@@ -1510,10 +1510,10 @@
   opacity: 0;
   animation: krit-stern 360ms 100ms ease-out both;
 }
-.krit-glanz.links {
+.krit-glanz.left {
   left: 24%;
 }
-.krit-glanz.rechts {
+.krit-glanz.right {
   right: 24%;
 }
 .krit-glanz::before,
@@ -1559,12 +1559,12 @@
   z-index: 1;
   border-radius: 50%;
 }
-.krit-strahlen.links,
-.krit-welle.links {
+.krit-strahlen.left,
+.krit-welle.left {
   left: 24%;
 }
-.krit-strahlen.rechts,
-.krit-welle.rechts {
+.krit-strahlen.right,
+.krit-welle.right {
   left: 76%;
 }
 .krit-strahlen {
@@ -1681,21 +1681,21 @@
   animation-fill-mode: both;
   animation-timing-function: cubic-bezier(0.3, 0.6, 0.3, 1);
 }
-.kaempfer.krit-angriff.stil-schlag {
+.kaempfer.krit-angriff.stil-slash {
   animation-name: krit-move-schlag;
 }
-.kaempfer.krit-angriff.stil-stoss {
+.kaempfer.krit-angriff.stil-thrust {
   animation-name: krit-move-stoss;
 }
-.kaempfer.krit-angriff.stil-schnell {
+.kaempfer.krit-angriff.stil-quick {
   animation-name: krit-move-schnell;
 }
-.kaempfer.krit-angriff.stil-faustschlag {
+.kaempfer.krit-angriff.stil-punch {
   animation-name: krit-move-faust;
 }
-.kaempfer.krit-angriff.stil-pfeil,
-.kaempfer.krit-angriff.stil-projektil,
-.kaempfer.krit-angriff.stil-strahl,
+.kaempfer.krit-angriff.stil-arrow,
+.kaempfer.krit-angriff.stil-projectile,
+.kaempfer.krit-angriff.stil-beam,
 .kaempfer.krit-angriff.stil-explosion {
   animation-name: krit-move-fern;
 }
@@ -1842,14 +1842,14 @@
 .waffe.ruhe .waffe-schwung {
   rotate: 15deg;
 }
-.waffe.ruhe.stil-stoss .waffe-schwung {
+.waffe.ruhe.stil-thrust .waffe-schwung {
   rotate: 70deg;
 }
-.waffe.ruhe.stil-pfeil .waffe-schwung,
-.waffe.ruhe.stil-projektil .waffe-schwung,
-.waffe.ruhe.stil-strahl .waffe-schwung,
+.waffe.ruhe.stil-arrow .waffe-schwung,
+.waffe.ruhe.stil-projectile .waffe-schwung,
+.waffe.ruhe.stil-beam .waffe-schwung,
 .waffe.ruhe.stil-explosion .waffe-schwung,
-.waffe.ruhe.stil-faustschlag .waffe-schwung {
+.waffe.ruhe.stil-punch .waffe-schwung {
   rotate: 0deg;
 }
 /* Bildfläche: Griff bei 50 % / 92 %; Lage aus der Werkstatt (verschieben, drehen, skalieren) */
@@ -1864,9 +1864,9 @@
   translate: var(--w-x, 0) var(--w-y, 0);
   rotate: var(--w-dreh, 0deg);
 }
-.waffe-bild.art-bogen,
-.waffe-bild.art-wunschmagie,
-.waffe-bild.art-willensmagie {
+.waffe-bild.art-bow,
+.waffe-bild.art-wish_magic,
+.waffe-bild.art-will_magic {
   left: calc(-17cqh * var(--g));
   bottom: calc(-17cqh * var(--g));
   width: calc(34cqh * var(--g));
@@ -1890,39 +1890,39 @@
   filter: drop-shadow(0 0 5px #fff6d0) drop-shadow(0 0 14px rgba(255, 190, 60, 0.9));
 }
 
-.waffe.normal.stil-schlag .waffe-schwung {
+.waffe.normal.stil-slash .waffe-schwung {
   animation-name: waffe-schlag;
 }
-.waffe.normal.stil-stoss .waffe-schwung {
+.waffe.normal.stil-thrust .waffe-schwung {
   animation-name: waffe-stoss;
 }
-.waffe.normal.stil-schnell .waffe-schwung {
+.waffe.normal.stil-quick .waffe-schwung {
   animation-name: waffe-schnell;
 }
-.waffe.normal.stil-faustschlag .waffe-schwung {
+.waffe.normal.stil-punch .waffe-schwung {
   animation-name: waffe-faust;
 }
-.waffe.normal.stil-pfeil .waffe-schwung,
-.waffe.normal.stil-projektil .waffe-schwung,
-.waffe.normal.stil-strahl .waffe-schwung,
+.waffe.normal.stil-arrow .waffe-schwung,
+.waffe.normal.stil-projectile .waffe-schwung,
+.waffe.normal.stil-beam .waffe-schwung,
 .waffe.normal.stil-explosion .waffe-schwung {
   animation-name: waffe-fern;
 }
-.waffe.krit-waffe.stil-schlag .waffe-schwung {
+.waffe.krit-waffe.stil-slash .waffe-schwung {
   animation-name: waffe-krit-schlag;
 }
-.waffe.krit-waffe.stil-stoss .waffe-schwung {
+.waffe.krit-waffe.stil-thrust .waffe-schwung {
   animation-name: waffe-krit-stoss;
 }
-.waffe.krit-waffe.stil-schnell .waffe-schwung {
+.waffe.krit-waffe.stil-quick .waffe-schwung {
   animation-name: waffe-krit-schnell;
 }
-.waffe.krit-waffe.stil-faustschlag .waffe-schwung {
+.waffe.krit-waffe.stil-punch .waffe-schwung {
   animation-name: waffe-krit-faust;
 }
-.waffe.krit-waffe.stil-pfeil .waffe-schwung,
-.waffe.krit-waffe.stil-projektil .waffe-schwung,
-.waffe.krit-waffe.stil-strahl .waffe-schwung,
+.waffe.krit-waffe.stil-arrow .waffe-schwung,
+.waffe.krit-waffe.stil-projectile .waffe-schwung,
+.waffe.krit-waffe.stil-beam .waffe-schwung,
 .waffe.krit-waffe.stil-explosion .waffe-schwung {
   animation-name: waffe-krit-fern;
 }
@@ -2203,8 +2203,8 @@
 }
 
 /* Leuchtspur des Krit-Schwungs (dreht nicht mit, liegt um den Griff) */
-.waffe.krit-waffe.stil-schlag::before,
-.waffe.krit-waffe.stil-schnell::before {
+.waffe.krit-waffe.stil-slash::before,
+.waffe.krit-waffe.stil-quick::before {
   content: '';
   position: absolute;
   left: -46cqh;
@@ -2218,7 +2218,7 @@
   mask-image: radial-gradient(circle, transparent 50%, #000 53%, #000 70%, transparent 73%);
   animation: krit-spur 820ms linear both;
 }
-.waffe.krit-waffe.stil-stoss::before {
+.waffe.krit-waffe.stil-thrust::before {
   content: '';
   position: absolute;
   left: 0;
@@ -2246,15 +2246,15 @@
 }
 
 /* Kamerafahrt beim Krit: vom Angreifer (Aufladen) beschleunigt zum Ziel, beim Einschlag ein Zoom-Stoß */
-.szene-kamera.kamera-krit-sturm.sturm-zu-rechts {
+.szene-kamera.kamera-krit-sturm.sturm-zu-right {
   transform: scale(1.16) translateX(9%);
-  animation: krit-kamera-zu-rechts 300ms cubic-bezier(0.7, 0, 1, 0.55) both;
+  animation: krit-kamera-zu-right 300ms cubic-bezier(0.7, 0, 1, 0.55) both;
 }
-.szene-kamera.kamera-krit-sturm.sturm-zu-links {
+.szene-kamera.kamera-krit-sturm.sturm-zu-left {
   transform: scale(1.16) translateX(-9%);
-  animation: krit-kamera-zu-links 300ms cubic-bezier(0.7, 0, 1, 0.55) both;
+  animation: krit-kamera-zu-left 300ms cubic-bezier(0.7, 0, 1, 0.55) both;
 }
-@keyframes krit-kamera-zu-rechts {
+@keyframes krit-kamera-zu-right {
   from {
     transform: scale(1.16) translateX(9%);
   }
@@ -2262,7 +2262,7 @@
     transform: scale(1.24) translateX(-9%);
   }
 }
-@keyframes krit-kamera-zu-links {
+@keyframes krit-kamera-zu-left {
   from {
     transform: scale(1.16) translateX(-9%);
   }
@@ -2270,13 +2270,13 @@
     transform: scale(1.24) translateX(9%);
   }
 }
-.szene-kamera.kamera-krit.kamera-zu-rechts {
-  animation: krit-stoss-rechts 480ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+.szene-kamera.kamera-krit.kamera-zu-right {
+  animation: krit-stoss-right 480ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
-.szene-kamera.kamera-krit.kamera-zu-links {
-  animation: krit-stoss-links 480ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+.szene-kamera.kamera-krit.kamera-zu-left {
+  animation: krit-stoss-left 480ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
-@keyframes krit-stoss-rechts {
+@keyframes krit-stoss-right {
   from {
     transform: scale(1.3) translateX(-9%);
   }
@@ -2284,7 +2284,7 @@
     transform: scale(1.17) translateX(-8%);
   }
 }
-@keyframes krit-stoss-links {
+@keyframes krit-stoss-left {
   from {
     transform: scale(1.3) translateX(9%);
   }
@@ -2336,10 +2336,10 @@
   z-index: 3;
   pointer-events: none;
 }
-.krit-schnitt.links {
+.krit-schnitt.left {
   left: 24%;
 }
-.krit-schnitt.rechts {
+.krit-schnitt.right {
   left: 76%;
 }
 .krit-schnitt::before,
@@ -2361,15 +2361,15 @@
 .krit-schnitt::after {
   display: none;
 }
-.krit-schnitt.stil-schnell::after {
+.krit-schnitt.stil-quick::after {
   display: block;
   rotate: 30deg;
   animation-delay: 60ms;
 }
-.krit-schnitt.stil-stoss::before {
+.krit-schnitt.stil-thrust::before {
   rotate: 0deg;
 }
-.krit-schnitt.stil-faustschlag::before {
+.krit-schnitt.stil-punch::before {
   rotate: -70deg;
 }
 @keyframes krit-schnitt {
@@ -2388,26 +2388,26 @@
 }
 
 /* Geschoss: Strecke von der Vorderkante des Kämpfers bis zum Ziel; von rechts gespiegelt */
-.art-farbe-schwert,
-.art-farbe-lanze,
-.art-farbe-axt,
-.art-farbe-faust {
+.art-farbe-sword,
+.art-farbe-lance,
+.art-farbe-axe,
+.art-farbe-fist {
   --fx: #8fd4ff;
   --fx2: #f2fbff;
 }
-.art-farbe-bogen {
+.art-farbe-bow {
   --fx: #f4dca0;
   --fx2: #fffaf0;
 }
-.art-farbe-wunschmagie {
+.art-farbe-wish_magic {
   --fx: #ffcf4a;
   --fx2: #fff6d0;
 }
-.art-farbe-willensmagie {
+.art-farbe-will_magic {
   --fx: #ff6a2a;
   --fx2: #ffe0b8;
 }
-.art-farbe-stab {
+.art-farbe-staff {
   --fx: #6fe0a0;
   --fx2: #e9fff0;
 }
@@ -2426,7 +2426,7 @@
   --flug: 300ms;
   --k: 1;
 }
-.geschoss.von-rechts {
+.geschoss.von-right {
   left: 28%;
   scale: -1 1;
 }
@@ -2450,17 +2450,17 @@
     translate: 100% 0;
   }
 }
-.stil-pfeil .geschoss-kern::before {
+.stil-arrow .geschoss-kern::before {
   width: calc(26% * var(--k));
   height: 4px;
   translate: -100% -50%;
   border-radius: 2px;
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--fx) 70%, transparent) 45%, var(--fx2));
 }
-.krit-geschoss.stil-pfeil .geschoss-kern::before {
+.krit-geschoss.stil-arrow .geschoss-kern::before {
   box-shadow: 0 0 10px var(--fx);
 }
-.stil-pfeil .geschoss-kern::after {
+.stil-arrow .geschoss-kern::after {
   width: 3.5%;
   aspect-ratio: 1;
   translate: -60% -50%;
@@ -2468,7 +2468,7 @@
   border-top: 4px solid var(--fx2);
   border-right: 4px solid var(--fx2);
 }
-.stil-projektil .geschoss-kern::before,
+.stil-projectile .geschoss-kern::before,
 .stil-explosion .geschoss-kern::before {
   width: calc(14% * var(--k));
   aspect-ratio: 1;
@@ -2480,7 +2480,7 @@
 .stil-explosion .geschoss-kern::before {
   width: calc(20% * var(--k));
 }
-.stil-projektil .geschoss-kern::after,
+.stil-projectile .geschoss-kern::after,
 .stil-explosion .geschoss-kern::after {
   width: calc(30% * var(--k));
   height: 10px;
@@ -2496,10 +2496,10 @@
     scale: 1.12;
   }
 }
-.stil-strahl .geschoss-kern {
+.stil-beam .geschoss-kern {
   animation: none;
 }
-.stil-strahl .geschoss-kern::before {
+.stil-beam .geschoss-kern::before {
   width: 100%;
   height: calc(clamp(8px, 2.2vw, 22px) * var(--k));
   translate: 0 -50%;
@@ -2508,10 +2508,10 @@
   background: linear-gradient(180deg, transparent, var(--fx) 25%, var(--fx2) 45%, #fff 50%, var(--fx2) 55%, var(--fx) 75%, transparent);
   animation: geschoss-strahl var(--flug) cubic-bezier(0.5, 0, 0.9, 0.6) both;
 }
-.krit-geschoss.stil-strahl .geschoss-kern::before {
+.krit-geschoss.stil-beam .geschoss-kern::before {
   box-shadow: 0 0 18px var(--fx);
 }
-.stil-strahl .geschoss-kern::after {
+.stil-beam .geschoss-kern::after {
   width: calc(12% * var(--k));
   aspect-ratio: 1;
   translate: -50% -50%;
@@ -2539,10 +2539,10 @@
   background: radial-gradient(circle, #fff 0%, var(--fx2) 22%, var(--fx) 48%, transparent 70%);
   animation: krit-explosion 560ms cubic-bezier(0.1, 0.7, 0.3, 1) both;
 }
-.krit-explosion.links {
+.krit-explosion.left {
   left: 24%;
 }
-.krit-explosion.rechts {
+.krit-explosion.right {
   left: 76%;
 }
 @keyframes krit-explosion {
@@ -2570,13 +2570,13 @@
 .waffe.normal.wurf .waffe-schwung {
   animation-name: waffe-wurf-dreh;
 }
-.waffe.normal.wurf.stil-stoss .waffe-schwung {
+.waffe.normal.wurf.stil-thrust .waffe-schwung {
   animation-name: waffe-wurf-stoss;
 }
 .waffe.krit-waffe.wurf .waffe-schwung {
   animation-name: waffe-krit-wurf-dreh;
 }
-.waffe.krit-waffe.wurf.stil-stoss .waffe-schwung {
+.waffe.krit-waffe.wurf.stil-thrust .waffe-schwung {
   animation-name: waffe-krit-wurf-stoss;
 }
 @keyframes waffe-wurf-stoss {
@@ -2760,13 +2760,13 @@
   width: min(920px, 100%);
   animation: gespraech-rein 260ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
-.gespraech.rechts {
+.gespraech.right {
   flex-direction: row-reverse;
 }
-.gespraech.links {
+.gespraech.left {
   --von: -40px;
 }
-.gespraech.rechts {
+.gespraech.right {
   --von: 40px;
 }
 .gespraech-gesicht {
@@ -2779,13 +2779,13 @@
     0 0 0 4px rgba(0, 0, 0, 0.45),
     0 10px 30px rgba(0, 0, 0, 0.5);
 }
-.gespraech.gegner .gespraech-gesicht {
+.gespraech.enemy .gespraech-gesicht {
   border-color: var(--gegner);
 }
-.gespraech-gesicht.kreis {
+.gespraech-gesicht.circle {
   border-radius: 50%;
 }
-.gespraech-gesicht.quadrat {
+.gespraech-gesicht.square {
   border-radius: 10px;
 }
 .gespraech-gesicht.ohne-bild {
@@ -2795,7 +2795,7 @@
   color: #fff;
   background: radial-gradient(circle at 35% 30%, #6fe0d4, #1e7a73 70%);
 }
-.gespraech.gegner .gespraech-gesicht.ohne-bild {
+.gespraech.enemy .gespraech-gesicht.ohne-bild {
   background: radial-gradient(circle at 35% 30%, #f29ab0, #a5364f 70%);
 }
 .gespraech-blase {
@@ -2811,7 +2811,7 @@
   display: flex;
   flex-direction: column;
 }
-.gespraech.gegner .gespraech-blase {
+.gespraech.enemy .gespraech-blase {
   border-color: color-mix(in srgb, var(--gegner) 70%, #fff);
 }
 /* Zipfel zum Gesicht */
@@ -2826,10 +2826,10 @@
   border-width: 0 0 2px 2px;
   transform: rotate(45deg);
 }
-.gespraech.links .gespraech-blase::before {
+.gespraech.left .gespraech-blase::before {
   left: -11px;
 }
-.gespraech.rechts .gespraech-blase::before {
+.gespraech.right .gespraech-blase::before {
   right: -11px;
   transform: rotate(-135deg);
 }
@@ -2844,10 +2844,10 @@
   color: #fff;
   background: var(--spieler-dunkel, #1e7a73);
 }
-.gespraech.gegner .gespraech-name {
+.gespraech.enemy .gespraech-name {
   background: #a5364f;
 }
-.gespraech.rechts .gespraech-name {
+.gespraech.right .gespraech-name {
   left: auto;
   right: 18px;
 }

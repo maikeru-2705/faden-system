@@ -17,55 +17,55 @@ import { WEAPON_TYPE_NAME } from '../figuren/bogen.ts'
 import { CritPreview, isThrown } from './KritAnimationEffekt.tsx'
 
 const STYLE_NAME: Record<CritStyle, string> = {
-  schlag: 'Schlag / Klingenschwung',
-  stoss: 'Stoß / Lanzenhieb',
-  schnell: 'Schnellserie',
-  projektil: 'Magie-Projektil',
-  strahl: 'Magie-Strahl',
+  slash: 'Schlag / Klingenschwung',
+  thrust: 'Stoß / Lanzenhieb',
+  quick: 'Schnellserie',
+  projectile: 'Magie-Projektil',
+  beam: 'Magie-Strahl',
   explosion: 'Magie-Explosion',
-  pfeil: 'Pfeilschuss',
-  faustschlag: 'Faustschlag',
+  arrow: 'Pfeilschuss',
+  punch: 'Faustschlag',
 }
 
 const PLACEMENT_NAME: Record<keyof CritImagePlacement, [string, string]> = {
-  drehung: ['Drehung', '°'],
+  rotation: ['Drehung', '°'],
   x: ['Vor / zurück', '%'],
   y: ['Runter / hoch', '%'],
-  groesse: ['Größe', '%'],
+  size: ['Größe', '%'],
 }
 
-const EMPTY: CritAnimations = { typen: {}, waffen: {} }
+const EMPTY: CritAnimations = { types: {}, weapons: {} }
 const fileId = () => `waffe-${crypto.randomUUID().replaceAll('-', '').slice(0, 20)}`
 
 export function CritAnimationsEditor() {
   const [data, setData] = useState<CritAnimations>(EMPTY)
   const [images, setImages] = useState<CritAnimationImage[]>([])
-  const [weaponType, setWeaponType] = useState<WeaponType>('schwert')
+  const [weaponType, setWeaponType] = useState<WeaponType>('sword')
   const [weaponIdOf, setWeaponIdOf] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [uploadTarget, setUploadTarget] = useState<'typ' | 'waffe'>('typ')
+  const [uploadTarget, setUploadTarget] = useState<'type' | 'weapon'>('type')
   const [message, setMessage] = useState('')
   const [error, setError] = useState<string | null>(null)
   // Vorschau zeigt immer das gerade bearbeitete Preset (Lage live); id > 0 spielt Schlag und Krit ab
-  const [preview, setPreview] = useState<{ ziel: 'typ' | 'waffe'; id: number }>({ ziel: 'typ', id: 0 })
+  const [preview, setPreview] = useState<{ target: 'type' | 'weapon'; id: number }>({ target: 'type', id: 0 })
   const [throwPreview, setThrowPreview] = useState(false)
   const typeFile = useRef<HTMLInputElement>(null)
   const weaponFile = useRef<HTMLInputElement>(null)
 
-  const weapons = [...content.waffen.values()].filter((weapon) => weapon.art === weaponType).sort((a, b) => a.name.localeCompare(b.name))
-  const typePreset = data.typen[weaponType] ?? CRIT_DEFAULTS[weaponType]!
-  const weaponPreset = weaponIdOf ? data.waffen[weaponIdOf] : undefined
-  const previewPreset = preview.ziel === 'waffe' ? (weaponPreset ?? typePreset) : typePreset
+  const weapons = [...content.weapons.values()].filter((weapon) => weapon.kind === weaponType).sort((a, b) => a.name.localeCompare(b.name))
+  const typePreset = data.types[weaponType] ?? CRIT_DEFAULTS[weaponType]!
+  const weaponPreset = weaponIdOf ? data.weapons[weaponIdOf] : undefined
+  const previewPreset = preview.target === 'weapon' ? (weaponPreset ?? typePreset) : typePreset
 
   useEffect(() => {
     let active = true
     void api
-      .kritAnimationen()
+      .critAnimations()
       .then((answer) => {
         if (!active) return
-        setData({ typen: answer.typen ?? {}, waffen: answer.waffen ?? {} })
-        setImages(answer.bilder)
+        setData({ types: answer.types ?? {}, weapons: answer.weapons ?? {} })
+        setImages(answer.images)
         setLoading(false)
       })
       .catch((err: unknown) => {
@@ -83,22 +83,22 @@ export function CritAnimationsEditor() {
     if (!weapons.length) setWeaponIdOf('')
   }, [weaponType, weaponIdOf, weapons])
 
-  const setPreset = (target: 'typ' | 'waffe', preset: CritPreset) => {
+  const setPreset = (target: 'type' | 'weapon', preset: CritPreset) => {
     setData((old) => {
-      if (target === 'typ') return { ...old, typen: { ...old.typen, [weaponType]: preset } }
+      if (target === 'type') return { ...old, types: { ...old.types, [weaponType]: preset } }
       if (!weaponIdOf) return old
-      return { ...old, waffen: { ...old.waffen, [weaponIdOf]: preset } }
+      return { ...old, weapons: { ...old.weapons, [weaponIdOf]: preset } }
     })
-    setPreview((v) => (v.ziel === target ? v : { ziel: target, id: 0 }))
+    setPreview((v) => (v.target === target ? v : { target: target, id: 0 }))
     setError(null)
   }
 
   const resetWeaponPreset = () => {
     if (!weaponIdOf) return
     setData((old) => {
-      const weapons = { ...old.waffen }
+      const weapons = { ...old.weapons }
       delete weapons[weaponIdOf]
-      return { ...old, waffen: weapons }
+      return { ...old, weapons: weapons }
     })
   }
 
@@ -109,11 +109,11 @@ export function CritAnimationsEditor() {
     setLoading(true)
     const id = fileId()
     try {
-      await api.kritAnimationsBildHochladen(id, file)
-      const answer = await api.kritAnimationen()
-      setImages(answer.bilder)
-      const active = uploadTarget === 'typ' ? typePreset : (weaponPreset ?? typePreset)
-      setPreset(uploadTarget, { ...active, bildId: id })
+      await api.uploadCritAnimationImage(id, file)
+      const answer = await api.critAnimations()
+      setImages(answer.images)
+      const active = uploadTarget === 'type' ? typePreset : (weaponPreset ?? typePreset)
+      setPreset(uploadTarget, { ...active, imageId: id })
       setMessage(
         file.type === 'image/jpeg' || /\.jpe?g$/i.test(file.name)
           ? 'JPEG hochgeladen. JPEG unterstützt keine Transparenz; ein Schachbrettmuster bleibt sichtbar. Für Transparenz ein PNG/WebP/GIF mit Alphakanal verwenden.'
@@ -133,7 +133,7 @@ export function CritAnimationsEditor() {
     setMessage('')
     setSaving(true)
     try {
-      await api.kritAnimationenSpeichern(data)
+      await api.saveCritAnimations(data)
       setMessage('Krit-Presets gespeichert und an alle Spieler verteilt.')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Die Krit-Presets konnten nicht gespeichert werden.')
@@ -142,10 +142,10 @@ export function CritAnimationsEditor() {
     }
   }
 
-  const presetChoice = (preset: CritPreset, target: 'typ' | 'waffe') => (
+  const presetChoice = (preset: CritPreset, target: 'type' | 'weapon') => (
     <label className="krit-preset-feld">
       Krit-Move
-      <select value={preset.stil} onChange={(ev) => setPreset(target, { ...preset, stil: ev.target.value as CritStyle })}>
+      <select value={preset.style} onChange={(ev) => setPreset(target, { ...preset, style: ev.target.value as CritStyle })}>
         {CRIT_STYLES.map((style) => (
           <option key={style} value={style}>
             {STYLE_NAME[style]}
@@ -155,10 +155,10 @@ export function CritAnimationsEditor() {
     </label>
   )
 
-  const imageAction = (preset: CritPreset, target: 'typ' | 'waffe') => (
+  const imageAction = (preset: CritPreset, target: 'type' | 'weapon') => (
     <div className="krit-bild-aktion">
-      {preset.bildId ? (
-        <span className="hinweis klein">{images.find((image) => image.id === preset.bildId) ? 'Eigenes Waffenbild aktiv' : 'Waffenbild wird geladen …'}</span>
+      {preset.imageId ? (
+        <span className="hinweis klein">{images.find((image) => image.id === preset.imageId) ? 'Eigenes Waffenbild aktiv' : 'Waffenbild wird geladen …'}</span>
       ) : (
         <span className="hinweis klein">Ohne Waffenbild (nur die Bewegung)</span>
       )}
@@ -168,32 +168,32 @@ export function CritAnimationsEditor() {
         disabled={loading}
         onClick={() => {
           setUploadTarget(target)
-          ;(target === 'typ' ? typeFile : weaponFile).current?.click()
+          ;(target === 'type' ? typeFile : weaponFile).current?.click()
         }}
       >
-        {preset.bildId ? 'Waffenbild ersetzen' : 'Waffenbild hochladen'}
+        {preset.imageId ? 'Waffenbild ersetzen' : 'Waffenbild hochladen'}
       </button>
-      {preset.bildId && (
+      {preset.imageId && (
         <button
           type="button"
           className="leise"
           onClick={() => {
-            const { bildId: _imageId, bildLage: _placement, ...withoutImage } = preset
+            const { imageId: _imageId, imagePlacement: _placement, ...withoutImage } = preset
             setPreset(target, withoutImage)
           }}
         >
           Eingebaute Waffe verwenden
         </button>
       )}
-      {preset.bildId && placementSliders(preset, target)}
+      {preset.imageId && placementSliders(preset, target)}
     </div>
   )
 
   // Lage des Waffenbilds in der Hand: so drehen und schieben, dass der Griff am Drehpunkt liegt und die Klinge nach oben zeigt
-  const placementSliders = (preset: CritPreset, target: 'typ' | 'waffe') => {
-    const placement = { ...CRIT_IMAGE_PLACEMENT_DEFAULT, ...preset.bildLage }
+  const placementSliders = (preset: CritPreset, target: 'type' | 'weapon') => {
+    const placement = { ...CRIT_IMAGE_PLACEMENT_DEFAULT, ...preset.imagePlacement }
     return (
-      <fieldset className="krit-lage" onFocus={() => setPreview((v) => (v.ziel === target ? v : { ziel: target, id: 0 }))}>
+      <fieldset className="krit-lage" onFocus={() => setPreview((v) => (v.target === target ? v : { target: target, id: 0 }))}>
         <legend>
           Lage in der Hand <span className="hinweis klein">(Griff auf den pinken Drehpunkt legen, Klinge nach oben)</span>
         </legend>
@@ -204,10 +204,10 @@ export function CritAnimationsEditor() {
               type="range"
               min={CRIT_IMAGE_PLACEMENT_LIMITS[k][0]}
               max={CRIT_IMAGE_PLACEMENT_LIMITS[k][1]}
-              step={k === 'drehung' ? 5 : 1}
+              step={k === 'rotation' ? 5 : 1}
               value={k === 'y' ? -placement.y : placement[k]}
               onChange={(ev) =>
-                setPreset(target, { ...preset, bildLage: { ...placement, [k]: k === 'y' ? -Number(ev.target.value) : Number(ev.target.value) } })
+                setPreset(target, { ...preset, imagePlacement: { ...placement, [k]: k === 'y' ? -Number(ev.target.value) : Number(ev.target.value) } })
               }
             />
             <span className="hinweis klein">
@@ -216,7 +216,7 @@ export function CritAnimationsEditor() {
             </span>
           </label>
         ))}
-        <button type="button" className="leise" onClick={() => setPreset(target, { ...preset, bildLage: { ...CRIT_IMAGE_PLACEMENT_DEFAULT } })}>
+        <button type="button" className="leise" onClick={() => setPreset(target, { ...preset, imagePlacement: { ...CRIT_IMAGE_PLACEMENT_DEFAULT } })}>
           Lage zurücksetzen
         </button>
       </fieldset>
@@ -240,7 +240,7 @@ export function CritAnimationsEditor() {
         </p>
       )}
       {error && (
-        <p className="meldung-einstellung fehler" role="alert">
+        <p className="meldung-einstellung error" role="alert">
           {error}
         </p>
       )}
@@ -254,7 +254,7 @@ export function CritAnimationsEditor() {
               value={weaponType}
               onChange={(ev) => {
                 setWeaponType(ev.target.value as WeaponType)
-                setPreview({ ziel: 'typ', id: 0 })
+                setPreview({ target: 'type', id: 0 })
               }}
             >
               {WEAPON_TYPES.map((kind) => (
@@ -268,10 +268,10 @@ export function CritAnimationsEditor() {
           <div className="krit-preset-karte">
             <strong>Standard: {WEAPON_TYPE_NAME[weaponType]}</strong>
             <div className="krit-preset-zeile">
-              {presetChoice(typePreset, 'typ')}
-              {imageAction(typePreset, 'typ')}
+              {presetChoice(typePreset, 'type')}
+              {imageAction(typePreset, 'type')}
             </div>
-            <button type="button" className="leise" onClick={() => setPreview({ ziel: 'typ', id: Date.now() })}>
+            <button type="button" className="leise" onClick={() => setPreview({ target: 'type', id: Date.now() })}>
               Standard abspielen (Schlag, dann Krit)
             </button>
           </div>
@@ -286,7 +286,7 @@ export function CritAnimationsEditor() {
                     value={weaponIdOf}
                     onChange={(ev) => {
                       setWeaponIdOf(ev.target.value)
-                      setPreview({ ziel: 'waffe', id: 0 })
+                      setPreview({ target: 'weapon', id: 0 })
                     }}
                   >
                     {weapons.map((weapon) => (
@@ -297,14 +297,14 @@ export function CritAnimationsEditor() {
                   </select>
                 </label>
                 <p className="hinweis klein">
-                  {weaponPreset ? 'Diese Waffe hat einen eigenen Krit-Move.' : `Verwendet den Standard: ${STYLE_NAME[typePreset.stil]}.`}
+                  {weaponPreset ? 'Diese Waffe hat einen eigenen Krit-Move.' : `Verwendet den Standard: ${STYLE_NAME[typePreset.style]}.`}
                 </p>
                 <div className="krit-preset-zeile">
-                  {presetChoice(weaponPreset ?? typePreset, 'waffe')}
-                  {imageAction(weaponPreset ?? typePreset, 'waffe')}
+                  {presetChoice(weaponPreset ?? typePreset, 'weapon')}
+                  {imageAction(weaponPreset ?? typePreset, 'weapon')}
                 </div>
                 <div className="zeile">
-                  <button type="button" className="leise" onClick={() => setPreview({ ziel: 'waffe', id: Date.now() })}>
+                  <button type="button" className="leise" onClick={() => setPreview({ target: 'weapon', id: Date.now() })}>
                     Waffe abspielen (Schlag, dann Krit)
                   </button>
                   {weaponPreset && (
@@ -339,11 +339,11 @@ export function CritAnimationsEditor() {
           <div className="krit-animation-vorschau">
             <span>
               Vorschau ·{' '}
-              {preview.ziel === 'waffe' && weaponIdOf ? (content.waffen.get(weaponIdOf)?.name ?? weaponIdOf) : `Standard ${WEAPON_TYPE_NAME[weaponType]}`} ·{' '}
-              {STYLE_NAME[previewPreset.stil]}
+              {preview.target === 'weapon' && weaponIdOf ? (content.weapons.get(weaponIdOf)?.name ?? weaponIdOf) : `Standard ${WEAPON_TYPE_NAME[weaponType]}`} ·{' '}
+              {STYLE_NAME[previewPreset.style]}
             </span>
-            <CritPreview preset={previewPreset} art={weaponType} bilder={images} start={preview.id} wurf={throwPreview} />
-            {isThrown(previewPreset.stil, 2) && (
+            <CritPreview preset={previewPreset} kind={weaponType} images={images} start={preview.id} roll={throwPreview} />
+            {isThrown(previewPreset.style, 2) && (
               <label className="zeile klein">
                 <input type="checkbox" checked={throwPreview} onChange={(ev) => setThrowPreview(ev.target.checked)} />
                 Auf Abstand (2 Felder): Waffe wird geworfen

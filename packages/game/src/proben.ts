@@ -7,10 +7,10 @@ import { skillsOf } from './figuren.ts'
 import type { CheckRequest, GameState } from './state.ts'
 
 export const STAT_LABELS: Record<string, string> = {
-  wissen: 'Wissen',
-  weisheit: 'Weisheit',
-  wille: 'Wille',
-  wunsch: 'Wunsch',
+  knowledge: 'Wissen',
+  wisdom: 'Weisheit',
+  will: 'Wille',
+  wish: 'Wunsch',
   str: 'Str',
   spd: 'Spd',
   dex: 'Dex',
@@ -18,14 +18,14 @@ export const STAT_LABELS: Record<string, string> = {
 }
 
 export function requestedCheck(c: Content, gameState: GameState, a: CheckRequest) {
-  const f = c.figuren.get(a.figur)!
-  const m = characterMental(c, a.figur) as unknown as Record<string, number>
-  const st = characterUnit(c, a.figur).stats as unknown as Record<string, number>
-  const num = m[a.wert] ?? st[a.wert] ?? 0
-  const pc = gameState.figuren[a.figur]
-  const practiced = !!a.fertigkeit && !!pc && skillsOf(pc.erschaffung).includes(a.fertigkeit)
-  const chance = probeChance({ value: num, difficulty: a.schwierigkeit, skill: practiced ? SKILL_BONUS : 0, helpers: 0, bonus: a.bonus ?? 0 })
-  const skill = a.fertigkeit ? SKILLS.find((x) => x.id === a.fertigkeit)?.name : undefined
-  const note = [skill ? `${skill}${practiced ? ' (geübt)' : ''}` : '', a.notiz ?? ''].filter(Boolean).join(' · ')
-  return { wer: f.name.split(' ')[0]!, wertName: STAT_LABELS[a.wert] ?? a.wert, zahl: num, chance, geuebt: practiced, notiz: note }
+  const f = c.characters.get(a.character)!
+  const m = characterMental(c, a.character) as unknown as Record<string, number>
+  const st = characterUnit(c, a.character).stats as unknown as Record<string, number>
+  const num = m[a.value] ?? st[a.value] ?? 0
+  const pc = gameState.characters[a.character]
+  const practiced = !!a.skill && !!pc && skillsOf(pc.creation).includes(a.skill)
+  const chance = probeChance({ value: num, difficulty: a.difficulty, skill: practiced ? SKILL_BONUS : 0, helpers: 0, bonus: a.bonus ?? 0 })
+  const skill = a.skill ? SKILLS.find((x) => x.id === a.skill)?.name : undefined
+  const note = [skill ? `${skill}${practiced ? ' (geübt)' : ''}` : '', a.note ?? ''].filter(Boolean).join(' · ')
+  return { who: f.name.split(' ')[0]!, statName: STAT_LABELS[a.value] ?? a.value, number: num, chance, practiced: practiced, note: note }
 }

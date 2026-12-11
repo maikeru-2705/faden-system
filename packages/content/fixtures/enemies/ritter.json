@@ -1,0 +1,52 @@
+{
+  "id": "ritter",
+  "name": "Ritter",
+  "category": "menschen",
+  "family": "human",
+  "role": "elite",
+  "base": {
+    "hp": 22,
+    "str": 6,
+    "mag": 1,
+    "spd": 5,
+    "dex": 5,
+    "def": 5,
+    "res": 1,
+    "lck": 2,
+    "cha": 2
+  },
+  "growthRates": {
+    "hp": 75,
+    "str": 45,
+    "mag": 5,
+    "spd": 35,
+    "dex": 40,
+    "def": 35,
+    "res": 15,
+    "lck": 20,
+    "cha": 5
+  },
+  "line": [
+    {
+      "fromLevel": 5,
+      "classId": "speertraeger",
+      "weapon": "eisenlanze"
+    },
+    {
+      "fromLevel": 20,
+      "classId": "reiter",
+      "weapon": "stahllanze"
+    },
+    {
+      "fromLevel": 35,
+      "classId": "eidritter",
+      "weapon": "silberlanze"
+    }
+  ],
+  "tags": [],
+  "actionsPerPhase": 1,
+  "abilities": [],
+  "dialogues": [],
+  "old5e": "Knight (beritten)",
+  "description": "Berittener Lanzenträger; schwach gegen Lanzen."
+}

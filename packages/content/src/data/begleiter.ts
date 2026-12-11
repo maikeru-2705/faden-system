@@ -13,38 +13,38 @@ import type { CharacterSchema } from '../schemas.ts'
 type In = z.input<typeof CharacterSchema>
 
 /** Ein Stand im Stufenplan: was sich gegenüber dem Grundeintrag ändert. */
-export type CompanionState = Pick<In, 'stufe' | 'pfad' | 'raenge' | 'inventar' | 'kampfkuenste'> & Partial<Pick<In, 'waffe' | 'ausgeruestet'>> & {
+export type CompanionState = Pick<In, 'level' | 'path' | 'ranks' | 'inventory' | 'combatArts'> & Partial<Pick<In, 'weapon' | 'equipped'>> & {
   /** Überschrift im Bogen, z. B. „Arc 2 (Beginn)“. */
-  wann: string
+  when: string
 }
 
 export const companionLevels: Record<string, CompanionState[]> = {
   lio: [
-    { wann: 'Arc 1 (Beginn)', stufe: 3, pfad: ['novize'], raenge: { stab: 'E', wunschmagie: 'E' }, inventar: ['heiltrank'], waffe: 'funke', kampfkuenste: [] },
-    { wann: 'Arc 1 (Mitte)', stufe: 10, pfad: ['novize', 'pfleger'], raenge: { stab: 'D', wunschmagie: 'E' }, inventar: ['heiltrank'], waffe: 'funke', kampfkuenste: [] },
-    { wann: 'Arc 2 (Beginn)', stufe: 20, pfad: ['novize', 'pfleger', 'heiler'], raenge: { stab: 'C', wunschmagie: 'D' }, inventar: ['heiltrank'], waffe: 'lichtstrahl', kampfkuenste: [], ausgeruestet: ['weite_heilung', 'magiegrundlagen', 'kampfgrundlagen', 'rang_stab_c', 'rang_wunschmagie_d'] },
-    { wann: 'Arc 3 (Beginn)', stufe: 35, pfad: ['novize', 'pfleger', 'heiler', 'lichttraeger'], raenge: { stab: 'B', wunschmagie: 'C' }, inventar: ['heiltrank'], waffe: 'lichtstrahl', kampfkuenste: [], ausgeruestet: ['weite_heilung_plus', 'froemmigkeit', 'magiegrundlagen', 'rang_stab_b', 'rang_wunschmagie_c'] },
-    { wann: 'Finale', stufe: 45, pfad: ['novize', 'pfleger', 'heiler', 'lichttraeger'], raenge: { stab: 'A', wunschmagie: 'C' }, inventar: ['heiltrank'], waffe: 'lichtstrahl', kampfkuenste: [], ausgeruestet: ['weite_heilung_plus', 'froemmigkeit', 'magiegrundlagen', 'rang_stab_a', 'rang_stab_b'] },
+    { when: 'Arc 1 (Beginn)', level: 3, path: ['novize'], ranks: { staff: 'E', wish_magic: 'E' }, inventory: ['heiltrank'], weapon: 'funke', combatArts: [] },
+    { when: 'Arc 1 (Mitte)', level: 10, path: ['novize', 'pfleger'], ranks: { staff: 'D', wish_magic: 'E' }, inventory: ['heiltrank'], weapon: 'funke', combatArts: [] },
+    { when: 'Arc 2 (Beginn)', level: 20, path: ['novize', 'pfleger', 'heiler'], ranks: { staff: 'C', wish_magic: 'D' }, inventory: ['heiltrank'], weapon: 'lichtstrahl', combatArts: [], equipped: ['weite_heilung', 'magiegrundlagen', 'kampfgrundlagen', 'rang_stab_c', 'rang_wunschmagie_d'] },
+    { when: 'Arc 3 (Beginn)', level: 35, path: ['novize', 'pfleger', 'heiler', 'lichttraeger'], ranks: { staff: 'B', wish_magic: 'C' }, inventory: ['heiltrank'], weapon: 'lichtstrahl', combatArts: [], equipped: ['weite_heilung_plus', 'froemmigkeit', 'magiegrundlagen', 'rang_stab_b', 'rang_wunschmagie_c'] },
+    { when: 'Finale', level: 45, path: ['novize', 'pfleger', 'heiler', 'lichttraeger'], ranks: { staff: 'A', wish_magic: 'C' }, inventory: ['heiltrank'], weapon: 'lichtstrahl', combatArts: [], equipped: ['weite_heilung_plus', 'froemmigkeit', 'magiegrundlagen', 'rang_stab_a', 'rang_stab_b'] },
   ],
   jorin: [
-    { wann: 'Arc 1 (Session 1–2)', stufe: 3, pfad: ['rekrut'], raenge: { lanze: 'D', schwert: 'E' }, inventar: ['eisenlanze', 'wurfspeer'], kampfkuenste: ['sturmlanze'] },
+    { when: 'Arc 1 (Session 1–2)', level: 3, path: ['rekrut'], ranks: { lance: 'D', sword: 'E' }, inventory: ['eisenlanze', 'wurfspeer'], combatArts: ['sturmlanze'] },
     {
-      wann: 'Arc 2 (Beginn)', stufe: 20, pfad: ['rekrut', 'speertraeger', 'waechter'], raenge: { lanze: 'C', schwert: 'D' },
-      inventar: ['stahllanze', 'killerlanze', 'wurfspeer', 'heiltrank'], kampfkuenste: ['sturmlanze', 'fliessende_lanze', 'schneller_stoss'], ausgeruestet: ['wuetender_konter', 'verteidigungsgrundlagen', 'kampfgrundlagen', 'rang_lanze_c', 'rang_lanze_d'],
+      when: 'Arc 2 (Beginn)', level: 20, path: ['rekrut', 'speertraeger', 'waechter'], ranks: { lance: 'C', sword: 'D' },
+      inventory: ['stahllanze', 'killerlanze', 'wurfspeer', 'heiltrank'], combatArts: ['sturmlanze', 'fliessende_lanze', 'schneller_stoss'], equipped: ['wuetender_konter', 'verteidigungsgrundlagen', 'kampfgrundlagen', 'rang_lanze_c', 'rang_lanze_d'],
     },
     {
-      wann: 'Arc 3 (Beginn)', stufe: 35, pfad: ['rekrut', 'speertraeger', 'waechter', 'bastion'], raenge: { lanze: 'B', schwert: 'B' },
-      inventar: ['jorins_grossschwert', 'silberlanze', 'wurfspeer', 'heiltrank'], kampfkuenste: ['vorhutspeer', 'schneller_stoss', 'fliessende_lanze', 'wendige_klinge'], ausgeruestet: ['wuetender_konter_plus', 'grosser_konter', 'verteidigungsgrundlagen', 'rang_lanze_b', 'rang_schwert_b'],
+      when: 'Arc 3 (Beginn)', level: 35, path: ['rekrut', 'speertraeger', 'waechter', 'bastion'], ranks: { lance: 'B', sword: 'B' },
+      inventory: ['jorins_grossschwert', 'silberlanze', 'wurfspeer', 'heiltrank'], combatArts: ['vorhutspeer', 'schneller_stoss', 'fliessende_lanze', 'wendige_klinge'], equipped: ['wuetender_konter_plus', 'grosser_konter', 'verteidigungsgrundlagen', 'rang_lanze_b', 'rang_schwert_b'],
     },
     {
-      wann: 'Finale', stufe: 45, pfad: ['rekrut', 'speertraeger', 'waechter', 'bastion'], raenge: { lanze: 'A', schwert: 'B' },
-      inventar: ['jorins_grossschwert', 'meisterlanze', 'wurfspeer', 'heiltrank'], kampfkuenste: ['schutzsturm', 'vorhutspeer', 'schneller_stoss', 'wendige_klinge'], ausgeruestet: ['wuetender_konter_plus', 'grosser_konter', 'verteidigungsgrundlagen', 'rang_lanze_a', 'rang_lanze_b'],
+      when: 'Finale', level: 45, path: ['rekrut', 'speertraeger', 'waechter', 'bastion'], ranks: { lance: 'A', sword: 'B' },
+      inventory: ['jorins_grossschwert', 'meisterlanze', 'wurfspeer', 'heiltrank'], combatArts: ['schutzsturm', 'vorhutspeer', 'schneller_stoss', 'wendige_klinge'], equipped: ['wuetender_konter_plus', 'grosser_konter', 'verteidigungsgrundlagen', 'rang_lanze_a', 'rang_lanze_b'],
     },
   ],
 }
 
 /** Ein Begleiter (aus inhalte/figuren) auf einem Stand des Stufenplans (für Bögen, Tests und die SL). */
 export function companionsOn(base: In, gameState: CompanionState): In {
-  const { wann: _when, ...rest } = gameState
+  const { when: _when, ...rest } = gameState
   return { ...base, ...rest }
 }

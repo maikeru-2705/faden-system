@@ -10,55 +10,55 @@ import type { MusicData } from '../verbindung.ts'
 import type { Command, GameState } from '@faden/game'
 
 export function Workshop({
-  inhaltVersion: contentVersion,
-  imSpielStarten: startInGame,
-  stand: gameState,
-  bilder: images,
-  musik: music,
-  befehl: command,
+  contentVersion: contentVersion,
+  startInGame: startInGame,
+  state: gameState,
+  images: images,
+  music: music,
+  command: command,
 }: {
-  inhaltVersion: number
-  imSpielStarten: (encounter: string) => void
-  stand: GameState
-  bilder: Record<string, number>
-  musik: MusicData | null
-  befehl: (b: Command) => Promise<string | null>
+  contentVersion: number
+  startInGame: (encounter: string) => void
+  state: GameState
+  images: Record<string, number>
+  music: MusicData | null
+  command: (b: Command) => Promise<string | null>
 }) {
-  const [area, setArea] = useState<'karten' | 'begegnungen' | 'szenen' | 'faehigkeiten' | 'bilder' | 'austausch'>('karten')
+  const [area, setArea] = useState<'maps' | 'encounters' | 'scenes' | 'abilities' | 'images' | 'austausch'>('maps')
   return (
     <div className="werkstatt">
       <div role="tablist" className="reiter werkstatt-reiter">
-        <button role="tab" aria-selected={area === 'karten'} onClick={() => setArea('karten')}>
+        <button role="tab" aria-selected={area === 'maps'} onClick={() => setArea('maps')}>
           Karten
         </button>
-        <button role="tab" aria-selected={area === 'begegnungen'} onClick={() => setArea('begegnungen')}>
+        <button role="tab" aria-selected={area === 'encounters'} onClick={() => setArea('encounters')}>
           Begegnungen
         </button>
-        <button role="tab" aria-selected={area === 'szenen'} onClick={() => setArea('szenen')}>
+        <button role="tab" aria-selected={area === 'scenes'} onClick={() => setArea('scenes')}>
           Szenen
         </button>
-        <button role="tab" aria-selected={area === 'faehigkeiten'} onClick={() => setArea('faehigkeiten')}>
+        <button role="tab" aria-selected={area === 'abilities'} onClick={() => setArea('abilities')}>
           Fähigkeiten
         </button>
-        <button role="tab" aria-selected={area === 'bilder'} onClick={() => setArea('bilder')}>
+        <button role="tab" aria-selected={area === 'images'} onClick={() => setArea('images')}>
           Bilder
         </button>
         <button role="tab" aria-selected={area === 'austausch'} onClick={() => setArea('austausch')}>
           Austausch
         </button>
       </div>
-      {area === 'karten' ? (
-        <MapEditor inhaltVersion={contentVersion} bilder={images} />
-      ) : area === 'begegnungen' ? (
-        <EncounterEditor inhaltVersion={contentVersion} imSpielStarten={startInGame} bilder={images} musik={music} stand={gameState} />
-      ) : area === 'szenen' ? (
-        <ScenesEditor inhaltVersion={contentVersion} bilder={images} musik={music} />
-      ) : area === 'faehigkeiten' ? (
-        <AbilitiesEditor inhaltVersion={contentVersion} />
+      {area === 'maps' ? (
+        <MapEditor contentVersion={contentVersion} images={images} />
+      ) : area === 'encounters' ? (
+        <EncounterEditor contentVersion={contentVersion} startInGame={startInGame} images={images} music={music} state={gameState} />
+      ) : area === 'scenes' ? (
+        <ScenesEditor contentVersion={contentVersion} images={images} music={music} />
+      ) : area === 'abilities' ? (
+        <AbilitiesEditor contentVersion={contentVersion} />
       ) : area === 'austausch' ? (
-        <ExchangeEditor inhaltVersion={contentVersion} />
+        <ExchangeEditor contentVersion={contentVersion} />
       ) : (
-        <ImagesEditor stand={gameState} bilder={images} befehl={command} />
+        <ImagesEditor state={gameState} images={images} command={command} />
       )}
     </div>
   )

@@ -11,22 +11,22 @@ import { explanation, STAT_EXPLANATION } from '../erklaerungen.ts'
 
 interface Props {
   c: Content
-  stand: GameState
+  state: GameState
   id: string
-  istSl: boolean
+  isGm: boolean
   /** Spielt der angemeldete Spieler diesen Erben? */
-  spielt: boolean
-  spielerName: string | null
-  befehl: (b: Command) => Promise<string | null>
-  bild?: number
+  playing: boolean
+  playerName: string | null
+  command: (b: Command) => Promise<string | null>
+  image?: number
 }
 
-export function HeirSheet({ c, stand: gameState, id, istSl: isGm, spielt: playing, spielerName: playerName, befehl: command, bild: image }: Props) {
-  const d = heirSheetData(c, id, gameState.erbenSlots?.[id])
+export function HeirSheet({ c, state: gameState, id, isGm: isGm, playing: playing, playerName: playerName, command: command, image: image }: Props) {
+  const d = heirSheetData(c, id, gameState.heirSlots?.[id])
   const [message, setMessage] = useState<string | null>(null)
   const off = async (b: Command) => setMessage(await command(b))
   return (
-    <div className="bogen">
+    <div className="bow">
       <header className="bogen-kopf">
         <div className="portraet">
           <div className="portraet-bild">
@@ -37,10 +37,10 @@ export function HeirSheet({ c, stand: gameState, id, istSl: isGm, spielt: playin
           <h1>{d.name}</h1>
           <p className="hinweis">
             {[
-              d.titel,
-              d.klasse,
-              `Stufe ${d.stufe}`,
-              d.tierform && `Tierform: ${d.tierform}`,
+              d.title,
+              d.classId,
+              `Stufe ${d.level}`,
+              d.beastForm && `Tierform: ${d.beastForm}`,
               playerName ? `gespielt von ${playerName}` : 'bei der Spielleitung',
             ]
               .filter(Boolean)
@@ -54,7 +54,7 @@ export function HeirSheet({ c, stand: gameState, id, istSl: isGm, spielt: playin
           {message}
         </p>
       )}
-      {d.beschreibung && <p className="bogen-beschreibung">{d.beschreibung}</p>}
+      {d.description && <p className="bogen-beschreibung">{d.description}</p>}
 
       <div className="bogen-raster">
         <section className="panel">
@@ -68,13 +68,13 @@ export function HeirSheet({ c, stand: gameState, id, istSl: isGm, spielt: playin
               </tr>
             </thead>
             <tbody>
-              {d.werte.map((w) => (
+              {d.stats.map((w) => (
                 <tr key={w.k}>
                   <th className="erklaert" title={STAT_EXPLANATION[w.k]}>
                     {STAT_LABEL[w.k]}
                   </th>
-                  <td className={`zahl gross ${w.gezeigt >= w.grenze ? 'am-limit' : ''}`}>{w.gezeigt}</td>
-                  <td className="zahl hinweis">{w.grenze}</td>
+                  <td className={`zahl gross ${w.shown >= w.limit ? 'am-limit' : ''}`}>{w.shown}</td>
+                  <td className="zahl hinweis">{w.limit}</td>
                 </tr>
               ))}
             </tbody>
@@ -84,7 +84,7 @@ export function HeirSheet({ c, stand: gameState, id, istSl: isGm, spielt: playin
         <section className="panel">
           <h2>Kampf</h2>
           <dl className="werte-liste">
-            {d.kampf.map(([k, v]) => (
+            {d.combat.map(([k, v]) => (
               <div key={k}>
                 <dt className="erklaert" title={explanation(k)}>
                   {k}
@@ -109,24 +109,24 @@ export function HeirSheet({ c, stand: gameState, id, istSl: isGm, spielt: playin
         <section className="panel">
           <h2>Ränge</h2>
           <ul className="liste klein">
-            {d.raenge.map((r) => (
-              <li key={r.art} className="rang-zeile">
-                <span>{WEAPON_TYPE_NAME[r.art]}</span>
-                <strong>{r.rang}</strong>
-                {r.freischaltung && <span className="hinweis rang-frei">{r.freischaltung}</span>}
+            {d.ranks.map((r) => (
+              <li key={r.kind} className="rang-zeile">
+                <span>{WEAPON_TYPE_NAME[r.kind]}</span>
+                <strong>{r.rank}</strong>
+                {r.unlocking && <span className="hinweis rang-frei">{r.unlocking}</span>}
               </li>
             ))}
           </ul>
           <p className="hinweis">Die Erben sind fertig: Ränge, Werte und Inventar stehen fest.</p>
         </section>
 
-        <Abilities c={c} d={d} figur={id} darf={isGm || playing} lager={!gameState.begegnung} istSl={isGm} aus={off} />
+        <Abilities c={c} d={d} character={id} may={isGm || playing} camp={!gameState.encounter} isGm={isGm} off={off} />
 
         <section className="panel">
           <h2>Inventar</h2>
           <ul className="liste">
-            {d.inventar.map((x, i) => (
-              <li key={`${x.id}${i}`} className="gegenstand">
+            {d.inventory.map((x, i) => (
+              <li key={`${x.id}${i}`} className="item">
                 <span>
                   <strong>{x.name}</strong>
                   <br />

@@ -19,37 +19,37 @@ import { torporTooltip, STAT_EXPLANATION } from './erklaerungen.ts'
 import { Symbol } from './Symbol.tsx'
 
 interface Props {
-  stand: GameState
-  einheit: UnitState
-  ziel: string | null
-  setZiel: (id: string | null) => void
-  steuerbar: boolean
-  befehl: (b: Command) => Promise<string | null>
-  meldung: (t: string | null) => void
+  state: GameState
+  unit: UnitState
+  target: string | null
+  setTarget: (id: string | null) => void
+  controllable: boolean
+  command: (b: Command) => Promise<string | null>
+  message: (t: string | null) => void
   /** Statusbild öffnen (E-116). */
   details?: () => void
 }
 
 export function UnitPanel({
-  stand: gameState,
-  einheit: e,
-  ziel: target,
-  setZiel: setTarget,
-  steuerbar: controllable,
-  befehl: command,
-  meldung: message,
+  state: gameState,
+  unit: e,
+  target: target,
+  setTarget: setTarget,
+  controllable: controllable,
+  command: command,
+  message: message,
   details,
 }: Props) {
   const [art, setArt] = useState('')
   const c = contentFor(gameState)
-  const weapon = content.waffen.get(e.waffe)
+  const weapon = content.weapons.get(e.weapon)
   const arts = artsOf(c, e)
-    .map((k) => content.kampfkuenste.get(k)!)
-    .filter((k) => k.art === weapon?.art)
-  const targetUnitOf = target ? gameState.einheiten[target] : undefined
+    .map((k) => content.combatArts.get(k)!)
+    .filter((k) => k.kind === weapon?.kind)
+  const targetUnitOf = target ? gameState.units[target] : undefined
   const fc: Forecast | string | null =
-    targetUnitOf && targetUnitOf.seite !== e.seite ? attackForecast(c, gameState, e.id, targetUnitOf.id, e.waffe, art || undefined) : null
-  const may = controllable && canAct(e) && !e.hatGehandelt
+    targetUnitOf && targetUnitOf.side !== e.side ? attackForecast(c, gameState, e.id, targetUnitOf.id, e.weapon, art || undefined) : null
+  const may = controllable && canAct(e) && !e.hasActed
   // Erkundung (E-132): keine Kampfbefehle
   const free = exploredFree(gameState)
 
@@ -60,15 +60,15 @@ export function UnitPanel({
   }
 
   // Heilen und Wachrütteln: mögliche Ziele
-  const allies = Object.values(gameState.einheiten).filter((u) => u.aktiv && u.seite === e.seite && u.id !== e.id)
+  const allies = Object.values(gameState.units).filter((u) => u.active && u.side === e.side && u.id !== e.id)
   const heal = healTargetsOf(c, gameState, e.id)
-  const healTargets = heal.ziele
-  const rouseTargets = allies.filter((u) => u.erstarrung > 0 && manhattan(e, u) === 1)
+  const healTargets = heal.targets
+  const rouseTargets = allies.filter((u) => u.torpor > 0 && manhattan(e, u) === 1)
 
   return (
     <section className="panel" aria-label={`Einheit ${e.name}`}>
       <header className="panel-kopf">
-        <h2 className={`einheit-name ${e.seite}`}>{e.name}</h2>
+        <h2 className={`einheit-name ${e.side}`}>{e.name}</h2>
         <span className="status">{shortStatus(e)}</span>
         {details && (
           <button className="leise klein" title="Werte, Zustände, Fähigkeiten, Techniken, Inventar (Taste R)" onClick={details}>
@@ -86,14 +86,14 @@ export function UnitPanel({
           </dd>
         </div>
         <div>
-          <dt className="erklaert" title={torporTooltip(e.erstarrung)}>
+          <dt className="erklaert" title={torporTooltip(e.torpor)}>
             Erstarrung
           </dt>
-          <dd title={torporTooltip(e.erstarrung)}>{e.erstarrung}</dd>
+          <dd title={torporTooltip(e.torpor)}>{e.torpor}</dd>
         </div>
         <div>
           <dt>Waffe</dt>
-          <dd>{weaponName(e.waffe)}</dd>
+          <dd>{weaponName(e.weapon)}</dd>
         </div>
         {isPredictable(e) && (
           <div>
@@ -107,7 +107,7 @@ export function UnitPanel({
         <div className="aktionen">
           <label>
             Waffe
-            <select value={e.waffe} onChange={(ev) => execute({ typ: 'waffe_wechseln', id: e.id, waffe: ev.target.value })}>
+            <select value={e.weapon} onChange={(ev) => execute({ type: 'switch_weapon', id: e.id, weapon: ev.target.value })}>
               {weaponsOf(c, e).map((w) => (
                 <option key={w} value={w}>
                   {weaponName(w)}
@@ -122,8 +122,8 @@ export function UnitPanel({
               <select value={art} onChange={(ev) => setArt(ev.target.value)}>
                 <option value="">Normaler Angriff</option>
                 {arts.map((k) => (
-                  <option key={k.id} value={k.id} disabled={(e.haltbarkeit[e.waffe] ?? 0) <= 0}>
-                    {k.name} (−{k.hb} Hb)
+                  <option key={k.id} value={k.id} disabled={(e.durability[e.weapon] ?? 0) <= 0}>
+                    {k.name} (−{k.uses} Hb)
                   </option>
                 ))}
               </select>
@@ -136,22 +136,22 @@ export function UnitPanel({
               hier.
             </p>
           )}
-          {!free && !e.hatGehandelt && canAct(e) && (
+          {!free && !e.hasActed && canAct(e) && (
             <p className="hinweis">
-              {e.hatBewegt
+              {e.hasMoved
                 ? 'Bewegt. Jetzt eine Aktion wählen oder warten.'
                 : 'Blaues Feld anklicken zum Bewegen, rot markierten Gegner anklicken zum Angreifen.'}
             </p>
           )}
 
           {fc && typeof fc === 'string' && <p className="warn">{fc}</p>}
-          {fc && typeof fc !== 'string' && targetUnitOf && <ForecastBox fc={fc} a={e} d={targetUnitOf} kunst={art || null} />}
+          {fc && typeof fc !== 'string' && targetUnitOf && <ForecastBox fc={fc} a={e} d={targetUnitOf} art={art || null} />}
           {fc && typeof fc !== 'string' && targetUnitOf && (
             <div className="knopf-reihe">
               <button
                 className="primaer"
                 disabled={!may}
-                onClick={() => execute({ typ: 'angreifen', id: e.id, ziel: targetUnitOf.id, ...(art ? { kunst: art } : {}) }).then(() => setTarget(null))}
+                onClick={() => execute({ type: 'attack', id: e.id, target: targetUnitOf.id, ...(art ? { art: art } : {}) }).then(() => setTarget(null))}
               >
                 {art ? `${artName(art)} einsetzen` : 'Angreifen'}
               </button>
@@ -164,28 +164,32 @@ export function UnitPanel({
           {!free && (
             <div className="knopf-reihe">
               {healTargets.map((h) => (
-                <button key={`${h.stab}${h.ziel.id}`} disabled={!may} onClick={() => execute({ typ: 'heilen', id: e.id, ziel: h.ziel.id, stab: h.stab })}>
-                  {weaponName(h.stab)}: {h.ziel.name} heilen
+                <button
+                  key={`${h.staff}${h.target.id}`}
+                  disabled={!may}
+                  onClick={() => execute({ type: 'heal', id: e.id, target: h.target.id, staff: h.staff })}
+                >
+                  {weaponName(h.staff)}: {h.target.name} heilen
                 </button>
               ))}
               {rouseTargets.map((u) => (
-                <button key={`w${u.id}`} disabled={!may} onClick={() => execute({ typ: 'wachruetteln', id: e.id, ziel: u.id })}>
+                <button key={`w${u.id}`} disabled={!may} onClick={() => execute({ type: 'rouse', id: e.id, target: u.id })}>
                   {u.name} wachrütteln
                 </button>
               ))}
-              <button disabled={!may} onClick={() => execute({ typ: 'warten', id: e.id })}>
+              <button disabled={!may} onClick={() => execute({ type: 'wait', id: e.id })}>
                 Warten
               </button>
             </div>
           )}
-          <ActionsPanel stand={gameState} e={e} darf={may} ausfuehren={execute} />
+          <ActionsPanel state={gameState} e={e} may={may} execute={execute} />
         </div>
       )}
     </section>
   )
 }
 
-export function ForecastBox({ fc, a, d, kunst: art }: { fc: Forecast; a: UnitState; d: UnitState; kunst: string | null }) {
+export function ForecastBox({ fc, a, d, art: art }: { fc: Forecast; a: UnitState; d: UnitState; art: string | null }) {
   const line = (label: string, l: string, r: string) => (
     <div className="fc-zeile">
       <span className="fc-l">{l}</span>
@@ -196,8 +200,8 @@ export function ForecastBox({ fc, a, d, kunst: art }: { fc: Forecast; a: UnitSta
   const df = fc.defender
   // Der Technik-Bonus gilt nur im ersten Schlag – das Nachsetzen zeigt seinen eigenen Wert
   const damage = (s: typeof fc.attacker) =>
-    `${s.damage}${s.strikes > 1 ? ` ×${s.strikes}` : ''}${s.attacks === 2 ? (s.folge && s.folge.damage !== s.damage ? ` (+${s.folge.damage})` : ' (+)') : ''}`
-  const hits = (s: typeof fc.attacker) => `${s.hit} %${s.attacks === 2 && s.folge && s.folge.hit !== s.hit ? ` / ${s.folge.hit} %` : ''}`
+    `${s.damage}${s.strikes > 1 ? ` ×${s.strikes}` : ''}${s.attacks === 2 ? (s.sequence && s.sequence.damage !== s.damage ? ` (+${s.sequence.damage})` : ' (+)') : ''}`
+  const hits = (s: typeof fc.attacker) => `${s.hit} %${s.attacks === 2 && s.sequence && s.sequence.hit !== s.hit ? ` / ${s.sequence.hit} %` : ''}`
   return (
     <div className="vorhersage" aria-label="Vorhersage">
       <div className="fc-kopf">
@@ -219,7 +223,7 @@ export function ForecastBox({ fc, a, d, kunst: art }: { fc: Forecast; a: UnitSta
       })}
       <p className="fc-fuss">
         {art ? `${artName(art)} · ` : ''}
-        {fc.attacker.kunstProc ? `Auslöser ${fc.attacker.kunstProc.chance} %: Angriff +${fc.attacker.kunstProc.atk} · ` : ''}
+        {fc.attacker.artProc ? `Auslöser ${fc.attacker.artProc.chance} %: Angriff +${fc.attacker.artProc.atk} · ` : ''}
         {fc.attacker.effectiveness > 1 ? 'effektiv · ' : ''}
         {!df ? 'kein Gegenangriff · ' : ''}(+) = setzt nach
       </p>

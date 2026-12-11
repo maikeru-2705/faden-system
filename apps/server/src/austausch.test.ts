@@ -1,12 +1,16 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { createRequire } from 'node:module'
 import type { FastifyInstance } from 'fastify'
 import { CONTENT_KINDS, loadContentFiles, FIXTURES_DIR } from '@faden/content/dateien'
 import { buildApp, COOKIE, setGmPassword } from './app.ts'
 import { Database } from './db.ts'
 import { migrateContentFiles } from './umzug.ts'
+
+/** German (version 1) content samples, kept for the migration tests. */
+const V1_DIR = join(dirname(createRequire(import.meta.url).resolve('@faden/content/migrations')), 'v1')
 
 const PASSWORD = 'ein-sicheres-sl-passwort'
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(200, 3)])
@@ -17,32 +21,32 @@ afterEach(async () => {
 
 const fixturesInDb = (db: Database) => {
   const t = loadContentFiles()
-  db.writeContent(CONTENT_KINDS.flatMap((kind) => (t[kind] as Array<{ id: string }>).map((x) => ({ art: kind, id: x.id, daten: x }))))
+  db.writeContent(CONTENT_KINDS.flatMap((kind) => (t[kind] as Array<{ id: string }>).map((x) => ({ kind: kind, id: x.id, data: x }))))
 }
 async function round(db: Database, imageDir?: string) {
   await setGmPassword(db, PASSWORD)
-  const app = await buildApp({ db, ...(imageDir ? { bilderOrdner: imageDir } : {}) })
+  const app = await buildApp({ db, ...(imageDir ? { imageDir: imageDir } : {}) })
   open.push(app)
-  const r = await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORD } })
+  const r = await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { password: PASSWORD } })
   const gm = `${COOKIE}=${r.cookies.find((c) => c.name === COOKIE)!.value}`
-  return { app, sl: gm }
+  return { app, gm: gm }
 }
 
 describe('Inhalte in der Datenbank (E-141)', () => {
   it('ein frischer Server startet leer; Gespeichertes übersteht einen Neustart', async () => {
     const path = join(mkdtempSync(join(tmpdir(), 'faden-db-')), 'faden.db')
     const db1 = new Database(path)
-    const { app, sl: gm } = await round(db1)
-    const map = { name: 'Wiese', legende: { '.': 'ebene' }, zeilen: ['..', '..'], zonen: [], beschreibung: '' }
+    const { app, gm: gm } = await round(db1)
+    const map = { name: 'Wiese', legend: { '.': 'ebene' }, rows: ['..', '..'], zones: [], description: '' }
     expect((await app.inject({ method: 'PUT', url: '/api/sl/karten/wiese', payload: map, headers: { cookie: gm } })).statusCode).toBe(200)
     await app.close()
     open.length = 0
     db1.db.close()
     const db2 = new Database(path)
-    const { app: app2, sl: gm2 } = await round(db2)
+    const { app: app2, gm: gm2 } = await round(db2)
     const r = await app2.inject({ method: 'POST', url: '/api/sl/inhalte/export', payload: {}, headers: { cookie: gm2 } })
-    expect(r.json().inhalte.karten.map((k: { id: string }) => k.id)).toEqual(['wiese'])
-    expect(r.json().inhalte.figuren).toEqual([])
+    expect(r.json().content.maps.map((k: { id: string }) => k.id)).toEqual(['wiese'])
+    expect(r.json().content.characters).toEqual([])
     db2.db.close()
   })
 })
@@ -55,7 +59,7 @@ describe('Austausch: Export und Import (E-141)', () => {
     fixturesInDb(dbA)
     const a = await round(dbA, sourceImages)
     expect(
-      (await a.app.inject({ method: 'PUT', url: '/api/sl/bilder/karte_traeumergaerten', payload: PNG, headers: { cookie: a.sl, 'content-type': 'image/png' } }))
+      (await a.app.inject({ method: 'PUT', url: '/api/sl/bilder/karte_traeumergaerten', payload: PNG, headers: { cookie: a.gm, 'content-type': 'image/png' } }))
         .statusCode,
     ).toBe(200)
 
@@ -64,55 +68,74 @@ describe('Austausch: Export und Import (E-141)', () => {
     const ex = await a.app.inject({
       method: 'POST',
       url: '/api/sl/inhalte/export',
-      payload: { auswahl: [{ art: 'begegnungen', id: 'oneshot_akt1_geschriebene' }], bilder: true },
-      headers: { cookie: a.sl },
+      payload: { selection: [{ kind: 'encounters', id: 'oneshot_akt1_geschriebene' }], images: true },
+      headers: { cookie: a.gm },
     })
     expect(ex.statusCode).toBe(200)
     expect(ex.headers['content-disposition']).toMatch(/attachment; filename="faden-inhalte-.*\.json"/)
     const file = ex.json()
     expect(file.format).toBe('faden-inhalte')
-    expect(file.inhalte.begegnungen.map((b: { id: string }) => b.id)).toEqual(['oneshot_akt1_geschriebene'])
-    expect(file.inhalte.karten.map((k: { id: string }) => k.id)).toEqual(['traeumergaerten'])
-    expect(file.inhalte.gegner.map((g: { id: string }) => g.id)).toContain('geschriebener_soldat')
-    expect(file.inhalte.kategorien.length).toBeGreaterThan(0)
-    expect(file.inhalte.figuren).toEqual([])
-    expect(Object.keys(file.bilder)).toEqual(['karte_traeumergaerten'])
+    expect(file.content.encounters.map((b: { id: string }) => b.id)).toEqual(['oneshot_akt1_geschriebene'])
+    expect(file.content.maps.map((k: { id: string }) => k.id)).toEqual(['traeumergaerten'])
+    expect(file.content.enemies.map((g: { id: string }) => g.id)).toContain('geschriebener_soldat')
+    expect(file.content.categories.length).toBeGreaterThan(0)
+    expect(file.content.characters).toEqual([])
+    expect(Object.keys(file.images)).toEqual(['karte_traeumergaerten'])
 
     // In eine leere Runde
     const b = await round(new Database(':memory:'), targetImages)
-    const imp = (payload: object) => b.app.inject({ method: 'POST', url: '/api/sl/inhalte/import', payload, headers: { cookie: b.sl } })
-    expect((await imp({ datei: { format: 'etwas' } })).statusCode).toBe(400)
-    const preview = (await imp({ datei: file })).json()
-    expect(preview.vorschau.every((v: { status: string }) => v.status === 'neu')).toBe(true)
-    expect(preview.pruefung.ok).toBe(true)
+    const imp = (payload: object) => b.app.inject({ method: 'POST', url: '/api/sl/inhalte/import', payload, headers: { cookie: b.gm } })
+    expect((await imp({ file: { format: 'etwas' } })).statusCode).toBe(400)
+    const preview = (await imp({ file: file })).json()
+    expect(preview.preview.every((v: { status: string }) => v.status === 'new')).toBe(true)
+    expect(preview.check.ok).toBe(true)
     expect(readdirSync(targetImages)).toEqual([])
-    const taken = await imp({ datei: file, uebernehmen: true })
+    const taken = await imp({ file: file, take: true })
     expect(taken.statusCode).toBe(200)
-    expect(taken.json()).toMatchObject({ ok: true, uebernommen: preview.vorschau.length, bildFehler: [] })
+    expect(taken.json()).toMatchObject({ ok: true, taken: preview.preview.length, imageError: [] })
     expect(readdirSync(targetImages)).toEqual(['karte_traeumergaerten.png'])
 
     // Noch einmal: alles gleich, nichts zu tun
-    const again = (await imp({ datei: file })).json()
-    expect(again.vorschau.every((v: { status: string }) => v.status === 'gleich')).toBe(true)
-    expect((await imp({ datei: file, uebernehmen: true })).statusCode).toBe(400)
+    const again = (await imp({ file: file })).json()
+    expect(again.preview.every((v: { status: string }) => v.status === 'same')).toBe(true)
+    expect((await imp({ file: file, take: true })).statusCode).toBe(400)
 
     // Geänderte Karte: „vorhanden“, ersetzt nur, wenn ausgewählt
     const changed = structuredClone(file)
-    changed.inhalte.karten[0].name = 'Andere Gärten'
-    const v2 = (await imp({ datei: changed })).json()
-    expect(v2.vorschau.find((v: { id: string }) => v.id === 'traeumergaerten').status).toBe('vorhanden')
-    expect(v2.auswahl).toEqual([])
-    expect((await imp({ datei: changed, uebernehmen: true, auswahl: ['karten:traeumergaerten'] })).statusCode).toBe(200)
-    const laterOn = (await b.app.inject({ method: 'POST', url: '/api/sl/inhalte/export', payload: {}, headers: { cookie: b.sl } })).json()
-    expect(laterOn.inhalte.karten[0].name).toBe('Andere Gärten')
+    changed.content.maps[0].name = 'Andere Gärten'
+    const v2 = (await imp({ file: changed })).json()
+    expect(v2.preview.find((v: { id: string }) => v.id === 'traeumergaerten').status).toBe('existing')
+    expect(v2.selection).toEqual([])
+    expect((await imp({ file: changed, take: true, selection: ['maps:traeumergaerten'] })).statusCode).toBe(200)
+    const laterOn = (await b.app.inject({ method: 'POST', url: '/api/sl/inhalte/export', payload: {}, headers: { cookie: b.gm } })).json()
+    expect(laterOn.content.maps[0].name).toBe('Andere Gärten')
 
     // Ungültiges wird nicht übernommen
     const broken = structuredClone(file)
-    broken.inhalte.begegnungen[0].id = 'kaputt'
-    broken.inhalte.begegnungen[0].karte = 'gibtsnicht'
-    const k = (await imp({ datei: broken, auswahl: ['begegnungen:kaputt'] })).json()
-    expect(k.pruefung.ok).toBe(false)
-    expect((await imp({ datei: broken, uebernehmen: true, auswahl: ['begegnungen:kaputt'] })).statusCode).toBe(400)
+    broken.content.encounters[0].id = 'kaputt'
+    broken.content.encounters[0].map = 'doesnotexist'
+    const k = (await imp({ file: broken, selection: ['encounters:kaputt'] })).json()
+    expect(k.check.ok).toBe(false)
+    expect((await imp({ file: broken, take: true, selection: ['encounters:kaputt'] })).statusCode).toBe(400)
+  })
+
+  it('a version 1 file (German kinds and fields) is upcast on import', async () => {
+    const old = { karten: [] as unknown[], begegnungen: [] as unknown[], figuren: [] as unknown[], gegner: [] as unknown[], kategorien: [] as unknown[] }
+    for (const dir of Object.keys(old) as Array<keyof typeof old>)
+      for (const f of readdirSync(join(V1_DIR, dir))) old[dir].push(JSON.parse(readFileSync(join(V1_DIR, dir, f), 'utf8')))
+    const b = await round(new Database(':memory:'))
+    const file = { format: 'faden-inhalte', version: 1, created: '2026-01-01T00:00:00Z', content: old }
+    const r = (await b.app.inject({ method: 'POST', url: '/api/sl/inhalte/import', payload: { file }, headers: { cookie: b.gm } })).json()
+    expect(r.check).toMatchObject({ ok: true })
+    expect(r.preview).toHaveLength(Object.values(old).flat().length)
+    expect((await b.app.inject({ method: 'POST', url: '/api/sl/inhalte/import', payload: { file, take: true }, headers: { cookie: b.gm } })).statusCode).toBe(
+      200,
+    )
+    const fixtures = loadContentFiles()
+    const ex = (await b.app.inject({ method: 'POST', url: '/api/sl/inhalte/export', payload: {}, headers: { cookie: b.gm } })).json()
+    expect(ex.version).toBe(2)
+    expect(ex.content.enemies).toEqual(fixtures.enemies.filter((x) => ex.content.enemies.some((y: { id: string }) => y.id === (x as { id: string }).id)))
+    expect(ex.content.maps.map((x: { id: string }) => x.id)).toEqual(['kammer_unterbruecke', 'traeumergaerten'])
   })
 })
 
@@ -121,18 +144,23 @@ describe('Einmaliger Umzug alter Inhalte-Ordner (E-141)', () => {
     const dir = mkdtempSync(join(tmpdir(), 'faden-alt-'))
     cpSync(FIXTURES_DIR, dir, { recursive: true })
     const db = new Database(':memory:')
-    const r = migrateContentFiles(db, [join(dir, 'gibtsnicht'), dir, undefined])
-    expect(r).toMatchObject({ art: 'umgezogen', quellen: [dir] })
+    const r = migrateContentFiles(db, [join(dir, 'doesnotexist'), dir, undefined])
+    expect(r).toMatchObject({ kind: 'migrated', sources: [dir] })
     expect(db.contentCount()).toBe(CONTENT_KINDS.reduce((n, kind) => n + loadContentFiles()[kind].length, 0))
-    expect(migrateContentFiles(db, [dir])).toEqual({ art: 'keiner' })
+    expect(migrateContentFiles(db, [dir])).toEqual({ kind: 'nobody' })
+
+    // An old folder with German folder names and fields is upcast
+    const db3 = new Database(':memory:')
+    expect(migrateContentFiles(db3, [V1_DIR])).toMatchObject({ kind: 'migrated' })
+    expect(db3.loadContentRows().enemies).toEqual(loadContentFiles(V1_DIR).enemies)
 
     const broken = mkdtempSync(join(tmpdir(), 'faden-alt-kaputt-'))
-    mkdirSync(join(broken, 'begegnungen'))
-    writeFileSync(join(broken, 'begegnungen', 'x.json'), JSON.stringify({ id: 'x', name: 'X', karte: 'gibtsnicht' }))
+    mkdirSync(join(broken, 'encounters'))
+    writeFileSync(join(broken, 'encounters', 'x.json'), JSON.stringify({ id: 'x', name: 'X', map: 'doesnotexist' }))
     const db2 = new Database(':memory:')
     const f = migrateContentFiles(db2, [broken])
-    expect(f.art).toBe('fehler')
+    expect(f.kind).toBe('error')
     expect(db2.contentCount()).toBe(0)
-    expect(existsSync(join(broken, 'begegnungen', 'x.json'))).toBe(true)
+    expect(existsSync(join(broken, 'encounters', 'x.json'))).toBe(true)
   })
 })

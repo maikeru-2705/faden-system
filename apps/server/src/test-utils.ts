@@ -6,16 +6,16 @@ import type { FastifyInstance } from 'fastify'
 import { WebSocket } from 'ws'
 import { CONTENT_KINDS, loadContentFiles } from '@faden/content/dateien'
 import { buildApp, COOKIE, contentFromDatabase, setGmPassword, type Options } from './app.ts'
-import { Database } from './db.ts'
+import { CONFIG, Database } from './db.ts'
 
 export type Message = Record<string, unknown>
 
 const GM_PASSWORD = 'ein-sicheres-sl-passwort'
 
-/** Fixture content (packages/content/testdaten) written into the database, as a GM would have built it. */
+/** Fixture content (packages/content/fixtures) written into the database, as a GM would have built it. */
 export function writeFixtureContent(db: Database) {
   const t = loadContentFiles()
-  db.writeContent(CONTENT_KINDS.flatMap((kind) => (t[kind] as Array<{ id: string }>).map((x) => ({ art: kind, id: x.id, daten: x }))))
+  db.writeContent(CONTENT_KINDS.flatMap((kind) => (t[kind] as Array<{ id: string }>).map((x) => ({ kind: kind, id: x.id, data: x }))))
 }
 
 export interface TestServer {
@@ -41,7 +41,7 @@ export interface TestClient {
 /** Starts a server on a fresh in-memory database (or the given one) with the fixture content. */
 export async function startTestServer(db = new Database(':memory:'), options: Partial<Options> = {}): Promise<TestServer> {
   if (db.contentCount() === 0) writeFixtureContent(db)
-  if (!db.config('sl_passwort')) await setGmPassword(db, GM_PASSWORD)
+  if (!db.config(CONFIG.gmPassword)) await setGmPassword(db, GM_PASSWORD)
   const app = await buildApp({ db, content: contentFromDatabase(db), ...options })
   const base = await app.listen({ port: 0, host: '127.0.0.1' })
   const cookieFrom = (res: { cookies: Array<{ name: string; value: string }> }) => {
@@ -55,14 +55,14 @@ export async function startTestServer(db = new Database(':memory:'), options: Pa
     db,
     base,
     async gmLogin() {
-      return cookieFrom(await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: GM_PASSWORD } }))
+      return cookieFrom(await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { password: GM_PASSWORD } }))
     },
     async invitePlayer(gmCookie, name) {
       const invite = (await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name }, headers: { cookie: gmCookie } })).json() as {
         id: string
-        pfad: string
+        path: string
       }
-      const res = await app.inject({ method: 'POST', url: '/api/einladung', payload: { token: invite.pfad.split('/').pop()! } })
+      const res = await app.inject({ method: 'POST', url: '/api/einladung', payload: { token: invite.path.split('/').pop()! } })
       return { id: invite.id, cookie: cookieFrom(res) }
     },
     async connect(cookie) {
@@ -97,11 +97,11 @@ function connectClient(base: string, cookie: string): Promise<TestClient> {
   const client: TestClient = {
     ws,
     send: (message) => ws.send(JSON.stringify(message)),
-    next: (type) => nextMatching((m) => m.typ === type),
+    next: (type) => nextMatching((m) => m.type === type),
     command(command) {
       const request = `t${++requestCounter}`
-      client.send({ typ: 'befehl', befehl: command, anfrage: request })
-      return nextMatching((m) => m.anfrage === request && (m.typ === 'ereignisse' || m.typ === 'fehler'))
+      client.send({ type: 'command', command: command, request: request })
+      return nextMatching((m) => m.request === request && (m.type === 'events' || m.type === 'error'))
     },
     close: () => ws.terminate(),
   }

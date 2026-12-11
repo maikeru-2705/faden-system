@@ -13,117 +13,117 @@ const weaponType = z.enum(WEAPON_TYPES)
 const movementType = z.enum(MOVEMENT_TYPES)
 const rank = z.enum(RANKS)
 
-export const CLASS_TIERS = ['grund', 'anfaenger', 'spezialist', 'fortgeschritten', 'meister', 'lore'] as const
+export const CLASS_TIERS = ['base', 'beginner', 'specialist', 'advanced', 'master', 'lore'] as const
 export type ClassTier = (typeof CLASS_TIERS)[number]
 
 /** Mindeststufe der Figur je Klassenstufe (02 §3). */
 export const LEVEL_FROM: Record<ClassTier, number> = {
-  grund: 1,
-  anfaenger: 5,
-  spezialist: 20,
-  fortgeschritten: 35,
-  meister: 45,
+  base: 1,
+  beginner: 5,
+  specialist: 20,
+  advanced: 35,
+  master: 45,
   lore: 1,
 }
 
 /** Richtwert der Klassenobergrenze je Klassenstufe (02 §5), HP jeweils ×2. */
 export const CAP: Record<ClassTier, number> = {
-  grund: 20,
-  anfaenger: 25,
-  spezialist: 35,
-  fortgeschritten: 45,
-  meister: 55,
+  base: 20,
+  beginner: 25,
+  specialist: 35,
+  advanced: 45,
+  master: 55,
   lore: 99,
 }
 
 /** Benötigter Rang in der Hauptwaffe zum Freischalten (02 §3). */
 export const RANK_TO_UNLOCK: Partial<Record<ClassTier, (typeof RANKS)[number]>> = {
-  anfaenger: 'D',
-  spezialist: 'C',
-  fortgeschritten: 'B',
-  meister: 'A',
+  beginner: 'D',
+  specialist: 'C',
+  advanced: 'B',
+  master: 'A',
 }
 
 export const TerrainSchema = z.object({
   id,
   name: z.string(),
-  kategorie: z.enum(['boden', 'deckung', 'wasser', 'hindernis', 'lore']),
+  category: z.enum(['ground', 'cover', 'water', 'obstacle', 'lore']),
   /** Bewegungskosten je Bewegungsart; null = nicht betretbar. */
-  kosten: z.object(
+  cost: z.object(
     Object.fromEntries(MOVEMENT_TYPES.map((m) => [m, z.number().int().positive().nullable()])) as Record<
       (typeof MOVEMENT_TYPES)[number],
       z.ZodNullable<z.ZodNumber>
     >,
   ),
-  bonus: z.object({ ausweichen: z.number().int(), def: z.number().int(), res: z.number().int() }),
-  heilungProzent: z.number().int().min(0).max(100).default(0),
-  hinweis: z.string().optional(),
+  bonus: z.object({ avoid: z.number().int(), def: z.number().int(), res: z.number().int() }),
+  healingPercent: z.number().int().min(0).max(100).default(0),
+  hint: z.string().optional(),
 })
 export type Terrain = z.infer<typeof TerrainSchema>
 
 export const WeaponSchema = z.object({
   id,
   name: z.string(),
-  art: weaponType,
+  kind: weaponType,
   mt: z.number().int().min(0),
   hit: z.number().int().min(0),
-  krit: z.number().int().min(0),
+  crit: z.number().int().min(0),
   wt: z.number().int().min(0),
-  rw: z.tuple([z.number().int().min(1), z.number().int().min(1)]).refine(([a, b]) => a <= b, 'Reichweite min ≤ max'),
-  hb: z.number().int().min(0),
-  rang: rank,
-  schadensart: z.enum(['physisch', 'magisch']),
-  effektivGegen: z.array(z.string()).default([]),
-  superEffektivGegen: z.array(z.string()).default([]),
+  range: z.tuple([z.number().int().min(1), z.number().int().min(1)]).refine(([a, b]) => a <= b, 'Reichweite min ≤ max'),
+  uses: z.number().int().min(0),
+  rank: rank,
+  damageType: z.enum(['physical', 'magical']),
+  effectiveAgainst: z.array(z.string()).default([]),
+  superEffectiveAgainst: z.array(z.string()).default([]),
   /** Welcher Wert den Angriff trägt; Standard Str (physisch) bzw. Mag (magisch). */
-  angriffswert: z.enum(['str', 'mag', 'dex', 'str_dex']).optional(),
-  mindestschaden: z.number().int().optional(),
-  nachsetzBonus: z.number().optional(),
+  attackStat: z.enum(['str', 'mag', 'dex', 'str_dex']).optional(),
+  minDamage: z.number().int().optional(),
+  followUpBonus: z.number().optional(),
   /** Nur für Gegner (natürliche Waffen), nicht im Handel. */
-  natuerlich: z.boolean().default(false),
+  natural: z.boolean().default(false),
   /**
    * Zauber (E-121): nicht im Inventar, sondern über den Rang gelernt;
    * `hb` = Nutzungen je Begegnung (füllen sich nach jedem Kampf auf). Stab-Zauber heilen (Beistehmagie).
    */
-  zauber: z.boolean().default(false),
+  spell: z.boolean().default(false),
   /** Vorbild des Zaubers, wie `herkunft` bei Fähigkeiten. */
-  herkunft: z.string().optional(),
-  beschreibung: z.string().optional(),
+  origin: z.string().optional(),
+  description: z.string().optional(),
 })
 export type WeaponDef = z.infer<typeof WeaponSchema>
 
 export const ClassSchema = z.object({
   id,
   name: z.string(),
-  stufe: z.enum(CLASS_TIERS),
-  rolle: z.string(),
-  bewegungsart: movementType,
+  level: z.enum(CLASS_TIERS),
+  role: z.string(),
+  movementType: movementType,
   mov: z.number().int().min(0),
-  waffen: z.object({ haupt: z.array(weaponType).min(1), neben: z.array(weaponType).default([]) }),
+  weapons: z.object({ main: z.array(weaponType).min(1), beside: z.array(weaponType).default([]) }),
   /** Klassenmodifikatoren (flach, auf persönliche Werte). */
-  modifikatoren: partialStats.default({}),
+  modifiers: partialStats.default({}),
   bldBonus: z.number().int().default(0),
   /** Wachstumsmodifikatoren in %. */
-  wachstum: partialStats.default({}),
+  growthRates: partialStats.default({}),
   /** Abweichungen von der Richtwert-Obergrenze der Klassenstufe. */
-  obergrenzen: partialStats.default({}),
-  mindestbasis: partialStats.default({}),
-  mentalbonus: z.record(z.enum(MENTAL_KEYS), z.number().int().min(0).max(3)).default({}),
+  caps: partialStats.default({}),
+  minBase: partialStats.default({}),
+  mentalBonus: z.record(z.enum(MENTAL_KEYS), z.number().int().min(0).max(3)).default({}),
   /** Aus welchen Klassen man hierher aufsteigt (eine genügt). Leer bei Grund- und Lore-Klassen. */
-  von: z.array(id).default([]),
+  from: z.array(id).default([]),
   /** Klassenfähigkeit (gilt, solange die Klasse aktiv ist). */
-  faehigkeit: id.optional(),
+  ability: id.optional(),
   /** Meisterungsfähigkeit (nach Klassen-EP gelernt, bleibt nach Klassenwechsel). */
-  meisterung: id.optional(),
+  mastery: id.optional(),
   /** Vorbild-Klasse, deren Fähigkeiten übernommen sind (E-117). */
-  vorbild: z.string().optional(),
+  archetype: z.string().optional(),
   /** Kampftechnik, die man mit der Meisterung lernt (z. B. Astra). */
-  meisterKunst: id.optional(),
+  masterArt: id.optional(),
   /** Zusätzliche Kampftechnik-Slots in dieser Klasse („Kampftechniken +1/+2/+3“). */
-  kunstSlots: z.number().int().min(0).max(3).default(0),
+  artSlots: z.number().int().min(0).max(3).default(0),
   tags: z.array(z.string()).default([]),
-  spielbar: z.boolean().default(true),
-  beschreibung: z.string(),
+  playable: z.boolean().default(true),
+  description: z.string(),
 })
 export type CharClass = z.infer<typeof ClassSchema>
 
@@ -133,9 +133,9 @@ export type CharClass = z.infer<typeof ClassSchema>
  * `sprecher`: der Gegner oder der Held, der gerade mit ihm kämpft.
  */
 export const DialogueSchema = z.object({
-  mit: id.optional(),
+  withValue: id.optional(),
   /** Leere Zeilen (noch im Entwurf) werden im Spiel übersprungen. */
-  zeilen: z.array(z.object({ sprecher: z.enum(['gegner', 'held']), text: z.string() })).min(1),
+  rows: z.array(z.object({ speaker: z.enum(['enemy', 'hero']), text: z.string() })).min(1),
 })
 export type Dialogue = z.infer<typeof DialogueSchema>
 
@@ -146,12 +146,12 @@ export type Dialogue = z.infer<typeof DialogueSchema>
 export const CategorySchema = z.object({
   id,
   name: z.string().min(1),
-  art: z.enum(['figur', 'vorlage']),
-  farbe: z
+  kind: z.enum(['character', 'template']),
+  color: z
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/, 'Farbe als #rrggbb')
     .default('#8a8f98'),
-  reihenfolge: z.number().int().default(0),
+  order: z.number().int().default(0),
 })
 export type Category = z.infer<typeof CategorySchema>
 
@@ -159,35 +159,35 @@ export const EnemySchema = z.object({
   id,
   name: z.string(),
   /** Kategorie der SL (E-136), Art „vorlage“. */
-  kategorie: id,
-  familie: z.enum(['mensch', 'wunschlose', 'willenlose', 'stille_haende', 'geschriebene', 'traumfresser', 'einzigartig']),
-  rolle: z.enum(['fussvolk', 'standard', 'elite', 'boss']),
+  category: id,
+  family: z.enum(['human', 'wishless', 'willless', 'silent_hands', 'written', 'dream_eater', 'unique']),
+  role: z.enum(['footsoldier', 'standard', 'elite', 'boss']),
   /** Persönliche Werte auf Stufe 1. */
-  basis: fullStats,
+  base: fullStats,
   /** Wachstum in % je Stufe (ohne Würfel: Wert = Basis + ⌊(Stufe − 1) × Wachstum / 100⌋). */
-  wachstum: fullStats,
+  growthRates: fullStats,
   /** Klasse und Waffe je nach Stufe der Vorlage. */
-  linie: z
-    .array(z.object({ abStufe: z.number().int().min(1), klasse: id, waffe: id }))
+  line: z
+    .array(z.object({ fromLevel: z.number().int().min(1), classId: id, weapon: id }))
     .min(1)
-    .refine((l) => l.every((s, i) => i === 0 || s.abStufe > l[i - 1]!.abStufe), 'linie aufsteigend nach abStufe'),
+    .refine((l) => l.every((s, i) => i === 0 || s.fromLevel > l[i - 1]!.fromLevel), 'linie aufsteigend nach abStufe'),
   tags: z.array(z.string()).default([]),
   /** Bosse handeln zweimal pro Gegnerphase (03 §8, ersetzt legendäre Aktionen). */
-  aktionenProPhase: z.number().int().min(1).max(3).default(1),
+  actionsPerPhase: z.number().int().min(1).max(3).default(1),
   /**
    * Barriere (E-124): `kreise` Ringe zu je `punkte`. Die Einheit verliert
    * nie HP; Schaden trifft den äußeren Ring, ein leerer Ring zerbricht. `versiegelt`: anfangs wirkt kein Treffer, bis die SL sie öffnet.
    */
-  barriere: z.object({ kreise: z.number().int().min(1), punkte: z.number().int().min(1), versiegelt: z.boolean().default(false) }).optional(),
+  barrier: z.object({ circles: z.number().int().min(1), points: z.number().int().min(1), sealed: z.boolean().default(false) }).optional(),
   /** Steht überall zugleich (Omnis): jede Einheit kann sie von jedem Feld aus angreifen; sie kontert nie. */
-  ueberall: z.boolean().optional(),
+  everywhere: z.boolean().optional(),
   /** IDs aus den Fähigkeiten (quelle 'gegner' oder 'lore'). */
-  faehigkeiten: z.array(id).default([]),
+  abilities: z.array(id).default([]),
   /** Kampfgespräche (E-133), gelten überall, wo die Vorlage kämpft; die Begegnung kann sie je Gegner ersetzen. */
-  gespraeche: z.array(DialogueSchema).default([]),
+  dialogues: z.array(DialogueSchema).default([]),
   /** Bezug zur alten 5e-Fassung im Vault. */
-  alt5e: z.string().optional(),
-  beschreibung: z.string(),
+  old5e: z.string().optional(),
+  description: z.string(),
 })
 export type Enemy = z.infer<typeof EnemySchema>
 
@@ -208,191 +208,191 @@ const combatBonus = z
 
 export const ConditionSchema = z
   .object({
-    initiiert: z.boolean(),
-    waffenart: z.array(weaponType),
-    gegnerWaffenart: z.array(weaponType),
-    hpUnterProzent: z.number().int().min(1).max(100),
-    hpVoll: z.boolean(),
-    hpAbProzent: z.number().int().min(1).max(100),
-    entfernungMin: z.number().int().min(1),
-    zielTags: z.array(z.string()),
-    bewegtMin: z.number().int().min(1),
-    zielVorhersehbar: z.boolean(),
-    selbstVorhersehbar: z.boolean(),
-    mitKunst: z.boolean(),
+    initiated: z.boolean(),
+    weaponType: z.array(weaponType),
+    enemyWeaponType: z.array(weaponType),
+    hpBelowPercent: z.number().int().min(1).max(100),
+    hpFull: z.boolean(),
+    hpFromPercent: z.number().int().min(1).max(100),
+    distanceMin: z.number().int().min(1),
+    targetTags: z.array(z.string()),
+    movedMin: z.number().int().min(1),
+    targetPredictable: z.boolean(),
+    selfPredictable: z.boolean(),
+    withArt: z.boolean(),
   })
   .partial()
 
 export const PROC_EFFECTS = [
-  'zweiter_schlag',
-  'schaden_halbieren',
-  'verteidigung_halbieren',
-  'schaden_plus_50',
-  'krit_garantiert',
-  'heilen_schaden',
-  'schaden_plus_30',
-  'ueberleben',
+  'second_strike',
+  'halve_damage',
+  'halve_defense',
+  'damage_plus_50',
+  'guaranteed_crit',
+  'heal_from_damage',
+  'damage_plus_30',
+  'survive',
 ] as const
 export const RULES = [
-  'nachsetzen_garantiert',
-  'nachsetz_schwelle',
-  'kein_gegenangriff_gegner',
-  'gegen_abwehr',
-  'unverwuestlich',
-  'effektivitaetsschutz',
-  'koerperlos',
-  'unverrueckbar',
-  'krit_schaden_plus',
-  'gelaende_ignorieren',
-  'erlittener_schaden_prozent',
+  'guaranteed_follow_up',
+  'follow_up_threshold',
+  'no_enemy_counter',
+  'against_resistance',
+  'sturdy',
+  'effectiveness_protection',
+  'incorporeal',
+  'immovable',
+  'crit_damage_plus',
+  'ignore_terrain',
+  'damage_taken_percent',
 ] as const
 /** Zustände, die Treffer und Fähigkeiten auslösen können (E-95). */
-export const STATUSES = ['erstarrung', 'festgesetzt', 'handlungsunfaehig', 'beschwert', 'zurueckstossen'] as const
+export const STATUSES = ['torpor', 'rooted', 'incapacitated', 'burdened', 'knockback'] as const
 const statusSchema = z.enum(STATUSES)
-const protectionSchema = z.object({ minus: z.number().int().min(0).optional(), immun: z.array(statusSchema).optional() })
+const protectionSchema = z.object({ minus: z.number().int().min(0).optional(), immune: z.array(statusSchema).optional() })
 
 const condition = ConditionSchema.optional()
-const chanceSchema = z.union([z.object({ wert: statKey, faktor: z.number().positive() }), z.object({ fest: z.number().int().min(0).max(100) })])
+const chanceSchema = z.union([z.object({ value: statKey, factor: z.number().positive() }), z.object({ fixed: z.number().int().min(0).max(100) })])
 export const EffectSchema = z
-  .discriminatedUnion('typ', [
-    z.object({ typ: z.literal('werte'), werte: statsPartial }),
-    z.object({ typ: z.literal('mental'), werte: z.record(z.enum(MENTAL_KEYS), z.number().int()) }),
-    z.object({ typ: z.literal('kampf'), bonus: combatBonus, bedingung: condition }),
-    z.object({ typ: z.literal('regel'), regel: z.enum(RULES), wert: z.number().int().optional(), tags: z.array(z.string()).optional(), bedingung: condition }),
+  .discriminatedUnion('type', [
+    z.object({ type: z.literal('stats'), stats: statsPartial }),
+    z.object({ type: z.literal('mental'), stats: z.record(z.enum(MENTAL_KEYS), z.number().int()) }),
+    z.object({ type: z.literal('combat'), bonus: combatBonus, condition: condition }),
+    z.object({ type: z.literal('rule'), rule: z.enum(RULES), value: z.number().int().optional(), tags: z.array(z.string()).optional(), condition: condition }),
     z.object({
-      typ: z.literal('ausloeser'),
-      chance: z.union([z.object({ wert: statKey, faktor: z.number().positive() }), z.object({ fest: z.number().int().min(0).max(100) })]),
-      wirkung: z.enum(PROC_EFFECTS),
-      bedingung: condition,
+      type: z.literal('trigger'),
+      chance: z.union([z.object({ value: statKey, factor: z.number().positive() }), z.object({ fixed: z.number().int().min(0).max(100) })]),
+      effect: z.enum(PROC_EFFECTS),
+      condition: condition,
     }),
     z.object({
-      typ: z.literal('heilung'),
+      type: z.literal('healing'),
       plus: z.number().int(),
-      selbstProzent: z.number().int().min(1).max(100).optional(),
+      selfPercent: z.number().int().min(1).max(100).optional(),
       chance: chanceSchema.optional(),
-      kostenlos: z.boolean().optional(),
+      free: z.boolean().optional(),
     }),
-    z.object({ typ: z.literal('lied'), erstarrungMinus: z.number().int().min(1).optional(), staerken: z.boolean().optional() }),
-    z.object({ typ: z.literal('reichweite'), waffenart: z.array(weaponType).min(1), plus: z.number().int() }),
-    z.object({ typ: z.literal('probe'), bonus: z.number().int(), gegen: z.string() }),
+    z.object({ type: z.literal('song'), torporMinus: z.number().int().min(1).optional(), strengthen: z.boolean().optional() }),
+    z.object({ type: z.literal('range'), weaponType: z.array(weaponType).min(1), plus: z.number().int() }),
+    z.object({ type: z.literal('check'), bonus: z.number().int(), against: z.string() }),
     z.object({
-      typ: z.literal('aura'),
+      type: z.literal('aura'),
       radius: z.number().int().min(1),
-      ziel: z.enum(['verbuendete', 'gegner']),
+      target: z.enum(['allies', 'enemy']),
       bonus: combatBonus.default({}),
-      zielTags: z.array(z.string()).optional(),
+      targetTags: z.array(z.string()).optional(),
       mov: z.number().int().optional(),
-      werte: statsPartial.optional(),
-      schutz: protectionSchema.optional(),
-      selbst: z.boolean().optional(),
+      stats: statsPartial.optional(),
+      protection: protectionSchema.optional(),
+      self: z.boolean().optional(),
       chance: chanceSchema.optional(),
     }),
-    z.object({ typ: z.literal('pro_sieg'), werte: statsPartial, max: z.number().int().min(1) }),
+    z.object({ type: z.literal('per_victory'), stats: statsPartial, max: z.number().int().min(1) }),
     z.object({
-      typ: z.literal('beim_treffer'),
-      zustand: statusSchema,
-      stufen: z.number().int().min(1).max(4).optional(),
-      basis: z.number().int().min(0).max(100),
-      fest: z.boolean().optional(),
-      bedingung: condition,
+      type: z.literal('on_hit'),
+      status: statusSchema,
+      levels: z.number().int().min(1).max(4).optional(),
+      base: z.number().int().min(0).max(100),
+      fixed: z.boolean().optional(),
+      condition: condition,
     }),
-    z.object({ typ: z.literal('zustandsschutz'), minus: z.number().int().min(0).optional(), immun: z.array(statusSchema).optional() }),
-    z.object({ typ: z.literal('bewegung'), mov: z.number().int().optional(), restbewegung: z.number().int().optional(), klettern: z.boolean().optional() }),
+    z.object({ type: z.literal('status_protection'), minus: z.number().int().min(0).optional(), immune: z.array(statusSchema).optional() }),
+    z.object({ type: z.literal('movement'), mov: z.number().int().optional(), remainingMove: z.number().int().optional(), klettern: z.boolean().optional() }),
     z.object({
-      typ: z.literal('phase'),
-      heilenProzent: z.number().int().optional(),
-      erstarrungMinus: z.number().int().optional(),
+      type: z.literal('phase'),
+      healPercent: z.number().int().optional(),
+      torporMinus: z.number().int().optional(),
       radius: z.number().int().optional(),
-      wann: z.enum(['eigene', 'gegnerische']).optional(),
-      zustand: z.object({ zustand: statusSchema, basis: z.number().int().min(0).max(100), stufen: z.number().int().min(1).optional() }).optional(),
-      ziel: z.enum(['verbuendete', 'gegner']).optional(),
-      beschwoeren: z.object({ vorlage: z.string(), anzahl: z.number().int().min(1), anzahlGerade: z.number().int().min(1).optional() }).optional(),
+      when: z.enum(['own', 'opposing']).optional(),
+      status: z.object({ status: statusSchema, base: z.number().int().min(0).max(100), levels: z.number().int().min(1).optional() }).optional(),
+      target: z.enum(['allies', 'enemy']).optional(),
+      summon: z.object({ template: z.string(), count: z.number().int().min(1), countEven: z.number().int().min(1).optional() }).optional(),
     }),
     z.object({
-      typ: z.literal('gambit'),
-      form: z.enum(['linie', 'kegel', 'kreis', 'quadrat']),
-      groesse: z.number().int().min(1).max(8),
-      um: z.enum(['selbst', 'ziel']).optional(),
-      reichweite: z.number().int().min(1).optional(),
+      type: z.literal('gambit'),
+      form: z.enum(['line', 'cone', 'circle', 'square']),
+      size: z.number().int().min(1).max(8),
+      around: z.enum(['self', 'target']).optional(),
+      range: z.number().int().min(1).optional(),
       mt: z.number().int().optional(),
       hit: z.number().int(),
-      schadensart: z.enum(['physisch', 'magisch']),
-      zustand: z.object({ zustand: statusSchema, basis: z.number().int().min(0).max(100), stufen: z.number().int().min(1).optional() }).optional(),
-      ziele: z.enum(['gegner', 'alle']).optional(),
-      wolke: z.object({ runden: z.number().int().min(1), basis: z.number().int().min(0).max(100) }).optional(),
+      damageType: z.enum(['physical', 'magical']),
+      status: z.object({ status: statusSchema, base: z.number().int().min(0).max(100), levels: z.number().int().min(1).optional() }).optional(),
+      targets: z.enum(['enemy', 'all']).optional(),
+      cloud: z.object({ rounds: z.number().int().min(1), base: z.number().int().min(0).max(100) }).optional(),
     }),
-    z.object({ typ: z.literal('nach_kampf'), heilenProzent: z.number().int().optional() }),
-    z.object({ typ: z.literal('aktion'), aktion: z.string() }),
-    z.object({ typ: z.literal('ep'), prozent: z.number().int() }),
+    z.object({ type: z.literal('after_combat'), healPercent: z.number().int().optional() }),
+    z.object({ type: z.literal('action'), action: z.string() }),
+    z.object({ type: z.literal('exp'), percent: z.number().int() }),
   ])
   .superRefine((e, ctx) => {
-    if (e.typ !== 'regel') return
-    if (e.regel === 'nachsetz_schwelle' && e.wert === undefined) ctx.addIssue({ code: 'custom', message: 'nachsetz_schwelle braucht wert' })
-    if (e.regel === 'effektivitaetsschutz' && !e.tags?.length) ctx.addIssue({ code: 'custom', message: 'effektivitaetsschutz braucht tags' })
-    if (e.regel === 'erlittener_schaden_prozent' && e.wert === undefined) ctx.addIssue({ code: 'custom', message: 'erlittener_schaden_prozent braucht wert' })
+    if (e.type !== 'rule') return
+    if (e.rule === 'follow_up_threshold' && e.value === undefined) ctx.addIssue({ code: 'custom', message: 'nachsetz_schwelle braucht wert' })
+    if (e.rule === 'effectiveness_protection' && !e.tags?.length) ctx.addIssue({ code: 'custom', message: 'effektivitaetsschutz braucht tags' })
+    if (e.rule === 'damage_taken_percent' && e.value === undefined) ctx.addIssue({ code: 'custom', message: 'erlittener_schaden_prozent braucht wert' })
   })
 export type Effect = z.infer<typeof EffectSchema>
 
-export const ABILITY_SOURCES = ['klasse', 'meisterung', 'waffenrang', 'persoenlich', 'lore', 'gegner'] as const
+export const ABILITY_SOURCES = ['class', 'mastery', 'weapon_rank', 'personal', 'lore', 'enemy'] as const
 
 export const AbilitySchema = z.object({
   id,
   name: z.string(),
-  quelle: z.enum(ABILITY_SOURCES),
+  source: z.enum(ABILITY_SOURCES),
   /** Regeltext fürs Regelwerk. Muss zu den Effekten passen. */
   /** Vorbild und Namensquelle (Kürzel, „eigen“ für eigene). */
-  herkunft: z.string().optional(),
-  beschreibung: z.string(),
-  effekte: z.array(EffectSchema).default([]),
+  origin: z.string().optional(),
+  description: z.string(),
+  effects: z.array(EffectSchema).default([]),
   /** Nur für quelle 'waffenrang'. */
-  waffenrang: z.object({ art: weaponType, rang: rank }).optional(),
+  weaponRank: z.object({ kind: weaponType, rank: rank }).optional(),
   /**
    * Stufenfähigkeit einer persönlichen Linie (E-123): gelernt ab Stufe `ab`, wenn die Figur die
    * persönliche Fähigkeit `von` hat; kommt in die Slots. Eine höhere Stufe derselben Linie ersetzt die niedrigere.
    */
-  stufe: z.object({ von: id, ab: z.number().int().min(2) }).optional(),
+  level: z.object({ from: id, startAt: z.number().int().min(2) }).optional(),
   /** Persönliche Fähigkeit nicht mehr bei der Erschaffung wählbar (alte Fassung; bestehende Figuren behalten sie). */
-  nichtWaehlbar: z.boolean().optional(),
+  notSelectable: z.boolean().optional(),
   /** Grenzen für aktive Fähigkeiten (E-97): X× pro Begegnung, Abklingzeit in Runden. */
-  nutzung: z.object({ proBegegnung: z.number().int().min(1).optional(), abklingen: z.number().int().min(1).optional() }).optional(),
+  use: z.object({ perEncounter: z.number().int().min(1).optional(), cooldown: z.number().int().min(1).optional() }).optional(),
 })
 export type Ability = z.infer<typeof AbilitySchema>
 
 export const CombatArtSchema = z.object({
   id,
   name: z.string(),
-  art: weaponType.refine((a) => !['stab', 'wunschmagie', 'willensmagie'].includes(a), 'Stäbe und Magie haben keine Kampftechniken'),
+  kind: weaponType.refine((a) => !['staff', 'wish_magic', 'will_magic'].includes(a), 'Stäbe und Magie haben keine Kampftechniken'),
   /** Wird beim Erreichen dieses Rangs gelernt. */
-  rang: rank,
+  rank: rank,
   /** Klassenkunst (E-113): nur gelernt, solange die Figur diese Klasse hat (und den Rang erreicht). */
-  klasse: id.optional(),
-  hb: z.number().int().min(1),
+  classId: id.optional(),
+  uses: z.number().int().min(1),
   mt: z.number().int().default(0),
   hit: z.number().int().default(0),
-  krit: z.number().int().default(0),
-  rwPlus: z.number().int().min(0).default(0),
-  effektivGegen: z.array(z.string()).default([]),
-  mutig: z.boolean().default(false),
-  keinGegenangriff: z.boolean().default(false),
-  verteidigungHalbieren: z.boolean().default(false),
-  heilenSchaden: z.boolean().default(false),
+  crit: z.number().int().default(0),
+  rangePlus: z.number().int().min(0).default(0),
+  effectiveAgainst: z.array(z.string()).default([]),
+  brave: z.boolean().default(false),
+  noCounter: z.boolean().default(false),
+  halveDefense: z.boolean().default(false),
+  healDamage: z.boolean().default(false),
   /** Spielfeld: Ziel n Felder vom Angreifer weg, wenn ein Schlag trifft und das Feld frei ist. */
-  zurueckstossen: z.number().int().min(0).default(0),
+  knockback: z.number().int().min(0).default(0),
   /** Boni für den ganzen Kampf (z. B. „Ausw. +10 im Kampf“). */
   bonus: combatBonus.optional(),
-  keinNachsetzen: z.boolean().default(false),
+  noFollowUp: z.boolean().default(false),
   /** Nur über `meisterKunst` einer Klasse lernbar, nicht über den Waffenrang (z. B. Astra). */
-  nurMeisterung: z.boolean().default(false),
+  masteryOnly: z.boolean().default(false),
   /** Mehrere Schläge mit je `prozent` % Schaden (Astra). */
-  schlaege: z.object({ anzahl: z.number().int().min(1).max(5), prozent: z.number().int().min(1).max(100) }).optional(),
+  strikes: z.object({ count: z.number().int().min(1).max(5), percent: z.number().int().min(1).max(100) }).optional(),
   /** Magischer Angriff: Mag gegen Res. */
-  magisch: z.boolean().default(false),
-  minSchaden: z.number().int().min(1).optional(),
+  magical: z.boolean().default(false),
+  minDamage: z.number().int().min(1).optional(),
   /** Auslöser: Angriff + atk mit Chance ⌊Wert / teiler⌋ %. */
-  proc: z.object({ wert: statKey, teiler: z.number().int().min(1), atk: z.number().int() }).optional(),
+  proc: z.object({ value: statKey, divisor: z.number().int().min(1), atk: z.number().int() }).optional(),
   /** Woher Name und Werte stammen (Kürzel, „eigen“ für eigene). */
-  herkunft: z.string().optional(),
-  beschreibung: z.string(),
+  origin: z.string().optional(),
+  description: z.string(),
 })
 export type CombatArtDef = z.infer<typeof CombatArtSchema>
 
@@ -400,38 +400,38 @@ export type CombatArtDef = z.infer<typeof CombatArtSchema>
 
 /** Regeln der Figurenerschaffung (02 §2, E-51). */
 export const CREATION = {
-  grundlinie: { hp: 18, sonst: 4 },
-  punkte: 12,
-  maxProWert: 4,
-  hpPunktWert: 2,
-  wachstumSumme: 350,
-  wachstumMin: 5,
-  wachstumMax: 90,
-  anlagenSumme: 16,
-  anlageMin: 2,
-  anlageMax: 8,
+  baseline: { hp: 18, other: 4 },
+  points: 12,
+  maxPerStat: 4,
+  hpPointValue: 2,
+  growthSum: 350,
+  growthMin: 5,
+  growthMax: 90,
+  aptitudeSum: 16,
+  aptitudeMin: 2,
+  aptitudeMax: 8,
 } as const
 
 /** Fähigkeiten-Slots (02 §8, E-111): frei belegbare Fähigkeiten und Kampfkünste. */
-export const SLOTS = { faehigkeiten: 5, kuenste: 3 } as const
+export const SLOTS = { abilities: 5, arts: 3 } as const
 /** Kampftechnik-Slots in einer Klasse: 3 + Klassenbonus. */
-export const artSlotsOf = (k: Pick<CharClass, 'kunstSlots'> | undefined): number => SLOTS.kuenste + (k?.kunstSlots ?? 0)
+export const artSlotsOf = (k: Pick<CharClass, 'artSlots'> | undefined): number => SLOTS.arts + (k?.artSlots ?? 0)
 
 /** Steckbrief einer Figur: Grunddaten, Geschichte mit Zeitpunkten, Vorlieben, wichtige Gegenstände (Statusbild Seite 4/5). */
 export const ProfileSchema = z.object({
-  alter: z.string().optional(),
-  geburtstag: z.string().optional(),
-  groesse: z.string().optional(),
-  herkunft: z.string().optional(),
-  familie: z.string().optional(),
-  zitat: z.string().optional(),
+  age: z.string().optional(),
+  birthday: z.string().optional(),
+  size: z.string().optional(),
+  origin: z.string().optional(),
+  family: z.string().optional(),
+  quote: z.string().optional(),
   /** Wichtige Stationen, z. B. { wann: 'vor 5 Jahren', text: '…' }. */
-  geschichte: z.array(z.object({ wann: z.string(), text: z.string() })).default([]),
+  story: z.array(z.object({ when: z.string(), text: z.string() })).default([]),
   mag: z.array(z.string()).default([]),
-  magNicht: z.array(z.string()).default([]),
-  interessen: z.array(z.string()).default([]),
+  notMag: z.array(z.string()).default([]),
+  interests: z.array(z.string()).default([]),
   /** Wichtige Gegenstände (Erinnerungsstücke, Story), keine Spielwerte. */
-  wichtig: z.array(z.object({ name: z.string(), text: z.string() })).default([]),
+  important: z.array(z.object({ name: z.string(), text: z.string() })).default([]),
 })
 export type Profile = z.infer<typeof ProfileSchema>
 
@@ -439,42 +439,42 @@ export const CharacterSchema = z.object({
   id,
   name: z.string(),
   /** Kategorie der SL (E-136), Art „figur“. */
-  kategorie: id,
-  titel: z.string(),
-  beschreibung: z.string(),
+  category: id,
+  title: z.string(),
+  description: z.string(),
   /** Klassen in der Reihenfolge, in der die Figur sie durchlaufen hat. Die letzte ist aktiv. */
-  pfad: z.array(id).min(1),
-  stufe: z.number().int().min(1).max(99),
+  path: z.array(id).min(1),
+  level: z.number().int().min(1).max(99),
   /** Persönliche Werte auf Stufe 1. */
-  basis: fullStats,
+  base: fullStats,
   /** Persönliches Wachstum in %. */
-  wachstum: fullStats,
-  anlagen: z.object(Object.fromEntries(MENTAL_KEYS.map((k) => [k, z.number().int()])) as Record<(typeof MENTAL_KEYS)[number], z.ZodNumber>),
-  persoenlich: id,
+  growthRates: fullStats,
+  aptitudes: z.object(Object.fromEntries(MENTAL_KEYS.map((k) => [k, z.number().int()])) as Record<(typeof MENTAL_KEYS)[number], z.ZodNumber>),
+  personal: id,
   /** Weitere Fähigkeiten (Lore …). Meisterungen und Waffenrang-Fähigkeiten werden aus Pfad und Rängen abgeleitet. */
-  zusatzFaehigkeiten: z.array(id).default([]),
-  raenge: z.record(weaponType, rank),
+  extraAbilities: z.array(id).default([]),
+  ranks: z.record(weaponType, rank),
   /** Waffen und Gegenstände; die erste Waffe ist ausgerüstet (außer `waffe` sagt etwas anderes). */
-  inventar: z.array(id).min(1).max(5),
+  inventory: z.array(id).min(1).max(5),
   /** Ausgerüstete Waffe zu Beginn der Begegnung, auch ein Zauber (E-121). */
-  waffe: id.optional(),
+  weapon: id.optional(),
   /** Ausgerüstete Kampftechniken (3 + Klassenbonus, E-111, E-117). */
-  kampfkuenste: z.array(id).max(6).default([]),
+  combatArts: z.array(id).max(6).default([]),
   /**
    * Ausgerüstete Fähigkeiten (höchstens 5, E-111) aus den gelernten (Meisterungen, Waffenrang, Zusatz).
    * Fehlt das Feld, gelten alle gelernten. Persönliche und Klassenfähigkeit gelten immer.
    */
-  ausgeruestet: z.array(id).max(5).optional(),
-  tierform: z.string().optional(),
+  equipped: z.array(id).max(5).optional(),
+  beastForm: z.string().optional(),
   /** Begleiter (Lio, Jorin; E-05, 04 §8): kämpft nur mit, wenn die SL ihn zur Begegnung hinzunimmt (E-129). */
-  begleiter: z.boolean().optional(),
+  companion: z.boolean().optional(),
   /** Steckbrief für das Statusbild (Seite „Steckbrief“ und „Wichtiges“); alles optional, in der Werkstatt pflegbar. */
-  steckbrief: ProfileSchema.optional(),
+  profile: ProfileSchema.optional(),
   /**
    * Tatsächliche persönliche Werte (Spielerfiguren, die ihre Aufstiege würfeln, E-70).
    * Fehlt das Feld, gilt der Erwartungswert aus Basis, Wachstum und Stufe (Erben, NSCs).
    */
-  werte: fullStats.optional(),
+  stats: fullStats.optional(),
 })
 export type Character = z.infer<typeof CharacterSchema>
 
@@ -491,58 +491,58 @@ export const MapSchema = z
      * Kampfkarte (nur Begegnungen) oder Erkundungskarte (E-132): Auf einer Erkundungskarte bewegt sich die Gruppe frei,
      * die SL deckt Bereiche auf, und ein Kampf beginnt dort, wo alle gerade stehen.
      */
-    art: z.enum(['kampf', 'erkundung']).default('kampf'),
+    kind: z.enum(['combat', 'exploration']).default('combat'),
     /** Maßstab: Meter pro Feld (Standard 3, E-31). */
-    feldMeter: z.union([z.literal(3), z.literal(1.5)]).default(3),
+    tileMeters: z.union([z.literal(3), z.literal(1.5)]).default(3),
     /** Bezug zur alten SVG-Karte im Vault (Vorlage). */
-    vorlage: z.string().optional(),
+    template: z.string().optional(),
     /** Wie die Werkstatt das Vorlagebild unterlegt (E-67): Versatz und Breite in Feldern, Deckkraft 0–1. */
-    vorlageAusrichtung: z.object({ x: z.number(), y: z.number(), breite: z.number().positive(), deckkraft: z.number().min(0).max(1) }).optional(),
+    templateAlignment: z.object({ x: z.number(), y: z.number(), width: z.number().positive(), opacity: z.number().min(0).max(1) }).optional(),
     /** Gemaltes Kartenbild (E-105): liegt als Bild „karte_<id>“ vor; `gelaende` = Sichtbarkeit der Geländefarben darüber (0–1). */
-    bild: z.object({ gelaende: z.number().min(0).max(1).default(0.25) }).optional(),
+    image: z.object({ terrain: z.number().min(0).max(1).default(0.25) }).optional(),
     /** Zeichen → Gelände-ID. */
-    legende: z.record(z.string().length(1), id),
+    legend: z.record(z.string().length(1), id),
     /** Kachelzeilen, alle gleich lang. */
-    zeilen: z.array(z.string()).min(1),
-    objekte: z
+    rows: z.array(z.string()).min(1),
+    objects: z
       .array(
         z.object({
           name: z.string(),
-          feld: tile,
-          art: z.enum(['tuer', 'truhe', 'hebel', 'treppe', 'luke', 'markierung', 'gegenstand', 'linie']),
-          hinweis: z.string().optional(),
+          tile: tile,
+          kind: z.enum(['door', 'chest', 'lever', 'stairs', 'hatch', 'marking', 'item', 'line']),
+          hint: z.string().optional(),
           /** Tür: geschlossen blockiert das Feld, bis jemand sie öffnet (Interagieren). */
-          geschlossen: z.boolean().optional(),
+          closed: z.boolean().optional(),
           /** Tür/Truhe: braucht Schlüssel, Dietrich oder „Schlösser öffnen“. */
-          verschlossen: z.boolean().optional(),
+          locked: z.boolean().optional(),
           /** Truhe: Gegenstand oder Waffe darin. */
-          inhalt: id.optional(),
+          content: id.optional(),
         }),
       )
       .default([]),
-    zonen: z
+    zones: z
       .array(
         z.object({
           id,
           name: z.string(),
           /** bereich (E-132): auf Erkundungskarten verdeckt, bis die SL ihn aufdeckt. */
-          art: z.enum(['start', 'verstaerkung', 'ausloeser', 'stille', 'kristallwolke', 'riss', 'ziel', 'notiz', 'bereich']),
-          felder: z.array(tile).min(1),
-          hinweis: z.string().optional(),
+          kind: z.enum(['start', 'reinforcement', 'trigger', 'silence', 'crystal_cloud', 'rift', 'target', 'note', 'area']),
+          tiles: z.array(tile).min(1),
+          hint: z.string().optional(),
         }),
       )
       .default([]),
-    beschreibung: z.string(),
+    description: z.string(),
   })
   .superRefine((k, ctx) => {
-    const width = k.zeilen[0]!.length
-    k.zeilen.forEach((z, y) => {
+    const width = k.rows[0]!.length
+    k.rows.forEach((z, y) => {
       if (z.length !== width) ctx.addIssue({ code: 'custom', message: `Zeile ${y} hat ${z.length} statt ${width} Zeichen` })
-      for (const ch of z) if (!(ch in k.legende)) ctx.addIssue({ code: 'custom', message: `Zeichen „${ch}“ in Zeile ${y} fehlt in der Legende` })
+      for (const ch of z) if (!(ch in k.legend)) ctx.addIssue({ code: 'custom', message: `Zeichen „${ch}“ in Zeile ${y} fehlt in der Legende` })
     })
-    const inside = ([x, y]: [number, number]) => x < width && y < k.zeilen.length
-    for (const o of k.objekte) if (!inside(o.feld)) ctx.addIssue({ code: 'custom', message: `Objekt ${o.name} liegt außerhalb` })
-    for (const zn of k.zonen) for (const f of zn.felder) if (!inside(f)) ctx.addIssue({ code: 'custom', message: `Zone ${zn.id}: Feld ${f} liegt außerhalb` })
+    const inside = ([x, y]: [number, number]) => x < width && y < k.rows.length
+    for (const o of k.objects) if (!inside(o.tile)) ctx.addIssue({ code: 'custom', message: `Objekt ${o.name} liegt außerhalb` })
+    for (const zn of k.zones) for (const f of zn.tiles) if (!inside(f)) ctx.addIssue({ code: 'custom', message: `Zone ${zn.id}: Feld ${f} liegt außerhalb` })
   })
 export type GameMap = z.infer<typeof MapSchema>
 
@@ -570,50 +570,50 @@ export const DEFAULT_LEGEND: Record<string, string> = {
 export const ItemSchema = z.object({
   id,
   name: z.string(),
-  art: z.enum(['verbrauch', 'schluessel', 'dietrich', 'talisman']),
+  kind: z.enum(['consumable', 'key_item', 'lockpick', 'talisman']),
   /** Anzahl Anwendungen, bis der Gegenstand verbraucht ist. */
-  ladungen: z.number().int().min(1),
-  wirkung: z.object({ heilen: z.union([z.number().int().min(1), z.literal('voll')]).optional(), erstarrung: z.number().int().min(1).optional() }).default({}),
+  charges: z.number().int().min(1),
+  effect: z.object({ heal: z.union([z.number().int().min(1), z.literal('voll')]).optional(), torpor: z.number().int().min(1).optional() }).default({}),
   /** Schlüssel: für Türen, Truhen oder beides. */
-  schluessel: z.enum(['tuer', 'truhe', 'alle']).optional(),
+  key: z.enum(['door', 'chest', 'all']).optional(),
   /** Talisman: Fähigkeit, die gilt, solange er im Inventar ist (Brams Laterne). */
-  faehigkeit: id.optional(),
-  beschreibung: z.string(),
+  ability: id.optional(),
+  description: z.string(),
 })
 export type Item = z.infer<typeof ItemSchema>
 
 /** Siegbedingungen (E-84). */
-export const VictorySchema = z.discriminatedUnion('art', [
+export const VictorySchema = z.discriminatedUnion('kind', [
   /** Alle Gegner besiegt (erstarrte zählen mit). */
-  z.object({ art: z.literal('alle_besiegen') }),
+  z.object({ kind: z.literal('defeat_all') }),
   /** Alle Gegner dieser Vorlage besiegt (z. B. der Boss). */
-  z.object({ art: z.literal('besiegen'), vorlage: id }),
+  z.object({ kind: z.literal('defeat_target'), template: id }),
   /** Eine bzw. alle Figuren der Spielerseite stehen in der Zone; optional bis zum Ende einer Runde. */
   z.object({
-    art: z.literal('feld_erreichen'),
+    kind: z.literal('reach_tile'),
     zone: id,
-    wer: z.enum(['einer', 'alle']).default('einer'),
-    bisRunde: z.number().int().min(1).optional(),
+    who: z.enum(['one', 'all']).default('one'),
+    untilRound: z.number().int().min(1).optional(),
     /** Zählt erst, wenn die Barriere dieser Gegnervorlage ganz gebrochen ist (E-124: die Naht öffnet sich). */
-    nachBarriere: id.optional(),
+    afterBarrier: id.optional(),
   }),
   /** Bis zum Ende dieser Runde durchhalten. */
-  z.object({ art: z.literal('ueberleben'), runden: z.number().int().min(1) }),
+  z.object({ kind: z.literal('survive'), rounds: z.number().int().min(1) }),
 ])
 export type Victory = z.infer<typeof VictorySchema>
 
-export const BEHAVIORS = ['angreifen', 'halten', 'bereich_bewachen', 'ignoriert'] as const
+export const BEHAVIORS = ['attack', 'hold', 'guard_area', 'ignore'] as const
 
 /** Szene oder Handout (E-102): Titel, Text, optional Bild „szene_<id>“ und Musiktitel. */
 export const SceneSchema = z.object({
   id,
-  titel: z.string().min(1),
+  title: z.string().min(1),
   /** Was die Spieler lesen. Absätze durch Leerzeilen. */
   text: z.string().default(''),
   /** Musiktitel (ID aus der Musikliste), der beim Zeigen startet. */
-  musik: z.string().optional(),
+  music: z.string().optional(),
   /** Nur für die SL. */
-  notiz: z.string().optional(),
+  note: z.string().optional(),
 })
 export type Scene = z.infer<typeof SceneSchema>
 
@@ -621,56 +621,56 @@ export const EncounterSchema = z.object({
   id,
   name: z.string(),
   /** Wo im Abenteuer, z. B. „One-Shot, Akt 1, Szene 2“. */
-  ort: z.string(),
-  karte: id,
+  place: z.string(),
+  map: id,
   /** Ziel-Schwierigkeit nach 08 §5. */
-  schwierigkeit: z.enum(['leicht', 'mittel', 'schwer', 'boss', 'besonders']),
+  difficulty: z.enum(['easy', 'medium', 'hard', 'boss', 'special']),
   /** Zone(n) der Karte, in denen die Helden starten (eine davon wählen). */
-  startzonen: z.array(id).min(1),
-  gegner: z
+  startZones: z.array(id).min(1),
+  enemies: z
     .array(
       z.object({
-        vorlage: id,
-        stufe: z.number().int().min(1),
-        feld: tile,
+        template: id,
+        level: z.number().int().min(1),
+        tile: tile,
         name: z.string().optional(),
-        verhalten: z.enum(BEHAVIORS).default('angreifen'),
-        notiz: z.string().optional(),
+        behavior: z.enum(BEHAVIORS).default('attack'),
+        note: z.string().optional(),
         /** Kampfgespräche nur in dieser Begegnung (E-133); ersetzen die der Vorlage mit gleichem `mit`. */
-        gespraeche: z.array(DialogueSchema).optional(),
+        dialogues: z.array(DialogueSchema).optional(),
       }),
     )
     .default([]),
-  verstaerkung: z
+  reinforcement: z
     .array(
       z.object({
-        runde: z.number().int().min(1),
-        vorlage: id,
-        stufe: z.number().int().min(1),
-        anzahl: z.number().int().min(1).default(1),
-        felder: z.array(tile).default([]),
+        round: z.number().int().min(1),
+        template: id,
+        level: z.number().int().min(1),
+        count: z.number().int().min(1).default(1),
+        tiles: z.array(tile).default([]),
         zone: id.optional(),
-        bedingung: z.string().optional(),
+        condition: z.string().optional(),
       }),
     )
     .default([]),
   /** Siegbedingung als Text für die SL (darf Spoiler enthalten). */
-  siegbedingung: z.string(),
+  victoryCondition: z.string(),
   /**
    * Ziel für alle sichtbar und automatisch geprüft (E-84). Eine erfüllte Bedingung genügt („oder“).
    * Leer = nur der Text oben, die SL sagt das Ziel an.
    */
-  sieg: z.array(VictorySchema).default([{ art: 'alle_besiegen' }]),
+  victory: z.array(VictorySchema).default([{ kind: 'defeat_all' }]),
   /** Niederlage-Bedingungen für die Zielansage zu Kampfbeginn (E-125). Leer = „Alle eure Figuren fallen.“ */
-  niederlage: z.array(z.string()).default([]),
+  defeat: z.array(z.string()).default([]),
   /**
    * Musik der Begegnung (E-125): ein fester Titel (läuft in Schleife) oder eine ganze Liste.
    * Startet von selbst, sobald die Zielansage zu Kampfbeginn geschlossen ist.
    */
-  musik: z.object({ titel: z.string().optional(), liste: z.string().optional() }).optional(),
+  music: z.object({ title: z.string().optional(), list: z.string().optional() }).optional(),
   /** Sonderregeln dieser Begegnung (Text für die SL). */
-  regeln: z.array(z.string()).default([]),
+  rules: z.array(z.string()).default([]),
   /** Bezug zur alten 5e-Fassung. */
-  alt5e: z.string().optional(),
+  old5e: z.string().optional(),
 })
 export type Encounter = z.infer<typeof EncounterSchema>

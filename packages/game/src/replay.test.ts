@@ -6,46 +6,48 @@
  * same events and state. The snapshot must stay identical through pure refactorings; if it changes,
  * the behavior changed.
  */
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { seededRng } from '@faden/shared'
 import { loadCoreContent } from '@faden/content/dateien'
+import { upcastEvent, upcastJson } from '@faden/content/migrations'
 import { apply, build, type GameEvent } from './events.ts'
 import { attackForecast, executeCommand, type Actor, type Command } from './befehle.ts'
 import { moveRange, weaponsOf } from './einheiten.ts'
 import { emptyState, type GameState } from './state.ts'
 
 const c = loadCoreContent()
-const GM: Actor = { rolle: 'sl', name: 'SL' }
+const GM: Actor = { role: 'gm', name: 'SL' }
 
 /**
  * Greedy hero move for the test session: from every reachable field, the attack with the highest expected damage.
  * Returns the commands to issue (move, then attack). Without a target in reach: move as close to an enemy as possible.
  */
 function heroTurn(state: GameState, id: string): Command[] {
-  const hero = state.einheiten[id]!
-  const enemies = Object.values(state.einheiten).filter((u) => u.seite === 'gegner' && u.aktiv)
+  const hero = state.units[id]!
+  const enemies = Object.values(state.units).filter((u) => u.side === 'enemy' && u.active)
   const distance = (x: number, y: number) => Math.min(...enemies.map((u) => Math.abs(u.x - x) + Math.abs(u.y - y)))
-  let best: { value: number; commands: Command[] } = { value: 0, commands: [{ typ: 'warten', id }] }
-  let closest = { distance: distance(hero.x, hero.y), commands: [{ typ: 'warten', id }] as Command[] }
+  let best: { value: number; commands: Command[] } = { value: 0, commands: [{ type: 'wait', id }] }
+  let closest = { distance: distance(hero.x, hero.y), commands: [{ type: 'wait', id }] as Command[] }
   for (const [key, cost] of moveRange(c, state, id)) {
     const [x, y] = key.split(',').map(Number) as [number, number]
     if (distance(x, y) < closest.distance)
       closest = {
         distance: distance(x, y),
         commands: [
-          { typ: 'bewegen', id, x, y },
-          { typ: 'warten', id },
+          { type: 'move', id, x, y },
+          { type: 'wait', id },
         ],
       }
-    const moved = x === hero.x && y === hero.y ? state : apply(state, { typ: 'einheit/bewegt', id, x, y, kosten: cost })
+    const moved = x === hero.x && y === hero.y ? state : apply(state, { type: 'unit/moved', id, x, y, cost: cost })
     for (const target of enemies) {
       for (const weapon of weaponsOf(c, hero)) {
         const fc = attackForecast(c, moved, id, target.id, weapon)
         if (typeof fc === 'string') continue
         const value = (fc.attacker.damage * fc.attacker.attacks * fc.attacker.hit) / 100
         if (value > best.value) {
-          const attack: Command = { typ: 'angreifen', id, ziel: target.id, waffe: weapon }
-          best = { value, commands: moved === state ? [attack] : [{ typ: 'bewegen', id, x, y }, attack] }
+          const attack: Command = { type: 'attack', id, target: target.id, weapon: weapon }
+          best = { value, commands: moved === state ? [attack] : [{ type: 'move', id, x, y }, attack] }
         }
       }
     }
@@ -61,8 +63,8 @@ function session(rounds = 4) {
   const states: GameState[] = [state]
   const run = (actor: Actor, command: Command) => {
     const r = executeCommand(c, state, actor, command, rng)
-    if (!r.ok) return r.fehler
-    for (const e of r.ereignisse) {
+    if (!r.ok) return r.error
+    for (const e of r.events) {
       state = apply(state, e)
       events.push(e)
       states.push(state)
@@ -70,24 +72,24 @@ function session(rounds = 4) {
     return null
   }
   const setup: Command[] = [
-    { typ: 'zuteilen', figur: 'ysolde', spieler: 'p1' },
-    { typ: 'zuteilen', figur: 'bram', spieler: 'p2' },
-    { typ: 'begegnung_starten', begegnung: 'oneshot_akt1_geschriebene', startzone: 'brueckenkopf_west', teilnehmer: ['ysolde', 'bram', 'nima', 'tavi'] },
+    { type: 'assign', character: 'ysolde', player: 'p1' },
+    { type: 'assign', character: 'bram', player: 'p2' },
+    { type: 'start_encounter', encounter: 'oneshot_akt1_geschriebene', startZone: 'brueckenkopf_west', participants: ['ysolde', 'bram', 'nima', 'tavi'] },
   ]
   for (const b of setup) {
     const f = run(GM, b)
-    if (f) throw new Error(`${b.typ}: ${f}`)
+    if (f) throw new Error(`${b.type}: ${f}`)
   }
-  for (let i = 0; i < rounds && !state.ausgang; i++) {
-    const heroes = Object.values(state.einheiten).filter((u) => u.seite === 'spieler' && u.aktiv && !u.amBoden)
+  for (let i = 0; i < rounds && !state.outcome; i++) {
+    const heroes = Object.values(state.units).filter((u) => u.side === 'player' && u.active && !u.downed)
     for (const hero of heroes) {
-      if (state.ausgang) break
+      if (state.outcome) break
       for (const command of heroTurn(state, hero.id)) if (run(GM, command)) break
     }
-    if (state.ausgang) break
-    run(GM, { typ: 'phase_beenden' }) // player phase → enemy phase
-    run(GM, { typ: 'gegner_zug' }) // all enemies act
-    run(GM, { typ: 'phase_beenden' }) // enemy phase → next round
+    if (state.outcome) break
+    run(GM, { type: 'end_phase' }) // player phase → enemy phase
+    run(GM, { type: 'enemy_turn' }) // all enemies act
+    run(GM, { type: 'end_phase' }) // enemy phase → next round
   }
   return { state, events, states }
 }
@@ -99,7 +101,7 @@ describe('event log replay', () => {
 
   it('produces a non-trivial log (combat happened)', () => {
     expect(events.length).toBeGreaterThan(10)
-    expect(events.some((e) => e.typ === 'kampf')).toBe(true)
+    expect(events.some((e) => e.type === 'combat')).toBe(true)
   })
 
   it('replaying the whole log gives exactly the incrementally built state', () => {
@@ -121,5 +123,16 @@ describe('event log replay', () => {
 
   it('matches the recorded session (update the snapshot only for intended behavior changes)', () => {
     expect({ events, state }).toMatchSnapshot()
+  })
+
+  it('the session recorded before the English rename, upcast, is the same session', () => {
+    // Recorded with the German data model; proves the rename kept the behavior and that stored logs upcast correctly
+    const old = JSON.parse(readFileSync(new URL('../../content/src/migrations/v1/session.json', import.meta.url), 'utf8')) as {
+      events: unknown[]
+      state: unknown
+    }
+    const stored = JSON.parse(JSON.stringify({ events, state })) as typeof old
+    expect(old.events.map((e) => upcastEvent(e))).toEqual(stored.events)
+    expect(upcastJson(old.state)).toEqual(stored.state)
   })
 })

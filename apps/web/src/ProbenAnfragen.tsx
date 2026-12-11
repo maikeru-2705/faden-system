@@ -5,17 +5,17 @@ import { contentFor } from './inhalt.ts'
 import { Symbol } from './Symbol.tsx'
 
 export function CheckRequests({
-  stand: gameState,
-  ich: me,
-  befehl: command,
-  meldung: message,
+  state: gameState,
+  me: me,
+  command: command,
+  message: message,
 }: {
-  stand: GameState
-  ich: Me
-  befehl: (b: Command) => Promise<string | null>
-  meldung: (t: string | null) => void
+  state: GameState
+  me: Me
+  command: (b: Command) => Promise<string | null>
+  message: (t: string | null) => void
 }) {
-  const open = (gameState.probenAnfragen ?? []).filter((a) => me.rolle !== 'sl' && a.spieler === me.id)
+  const open = (gameState.checkRequests ?? []).filter((a) => me.role !== 'gm' && a.player === me.id)
   if (open.length === 0) return null
   const c = contentFor(gameState)
   return (
@@ -26,17 +26,17 @@ export function CheckRequests({
           <div key={a.id} className="probe-anfrage">
             <p className="befehl-titel">Die SL fordert eine Probe</p>
             <p>
-              <strong>{p.wer}</strong> – {p.wertName} ({p.zahl}), {a.schwierigkeit.replace('_', ' ')}
-              {p.notiz ? ` · ${p.notiz}` : ''}
+              <strong>{p.who}</strong> – {p.statName} ({p.number}), {a.difficulty.replace('_', ' ')}
+              {p.note ? ` · ${p.note}` : ''}
             </p>
             <p className="probe-chance">Chance {p.chance} %</p>
             <button
               className="primaer"
               onClick={async () =>
-                message(await command({ typ: 'probe', anfrage: a.id, wer: p.wer, wert: p.wertName, zahl: p.zahl, schwierigkeit: a.schwierigkeit }))
+                message(await command({ type: 'check', request: a.id, who: p.who, value: p.statName, number: p.number, difficulty: a.difficulty }))
               }
             >
-              <Symbol name="stern" /> W100 würfeln
+              <Symbol name="star" /> W100 würfeln
             </button>
           </div>
         )

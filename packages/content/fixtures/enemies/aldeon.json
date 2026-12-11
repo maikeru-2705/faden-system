@@ -1,0 +1,55 @@
+{
+  "id": "aldeon",
+  "name": "Aldeon, Stimme der Herkunft",
+  "category": "einzigartige",
+  "family": "unique",
+  "role": "boss",
+  "base": {
+    "hp": 27,
+    "str": 2,
+    "mag": 9,
+    "spd": 6,
+    "dex": 6,
+    "def": 4,
+    "res": 7,
+    "lck": 6,
+    "cha": 11
+  },
+  "growthRates": {
+    "hp": 165,
+    "str": 10,
+    "mag": 70,
+    "spd": 40,
+    "dex": 45,
+    "def": 35,
+    "res": 45,
+    "lck": 45,
+    "cha": 75
+  },
+  "line": [
+    {
+      "fromLevel": 1,
+      "classId": "lore_herold",
+      "weapon": "beruehrung_der_stille"
+    }
+  ],
+  "tags": ["silence"],
+  "actionsPerPhase": 2,
+  "abilities": [
+    "aldeon_drei_phasen",
+    "gewicht_der_gewissheit",
+    "stille_beruehrt_erstarrte",
+    "wort_der_ruhe",
+    "predigt_der_erloesung",
+    "troestende_hand",
+    "ich_vergebe_dir",
+    "drehbuch_kennt_dich",
+    "ende_des_absatzes",
+    "die_geschriebenen_kommen",
+    "die_seite_fuellt_sich",
+    "fenster_der_erloesung"
+  ],
+  "dialogues": [],
+  "old5e": "Aldeon, Stimme der Herkunft (HG 17)",
+  "description": "Der Herold aus dem One-Shot, dreißig Jahre früher und ohne Maske: ein alter Heiler, der traurig kämpft und die Erben beim Namen nennt. Zielt auf Erstarrung, nicht auf Schaden."
+}

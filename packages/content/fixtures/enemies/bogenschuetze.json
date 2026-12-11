@@ -1,0 +1,57 @@
+{
+  "id": "bogenschuetze",
+  "name": "Bogenschütze",
+  "category": "menschen",
+  "family": "human",
+  "role": "standard",
+  "base": {
+    "hp": 20,
+    "str": 6,
+    "mag": 1,
+    "spd": 5,
+    "dex": 5,
+    "def": 4,
+    "res": 1,
+    "lck": 2,
+    "cha": 2
+  },
+  "growthRates": {
+    "hp": 75,
+    "str": 45,
+    "mag": 5,
+    "spd": 35,
+    "dex": 55,
+    "def": 20,
+    "res": 15,
+    "lck": 20,
+    "cha": 5
+  },
+  "line": [
+    {
+      "fromLevel": 1,
+      "classId": "rekrut",
+      "weapon": "eisenbogen"
+    },
+    {
+      "fromLevel": 5,
+      "classId": "jaeger",
+      "weapon": "eisenbogen"
+    },
+    {
+      "fromLevel": 20,
+      "classId": "schuetze",
+      "weapon": "stahlbogen"
+    },
+    {
+      "fromLevel": 35,
+      "classId": "scharfschuetze",
+      "weapon": "silberbogen"
+    }
+  ],
+  "tags": [],
+  "actionsPerPhase": 1,
+  "abilities": [],
+  "dialogues": [],
+  "old5e": "Scout",
+  "description": "Fernkampf, Gefahr für Flieger."
+}

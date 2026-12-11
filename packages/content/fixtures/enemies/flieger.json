@@ -1,0 +1,51 @@
+{
+  "id": "flieger",
+  "name": "Flieger",
+  "category": "menschen",
+  "family": "human",
+  "role": "standard",
+  "base": {
+    "hp": 20,
+    "str": 6,
+    "mag": 1,
+    "spd": 5,
+    "dex": 5,
+    "def": 4,
+    "res": 1,
+    "lck": 2,
+    "cha": 2
+  },
+  "growthRates": {
+    "hp": 75,
+    "str": 45,
+    "mag": 5,
+    "spd": 45,
+    "dex": 40,
+    "def": 20,
+    "res": 35,
+    "lck": 20,
+    "cha": 5
+  },
+  "line": [
+    {
+      "fromLevel": 5,
+      "classId": "speertraeger",
+      "weapon": "eisenlanze"
+    },
+    {
+      "fromLevel": 20,
+      "classId": "schwingenreiter",
+      "weapon": "stahllanze"
+    },
+    {
+      "fromLevel": 35,
+      "classId": "greifenreiter",
+      "weapon": "silberaxt"
+    }
+  ],
+  "tags": [],
+  "actionsPerPhase": 1,
+  "abilities": [],
+  "dialogues": [],
+  "description": "Ignoriert Gelände; Bögen sind tödlich."
+}

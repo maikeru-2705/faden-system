@@ -4,11 +4,11 @@
 import { clamp, floor, rollD100, type Rng } from '@faden/shared'
 
 export const DIFFICULTY = {
-  leicht: 30,
+  easy: 30,
   normal: 0,
-  schwer: -20,
-  sehr_schwer: -40,
-  heroisch: -60,
+  hard: -20,
+  very_hard: -40,
+  heroic: -60,
 } as const
 export type Difficulty = keyof typeof DIFFICULTY
 

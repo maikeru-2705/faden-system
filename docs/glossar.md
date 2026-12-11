@@ -2,7 +2,7 @@
 
 > **Zweck:** Der Code (Bezeichner, Dateinamen, Kommentare, gespeicherte JSON-Schlüssel, Ereignis- und Befehlstypen, Tabellen) ist englisch; die Oberfläche, die Inhalte und die Doku bleiben deutsch. Diese Tabelle legt fest, welcher englische Bezeichner zu welchem Spielbegriff gehört, damit derselbe Begriff überall gleich heißt.
 >
-> **Status:** Entwurf für Phase 3 des Umbaus. Einträge mit sind noch nicht entschieden.
+> **Status:** Umgesetzt für Bezeichner, gespeicherte Daten, Ereignisse, Befehle und Tabellen (Phase 3, Stufe B). Noch deutsch: Routen (`/api/sl/…`), CSS-Klassen, Schlüssel im Browser-Speicher, Datei- und Ordnernamen (Stufe C).
 
 ## Regeln
 
@@ -12,6 +12,8 @@
 - **Bezeichnungen in der Oberfläche** kommen aus `packages/content/src/labels.de.ts`, nie aus dem Schlüssel selbst (`sword` → „Schwert“).
 - **Abkürzungen** nur, wenn sie im Genre üblich sind (`hp`, `str`, `mag`, `crit`); sonst ausschreiben (`rw` → `range`).
 - Eigennamen (Lio, Jorin, Elyndra, Durnmark) und der Projektname (`@faden/…`) bleiben.
+- **IDs bleiben deutsch:** IDs von Inhalten (Fähigkeiten, Aktionen, Klassen, Waffen, Gegenstände, Gelände, Herkünfte, Kategorien, Karten, Figuren …) sind Daten, keine Bezeichner: `eisenschwert`, `lied`, `treppe`, `rang_schwert_b`. Umbenannt sind nur Feldnamen und Aufzählungswerte. Manche Wörter sind beides (`heilung` ist eine Waffe, `healing` die Wirkung); die Migration kennt sie (`AMBIGUOUS` in `migrations/index.ts`).
+- **Tags** (`tags`, `targetTags`, `effectiveAgainst` …) sind einfache Texte. Ein Test prüft, dass jeder Tag, nach dem eine Fähigkeit oder Waffe fragt, an einer Einheit vorkommen kann.
 
 ## Rollen und Spiel
 
@@ -112,7 +114,7 @@
 | Zustand | `status` (nicht `condition`, um die Verwechslung mit Bedingungen zu vermeiden) |
 | Aura | `aura` |
 | Gambit | `gambit` |
-| Heilung / heilen | `heal` |
+| Heilung (Wirkung, Ereignis) / heilen (Aktion, Klang) | `healing` / `heal` |
 | Wachrütteln | `rouse` |
 | Tiergestalt | `beastForm` |
 
@@ -129,6 +131,8 @@
 | Todespunkt | `deathPoint` |
 | Benennen | `naming` (Befehl `name_target`) |
 | Wunschlose / Willenlose | `wishless` / `willless` |
+| Stille Hände / Traumfresser (Familien) | `silent_hands` / `dream_eater` |
+| Tags: geschrieben, gebrochen, leer, erstarrt | `written`, `broken`, `hollow`, `torpid` (`torpid` bekommt eine Einheit im Spiel ab 1 Stufe Erstarrung) |
 | Ungeschriebene / Geschriebene | `unwritten` / `written` |
 | Einklang (Leiste, Angriff) | `harmony` |
 | Gleichtakt | `lockstep` |
@@ -148,7 +152,11 @@
 | Steckbrief | `profile` |
 | Freigeben / Einreichen | `release` / `submit` |
 | Sichern (Backup) / Umzug (Migration) | `backup` / `migration` |
-| Laufzeitordner `daten/` | `data/` (`daten/` wird weiter gelesen, wenn `data/` fehlt) |
+| Laufzeitordner `daten/` | `data/` (Stufe C; `daten/` wird dann weiter gelesen, wenn `data/` fehlt). Bis dahin bleiben `daten/` und seine Unterordner `musik/`, `bilder/`, `klaenge/`, `krit-animationen/`. |
+| Klangnamen | `combat_start`, `objective`, `strike` (`strike_sword` …), `hit`, `crit`, `crit_callout`, `crit_charge`, `miss`, `fall`, `phase_player`, `phase_enemy`, `menu`, `select`, `back`, `step`, `heal`, `door`, `reinforcement`, `hint`, `level_up`, `victory`, `defeat` (`packages/shared/src/sounds.ts`; alte Dateinamen wie `treffer.ogg` gelten weiter) |
+| Krit-Stile | `slash`, `thrust`, `quick`, `projectile`, `beam`, `explosion`, `arrow`, `punch` |
+| Angriffseffekt der Kampfszene | `weapon`, `slash`, `thrust`, `arrow`, `magic`, `pulse`, `off` |
+| Import-Vorschau: neu, vorhanden, gleich | `new`, `existing`, `same` (`ImportStatus` in `packages/shared`) |
 
 ## Datenbank
 
@@ -160,5 +168,12 @@
 | `sitzungen` | `sessions` |
 | `konfig` | `config` |
 | `musik` | `music_tracks` |
+| Spalten `zeit`, `von`, `art`, `rolle`, `erstellt` … | `time`, `author`, `kind`, `role`, `created` … |
+| Rollen `sl` / `spieler` (Sitzungen) | `gm` / `player` |
+| Einstellungen `sl_passwort`, `musik_zustand`, `musik_vor_kampf`, `inhalte_umgezogen` | `gm_password`, `music_state`, `music_before_combat`, `content_migrated` |
 
-Gespeicherte Inhalte und Ereignisse werden beim Start einmalig über die Umbenennungstabelle in `packages/content/src/migrations/` umgeschrieben (vorher automatisch gesichert). Exporte tragen `version: 2`; Dateien mit `version: 1` lassen sich weiter importieren.
+Die Datenbank wird beim ersten Start einmalig umgeschrieben (Schema-Version 2, `apps/server/src/db.ts`): Tabellen, Spalten, Einstellungen, Inhalte und Ereignisse über die Umbenennungstabelle in `packages/content/src/migrations/`. Vorher legt der Server eine Kopie `faden-before-v2-<Zeit>.db` neben die Datenbank; zum Zurückgehen ersetzt man `faden.db` durch sie (mit dem alten Stand des Codes).
+
+Ebenfalls hochgestuft werden: Exporte mit `version: 1` (Exporte tragen jetzt `version: 2`), alte Inhalte-Ordner mit deutschen Ordnernamen (`karten/` …), gespeicherte Krit-Animationen (`presets.json`) und Einstellungen im Browser (Kampfszene, Lautstärken).
+
+Deutsche Beispieldaten für die Tests liegen in `packages/content/src/migrations/v1/`, darunter eine aufgezeichnete Sitzung (`session.json`): hochgestuft muss sie genau den Spielstand ergeben, den der heutige Code aus derselben Sitzung erzeugt.

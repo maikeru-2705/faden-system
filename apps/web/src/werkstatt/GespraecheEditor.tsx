@@ -5,36 +5,36 @@
 import type { Dialogue } from '@faden/content'
 import { Symbol } from '../Symbol.tsx'
 
-type Line = Dialogue['zeilen'][number]
+type Line = Dialogue['rows'][number]
 
 export function DialoguesEditor({
-  wert: value,
-  setze: set,
-  figuren: characters,
-  gegnerName: enemyName,
-  hinweis: hint,
+  value: value,
+  set: set,
+  characters: characters,
+  enemyName: enemyName,
+  hint: hint,
 }: {
-  wert: Dialogue[]
-  setze: (g: Dialogue[]) => void
+  value: Dialogue[]
+  set: (g: Dialogue[]) => void
   /** Wählbare Helden für besondere Gespräche. */
-  figuren: Array<{ id: string; name: string }>
-  gegnerName: string
-  hinweis?: string
+  characters: Array<{ id: string; name: string }>
+  enemyName: string
+  hint?: string
 }) {
-  const assigned = new Set(value.map((g) => g.mit ?? ''))
+  const assigned = new Set(value.map((g) => g.withValue ?? ''))
   const free = [{ id: '', name: 'Alle (allgemein)' }, ...characters].filter((f) => !assigned.has(f.id))
   const change = (i: number, g: Dialogue) => set(value.map((x, j) => (j === i ? g : x)))
   const changeLine = (i: number, k: number, z: Line | null) => {
     const g = value[i]!
-    const lines = z ? g.zeilen.map((x, j) => (j === k ? z : x)) : g.zeilen.filter((_, j) => j !== k)
-    change(i, { ...g, zeilen: lines })
+    const lines = z ? g.rows.map((x, j) => (j === k ? z : x)) : g.rows.filter((_, j) => j !== k)
+    change(i, { ...g, rows: lines })
   }
   const shift = (i: number, k: number, d: -1 | 1) => {
-    const z = [...value[i]!.zeilen]
+    const z = [...value[i]!.rows]
     const n = k + d
     if (n < 0 || n >= z.length) return
     ;[z[k], z[n]] = [z[n]!, z[k]!]
-    change(i, { ...value[i]!, zeilen: z })
+    change(i, { ...value[i]!, rows: z })
   }
   const name = (id: string | undefined) => (id ? (characters.find((f) => f.id === id)?.name ?? id) : 'Alle (allgemein)')
 
@@ -45,31 +45,31 @@ export function DialoguesEditor({
           'Läuft vor dem ersten Kampf eines Helden mit diesem Gegner in einer Begegnung, egal wer angreift. Ein Gespräch mit genau diesem Helden geht dem allgemeinen vor. „Held“ ist, wer gerade kämpft.'}
       </p>
       {value.map((g, i) => (
-        <fieldset key={g.mit ?? '*'} className="gespraech-karte">
+        <fieldset key={g.withValue ?? '*'} className="gespraech-karte">
           <legend>
-            {enemyName} ↔ {name(g.mit)}
+            {enemyName} ↔ {name(g.withValue)}
           </legend>
           <label>
             Mit wem
             <select
-              value={g.mit ?? ''}
+              value={g.withValue ?? ''}
               onChange={(e) => {
-                const { mit: _old, ...rest } = g
-                change(i, e.target.value ? { ...rest, mit: e.target.value } : rest)
+                const { withValue: _old, ...rest } = g
+                change(i, e.target.value ? { ...rest, withValue: e.target.value } : rest)
               }}
             >
-              {[{ id: g.mit ?? '', name: name(g.mit) }, ...free].map((f) => (
+              {[{ id: g.withValue ?? '', name: name(g.withValue) }, ...free].map((f) => (
                 <option key={f.id || '*'} value={f.id}>
                   {f.name}
                 </option>
               ))}
             </select>
           </label>
-          {g.zeilen.map((z, k) => (
+          {g.rows.map((z, k) => (
             <div key={k} className="gespraech-zeile">
-              <select aria-label="Sprecher" value={z.sprecher} onChange={(e) => changeLine(i, k, { ...z, sprecher: e.target.value as Line['sprecher'] })}>
+              <select aria-label="Sprecher" value={z.speaker} onChange={(e) => changeLine(i, k, { ...z, speaker: e.target.value as Line['speaker'] })}>
                 <option value="gegner">{enemyName}</option>
-                <option value="held">{g.mit ? name(g.mit) : 'Held'}</option>
+                <option value="held">{g.withValue ? name(g.withValue) : 'Held'}</option>
               </select>
               <textarea
                 aria-label="Text"
@@ -82,11 +82,11 @@ export function DialoguesEditor({
                 <button className="leise symbol" aria-label="Nach oben" disabled={k === 0} onClick={() => shift(i, k, -1)}>
                   ↑
                 </button>
-                <button className="leise symbol" aria-label="Nach unten" disabled={k === g.zeilen.length - 1} onClick={() => shift(i, k, 1)}>
+                <button className="leise symbol" aria-label="Nach unten" disabled={k === g.rows.length - 1} onClick={() => shift(i, k, 1)}>
                   ↓
                 </button>
-                <button className="leise symbol" aria-label="Zeile entfernen" disabled={g.zeilen.length === 1} onClick={() => changeLine(i, k, null)}>
-                  <Symbol name="schliessen" />
+                <button className="leise symbol" aria-label="Zeile entfernen" disabled={g.rows.length === 1} onClick={() => changeLine(i, k, null)}>
+                  <Symbol name="close" />
                 </button>
               </div>
             </div>
@@ -94,7 +94,7 @@ export function DialoguesEditor({
           <div className="knopf-reihe">
             <button
               className="leise"
-              onClick={() => change(i, { ...g, zeilen: [...g.zeilen, { sprecher: g.zeilen.at(-1)?.sprecher === 'gegner' ? 'held' : 'gegner', text: '' }] })}
+              onClick={() => change(i, { ...g, rows: [...g.rows, { speaker: g.rows.at(-1)?.speaker === 'enemy' ? 'hero' : 'enemy', text: '' }] })}
             >
               + Zeile
             </button>
@@ -109,7 +109,7 @@ export function DialoguesEditor({
           <button
             onClick={() => {
               const f = free[0]!
-              set([...value, { ...(f.id ? { mit: f.id } : {}), zeilen: [{ sprecher: 'gegner', text: '' }] }])
+              set([...value, { ...(f.id ? { withValue: f.id } : {}), rows: [{ speaker: 'enemy', text: '' }] }])
             }}
           >
             + Gespräch

@@ -21,28 +21,28 @@ const CORE = coreData()
 export let content: Content = loadContent(withOwnContent(CORE, {}))
 /** Spieldaten inkl. freigegebener Spielerfiguren dieses Stands (für alle Regel-Aufrufe mit Spielstand). */
 /** `basis`: pass the content object a memo depends on (it is replaced as a whole when new content arrives). */
-export const contentFor = (s: GameState, base: Content = content): Content => withCharacters(base, s.figuren, s.erbenSlots)
+export const contentFor = (s: GameState, base: Content = content): Content => withCharacters(base, s.characters, s.heirSlots)
 /** Helden für Kampfgespräche (E-133): Erben, Begleiter und freigegebene Spielerfiguren. */
-export const heroOptions = (s: GameState) => [...contentFor(s).figuren.values()].map((f) => ({ id: f.id, name: f.name }))
+export const heroOptions = (s: GameState) => [...contentFor(s).characters.values()].map((f) => ({ id: f.id, name: f.name }))
 
 type OwnContent = {
-  karten: unknown[]
-  begegnungen: unknown[]
-  szenen?: unknown[]
-  faehigkeiten?: unknown[]
-  kampfkuenste?: unknown[]
-  figuren?: unknown[]
-  gegner?: unknown[]
-  kategorien?: unknown[]
+  maps: unknown[]
+  encounters: unknown[]
+  scenes?: unknown[]
+  abilities?: unknown[]
+  combatArts?: unknown[]
+  characters?: unknown[]
+  enemies?: unknown[]
+  categories?: unknown[]
 }
 /** Zuletzt geladene eigene Inhalte der Werkstatt (für die Prüfung von Entwürfen). */
-let own: OwnContent = { karten: [], begegnungen: [] }
+let own: OwnContent = { maps: [], encounters: [] }
 
 /**
  * Prüft einen Entwurf der Werkstatt mit denselben Regeln wie der Server, bevor er gespeichert wird.
  * Liefert die Probleme, die diesen Eintrag betreffen (leer = passt).
  */
-export function checkDraft(kind: 'figuren' | 'gegner', data: { id: string }): string[] {
+export function checkDraft(kind: 'characters' | 'enemies', data: { id: string }): string[] {
   const old = (own[kind] ?? []).filter((x) => (x as { id?: string }).id !== data.id)
   try {
     loadContent(withOwnContent(CORE, { ...own, [kind]: [...old, data] }))
@@ -64,231 +64,228 @@ export function setContent(contentData: OwnContent) {
   }
 }
 
-export const weaponName = (id: string) => content.waffen.get(id)?.name ?? id
+export const weaponName = (id: string) => content.weapons.get(id)?.name ?? id
 /** Zusatz hinter einer Waffe in Auswahllisten: Nutzungen eines Zaubers (E-121) bzw. Haltbarkeit. */
-export function weaponExtra(e: { haltbarkeit: Record<string, number>; quelle: { kind: string } }, id: string): string {
-  const w = content.waffen.get(id)
-  if (!w || w.hb <= 0) return ''
-  if (w.zauber) return e.quelle.kind === 'figur' ? ` (${e.haltbarkeit[id] ?? w.hb}/${w.hb} Nutzungen)` : ''
-  return ` (Hb ${e.haltbarkeit[id] ?? 0}/${w.hb})`
+export function weaponExtra(e: { durability: Record<string, number>; source: { kind: string } }, id: string): string {
+  const w = content.weapons.get(id)
+  if (!w || w.uses <= 0) return ''
+  if (w.spell) return e.source.kind === 'character' ? ` (${e.durability[id] ?? w.uses}/${w.uses} Nutzungen)` : ''
+  return ` (Hb ${e.durability[id] ?? 0}/${w.uses})`
 }
-export const artName = (id: string) => content.kampfkuenste.get(id)?.name ?? id
+export const artName = (id: string) => content.combatArts.get(id)?.name ?? id
 
-const name = (s: GameState, id: string) => s.einheiten[id]?.name ?? id
+const name = (s: GameState, id: string) => s.units[id]?.name ?? id
 
 export { hitStatus }
 
 /** Ein Protokolleintrag als deutscher Satz. */
 export function describe(e: StoredEvent, s: GameState): string {
-  const ev: GameEvent = e.ereignis
-  switch (ev.typ) {
-    case 'begegnung/gestartet': {
-      const name = content.begegnungen.get(ev.begegnung)?.name
-      const kind = ev.beginnt === 'gegner' ? ' Hinterhalt – die Gegner sind zuerst dran!' : ''
+  const ev: GameEvent = e.event
+  switch (ev.type) {
+    case 'encounter/started': {
+      const name = content.encounters.get(ev.encounter)?.name
+      const kind = ev.starts === 'enemy' ? ' Hinterhalt – die Gegner sind zuerst dran!' : ''
       return (name ? `Begegnung „${name}“ beginnt.` : 'Kampf!') + kind
     }
-    case 'begegnung/ausgang':
-      if (!ev.ausgang) return 'Die Spielleitung nimmt den Ausgang zurück – weiter geht es.'
-      return (ev.ausgang.art === 'sieg' ? 'Sieg!' : 'Niederlage.') + (ev.ausgang.grund ? ' ' + ev.ausgang.grund : '')
-    case 'begegnung/beendet': {
-      const how = ev.ausgang === 'sieg' ? 'gewonnen' : ev.ausgang === 'niederlage' ? 'verloren' : 'abgebrochen'
-      return s.erkundung ? `Der Kampf ist vorbei (${how}) – die Erkundung geht weiter.` : `Die Begegnung ist beendet (${how}).`
+    case 'encounter/outcome':
+      if (!ev.outcome) return 'Die Spielleitung nimmt den Ausgang zurück – weiter geht es.'
+      return (ev.outcome.kind === 'victory' ? 'Sieg!' : 'Niederlage.') + (ev.outcome.reason ? ' ' + ev.outcome.reason : '')
+    case 'encounter/ended': {
+      const how = ev.outcome === 'victory' ? 'gewonnen' : ev.outcome === 'defeat' ? 'verloren' : 'abgebrochen'
+      return s.exploration ? `Der Kampf ist vorbei (${how}) – die Erkundung geht weiter.` : `Die Begegnung ist beendet (${how}).`
     }
-    case 'gespraech/gezeigt': {
-      const who = (sp: 'gegner' | 'held') => name(s, sp === 'gegner' ? ev.gegner : ev.held)
-      return ev.zeilen.map((z) => `${who(z.sprecher)}: „${z.text}“`).join(' · ')
+    case 'dialogue/shown': {
+      const who = (sp: 'enemy' | 'hero') => name(s, sp === 'enemy' ? ev.enemies : ev.hero)
+      return ev.rows.map((z) => `${who(z.speaker)}: „${z.text}“`).join(' · ')
     }
-    case 'erkundung/gestartet':
-      return `Erkundung: ${content.karten.get(ev.karte)?.name ?? ev.karte}.`
-    case 'einheit/gezogen':
+    case 'exploration/started':
+      return `Erkundung: ${content.maps.get(ev.map)?.name ?? ev.map}.`
+    case 'unit/dragged':
       return `${name(s, ev.id)} geht weiter.`
-    case 'bereich/aufgedeckt': {
-      const z = s.erkundung ? content.karten.get(s.erkundung.karte)?.zonen.find((x) => x.id === ev.bereich) : undefined
-      return ev.aufgedeckt ? `Aufgedeckt: ${z && z.name !== 'Verdeckt' ? z.name : 'ein neuer Bereich'}.` : 'Ein Bereich liegt wieder im Dunkeln.'
+    case 'area/revealed': {
+      const z = s.exploration ? content.maps.get(s.exploration.map)?.zones.find((x) => x.id === ev.area) : undefined
+      return ev.revealed ? `Aufgedeckt: ${z && z.name !== 'Verdeckt' ? z.name : 'ein neuer Bereich'}.` : 'Ein Bereich liegt wieder im Dunkeln.'
     }
-    case 'erkundung/gesperrt':
-      return ev.gesperrt ? 'Die Spielleitung hält die Bewegung an.' : 'Ihr könnt euch wieder frei bewegen.'
-    case 'marke/gesetzt':
-      return ev.einheit.seite === 'gegner' ? `${ev.einheit.name} taucht auf.` : `${ev.einheit.name} ist dabei.`
-    case 'marke/entfernt':
+    case 'exploration/locked':
+      return ev.locked ? 'Die Spielleitung hält die Bewegung an.' : 'Ihr könnt euch wieder frei bewegen.'
+    case 'marker/placed':
+      return ev.unit.side === 'enemy' ? `${ev.unit.name} taucht auf.` : `${ev.unit.name} ist dabei.`
+    case 'marker/removed':
       return `${name(s, ev.id)} ist nicht mehr auf der Karte.`
-    case 'erkundung/beendet':
+    case 'exploration/ended':
       return 'Die Erkundung ist beendet.'
-    case 'einheit/aufgestellt':
-      return `${name(s, ev.id)} stellt sich auf${ev.tausch ? ` (tauscht mit ${name(s, ev.tausch.id)})` : ''}.`
-    case 'bild/ausschnitt':
-      return ev.ausschnitt ? 'Ein Krit-Ausschnitt wurde gesetzt.' : 'Ein Krit-Ausschnitt wurde entfernt.'
-    case 'kampf/begonnen':
+    case 'unit/deployed':
+      return `${name(s, ev.id)} stellt sich auf${ev.swap ? ` (tauscht mit ${name(s, ev.swap.id)})` : ''}.`
+    case 'image/crop':
+      return ev.crop ? 'Ein Krit-Ausschnitt wurde gesetzt.' : 'Ein Krit-Ausschnitt wurde entfernt.'
+    case 'combat/started':
       return 'Aufstellung beendet – der Kampf beginnt.'
-    case 'ziel/ansage_weg':
+    case 'target/announcement_cleared':
       return 'Ziel angesagt. Los geht’s!'
-    case 'probe/angefordert':
-      return `Die SL fordert eine Probe: ${content.figuren.get(ev.anfrage.figur)?.name.split(' ')[0] ?? ev.anfrage.figur} – ${STAT_LABELS[ev.anfrage.wert] ?? ev.anfrage.wert} (${ev.anfrage.schwierigkeit.replace('_', ' ')}).`
-    case 'probe/abgebrochen':
+    case 'check/requested':
+      return `Die SL fordert eine Probe: ${content.characters.get(ev.request.character)?.name.split(' ')[0] ?? ev.request.character} – ${STAT_LABELS[ev.request.value] ?? ev.request.value} (${ev.request.difficulty.replace('_', ' ')}).`
+    case 'check/cancelled':
       return 'Die SL zieht eine Probe zurück.'
-    case 'szene/gezeigt': {
-      const t = content.szenen.get(ev.szene)?.titel
-      return `Die SL zeigt ${ev.an ? 'einzelnen Spielern ' : ''}eine Szene${t ? `: „${t}“` : ''}.`
+    case 'scene/shown': {
+      const t = content.scenes.get(ev.scene)?.title
+      return `Die SL zeigt ${ev.on ? 'einzelnen Spielern ' : ''}eine Szene${t ? `: „${t}“` : ''}.`
     }
-    case 'szene/beendet':
+    case 'scene/ended':
       return 'Die Szene ist vorbei.'
-    case 'lager/aufgeschlagen':
+    case 'camp/made':
       return 'Die Gruppe schlägt ein Lager auf: alle sind wieder bei vollen Kräften, Wunden und Erstarrung sind weg.'
-    case 'zuteilung/gesetzt':
-      return `${content.figuren.get(ev.figur)?.name.split(' ')[0] ?? ev.figur} wird gespielt von ${ev.spielerName ?? (ev.spieler ? 'einem Spieler' : 'der SL')}.`
-    case 'einheit/bewegt':
-      return `${name(s, ev.id)} bewegt sich (${ev.kosten} Bewegung).`
-    case 'einheit/zurueckgenommen':
+    case 'assignment/set':
+      return `${content.characters.get(ev.character)?.name.split(' ')[0] ?? ev.character} wird gespielt von ${ev.playerName ?? (ev.player ? 'einem Spieler' : 'der SL')}.`
+    case 'unit/moved':
+      return `${name(s, ev.id)} bewegt sich (${ev.cost} Bewegung).`
+    case 'unit/withdrawn':
       return `${name(s, ev.id)} kehrt auf das alte Feld zurück.`
-    case 'einheit/versetzt':
-      return ev.art === 'stossen'
-        ? `${name(s, ev.von)} stößt ${name(s, ev.ziel)} ein Feld weiter.`
-        : ev.art === 'umstellen'
-          ? `${name(s, ev.von)} stellt ${name(s, ev.ziel)} auf die andere Seite.`
-          : ev.art === 'platztausch'
-            ? `${name(s, ev.von)} tauscht den Platz mit ${name(s, ev.ziel)}.`
-            : `${name(s, ev.von)} weicht zurück und zieht ${name(s, ev.ziel)} mit (${SUPPORT_NAMES[ev.art]}).`
-    case 'einheit/waffe':
-      return `${name(s, ev.id)} nimmt ${weaponName(ev.waffe)}.`
-    case 'kampf': {
-      const a = name(s, ev.angreifer)
-      const d = name(s, ev.verteidiger)
-      const parts = ev.schlaege.map((st) => {
+    case 'unit/relocated':
+      return ev.kind === 'shove'
+        ? `${name(s, ev.from)} stößt ${name(s, ev.target)} ein Feld weiter.`
+        : ev.kind === 'reposition'
+          ? `${name(s, ev.from)} stellt ${name(s, ev.target)} auf die andere Seite.`
+          : ev.kind === 'swap_places'
+            ? `${name(s, ev.from)} tauscht den Platz mit ${name(s, ev.target)}.`
+            : `${name(s, ev.from)} weicht zurück und zieht ${name(s, ev.target)} mit (${SUPPORT_NAMES[ev.kind]}).`
+    case 'unit/weapon':
+      return `${name(s, ev.id)} nimmt ${weaponName(ev.weapon)}.`
+    case 'combat': {
+      const a = name(s, ev.attacker)
+      const d = name(s, ev.defender)
+      const parts = ev.strikes.map((st) => {
         const who = st.by === 'attacker' ? a : d
         const kind = st.followUp ? 'setzt nach' : st.by === 'attacker' ? 'greift an' : 'kontert'
         if (!st.hit) return `${who} ${kind} und verfehlt (${st.hitRoll})`
         const closed = st.status?.length ? ` → ${st.status.map(hitStatus).join(', ')}` : ''
         return `${who} ${kind}: ${st.crit ? 'KRIT! ' : ''}${st.damage} Schaden (${st.hitRoll})${closed}`
       })
-      const fallCase = ev.folgen.filter((f) => f.hp === 0).map((f) => `${name(s, f.id)} ${f.gefallen ? 'fällt' : 'geht zu Boden'}.`)
-      return `${a} gegen ${d}${ev.kunst ? ` (${artName(ev.kunst)})` : ''}: ${parts.join(' · ')}.${fallCase.length ? ' ' + fallCase.join(' ') : ''}`
+      const fallCase = ev.follow.filter((f) => f.hp === 0).map((f) => `${name(s, f.id)} ${f.fallen ? 'fällt' : 'geht zu Boden'}.`)
+      return `${a} gegen ${d}${ev.art ? ` (${artName(ev.art)})` : ''}: ${parts.join(' · ')}.${fallCase.length ? ' ' + fallCase.join(' ') : ''}`
     }
-    case 'heilung':
-      return `${name(s, ev.von)} heilt ${name(s, ev.ziel)}${content.waffen.get(ev.stab)?.zauber ? ` mit ${weaponName(ev.stab)}` : ''} um ${ev.menge} HP${ev.stehtAuf ? ' – steht wieder auf' : ''}.${ev.ausgeloest?.length ? ` ${ev.ausgeloest.join(', ')}.` : ''}${ev.stab && content.waffen.get(ev.stab)?.zauber && !ev.verbrauch && s.einheiten[ev.von]?.quelle.kind === 'figur' ? ' Keine Nutzung verbraucht.' : ''}`
-    case 'wachgeruettelt':
-      return `${name(s, ev.von)} rüttelt ${name(s, ev.ziel)} wach (Erstarrung ${ev.erstarrungDanach}).`
-    case 'gewartet':
+    case 'healing':
+      return `${name(s, ev.from)} heilt ${name(s, ev.target)}${content.weapons.get(ev.staff)?.spell ? ` mit ${weaponName(ev.staff)}` : ''} um ${ev.amount} HP${ev.standsUp ? ' – steht wieder auf' : ''}.${ev.triggered?.length ? ` ${ev.triggered.join(', ')}.` : ''}${ev.staff && content.weapons.get(ev.staff)?.spell && !ev.consumption && s.units[ev.from]?.source.kind === 'character' ? ' Keine Nutzung verbraucht.' : ''}`
+    case 'roused':
+      return `${name(s, ev.from)} rüttelt ${name(s, ev.target)} wach (Erstarrung ${ev.torporAfter}).`
+    case 'waited':
       return `${name(s, ev.id)} wartet.`
-    case 'phase/gewechselt': {
-      const ground = ev.amBoden
+    case 'phase/changed': {
+      const ground = ev.downed
         .map((b) =>
-          b.erstarrung >= 4 && b.zustand?.kind === 'countdown' && b.zustand.remaining <= 0
+          b.torpor >= 4 && b.downedState?.kind === 'countdown' && b.downedState.remaining <= 0
             ? `${name(s, b.id)}: die Stille nimmt sie/ihn (Erstarrung 4).`
-            : !b.aktiv
+            : !b.active
               ? `${name(s, b.id)} zieht sich zurück.`
-              : `${name(s, b.id)}: Countdown ${b.zustand?.kind === 'countdown' ? b.zustand.remaining : '–'}.`,
+              : `${name(s, b.id)}: Countdown ${b.downedState?.kind === 'countdown' ? b.downedState.remaining : '–'}.`,
         )
         .join(' ')
-      return `Runde ${ev.runde}, ${ev.phase === 'spieler' ? 'Spielerphase' : 'Gegnerphase'}.${ground ? ' ' + ground : ''}`
+      return `Runde ${ev.round}, ${ev.phase === 'player' ? 'Spielerphase' : 'Gegnerphase'}.${ground ? ' ' + ground : ''}`
     }
-    case 'sl/einheit':
+    case 'gm/unit':
       return `SL ändert ${name(s, ev.id)}.`
-    case 'einheit/erschienen':
-      return `${ev.quelle} ruft: ${ev.einheit.name} erscheint.`
-    case 'einheit/rest':
+    case 'unit/appeared':
+      return `${ev.source} ruft: ${ev.unit.name} erscheint.`
+    case 'unit/rest':
       return `${name(s, ev.id)} kann noch ${ev.rest} Felder weiterziehen.`
-    case 'einheit/zustand': {
-      const z = ev.zustaende.map((x) => STATUS_NAME[x.art]).join(', ')
-      return `${name(s, ev.id)}: ${ev.grund ?? 'Zustand'}${ev.erstarrung !== undefined ? ` → Erstarrung ${ev.erstarrung}` : ''}${z ? ` (${z})` : ''}.`
+    case 'unit/status': {
+      const z = ev.statuses.map((x) => STATUS_NAME[x.kind]).join(', ')
+      return `${name(s, ev.id)}: ${ev.reason ?? 'Zustand'}${ev.torpor !== undefined ? ` → Erstarrung ${ev.torpor}` : ''}${z ? ` (${z})` : ''}.`
     }
-    case 'probe':
-      return `Probe ${ev.wer} (${ev.wert}): ${ev.wurf} gegen ${ev.chance} % – ${ev.gross ? 'großer Erfolg' : ev.erfolg ? 'Erfolg' : ev.patzer ? 'Patzer' : 'Misserfolg'}${ev.notiz ? ` (${ev.notiz})` : ''}.`
+    case 'check':
+      return `Probe ${ev.who} (${ev.value}): ${ev.roll} gegen ${ev.chance} % – ${ev.large ? 'großer Erfolg' : ev.success ? 'Erfolg' : ev.patzer ? 'Patzer' : 'Misserfolg'}${ev.note ? ` (${ev.note})` : ''}.`
     case 'chat':
-      return ev.an ? `(geflüstert an ${(ev.anNamen ?? ev.an).join(', ')}) ${ev.text}` : ev.nurSl ? `(an die SL) ${ev.text}` : ev.text
-    case 'barriere/getroffen': {
+      return ev.on ? `(geflüstert an ${(ev.toNames ?? ev.on).join(', ')}) ${ev.text}` : ev.gmOnly ? `(an die SL) ${ev.text}` : ev.text
+    case 'barrier/hit': {
       const who = name(s, ev.id)
-      if (ev.grund) return `${ev.grund}: ein Kreis von ${who} zerbricht (${ev.kreise} übrig).`
-      if (ev.versiegelt) return `Nichts davon geschieht: Die Kreise von ${who} halten (versiegelt).`
-      return ev.gebrochen
-        ? `Ein Kreis von ${who} zerbricht (${ev.kreise} übrig).`
-        : `Der äußere Kreis von ${who} bekommt Risse: ${ev.punkte} Punkte übrig (${ev.kreise} Kreise).`
+      if (ev.reason) return `${ev.reason}: ein Kreis von ${who} zerbricht (${ev.circles} übrig).`
+      if (ev.sealed) return `Nichts davon geschieht: Die Kreise von ${who} halten (versiegelt).`
+      return ev.broken
+        ? `Ein Kreis von ${who} zerbricht (${ev.circles} übrig).`
+        : `Der äußere Kreis von ${who} bekommt Risse: ${ev.points} Punkte übrig (${ev.circles} Kreise).`
     }
-    case 'barriere/geoeffnet':
+    case 'barrier/opened':
       return `Das Siegel fällt: Die Kreise von ${name(s, ev.id)} lassen sich jetzt brechen.`
-    case 'gambit/angekuendigt':
-      return `${name(s, ev.ankuendigung.von)} kündigt an: ${content.faehigkeiten.get(ev.ankuendigung.faehigkeit)?.name ?? ev.ankuendigung.faehigkeit} (${ev.ankuendigung.felder.length} Felder leuchten).`
-    case 'gambit/ankuendigung_weg':
+    case 'gambit/announced':
+      return `${name(s, ev.announcement.from)} kündigt an: ${content.abilities.get(ev.announcement.ability)?.name ?? ev.announcement.ability} (${ev.announcement.tiles.length} Felder leuchten).`
+    case 'gambit/announcement_cleared':
       return 'Eine Ankündigung ist erledigt.'
-    case 'aura/gewuerfelt':
-      return ev.wuerfe
+    case 'aura/rolled':
+      return ev.rolls
         .map(
           (w) =>
-            `${name(s, w.id)}: ${w.faehigkeit} ${w.chance === 0 ? 'erlischt' : w.aktiv ? `wirkt (${w.wurf} gegen ${w.chance} %)` : `wirkt nicht (${w.wurf} gegen ${w.chance} %)`}`,
+            `${name(s, w.id)}: ${w.ability} ${w.chance === 0 ? 'erlischt' : w.active ? `wirkt (${w.roll} gegen ${w.chance} %)` : `wirkt nicht (${w.roll} gegen ${w.chance} %)`}`,
         )
         .join(' · ')
-    case 'phase/effekte':
-      return ev.aenderungen
-        .map(
-          (x) =>
-            `${name(s, x.id)}: ${x.grund} → ${x.hp} HP${x.erstarrung !== (s.einheiten[x.id]?.erstarrung ?? x.erstarrung) ? `, Erstarrung ${x.erstarrung}` : ''}`,
-        )
+    case 'phase/effects':
+      return ev.changes
+        .map((x) => `${name(s, x.id)}: ${x.reason} → ${x.hp} HP${x.torpor !== (s.units[x.id]?.torpor ?? x.torpor) ? `, Erstarrung ${x.torpor}` : ''}`)
         .join(' · ')
-    case 'verstaerkung/eingetroffen':
-      return `Verstärkung trifft ein: ${ev.einheiten.map((x) => name(s, x.id)).join(', ')}.`
-    case 'gegenstand/benutzt': {
-      const g = content.gegenstaende.get(ev.gegenstand)?.name ?? ev.gegenstand
-      const whom = ev.ziel === ev.von ? '' : ` für ${name(s, ev.ziel)}`
-      return `${name(s, ev.von)} benutzt ${g}${whom}${ev.stehtAuf ? ` – ${name(s, ev.ziel)} steht auf` : ''} (noch ${ev.rest}).`
+    case 'reinforcement/arrived':
+      return `Verstärkung trifft ein: ${ev.units.map((x) => name(s, x.id)).join(', ')}.`
+    case 'item/used': {
+      const g = content.items.get(ev.item)?.name ?? ev.item
+      const whom = ev.target === ev.from ? '' : ` für ${name(s, ev.target)}`
+      return `${name(s, ev.from)} benutzt ${g}${whom}${ev.standsUp ? ` – ${name(s, ev.target)} steht auf` : ''} (noch ${ev.rest}).`
     }
-    case 'einheit/getauscht':
+    case 'unit/swapped':
       return `${name(s, ev.a)} und ${name(s, ev.b)} tauschen.`
-    case 'einheit/gerettet':
-      return `${name(s, ev.von)} nimmt ${name(s, ev.ziel)} auf.`
-    case 'einheit/abgesetzt':
-      return ev.aktion ? `${name(s, ev.von)} setzt ${name(s, ev.ziel)} ab.` : `${name(s, ev.von)} fällt – ${name(s, ev.ziel)} landet auf dem Boden.`
-    case 'objekt/geoeffnet': {
-      const was = ev.art === 'hebel' ? 'legt einen Hebel um' : ev.art === 'truhe' ? 'öffnet eine Truhe' : 'öffnet eine Tür'
-      const withValue = ev.verbraucht ? ` (mit ${content.gegenstaende.get(ev.verbraucht.gegenstand)?.name ?? ev.verbraucht.gegenstand})` : ''
-      const found = ev.gegenstand
-        ? `: ${content.gegenstaende.get(ev.gegenstand)?.name ?? content.waffen.get(ev.gegenstand)?.name ?? ev.gegenstand}${ev.ins === 'konvoi' ? ' (in den Konvoi)' : ''}`
+    case 'unit/rescued':
+      return `${name(s, ev.from)} nimmt ${name(s, ev.target)} auf.`
+    case 'unit/dropped':
+      return ev.action ? `${name(s, ev.from)} setzt ${name(s, ev.target)} ab.` : `${name(s, ev.from)} fällt – ${name(s, ev.target)} landet auf dem Boden.`
+    case 'object/opened': {
+      const was = ev.kind === 'lever' ? 'legt einen Hebel um' : ev.kind === 'chest' ? 'öffnet eine Truhe' : 'öffnet eine Tür'
+      const withValue = ev.used ? ` (mit ${content.items.get(ev.used.item)?.name ?? ev.used.item})` : ''
+      const found = ev.item
+        ? `: ${content.items.get(ev.item)?.name ?? content.weapons.get(ev.item)?.name ?? ev.item}${ev.into === 'konvoi' ? ' (in den Konvoi)' : ''}`
         : ''
-      return `${name(s, ev.von)} ${was}${withValue}${found}.`
+      return `${name(s, ev.from)} ${was}${withValue}${found}.`
     }
-    case 'einheit/gegenstand':
-      return `SL gibt ${name(s, ev.id)}: ${content.gegenstaende.get(ev.gegenstand)?.name ?? content.waffen.get(ev.gegenstand)?.name ?? ev.gegenstand}.`
-    case 'aktion/wirkung': {
-      const f = content.faehigkeiten.get(ev.faehigkeit)?.name ?? ev.faehigkeit
-      const roll = ev.wurf ? ` (${ev.wurf.wurf} gegen ${ev.wurf.chance} %)` : ''
-      return `${name(s, ev.von)}: ${f} – ${ev.text}${roll}.`
+    case 'unit/item':
+      return `SL gibt ${name(s, ev.id)}: ${content.items.get(ev.item)?.name ?? content.weapons.get(ev.item)?.name ?? ev.item}.`
+    case 'action/effect': {
+      const f = content.abilities.get(ev.ability)?.name ?? ev.ability
+      const roll = ev.roll ? ` (${ev.roll.roll} gegen ${ev.roll.chance} %)` : ''
+      return `${name(s, ev.from)}: ${f} – ${ev.text}${roll}.`
     }
-    case 'aktion/eingesetzt':
-      return `${name(s, ev.von)} setzt „${content.faehigkeiten.get(ev.faehigkeit)?.name ?? ev.faehigkeit}“ ein${ev.ziel ? ` (Ziel: ${name(s, ev.ziel)})` : ''}. Die SL handhabt die Wirkung.`
-    case 'figur/eingereicht':
-      return `${ev.besitzerName} reicht die Figur „${ev.erschaffung.name}“ ein.`
-    case 'figur/zurueckgegeben':
-      return `Die SL gibt „${fname(s, ev.figur)}“ zur Überarbeitung zurück${ev.kommentar ? `: ${ev.kommentar}` : '.'}`
-    case 'figur/freigegeben':
-      return `„${ev.erschaffung.name}“ ist freigegeben und spielt mit.`
-    case 'figur/geloescht':
-      return `Figur „${fname(s, ev.figur)}“ gelöscht.`
-    case 'figur/fortschritt': {
-      const ranks = Object.entries(ev.rangEp)
+    case 'action/used':
+      return `${name(s, ev.from)} setzt „${content.abilities.get(ev.ability)?.name ?? ev.ability}“ ein${ev.target ? ` (Ziel: ${name(s, ev.target)})` : ''}. Die SL handhabt die Wirkung.`
+    case 'character/submitted':
+      return `${ev.ownerName} reicht die Figur „${ev.creation.name}“ ein.`
+    case 'character/returned':
+      return `Die SL gibt „${fname(s, ev.character)}“ zur Überarbeitung zurück${ev.comment ? `: ${ev.comment}` : '.'}`
+    case 'character/released':
+      return `„${ev.creation.name}“ ist freigegeben und spielt mit.`
+    case 'character/deleted':
+      return `Figur „${fname(s, ev.character)}“ gelöscht.`
+    case 'character/progress': {
+      const ranks = Object.entries(ev.rankExp)
         .map(([a, n]) => `${a} +${n}`)
         .join(', ')
-      return `${fname(s, ev.figur)}: +${ev.ep} EP${ranks ? ` · Rang-EP ${ranks}` : ''} (${ev.grund}).`
+      return `${fname(s, ev.character)}: +${ev.exp} EP${ranks ? ` · Rang-EP ${ranks}` : ''} (${ev.reason}).`
     }
-    case 'figur/aufstieg': {
-      const plus = (Object.entries(ev.gewinne) as [string, number][])
+    case 'character/leveled_up': {
+      const plus = (Object.entries(ev.gains) as [string, number][])
         .filter(([, n]) => n > 0)
         .map(([k, n]) => `${k.toUpperCase()} +${n}`)
         .join(', ')
-      return `${fname(s, ev.figur)} steigt auf Stufe ${ev.stufe}! ${plus || 'Keine Werte gestiegen.'}`
+      return `${fname(s, ev.character)} steigt auf Stufe ${ev.level}! ${plus || 'Keine Werte gestiegen.'}`
     }
-    case 'figur/klasse':
-      return `${fname(s, ev.figur)} wird ${content.klassen.get(ev.klasse)?.name ?? ev.klasse}.`
-    case 'figur/storyfrei':
-      return `${fname(s, ev.figur)}: Story-Bedingung für ${content.klassen.get(ev.klasse)?.name ?? ev.klasse} erfüllt.`
-    case 'figur/inventar':
-      return `${fname(s, ev.figur)} ordnet das Inventar.`
-    case 'figur/gelernt': {
-      const parts = [...ev.faehigkeiten.map((id) => content.faehigkeiten.get(id)?.name ?? id), ...ev.kuenste.map((id) => `die Technik ${artName(id)}`)]
-      return `${fname(s, ev.figur)} lernt ${listWords(parts)} (${ev.grund}).`
+    case 'character/class':
+      return `${fname(s, ev.character)} wird ${content.classes.get(ev.classId)?.name ?? ev.classId}.`
+    case 'character/story_unlocked':
+      return `${fname(s, ev.character)}: Story-Bedingung für ${content.classes.get(ev.classId)?.name ?? ev.classId} erfüllt.`
+    case 'character/inventory':
+      return `${fname(s, ev.character)} ordnet das Inventar.`
+    case 'character/learned': {
+      const parts = [...ev.abilities.map((id) => content.abilities.get(id)?.name ?? id), ...ev.arts.map((id) => `die Technik ${artName(id)}`)]
+      return `${fname(s, ev.character)} lernt ${listWords(parts)} (${ev.reason}).`
     }
-    case 'figur/ausgeruestet':
-      return `${fname(s, ev.figur)} legt Fähigkeiten und Kampftechniken neu fest.`
-    case 'figur/verliehen': {
-      const was = ev.art === 'kunst' ? `die Technik ${artName(ev.id)}` : `„${content.faehigkeiten.get(ev.id)?.name ?? ev.id}“`
-      return ev.entziehen ? `Die SL nimmt ${fname(s, ev.figur)} ${was}.` : `Die SL verleiht ${fname(s, ev.figur)} ${was}.`
+    case 'character/equipped':
+      return `${fname(s, ev.character)} legt Fähigkeiten und Kampftechniken neu fest.`
+    case 'character/granted': {
+      const was = ev.kind === 'art' ? `die Technik ${artName(ev.id)}` : `„${content.abilities.get(ev.id)?.name ?? ev.id}“`
+      return ev.revoke ? `Die SL nimmt ${fname(s, ev.character)} ${was}.` : `Die SL verleiht ${fname(s, ev.character)} ${was}.`
     }
   }
 }
@@ -296,7 +293,7 @@ export function describe(e: StoredEvent, s: GameState): string {
 /** „A, B und C“ */
 export const listWords = (t: string[]) => (t.length <= 1 ? (t[0] ?? '') : `${t.slice(0, -1).join(', ')} und ${t.at(-1)}`)
 
-const fname = (s: GameState, id: string) => s.figuren[id]?.erschaffung.name ?? content.figuren.get(id)?.name.split(' ')[0] ?? id
+const fname = (s: GameState, id: string) => s.characters[id]?.creation.name ?? content.characters.get(id)?.name.split(' ')[0] ?? id
 
 /** Farbe und Muster je Gelände (Farbsprache der Kampfkarten). */
 export const TERRAIN_STYLE: Record<string, { fill: string; label: string }> = {
@@ -318,20 +315,20 @@ export const TERRAIN_STYLE: Record<string, { fill: string; label: string }> = {
 }
 
 export const shortStatus = (e: UnitState) =>
-  !e.aktiv
-    ? e.status === 'gefallen'
+  !e.active
+    ? e.status === 'fallen'
       ? 'gefallen'
-      : e.status === 'zurueckgezogen'
+      : e.status === 'retreated'
         ? 'zurückgezogen'
         : 'noch nicht im Kampf'
-    : e.amBoden
-      ? e.amBoden.kind === 'countdown'
-        ? e.amBoden.remaining > 0
-          ? `am Boden (Countdown ${e.amBoden.remaining})`
+    : e.downed
+      ? e.downed.kind === 'countdown'
+        ? e.downed.remaining > 0
+          ? `am Boden (Countdown ${e.downed.remaining})`
           : 'am Boden, ganz erstarrt'
         : 'am Boden (Todesproben)'
-      : e.hatGehandelt
+      : e.hasActed
         ? 'hat gehandelt'
-        : e.hatBewegt
+        : e.hasMoved
           ? 'hat sich bewegt'
           : 'bereit'

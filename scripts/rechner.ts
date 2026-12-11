@@ -19,7 +19,7 @@ const result = await build({
   platform: 'browser',
   legalComments: 'none',
   // Inhalte aus der Datenbank (E-141) fest einbauen
-  define: { __INHALTE__: JSON.stringify(scriptContentFiles()) },
+  define: { __CONTENT__: JSON.stringify(scriptContentFiles()) },
 })
 const js = result.outputFiles[0]!.text.replace(/<\/script/gi, '<\\/script')
 const page = readFileSync(resolve(root, 'tools/rechner/page.html'), 'utf8').replace('/*BUNDLE*/', () => js)

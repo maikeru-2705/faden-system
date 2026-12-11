@@ -1,0 +1,86 @@
+{
+  "id": "nima",
+  "name": "Nima Hald",
+  "category": "erben",
+  "title": "Die Sehne",
+  "description": "Die Dritte. Wunsch und Wille, beides misstrauisch. Pfeile aus Gedanken, sich selbst beigebracht.",
+  "path": ["rekrut", "jaeger", "schuetze", "scharfschuetze"],
+  "level": 38,
+  "base": {
+    "hp": 20,
+    "str": 4,
+    "mag": 5,
+    "spd": 8,
+    "dex": 8,
+    "def": 4,
+    "res": 4,
+    "lck": 6,
+    "cha": 4
+  },
+  "growthRates": {
+    "hp": 60,
+    "str": 30,
+    "mag": 35,
+    "spd": 65,
+    "dex": 60,
+    "def": 20,
+    "res": 20,
+    "lck": 45,
+    "cha": 15
+  },
+  "aptitudes": {
+    "knowledge": 4,
+    "wisdom": 5,
+    "will": 5,
+    "wish": 2
+  },
+  "personal": "rasanter_angriff",
+  "extraAbilities": ["unberechenbar"],
+  "ranks": {
+    "bow": "B",
+    "wish_magic": "C"
+  },
+  "inventory": ["seelenbogen", "killerbogen"],
+  "combatArts": ["magiepfeil", "spiralschuss", "vitalschuss", "schweifschuss", "warnschuss"],
+  "equipped": ["beschleunigen_plus", "kampfgrundlagen", "jagdgrundlagen", "rang_bogen_b", "rang_wunschmagie_c"],
+  "beastForm": "Maus",
+  "profile": {
+    "age": "19 Jahre",
+    "birthday": "2. Februar",
+    "size": "1,64 m",
+    "origin": "Haus Hald",
+    "family": "Die Dritte; Tochter von Lio und Jorin",
+    "quote": "Ihr wartet alle darauf, dass es aufhört. Ich warte nicht.",
+    "story": [
+      {
+        "when": "vor 5 Jahren",
+        "text": "Bram kommt allein aus Korth zurück. Nima steigt in derselben Nacht aufs Dach und versucht, einen Pfeil zu denken."
+      },
+      {
+        "when": "vor 4 Jahren",
+        "text": "Nach einem Jahr jede Nacht fliegt zum ersten Mal ein gedachter Pfeil."
+      },
+      {
+        "when": "heute",
+        "text": "Greift die Geschriebenen an, wenn die anderen sich verstecken."
+      }
+    ],
+    "mag": ["das Dach bei Nacht", "Tavis Fragen", "Kämpfe, die keiner von ihr erwartet"],
+    "notMag": ["Verstecken", "Vorsicht als Ausrede", "wenn jemand ihre Narben zählt"],
+    "interests": ["Pfeile aus Gedanken", "nachts auf dem Dach üben"],
+    "important": [
+      {
+        "name": "Papas Wetzstein",
+        "text": "Für Pfeilspitzen, die keinen brauchen; sie schleift trotzdem."
+      },
+      {
+        "name": "Glasscherbe",
+        "text": "Mit eingetrocknetem Blut; jede Nacht in der Faust gehalten, bis der erste Pfeil flog."
+      },
+      {
+        "name": "Diebeswerkzeug",
+        "text": ""
+      }
+    ]
+  }
+}

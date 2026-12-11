@@ -7,48 +7,48 @@ import type { MusicData } from '../verbindung.ts'
 import { idFromName } from './werkzeuge.ts'
 import { SceneCard } from '../Szenen.tsx'
 
-const empty = (): Scene => ({ id: '', titel: '', text: '' })
+const empty = (): Scene => ({ id: '', title: '', text: '' })
 
 export function ScenesEditor({
-  inhaltVersion: contentVersion,
-  bilder: images,
-  musik: music,
+  contentVersion: contentVersion,
+  images: images,
+  music: music,
 }: {
-  inhaltVersion: number
-  bilder: Record<string, number>
-  musik: MusicData | null
+  contentVersion: number
+  images: Record<string, number>
+  music: MusicData | null
 }) {
   // The content object is replaced as a whole when new content arrives (the inhaltVersion prop re-renders us)
   const current = content
-  const ids = useMemo(() => [...current.szenen.keys()], [current])
+  const ids = useMemo(() => [...current.scenes.keys()], [current])
   const [id, setId] = useState<string | null>(ids[0] ?? null)
   const [isNew, setIsNew] = useState(false)
   const [s, setS] = useState<Scene>(empty())
   const [saved, setSaved] = useState('')
-  const [message, setMessage] = useState<{ text: string; probleme?: string[]; gut?: boolean } | null>(null)
+  const [message, setMessage] = useState<{ text: string; problems?: string[]; good?: boolean } | null>(null)
   const changed = isNew || JSON.stringify(s) !== saved
 
   useEffect(() => {
     if (isNew) return
-    const x = id ? content.szenen.get(id) : undefined
+    const x = id ? content.scenes.get(id) : undefined
     const copy = x ? { ...x } : empty()
     setS(copy)
     setSaved(JSON.stringify(copy))
   }, [id, isNew, contentVersion])
 
   const save = async () => {
-    if (!s.titel.trim()) return setMessage({ text: 'Bitte einen Titel eingeben.' })
-    const sid = isNew ? idFromName(s.titel, ids) : s.id
+    if (!s.title.trim()) return setMessage({ text: 'Bitte einen Titel eingeben.' })
+    const sid = isNew ? idFromName(s.title, ids) : s.id
     try {
-      const data = { ...s, id: sid, ...(s.musik ? {} : { musik: undefined }), ...(s.notiz ? {} : { notiz: undefined }) }
-      await api.inhalteSpeichern([{ art: 'szenen', id: sid, daten: data }])
+      const data = { ...s, id: sid, ...(s.music ? {} : { music: undefined }), ...(s.note ? {} : { note: undefined }) }
+      await api.saveContent([{ kind: 'scenes', id: sid, data: data }])
       setIsNew(false)
       setId(sid)
       setS(data)
       setSaved(JSON.stringify(data))
-      setMessage({ text: `Gespeichert: Szene „${sid}“`, gut: true })
+      setMessage({ text: `Gespeichert: Szene „${sid}“`, good: true })
     } catch (err) {
-      setMessage({ text: (err as Error).message, probleme: err instanceof ApiError ? err.problemList : undefined })
+      setMessage({ text: (err as Error).message, problems: err instanceof ApiError ? err.problemList : undefined })
     }
   }
 
@@ -56,7 +56,7 @@ export function ScenesEditor({
   return (
     <main className="buehne">
       <div className="szenen-vorschau">
-        {s.titel ? <SceneCard szene={s} bild={images[imageKey]} hinweis="Vorschau" /> : <p className="hinweis">Rechts eine Szene wählen oder anlegen.</p>}
+        {s.title ? <SceneCard scene={s} image={images[imageKey]} hint="Vorschau" /> : <p className="hinweis">Rechts eine Szene wählen oder anlegen.</p>}
       </div>
       <aside className="seite werkstatt-seite">
         <section className="panel">
@@ -66,7 +66,7 @@ export function ScenesEditor({
               {isNew && <option value="">(neu, ungespeichert)</option>}
               {ids.map((x) => (
                 <option key={x} value={x}>
-                  {content.szenen.get(x)?.titel ?? x}
+                  {content.scenes.get(x)?.title ?? x}
                 </option>
               ))}
             </select>
@@ -92,11 +92,11 @@ export function ScenesEditor({
               {changed && <span className="abzeichen gold">ungespeichert</span>}
             </div>
             {message && (
-              <div className={message.gut ? 'hinweis' : 'warn'} role="status">
+              <div className={message.good ? 'hinweis' : 'warn'} role="status">
                 {message.text}
-                {message.probleme?.length ? (
+                {message.problems?.length ? (
                   <ul className="regeln">
-                    {message.probleme.map((p) => (
+                    {message.problems.map((p) => (
                       <li key={p}>{p}</li>
                     ))}
                   </ul>
@@ -105,7 +105,7 @@ export function ScenesEditor({
             )}
             <label>
               Titel
-              <input value={s.titel} onChange={(e) => setS({ ...s, titel: e.target.value })} />
+              <input value={s.title} onChange={(e) => setS({ ...s, title: e.target.value })} />
             </label>
             <label>
               Text für die Spieler (Absätze durch Leerzeilen)
@@ -113,18 +113,18 @@ export function ScenesEditor({
             </label>
             <label>
               Musik beim Zeigen
-              <select value={s.musik ?? ''} onChange={(e) => setS({ ...s, musik: e.target.value || undefined })}>
+              <select value={s.music ?? ''} onChange={(e) => setS({ ...s, music: e.target.value || undefined })}>
                 <option value="">keine (läuft weiter)</option>
-                {(music?.titel ?? []).map((t) => (
+                {(music?.title ?? []).map((t) => (
                   <option key={t.id} value={t.id}>
-                    {t.liste} – {t.name}
+                    {t.list} – {t.name}
                   </option>
                 ))}
               </select>
             </label>
             <label>
               Notiz (nur SL)
-              <textarea rows={3} value={s.notiz ?? ''} onChange={(e) => setS({ ...s, notiz: e.target.value || undefined })} />
+              <textarea rows={3} value={s.note ?? ''} onChange={(e) => setS({ ...s, note: e.target.value || undefined })} />
             </label>
             {isNew ? (
               <p className="hinweis">Bild nach dem ersten Speichern.</p>
@@ -140,7 +140,7 @@ export function ScenesEditor({
                       ev.target.value = ''
                       if (!file) return
                       try {
-                        await api.bildHochladen(imageKey, file)
+                        await api.uploadImage(imageKey, file)
                       } catch (err) {
                         setMessage({ text: (err as Error).message })
                       }
@@ -148,7 +148,7 @@ export function ScenesEditor({
                   />
                 </label>
                 {images[imageKey] && (
-                  <button className="leise" onClick={() => api.bildLoeschen(imageKey).catch((err: Error) => setMessage({ text: err.message }))}>
+                  <button className="leise" onClick={() => api.deleteImage(imageKey).catch((err: Error) => setMessage({ text: err.message }))}>
                     Bild entfernen
                   </button>
                 )}
@@ -159,7 +159,7 @@ export function ScenesEditor({
                 className="leise gefahr"
                 onClick={async () => {
                   try {
-                    await api.szeneLoeschen(s.id)
+                    await api.deleteScene(s.id)
                     setId(ids.find((x) => x !== s.id) ?? null)
                   } catch (err) {
                     setMessage({ text: (err as Error).message })

@@ -314,11 +314,11 @@ label.check > input {
   background: color-mix(in srgb, var(--gold) 18%, transparent);
   color: var(--gold);
 }
-.abzeichen.spieler {
+.abzeichen.player {
   background: color-mix(in srgb, var(--spieler) 18%, transparent);
   color: var(--spieler);
 }
-.abzeichen.gegner {
+.abzeichen.enemy {
   background: color-mix(in srgb, var(--gegner) 18%, transparent);
   color: var(--gegner);
 }
@@ -384,11 +384,11 @@ label.check > input {
   padding: 2px 8px;
   border-radius: 999px;
 }
-.phase.spieler {
+.phase.player {
   background: color-mix(in srgb, var(--spieler) 18%, transparent);
   color: var(--spieler);
 }
-.phase.gegner {
+.phase.enemy {
   background: color-mix(in srgb, var(--gegner) 18%, transparent);
   color: var(--gegner);
 }
@@ -536,7 +536,7 @@ label.check > input {
   stroke-width: 2;
   opacity: 0.8;
 }
-.karte-zeiger.ziel {
+.karte-zeiger.target {
   fill: var(--b-bewegung);
   stroke: var(--spieler);
 }
@@ -619,10 +619,10 @@ button.symbol.aktiv {
   border-radius: var(--r2);
   box-shadow: var(--schatten-hoch);
 }
-.hinweis-einheit.spieler strong {
+.hinweis-einheit.player strong {
   color: var(--spieler);
 }
-.hinweis-einheit.gegner strong {
+.hinweis-einheit.enemy strong {
   color: var(--gegner);
 }
 .hinweis-gelaende {
@@ -689,13 +689,13 @@ button.symbol.aktiv {
 .nebel-sl + .nebel-sl {
   opacity: 0.9;
 }
-.zone-ziel {
+.zone-target {
   fill: none;
   stroke: var(--gold);
   stroke-width: 2;
   stroke-dasharray: 5 4;
 }
-.bereich-bewegung {
+.bereich-movement {
   fill: var(--b-bewegung);
   cursor: pointer;
 }
@@ -707,7 +707,7 @@ button.symbol.aktiv {
   fill: var(--b-bedrohung);
   pointer-events: none;
 }
-.bereich-heilung {
+.bereich-healing {
   fill: var(--b-heilung);
   pointer-events: none;
 }
@@ -735,7 +735,7 @@ button.symbol.aktiv {
   font-size: 0.75rem;
   color: var(--muted);
 }
-.bereich-ziel {
+.bereich-target {
   fill: none;
   stroke: var(--gegner);
   stroke-width: 3;
@@ -823,10 +823,10 @@ button.symbol.aktiv {
   stroke: rgba(0, 0, 0, 0.35);
   stroke-width: 1.5;
 }
-.marke.spieler .marke-kreis {
+.marke.player .marke-kreis {
   fill: var(--spieler);
 }
-.marke.gegner .marke-kreis {
+.marke.enemy .marke-kreis {
   fill: var(--gegner);
 }
 .marke.fertig {
@@ -852,7 +852,7 @@ button.symbol.aktiv {
 .hp-vorn {
   fill: #4cc36a;
 }
-.marke.gegner .hp-vorn {
+.marke.enemy .hp-vorn {
   fill: #e0566f;
 }
 .erstarrung-punkt {
@@ -927,10 +927,10 @@ button.symbol.aktiv {
   letter-spacing: 0;
   color: var(--ink);
 }
-.einheit-name.spieler {
+.einheit-name.player {
   color: var(--spieler);
 }
-.einheit-name.gegner {
+.einheit-name.enemy {
   color: var(--gegner);
 }
 .status {
@@ -1095,11 +1095,11 @@ button.symbol.aktiv {
   font-style: italic;
   color: var(--gold);
 }
-.probe summary {
+.check summary {
   cursor: pointer;
   color: var(--muted);
 }
-.probe {
+.check {
   display: grid;
   gap: 8px;
 }
@@ -1161,7 +1161,7 @@ button.symbol.aktiv {
   touch-action: none;
   user-select: none;
 }
-.werkstatt-flaeche.werkzeug-pipette {
+.werkstatt-flaeche.werkzeug-eyedropper {
   cursor: copy;
 }
 .werkstatt-zeiger {
@@ -1379,10 +1379,10 @@ code {
   padding: 3px 8px;
   border-bottom: 1px solid var(--line);
 }
-.austausch-tabelle tr.status-gleich {
+.austausch-tabelle tr.status-same {
   color: var(--muted);
 }
-.austausch-tabelle tr.status-vorhanden td:nth-child(4) {
+.austausch-tabelle tr.status-existing td:nth-child(4) {
   color: var(--warn);
 }
 .figur-knopf {
@@ -1402,15 +1402,15 @@ code {
   background: color-mix(in srgb, var(--muted) 18%, transparent);
   color: var(--muted);
 }
-.status-marke.eingereicht {
+.status-marke.submitted {
   background: color-mix(in srgb, var(--gold) 20%, transparent);
   color: var(--gold);
 }
-.status-marke.zurueck {
+.status-marke.returned {
   background: color-mix(in srgb, var(--warn) 18%, transparent);
   color: var(--warn);
 }
-.status-marke.freigegeben {
+.status-marke.released {
   background: color-mix(in srgb, var(--ok) 18%, transparent);
   color: var(--ok);
 }
@@ -1621,7 +1621,7 @@ td.am-limit {
 }
 
 /* Bogen */
-.bogen {
+.bow {
   display: grid;
   gap: 12px;
   max-width: 1200px;
@@ -1846,7 +1846,7 @@ label.faeh-inhalt {
 .aufstieg-gelernt li {
   font-weight: 600;
 }
-.gegenstand {
+.item {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -2130,7 +2130,7 @@ input.lautstaerke {
   align-items: center;
   gap: 8px;
 }
-.sieg {
+.victory {
   display: grid;
   gap: 6px;
   padding: 10px 12px;
@@ -2138,7 +2138,7 @@ input.lautstaerke {
   border-radius: 6px;
   background: color-mix(in srgb, var(--gold) 10%, transparent);
 }
-.sieg p {
+.victory p {
   margin: 0;
 }
 .szenen-wahl {
@@ -2168,12 +2168,12 @@ input.lautstaerke {
   color: var(--muted);
   font-style: italic;
 }
-.ziel-leiste .ziel {
+.ziel-leiste .target {
   display: inline-flex;
   gap: 6px;
   align-items: baseline;
 }
-.ziel-leiste .ziel.erfuellt {
+.ziel-leiste .target.erfuellt {
   color: var(--ok);
 }
 .ziel-leiste .fortschritt {
@@ -2217,30 +2217,30 @@ input.lautstaerke {
   padding: 6px 0;
   border-bottom: 1px dashed var(--line);
 }
-.objekt.tuer rect {
+.objekt.door rect {
   fill: #8a5a2b;
   stroke: #3d2610;
   stroke-width: 1.5;
 }
-.objekt.tuer.offen rect {
+.objekt.door.offen rect {
   fill: #6b4a2a;
   opacity: 0.7;
 }
-.objekt.truhe rect {
+.objekt.chest rect {
   fill: #c8962c;
   stroke: #5b3d0c;
   stroke-width: 1.5;
 }
-.objekt.truhe.offen rect {
+.objekt.chest.offen rect {
   fill: #7d6a4a;
   opacity: 0.6;
 }
-.objekt.hebel line {
+.objekt.lever line {
   stroke: #d9d4c7;
   stroke-width: 4;
   stroke-linecap: round;
 }
-.objekt.hebel.offen line {
+.objekt.lever.offen line {
   stroke: var(--gold);
 }
 .objekt .schloss {
@@ -2282,7 +2282,7 @@ input.lautstaerke {
   margin: 0 6px 4px;
   font-size: 0.8rem;
 }
-.befehl {
+.command {
   justify-content: flex-start;
   gap: 10px;
   width: 100%;
@@ -2291,12 +2291,12 @@ input.lautstaerke {
   background: transparent;
   text-align: left;
 }
-.befehl:hover:not(:disabled),
-.befehl:focus-visible {
+.command:hover:not(:disabled),
+.command:focus-visible {
   background: color-mix(in srgb, var(--gold) 16%, transparent);
   border-color: color-mix(in srgb, var(--gold) 50%, transparent);
 }
-.befehl > svg {
+.command > svg {
   color: var(--gold);
   flex: none;
 }
@@ -2316,7 +2316,7 @@ input.lautstaerke {
   flex: 1 1 0;
 }
 @media (pointer: coarse) {
-  .befehl {
+  .command {
     padding: 11px 12px;
   }
 }
@@ -2340,10 +2340,10 @@ input.lautstaerke {
   background: linear-gradient(90deg, transparent, var(--band) 18%, var(--band) 82%, transparent);
   border-block: 2px solid color-mix(in srgb, var(--gold) 70%, transparent);
 }
-.phasen-banner.spieler {
+.phasen-banner.player {
   --band: color-mix(in srgb, var(--spieler) 78%, #000);
 }
-.phasen-banner.gegner {
+.phasen-banner.enemy {
   --band: color-mix(in srgb, var(--gegner) 78%, #000);
 }
 .phasen-titel {
@@ -2422,12 +2422,12 @@ input.lautstaerke {
   box-shadow: var(--schatten-hoch);
   cursor: pointer;
 }
-.randhinweis.art-heilung,
-.randhinweis.art-wachgeruettelt {
+.randhinweis.art-healing,
+.randhinweis.art-roused {
   border-left-color: var(--ok);
 }
-.randhinweis.art-verstaerkung,
-.randhinweis.art-begegnung {
+.randhinweis.art-reinforcement,
+.randhinweis.art-encounter {
   border-left-color: var(--gegner);
 }
 .randhinweis.art-chat {
@@ -2769,7 +2769,7 @@ details.klappe > summary:hover {
   border-radius: 6px;
   color: var(--ok);
 }
-.meldung-einstellung.fehler {
+.meldung-einstellung.error {
   border-color: var(--warn);
   color: var(--warn);
 }
@@ -2848,11 +2848,11 @@ details.klappe > summary:hover {
   text-anchor: middle;
   dominant-baseline: middle;
 }
-.zustand-marke.z-gestaerkt circle {
+.zustand-marke.z-empowered circle {
   fill: #4a3a10;
   stroke: var(--gold);
 }
-.zustand-marke.z-markiert circle {
+.zustand-marke.z-marked circle {
   fill: #5a1220;
   stroke: #ff7a90;
 }
@@ -3067,7 +3067,7 @@ a.knopf {
 .erkundung-leiste strong {
   color: var(--gold);
 }
-.phase.erkundung {
+.phase.exploration {
   background: color-mix(in srgb, var(--gold) 18%, transparent);
 }
 .proben-anfragen {
@@ -3114,7 +3114,7 @@ a.knopf {
   border: 2px solid var(--gold);
   flex: none;
 }
-.krit-ausschnitt-knopf.kreis {
+.krit-ausschnitt-knopf.circle {
   border-radius: 50%;
 }
 .krit-gesicht {
@@ -3125,7 +3125,7 @@ a.knopf {
   padding-top: 8px;
   border-top: 1px solid var(--line);
 }
-.krit-ausschnitt-knopf.quadrat {
+.krit-ausschnitt-knopf.square {
   border-radius: 6px;
 }
 .krit-knoepfe {
@@ -3188,7 +3188,7 @@ a.knopf {
   box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
   cursor: move;
 }
-.ausschnitt-rahmen.kreis {
+.ausschnitt-rahmen.circle {
   border-radius: 50%;
 }
 .ausschnitt-seite {
@@ -3203,7 +3203,7 @@ a.knopf {
   border: 3px solid var(--gold);
   background-color: #120a02;
 }
-.ausschnitt-vorschau.kreis {
+.ausschnitt-vorschau.circle {
   border-radius: 50%;
 }
 .ausschnitt-flaeche {
@@ -3321,10 +3321,10 @@ a.knopf {
   border: 2px solid var(--line);
   background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
-.details-bild.spieler {
+.details-bild.player {
   border-color: color-mix(in srgb, var(--gold) 60%, var(--line));
 }
-.details-bild.gegner {
+.details-bild.enemy {
   border-color: var(--warn);
 }
 .details-bild img {
@@ -4498,17 +4498,17 @@ a.knopf {
   align-items: center;
   margin: 4px 0;
 }
-.barriere-anzeige .kreis {
+.barriere-anzeige .circle {
   width: 16px;
   height: 16px;
   border-radius: 50%;
   border: 2px solid var(--gold);
 }
-.barriere-anzeige .kreis.gebrochen {
+.barriere-anzeige .circle.gebrochen {
   border-style: dashed;
   opacity: 0.35;
 }
-.barriere-anzeige .kreis.versiegelt {
+.barriere-anzeige .circle.versiegelt {
   background: color-mix(in srgb, var(--gold) 35%, transparent);
 }
 
@@ -4558,10 +4558,10 @@ a.knopf {
   padding: 10px 12px;
   border-radius: 6px;
 }
-.zielansage-zeile.sieg {
+.zielansage-zeile.victory {
   background: color-mix(in srgb, var(--spieler) 16%, transparent);
 }
-.zielansage-zeile.niederlage {
+.zielansage-zeile.defeat {
   background: color-mix(in srgb, var(--gegner) 16%, transparent);
 }
 .zielansage-marke {
@@ -4570,10 +4570,10 @@ a.knopf {
   text-transform: uppercase;
   text-align: center;
 }
-.zielansage-zeile.sieg .zielansage-marke {
+.zielansage-zeile.victory .zielansage-marke {
   color: var(--spieler);
 }
-.zielansage-zeile.niederlage .zielansage-marke {
+.zielansage-zeile.defeat .zielansage-marke {
   color: var(--gegner);
 }
 .zielansage-zeile ul {
@@ -4707,16 +4707,16 @@ a.knopf {
   cursor: default;
   animation: ausgang-schleier 500ms ease-out both;
 }
-.ausgang.sl {
+.ausgang.gm {
   cursor: pointer;
 }
-.ausgang.sieg {
+.ausgang.victory {
   --band-a: #6b4a12;
   --band-b: #d4a43c;
   --band-glanz: rgba(255, 240, 190, 0.55);
   --titel-farbe: #fff6dc;
 }
-.ausgang.niederlage {
+.ausgang.defeat {
   --band-a: #2a0a10;
   --band-b: #7d1a26;
   --band-glanz: rgba(255, 170, 170, 0.25);
@@ -4774,10 +4774,10 @@ a.knopf {
   font-size: 0.95rem;
   animation: ausgang-schleier 500ms ease-out 1400ms both;
 }
-.ausgang.sl .ausgang-fuss {
+.ausgang.gm .ausgang-fuss {
   color: var(--gold-hell);
 }
-.ausgang.sl:focus-visible {
+.ausgang.gm:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: -4px;
 }
@@ -4819,7 +4819,7 @@ a.knopf {
     transform: translateX(100%);
   }
 }
-.ausgang.niederlage .ausgang-titel span {
+.ausgang.defeat .ausgang-titel span {
   animation-name: ausgang-sinken;
   animation-timing-function: cubic-bezier(0.3, 0.7, 0.3, 1);
   animation-duration: 900ms;
@@ -4854,7 +4854,7 @@ a.knopf {
   border-radius: 6px;
   background: color-mix(in srgb, var(--gold) 10%, transparent);
 }
-.ausgang-steuerung.niederlage {
+.ausgang-steuerung.defeat {
   border-color: var(--gegner);
   background: color-mix(in srgb, var(--gegner) 12%, transparent);
 }

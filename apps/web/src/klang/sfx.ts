@@ -4,89 +4,37 @@
  * Lautstärke und „aus“ stellt jeder für sich ein (im Browser gespeichert).
  */
 import { useEffect, useState } from 'react'
-import type { WeaponType } from '@faden/rules'
+import { LEGACY_SOUND_NAMES, SOUND_NAMES, soundName, type SoundName } from '@faden/shared'
 import { audioContext, resumeAudio } from './audioContext.ts'
 
-export type Sound =
-  | 'kampf_start'
-  | 'zielansage'
-  | `schlag_${WeaponType}`
-  | 'treffer'
-  | 'krit'
-  | 'krit_ansage'
-  | 'krit_aufladen'
-  | 'verfehlt'
-  | 'faellt'
-  | 'phase_spieler'
-  | 'phase_gegner'
-  | 'menue'
-  | 'waehlen'
-  | 'zurueck'
-  | 'schritt'
-  | 'heilen'
-  | 'tuer'
-  | 'verstaerkung'
-  | 'hinweis'
-  | 'aufstieg'
-  | 'sieg'
-  | 'niederlage'
-
-export const SOUND_NAMES: Sound[] = [
-  'kampf_start',
-  'zielansage',
-  'schlag_schwert',
-  'schlag_lanze',
-  'schlag_axt',
-  'schlag_bogen',
-  'schlag_faust',
-  'schlag_wunschmagie',
-  'schlag_willensmagie',
-  'schlag_stab',
-  'treffer',
-  'krit',
-  'krit_ansage',
-  'krit_aufladen',
-  'verfehlt',
-  'faellt',
-  'phase_spieler',
-  'phase_gegner',
-  'menue',
-  'waehlen',
-  'zurueck',
-  'schritt',
-  'heilen',
-  'tuer',
-  'verstaerkung',
-  'hinweis',
-  'aufstieg',
-  'sieg',
-  'niederlage',
-]
-export const SOUND_CHOICES = ['schlag', ...SOUND_NAMES] as const
-type SoundSetting = (typeof SOUND_CHOICES)[number]
+export type Sound = SoundName
+export { SOUND_NAMES as SOUND_CHOICES }
+type SoundSetting = SoundName
 
 const KEY = 'faden_sfx'
 interface Setting {
-  laut: number
-  stumm: boolean
-  einzel: Partial<Record<SoundSetting, number>>
+  volume: number
+  muted: boolean
+  single: Partial<Record<SoundSetting, number>>
 }
 
 function read(): Setting {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Setting> | null
-    const single: Setting['einzel'] = {}
-    for (const name of SOUND_CHOICES) {
-      const value = v?.einzel?.[name]
-      if (typeof value === 'number' && Number.isFinite(value)) single[name] = Math.max(0, Math.min(1, value))
+    const single: Setting['single'] = {}
+    // Volumes saved before the English rename are keyed by the old sound names
+    for (const [key, value] of Object.entries((v?.single ?? {}) as Record<string, unknown>)) {
+      const name = soundName(key)
+      if (name && typeof value === 'number' && Number.isFinite(value) && (!(name in single) || !(key in LEGACY_SOUND_NAMES)))
+        single[name] = Math.max(0, Math.min(1, value))
     }
     return {
-      laut: typeof v?.laut === 'number' ? Math.max(0, Math.min(1, v.laut)) : 0.5,
-      stumm: !!v?.stumm,
-      einzel: single,
+      volume: typeof v?.volume === 'number' ? Math.max(0, Math.min(1, v.volume)) : 0.5,
+      muted: !!v?.muted,
+      single: single,
     }
   } catch {
-    return { laut: 0.5, stumm: false, einzel: {} }
+    return { volume: 0.5, muted: false, single: {} }
   }
 }
 
@@ -108,7 +56,7 @@ function ctxAudio(): AudioContext | null {
     ctx = audioContext()
     if (!ctx) return null
     master = ctx.createGain()
-    master.gain.value = setting.stumm ? 0 : setting.laut
+    master.gain.value = setting.muted ? 0 : setting.volume
     master.connect(ctx.destination)
     // 1 s weißes Rauschen für Wischer, Einschläge, Feuer
     noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
@@ -154,13 +102,13 @@ export async function loadSounds(renew = false) {
   if (loaded && !renew) return
   const mine = ++charge
   try {
-    const list = (await (await fetch('/api/klaenge')).json()) as Array<{ datei: string; klang: string; v: number }>
+    const list = (await (await fetch('/api/klaenge')).json()) as Array<{ file: string; sound: string; v: number }>
     const isNew = new Map<string, ArrayBuffer[]>()
     await Promise.all(
       list.map(async (k) => {
-        const r = await fetch(`/api/klaenge/${encodeURIComponent(k.datei)}?v=${k.v}`)
+        const r = await fetch(`/api/klaenge/${encodeURIComponent(k.file)}?v=${k.v}`)
         if (!r.ok) return
-        isNew.set(k.klang, [...(isNew.get(k.klang) ?? []), await r.arrayBuffer()])
+        isNew.set(k.sound, [...(isNew.get(k.sound) ?? []), await r.arrayBuffer()])
       }),
     )
     if (mine !== charge) return
@@ -187,7 +135,7 @@ export function setSfx(e: Partial<Setting>) {
   } catch {
     /* privat: dann eben nur für diese Sitzung */
   }
-  if (master && ctx) master.gain.setTargetAtTime(setting.stumm ? 0 : setting.laut, ctx.currentTime, 0.02)
+  if (master && ctx) master.gain.setTargetAtTime(setting.muted ? 0 : setting.volume, ctx.currentTime, 0.02)
   listener.forEach((h) => h(setting))
 }
 export function useSfxSetting() {
@@ -202,31 +150,31 @@ export function useSfxSetting() {
 // ── Bausteine ────────────────────────────────────────────────────────────────
 
 interface Tone {
-  typ?: OscillatorType
+  type?: OscillatorType
   f: number
-  bis?: number
+  until?: number
   start?: number
-  dauer: number
-  laut?: number
-  angriff?: number
-  filter?: { typ: BiquadFilterType; f: number; q?: number }
+  duration: number
+  volume?: number
+  attack?: number
+  filter?: { type: BiquadFilterType; f: number; q?: number }
 }
 function tone(c: AudioContext, t0: number, o: Tone) {
   const start = t0 + (o.start ?? 0)
-  sequenceEnd = Math.max(sequenceEnd, start + o.dauer + 0.05)
+  sequenceEnd = Math.max(sequenceEnd, start + o.duration + 0.05)
   const osc = c.createOscillator()
-  osc.type = o.typ ?? 'sine'
+  osc.type = o.type ?? 'sine'
   osc.frequency.setValueAtTime(o.f, start)
-  if (o.bis) osc.frequency.exponentialRampToValueAtTime(o.bis, start + o.dauer)
+  if (o.until) osc.frequency.exponentialRampToValueAtTime(o.until, start + o.duration)
   const g = c.createGain()
-  const a = o.angriff ?? 0.005
+  const a = o.attack ?? 0.005
   g.gain.setValueAtTime(0.0001, start)
-  g.gain.exponentialRampToValueAtTime(o.laut ?? 0.3, start + a)
-  g.gain.exponentialRampToValueAtTime(0.0001, start + o.dauer)
+  g.gain.exponentialRampToValueAtTime(o.volume ?? 0.3, start + a)
+  g.gain.exponentialRampToValueAtTime(0.0001, start + o.duration)
   let node: AudioNode = osc
   if (o.filter) {
     const fi = c.createBiquadFilter()
-    fi.type = o.filter.typ
+    fi.type = o.filter.type
     fi.frequency.value = o.filter.f
     fi.Q.value = o.filter.q ?? 1
     osc.connect(fi)
@@ -234,159 +182,159 @@ function tone(c: AudioContext, t0: number, o: Tone) {
   }
   node.connect(g).connect(synth!)
   osc.start(start)
-  osc.stop(start + o.dauer + 0.05)
+  osc.stop(start + o.duration + 0.05)
 }
 
 interface Noise {
   start?: number
-  dauer: number
-  laut?: number
-  angriff?: number
+  duration: number
+  volume?: number
+  attack?: number
   filter: BiquadFilterType
   f: number
-  bis?: number
+  until?: number
   q?: number
 }
 function noiseSound(c: AudioContext, t0: number, o: Noise) {
   const start = t0 + (o.start ?? 0)
-  sequenceEnd = Math.max(sequenceEnd, start + o.dauer + 0.05)
+  sequenceEnd = Math.max(sequenceEnd, start + o.duration + 0.05)
   const src = c.createBufferSource()
   src.buffer = noise
   const fi = c.createBiquadFilter()
   fi.type = o.filter
   fi.Q.value = o.q ?? 1
   fi.frequency.setValueAtTime(o.f, start)
-  if (o.bis) fi.frequency.exponentialRampToValueAtTime(o.bis, start + o.dauer)
+  if (o.until) fi.frequency.exponentialRampToValueAtTime(o.until, start + o.duration)
   const g = c.createGain()
-  const a = o.angriff ?? 0.01
+  const a = o.attack ?? 0.01
   g.gain.setValueAtTime(0.0001, start)
-  g.gain.exponentialRampToValueAtTime(o.laut ?? 0.3, start + a)
-  g.gain.exponentialRampToValueAtTime(0.0001, start + o.dauer)
+  g.gain.exponentialRampToValueAtTime(o.volume ?? 0.3, start + a)
+  g.gain.exponentialRampToValueAtTime(0.0001, start + o.duration)
   src.connect(fi).connect(g).connect(synth!)
   src.start(start, Math.random() * 0.4)
-  src.stop(start + o.dauer + 0.05)
+  src.stop(start + o.duration + 0.05)
 }
 
 const arpeggio = (c: AudioContext, t: number, freqs: number[], gap: number, duration: number, type: OscillatorType = 'triangle', volume = 0.18) =>
-  freqs.forEach((f, i) => tone(c, t, { typ: type, f, start: i * gap, dauer: duration, laut: volume, angriff: 0.01 }))
+  freqs.forEach((f, i) => tone(c, t, { type: type, f, start: i * gap, duration: duration, volume: volume, attack: 0.01 }))
 
-const SOUNDS: Record<Sound, (c: AudioContext, t: number) => void> = {
-  kampf_start: (c, t) => {
+const SOUNDS: Record<Exclude<Sound, 'strike'>, (c: AudioContext, t: number) => void> = {
+  combat_start: (c, t) => {
     // Paukenschlag, anschwellendes Becken, tiefer Blechakkord
-    tone(c, t, { f: 90, bis: 38, dauer: 0.9, laut: 0.8 })
-    noiseSound(c, t, { filter: 'lowpass', f: 300, dauer: 0.5, laut: 0.4, angriff: 0.003 })
-    noiseSound(c, t, { filter: 'highpass', f: 3000, bis: 6000, q: 0.5, dauer: 0.7, laut: 0.12, angriff: 0.35 })
+    tone(c, t, { f: 90, until: 38, duration: 0.9, volume: 0.8 })
+    noiseSound(c, t, { filter: 'lowpass', f: 300, duration: 0.5, volume: 0.4, attack: 0.003 })
+    noiseSound(c, t, { filter: 'highpass', f: 3000, until: 6000, q: 0.5, duration: 0.7, volume: 0.12, attack: 0.35 })
     for (const [f, l] of [
       [73.4, 0.12],
       [110, 0.1],
       [146.8, 0.08],
       [220, 0.05],
     ] as const)
-      tone(c, t, { typ: 'sawtooth', f, start: 0.08, dauer: 1.1, laut: l, angriff: 0.12, filter: { typ: 'lowpass', f: 900, q: 1.5 } })
+      tone(c, t, { type: 'sawtooth', f, start: 0.08, duration: 1.1, volume: l, attack: 0.12, filter: { type: 'lowpass', f: 900, q: 1.5 } })
   },
-  zielansage: (c, t) => {
+  objective: (c, t) => {
     arpeggio(c, t, [392, 523, 659, 784], 0.09, 0.32, 'triangle', 0.14)
-    for (const f of [523, 659, 784]) tone(c, t, { typ: 'triangle', f, start: 0.42, dauer: 0.8, laut: 0.1 })
+    for (const f of [523, 659, 784]) tone(c, t, { type: 'triangle', f, start: 0.42, duration: 0.8, volume: 0.1 })
   },
-  schlag_schwert: (c, t) => noiseSound(c, t, { filter: 'bandpass', f: 3200, bis: 700, q: 2, dauer: 0.18, laut: 0.35 }),
-  schlag_lanze: (c, t) => noiseSound(c, t, { filter: 'highpass', f: 1500, bis: 4000, q: 0.7, dauer: 0.22, laut: 0.3, angriff: 0.08 }),
-  schlag_axt: (c, t) => {
-    noiseSound(c, t, { filter: 'bandpass', f: 1400, bis: 280, q: 1.5, dauer: 0.28, laut: 0.4, angriff: 0.06 })
-    tone(c, t, { f: 90, bis: 60, start: 0.1, dauer: 0.2, laut: 0.25 })
+  strike_sword: (c, t) => noiseSound(c, t, { filter: 'bandpass', f: 3200, until: 700, q: 2, duration: 0.18, volume: 0.35 }),
+  strike_lance: (c, t) => noiseSound(c, t, { filter: 'highpass', f: 1500, until: 4000, q: 0.7, duration: 0.22, volume: 0.3, attack: 0.08 }),
+  strike_axe: (c, t) => {
+    noiseSound(c, t, { filter: 'bandpass', f: 1400, until: 280, q: 1.5, duration: 0.28, volume: 0.4, attack: 0.06 })
+    tone(c, t, { f: 90, until: 60, start: 0.1, duration: 0.2, volume: 0.25 })
   },
-  schlag_bogen: (c, t) => {
-    tone(c, t, { typ: 'sawtooth', f: 240, bis: 180, dauer: 0.16, laut: 0.18, filter: { typ: 'lowpass', f: 1800 } })
-    tone(c, t, { f: 2600, bis: 1600, start: 0.04, dauer: 0.26, laut: 0.06 })
+  strike_bow: (c, t) => {
+    tone(c, t, { type: 'sawtooth', f: 240, until: 180, duration: 0.16, volume: 0.18, filter: { type: 'lowpass', f: 1800 } })
+    tone(c, t, { f: 2600, until: 1600, start: 0.04, duration: 0.26, volume: 0.06 })
   },
-  schlag_faust: (c, t) => noiseSound(c, t, { filter: 'lowpass', f: 1600, bis: 500, dauer: 0.14, laut: 0.3 }),
-  schlag_wunschmagie: (c, t) => {
+  strike_fist: (c, t) => noiseSound(c, t, { filter: 'lowpass', f: 1600, until: 500, duration: 0.14, volume: 0.3 }),
+  strike_wish_magic: (c, t) => {
     arpeggio(c, t, [1047, 1319, 1568, 2093], 0.05, 0.4, 'sine', 0.1)
-    noiseSound(c, t, { filter: 'highpass', f: 5000, dauer: 0.4, laut: 0.06, angriff: 0.15 })
+    noiseSound(c, t, { filter: 'highpass', f: 5000, duration: 0.4, volume: 0.06, attack: 0.15 })
   },
-  schlag_willensmagie: (c, t) => {
-    noiseSound(c, t, { filter: 'lowpass', f: 400, bis: 2500, dauer: 0.45, laut: 0.4, angriff: 0.12 })
-    tone(c, t, { typ: 'sawtooth', f: 80, bis: 55, dauer: 0.45, laut: 0.12, filter: { typ: 'lowpass', f: 400 } })
+  strike_will_magic: (c, t) => {
+    noiseSound(c, t, { filter: 'lowpass', f: 400, until: 2500, duration: 0.45, volume: 0.4, attack: 0.12 })
+    tone(c, t, { type: 'sawtooth', f: 80, until: 55, duration: 0.45, volume: 0.12, filter: { type: 'lowpass', f: 400 } })
   },
-  schlag_stab: (c, t) => arpeggio(c, t, [880, 1320], 0.06, 0.35, 'sine', 0.12),
-  treffer: (c, t) => {
-    tone(c, t, { f: 120, bis: 40, dauer: 0.32, laut: 0.75 })
-    noiseSound(c, t, { filter: 'lowpass', f: 2200, bis: 400, dauer: 0.16, laut: 0.55, angriff: 0.002 })
-    noiseSound(c, t, { filter: 'bandpass', f: 900, q: 2, dauer: 0.08, laut: 0.25, angriff: 0.001 })
+  strike_staff: (c, t) => arpeggio(c, t, [880, 1320], 0.06, 0.35, 'sine', 0.12),
+  hit: (c, t) => {
+    tone(c, t, { f: 120, until: 40, duration: 0.32, volume: 0.75 })
+    noiseSound(c, t, { filter: 'lowpass', f: 2200, until: 400, duration: 0.16, volume: 0.55, attack: 0.002 })
+    noiseSound(c, t, { filter: 'bandpass', f: 900, q: 2, duration: 0.08, volume: 0.25, attack: 0.001 })
   },
-  krit: (c, t) => {
+  crit: (c, t) => {
     // Erst ein Zischen, dann Einschlag mit Nachhall und hellem Klirren
-    noiseSound(c, t - 0.0, { filter: 'highpass', f: 1500, bis: 7000, dauer: 0.12, laut: 0.2, angriff: 0.08 })
-    tone(c, t, { f: 150, bis: 30, start: 0.08, dauer: 0.8, laut: 0.9 })
-    noiseSound(c, t, { filter: 'lowpass', f: 4000, bis: 300, start: 0.08, dauer: 0.4, laut: 0.65, angriff: 0.002 })
-    tone(c, t, { typ: 'square', f: 1250, start: 0.08, dauer: 0.6, laut: 0.06, filter: { typ: 'bandpass', f: 1250, q: 10 } })
-    tone(c, t, { typ: 'square', f: 1873, start: 0.08, dauer: 0.5, laut: 0.045, filter: { typ: 'bandpass', f: 1873, q: 10 } })
+    noiseSound(c, t - 0.0, { filter: 'highpass', f: 1500, until: 7000, duration: 0.12, volume: 0.2, attack: 0.08 })
+    tone(c, t, { f: 150, until: 30, start: 0.08, duration: 0.8, volume: 0.9 })
+    noiseSound(c, t, { filter: 'lowpass', f: 4000, until: 300, start: 0.08, duration: 0.4, volume: 0.65, attack: 0.002 })
+    tone(c, t, { type: 'square', f: 1250, start: 0.08, duration: 0.6, volume: 0.06, filter: { type: 'bandpass', f: 1250, q: 10 } })
+    tone(c, t, { type: 'square', f: 1873, start: 0.08, duration: 0.5, volume: 0.045, filter: { type: 'bandpass', f: 1873, q: 10 } })
   },
-  krit_ansage: (c, t) => {
+  crit_callout: (c, t) => {
     // Aufziehendes Rauschen, dann ein heller Akkord-Stich
-    noiseSound(c, t, { filter: 'bandpass', f: 400, bis: 5000, q: 1.2, dauer: 0.45, laut: 0.3, angriff: 0.35 })
-    for (const f of [523, 659, 784, 1047]) tone(c, t, { typ: 'sawtooth', f, start: 0.4, dauer: 0.35, laut: 0.06, filter: { typ: 'lowpass', f: 3000 } })
-    tone(c, t, { f: 110, bis: 55, start: 0.4, dauer: 0.4, laut: 0.5 })
+    noiseSound(c, t, { filter: 'bandpass', f: 400, until: 5000, q: 1.2, duration: 0.45, volume: 0.3, attack: 0.35 })
+    for (const f of [523, 659, 784, 1047]) tone(c, t, { type: 'sawtooth', f, start: 0.4, duration: 0.35, volume: 0.06, filter: { type: 'lowpass', f: 3000 } })
+    tone(c, t, { f: 110, until: 55, start: 0.4, duration: 0.4, volume: 0.5 })
   },
-  krit_aufladen: (c, t) => {
+  crit_charge: (c, t) => {
     // Anschwellendes Surren, darüber ein heller Glanz-„Ting“
-    noiseSound(c, t, { filter: 'bandpass', f: 700, bis: 6500, q: 3, dauer: 0.42, laut: 0.2, angriff: 0.32 })
-    tone(c, t, { typ: 'sawtooth', f: 110, bis: 330, dauer: 0.45, laut: 0.09, angriff: 0.3, filter: { typ: 'lowpass', f: 1200 } })
-    tone(c, t, { f: 2637, start: 0.28, dauer: 0.55, laut: 0.12 })
-    tone(c, t, { f: 3951, start: 0.28, dauer: 0.4, laut: 0.06 })
+    noiseSound(c, t, { filter: 'bandpass', f: 700, until: 6500, q: 3, duration: 0.42, volume: 0.2, attack: 0.32 })
+    tone(c, t, { type: 'sawtooth', f: 110, until: 330, duration: 0.45, volume: 0.09, attack: 0.3, filter: { type: 'lowpass', f: 1200 } })
+    tone(c, t, { f: 2637, start: 0.28, duration: 0.55, volume: 0.12 })
+    tone(c, t, { f: 3951, start: 0.28, duration: 0.4, volume: 0.06 })
   },
-  verfehlt: (c, t) => noiseSound(c, t, { filter: 'highpass', f: 2500, bis: 6000, dauer: 0.16, laut: 0.12, angriff: 0.05 }),
-  faellt: (c, t) => {
-    tone(c, t, { typ: 'sawtooth', f: 220, bis: 55, dauer: 1.1, laut: 0.12, filter: { typ: 'lowpass', f: 800 } })
-    tone(c, t, { f: 70, bis: 35, start: 0.3, dauer: 0.7, laut: 0.6 })
-    noiseSound(c, t, { filter: 'lowpass', f: 400, start: 0.3, dauer: 0.6, laut: 0.35 })
+  miss: (c, t) => noiseSound(c, t, { filter: 'highpass', f: 2500, until: 6000, duration: 0.16, volume: 0.12, attack: 0.05 }),
+  fall: (c, t) => {
+    tone(c, t, { type: 'sawtooth', f: 220, until: 55, duration: 1.1, volume: 0.12, filter: { type: 'lowpass', f: 800 } })
+    tone(c, t, { f: 70, until: 35, start: 0.3, duration: 0.7, volume: 0.6 })
+    noiseSound(c, t, { filter: 'lowpass', f: 400, start: 0.3, duration: 0.6, volume: 0.35 })
   },
-  phase_spieler: (c, t) => {
+  phase_player: (c, t) => {
     // Blechfanfare: Quinte, dann Dur-Akkord über Pauke
-    tone(c, t, { f: 98, bis: 45, dauer: 0.7, laut: 0.6 })
+    tone(c, t, { f: 98, until: 45, duration: 0.7, volume: 0.6 })
     const brass = (f: number, start: number, duration: number, l: number) =>
-      tone(c, t, { typ: 'sawtooth', f, start, dauer: duration, laut: l, angriff: 0.04, filter: { typ: 'lowpass', f: 1600, q: 1.2 } })
+      tone(c, t, { type: 'sawtooth', f, start, duration: duration, volume: l, attack: 0.04, filter: { type: 'lowpass', f: 1600, q: 1.2 } })
     brass(196, 0, 0.22, 0.12)
     brass(294, 0.14, 0.22, 0.12)
     for (const f of [196, 247, 294, 392]) brass(f, 0.3, 1.1, 0.07)
   },
-  phase_gegner: (c, t) => {
+  phase_enemy: (c, t) => {
     // Zwei dumpfe Paukenschläge, darunter ein bedrohlicher Tritonus
-    tone(c, t, { f: 80, bis: 35, dauer: 0.8, laut: 0.8 })
-    tone(c, t, { f: 80, bis: 35, start: 0.32, dauer: 0.9, laut: 0.8 })
+    tone(c, t, { f: 80, until: 35, duration: 0.8, volume: 0.8 })
+    tone(c, t, { f: 80, until: 35, start: 0.32, duration: 0.9, volume: 0.8 })
     for (const [f, l] of [
       [55, 0.14],
       [77.8, 0.11],
       [110, 0.07],
     ] as const)
-      tone(c, t, { typ: 'sawtooth', f, start: 0.05, dauer: 1.6, laut: l, angriff: 0.4, filter: { typ: 'lowpass', f: 600, q: 2 } })
+      tone(c, t, { type: 'sawtooth', f, start: 0.05, duration: 1.6, volume: l, attack: 0.4, filter: { type: 'lowpass', f: 600, q: 2 } })
   },
-  menue: (c, t) => tone(c, t, { f: 660, bis: 990, dauer: 0.08, laut: 0.12 }),
-  waehlen: (c, t) => tone(c, t, { typ: 'triangle', f: 1047, dauer: 0.07, laut: 0.12 }),
-  zurueck: (c, t) => tone(c, t, { f: 700, bis: 440, dauer: 0.08, laut: 0.1 }),
-  schritt: (c, t) => {
-    noiseSound(c, t, { filter: 'lowpass', f: 700, dauer: 0.05, laut: 0.12, angriff: 0.002 })
-    noiseSound(c, t, { filter: 'lowpass', f: 600, start: 0.13, dauer: 0.05, laut: 0.1, angriff: 0.002 })
+  menu: (c, t) => tone(c, t, { f: 660, until: 990, duration: 0.08, volume: 0.12 }),
+  select: (c, t) => tone(c, t, { type: 'triangle', f: 1047, duration: 0.07, volume: 0.12 }),
+  back: (c, t) => tone(c, t, { f: 700, until: 440, duration: 0.08, volume: 0.1 }),
+  step: (c, t) => {
+    noiseSound(c, t, { filter: 'lowpass', f: 700, duration: 0.05, volume: 0.12, attack: 0.002 })
+    noiseSound(c, t, { filter: 'lowpass', f: 600, start: 0.13, duration: 0.05, volume: 0.1, attack: 0.002 })
   },
-  heilen: (c, t) => arpeggio(c, t, [659, 880, 1319, 1760], 0.07, 0.5, 'sine', 0.11),
-  tuer: (c, t) => {
-    tone(c, t, { typ: 'sawtooth', f: 85, bis: 140, dauer: 0.4, laut: 0.08, filter: { typ: 'bandpass', f: 600, q: 4 }, angriff: 0.1 })
-    tone(c, t, { f: 120, bis: 60, start: 0.38, dauer: 0.15, laut: 0.35 })
+  heal: (c, t) => arpeggio(c, t, [659, 880, 1319, 1760], 0.07, 0.5, 'sine', 0.11),
+  door: (c, t) => {
+    tone(c, t, { type: 'sawtooth', f: 85, until: 140, duration: 0.4, volume: 0.08, filter: { type: 'bandpass', f: 600, q: 4 }, attack: 0.1 })
+    tone(c, t, { f: 120, until: 60, start: 0.38, duration: 0.15, volume: 0.35 })
   },
-  verstaerkung: (c, t) => {
-    tone(c, t, { typ: 'sawtooth', f: 98, dauer: 0.9, laut: 0.12, angriff: 0.3, filter: { typ: 'lowpass', f: 600 } })
-    tone(c, t, { typ: 'sawtooth', f: 147, start: 0.15, dauer: 0.8, laut: 0.08, angriff: 0.3, filter: { typ: 'lowpass', f: 600 } })
+  reinforcement: (c, t) => {
+    tone(c, t, { type: 'sawtooth', f: 98, duration: 0.9, volume: 0.12, attack: 0.3, filter: { type: 'lowpass', f: 600 } })
+    tone(c, t, { type: 'sawtooth', f: 147, start: 0.15, duration: 0.8, volume: 0.08, attack: 0.3, filter: { type: 'lowpass', f: 600 } })
   },
-  hinweis: (c, t) => tone(c, t, { f: 1175, dauer: 0.3, laut: 0.08 }),
-  aufstieg: (c, t) => arpeggio(c, t, [523, 659, 784, 1047, 1319], 0.07, 0.45, 'triangle', 0.14),
-  sieg: (c, t) => {
+  hint: (c, t) => tone(c, t, { f: 1175, duration: 0.3, volume: 0.08 }),
+  level_up: (c, t) => arpeggio(c, t, [523, 659, 784, 1047, 1319], 0.07, 0.45, 'triangle', 0.14),
+  victory: (c, t) => {
     arpeggio(c, t, [523, 659, 784], 0.12, 0.35, 'triangle', 0.16)
     arpeggio(c, t + 0.4, [1047, 1319, 1568], 0, 1.1, 'triangle', 0.12)
   },
   // Niederlage (E-138): fallende Moll-Linie, tief und gedämpft
-  niederlage: (c, t) => {
+  defeat: (c, t) => {
     arpeggio(c, t, [392, 311, 262], 0.28, 0.6, 'triangle', 0.14)
-    tone(c, t + 0.84, { typ: 'sawtooth', f: 131, bis: 98, dauer: 1.6, laut: 0.1, angriff: 0.08, filter: { typ: 'lowpass', f: 500 } })
-    tone(c, t + 0.84, { f: 196, bis: 147, dauer: 1.6, laut: 0.07 })
+    tone(c, t + 0.84, { type: 'sawtooth', f: 131, until: 98, duration: 1.6, volume: 0.1, attack: 0.08, filter: { type: 'lowpass', f: 500 } })
+    tone(c, t + 0.84, { f: 196, until: 147, duration: 1.6, volume: 0.07 })
   },
 }
 
@@ -400,12 +348,12 @@ let voices = 0
 const lastPlayed = new Map<string, number>()
 
 /** Spielt einen Klang (still, wenn aus oder noch keine Geste erlaubt hat). */
-export function sfx(name: Sound | 'schlag', delay = 0) {
+export function sfx(name: Sound, delay = 0) {
   if (import.meta.env.DEV) {
     const w = window as unknown as { __sfxLog?: string[] }
     w.__sfxLog?.push(name)
   }
-  if (setting.stumm || setting.laut <= 0) return
+  if (setting.muted || setting.volume <= 0) return
   const now = performance.now()
   if (now - (lastPlayed.get(name) ?? -Infinity) < THROTTLE_MS) return
   lastPlayed.set(name, now)
@@ -418,7 +366,7 @@ export function sfx(name: Sound | 'schlag', delay = 0) {
   })
 }
 
-function play(c: AudioContext, name: Sound | 'schlag', delay: number) {
+function play(c: AudioContext, name: Sound, delay: number) {
   if (!master || voices >= VOICES) return
   voices++
   let free = false
@@ -428,10 +376,10 @@ function play(c: AudioContext, name: Sound | 'schlag', delay: number) {
     voices--
   }
   try {
-    const buffer = files.get(name) ?? (name.startsWith('schlag_') ? files.get('schlag') : undefined)
-    const volumeKey = name.startsWith('schlag_') && !files.has(name) && files.has('schlag') ? 'schlag' : name
+    const buffer = files.get(name) ?? (name.startsWith('strike_') ? files.get('strike') : undefined)
+    const volumeKey = name.startsWith('strike_') && !files.has(name) && files.has('strike') ? 'strike' : name
     const bus = c.createGain()
-    bus.gain.setValueAtTime(setting.einzel[volumeKey] ?? 1, c.currentTime)
+    bus.gain.setValueAtTime(setting.single[volumeKey] ?? 1, c.currentTime)
     bus.connect(master)
     if (reverb) bus.connect(reverb)
     synth = bus
@@ -447,7 +395,7 @@ function play(c: AudioContext, name: Sound | 'schlag', delay: number) {
       return
     }
     sequenceEnd = c.currentTime
-    SOUNDS[name === 'schlag' ? 'schlag_schwert' : name]?.(c, c.currentTime + 0.01 + delay)
+    SOUNDS[name === 'strike' ? 'strike_sword' : name]?.(c, c.currentTime + 0.01 + delay)
     const timer = Math.max(100, (sequenceEnd - c.currentTime + 0.1) * 1000)
     window.setTimeout(() => {
       bus.disconnect()

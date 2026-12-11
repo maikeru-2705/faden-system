@@ -11,29 +11,29 @@ const weapon = (w: Partial<Weapon> & Pick<Weapon, 'type' | 'mt' | 'hit' | 'wt'>)
   name: w.type,
   crit: 0,
   range: [1, 1],
-  damage: 'physisch',
+  damage: 'physical',
   effectiveAgainst: [],
   superEffectiveAgainst: [],
   ...w,
 })
 
-const eisenschwert = weapon({ type: 'schwert', mt: 5, hit: 90, wt: 5 })
-const eisenlanze = weapon({ type: 'lanze', mt: 6, hit: 80, wt: 7, effectiveAgainst: ['beritten'] })
+const eisenschwert = weapon({ type: 'sword', mt: 5, hit: 90, wt: 5 })
+const eisenlanze = weapon({ type: 'lance', mt: 6, hit: 80, wt: 7, effectiveAgainst: ['cavalry'] })
 
 // Rechenbeispiel aus docs/specs/01-kernregeln.md §2.3
 const heroA: CombatUnit = {
   name: 'Held A',
   stats: stats({ hp: 30, str: 20, dex: 15, spd: 14, def: 7, lck: 10 }),
   weapon: eisenschwert,
-  movement: 'infanterie',
-  tags: ['infanterie'],
+  movement: 'infantry',
+  tags: ['infantry'],
 }
 const soldierInForest: CombatUnit = {
   name: 'Soldat',
   stats: stats({ hp: 30, str: 12, dex: 8, spd: 9, def: 8, lck: 6 }),
   weapon: eisenlanze,
-  movement: 'infanterie',
-  tags: ['infanterie'],
+  movement: 'infantry',
+  tags: ['infantry'],
   terrain: { avoid: 20, def: 0, res: 0 },
 }
 
@@ -77,40 +77,40 @@ describe('Rechenbeispiel 01 §2.3', () => {
 
 describe('Sonderfälle', () => {
   it('Flieger bekommen keine Geländeboni', () => {
-    const flier = { ...soldierInForest, movement: 'flieger' as const }
+    const flier = { ...soldierInForest, movement: 'flier' as const }
     expect(avoid(flier)).toBe(7) // AT 4 + ⌊Lck 6 / 2⌋, kein Wald
   })
 
   it('Effektivität verdoppelt Mt', () => {
-    const tab = { ...heroA, tags: ['beritten'], weapon: eisenschwert }
+    const tab = { ...heroA, tags: ['cavalry'], weapon: eisenschwert }
     const fc = forecast(soldierInForest, tab, 1)
     expect(fc.attacker.effectiveness).toBe(2)
     expect(fc.attacker.damage).toBe(12 + 12 - 7)
   })
 
   it('Axt macht mindestens 5 Schaden', () => {
-    const axe = weapon({ type: 'axt', mt: 8, hit: 70, wt: 10 })
+    const axe = weapon({ type: 'axe', mt: 8, hit: 70, wt: 10 })
     const weak = { ...soldierInForest, weapon: axe, stats: stats({ str: 2 }) }
     const armor = { ...heroA, stats: stats({ def: 30 }) }
     expect(forecast(weak, armor, 1).attacker.damage).toBe(5)
   })
 
   it('kein Gegenangriff außerhalb der Reichweite', () => {
-    const bow = weapon({ type: 'bogen', mt: 6, hit: 85, wt: 5, range: [2, 2] })
+    const bow = weapon({ type: 'bow', mt: 6, hit: 85, wt: 5, range: [2, 2] })
     const archer = { ...heroA, weapon: bow }
     expect(forecast(archer, soldierInForest, 2).defender).toBeNull()
     expect(() => forecast(archer, soldierInForest, 1)).toThrow()
   })
 
   it('Trefferchance bleibt zwischen 0 und 100', () => {
-    const blind = { ...heroA, stats: stats({ dex: 0 }), weapon: weapon({ type: 'schwert', mt: 1, hit: 0, wt: 0 }) }
+    const blind = { ...heroA, stats: stats({ dex: 0 }), weapon: weapon({ type: 'sword', mt: 1, hit: 0, wt: 0 }) }
     expect(forecast(blind, soldierInForest, 1).attacker.hit).toBe(0)
   })
 })
 
 describe('Angriffswert der Waffe (E-60)', () => {
   it('str_dex nimmt den Schnitt aus Str und Dex', () => {
-    const blade = weapon({ type: 'schwert', mt: 10, hit: 95, wt: 1, attackStat: 'str_dex' })
+    const blade = weapon({ type: 'sword', mt: 10, hit: 95, wt: 1, attackStat: 'str_dex' })
     const nima = { ...heroA, stats: stats({ hp: 50, str: 18, dex: 38, spd: 41, lck: 27 }), weapon: blade }
     const target = { ...soldierInForest, stats: stats({ hp: 50, def: 16 }) }
     expect(forecast(nima, target, 1).attacker.damage).toBe(28 + 10 - 16)
@@ -121,19 +121,14 @@ describe('Persönliche Linien (E-123)', () => {
   const target = (effects: CombatUnit['effects']): CombatUnit => ({ ...heroA, name: 'Ziel', stats: stats({ hp: 40, spd: 0, def: 0, lck: 0 }), effects })
   it('Wächterpflicht: erlittener Schaden 90 %', () => {
     const normal = resolveCombat(heroA, target([]), 1, scriptedRng([1, 100, 100, 100, 100, 100]))
-    const withValue = resolveCombat(
-      heroA,
-      target([{ typ: 'regel', regel: 'erlittener_schaden_prozent', wert: 90 }]),
-      1,
-      scriptedRng([1, 100, 100, 100, 100, 100]),
-    )
+    const withValue = resolveCombat(heroA, target([{ type: 'rule', rule: 'damage_taken_percent', value: 90 }]), 1, scriptedRng([1, 100, 100, 100, 100, 100]))
     expect(withValue.strikes[0]!.damage).toBe(Math.floor((normal.strikes[0]!.damage * 90) / 100))
   })
   it('Knapp davongekommen: tödlicher Treffer → 1 HP, wenn der Wurf gelingt', () => {
-    const weak: CombatUnit = { ...target([{ typ: 'ausloeser', chance: { fest: 50 }, wirkung: 'ueberleben' }]), stats: stats({ hp: 5 }) }
+    const weak: CombatUnit = { ...target([{ type: 'trigger', chance: { fixed: 50 }, effect: 'survive' }]), stats: stats({ hp: 5 }) }
     // Treffer 1, Krit 100, Überleben 1
     const r = resolveCombat(heroA, weak, 1, scriptedRng([1, 100, 1, 100, 100, 100, 100]))
-    expect(r.strikes[0]!.procs).toContain('ueberleben')
+    expect(r.strikes[0]!.procs).toContain('survive')
     expect(r.strikes[0]!.targetHpAfter).toBe(1)
   })
 })

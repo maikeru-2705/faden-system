@@ -1,0 +1,52 @@
+{
+  "id": "gefaess",
+  "name": "Gefäß",
+  "category": "willenlose",
+  "family": "willless",
+  "role": "boss",
+  "base": {
+    "hp": 38,
+    "str": 9,
+    "mag": 0,
+    "spd": 4,
+    "dex": 6,
+    "def": 8,
+    "res": 2,
+    "lck": 0,
+    "cha": 0
+  },
+  "growthRates": {
+    "hp": 135,
+    "str": 60,
+    "mag": 0,
+    "spd": 20,
+    "dex": 40,
+    "def": 55,
+    "res": 15,
+    "lck": 0,
+    "cha": 0
+  },
+  "line": [
+    {
+      "fromLevel": 1,
+      "classId": "lore_willenlos",
+      "weapon": "eisenaxt"
+    },
+    {
+      "fromLevel": 20,
+      "classId": "lore_willenlos",
+      "weapon": "stahlaxt"
+    },
+    {
+      "fromLevel": 35,
+      "classId": "lore_willenlos",
+      "weapon": "silberaxt"
+    }
+  ],
+  "tags": [],
+  "actionsPerPhase": 1,
+  "abilities": ["befehlstraeger", "befehlstraeger_fall"],
+  "dialogues": [],
+  "old5e": "Gefäß",
+  "description": "Ein Mensch, durch den ein fremder Wille spricht."
+}

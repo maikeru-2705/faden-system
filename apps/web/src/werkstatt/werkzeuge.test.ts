@@ -7,7 +7,7 @@ const base = () => emptyMap('test', 'Test', 4, 3)
 describe('Werkstatt-Werkzeuge', () => {
   it('leere Karte ist gültig', () => {
     expect(MapSchema.safeParse(base()).success).toBe(true)
-    expect(base().zeilen).toEqual(['....', '....', '....'])
+    expect(base().rows).toEqual(['....', '....', '....'])
   })
 
   it('malen setzt Felder und nutzt die Standardlegende', () => {
@@ -20,7 +20,7 @@ describe('Werkstatt-Werkzeuge', () => {
       ],
       'mauer',
     )
-    expect(k.zeilen).toEqual(['#...', '....', '...#'])
+    expect(k.rows).toEqual(['#...', '....', '...#'])
     expect(terrainAt(k, [3, 2])).toBe('mauer')
   })
 
@@ -30,12 +30,12 @@ describe('Werkstatt-Werkzeuge', () => {
   })
 
   it('fehlt eine Geländeart in der Legende, kommt ein freies Zeichen dazu', () => {
-    const k = { ...base(), legende: { '.': 'ebene' } }
-    const { karte: map, zeichen: char } = charFor(k, 'wald')
+    const k = { ...base(), legend: { '.': 'ebene' } }
+    const { map: map, char: char } = charFor(k, 'wald')
     expect(char).toBe('W')
-    expect(map.legende.W).toBe('wald')
-    const second = charFor({ ...k, legende: { '.': 'ebene', W: 'mauer' } }, 'wald')
-    expect(second.zeichen).not.toBe('W')
+    expect(map.legend.W).toBe('wald')
+    const second = charFor({ ...k, legend: { '.': 'ebene', W: 'mauer' } }, 'wald')
+    expect(second.char).not.toBe('W')
   })
 
   it('Rechteck in beliebiger Richtung', () => {
@@ -60,68 +60,68 @@ describe('Werkstatt-Werkzeuge', () => {
     const tiles = fillTiles(k, [0, 0])
     expect(tiles).toHaveLength(3)
     k = paint(k, tiles, 'abgrund')
-    expect(k.zeilen).toEqual(['~#..', '~#..', '~#..'])
+    expect(k.rows).toEqual(['~#..', '~#..', '~#..'])
   })
 
   it('Größe ändern: oben/links anfügen verschiebt Zonen und Objekte, abschneiden entfernt sie', () => {
     let k = base()
     k = {
       ...k,
-      zonen: [
+      zones: [
         {
           id: 'z',
           name: 'Z',
-          art: 'start',
-          felder: [
+          kind: 'start',
+          tiles: [
             [0, 0],
             [3, 2],
           ],
         },
       ],
-      objekte: [{ name: 'Tür', feld: [3, 2], art: 'tuer' }],
+      objects: [{ name: 'Tür', tile: [3, 2], kind: 'door' }],
     }
-    const bigger = resize(k, { oben: 1, unten: 0, links: 2, rechts: 0 }, 'abgrund')
-    expect(bigger.zeilen).toEqual(['~~~~~~', '~~....', '~~....', '~~....'])
-    expect(bigger.zonen[0]!.felder).toEqual([
+    const bigger = resize(k, { top: 1, bottom: 0, left: 2, rechts: 0 }, 'abgrund')
+    expect(bigger.rows).toEqual(['~~~~~~', '~~....', '~~....', '~~....'])
+    expect(bigger.zones[0]!.tiles).toEqual([
       [2, 1],
       [5, 3],
     ])
-    expect(bigger.objekte[0]!.feld).toEqual([5, 3])
-    const smaller = resize(k, { oben: 0, unten: 0, links: 0, rechts: -1 }, 'ebene')
-    expect(smaller.zeilen).toEqual(['...', '...', '...'])
-    expect(smaller.zonen[0]!.felder).toEqual([[0, 0]])
-    expect(smaller.objekte).toEqual([])
+    expect(bigger.objects[0]!.tile).toEqual([5, 3])
+    const smaller = resize(k, { top: 0, bottom: 0, left: 0, rechts: -1 }, 'ebene')
+    expect(smaller.rows).toEqual(['...', '...', '...'])
+    expect(smaller.zones[0]!.tiles).toEqual([[0, 0]])
+    expect(smaller.objects).toEqual([])
     expect(MapSchema.safeParse(bigger).success).toBe(true)
-    expect(() => resize(k, { oben: 0, unten: -3, links: 0, rechts: 0 }, 'ebene')).toThrow(/mindestens/)
+    expect(() => resize(k, { top: 0, bottom: -3, left: 0, rechts: 0 }, 'ebene')).toThrow(/mindestens/)
   })
 
   it('Begegnung verschiebt sich mit; was herausfällt, wird gemeldet', () => {
     const b = {
-      gegner: [
-        { vorlage: 'a', stufe: 1, feld: [0, 0], verhalten: 'angreifen' },
-        { vorlage: 'b', stufe: 1, feld: [3, 2], verhalten: 'angreifen', name: 'Bert' },
+      enemies: [
+        { template: 'a', level: 1, tile: [0, 0], behavior: 'attack' },
+        { template: 'b', level: 1, tile: [3, 2], behavior: 'attack', name: 'Bert' },
       ],
-      verstaerkung: [{ runde: 2, vorlage: 'a', stufe: 1, anzahl: 1, felder: [[3, 0]] }],
+      reinforcement: [{ round: 2, template: 'a', level: 1, count: 1, tiles: [[3, 0]] }],
     } as unknown as Encounter
-    const { begegnung: encounter, entfernt: removed } = moveEncounter(b, 1, 0, 4, 3)
-    expect(encounter.gegner.map((g) => g.feld)).toEqual([[1, 0]])
+    const { encounter: encounter, removed: removed } = moveEncounter(b, 1, 0, 4, 3)
+    expect(encounter.enemies.map((g) => g.tile)).toEqual([[1, 0]])
     expect(removed).toEqual(['Bert'])
-    expect(encounter.verstaerkung[0]!.felder).toEqual([])
+    expect(encounter.reinforcement[0]!.tiles).toEqual([])
   })
 
   it('Zonenfeld an/aus und Objekt setzen/entfernen', () => {
-    let k: GameMap = { ...base(), zonen: [{ id: 'z', name: 'Z', art: 'start', felder: [[0, 0]] }] }
+    let k: GameMap = { ...base(), zones: [{ id: 'z', name: 'Z', kind: 'start', tiles: [[0, 0]] }] }
     k = toggleZoneTile(k, 'z', [1, 1])
-    expect(k.zonen[0]!.felder).toEqual([
+    expect(k.zones[0]!.tiles).toEqual([
       [0, 0],
       [1, 1],
     ])
     k = toggleZoneTile(k, 'z', [0, 0])
-    expect(k.zonen[0]!.felder).toEqual([[1, 1]])
-    k = toggleObject(k, [2, 2], { name: 'Truhe', art: 'gegenstand' })
-    expect(k.objekte).toHaveLength(1)
-    k = toggleObject(k, [2, 2], { name: 'egal', art: 'tuer' })
-    expect(k.objekte).toHaveLength(0)
+    expect(k.zones[0]!.tiles).toEqual([[1, 1]])
+    k = toggleObject(k, [2, 2], { name: 'Truhe', kind: 'item' })
+    expect(k.objects).toHaveLength(1)
+    k = toggleObject(k, [2, 2], { name: 'any', kind: 'door' })
+    expect(k.objects).toHaveLength(0)
   })
 
   it('IDs aus Namen', () => {

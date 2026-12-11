@@ -40,7 +40,7 @@ npm-Workspaces (E-39), TypeScript strict, Node 22+.
 |---|---|
 | `packages/shared` | Zufall (seedbar, aus Aldgrove), Hilfsfunktionen |
 | `packages/rules` | Regelkern: Kampfwerte, Vorhersage, Schlagabtausch, Fähigkeiten-Effekte, Kampfkünste, Proben, Stufenaufstieg, EP, Bewegung, Am Boden / Todesproben |
-| `packages/content` | Spieldaten (Zod-geprüft): Klassen, Waffen, Gelände, Fähigkeiten, Kampfkünste; Schemas und Prüfung für Karten, Begegnungen, Figuren, Gegner; `testdaten/` (One-Shot, nur für Tests) |
+| `packages/content` | Spieldaten (Zod-geprüft): Klassen, Waffen, Gelände, Fähigkeiten, Kampfkünste; Schemas und Prüfung für Karten, Begegnungen, Figuren, Gegner; `fixtures/` (One-Shot, nur für Tests) |
 | `packages/game` | Live-Spiel: Spielstand, Ereignisse + Reducer, Befehle mit Regelprüfung (Bewegung, Angriff, Heilen, Phasen, SL-Eingriffe), Spielerfiguren (Erschaffung, EP, Aufstieg, Klassen, Inventar) |
 | `apps/server` | Fastify + WebSocket, `node:sqlite`; Einladungslinks, SL-Passwort, Ereignisspeicher, Musik (Hochladen, Range, Gleichlauf), liefert die Web-App aus |
 | `apps/web` | React + Vite: SVG-Karte, Einheiten-Panel mit Vorhersage, Protokoll/Chat/Proben, SL-Reiter, **Werkstatt** (Karten, Begegnungen, Szenen, Fähigkeiten, Bilder, Austausch) |

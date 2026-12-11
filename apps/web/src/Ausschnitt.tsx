@@ -21,28 +21,28 @@ export function cropStyle(url: string, a: Crop | null | undefined): CSSPropertie
 }
 
 /** Welches Bild nutzt die Krit-Einblendung? Nahaufnahme vor Porträt; dazu der Ausschnitt dieses Bildes. */
-export function critImage(base: string, images: Record<string, number>, gameState: Pick<GameState, 'ausschnitte'>) {
+export function critImage(base: string, images: Record<string, number>, gameState: Pick<GameState, 'crops'>) {
   const crit = `krit_${base}`
   const key = images[crit] ? crit : images[base] ? base : null
   if (!key) return null
-  return { schluessel: key, url: `/api/bilder/${key}?v=${images[key]}`, ausschnitt: gameState.ausschnitte?.[key] ?? null }
+  return { key: key, url: `/api/bilder/${key}?v=${images[key]}`, crop: gameState.crops?.[key] ?? null }
 }
 
 /**
  * Gesicht im Kampfgespräch (E-137): das Porträt wie auf der Marke, nicht die Krit-Nahaufnahme.
  * Eigener Ausschnitt unter `gespraech_<basis>`; ohne ihn der obere Bildteil. Ohne Porträt: die Nahaufnahme.
  */
-export function dialogueImage(base: string, images: Record<string, number>, gameState: Pick<GameState, 'ausschnitte'>) {
+export function dialogueImage(base: string, images: Record<string, number>, gameState: Pick<GameState, 'crops'>) {
   if (!images[base]) {
     const k = critImage(base, images, gameState)
-    return k ? { ...k, ausschnittSchluessel: k.schluessel } : null
+    return k ? { ...k, cropKey: k.key } : null
   }
   const cropKey = `gespraech_${base}`
   return {
-    schluessel: base,
+    key: base,
     url: `/api/bilder/${base}?v=${images[base]}`,
-    ausschnitt: gameState.ausschnitte?.[cropKey] ?? null,
-    ausschnittSchluessel: cropKey,
+    crop: gameState.crops?.[cropKey] ?? null,
+    cropKey: cropKey,
   }
 }
 
@@ -50,19 +50,19 @@ export function dialogueImage(base: string, images: Record<string, number>, game
 export function CropPicker({
   url,
   start,
-  speichern: save,
-  schliessen: close,
-  titel: trackTitle = 'Krit-Ausschnitt',
+  save: save,
+  close: close,
+  title: trackTitle = 'Krit-Ausschnitt',
 }: {
   url: string
   start: Crop | null
-  speichern: (a: Crop | null) => void
-  schliessen: () => void
-  titel?: string
+  save: (a: Crop | null) => void
+  close: () => void
+  title?: string
 }) {
   const imageRef = useRef<HTMLImageElement>(null)
   const [measure, setMeasure] = useState<{ w: number; h: number } | null>(null)
-  const [form, setForm] = useState<Crop['form']>(start?.form ?? 'kreis')
+  const [form, setForm] = useState<Crop['form']>(start?.form ?? 'circle')
   // Rahmen in Anzeige-Pixeln: Mittelpunkt und Kantenlänge
   const [r, setR] = useState<{ cx: number; cy: number; g: number } | null>(null)
   const drag = useRef<{ x: number; y: number; cx: number; cy: number } | null>(null)
@@ -115,7 +115,7 @@ export function CropPicker({
         <header className="zeile">
           <h2 className="wachsen">{trackTitle}</h2>
           <button className="leise symbol" onClick={close} aria-label="Schließen">
-            <Symbol name="schliessen" />
+            <Symbol name="close" />
           </button>
         </header>
         <p className="hinweis">Rahmen auf das Gesicht ziehen; Größe mit dem Regler oder dem Mausrad. Die Einblendung zoomt genau hierauf.</p>
@@ -138,10 +138,10 @@ export function CropPicker({
             <span className="hinweis">Vorschau</span>
             {a && <div className={`ausschnitt-vorschau ${form}`} style={cropStyle(url, a)} />}
             <div className="knopf-reihe" role="radiogroup" aria-label="Form">
-              <button role="radio" aria-checked={form === 'kreis'} className={form === 'kreis' ? 'gewaehlt' : ''} onClick={() => setForm('kreis')}>
+              <button role="radio" aria-checked={form === 'circle'} className={form === 'circle' ? 'gewaehlt' : ''} onClick={() => setForm('circle')}>
                 Kreis
               </button>
-              <button role="radio" aria-checked={form === 'quadrat'} className={form === 'quadrat' ? 'gewaehlt' : ''} onClick={() => setForm('quadrat')}>
+              <button role="radio" aria-checked={form === 'square'} className={form === 'square' ? 'gewaehlt' : ''} onClick={() => setForm('square')}>
                 Quadrat
               </button>
             </div>
@@ -182,17 +182,17 @@ export function CropPicker({
  * Ausschnitt wählen. `basis` ist der Porträt-Schlüssel („figur_ysolde“, „gegner_soldat“).
  */
 export function CritImageManager({
-  basis: base,
-  bilder: images,
-  stand: gameState,
-  befehl: command,
-  meldung: message,
+  base: base,
+  images: images,
+  state: gameState,
+  command: command,
+  message: message,
 }: {
-  basis: string
-  bilder: Record<string, number>
-  stand: GameState
-  befehl: (b: Command) => Promise<string | null>
-  meldung: (t: string | null) => void
+  base: string
+  images: Record<string, number>
+  state: GameState
+  command: (b: Command) => Promise<string | null>
+  message: (t: string | null) => void
 }) {
   const [open, setOpen] = useState(false)
   const [faceOpen, setFaceOpen] = useState(false)
@@ -204,15 +204,15 @@ export function CritImageManager({
     <div className="krit-verwaltung">
       {k ? (
         <button
-          className={`krit-ausschnitt-knopf ${k.ausschnitt?.form ?? 'kreis'}`}
-          style={cropStyle(k.url, k.ausschnitt)}
+          className={`krit-ausschnitt-knopf ${k.crop?.form ?? 'circle'}`}
+          style={cropStyle(k.url, k.crop)}
           onClick={() => setOpen(true)}
           title="Krit-Ausschnitt wählen"
           aria-label="Krit-Ausschnitt wählen"
         />
       ) : null}
       <div className="krit-knoepfe">
-        <span className="hinweis">Krit-Nahaufnahme{k ? (k.ausschnitt ? ' · Ausschnitt gesetzt' : ' · automatisch (oben im Bild)') : ''}</span>
+        <span className="hinweis">Krit-Nahaufnahme{k ? (k.crop ? ' · Ausschnitt gesetzt' : ' · automatisch (oben im Bild)') : ''}</span>
         <div className="zeile">
           {k && (
             <button className="leise" onClick={() => setOpen(true)}>
@@ -229,7 +229,7 @@ export function CritImageManager({
                 ev.target.value = ''
                 if (!file) return
                 try {
-                  await api.bildHochladen(near, file)
+                  await api.uploadImage(near, file)
                   message(null)
                 } catch (err) {
                   message((err as Error).message)
@@ -238,7 +238,7 @@ export function CritImageManager({
             />
           </label>
           {images[near] && (
-            <button className="leise" onClick={() => api.bildLoeschen(near).catch((err: Error) => message(err.message))}>
+            <button className="leise" onClick={() => api.deleteImage(near).catch((err: Error) => message(err.message))}>
               Nahaufnahme entfernen
             </button>
           )}
@@ -247,16 +247,14 @@ export function CritImageManager({
       {g && (
         <div className="krit-gesicht">
           <button
-            className={`krit-ausschnitt-knopf ${g.ausschnitt?.form ?? 'quadrat'}`}
-            style={cropStyle(g.url, g.ausschnitt)}
+            className={`krit-ausschnitt-knopf ${g.crop?.form ?? 'square'}`}
+            style={cropStyle(g.url, g.crop)}
             onClick={() => setFaceOpen(true)}
             title="Gesicht im Kampfgespräch wählen"
             aria-label="Gesicht im Kampfgespräch wählen"
           />
           <div className="krit-knoepfe">
-            <span className="hinweis">
-              Gesicht im Kampfgespräch (aus dem Porträt){g.ausschnitt ? ' · Ausschnitt gesetzt' : ' · automatisch (oben im Bild)'}
-            </span>
+            <span className="hinweis">Gesicht im Kampfgespräch (aus dem Porträt){g.crop ? ' · Ausschnitt gesetzt' : ' · automatisch (oben im Bild)'}</span>
             <div className="zeile">
               <button className="leise" onClick={() => setFaceOpen(true)}>
                 Ausschnitt …
@@ -268,11 +266,11 @@ export function CritImageManager({
       {faceOpen && g && (
         <CropPicker
           url={g.url}
-          titel="Gesicht im Kampfgespräch"
-          start={g.ausschnitt}
-          schliessen={() => setFaceOpen(false)}
-          speichern={async (a) => {
-            message(await command({ typ: 'bild_ausschnitt', schluessel: g.ausschnittSchluessel, ausschnitt: a }))
+          title="Gesicht im Kampfgespräch"
+          start={g.crop}
+          close={() => setFaceOpen(false)}
+          save={async (a) => {
+            message(await command({ type: 'image_crop', key: g.cropKey, crop: a }))
             setFaceOpen(false)
           }}
         />
@@ -280,10 +278,10 @@ export function CritImageManager({
       {open && k && (
         <CropPicker
           url={k.url}
-          start={k.ausschnitt}
-          schliessen={() => setOpen(false)}
-          speichern={async (a) => {
-            message(await command({ typ: 'bild_ausschnitt', schluessel: k.schluessel, ausschnitt: a }))
+          start={k.crop}
+          close={() => setOpen(false)}
+          save={async (a) => {
+            message(await command({ type: 'image_crop', key: k.key, crop: a }))
             setOpen(false)
           }}
         />

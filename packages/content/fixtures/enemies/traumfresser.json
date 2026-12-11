@@ -1,0 +1,42 @@
+{
+  "id": "traumfresser",
+  "name": "Traumfresser",
+  "category": "traumfresser",
+  "family": "dream_eater",
+  "role": "standard",
+  "base": {
+    "hp": 16,
+    "str": 0,
+    "mag": 6,
+    "spd": 7,
+    "dex": 6,
+    "def": 1,
+    "res": 6,
+    "lck": 2,
+    "cha": 0
+  },
+  "growthRates": {
+    "hp": 55,
+    "str": 0,
+    "mag": 45,
+    "spd": 40,
+    "dex": 40,
+    "def": 5,
+    "res": 45,
+    "lck": 20,
+    "cha": 0
+  },
+  "line": [
+    {
+      "fromLevel": 1,
+      "classId": "lore_traumfresser",
+      "weapon": "sog"
+    }
+  ],
+  "tags": [],
+  "actionsPerPhase": 1,
+  "abilities": ["erstarrung_bei_treffer", "koerperlos"],
+  "dialogues": [],
+  "old5e": "Shadow (umgefärbt)",
+  "description": "Ein Schatten, der Träume frisst."
+}

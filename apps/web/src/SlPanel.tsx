@@ -25,59 +25,59 @@ import { content, contentFor } from './inhalt.ts'
 import type { Presence } from './verbindung.ts'
 import { Symbol } from './Symbol.tsx'
 
-type Area = 'runde' | 'erkundung' | 'eingreifen' | 'begegnung' | 'szene' | 'spieler'
+type Area = 'round' | 'exploration' | 'eingreifen' | 'encounter' | 'scene' | 'player'
 
 interface Props {
   /** Musik der Szene starten (E-102). */
-  musikBefehl?: (a: MusicAction) => Promise<string | null>
-  stand: GameState
-  anwesenheit: Presence
-  auswahl: UnitState | null
-  befehl: (b: Command) => Promise<string | null>
-  rueckgaengig: () => void
-  meldung: (t: string | null) => void
-  versetzen: boolean
-  setVersetzen: (v: boolean) => void
+  musicCommand?: (a: MusicAction) => Promise<string | null>
+  state: GameState
+  presence: Presence
+  selection: UnitState | null
+  command: (b: Command) => Promise<string | null>
+  undo: () => void
+  message: (t: string | null) => void
+  relocate: boolean
+  setRelocate: (v: boolean) => void
   /** Nächster Klick auf ein Kartenfeld setzt eine Marke (E-132); null = aus. */
-  platzieren: ((x: number, y: number) => void) | null
-  setPlatzieren: (f: ((x: number, y: number) => void) | null) => void
+  placing: ((x: number, y: number) => void) | null
+  setPlacing: (f: ((x: number, y: number) => void) | null) => void
 }
 
 export function GmPanel({
-  stand: gameState,
-  anwesenheit: presence,
-  auswahl: selection,
-  befehl: command,
-  rueckgaengig: undoStep,
-  meldung: message,
-  versetzen: relocate,
-  setVersetzen: setRelocate,
-  musikBefehl: musicCommand,
-  platzieren: placing,
-  setPlatzieren: setPlacing,
+  state: gameState,
+  presence: presence,
+  selection: selection,
+  command: command,
+  undo: undoStep,
+  message: message,
+  relocate: relocate,
+  setRelocate: setRelocate,
+  musicCommand: musicCommand,
+  placing: placing,
+  setPlacing: setPlacing,
 }: Props) {
   const [name, setName] = useState('')
   const [left, setLeft] = useState<Record<string, string>>({})
-  const [encounter, setEncounter] = useState([...content.begegnungen.keys()][0] ?? '')
-  const b = content.begegnungen.get(encounter)
+  const [encounter, setEncounter] = useState([...content.encounters.keys()][0] ?? '')
+  const b = content.encounters.get(encounter)
   const [startZone, setStartZone] = useState('')
-  const zones = b ? b.startzonen : []
+  const zones = b ? b.startZones : []
   const zone = zones.includes(startZone) ? startZone : (zones[0] ?? '')
   const c = contentFor(gameState)
   const [participantChoice, setParticipants] = useState<string[] | null>(null)
   const [withDeployment, setWithDeployment] = useState(true)
-  const participants = (participantChoice ?? defaultParticipants(c, gameState)).filter((id) => c.figuren.has(id))
-  const zoneTiles = b ? (content.karten.get(b.karte)?.zonen.find((z) => z.id === zone)?.felder.length ?? 0) : 0
+  const participants = (participantChoice ?? defaultParticipants(c, gameState)).filter((id) => c.characters.has(id))
+  const zoneTiles = b ? (content.maps.get(b.map)?.zones.find((z) => z.id === zone)?.tiles.length ?? 0) : 0
 
   // Unterreiter (E-88): während der Runde zuerst „Runde“, sonst „Begegnung“ bzw. „Spieler“, solange niemand eingeladen ist
   const [area, setArea] = useState<Area>(() =>
-    gameState.begegnung ? 'runde' : gameState.erkundung ? 'erkundung' : presence.spieler.length ? 'begegnung' : 'spieler',
+    gameState.encounter ? 'round' : gameState.exploration ? 'exploration' : presence.player.length ? 'encounter' : 'player',
   )
-  const explorationRunning = !!gameState.erkundung
+  const explorationRunning = !!gameState.exploration
   useEffect(() => {
-    if (gameState.begegnung) setArea('runde')
-    else if (explorationRunning) setArea('erkundung')
-  }, [gameState.begegnung, explorationRunning])
+    if (gameState.encounter) setArea('round')
+    else if (explorationRunning) setArea('exploration')
+  }, [gameState.encounter, explorationRunning])
 
   const execute = async (x: Command) => message(await command(x))
   const showLink = (id: string, path: string) => setLeft((l) => ({ ...l, [id]: `${location.origin}${path}` }))
@@ -87,12 +87,12 @@ export function GmPanel({
       <nav className="unterreiter" aria-label="Bereiche der Spielleitung">
         {(
           [
-            ['runde', 'Runde'],
-            ['erkundung', 'Erkundung'],
+            ['round', 'Runde'],
+            ['exploration', 'Erkundung'],
             ['eingreifen', 'Eingreifen'],
-            ['begegnung', 'Begegnung'],
-            ['szene', 'Szene'],
-            ['spieler', 'Spieler'],
+            ['encounter', 'Begegnung'],
+            ['scene', 'Szene'],
+            ['player', 'Spieler'],
           ] as Array<[Area, string]>
         ).map(([k, t]) => (
           <button key={k} aria-pressed={area === k} onClick={() => setArea(k)}>
@@ -100,33 +100,33 @@ export function GmPanel({
           </button>
         ))}
       </nav>
-      {area === 'runde' && !gameState.begegnung && (
+      {area === 'round' && !gameState.encounter && (
         <section className="panel leer-hinweis">
           <p className="hinweis">Kein Kampf läuft. Unter „Begegnung“ einen starten oder unter „Erkundung“ auf der Karte beginnen.</p>
         </section>
       )}
-      {area === 'runde' && gameState.begegnung && (gameState.ankuendigungen?.length ?? 0) > 0 && (
+      {area === 'round' && gameState.encounter && (gameState.announcements?.length ?? 0) > 0 && (
         <section className="panel">
-          <Announcements stand={gameState} ausfuehren={execute} />
+          <Announcements state={gameState} execute={execute} />
         </section>
       )}
-      {area === 'runde' && gameState.begegnung && gameState.phase === 'gegner' && (
+      {area === 'round' && gameState.encounter && gameState.phase === 'enemy' && (
         <section className="panel">
-          <EnemyTurn stand={gameState} ausfuehren={execute} />
+          <EnemyTurn state={gameState} execute={execute} />
         </section>
       )}
-      {area === 'erkundung' && (
+      {area === 'exploration' && (
         <ExplorationControls
-          stand={gameState}
-          ausfuehren={execute}
-          teilnehmer={participants}
-          setTeilnehmer={setParticipants}
-          platzieren={placing}
-          setPlatzieren={setPlacing}
+          state={gameState}
+          execute={execute}
+          participants={participants}
+          setParticipants={setParticipants}
+          placing={placing}
+          setPlacing={setPlacing}
         />
       )}
-      {area === 'szene' && <SceneControls stand={gameState} anwesenheit={presence} ausfuehren={execute} musikBefehl={musicCommand} />}
-      {area === 'spieler' && (
+      {area === 'scene' && <SceneControls state={gameState} presence={presence} execute={execute} musicCommand={musicCommand} />}
+      {area === 'player' && (
         <>
           <section className="panel">
             <h2>Spieler einladen</h2>
@@ -136,8 +136,8 @@ export function GmPanel({
                 ev.preventDefault()
                 if (!name.trim()) return
                 try {
-                  const r = await api.spielerEinladen(name.trim())
-                  showLink(r.id, r.pfad)
+                  const r = await api.invitePlayer(name.trim())
+                  showLink(r.id, r.path)
                   setName('')
                   message(null)
                 } catch (err) {
@@ -149,21 +149,21 @@ export function GmPanel({
               <button type="submit">Link erstellen</button>
             </form>
             <ul className="liste">
-              {presence.spieler.map((s) => {
+              {presence.player.map((s) => {
                 const online = presence.online.some((o) => o.id === s.id)
                 return (
                   <li key={s.id}>
                     <div className="zeile">
                       <span className={online ? 'punkt online' : 'punkt'} aria-label={online ? 'online' : 'offline'} />
                       <strong>{s.name}</strong>
-                      {s.widerrufen && <span className="warn">widerrufen</span>}
+                      {s.revoked && <span className="warn">widerrufen</span>}
                       <span className="wachsen" />
                       <button
                         className="leise"
                         onClick={async () => {
                           try {
-                            const r = await api.neuerLink(s.id)
-                            showLink(s.id, r.pfad)
+                            const r = await api.newLink(s.id)
+                            showLink(s.id, r.path)
                           } catch (err) {
                             message((err as Error).message)
                           }
@@ -171,8 +171,8 @@ export function GmPanel({
                       >
                         Neuer Link
                       </button>
-                      {!s.widerrufen && (
-                        <button className="leise" onClick={() => api.spielerWiderrufen(s.id).catch((e: Error) => message(e.message))}>
+                      {!s.revoked && (
+                        <button className="leise" onClick={() => api.revokePlayer(s.id).catch((e: Error) => message(e.message))}>
                           Sperren
                         </button>
                       )}
@@ -189,19 +189,19 @@ export function GmPanel({
             <h2>Erben zuteilen</h2>
             <p className="hinweis">Spielerfiguren steuert automatisch, wer sie erschaffen hat.</p>
             <div className="raster-2">
-              {[...content.figuren.values()].map((f) => (
+              {[...content.characters.values()].map((f) => (
                 <label key={f.id}>
                   {f.name.split(' ')[0]}
                   <select
-                    value={gameState.zuteilung[f.id] ?? ''}
+                    value={gameState.assignment[f.id] ?? ''}
                     onChange={(ev) => {
-                      const sp = presence.spieler.find((s) => s.id === ev.target.value)
-                      execute({ typ: 'zuteilen', figur: f.id, spieler: ev.target.value || null, ...(sp ? { spielerName: sp.name } : {}) })
+                      const sp = presence.player.find((s) => s.id === ev.target.value)
+                      execute({ type: 'assign', character: f.id, player: ev.target.value || null, ...(sp ? { playerName: sp.name } : {}) })
                     }}
                   >
                     <option value="">Spielleitung</option>
-                    {presence.spieler
-                      .filter((s) => !s.widerrufen)
+                    {presence.player
+                      .filter((s) => !s.revoked)
                       .map((s) => (
                         <option key={s.id} value={s.id}>
                           {s.name}
@@ -226,7 +226,7 @@ export function GmPanel({
         </>
       )}
 
-      {area === 'begegnung' && !gameState.begegnung && Object.values(gameState.figuren).some((f) => f.status === 'freigegeben') && (
+      {area === 'encounter' && !gameState.encounter && Object.values(gameState.characters).some((f) => f.status === 'released') && (
         <section className="panel">
           <h2>Kapitel und Lager</h2>
           <p className="hinweis">
@@ -234,16 +234,16 @@ export function GmPanel({
             her.
           </p>
           <ul className="liste klein">
-            {Object.values(gameState.figuren)
-              .filter((f) => f.status === 'freigegeben')
+            {Object.values(gameState.characters)
+              .filter((f) => f.status === 'released')
               .map((f) => (
                 <li key={f.id}>
-                  <strong>{f.erschaffung.name}</strong>{' '}
-                  {f.kapitel ? (
+                  <strong>{f.creation.name}</strong>{' '}
+                  {f.chapter ? (
                     <span className="hinweis">
-                      HP {f.kapitel.hp}
-                      {f.kapitel.wunden ? ` · ${f.kapitel.wunden} ${f.kapitel.wunden === 1 ? 'Wunde' : 'Wunden'}` : ''}
-                      {f.kapitel.erstarrung ? ` · Erstarrung ${f.kapitel.erstarrung}` : ''}
+                      HP {f.chapter.hp}
+                      {f.chapter.wounds ? ` · ${f.chapter.wounds} ${f.chapter.wounds === 1 ? 'Wunde' : 'Wunden'}` : ''}
+                      {f.chapter.torpor ? ` · Erstarrung ${f.chapter.torpor}` : ''}
                     </span>
                   ) : (
                     <span className="hinweis">ausgeruht</span>
@@ -253,10 +253,10 @@ export function GmPanel({
           </ul>
           <div className="knopf-reihe">
             <button
-              onClick={() => execute({ typ: 'lager_aufschlagen' })}
+              onClick={() => execute({ type: 'make_camp' })}
               disabled={
-                !Object.values(gameState.figuren).some((f) => f.kapitel) &&
-                !Object.values(gameState.einheiten).some((e) => e.seite === 'spieler' && e.hp < e.maxHp)
+                !Object.values(gameState.characters).some((f) => f.chapter) &&
+                !Object.values(gameState.units).some((e) => e.side === 'player' && e.hp < e.maxHp)
               }
             >
               Lager aufschlagen
@@ -264,15 +264,15 @@ export function GmPanel({
           </div>
         </section>
       )}
-      {area === 'begegnung' && (
+      {area === 'encounter' && (
         <section className="panel">
           <h2>Begegnung</h2>
           <label>
             Begegnung
             <select id="sl-begegnung" value={encounter} onChange={(e) => setEncounter(e.target.value)}>
-              {[...content.begegnungen.values()].map((x) => (
+              {[...content.encounters.values()].map((x) => (
                 <option key={x.id} value={x.id}>
-                  {x.ort} – {x.name}
+                  {x.place} – {x.name}
                 </option>
               ))}
             </select>
@@ -283,7 +283,7 @@ export function GmPanel({
               <select id="sl-startzone" value={zone} onChange={(e) => setStartZone(e.target.value)}>
                 {zones.map((z) => (
                   <option key={z} value={z}>
-                    {content.karten.get(b!.karte)!.zonen.find((x) => x.id === z)?.name ?? z}
+                    {content.maps.get(b!.map)!.zones.find((x) => x.id === z)?.name ?? z}
                   </option>
                 ))}
               </select>
@@ -291,13 +291,13 @@ export function GmPanel({
           )}
           {b && (
             <details>
-              <summary>Sonderregeln ({b.regeln.length})</summary>
+              <summary>Sonderregeln ({b.rules.length})</summary>
               <ul className="regeln">
-                {b.regeln.map((r, i) => (
+                {b.rules.map((r, i) => (
                   <li key={i}>{r}</li>
                 ))}
                 <li>
-                  <strong>Sieg:</strong> {b.siegbedingung}
+                  <strong>Sieg:</strong> {b.victoryCondition}
                 </li>
               </ul>
             </details>
@@ -306,17 +306,17 @@ export function GmPanel({
             <legend>
               Es kämpfen mit ({participants.length}/{zoneTiles} Startfelder)
             </legend>
-            {[...c.figuren.values()].map((f) => (
+            {[...c.characters.values()].map((f) => (
               <label key={f.id} className="check">
                 <input
                   type="checkbox"
                   checked={participants.includes(f.id)}
-                  disabled={(gameState.figuren[f.id]?.kapitel?.wunden ?? 0) >= WOUND_LIMIT}
+                  disabled={(gameState.characters[f.id]?.chapter?.wounds ?? 0) >= WOUND_LIMIT}
                   onChange={(e) => setParticipants(e.target.checked ? [...participants, f.id] : participants.filter((x) => x !== f.id))}
                 />
                 {f.name.split(' ')[0]}
-                {gameState.figuren[f.id] ? ' (Spielerfigur)' : f.begleiter ? ' (Begleiter)' : ''}
-                {(gameState.figuren[f.id]?.kapitel?.wunden ?? 0) >= WOUND_LIMIT && (
+                {gameState.characters[f.id] ? ' (Spielerfigur)' : f.companion ? ' (Begleiter)' : ''}
+                {(gameState.characters[f.id]?.chapter?.wounds ?? 0) >= WOUND_LIMIT && (
                   <span className="warn"> – {WOUND_LIMIT} Wunden, bis zum Lager nicht einsetzbar</span>
                 )}
               </label>
@@ -326,44 +326,44 @@ export function GmPanel({
             <label className="check" title="Die Spieler stellen ihre Einheiten in der Startzone um; du beginnst dann den Kampf">
               <input type="checkbox" checked={withDeployment} onChange={(e) => setWithDeployment(e.target.checked)} /> Aufstellung vor dem Kampf
             </label>
-            {gameState.erkundung && (
+            {gameState.exploration && (
               <p className="hinweis">Während der Erkundung beginnt der Kampf auf der Karte: Reiter „Erkundung“, „Kampf hier beginnen“.</p>
             )}
             <button
               className="primaer"
-              disabled={!!gameState.erkundung}
+              disabled={!!gameState.exploration}
               onClick={() =>
-                execute({ typ: 'begegnung_starten', begegnung: encounter, startzone: zone, teilnehmer: participants, aufstellung: withDeployment })
+                execute({ type: 'start_encounter', encounter: encounter, startZone: zone, participants: participants, deployment: withDeployment })
               }
             >
-              {gameState.begegnung ? 'Neu starten' : 'Starten'}
+              {gameState.encounter ? 'Neu starten' : 'Starten'}
             </button>
-            {gameState.begegnung && (
-              <button title="Abrupt beenden, ohne Sieg oder Niederlage" onClick={() => execute({ typ: 'begegnung_beenden' })}>
-                {gameState.ausgang ? 'Abschließen' : gameState.erkundung ? 'Kampf abbrechen' : 'Abbrechen'}
+            {gameState.encounter && (
+              <button title="Abrupt beenden, ohne Sieg oder Niederlage" onClick={() => execute({ type: 'end_encounter' })}>
+                {gameState.outcome ? 'Abschließen' : gameState.exploration ? 'Kampf abbrechen' : 'Abbrechen'}
               </button>
             )}
           </div>
         </section>
       )}
 
-      {area === 'runde' && gameState.begegnung && (
+      {area === 'round' && gameState.encounter && (
         <section className="panel">
           <h2>
-            {gameState.runde === 0 ? 'Hinterhalt' : `Runde ${gameState.runde}`} · {gameState.phase === 'spieler' ? 'Spielerphase' : 'Gegnerphase'}
+            {gameState.round === 0 ? 'Hinterhalt' : `Runde ${gameState.round}`} · {gameState.phase === 'player' ? 'Spielerphase' : 'Gegnerphase'}
           </h2>
-          {gameState.erkundung && <p className="hinweis">Kampf auf der Erkundungskarte: Nach dem Abschließen geht die Erkundung hier weiter.</p>}
-          <OutcomeControls stand={gameState} ausfuehren={execute} />
-          <Victory stand={gameState} ausfuehren={execute} />
+          {gameState.exploration && <p className="hinweis">Kampf auf der Erkundungskarte: Nach dem Abschließen geht die Erkundung hier weiter.</p>}
+          <OutcomeControls state={gameState} execute={execute} />
+          <Victory state={gameState} execute={execute} />
           <div className="knopf-reihe">
-            <button className="primaer" onClick={() => execute({ typ: 'phase_beenden' })}>
-              {gameState.phase === 'spieler' ? 'Spielerphase beenden' : 'Gegnerphase beenden'}
+            <button className="primaer" onClick={() => execute({ type: 'end_phase' })}>
+              {gameState.phase === 'player' ? 'Spielerphase beenden' : 'Gegnerphase beenden'}
             </button>
             <button onClick={undoStep}>
-              <Symbol name="zurueck" /> Letzten Schritt zurücknehmen
+              <Symbol name="undo" /> Letzten Schritt zurücknehmen
             </button>
           </div>
-          <Reinforcement stand={gameState} ausfuehren={execute} />
+          <Reinforcement state={gameState} execute={execute} />
         </section>
       )}
 
@@ -375,9 +375,9 @@ export function GmPanel({
       {area === 'eingreifen' && selection && (
         <section className="panel">
           <h2>Eingreifen: {selection.name}</h2>
-          {selection.barriere && <BarrierTool e={selection} stand={gameState} ausfuehren={execute} />}
-          <Announce e={selection} stand={gameState} ausfuehren={execute} />
-          <GiveItem id={selection.id} ausfuehren={execute} />
+          {selection.barrier && <BarrierTool e={selection} state={gameState} execute={execute} />}
+          <Announce e={selection} state={gameState} execute={execute} />
+          <GiveItem id={selection.id} execute={execute} />
           <div className="raster-2">
             <label>
               HP
@@ -388,15 +388,15 @@ export function GmPanel({
                 max={selection.maxHp}
                 defaultValue={selection.hp}
                 key={`${selection.id}-${selection.hp}`}
-                onBlur={(e) => execute({ typ: 'sl_einheit', id: selection.id, patch: { hp: Math.max(0, Math.min(selection.maxHp, Number(e.target.value))) } })}
+                onBlur={(e) => execute({ type: 'gm_unit', id: selection.id, patch: { hp: Math.max(0, Math.min(selection.maxHp, Number(e.target.value))) } })}
               />
             </label>
             <label>
               Erstarrung
               <select
                 id="sl-erstarrung"
-                value={selection.erstarrung}
-                onChange={(e) => execute({ typ: 'sl_einheit', id: selection.id, patch: { erstarrung: Number(e.target.value) } })}
+                value={selection.torpor}
+                onChange={(e) => execute({ type: 'gm_unit', id: selection.id, patch: { torpor: Number(e.target.value) } })}
               >
                 {[0, 1, 2, 3, 4].map((n) => (
                   <option key={n} value={n}>
@@ -408,23 +408,23 @@ export function GmPanel({
           </div>
           <fieldset className="zustaende-wahl">
             <legend>Zustände</legend>
-            {(['festgesetzt', 'handlungsunfaehig', 'beschwert', 'markiert', 'gestaerkt'] as StatusKind[]).map((kind) => (
-              <label key={kind} className="check" title={kind === 'gestaerkt' ? 'bis Ende dieser Phase' : 'bis Ende der nächsten eigenen Phase'}>
+            {(['rooted', 'incapacitated', 'burdened', 'marked', 'empowered'] as StatusKind[]).map((kind) => (
+              <label key={kind} className="check" title={kind === 'empowered' ? 'bis Ende dieser Phase' : 'bis Ende der nächsten eigenen Phase'}>
                 <input
                   type="checkbox"
                   checked={hasStatus(selection, kind)}
                   onChange={(ev) =>
                     execute({
-                      typ: 'sl_einheit',
+                      type: 'gm_unit',
                       id: selection.id,
                       patch: {
-                        zustaende: ev.target.checked
-                          ? withStatus(selection.zustaende, {
-                              art: kind,
-                              quelle: 'SL',
-                              bis: kind === 'gestaerkt' ? thisPhaseEnd(gameState) : nextPhaseEnd(gameState, selection.seite),
+                        statuses: ev.target.checked
+                          ? withStatus(selection.statuses, {
+                              kind: kind,
+                              source: 'SL',
+                              until: kind === 'empowered' ? thisPhaseEnd(gameState) : nextPhaseEnd(gameState, selection.side),
                             })
-                          : (selection.zustaende ?? []).filter((z) => z.art !== kind),
+                          : (selection.statuses ?? []).filter((z) => z.kind !== kind),
                       },
                     })
                   }
@@ -437,17 +437,15 @@ export function GmPanel({
             <button className={relocate ? 'primaer' : ''} onClick={() => setRelocate(!relocate)}>
               {relocate ? 'Feld anklicken …' : 'Versetzen'}
             </button>
-            <button onClick={() => execute({ typ: 'sl_einheit', id: selection.id, patch: { hatBewegt: false, hatGehandelt: false } })}>Zug zurückgeben</button>
-            {selection.amBoden ? (
-              <button onClick={() => execute({ typ: 'sl_einheit', id: selection.id, patch: { amBoden: null, hp: Math.max(1, selection.hp) } })}>
+            <button onClick={() => execute({ type: 'gm_unit', id: selection.id, patch: { hasMoved: false, hasActed: false } })}>Zug zurückgeben</button>
+            {selection.downed ? (
+              <button onClick={() => execute({ type: 'gm_unit', id: selection.id, patch: { downed: null, hp: Math.max(1, selection.hp) } })}>
                 Aufstehen lassen
               </button>
             ) : (
-              selection.seite === 'spieler' && (
+              selection.side === 'player' && (
                 <button
-                  onClick={() =>
-                    execute({ typ: 'sl_einheit', id: selection.id, patch: { hp: 0, amBoden: { kind: 'countdown', remaining: 2, carried: false } } })
-                  }
+                  onClick={() => execute({ type: 'gm_unit', id: selection.id, patch: { hp: 0, downed: { kind: 'countdown', remaining: 2, carried: false } } })}
                 >
                   Zu Boden
                 </button>
@@ -455,10 +453,10 @@ export function GmPanel({
             )}
             <button
               onClick={() =>
-                execute({ typ: 'sl_einheit', id: selection.id, patch: { aktiv: !selection.aktiv, status: selection.aktiv ? 'zurueckgezogen' : 'kampfbereit' } })
+                execute({ type: 'gm_unit', id: selection.id, patch: { active: !selection.active, status: selection.active ? 'retreated' : 'ready' } })
               }
             >
-              {selection.aktiv ? 'Vom Feld nehmen' : 'Aufs Feld'}
+              {selection.active ? 'Vom Feld nehmen' : 'Aufs Feld'}
             </button>
           </div>
         </section>
@@ -468,22 +466,22 @@ export function GmPanel({
 }
 
 /** Kreise einer Barriere (E-124): Anzeige, Siegel lösen (die Wende), Kreis brechen (ein gesprochener Satz). */
-function BarrierTool({ e, stand: gameState, ausfuehren: execute }: { e: UnitState; stand: GameState; ausfuehren: (b: Command) => Promise<void> | void }) {
-  const b = e.barriere!
-  const total = content.gegner.get(e.quelle.kind === 'gegner' ? e.quelle.vorlage : '')?.barriere?.kreise ?? b.kreise
-  const heirs = Object.values(gameState.einheiten).filter((u) => u.seite === 'spieler' && u.aktiv)
+function BarrierTool({ e, state: gameState, execute: execute }: { e: UnitState; state: GameState; execute: (b: Command) => Promise<void> | void }) {
+  const b = e.barrier!
+  const total = content.enemies.get(e.source.kind === 'enemy' ? e.source.template : '')?.barrier?.circles ?? b.circles
+  const heirs = Object.values(gameState.units).filter((u) => u.side === 'player' && u.active)
   const [who, setWho] = useState('')
   return (
     <fieldset>
       <legend>Kreise (Barriere)</legend>
-      <div className="barriere-anzeige" aria-label={`${b.kreise} von ${total} Kreisen`}>
+      <div className="barriere-anzeige" aria-label={`${b.circles} von ${total} Kreisen`}>
         {Array.from({ length: total }, (_, i) => (
-          <span key={i} className={`kreis ${i >= b.kreise ? 'gebrochen' : b.versiegelt ? 'versiegelt' : ''}`} />
+          <span key={i} className={`circle ${i >= b.circles ? 'gebrochen' : b.sealed ? 'versiegelt' : ''}`} />
         ))}
-        <span className="hinweis klein">{b.versiegelt ? 'versiegelt – Treffer bewirken nichts' : `äußerer Kreis ${b.punkte}/${b.max}`}</span>
+        <span className="hinweis klein">{b.sealed ? 'versiegelt – Treffer bewirken nichts' : `äußerer Kreis ${b.points}/${b.max}`}</span>
       </div>
       <div className="knopf-reihe">
-        {b.versiegelt && <button onClick={() => execute({ typ: 'barriere_oeffnen', id: e.id })}>Siegel lösen (die Wende)</button>}
+        {b.sealed && <button onClick={() => execute({ type: 'open_barrier', id: e.id })}>Siegel lösen (die Wende)</button>}
         <select value={who} onChange={(x) => setWho(x.target.value)} aria-label="Wer spricht den Satz?">
           <option value="">ohne Grund</option>
           {heirs.map((u) => (
@@ -492,7 +490,7 @@ function BarrierTool({ e, stand: gameState, ausfuehren: execute }: { e: UnitStat
             </option>
           ))}
         </select>
-        <button disabled={b.kreise <= 0} onClick={() => execute({ typ: 'kreis_brechen', id: e.id, ...(who ? { grund: `${who} spricht den Satz` } : {}) })}>
+        <button disabled={b.circles <= 0} onClick={() => execute({ type: 'break_circle', id: e.id, ...(who ? { reason: `${who} spricht den Satz` } : {}) })}>
           Kreis brechen
         </button>
       </div>
@@ -501,14 +499,14 @@ function BarrierTool({ e, stand: gameState, ausfuehren: execute }: { e: UnitStat
 }
 
 /** Gambit ankündigen (E-124): Die Felder leuchten für alle, bis die SL die Seite ausführt. */
-function Announce({ e, stand: gameState, ausfuehren: execute }: { e: UnitState; stand: GameState; ausfuehren: (b: Command) => Promise<void> | void }) {
+function Announce({ e, state: gameState, execute: execute }: { e: UnitState; state: GameState; execute: (b: Command) => Promise<void> | void }) {
   const c = contentFor(gameState)
-  const gambits = [...c.faehigkeiten.values()]
-    .filter((f) => f.effekte.some((x) => x.typ === 'gambit'))
+  const gambits = [...c.abilities.values()]
+    .filter((f) => f.effects.some((x) => x.type === 'gambit'))
     .filter(
       (f) =>
         gambitAnnounceable(c, gameState, e, f.id).length > 0 &&
-        (e.quelle.kind === 'gegner' ? c.gegner.get(e.quelle.vorlage)?.faehigkeiten.includes(f.id) : false),
+        (e.source.kind === 'enemy' ? c.enemies.get(e.source.template)?.abilities.includes(f.id) : false),
     )
   if (!gambits.length) return null
   return (
@@ -519,7 +517,7 @@ function Announce({ e, stand: gameState, ausfuehren: execute }: { e: UnitState; 
           <strong>{f.name}</strong>
           <div className="knopf-reihe">
             {gambitAnnounceable(c, gameState, e, f.id).map((o) => (
-              <button key={o.id} onClick={() => execute({ typ: 'ankuendigen', id: e.id, faehigkeit: f.id, option: o.id })}>
+              <button key={o.id} onClick={() => execute({ type: 'announce', id: e.id, ability: f.id, option: o.id })}>
                 {o.text}
               </button>
             ))}
@@ -531,28 +529,28 @@ function Announce({ e, stand: gameState, ausfuehren: execute }: { e: UnitState; 
 }
 
 /** Angekündigte Seiten (E-124): ausführen (in der Phase der Einheit) oder verwerfen. */
-function Announcements({ stand: gameState, ausfuehren: execute }: { stand: GameState; ausfuehren: (b: Command) => Promise<void> | void }) {
+function Announcements({ state: gameState, execute: execute }: { state: GameState; execute: (b: Command) => Promise<void> | void }) {
   return (
     <>
       <h2>Angekündigt</h2>
       <ul className="ankuendigungen">
-        {(gameState.ankuendigungen ?? []).map((a) => {
-          const from = gameState.einheiten[a.von]
-          const turnOf = from && from.seite === gameState.phase && !from.hatGehandelt
+        {(gameState.announcements ?? []).map((a) => {
+          const from = gameState.units[a.from]
+          const turnOf = from && from.side === gameState.phase && !from.hasActed
           return (
             <li key={a.id}>
               <span>
-                {from?.name}: <strong>{content.faehigkeiten.get(a.faehigkeit)?.name ?? a.faehigkeit}</strong> · {a.felder.length} Felder
+                {from?.name}: <strong>{content.abilities.get(a.ability)?.name ?? a.ability}</strong> · {a.tiles.length} Felder
               </span>
               <button
                 className="primaer"
                 disabled={!turnOf}
                 title={turnOf ? '' : 'In der Phase der Einheit, solange sie handeln kann'}
-                onClick={() => execute({ typ: 'angekuendigtes_ausfuehren', ankuendigung: a.id })}
+                onClick={() => execute({ type: 'execute_announced', announcement: a.id })}
               >
                 Ausführen
               </button>
-              <button className="leise" onClick={() => execute({ typ: 'ankuendigung_verwerfen', ankuendigung: a.id })}>
+              <button className="leise" onClick={() => execute({ type: 'discard_announcement', announcement: a.id })}>
                 Verwerfen
               </button>
             </li>
@@ -564,7 +562,7 @@ function Announcements({ stand: gameState, ausfuehren: execute }: { stand: GameS
 }
 
 /** Gegnerphase (E-78): Vorschlag je Gegner, einzeln oder alle ausführen. Von Hand ziehen geht weiterhin. */
-function EnemyTurn({ stand: gameState, ausfuehren: execute }: { stand: GameState; ausfuehren: (b: Command) => Promise<void> | void }) {
+function EnemyTurn({ state: gameState, execute: execute }: { state: GameState; execute: (b: Command) => Promise<void> | void }) {
   const [running, setRunning] = useState(false)
   const c = contentFor(gameState)
   const open = openEnemies(gameState)
@@ -578,7 +576,7 @@ function EnemyTurn({ stand: gameState, ausfuehren: execute }: { stand: GameState
     <div className="gegnerzug">
       <div className="zeile">
         <strong className="wachsen">Gegnerzug ({open.length} offen)</strong>
-        <button className="primaer" disabled={running} onClick={() => go({ typ: 'gegner_zug' })}>
+        <button className="primaer" disabled={running} onClick={() => go({ type: 'enemy_turn' })}>
           Alle ausführen
         </button>
       </div>
@@ -589,11 +587,11 @@ function EnemyTurn({ stand: gameState, ausfuehren: execute }: { stand: GameState
             <li key={e.id} className="gegnerzug-zeile">
               <span>
                 <strong>{e.name}</strong>
-                {v && (v.feld[0] !== e.x || v.feld[1] !== e.y) ? ` → [${v.feld[0]}, ${v.feld[1]}]` : ''}
+                {v && (v.tile[0] !== e.x || v.tile[1] !== e.y) ? ` → [${v.tile[0]}, ${v.tile[1]}]` : ''}
                 <br />
                 <span className="hinweis">{v?.text ?? '–'}</span>
               </span>
-              <button disabled={running || !v} onClick={() => go({ typ: 'gegner_zug', id: e.id })}>
+              <button disabled={running || !v} onClick={() => go({ type: 'enemy_turn', id: e.id })}>
                 Ausführen
               </button>
             </li>
@@ -609,24 +607,24 @@ function EnemyTurn({ stand: gameState, ausfuehren: execute }: { stand: GameState
  * Sieg, Niederlage, Abbruch (E-138). Steht der Ausgang fest, sehen alle die Einblendung über der Karte;
  * „Abschließen“ beendet die Begegnung damit, „Weiterkämpfen“ nimmt ihn zurück (dann nicht mehr von selbst).
  */
-function OutcomeControls({ stand: gameState, ausfuehren: execute }: { stand: GameState; ausfuehren: (b: Command) => void }) {
-  const a = gameState.ausgang
+function OutcomeControls({ state: gameState, execute: execute }: { state: GameState; execute: (b: Command) => void }) {
+  const a = gameState.outcome
   if (a)
     return (
-      <div className={`ausgang-steuerung ${a.art}`} role="status">
+      <div className={`ausgang-steuerung ${a.kind}`} role="status">
         <p>
-          <strong>{a.art === 'sieg' ? 'Sieg' : 'Niederlage'}</strong>
+          <strong>{a.kind === 'victory' ? 'Sieg' : 'Niederlage'}</strong>
           {a.auto ? ' – von selbst erkannt' : ''}
-          {a.grund ? `: ${a.grund}` : ''}. Alle sehen die Einblendung; die Karte ist gesperrt.
+          {a.reason ? `: ${a.reason}` : ''}. Alle sehen die Einblendung; die Karte ist gesperrt.
         </p>
         <div className="knopf-reihe">
-          <button className="primaer" onClick={() => execute({ typ: 'begegnung_beenden' })}>
+          <button className="primaer" onClick={() => execute({ type: 'end_encounter' })}>
             Abschließen
           </button>
           <button
             className="leise"
             title="Ausgang zurücknehmen; in dieser Begegnung dann nicht mehr von selbst"
-            onClick={() => execute({ typ: 'begegnung_ausgang', art: null })}
+            onClick={() => execute({ type: 'encounter_outcome', kind: null })}
           >
             Zurücknehmen, weiterkämpfen
           </button>
@@ -635,13 +633,13 @@ function OutcomeControls({ stand: gameState, ausfuehren: execute }: { stand: Gam
     )
   return (
     <div className="knopf-reihe">
-      <button title="Sieg ausrufen: Einblendung für alle, dann abschließen" onClick={() => execute({ typ: 'begegnung_ausgang', art: 'sieg' })}>
+      <button title="Sieg ausrufen: Einblendung für alle, dann abschließen" onClick={() => execute({ type: 'encounter_outcome', kind: 'victory' })}>
         Gewonnen
       </button>
-      <button title="Niederlage ausrufen: Einblendung für alle, dann abschließen" onClick={() => execute({ typ: 'begegnung_ausgang', art: 'niederlage' })}>
+      <button title="Niederlage ausrufen: Einblendung für alle, dann abschließen" onClick={() => execute({ type: 'encounter_outcome', kind: 'defeat' })}>
         Verloren
       </button>
-      <button className="leise" title="Abrupt beenden, ohne Sieg oder Niederlage" onClick={() => execute({ typ: 'begegnung_beenden' })}>
+      <button className="leise" title="Abrupt beenden, ohne Sieg oder Niederlage" onClick={() => execute({ type: 'end_encounter' })}>
         Begegnung abbrechen
       </button>
     </div>
@@ -649,29 +647,29 @@ function OutcomeControls({ stand: gameState, ausfuehren: execute }: { stand: Gam
 }
 
 /** Sieg-Hinweis (E-80): Bedingung erfüllt, aber kein Ausgang (die SL hat ihn zurückgenommen, E-138). */
-function Victory({ stand: gameState, ausfuehren: execute }: { stand: GameState; ausfuehren: (b: Command) => void }) {
+function Victory({ state: gameState, execute: execute }: { state: GameState; execute: (b: Command) => void }) {
   const s = victoryState(contentFor(gameState), gameState)
-  if (!s?.erfuellt || gameState.ausgang) return null
-  const b = gameState.begegnung ? content.begegnungen.get(gameState.begegnung) : undefined
+  if (!s?.fulfilled || gameState.outcome) return null
+  const b = gameState.encounter ? content.encounters.get(gameState.encounter) : undefined
   return (
-    <div className="sieg" role="status">
+    <div className="victory" role="status">
       <strong>
         Sieg?{' '}
-        {s.zeilen
-          .filter((z) => z.erfuellt)
+        {s.rows
+          .filter((z) => z.fulfilled)
           .map((z) => z.text)
           .join(' · ')}{' '}
         – erfüllt.
       </strong>
-      {b && <p className="hinweis">Siegbedingung: {b.siegbedingung}</p>}
+      {b && <p className="hinweis">Siegbedingung: {b.victoryCondition}</p>}
       <button
         className="primaer"
         onClick={() =>
           execute({
-            typ: 'begegnung_ausgang',
-            art: 'sieg',
-            grund: s.zeilen
-              .filter((z) => z.erfuellt)
+            type: 'encounter_outcome',
+            kind: 'victory',
+            reason: s.rows
+              .filter((z) => z.fulfilled)
               .map((z) => z.text)
               .join(' · '),
           })
@@ -683,8 +681,8 @@ function Victory({ stand: gameState, ausfuehren: execute }: { stand: GameState; 
   )
 }
 
-function Reinforcement({ stand: gameState, ausfuehren: execute }: { stand: GameState; ausfuehren: (b: Command) => void }) {
-  const waitingOnes = Object.values(gameState.einheiten).filter((e) => !e.aktiv && e.status === 'wartet_auf_einsatz')
+function Reinforcement({ state: gameState, execute: execute }: { state: GameState; execute: (b: Command) => void }) {
+  const waitingOnes = Object.values(gameState.units).filter((e) => !e.active && e.status === 'awaiting_deployment')
   if (waitingOnes.length === 0) return null
   return (
     <div>
@@ -694,11 +692,9 @@ function Reinforcement({ stand: gameState, ausfuehren: execute }: { stand: GameS
           <li key={e.id} className="gegnerzug-zeile">
             <span>
               {e.name}{' '}
-              <span className="hinweis">
-                {e.einsatz ? `Runde ${e.einsatz.runde}${e.einsatz.bedingung ? ` · Bedingung: ${e.einsatz.bedingung}` : ' · automatisch'}` : ''}
-              </span>
+              <span className="hinweis">{e.use ? `Runde ${e.use.round}${e.use.condition ? ` · Bedingung: ${e.use.condition}` : ' · automatisch'}` : ''}</span>
             </span>
-            <button onClick={() => execute({ typ: 'sl_einheit', id: e.id, patch: { aktiv: true, status: 'kampfbereit' } })}>Jetzt</button>
+            <button onClick={() => execute({ type: 'gm_unit', id: e.id, patch: { active: true, status: 'ready' } })}>Jetzt</button>
           </li>
         ))}
       </ul>
@@ -708,37 +704,37 @@ function Reinforcement({ stand: gameState, ausfuehren: execute }: { stand: GameS
 
 /** Erkundung (E-132): beginnen, Bereiche aufdecken, Bewegung anhalten, Marken, Kampf hier beginnen, beenden. */
 function ExplorationControls({
-  stand: gameState,
-  ausfuehren: execute,
-  teilnehmer: participants,
-  setTeilnehmer: setParticipants,
-  platzieren: placing,
-  setPlatzieren: setPlacing,
+  state: gameState,
+  execute: execute,
+  participants: participants,
+  setParticipants: setParticipants,
+  placing: placing,
+  setPlacing: setPlacing,
 }: {
-  stand: GameState
-  ausfuehren: (b: Command) => Promise<void> | void
-  teilnehmer: string[]
-  setTeilnehmer: (t: string[]) => void
-  platzieren: ((x: number, y: number) => void) | null
-  setPlatzieren: (f: ((x: number, y: number) => void) | null) => void
+  state: GameState
+  execute: (b: Command) => Promise<void> | void
+  participants: string[]
+  setParticipants: (t: string[]) => void
+  placing: ((x: number, y: number) => void) | null
+  setPlacing: (f: ((x: number, y: number) => void) | null) => void
 }) {
   const c = contentFor(gameState)
-  const maps = [...content.karten.values()].filter((k) => k.art === 'erkundung')
+  const maps = [...content.maps.values()].filter((k) => k.kind === 'exploration')
   const [mapId, setMapId] = useState(maps[0]?.id ?? '')
-  const selectedMap = content.karten.get(mapId)
-  const starts = selectedMap?.zonen.filter((z) => z.art === 'start') ?? []
+  const selectedMap = content.maps.get(mapId)
+  const starts = selectedMap?.zones.filter((z) => z.kind === 'start') ?? []
   const [startZone, setStartZone] = useState('')
   const zone = starts.find((z) => z.id === startZone) ?? starts[0]
-  const [template, setTemplate] = useState([...content.gegner.keys()][0] ?? '')
+  const [template, setTemplate] = useState([...content.enemies.keys()][0] ?? '')
   const [level, setLevel] = useState(5)
   const [markerName, setMarkerName] = useState('')
   const [combat, setCombat] = useState<string>(SPONTANEOUS)
   const [characterToAdd, setCharacterToAdd] = useState('')
-  const [whoStarts, setWhoStarts] = useState<'spieler' | 'gegner'>('spieler')
+  const [whoStarts, setWhoStarts] = useState<'player' | 'enemy'>('player')
   // Platzieren beim Verlassen des Reiters beenden
   useEffect(() => () => setPlacing(null), [setPlacing])
 
-  if (!gameState.erkundung) {
+  if (!gameState.exploration) {
     return (
       <section className="panel">
         <h2>Erkundung beginnen</h2>
@@ -771,9 +767,9 @@ function ExplorationControls({
             {!zone && <p className="warn">Die Karte braucht eine Startzone.</p>}
             <fieldset className="teilnehmer">
               <legend>
-                Dabei ({participants.length}/{zone?.felder.length ?? 0} Startfelder)
+                Dabei ({participants.length}/{zone?.tiles.length ?? 0} Startfelder)
               </legend>
-              {[...c.figuren.values()].map((f) => (
+              {[...c.characters.values()].map((f) => (
                 <label key={f.id} className="check">
                   <input
                     type="checkbox"
@@ -781,40 +777,40 @@ function ExplorationControls({
                     onChange={(e) => setParticipants(e.target.checked ? [...participants, f.id] : participants.filter((x) => x !== f.id))}
                   />
                   {f.name.split(' ')[0]}
-                  {gameState.figuren[f.id] ? ' (Spielerfigur)' : f.begleiter ? ' (Begleiter)' : ''}
+                  {gameState.characters[f.id] ? ' (Spielerfigur)' : f.companion ? ' (Begleiter)' : ''}
                 </label>
               ))}
             </fieldset>
             <div className="knopf-reihe">
               <button
                 className="primaer"
-                disabled={!!gameState.begegnung || !zone}
-                onClick={() => execute({ typ: 'erkundung_starten', karte: mapId, ...(zone ? { startzone: zone.id } : {}), teilnehmer: participants })}
+                disabled={!!gameState.encounter || !zone}
+                onClick={() => execute({ type: 'start_exploration', map: mapId, ...(zone ? { startZone: zone.id } : {}), participants: participants })}
               >
                 Erkundung beginnen
               </button>
             </div>
-            {gameState.begegnung && <p className="hinweis">Erst die laufende Begegnung beenden.</p>}
+            {gameState.encounter && <p className="hinweis">Erst die laufende Begegnung beenden.</p>}
           </>
         )}
       </section>
     )
   }
 
-  const map = content.karten.get(gameState.erkundung.karte)
-  const areas = map?.zonen.filter((z) => z.art === 'bereich') ?? []
+  const map = content.maps.get(gameState.exploration.map)
+  const areas = map?.zones.filter((z) => z.kind === 'area') ?? []
   const free = exploredFree(gameState)
-  const encountersHere = [...content.begegnungen.values()].filter((b) => b.karte === gameState.erkundung!.karte)
-  const markers = Object.values(gameState.einheiten).filter((e) => e.aktiv && (e.seite === 'gegner' || !e.spielerId))
-  const missing = [...c.figuren.values()].filter((f) => !gameState.einheiten[`figur:${f.id}`])
+  const encountersHere = [...content.encounters.values()].filter((b) => b.map === gameState.exploration!.map)
+  const markers = Object.values(gameState.units).filter((e) => e.active && (e.side === 'enemy' || !e.playerId))
+  const missing = [...c.characters.values()].filter((f) => !gameState.units[`figur:${f.id}`])
   const add = missing.find((f) => f.id === characterToAdd) ?? missing[0]
   return (
     <>
       <section className="panel">
-        <h2>Erkundung: {map?.name ?? gameState.erkundung.karte}</h2>
+        <h2>Erkundung: {map?.name ?? gameState.exploration.map}</h2>
         {!free && <p className="hinweis">Es wird gekämpft. Nach dem Kampf („Runde“ → Abschließen bzw. Abbrechen) geht die Erkundung hier weiter.</p>}
         <label className="check" title="Spieler können ihre Figuren nicht mehr ziehen; du schon">
-          <input type="checkbox" checked={gameState.erkundung.gesperrt} onChange={(e) => execute({ typ: 'erkundung_sperren', an: e.target.checked })} />{' '}
+          <input type="checkbox" checked={gameState.exploration.locked} onChange={(e) => execute({ type: 'lock_exploration', on: e.target.checked })} />{' '}
           Bewegung anhalten
         </label>
         <h3>Bereiche</h3>
@@ -827,12 +823,12 @@ function ExplorationControls({
                 <label className="check">
                   <input
                     type="checkbox"
-                    checked={gameState.erkundung!.aufgedeckt.includes(z.id)}
-                    onChange={(e) => execute({ typ: 'bereich_aufdecken', bereich: z.id, aufgedeckt: e.target.checked })}
+                    checked={gameState.exploration!.revealed.includes(z.id)}
+                    onChange={(e) => execute({ type: 'reveal_area', area: z.id, revealed: e.target.checked })}
                   />
-                  {z.name} <span className="hinweis">({z.felder.length} Felder)</span>
+                  {z.name} <span className="hinweis">({z.tiles.length} Felder)</span>
                 </label>
-                {z.hinweis && <div className="hinweis">{z.hinweis}</div>}
+                {z.hint && <div className="hinweis">{z.hint}</div>}
               </li>
             ))}
           </ul>
@@ -846,7 +842,7 @@ function ExplorationControls({
             <label>
               Vorlage
               <select value={template} onChange={(e) => setTemplate(e.target.value)}>
-                {[...content.gegner.values()].map((g) => (
+                {[...content.enemies.values()].map((g) => (
                   <option key={g.id} value={g.id}>
                     {g.name}
                   </option>
@@ -871,7 +867,14 @@ function ExplorationControls({
                   placing
                     ? null
                     : (x: number, y: number) =>
-                        void execute({ typ: 'marke_setzen', vorlage: template, stufe: level, x, y, ...(markerName.trim() ? { name: markerName.trim() } : {}) }),
+                        void execute({
+                          type: 'place_marker',
+                          template: template,
+                          level: level,
+                          x,
+                          y,
+                          ...(markerName.trim() ? { name: markerName.trim() } : {}),
+                        }),
                 )
               }
             >
@@ -894,7 +897,7 @@ function ExplorationControls({
                 disabled={!!placing}
                 onClick={() =>
                   setPlacing((x: number, y: number) => {
-                    void execute({ typ: 'marke_setzen', figur: add.id, x, y })
+                    void execute({ type: 'place_marker', character: add.id, x, y })
                     setPlacing(null)
                   })
                 }
@@ -913,7 +916,7 @@ function ExplorationControls({
                       [{e.x}, {e.y}]
                     </span>
                   </span>
-                  <button className="leise" onClick={() => execute({ typ: 'marke_entfernen', id: e.id })}>
+                  <button className="leise" onClick={() => execute({ type: 'remove_marker', id: e.id })}>
                     Entfernen
                   </button>
                 </li>
@@ -940,16 +943,16 @@ function ExplorationControls({
           <fieldset className="teilnehmer">
             <legend>Wer beginnt?</legend>
             <label className="check">
-              <input type="radio" name="beginnt" checked={whoStarts === 'spieler'} onChange={() => setWhoStarts('spieler')} /> Die Spieler (Spielerphase)
+              <input type="radio" name="beginnt" checked={whoStarts === 'player'} onChange={() => setWhoStarts('player')} /> Die Spieler (Spielerphase)
             </label>
             <label className="check">
-              <input type="radio" name="beginnt" checked={whoStarts === 'gegner'} onChange={() => setWhoStarts('gegner')} /> Hinterhalt: die Gegner
+              <input type="radio" name="beginnt" checked={whoStarts === 'enemy'} onChange={() => setWhoStarts('enemy')} /> Hinterhalt: die Gegner
             </label>
           </fieldset>
           <div className="knopf-reihe">
             <button
               className="primaer"
-              onClick={() => execute({ typ: 'kampf_hier', ...(combat !== SPONTANEOUS ? { begegnung: combat } : {}), beginnt: whoStarts })}
+              onClick={() => execute({ type: 'combat_here', ...(combat !== SPONTANEOUS ? { encounter: combat } : {}), starts: whoStarts })}
             >
               Kampf beginnen
             </button>
@@ -959,7 +962,7 @@ function ExplorationControls({
       {free && (
         <section className="panel">
           <div className="knopf-reihe">
-            <button onClick={() => execute({ typ: 'erkundung_beenden' })}>Erkundung beenden</button>
+            <button onClick={() => execute({ type: 'end_exploration' })}>Erkundung beenden</button>
           </div>
           <p className="hinweis">HP und Wunden der Spielerfiguren bleiben im Kapitel bis zum Lager.</p>
         </section>
@@ -991,18 +994,18 @@ function LinkBox({ url }: { url: string }) {
 }
 
 /** SL: einer Einheit in der Begegnung einen Gegenstand geben (z. B. den Erben im One-Shot). */
-function GiveItem({ id, ausfuehren: execute }: { id: string; ausfuehren: (b: Command) => void }) {
+function GiveItem({ id, execute: execute }: { id: string; execute: (b: Command) => void }) {
   const [g, setG] = useState('heiltrank')
   return (
     <form
       className="zeile"
       onSubmit={(e) => {
         e.preventDefault()
-        execute({ typ: 'einheit_gegenstand', id, gegenstand: g })
+        execute({ type: 'unit_item', id, item: g })
       }}
     >
       <select value={g} onChange={(e) => setG(e.target.value)} aria-label="Gegenstand geben">
-        {[...content.gegenstaende.values()].map((x) => (
+        {[...content.items.values()].map((x) => (
           <option key={x.id} value={x.id}>
             {x.name}
           </option>
@@ -1015,20 +1018,20 @@ function GiveItem({ id, ausfuehren: execute }: { id: string; ausfuehren: (b: Com
 
 /** Szenen zeigen (E-102): Szene wählen, an alle oder einzelne Spieler, ggf. mit Musik. */
 function SceneControls({
-  stand: gameState,
-  anwesenheit: presence,
-  ausfuehren: execute,
-  musikBefehl: musicCommand,
+  state: gameState,
+  presence: presence,
+  execute: execute,
+  musicCommand: musicCommand,
 }: {
-  stand: GameState
-  anwesenheit: Presence
-  ausfuehren: (b: Command) => Promise<void>
-  musikBefehl?: (a: MusicAction) => Promise<string | null>
+  state: GameState
+  presence: Presence
+  execute: (b: Command) => Promise<void>
+  musicCommand?: (a: MusicAction) => Promise<string | null>
 }) {
-  const ids = [...content.szenen.keys()]
-  const [scene, setScene] = useState(gameState.szene?.id ?? ids[0] ?? '')
+  const ids = [...content.scenes.keys()]
+  const [scene, setScene] = useState(gameState.scene?.id ?? ids[0] ?? '')
   const [an, setAn] = useState<string[]>([])
-  const s = content.szenen.get(scene)
+  const s = content.scenes.get(scene)
   if (ids.length === 0)
     return (
       <section className="panel leer-hinweis">
@@ -1038,14 +1041,14 @@ function SceneControls({
   return (
     <section className="panel">
       <h2>Szene zeigen</h2>
-      {gameState.szene && (
-        <div className="sieg">
+      {gameState.scene && (
+        <div className="victory">
           <p>
-            Gezeigt: <strong>{content.szenen.get(gameState.szene.id)?.titel ?? gameState.szene.id}</strong>
-            {gameState.szene.an ? ` (nur ${gameState.szene.an.map((x) => presence.spieler.find((p) => p.id === x)?.name ?? x).join(', ')})` : ' (alle)'}
+            Gezeigt: <strong>{content.scenes.get(gameState.scene.id)?.title ?? gameState.scene.id}</strong>
+            {gameState.scene.on ? ` (nur ${gameState.scene.on.map((x) => presence.player.find((p) => p.id === x)?.name ?? x).join(', ')})` : ' (alle)'}
           </p>
           <div className="knopf-reihe">
-            <button onClick={() => execute({ typ: 'szene_beenden' })}>Szene beenden</button>
+            <button onClick={() => execute({ type: 'end_scene' })}>Szene beenden</button>
           </div>
         </div>
       )}
@@ -1054,16 +1057,16 @@ function SceneControls({
         <select value={scene} onChange={(e) => setScene(e.target.value)}>
           {ids.map((x) => (
             <option key={x} value={x}>
-              {content.szenen.get(x)?.titel ?? x}
+              {content.scenes.get(x)?.title ?? x}
             </option>
           ))}
         </select>
       </label>
-      {s?.notiz && <p className="hinweis">Notiz: {s.notiz}</p>}
+      {s?.note && <p className="hinweis">Notiz: {s.note}</p>}
       <fieldset className="zustaende-wahl">
         <legend>An wen? (keiner angekreuzt = alle)</legend>
-        {presence.spieler
-          .filter((p) => !p.widerrufen)
+        {presence.player
+          .filter((p) => !p.revoked)
           .map((p) => (
             <label key={p.id} className="check">
               <input type="checkbox" checked={an.includes(p.id)} onChange={(e) => setAn(e.target.checked ? [...an, p.id] : an.filter((x) => x !== p.id))} />
@@ -1075,11 +1078,11 @@ function SceneControls({
         <button
           className="primaer"
           onClick={async () => {
-            await execute({ typ: 'szene_zeigen', szene: scene, ...(an.length ? { an } : {}) })
-            if (s?.musik && musicCommand) await musicCommand({ art: 'spielen', titel: s.musik })
+            await execute({ type: 'show_scene', scene: scene, ...(an.length ? { on: an } : {}) })
+            if (s?.music && musicCommand) await musicCommand({ kind: 'play', title: s.music })
           }}
         >
-          Zeigen{s?.musik ? ' (mit Musik)' : ''}
+          Zeigen{s?.music ? ' (mit Musik)' : ''}
         </button>
       </div>
     </section>

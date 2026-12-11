@@ -18,38 +18,36 @@ import { Symbol } from '../Symbol.tsx'
 import { expected, WEAPON_TYPE_NAME, STAT_LABEL } from './bogen.ts'
 
 const STEPS = ['Herkunft', 'Klasse', 'Werte', 'Wachstum', 'Anlagen', 'Fähigkeit', 'Übersicht'] as const
-const APTITUDE_NAME: Record<(typeof MENTAL_KEYS)[number], string> = { wissen: 'Wissen', weisheit: 'Weisheit', wille: 'Wille', wunsch: 'Wunsch' }
+const APTITUDE_NAME: Record<(typeof MENTAL_KEYS)[number], string> = { knowledge: 'Wissen', wisdom: 'Weisheit', will: 'Wille', wish: 'Wunsch' }
 const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0)
 
 /** Persönliche Fähigkeiten, die nicht schon einer vorgefertigten Figur gehören. */
 const personalChoice = () => {
-  const assigned = new Set([...content.figuren.values()].map((f) => f.persoenlich))
-  return [...content.faehigkeiten.values()].filter(
-    (f) => f.quelle === 'persoenlich' && !f.stufe && !f.nichtWaehlbar && f.id !== 'eigene' && !assigned.has(f.id),
-  )
+  const assigned = new Set([...content.characters.values()].map((f) => f.personal))
+  return [...content.abilities.values()].filter((f) => f.source === 'personal' && !f.level && !f.notSelectable && f.id !== 'eigene' && !assigned.has(f.id))
 }
 
 export function Creation({
-  entwurf: draft,
-  befehl: command,
-  fertig: done,
+  draft: draft,
+  command: command,
+  done: done,
 }: {
-  entwurf?: CharacterState
-  befehl: (b: Command) => Promise<string | null>
-  fertig: (id?: string, submitted?: boolean) => void
+  draft?: CharacterState
+  command: (b: Command) => Promise<string | null>
+  done: (id?: string, submitted?: boolean) => void
 }) {
-  const [e, setE] = useState<CreationT>(() => (draft ? structuredClone(draft.erschaffung) : emptyCreation()))
+  const [e, setE] = useState<CreationT>(() => (draft ? structuredClone(draft.creation) : emptyCreation()))
   const [step, setStep] = useState(0)
   const [message, setMessage] = useState<string | null>(null)
   const [running, setRunning] = useState(false)
   const problemList = checkCreation(content, e)
   const set = (patch: Partial<CreationT>) => setE((x) => ({ ...x, ...patch }))
-  const classId = content.klassen.get(e.grundklasse)!
+  const classId = content.classes.get(e.baseClass)!
   const start = startValues(e)
 
   const submit = async () => {
     setRunning(true)
-    const f = await command({ typ: 'figur_einreichen', ...(draft ? { figur: draft.id } : {}), erschaffung: e })
+    const f = await command({ type: 'submit_character', ...(draft ? { character: draft.id } : {}), creation: e })
     setRunning(false)
     if (f) setMessage(f)
     else done(draft?.id, true)
@@ -58,10 +56,10 @@ export function Creation({
   return (
     <div className="erschaffung">
       <header className="erschaffung-kopf">
-        <h1>{draft ? `${draft.erschaffung.name} überarbeiten` : 'Neue Figur'}</h1>
-        {draft?.status === 'zurueck' && draft.kommentar && (
+        <h1>{draft ? `${draft.creation.name} überarbeiten` : 'Neue Figur'}</h1>
+        {draft?.status === 'returned' && draft.comment && (
           <p className="kommentar">
-            <strong>Anmerkung der SL:</strong> {draft.kommentar}
+            <strong>Anmerkung der SL:</strong> {draft.comment}
           </p>
         )}
         <ol className="schritte" aria-label="Schritte">
@@ -72,7 +70,7 @@ export function Creation({
                 aria-current={i === step ? 'step' : undefined}
                 onClick={() => setStep(i)}
               >
-                <span className="schritt-nr">{i < step ? <Symbol name="haken" groesse={14} /> : i + 1}</span>
+                <span className="schritt-nr">{i < step ? <Symbol name="check" size={14} /> : i + 1}</span>
                 <span className="schritt-name">{s}</span>
               </button>
             </li>
@@ -92,10 +90,10 @@ export function Creation({
                 <legend>Herkunft</legend>
                 {ORIGINS.map((h) => (
                   <label key={h.id} className="check">
-                    <input type="radio" name="herkunft" checked={e.herkunft === h.id} onChange={() => set({ herkunft: h.id })} />
+                    <input type="radio" name="herkunft" checked={e.origin === h.id} onChange={() => set({ origin: h.id })} />
                     {h.name}{' '}
                     <span className="hinweis">
-                      (+1 {APTITUDE_NAME[h.anlage]}, Fertigkeit {SKILLS.find((f) => f.id === h.fertigkeit)?.name})
+                      (+1 {APTITUDE_NAME[h.aptitude]}, Fertigkeit {SKILLS.find((f) => f.id === h.skill)?.name})
                     </span>
                   </label>
                 ))}
@@ -105,17 +103,17 @@ export function Creation({
                 <legend>Hintergrund</legend>
                 {BACKGROUNDS.map((h) => (
                   <label key={h.id} className="check">
-                    <input type="radio" name="hintergrund" checked={e.hintergrund === h.id} onChange={() => set({ hintergrund: h.id })} />
+                    <input type="radio" name="hintergrund" checked={e.background === h.id} onChange={() => set({ background: h.id })} />
                     <span>
-                      <strong>{h.name}</strong> – {h.beschreibung}{' '}
-                      <span className="hinweis">({h.fertigkeiten.map((f) => SKILLS.find((x) => x.id === f)?.name).join(', ')})</span>
+                      <strong>{h.name}</strong> – {h.description}{' '}
+                      <span className="hinweis">({h.skills.map((f) => SKILLS.find((x) => x.id === f)?.name).join(', ')})</span>
                     </span>
                   </label>
                 ))}
               </fieldset>
               <label>
                 Wer ist die Figur? (Aussehen, Geschichte, Ziele)
-                <textarea rows={4} value={e.beschreibung} maxLength={2000} onChange={(x) => set({ beschreibung: x.target.value })} />
+                <textarea rows={4} value={e.description} maxLength={2000} onChange={(x) => set({ description: x.target.value })} />
               </label>
             </>
           )}
@@ -125,20 +123,20 @@ export function Creation({
               <fieldset>
                 <legend>Grundklasse</legend>
                 {BASE_CLASSES.map((id) => {
-                  const k = content.klassen.get(id)!
+                  const k = content.classes.get(id)!
                   return (
                     <label key={id} className="check">
-                      <input type="radio" name="grundklasse" checked={e.grundklasse === id} onChange={() => set({ grundklasse: id })} />
+                      <input type="radio" name="grundklasse" checked={e.baseClass === id} onChange={() => set({ baseClass: id })} />
                       <span>
-                        <strong>{k.name}</strong> – {k.beschreibung}{' '}
-                        <span className="hinweis">({[...k.waffen.haupt, ...k.waffen.neben].map((a) => WEAPON_TYPE_NAME[a]).join(', ')})</span>
+                        <strong>{k.name}</strong> – {k.description}{' '}
+                        <span className="hinweis">({[...k.weapons.main, ...k.weapons.beside].map((a) => WEAPON_TYPE_NAME[a]).join(', ')})</span>
                       </span>
                     </label>
                   )
                 })}
               </fieldset>
               <fieldset>
-                <legend>Talente: zwei Waffenarten ({e.talente.length}/2)</legend>
+                <legend>Talente: zwei Waffenarten ({e.talents.length}/2)</legend>
                 <p className="hinweis">
                   Mit Talent sammelt eine Waffenart schneller Rang-EP (+2 je Schlagabtausch). Mindestens ein Talent muss zur Grundklasse passen; daraus ergibt
                   sich die Startwaffe.
@@ -148,16 +146,16 @@ export function Creation({
                     <label key={kind} className="check">
                       <input
                         type="checkbox"
-                        checked={e.talente.includes(kind)}
-                        disabled={!e.talente.includes(kind) && e.talente.length >= 2}
-                        onChange={(x) => set({ talente: x.target.checked ? [...e.talente, kind] : e.talente.filter((t) => t !== kind) })}
+                        checked={e.talents.includes(kind)}
+                        disabled={!e.talents.includes(kind) && e.talents.length >= 2}
+                        onChange={(x) => set({ talents: x.target.checked ? [...e.talents, kind] : e.talents.filter((t) => t !== kind) })}
                       />
                       {WEAPON_TYPE_NAME[kind]}
                     </label>
                   ))}
                 </div>
                 <p>
-                  Startwaffe: <strong>{content.waffen.get(startWeaponOf(classId, e) ?? '')?.name ?? '– (kein passendes Talent)'}</strong>
+                  Startwaffe: <strong>{content.weapons.get(startWeaponOf(classId, e) ?? '')?.name ?? '– (kein passendes Talent)'}</strong>
                 </p>
               </fieldset>
             </>
@@ -166,10 +164,10 @@ export function Creation({
           {step === 2 && (
             <>
               <p>
-                Grundlinie HP {CREATION.grundlinie.hp}, alle anderen Werte {CREATION.grundlinie.sonst}. Verteile <strong>{CREATION.punkte} Punkte</strong>,
-                höchstens {CREATION.maxProWert} pro Wert. Ein Punkt in HP gibt +{CREATION.hpPunktWert} HP.
+                Grundlinie HP {CREATION.baseline.hp}, alle anderen Werte {CREATION.baseline.other}. Verteile <strong>{CREATION.points} Punkte</strong>,
+                höchstens {CREATION.maxPerStat} pro Wert. Ein Punkt in HP gibt +{CREATION.hpPointValue} HP.
               </p>
-              <Rest wert={CREATION.punkte - sum(e.punkte)} einheit="Punkte" />
+              <Rest value={CREATION.points - sum(e.points)} unit="Punkte" />
               <table className="werte-tabelle">
                 <thead>
                   <tr>
@@ -184,10 +182,10 @@ export function Creation({
                       <th>{STAT_LABEL[k]}</th>
                       <td>
                         <NumberText
-                          wert={e.punkte[k]}
+                          value={e.points[k]}
                           min={0}
-                          max={CREATION.maxProWert}
-                          onChange={(fn) => setE((x) => ({ ...x, punkte: { ...x.punkte, [k]: fn(x.punkte[k]) } }))}
+                          max={CREATION.maxPerStat}
+                          onChange={(fn) => setE((x) => ({ ...x, points: { ...x.points, [k]: fn(x.points[k]) } }))}
                           label={`Punkte ${STAT_LABEL[k]}`}
                         />
                       </td>
@@ -202,10 +200,10 @@ export function Creation({
           {step === 3 && (
             <>
               <p>
-                Verteile <strong>{CREATION.wachstumSumme} %</strong> Wachstum, je {CREATION.wachstumMin}–{CREATION.wachstumMax} %. Bei jedem Stufenaufstieg
-                steigt ein Wert mit dieser Wahrscheinlichkeit um 1 (plus der Wachstumsbonus der jeweiligen Klasse).
+                Verteile <strong>{CREATION.growthSum} %</strong> Wachstum, je {CREATION.growthMin}–{CREATION.growthMax} %. Bei jedem Stufenaufstieg steigt ein
+                Wert mit dieser Wahrscheinlichkeit um 1 (plus der Wachstumsbonus der jeweiligen Klasse).
               </p>
-              <Rest wert={CREATION.wachstumSumme - sum(e.wachstum)} einheit="%" />
+              <Rest value={CREATION.growthSum - sum(e.growthRates)} unit="%" />
               <GrowthTable e={e} setE={setE} />
             </>
           )}
@@ -213,10 +211,10 @@ export function Creation({
           {step === 4 && (
             <>
               <p>
-                Anlagen bestimmen die mentalen Werte (Proben außerhalb des Kampfs). Verteile <strong>{CREATION.anlagenSumme} Punkte</strong>, je{' '}
-                {CREATION.anlageMin}–{CREATION.anlageMax}. Die Herkunft gibt danach +1.
+                Anlagen bestimmen die mentalen Werte (Proben außerhalb des Kampfs). Verteile <strong>{CREATION.aptitudeSum} Punkte</strong>, je{' '}
+                {CREATION.aptitudeMin}–{CREATION.aptitudeMax}. Die Herkunft gibt danach +1.
               </p>
-              <Rest wert={CREATION.anlagenSumme - sum(e.anlagen)} einheit="Punkte" />
+              <Rest value={CREATION.aptitudeSum - sum(e.aptitudes)} unit="Punkte" />
               <table className="werte-tabelle">
                 <tbody>
                   {MENTAL_KEYS.map((k) => (
@@ -224,10 +222,10 @@ export function Creation({
                       <th>{APTITUDE_NAME[k]}</th>
                       <td>
                         <NumberText
-                          wert={e.anlagen[k]}
-                          min={CREATION.anlageMin}
-                          max={CREATION.anlageMax}
-                          onChange={(fn) => setE((x) => ({ ...x, anlagen: { ...x.anlagen, [k]: fn(x.anlagen[k]) } }))}
+                          value={e.aptitudes[k]}
+                          min={CREATION.aptitudeMin}
+                          max={CREATION.aptitudeMax}
+                          onChange={(fn) => setE((x) => ({ ...x, aptitudes: { ...x.aptitudes, [k]: fn(x.aptitudes[k]) } }))}
                           label={APTITUDE_NAME[k]}
                         />
                       </td>
@@ -248,30 +246,30 @@ export function Creation({
               </p>
               {personalChoice().map((f) => (
                 <label key={f.id} className="check">
-                  <input type="radio" name="persoenlich" checked={e.persoenlich === f.id} onChange={() => set({ persoenlich: f.id })} />
+                  <input type="radio" name="persoenlich" checked={e.personal === f.id} onChange={() => set({ personal: f.id })} />
                   <span>
-                    <strong>{f.name}</strong> – {f.beschreibung}
+                    <strong>{f.name}</strong> – {f.description}
                     {personalLine(content, f.id)
                       .slice(1)
                       .map((l) => (
                         <span key={l.id} className="hinweis klein linie-vorschau">
-                          Stufe {l.ab}: <strong>{content.faehigkeiten.get(l.id)!.name}</strong> – {content.faehigkeiten.get(l.id)!.beschreibung}
+                          Stufe {l.startAt}: <strong>{content.abilities.get(l.id)!.name}</strong> – {content.abilities.get(l.id)!.description}
                         </span>
                       ))}
                   </span>
                 </label>
               ))}
               <label className="check">
-                <input type="radio" name="persoenlich" checked={e.persoenlich === null} onChange={() => set({ persoenlich: null })} />
+                <input type="radio" name="persoenlich" checked={e.personal === null} onChange={() => set({ personal: null })} />
                 <strong>Eigene Fähigkeit</strong>
               </label>
-              {e.persoenlich === null && (
+              {e.personal === null && (
                 <textarea
                   rows={3}
                   placeholder="Was kann die Figur, was sonst niemand kann?"
-                  value={e.persoenlichText ?? ''}
+                  value={e.personalText ?? ''}
                   maxLength={500}
-                  onChange={(x) => set({ persoenlichText: x.target.value })}
+                  onChange={(x) => set({ personalText: x.target.value })}
                 />
               )}
             </fieldset>
@@ -322,7 +320,7 @@ export function Creation({
           <p>
             <strong>{e.name || 'Ohne Namen'}</strong>
             <br />
-            {classId.name} · {BACKGROUNDS.find((h) => h.id === e.hintergrund)?.name} · {ORIGINS.find((h) => h.id === e.herkunft)?.name}
+            {classId.name} · {BACKGROUNDS.find((h) => h.id === e.background)?.name} · {ORIGINS.find((h) => h.id === e.origin)?.name}
           </p>
           <ExpectedTable e={e} />
           <p className="hinweis">
@@ -338,7 +336,7 @@ export function Creation({
   )
 }
 
-function Rest({ wert: value, einheit: unit }: { wert: number; einheit: string }) {
+function Rest({ value: value, unit: unit }: { value: number; unit: string }) {
   return (
     <p className={value === 0 ? 'rest ok' : 'rest'} role="status">
       {value === 0 ? 'Alles verteilt.' : value > 0 ? `Noch ${value} ${unit} zu verteilen.` : `${-value} ${unit} zu viel.`}
@@ -348,17 +346,17 @@ function Rest({ wert: value, einheit: unit }: { wert: number; einheit: string })
 
 /** Zahlenfeld mit −/+. `onChange` bekommt eine Funktion „alter Wert → neuer Wert“, damit schnelle Klicks nicht verloren gehen. */
 export function NumberText({
-  wert: value,
+  value: value,
   min,
   max,
-  schritt: step = 1,
+  step: step = 1,
   onChange,
   label,
 }: {
-  wert: number
+  value: number
   min: number
   max: number
-  schritt?: number
+  step?: number
   onChange: (f: (old: number) => number) => void
   label: string
 }) {
@@ -388,7 +386,7 @@ export function NumberText({
 }
 
 function GrowthTable({ e, setE }: { e: CreationT; setE: (f: (x: CreationT) => CreationT) => void }) {
-  const k = content.klassen.get(e.grundklasse)!
+  const k = content.classes.get(e.baseClass)!
   return (
     <table className="werte-tabelle">
       <thead>
@@ -404,17 +402,17 @@ function GrowthTable({ e, setE }: { e: CreationT; setE: (f: (x: CreationT) => Cr
             <th>{STAT_LABEL[s]}</th>
             <td>
               <NumberText
-                wert={e.wachstum[s]}
-                min={CREATION.wachstumMin}
-                max={CREATION.wachstumMax}
-                schritt={5}
-                onChange={(fn) => setE((x) => ({ ...x, wachstum: { ...x.wachstum, [s]: fn(x.wachstum[s]) } }))}
+                value={e.growthRates[s]}
+                min={CREATION.growthMin}
+                max={CREATION.growthMax}
+                step={5}
+                onChange={(fn) => setE((x) => ({ ...x, growthRates: { ...x.growthRates, [s]: fn(x.growthRates[s]) } }))}
                 label={`Wachstum ${STAT_LABEL[s]}`}
               />
             </td>
             <td className="zahl">
-              {(k.wachstum[s] ?? 0) >= 0 ? '+' : ''}
-              {k.wachstum[s] ?? 0} %
+              {(k.growthRates[s] ?? 0) >= 0 ? '+' : ''}
+              {k.growthRates[s] ?? 0} %
             </td>
           </tr>
         ))}
@@ -425,9 +423,9 @@ function GrowthTable({ e, setE }: { e: CreationT; setE: (f: (x: CreationT) => Cr
 
 function ExpectedTable({ e }: { e: CreationT }) {
   const start = startValues(e)
-  const k = content.klassen.get(e.grundklasse)!
+  const k = content.classes.get(e.baseClass)!
   const w = {} as Stats
-  for (const s of STAT_KEYS) w[s] = e.wachstum[s] + (k.wachstum[s] ?? 0)
+  for (const s of STAT_KEYS) w[s] = e.growthRates[s] + (k.growthRates[s] ?? 0)
   const levels = [1, 20, 35, 45]
   return (
     <table className="werte-tabelle klein">
@@ -459,32 +457,32 @@ function ExpectedTable({ e }: { e: CreationT }) {
 export function Overview({ e }: { e: CreationT }) {
   const start = startValues(e)
   const aptitudes = aptitudesWithOrigin(e)
-  const personal = e.persoenlich ? content.faehigkeiten.get(e.persoenlich) : null
+  const personal = e.personal ? content.abilities.get(e.personal) : null
   return (
     <dl className="uebersicht">
       <dt>Name</dt>
       <dd>{e.name || '–'}</dd>
       <dt>Herkunft · Hintergrund</dt>
       <dd>
-        {ORIGINS.find((h) => h.id === e.herkunft)?.name} · {BACKGROUNDS.find((h) => h.id === e.hintergrund)?.name}
+        {ORIGINS.find((h) => h.id === e.origin)?.name} · {BACKGROUNDS.find((h) => h.id === e.background)?.name}
       </dd>
       <dt>Grundklasse · Talente</dt>
       <dd>
-        {content.klassen.get(e.grundklasse)?.name} · {e.talente.map((t: WeaponType) => WEAPON_TYPE_NAME[t]).join(', ') || '–'} · Startwaffe{' '}
-        {content.waffen.get(startWeaponOf(content.klassen.get(e.grundklasse)!, e) ?? '')?.name ?? '–'}
+        {content.classes.get(e.baseClass)?.name} · {e.talents.map((t: WeaponType) => WEAPON_TYPE_NAME[t]).join(', ') || '–'} · Startwaffe{' '}
+        {content.weapons.get(startWeaponOf(content.classes.get(e.baseClass)!, e) ?? '')?.name ?? '–'}
       </dd>
       <dt>Werte auf Stufe 1</dt>
       <dd>{STAT_KEYS.map((s) => `${STAT_LABEL[s]} ${start[s]}`).join(' · ')}</dd>
       <dt>Wachstum</dt>
-      <dd>{STAT_KEYS.map((s) => `${STAT_LABEL[s]} ${e.wachstum[s]} %`).join(' · ')}</dd>
+      <dd>{STAT_KEYS.map((s) => `${STAT_LABEL[s]} ${e.growthRates[s]} %`).join(' · ')}</dd>
       <dt>Anlagen (mit Herkunft)</dt>
       <dd>{MENTAL_KEYS.map((k) => `${APTITUDE_NAME[k]} ${aptitudes[k]}`).join(' · ')}</dd>
       <dt>Persönliche Fähigkeit</dt>
-      <dd>{personal ? `${personal.name} – ${personal.beschreibung}` : `Eigene: ${e.persoenlichText || '–'}`}</dd>
-      {e.beschreibung && (
+      <dd>{personal ? `${personal.name} – ${personal.description}` : `Eigene: ${e.personalText || '–'}`}</dd>
+      {e.description && (
         <>
           <dt>Beschreibung</dt>
-          <dd>{e.beschreibung}</dd>
+          <dd>{e.description}</dd>
         </>
       )}
     </dl>

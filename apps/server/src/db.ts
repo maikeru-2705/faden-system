@@ -10,25 +10,153 @@ import type { DatabaseSync as DatabaseSyncTyp } from 'node:sqlite'
 const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as typeof import('node:sqlite')
 import type { GameEvent, StoredEvent, MusicTrack } from '@faden/game'
 import { CONTENT_KINDS, emptyContent, type ContentKind, type ContentFiles } from '@faden/content/dateien'
+import { upcastContent, upcastContentKind, upcastEvent, upcastJson } from '@faden/content/migrations'
+
+/** Keys of the config table. */
+export const CONFIG = {
+  gmPassword: 'gm_password',
+  musicState: 'music_state',
+  musicBeforeCombat: 'music_before_combat',
+  contentMigrated: 'content_migrated',
+} as const
 
 export interface PlayerRow {
   id: string
   name: string
-  widerrufen: number
-  erstellt: string
+  revoked: number
+  created: string
 }
 
 export interface SessionRow {
-  rolle: 'sl' | 'spieler'
-  spieler_id: string | null
-  ablauf: string
+  role: 'gm' | 'player'
+  player_id: string | null
+  expires: string
 }
+
+/**
+ * The schema as it was before migrations were tracked (user_version 0). Never change it: a new database is
+ * created like this and then migrated, so old and new databases end up identical.
+ */
+const SCHEMA_V0 = `
+  CREATE TABLE IF NOT EXISTS konfig (schluessel TEXT PRIMARY KEY, wert TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS spieler (
+    id TEXT PRIMARY KEY, name TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE,
+    erstellt TEXT NOT NULL, widerrufen INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE TABLE IF NOT EXISTS sitzungen (
+    id_hash TEXT PRIMARY KEY, rolle TEXT NOT NULL, spieler_id TEXT, erstellt TEXT NOT NULL, ablauf TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS ereignisse (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT, zeit TEXT NOT NULL, von TEXT NOT NULL, json TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS musik (
+    id TEXT PRIMARY KEY, name TEXT NOT NULL, liste TEXT NOT NULL, dauer REAL NOT NULL DEFAULT 0,
+    pos INTEGER NOT NULL DEFAULT 0, mime TEXT NOT NULL, groesse INTEGER NOT NULL, erstellt TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS inhalte (
+    art TEXT NOT NULL, id TEXT NOT NULL, json TEXT NOT NULL, geaendert TEXT NOT NULL, PRIMARY KEY (art, id)
+  );
+`
 
 /** Schema migrations, index + 1 = the user_version they lead to. */
 const MIGRATIONS: ReadonlyArray<(db: DatabaseSyncTyp) => void> = [
   // 1: events remember the command that produced them, so undo can take back the whole command
   (db) => db.exec('ALTER TABLE ereignisse ADD COLUMN command_id TEXT'),
+  // 2: English names for tables, columns, config keys and stored JSON (docs/glossar.md)
+  (db) => englishSchema(db),
 ]
+
+function englishSchema(db: DatabaseSyncTyp) {
+  const renames: Array<[string, string, Array<[string, string]>]> = [
+    [
+      'konfig',
+      'config',
+      [
+        ['schluessel', 'name'],
+        ['wert', 'value'],
+      ],
+    ],
+    [
+      'spieler',
+      'players',
+      [
+        ['erstellt', 'created'],
+        ['widerrufen', 'revoked'],
+      ],
+    ],
+    [
+      'sitzungen',
+      'sessions',
+      [
+        ['rolle', 'role'],
+        ['spieler_id', 'player_id'],
+        ['erstellt', 'created'],
+        ['ablauf', 'expires'],
+      ],
+    ],
+    [
+      'ereignisse',
+      'events',
+      [
+        ['zeit', 'time'],
+        ['von', 'author'],
+      ],
+    ],
+    [
+      'musik',
+      'music_tracks',
+      [
+        ['liste', 'list'],
+        ['dauer', 'duration'],
+        ['groesse', 'size'],
+        ['erstellt', 'created'],
+      ],
+    ],
+    [
+      'inhalte',
+      'content',
+      [
+        ['art', 'kind'],
+        ['geaendert', 'changed'],
+      ],
+    ],
+  ]
+  for (const [from, to, columns] of renames) {
+    db.exec(`ALTER TABLE ${from} RENAME TO ${to}`)
+    for (const [a, b] of columns) db.exec(`ALTER TABLE ${to} RENAME COLUMN ${a} TO ${b}`)
+  }
+
+  const keys: Array<[string, string, boolean]> = [
+    ['sl_passwort', CONFIG.gmPassword, false],
+    ['musik_zustand', CONFIG.musicState, true],
+    ['musik_vor_kampf', CONFIG.musicBeforeCombat, true],
+    ['inhalte_umgezogen', CONFIG.contentMigrated, true],
+  ]
+  const readConfig = db.prepare('SELECT value FROM config WHERE name = ?')
+  const writeConfig = db.prepare('UPDATE config SET name = ?, value = ? WHERE name = ?')
+  for (const [from, to, json] of keys) {
+    const row = readConfig.get(from) as { value: string } | undefined
+    if (row) writeConfig.run(to, json ? upcastText(row.value, upcastJson) : row.value, from)
+  }
+
+  db.exec(`UPDATE sessions SET role = CASE role WHEN 'sl' THEN 'gm' WHEN 'spieler' THEN 'player' ELSE role END`)
+
+  const setEvent = db.prepare('UPDATE events SET json = ? WHERE seq = ?')
+  for (const r of db.prepare('SELECT seq, json FROM events').all() as Array<{ seq: number; json: string }>) setEvent.run(upcastText(r.json, upcastEvent), r.seq)
+
+  const setContent = db.prepare('UPDATE content SET kind = ?, json = ? WHERE kind = ? AND id = ?')
+  for (const r of db.prepare('SELECT kind, id, json FROM content').all() as Array<{ kind: string; id: string; json: string }>)
+    setContent.run(upcastContentKind(r.kind), upcastText(r.json, upcastContent), r.kind, r.id)
+}
+
+/** Upcasts stored JSON text; text that is not valid JSON stays as it is (replay reports it later). */
+function upcastText(text: string, upcast: (value: unknown) => unknown): string {
+  try {
+    return JSON.stringify(upcast(JSON.parse(text)))
+  } catch {
+    return text
+  }
+}
 
 /** A stored event row that could not be read back. */
 export interface CorruptEvent {
@@ -47,37 +175,24 @@ export class Database {
   constructor(path: string) {
     if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true })
     this.db = new DatabaseSync(path)
-    this.db.exec(`
-      PRAGMA journal_mode = WAL;
-      CREATE TABLE IF NOT EXISTS konfig (schluessel TEXT PRIMARY KEY, wert TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS spieler (
-        id TEXT PRIMARY KEY, name TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE,
-        erstellt TEXT NOT NULL, widerrufen INTEGER NOT NULL DEFAULT 0
-      );
-      CREATE TABLE IF NOT EXISTS sitzungen (
-        id_hash TEXT PRIMARY KEY, rolle TEXT NOT NULL, spieler_id TEXT, erstellt TEXT NOT NULL, ablauf TEXT NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS ereignisse (
-        seq INTEGER PRIMARY KEY AUTOINCREMENT, zeit TEXT NOT NULL, von TEXT NOT NULL, json TEXT NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS musik (
-        id TEXT PRIMARY KEY, name TEXT NOT NULL, liste TEXT NOT NULL, dauer REAL NOT NULL DEFAULT 0,
-        pos INTEGER NOT NULL DEFAULT 0, mime TEXT NOT NULL, groesse INTEGER NOT NULL, erstellt TEXT NOT NULL
-      );
-      -- Inhalte der SL (E-141): Karten, Begegnungen, Szenen, eigene Fähigkeiten, Figuren, Gegner, Kategorien
-      CREATE TABLE IF NOT EXISTS inhalte (
-        art TEXT NOT NULL, id TEXT NOT NULL, json TEXT NOT NULL, geaendert TEXT NOT NULL, PRIMARY KEY (art, id)
-      );
-    `)
-    this.migrate()
+    this.db.exec('PRAGMA journal_mode = WAL')
+    if (this.version() === 0) this.db.exec(SCHEMA_V0)
+    this.migrate(path)
+  }
+
+  private version(): number {
+    return (this.db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version
   }
 
   /**
    * Ordered schema changes, tracked in PRAGMA user_version. Each one runs once, in its own transaction.
    * Never edit or reorder an entry that has shipped; append a new one instead.
    */
-  private migrate() {
-    const current = (this.db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version
+  private migrate(path: string) {
+    const current = this.version()
+    if (current >= MIGRATIONS.length) return
+    // A database with data gets a copy first; restoring it means replacing faden.db with that file
+    if (path !== ':memory:' && this.hasData()) this.backup(`${path.replace(/\.db$/, '')}-before-v${MIGRATIONS.length}-${Date.now()}.db`)
     for (let version = current; version < MIGRATIONS.length; version++) {
       this.db.exec('BEGIN')
       try {
@@ -91,79 +206,84 @@ export class Database {
     }
   }
 
+  private hasData(): boolean {
+    const tables = this.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all() as Array<{ name: string }>
+    return tables.some(({ name }) => (this.db.prepare(`SELECT COUNT(*) AS n FROM "${name}"`).get() as { n: number }).n > 0)
+  }
+
   // ── Konfiguration ──
   config(key: string): string | undefined {
-    const r = this.db.prepare('SELECT wert FROM konfig WHERE schluessel = ?').get(key) as { wert: string } | undefined
-    return r?.wert
+    const r = this.db.prepare('SELECT value FROM config WHERE name = ?').get(key) as { value: string } | undefined
+    return r?.value
   }
   setConfig(key: string, value: string) {
-    this.db.prepare('INSERT INTO konfig (schluessel, wert) VALUES (?, ?) ON CONFLICT(schluessel) DO UPDATE SET wert = excluded.wert').run(key, value)
+    this.db.prepare('INSERT INTO config (name, value) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value').run(key, value)
   }
 
   // ── Musik (E-75) ──
   musicList(): MusicTrack[] {
-    return this.db.prepare('SELECT id, name, liste, dauer, pos, mime, groesse FROM musik ORDER BY liste, pos, name').all() as unknown as MusicTrack[]
+    return this.db.prepare('SELECT id, name, list, duration, pos, mime, size FROM music_tracks ORDER BY list, pos, name').all() as unknown as MusicTrack[]
   }
   createMusic(t: MusicTrack) {
     this.db
-      .prepare('INSERT INTO musik (id, name, liste, dauer, pos, mime, groesse, erstellt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(t.id, t.name, t.liste, t.dauer, t.pos, t.mime, t.groesse, new Date().toISOString())
+      .prepare('INSERT INTO music_tracks (id, name, list, duration, pos, mime, size, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(t.id, t.name, t.list, t.duration, t.pos, t.mime, t.size, new Date().toISOString())
   }
-  changeMusic(id: string, p: Partial<Pick<MusicTrack, 'name' | 'liste' | 'pos'>>) {
-    const old = this.db.prepare('SELECT name, liste, pos FROM musik WHERE id = ?').get(id) as Pick<MusicTrack, 'name' | 'liste' | 'pos'> | undefined
+  changeMusic(id: string, p: Partial<Pick<MusicTrack, 'name' | 'list' | 'pos'>>) {
+    const old = this.db.prepare('SELECT name, list, pos FROM music_tracks WHERE id = ?').get(id) as Pick<MusicTrack, 'name' | 'list' | 'pos'> | undefined
     if (!old) return false
     const n = { ...old, ...p }
-    this.db.prepare('UPDATE musik SET name = ?, liste = ?, pos = ? WHERE id = ?').run(n.name, n.liste, n.pos, id)
+    this.db.prepare('UPDATE music_tracks SET name = ?, list = ?, pos = ? WHERE id = ?').run(n.name, n.list, n.pos, id)
     return true
   }
   deleteMusic(id: string) {
-    return Number(this.db.prepare('DELETE FROM musik WHERE id = ?').run(id).changes) > 0
+    return Number(this.db.prepare('DELETE FROM music_tracks WHERE id = ?').run(id).changes) > 0
   }
 
   // ── Spieler ──
   createPlayer(id: string, name: string, tokenHash: string) {
-    this.db.prepare('INSERT INTO spieler (id, name, token_hash, erstellt) VALUES (?, ?, ?, ?)').run(id, name, tokenHash, new Date().toISOString())
+    this.db.prepare('INSERT INTO players (id, name, token_hash, created) VALUES (?, ?, ?, ?)').run(id, name, tokenHash, new Date().toISOString())
   }
   listPlayers(): PlayerRow[] {
-    return this.db.prepare('SELECT id, name, widerrufen, erstellt FROM spieler ORDER BY erstellt').all() as unknown as PlayerRow[]
+    return this.db.prepare('SELECT id, name, revoked, created FROM players ORDER BY created').all() as unknown as PlayerRow[]
   }
   playerByToken(tokenHash: string): PlayerRow | undefined {
-    return this.db.prepare('SELECT id, name, widerrufen, erstellt FROM spieler WHERE token_hash = ?').get(tokenHash) as PlayerRow | undefined
+    return this.db.prepare('SELECT id, name, revoked, created FROM players WHERE token_hash = ?').get(tokenHash) as PlayerRow | undefined
   }
   player(id: string): PlayerRow | undefined {
-    return this.db.prepare('SELECT id, name, widerrufen, erstellt FROM spieler WHERE id = ?').get(id) as PlayerRow | undefined
+    return this.db.prepare('SELECT id, name, revoked, created FROM players WHERE id = ?').get(id) as PlayerRow | undefined
   }
   renamePlayer(id: string, name: string) {
-    this.db.prepare('UPDATE spieler SET name = ? WHERE id = ?').run(name, id)
+    this.db.prepare('UPDATE players SET name = ? WHERE id = ?').run(name, id)
   }
   revokePlayer(id: string) {
-    this.db.prepare('UPDATE spieler SET widerrufen = 1 WHERE id = ?').run(id)
-    this.db.prepare("DELETE FROM sitzungen WHERE rolle = 'spieler' AND spieler_id = ?").run(id)
+    this.db.prepare('UPDATE players SET revoked = 1 WHERE id = ?').run(id)
+    this.db.prepare("DELETE FROM sessions WHERE role = 'player' AND player_id = ?").run(id)
   }
   newPlayerToken(id: string, tokenHash: string) {
-    this.db.prepare('UPDATE spieler SET token_hash = ?, widerrufen = 0 WHERE id = ?').run(tokenHash, id)
-    this.db.prepare("DELETE FROM sitzungen WHERE rolle = 'spieler' AND spieler_id = ?").run(id)
+    this.db.prepare('UPDATE players SET token_hash = ?, revoked = 0 WHERE id = ?').run(tokenHash, id)
+    this.db.prepare("DELETE FROM sessions WHERE role = 'player' AND player_id = ?").run(id)
   }
 
   // ── Sitzungen ──
-  createSession(idHash: string, role: 'sl' | 'spieler', playerId: string | null, days: number) {
+  createSession(idHash: string, role: 'gm' | 'player', playerId: string | null, days: number) {
     const now = new Date()
     const flow = new Date(now.getTime() + days * 86_400_000)
     this.db
-      .prepare('INSERT INTO sitzungen (id_hash, rolle, spieler_id, erstellt, ablauf) VALUES (?, ?, ?, ?, ?)')
+      .prepare('INSERT INTO sessions (id_hash, role, player_id, created, expires) VALUES (?, ?, ?, ?, ?)')
       .run(idHash, role, playerId, now.toISOString(), flow.toISOString())
   }
   session(idHash: string): SessionRow | undefined {
-    const s = this.db.prepare('SELECT rolle, spieler_id, ablauf FROM sitzungen WHERE id_hash = ?').get(idHash) as SessionRow | undefined
+    const s = this.db.prepare('SELECT role, player_id, expires FROM sessions WHERE id_hash = ?').get(idHash) as SessionRow | undefined
     if (!s) return undefined
-    if (new Date(s.ablauf) < new Date()) {
+    if (new Date(s.expires) < new Date()) {
       this.deleteSession(idHash)
       return undefined
     }
     return s
   }
   deleteSession(idHash: string) {
-    this.db.prepare('DELETE FROM sitzungen WHERE id_hash = ?').run(idHash)
+    this.db.prepare('DELETE FROM sessions WHERE id_hash = ?').run(idHash)
   }
 
   // ── Ereignisse ──
@@ -173,13 +293,13 @@ export class Database {
   /** Stores all events of one command in a single transaction: either all of them or none. */
   appendEvents(from: string, events: readonly GameEvent[], commandId: string | null): StoredEvent[] {
     const time = new Date().toISOString()
-    const insert = this.db.prepare('INSERT INTO ereignisse (zeit, von, json, command_id) VALUES (?, ?, ?, ?)')
+    const insert = this.db.prepare('INSERT INTO events (time, author, json, command_id) VALUES (?, ?, ?, ?)')
     const stored: StoredEvent[] = []
     this.db.exec('BEGIN')
     try {
       for (const e of events) {
         const r = insert.run(time, from, JSON.stringify(e), commandId)
-        stored.push({ seq: Number(r.lastInsertRowid), zeit: time, von: from, ereignis: e })
+        stored.push({ seq: Number(r.lastInsertRowid), time: time, from: from, event: e })
       }
       this.db.exec('COMMIT')
     } catch (err) {
@@ -190,16 +310,16 @@ export class Database {
   }
   /** All events in order. Rows whose JSON cannot be read are skipped and reported through `onCorrupt`. */
   allEvents(onCorrupt?: (c: CorruptEvent) => void): StoredEvent[] {
-    const rows = this.db.prepare('SELECT seq, zeit, von, json FROM ereignisse ORDER BY seq').all() as Array<{
+    const rows = this.db.prepare('SELECT seq, time, author, json FROM events ORDER BY seq').all() as Array<{
       seq: number
-      zeit: string
-      von: string
+      time: string
+      author: string
       json: string
     }>
     const out: StoredEvent[] = []
     for (const r of rows) {
       try {
-        out.push({ seq: r.seq, zeit: r.zeit, von: r.von, ereignis: JSON.parse(r.json) as GameEvent })
+        out.push({ seq: r.seq, time: r.time, from: r.author, event: JSON.parse(r.json) as GameEvent })
       } catch (error) {
         onCorrupt?.({ seq: r.seq, error })
       }
@@ -212,7 +332,7 @@ export class Database {
    * Returns how many events were removed (0 = nothing to undo).
    */
   undoLastCommand(): number {
-    const rows = this.db.prepare('SELECT seq, json, command_id FROM ereignisse ORDER BY seq DESC LIMIT 200').all() as Array<{
+    const rows = this.db.prepare('SELECT seq, json, command_id FROM events ORDER BY seq DESC LIMIT 200').all() as Array<{
       seq: number
       json: string
       command_id: string | null
@@ -220,15 +340,15 @@ export class Database {
     for (const r of rows) {
       let type: string | undefined
       try {
-        type = (JSON.parse(r.json) as GameEvent).typ
+        type = (JSON.parse(r.json) as GameEvent).type
       } catch {
         type = undefined
       }
-      if (type === 'chat' || type === 'probe') continue
+      if (type === 'chat' || type === 'check') continue
       const result =
         r.command_id === null
-          ? this.db.prepare('DELETE FROM ereignisse WHERE seq = ?').run(r.seq)
-          : this.db.prepare('DELETE FROM ereignisse WHERE command_id = ?').run(r.command_id)
+          ? this.db.prepare('DELETE FROM events WHERE seq = ?').run(r.seq)
+          : this.db.prepare('DELETE FROM events WHERE command_id = ?').run(r.command_id)
       return Number(result.changes)
     }
     return 0
@@ -238,25 +358,25 @@ export class Database {
   /** Alle Inhalte, je Art nach ID sortiert. */
   loadContentRows(): ContentFiles {
     const out = emptyContent()
-    const rows = this.db.prepare('SELECT art, json FROM inhalte ORDER BY art, id').all() as Array<{ art: string; json: string }>
-    for (const r of rows) if ((CONTENT_KINDS as readonly string[]).includes(r.art)) out[r.art as ContentKind].push(JSON.parse(r.json))
+    const rows = this.db.prepare('SELECT kind, json FROM content ORDER BY kind, id').all() as Array<{ kind: string; json: string }>
+    for (const r of rows) if ((CONTENT_KINDS as readonly string[]).includes(r.kind)) out[r.kind as ContentKind].push(JSON.parse(r.json))
     return out
   }
   contentCount(): number {
-    return (this.db.prepare('SELECT COUNT(*) AS n FROM inhalte').get() as { n: number }).n
+    return (this.db.prepare('SELECT COUNT(*) AS n FROM content').get() as { n: number }).n
   }
   /** Schreibt Änderungen in einem Zug (daten null = löschen): ganz oder gar nicht. */
-  writeContent(changes: Array<{ art: ContentKind; id: string; daten: unknown | null }>) {
+  writeContent(changes: Array<{ kind: ContentKind; id: string; data: unknown | null }>) {
     const now = new Date().toISOString()
     const set = this.db.prepare(
-      'INSERT INTO inhalte (art, id, json, geaendert) VALUES (?, ?, ?, ?) ON CONFLICT (art, id) DO UPDATE SET json = excluded.json, geaendert = excluded.geaendert',
+      'INSERT INTO content (kind, id, json, changed) VALUES (?, ?, ?, ?) ON CONFLICT (kind, id) DO UPDATE SET json = excluded.json, changed = excluded.changed',
     )
-    const away = this.db.prepare('DELETE FROM inhalte WHERE art = ? AND id = ?')
+    const away = this.db.prepare('DELETE FROM content WHERE kind = ? AND id = ?')
     this.db.exec('BEGIN')
     try {
       for (const a of changes) {
-        if (a.daten === null) away.run(a.art, a.id)
-        else set.run(a.art, a.id, JSON.stringify(a.daten), now)
+        if (a.data === null) away.run(a.kind, a.id)
+        else set.run(a.kind, a.id, JSON.stringify(a.data), now)
       }
       this.db.exec('COMMIT')
     } catch (err) {

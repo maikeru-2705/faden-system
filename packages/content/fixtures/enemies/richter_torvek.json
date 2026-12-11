@@ -1,0 +1,57 @@
+{
+  "id": "richter_torvek",
+  "name": "Richter Torvek",
+  "category": "menschen",
+  "family": "human",
+  "role": "elite",
+  "base": {
+    "hp": 17,
+    "str": 1,
+    "mag": 6,
+    "spd": 5,
+    "dex": 5,
+    "def": 2,
+    "res": 4,
+    "lck": 3,
+    "cha": 3
+  },
+  "growthRates": {
+    "hp": 60,
+    "str": 5,
+    "mag": 45,
+    "spd": 35,
+    "dex": 35,
+    "def": 25,
+    "res": 45,
+    "lck": 25,
+    "cha": 15
+  },
+  "line": [
+    {
+      "fromLevel": 1,
+      "classId": "novize",
+      "weapon": "glut"
+    },
+    {
+      "fromLevel": 5,
+      "classId": "willenslehrling",
+      "weapon": "glut"
+    },
+    {
+      "fromLevel": 20,
+      "classId": "flammenrufer",
+      "weapon": "flamme"
+    },
+    {
+      "fromLevel": 35,
+      "classId": "willensschmied",
+      "weapon": "lohe"
+    }
+  ],
+  "tags": [],
+  "actionsPerPhase": 1,
+  "abilities": ["feld_der_stille", "befehlstraeger", "die_routine_ist_beendet"],
+  "dialogues": [],
+  "old5e": "War Priest / Priest, umgefärbt",
+  "description": "Richter der Willensbrecher. Flieht nie vor einem Urteil, und ein Kampf ist keins."
+}

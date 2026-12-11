@@ -5,12 +5,12 @@
  */
 import type { Outcome } from '@faden/game'
 
-export function OutcomeOverlay({ ausgang: outcome, istSl: isGm, abschliessen: finish }: { ausgang: Outcome; istSl: boolean; abschliessen: () => void }) {
-  const victory = outcome.art === 'sieg'
+export function OutcomeOverlay({ outcome: outcome, isGm: isGm, finish: finish }: { outcome: Outcome; isGm: boolean; finish: () => void }) {
+  const victory = outcome.kind === 'victory'
   const trackTitle = victory ? 'Sieg' : 'Niederlage'
   return (
     <div
-      className={`ausgang ${victory ? 'sieg' : 'niederlage'} ${isGm ? 'sl' : ''}`}
+      className={`ausgang ${victory ? 'victory' : 'defeat'} ${isGm ? 'gm' : ''}`}
       role={isGm ? 'button' : 'status'}
       aria-label={isGm ? `${trackTitle} – klicken, um die Begegnung abzuschließen` : trackTitle}
       tabIndex={isGm ? 0 : undefined}
@@ -29,7 +29,7 @@ export function OutcomeOverlay({ ausgang: outcome, istSl: isGm, abschliessen: fi
             </span>
           ))}
         </h2>
-        {outcome.grund && <p className="ausgang-grund">{outcome.grund}</p>}
+        {outcome.reason && <p className="ausgang-grund">{outcome.reason}</p>}
       </div>
       <p className="ausgang-fuss">{isGm ? 'Klicken, um die Begegnung abzuschließen' : 'Die Spielleitung schließt die Begegnung ab.'}</p>
     </div>

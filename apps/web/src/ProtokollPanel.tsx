@@ -9,19 +9,19 @@ import { describe, contentFor } from './inhalt.ts'
 import { readSceneSetting, writeSceneSetting, type SceneSetting } from './kampf/Kampfszene.tsx'
 
 interface Props {
-  stand: GameState
-  protokoll: StoredEvent[]
-  ich: Me
-  befehl: (b: Command) => Promise<string | null>
-  meldung: (t: string | null) => void
-  anwesenheit: Presence
+  state: GameState
+  log: StoredEvent[]
+  me: Me
+  command: (b: Command) => Promise<string | null>
+  message: (t: string | null) => void
+  presence: Presence
 }
 
-export function LogPanel({ stand: gameState, protokoll: log, ich: me, befehl: command, meldung: message, anwesenheit: presence }: Props) {
+export function LogPanel({ state: gameState, log: log, me: me, command: command, message: message, presence: presence }: Props) {
   const [text, setText] = useState('')
   /** '' = an alle, 'sl' = nur SL, sonst Spieler-ID (Flüstern, E-103). */
   const [an, setAn] = useState('')
-  const others = presence.spieler.filter((p) => !p.widerrufen && p.id !== me.id)
+  const others = presence.player.filter((p) => !p.revoked && p.id !== me.id)
   const end = useRef<HTMLLIElement | null>(null)
   // Block-Body: scrollIntoView liefert in neuen Browsern ein Promise, das React sonst als Cleanup aufrufen würde
   useEffect(() => {
@@ -32,11 +32,11 @@ export function LogPanel({ stand: gameState, protokoll: log, ich: me, befehl: co
     <div className="protokoll-panel">
       <ol className="protokoll" aria-live="polite">
         {log.map((e) => {
-          const ev = e.ereignis
-          const kind = ev.typ === 'chat' ? (ev.nurSl || ev.an ? 'chat verdeckt' : 'chat') : ev.typ === 'kampf' || ev.typ === 'probe' ? 'wurf' : 'system'
+          const ev = e.event
+          const kind = ev.type === 'chat' ? (ev.gmOnly || ev.on ? 'chat verdeckt' : 'chat') : ev.type === 'combat' || ev.type === 'check' ? 'wurf' : 'system'
           return (
             <li key={e.seq} className={kind}>
-              {ev.typ === 'chat' && <strong>{ev.von}: </strong>}
+              {ev.type === 'chat' && <strong>{ev.from}: </strong>}
               {describe(e, gameState)}
             </li>
           )
@@ -49,7 +49,7 @@ export function LogPanel({ stand: gameState, protokoll: log, ich: me, befehl: co
           ev.preventDefault()
           if (!text.trim()) return
           const target = others.find((p) => p.id === an)
-          const f = await command({ typ: 'chat', text, ...(an === 'sl' ? { nurSl: true } : target ? { an: [target.id], anNamen: [target.name] } : {}) })
+          const f = await command({ type: 'chat', text, ...(an === 'gm' ? { gmOnly: true } : target ? { on: [target.id], toNames: [target.name] } : {}) })
           message(f)
           if (!f) setText('')
         }}
@@ -57,7 +57,7 @@ export function LogPanel({ stand: gameState, protokoll: log, ich: me, befehl: co
         <input id="chat-text" value={text} onChange={(e) => setText(e.target.value)} placeholder={an ? 'Flüstern …' : 'Nachricht an alle'} maxLength={1000} />
         <select id="chat-an" value={an} onChange={(e) => setAn(e.target.value)} aria-label="An wen?">
           <option value="">an alle</option>
-          <option value="sl">{me.rolle === 'sl' ? 'verdeckt (nur SL)' : 'nur an die SL'}</option>
+          <option value="sl">{me.role === 'gm' ? 'verdeckt (nur SL)' : 'nur an die SL'}</option>
           {others.map((p) => (
             <option key={p.id} value={p.id}>
               an {p.name}
@@ -66,33 +66,33 @@ export function LogPanel({ stand: gameState, protokoll: log, ich: me, befehl: co
         </select>
         <button type="submit">Senden</button>
       </form>
-      <CheckForm stand={gameState} ich={me} befehl={command} meldung={message} />
+      <CheckForm state={gameState} me={me} command={command} message={message} />
       <SceneSelect />
     </div>
   )
 }
 
 const STATS: Array<[string, string]> = [
-  ['wissen', 'Wissen'],
-  ['weisheit', 'Weisheit'],
-  ['wille', 'Wille'],
-  ['wunsch', 'Wunsch'],
+  ['knowledge', 'Wissen'],
+  ['wisdom', 'Weisheit'],
+  ['will', 'Wille'],
+  ['wish', 'Wunsch'],
   ['str', 'Str'],
   ['spd', 'Spd'],
   ['dex', 'Dex'],
   ['cha', 'Cha'],
 ]
 
-function CheckForm({ stand: gameState, ich: me, befehl: command, meldung: message }: Omit<Props, 'protokoll' | 'anwesenheit'>) {
+function CheckForm({ state: gameState, me: me, command: command, message: message }: Omit<Props, 'log' | 'presence'>) {
   const c = contentFor(gameState)
-  const own = [...c.figuren.values()].filter((f) => me.rolle === 'sl' || gameState.zuteilung[f.id] === me.id)
+  const own = [...c.characters.values()].filter((f) => me.role === 'gm' || gameState.assignment[f.id] === me.id)
   const [character, setCharacter] = useState(own[0]?.id ?? '')
-  const [value, setValue] = useState('weisheit')
+  const [value, setValue] = useState('wisdom')
   const [difficulty, setDifficulty] = useState<Difficulty>('normal')
   const [bonus, setBonus] = useState(0)
   const [skill, setSkill] = useState('')
-  const sf = gameState.figuren[character]
-  const practiced = !!skill && !!sf && skillsOf(sf.erschaffung).includes(skill)
+  const sf = gameState.characters[character]
+  const practiced = !!skill && !!sf && skillsOf(sf.creation).includes(skill)
   const num = (() => {
     if (!character) return 0
     const m = characterMental(c, character) as unknown as Record<string, number>
@@ -101,7 +101,7 @@ function CheckForm({ stand: gameState, ich: me, befehl: command, meldung: messag
   })()
   if (own.length === 0) return null
   return (
-    <details className="probe">
+    <details className="check">
       <summary>Probe würfeln</summary>
       <div className="raster-2">
         <label>
@@ -155,32 +155,32 @@ function CheckForm({ stand: gameState, ich: me, befehl: command, meldung: messag
         onClick={async () =>
           message(
             await command({
-              typ: 'probe',
-              wer: c.figuren.get(character)!.name.split(' ')[0]!,
-              wert: STATS.find(([k]) => k === value)![1],
-              zahl: num,
-              schwierigkeit: difficulty,
+              type: 'check',
+              who: c.characters.get(character)!.name.split(' ')[0]!,
+              value: STATS.find(([k]) => k === value)![1],
+              number: num,
+              difficulty: difficulty,
               bonus,
-              ...(practiced ? { fertigkeit: SKILL_BONUS } : {}),
-              ...(skill ? { notiz: SKILLS.find((f) => f.id === skill)!.name } : {}),
+              ...(practiced ? { skill: SKILL_BONUS } : {}),
+              ...(skill ? { note: SKILLS.find((f) => f.id === skill)!.name } : {}),
             }),
           )
         }
       >
         W100 würfeln
       </button>
-      {me.rolle === 'sl' && (
+      {me.role === 'gm' && (
         <button
           title="Der Spieler dieser Figur sieht die Chance und würfelt selbst"
           onClick={async () =>
             message(
               await command({
-                typ: 'probe_anfordern',
-                figur: character,
-                wert: value,
-                schwierigkeit: difficulty,
+                type: 'request_check',
+                character: character,
+                value: value,
+                difficulty: difficulty,
                 ...(bonus ? { bonus } : {}),
-                ...(skill ? { fertigkeit: skill } : {}),
+                ...(skill ? { skill: skill } : {}),
               }),
             )
           }
@@ -188,16 +188,16 @@ function CheckForm({ stand: gameState, ich: me, befehl: command, meldung: messag
           Beim Spieler anfordern
         </button>
       )}
-      {me.rolle === 'sl' && (gameState.probenAnfragen ?? []).length > 0 && (
+      {me.role === 'gm' && (gameState.checkRequests ?? []).length > 0 && (
         <ul className="liste klein">
-          {gameState.probenAnfragen!.map((a) => {
+          {gameState.checkRequests!.map((a) => {
             const p = requestedCheck(c, gameState, a)
             return (
               <li key={a.id} className="zeile">
                 <span className="wachsen">
-                  offen: {p.wer} – {p.wertName} ({p.chance} %)
+                  offen: {p.who} – {p.statName} ({p.chance} %)
                 </span>
-                <button className="leise" onClick={async () => message(await command({ typ: 'probe_abbrechen', id: a.id }))}>
+                <button className="leise" onClick={async () => message(await command({ type: 'cancel_check', id: a.id }))}>
                   zurückziehen
                 </button>
               </li>

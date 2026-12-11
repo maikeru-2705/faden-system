@@ -1,0 +1,83 @@
+{
+  "id": "ysolde",
+  "name": "Ysolde Hald",
+  "category": "erben",
+  "title": "Die Stimme",
+  "description": "Die Älteste. Wunsch. Trägt die anderen und Lios Laute mit der gerissenen Saite.",
+  "path": ["novize", "saenger", "stimme", "erste_stimme"],
+  "level": 38,
+  "base": {
+    "hp": 18,
+    "str": 4,
+    "mag": 6,
+    "spd": 6,
+    "dex": 6,
+    "def": 4,
+    "res": 6,
+    "lck": 4,
+    "cha": 8
+  },
+  "growthRates": {
+    "hp": 60,
+    "str": 5,
+    "mag": 50,
+    "spd": 40,
+    "dex": 40,
+    "def": 15,
+    "res": 40,
+    "lck": 35,
+    "cha": 65
+  },
+  "aptitudes": {
+    "knowledge": 4,
+    "wisdom": 3,
+    "will": 2,
+    "wish": 7
+  },
+  "personal": "regieanweisung",
+  "extraAbilities": [],
+  "ranks": {
+    "wish_magic": "B",
+    "sword": "C"
+  },
+  "inventory": ["dolchpaar", "heiltrank"],
+  "weapon": "morgenlicht",
+  "combatArts": ["zornesschlag", "nebelschlitzer", "tiefer_fall"],
+  "equipped": ["dramatischer_effekt_plus", "lied_des_mutes", "magiegrundlagen", "rang_wunschmagie_b", "rang_schwert_c"],
+  "beastForm": "Spatz",
+  "profile": {
+    "age": "24 Jahre",
+    "birthday": "21. März",
+    "size": "1,68 m",
+    "origin": "Haus Hald",
+    "family": "Die Älteste; Tochter von Lio und Jorin",
+    "quote": "Mama hat gesagt, solange einer singt, ist die Welt nicht fertig. Ich singe seit zwei Jahren allein.",
+    "story": [
+      {
+        "when": "Kindheit",
+        "text": "Lernt von Lio, Träumerin der Gilde, Stimme und Lieder."
+      },
+      {
+        "when": "vor 2 Jahren",
+        "text": "Lio erstarrt auf einer Glasbrücke in Vireth, als sie Ysolde zurückhalten will. Ysolde läuft weiter und verzeiht es sich nie."
+      },
+      {
+        "when": "heute",
+        "text": "Trägt die anderen und singt allein weiter."
+      }
+    ],
+    "mag": ["Sonnenaufgänge, auch die erfundenen", "wenn alle schlafen und keiner fehlt", "Lios Laute"],
+    "notMag": ["Stille", "Fragen, auf die sie keine gute Antwort hat", "warten müssen"],
+    "interests": ["Lieder", "Lios Wiegenlied"],
+    "important": [
+      {
+        "name": "Lios Laute",
+        "text": "Eine Saite gerissen; Ysolde hat sie nie ersetzt."
+      },
+      {
+        "name": "Gepresstes Blatt",
+        "text": "Aus den Träumergärten."
+      }
+    ]
+  }
+}

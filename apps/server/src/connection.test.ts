@@ -31,18 +31,18 @@ describe('connection health', () => {
   it('answers the client heartbeat', async () => {
     server = await startTestServer()
     const gm = await server.connect(await server.gmLogin())
-    await gm.next('willkommen')
+    await gm.next('welcome')
     const before = Date.now()
-    gm.send({ typ: 'ping', t: 123 })
+    gm.send({ type: 'ping', t: 123 })
     const pong = await gm.next('pong')
-    expect(pong).toMatchObject({ typ: 'pong', t: 123 })
-    expect(pong.jetzt).toBeGreaterThanOrEqual(before)
+    expect(pong).toMatchObject({ type: 'pong', t: 123 })
+    expect(pong.now).toBeGreaterThanOrEqual(before)
   })
 
   it('rate limits per client behind a trusted proxy, not for everyone at once', async () => {
     server = await startTestServer(undefined, { trustProxy: 'loopback' })
     const login = (ip: string) =>
-      server!.app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: 'falsch' }, headers: { 'x-forwarded-for': ip } })
+      server!.app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { password: 'falsch' }, headers: { 'x-forwarded-for': ip } })
     for (let i = 0; i < 8; i++) expect((await login('203.0.113.7')).statusCode).toBe(401)
     expect((await login('203.0.113.7')).statusCode).toBe(429)
     // Another player behind the same proxy is not locked out

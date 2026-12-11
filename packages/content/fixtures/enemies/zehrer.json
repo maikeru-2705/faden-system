@@ -1,0 +1,42 @@
+{
+  "id": "zehrer",
+  "name": "Zehrer",
+  "category": "wunschlose",
+  "family": "wishless",
+  "role": "standard",
+  "base": {
+    "hp": 24,
+    "str": 7,
+    "mag": 0,
+    "spd": 4,
+    "dex": 5,
+    "def": 3,
+    "res": 1,
+    "lck": 0,
+    "cha": 0
+  },
+  "growthRates": {
+    "hp": 95,
+    "str": 45,
+    "mag": 0,
+    "spd": 20,
+    "dex": 35,
+    "def": 25,
+    "res": 15,
+    "lck": 0,
+    "cha": 0
+  },
+  "line": [
+    {
+      "fromLevel": 1,
+      "classId": "lore_wunschlos",
+      "weapon": "leere_haende"
+    }
+  ],
+  "tags": [],
+  "actionsPerPhase": 1,
+  "abilities": ["erstarrung_bei_treffer", "zehren", "name_dringt_durch"],
+  "dialogues": [],
+  "old5e": "Zehrer (HG 3)",
+  "description": "Zehrt an fremden Wünschen."
+}

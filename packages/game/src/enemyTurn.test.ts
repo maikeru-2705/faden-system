@@ -9,26 +9,26 @@ import { executeCommand, type Actor, type Command } from './befehle.ts'
 import { emptyState, type GameState } from './state.ts'
 
 const c = loadCoreContent()
-const GM: Actor = { rolle: 'sl', name: 'SL' }
+const GM: Actor = { role: 'gm', name: 'SL' }
 /** Every d100 roll is a 1: every attack hits. */
 const ALWAYS_HIT = () => 1
 
 function run(state: GameState, command: Command): GameState {
   const r = executeCommand(c, state, GM, command, ALWAYS_HIT)
-  if (!r.ok) throw new Error(`${command.typ}: ${r.fehler}`)
-  return r.ereignisse.reduce(apply, state)
+  if (!r.ok) throw new Error(`${command.type}: ${r.error}`)
+  return r.events.reduce(apply, state)
 }
 
 describe('enemy turn: run all', () => {
   it('keeps the events when an enemy decides the fight mid-batch, and ends with the outcome', () => {
-    let s = run(emptyState(), { typ: 'begegnung_starten', begegnung: 'oneshot_akt1_geschriebene', startzone: 'brueckenkopf_west', teilnehmer: ['nima'] })
+    let s = run(emptyState(), { type: 'start_encounter', encounter: 'oneshot_akt1_geschriebene', startZone: 'brueckenkopf_west', participants: ['nima'] })
     // Nima alone at 1 HP next to g1, the first enemy in turn order: g1 downs her → defeat while g2…g5 still have to act
-    s = apply(s, { typ: 'sl/einheit', id: 'figur:nima', patch: { x: 9, y: 3, hp: 1 } })
-    s = run(s, { typ: 'phase_beenden' })
-    const r = executeCommand(c, s, GM, { typ: 'gegner_zug' }, ALWAYS_HIT)
+    s = apply(s, { type: 'gm/unit', id: 'figur:nima', patch: { x: 9, y: 3, hp: 1 } })
+    s = run(s, { type: 'end_phase' })
+    const r = executeCommand(c, s, GM, { type: 'enemy_turn' }, ALWAYS_HIT)
     expect(r.ok).toBe(true)
     if (!r.ok) return
-    expect(r.ereignisse.some((e) => e.typ === 'kampf')).toBe(true)
-    expect(r.ereignisse.at(-1)).toMatchObject({ typ: 'begegnung/ausgang', ausgang: { art: 'niederlage' } })
+    expect(r.events.some((e) => e.type === 'combat')).toBe(true)
+    expect(r.events.at(-1)).toMatchObject({ type: 'encounter/outcome', outcome: { kind: 'defeat' } })
   })
 })

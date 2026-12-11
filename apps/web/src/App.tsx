@@ -11,7 +11,7 @@ export function App() {
   useEffect(() => {
     if (invitation) return
     api
-      .ich()
+      .me()
       .then(setMe)
       .catch(() => setMe(null))
   }, [invitation])
@@ -26,8 +26,8 @@ function GamePage() {
   const game = useGame()
   // Erst wenn der Server den Stand samt Protokoll geschickt hat: sonst hielte die Oberfläche das ganze
   // Protokoll für „gerade passiert“ und spielte alle alten Kämpfe als Szenen ab.
-  if (!game.ich) return <div className="mitte">Verbinde …</div>
-  return <Game spiel={game} />
+  if (!game.me) return <div className="mitte">Verbinde …</div>
+  return <Game game={game} />
 }
 
 function Invitation({ token }: { token: string }) {
@@ -42,7 +42,7 @@ function Invitation({ token }: { token: string }) {
           e.preventDefault()
           setRunning(true)
           try {
-            await api.einladungAnnehmen(token, name.trim() || undefined)
+            await api.acceptInvitation(token, name.trim() || undefined)
             // Token nicht in der Adresszeile oder im Verlauf stehen lassen
             history.replaceState(null, '', '/')
             location.reload()
@@ -85,7 +85,7 @@ function Login() {
         onSubmit={async (e) => {
           e.preventDefault()
           try {
-            await api.slAnmelden(password)
+            await api.gmLogin(password)
             location.reload()
           } catch (err) {
             setError((err as Error).message)

@@ -9,16 +9,16 @@ export const STAT_KEYS = ['hp', 'str', 'mag', 'spd', 'dex', 'def', 'res', 'lck',
 export type StatKey = (typeof STAT_KEYS)[number]
 export type Stats = Record<StatKey, number>
 
-export const MENTAL_KEYS = ['wissen', 'weisheit', 'wille', 'wunsch'] as const
+export const MENTAL_KEYS = ['knowledge', 'wisdom', 'will', 'wish'] as const
 export type MentalKey = (typeof MENTAL_KEYS)[number]
 export type MentalStats = Record<MentalKey, number>
 
-export const MOVEMENT_TYPES = ['infanterie', 'gepanzert', 'beritten', 'flieger', 'tier'] as const
+export const MOVEMENT_TYPES = ['infantry', 'armored', 'cavalry', 'flier', 'beast'] as const
 export type MovementType = (typeof MOVEMENT_TYPES)[number]
-export const MOVEMENT_RANK_TYPES = ['infanterie', 'gepanzert', 'beritten', 'flieger'] as const
+export const MOVEMENT_RANK_TYPES = ['infantry', 'armored', 'cavalry', 'flier'] as const
 export type MovementRankType = (typeof MOVEMENT_RANK_TYPES)[number]
 
-export const WEAPON_TYPES = ['schwert', 'lanze', 'axt', 'bogen', 'faust', 'wunschmagie', 'willensmagie', 'stab'] as const
+export const WEAPON_TYPES = ['sword', 'lance', 'axe', 'bow', 'fist', 'wish_magic', 'will_magic', 'staff'] as const
 export type WeaponType = (typeof WEAPON_TYPES)[number]
 
 export const RANKS = ['E', 'D', 'C', 'B', 'A', 'S'] as const
@@ -27,7 +27,7 @@ export type Rank = (typeof RANKS)[number]
 /** Kumulierte Rang-EP (02 §6). */
 export const RANK_THRESHOLDS: Record<Rank, number> = { E: 0, D: 20, C: 50, B: 100, A: 170, S: 260 }
 
-export type DamageKind = 'physisch' | 'magisch'
+export type DamageKind = 'physical' | 'magical'
 
 export interface Weapon {
   id: string
@@ -90,5 +90,5 @@ export interface CombatUnit {
   /** Hat zweimal hintereinander dieselbe Waffe/Kunst genutzt (04 §3). */
   predictable?: boolean
   /** Zustandsschutz aus Auren anderer Einheiten (E-95, Laterne). */
-  statusSchutz?: { minus: number; immun: readonly string[] }
+  statusProtection?: { minus: number; immune: readonly string[] }
 }

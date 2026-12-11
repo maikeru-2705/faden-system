@@ -1,0 +1,52 @@
+{
+  "id": "eiserner",
+  "name": "Eiserner",
+  "category": "willenlose",
+  "family": "willless",
+  "role": "elite",
+  "base": {
+    "hp": 26,
+    "str": 8,
+    "mag": 0,
+    "spd": 2,
+    "dex": 5,
+    "def": 9,
+    "res": 0,
+    "lck": 0,
+    "cha": 0
+  },
+  "growthRates": {
+    "hp": 100,
+    "str": 55,
+    "mag": 0,
+    "spd": 15,
+    "dex": 35,
+    "def": 60,
+    "res": 5,
+    "lck": 0,
+    "cha": 0
+  },
+  "line": [
+    {
+      "fromLevel": 1,
+      "classId": "lore_willenlos_gepanzert",
+      "weapon": "eisenlanze"
+    },
+    {
+      "fromLevel": 20,
+      "classId": "lore_willenlos_gepanzert",
+      "weapon": "stahllanze"
+    },
+    {
+      "fromLevel": 35,
+      "classId": "lore_willenlos_gepanzert",
+      "weapon": "silberlanze"
+    }
+  ],
+  "tags": ["armored"],
+  "actionsPerPhase": 1,
+  "abilities": ["gehorsam", "befehligbar_schwer", "name_dringt_durch"],
+  "dialogues": [],
+  "old5e": "Eiserner",
+  "description": "Gepanzerter Gehorsam. Hammer und Panzerbrecher helfen."
+}

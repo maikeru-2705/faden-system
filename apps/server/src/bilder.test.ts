@@ -20,13 +20,13 @@ describe('Bilder für die Kampfszene (E-81)', () => {
     const db = new Database(':memory:')
     await setGmPassword(db, PASSWORD)
     dir = mkdtempSync(join(tmpdir(), 'faden-bilder-'))
-    app = await buildApp({ db, content: loadCoreContent(), bilderOrdner: dir })
+    app = await buildApp({ db, content: loadCoreContent(), imageDir: dir })
   })
   afterEach(async () => {
     await app.close()
   })
   const cookie = (res: { cookies: Array<{ name: string; value: string }> }) => `${COOKIE}=${res.cookies.find((c) => c.name === COOKIE)!.value}`
-  const gm = async () => cookie(await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORD } }))
+  const gm = async () => cookie(await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { password: PASSWORD } }))
   const high = (c: string, key: string, body: Buffer, type = 'image/png') =>
     app.inject({ method: 'PUT', url: `/api/sl/bilder/${key}`, payload: body, headers: { cookie: c, 'content-type': type } })
 

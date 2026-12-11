@@ -7,12 +7,12 @@ import type { ItemSchema } from '../schemas.ts'
 type In = z.input<typeof ItemSchema>
 
 export const items: In[] = [
-  { id: 'heiltrank', name: 'Heiltrank', art: 'verbrauch', ladungen: 3, wirkung: { heilen: 10 }, beschreibung: '+10 HP. Auch für eine benachbarte Einheit am Boden (sie steht auf).' },
-  { id: 'starker_heiltrank', name: 'Starker Heiltrank', art: 'verbrauch', ladungen: 3, wirkung: { heilen: 20 }, beschreibung: '+20 HP.' },
-  { id: 'elixier', name: 'Elixier', art: 'verbrauch', ladungen: 1, wirkung: { heilen: 'voll' }, beschreibung: 'Volle HP.' },
-  { id: 'glutwasser', name: 'Glutwasser', art: 'verbrauch', ladungen: 2, wirkung: { erstarrung: 1 }, beschreibung: 'Wasser aus der Ewigen Flamme: −1 Erstarrung (auch bei einer benachbarten Einheit).' },
-  { id: 'dietrich', name: 'Dietrich', art: 'dietrich', ladungen: 3, beschreibung: 'Öffnet verschlossene Türen und Truhen. Eine Ladung je Schloss.' },
-  { id: 'tuerschluessel', name: 'Türschlüssel', art: 'schluessel', ladungen: 1, schluessel: 'tuer', beschreibung: 'Öffnet eine verschlossene Tür.' },
-  { id: 'laterne', name: 'Laterne der Ewigen Flamme', art: 'talisman', ladungen: 1, faehigkeit: 'laterne_der_ewigen_flamme', beschreibung: 'Die letzte Glut von Korth. Wer sie trägt, und seine Nachbarn: Zustandschancen −20, nicht handlungsunfähig zu machen (E-95).' },
-  { id: 'truhenschluessel', name: 'Truhenschlüssel', art: 'schluessel', ladungen: 1, schluessel: 'truhe', beschreibung: 'Öffnet eine verschlossene Truhe.' },
+  { id: 'heiltrank', name: 'Heiltrank', kind: 'consumable', charges: 3, effect: { heal: 10 }, description: '+10 HP. Auch für eine benachbarte Einheit am Boden (sie steht auf).' },
+  { id: 'starker_heiltrank', name: 'Starker Heiltrank', kind: 'consumable', charges: 3, effect: { heal: 20 }, description: '+20 HP.' },
+  { id: 'elixier', name: 'Elixier', kind: 'consumable', charges: 1, effect: { heal: 'voll' }, description: 'Volle HP.' },
+  { id: 'glutwasser', name: 'Glutwasser', kind: 'consumable', charges: 2, effect: { torpor: 1 }, description: 'Wasser aus der Ewigen Flamme: −1 Erstarrung (auch bei einer benachbarten Einheit).' },
+  { id: 'dietrich', name: 'Dietrich', kind: 'lockpick', charges: 3, description: 'Öffnet verschlossene Türen und Truhen. Eine Ladung je Schloss.' },
+  { id: 'tuerschluessel', name: 'Türschlüssel', kind: 'key_item', charges: 1, key: 'door', description: 'Öffnet eine verschlossene Tür.' },
+  { id: 'laterne', name: 'Laterne der Ewigen Flamme', kind: 'talisman', charges: 1, ability: 'laterne_der_ewigen_flamme', description: 'Die letzte Glut von Korth. Wer sie trägt, und seine Nachbarn: Zustandschancen −20, nicht handlungsunfähig zu machen (E-95).' },
+  { id: 'truhenschluessel', name: 'Truhenschlüssel', kind: 'key_item', charges: 1, key: 'chest', description: 'Öffnet eine verschlossene Truhe.' },
 ]

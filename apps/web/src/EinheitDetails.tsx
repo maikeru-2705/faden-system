@@ -67,49 +67,49 @@ const BONUS_NAME: Record<keyof CombatBonus, string> = {
   as: 'AT',
 }
 const SOURCE_NAME: Record<string, string> = {
-  klasse: 'Klasse',
-  meisterung: 'Meisterung',
-  waffenrang: 'Waffenrang',
-  persoenlich: 'Persönlich',
+  class: 'Klasse',
+  mastery: 'Meisterung',
+  weapon_rank: 'Waffenrang',
+  personal: 'Persönlich',
   persoenlich_stufe: 'Persönliche Linie',
   lore: 'Lore',
-  gegner: 'Gegner',
+  enemy: 'Gegner',
 }
 const LEVEL_NAME: Record<string, string> = {
-  grund: 'Grund',
-  anfaenger: 'Anfänger',
-  spezialist: 'Spezialist',
-  fortgeschritten: 'Fortgeschritten',
-  meister: 'Meister',
+  base: 'Grund',
+  beginner: 'Anfänger',
+  specialist: 'Spezialist',
+  advanced: 'Fortgeschritten',
+  master: 'Meister',
   lore: 'Lore',
 }
 export const MOVEMENT: Record<MovementType, { name: string; symbol: SymbolName; text: string }> = {
-  infanterie: { name: 'Infanterie', symbol: 'infanterie', text: 'Zu Fuß: normale Geländekosten.' },
-  gepanzert: { name: 'Gepanzert', symbol: 'gepanzert', text: 'Schwere Rüstung: langsam in schwerem Gelände; anfällig für Waffen gegen Gepanzerte.' },
-  beritten: { name: 'Beritten', symbol: 'beritten', text: 'Zu Pferd: schnell auf Ebenen, schwer im Wald; anfällig für Waffen gegen Beritten.' },
-  flieger: { name: 'Flieger', symbol: 'flieger', text: 'Fliegt über Gelände hinweg; Bögen treffen Flieger besonders hart.' },
-  tier: { name: 'Tier', symbol: 'tier', text: 'Tiergestalt: bewegt sich wie ein Tier durchs Gelände.' },
+  infantry: { name: 'Infanterie', symbol: 'infantry', text: 'Zu Fuß: normale Geländekosten.' },
+  armored: { name: 'Gepanzert', symbol: 'armored', text: 'Schwere Rüstung: langsam in schwerem Gelände; anfällig für Waffen gegen Gepanzerte.' },
+  cavalry: { name: 'Beritten', symbol: 'cavalry', text: 'Zu Pferd: schnell auf Ebenen, schwer im Wald; anfällig für Waffen gegen Beritten.' },
+  flier: { name: 'Flieger', symbol: 'flier', text: 'Fliegt über Gelände hinweg; Bögen treffen Flieger besonders hart.' },
+  beast: { name: 'Tier', symbol: 'beast', text: 'Tiergestalt: bewegt sich wie ein Tier durchs Gelände.' },
 }
 const TAG_NAME: Record<string, string> = {
-  gepanzert: 'Gepanzert',
-  geschrieben: 'Geschriebener',
-  leer: 'Leere',
-  stille: 'Stille',
-  gebrochen: 'Gebrochen',
-  lied: 'Lied',
-  beritten: 'Beritten',
-  flieger: 'Flieger',
+  armored: 'Gepanzert',
+  written: 'Geschriebener',
+  hollow: 'Leere',
+  silence: 'Stille',
+  broken: 'Gebrochen',
+  song: 'Lied',
+  cavalry: 'Beritten',
+  flier: 'Flieger',
 }
 export const FAMILY_NAME: Record<string, string> = {
-  mensch: 'Mensch',
-  wunschlose: 'Wunschlose',
-  willenlose: 'Willenlose',
-  stille_haende: 'Stille Hände',
-  geschriebene: 'Geschriebene',
-  traumfresser: 'Traumfresser',
-  einzigartig: 'Einzigartig',
+  human: 'Mensch',
+  wishless: 'Wunschlose',
+  willless: 'Willenlose',
+  silent_hands: 'Stille Hände',
+  written: 'Geschriebene',
+  dream_eater: 'Traumfresser',
+  unique: 'Einzigartig',
 }
-export const ROLE_NAME: Record<string, string> = { fussvolk: 'Fußvolk', standard: 'Standard', elite: 'Elite', boss: 'Boss' }
+export const ROLE_NAME: Record<string, string> = { footsoldier: 'Fußvolk', standard: 'Standard', elite: 'Elite', boss: 'Boss' }
 const SIDES = ['Übersicht', 'Techniken und Magie', 'Klassen', 'Steckbrief', 'Wichtiges'] as const
 
 const vz = (n: number) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`)
@@ -123,59 +123,59 @@ const bonuses = (b: Partial<CombatBonus>) =>
 interface EffectDef {
   name: string
   text: string
-  gut: boolean
-  dauer?: string
+  good: boolean
+  duration?: string
   /** Stufen mit Markierung der aktuellen (Erstarrung). */
-  stufen?: Array<{ text: string; aktiv: boolean }>
+  levels?: Array<{ text: string; active: boolean }>
   tooltip?: string
 }
 
 /** Fähigkeiten-IDs einer Einheit: Figur (persönlich, Klasse, ausgerüstet) bzw. Gegnervorlage. */
 export function abilitiesOf(c: Content, e: UnitState): string[] {
-  if (e.quelle.kind === 'figur') return c.figuren.has(e.quelle.id) ? characterAbilities(c, e.quelle.id, e.inventar) : []
-  return c.gegner.get(e.quelle.vorlage)?.faehigkeiten ?? []
+  if (e.source.kind === 'character') return c.characters.has(e.source.id) ? characterAbilities(c, e.source.id, e.inventory) : []
+  return c.enemies.get(e.source.template)?.abilities ?? []
 }
 
 /** Aktuelle Klasse und Stufe der Einheit. */
-function classAndLevel(c: Content, e: UnitState): { klasse: CharClass | undefined; stufe: number } {
-  if (e.quelle.kind === 'figur') {
-    const f = c.figuren.get(e.quelle.id)
-    return { klasse: c.klassen.get(f?.pfad.at(-1) ?? ''), stufe: f?.stufe ?? 0 }
+function classAndLevel(c: Content, e: UnitState): { classId: CharClass | undefined; level: number } {
+  if (e.source.kind === 'character') {
+    const f = c.characters.get(e.source.id)
+    return { classId: c.classes.get(f?.path.at(-1) ?? ''), level: f?.level ?? 0 }
   }
-  const q = e.quelle
-  const g = c.gegner.get(q.vorlage)
-  const step = g ? ([...g.linie].reverse().find((s) => s.abStufe <= q.stufe) ?? g.linie[0]!) : null
-  return { klasse: step ? c.klassen.get(step.klasse) : undefined, stufe: q.stufe }
+  const q = e.source
+  const g = c.enemies.get(q.template)
+  const step = g ? ([...g.line].reverse().find((s) => s.fromLevel <= q.level) ?? g.line[0]!) : null
+  return { classId: step ? c.classes.get(step.classId) : undefined, level: q.level }
 }
 
 /** Einheit ohne Spielzustand (ohne Gelände, Auren, Zustände) – Vergleichsbasis für die Boni. */
 function reason(c: Content, e: UnitState, weapon: string): CombatUnit {
-  return e.quelle.kind === 'figur'
-    ? characterUnit(c, e.quelle.id, { waffe: weapon, ...(e.inventar ? { inventar: e.inventar } : {}) })
-    : enemyUnit(c, e.quelle.vorlage, e.quelle.stufe, { waffe: weapon })
+  return e.source.kind === 'character'
+    ? characterUnit(c, e.source.id, { weapon: weapon, ...(e.inventory ? { inventory: e.inventory } : {}) })
+    : enemyUnit(c, e.source.template, e.source.level, { weapon: weapon })
 }
 
 /** Auren anderer Einheiten auf dieser Einheit, je Quelle (vgl. `aurenWirkung`). */
 function auras(c: Content, gameState: GameState, e: UnitState): EffectDef[] {
   const tags = combatUnit(c, gameState, e.id).tags
   const out: EffectDef[] = []
-  for (const q of Object.values(gameState.einheiten)) {
-    if (!q.aktiv || q.amBoden) continue
+  for (const q of Object.values(gameState.units)) {
+    if (!q.active || q.downed) continue
     const d = manhattan(q, e)
     for (const fid of abilitiesOf(c, q)) {
-      const fx = c.faehigkeiten.get(fid)
-      for (const a of fx?.effekte ?? []) {
-        if (a.typ !== 'aura' || d > a.radius) continue
-        if (q.id === e.id && !a.selbst) continue
-        const fits = a.ziel === 'verbuendete' ? q.seite === e.seite : q.seite !== e.seite
-        if (!fits || (a.zielTags && !a.zielTags.some((t) => tags.includes(t)))) continue
+      const fx = c.abilities.get(fid)
+      for (const a of fx?.effects ?? []) {
+        if (a.type !== 'aura' || d > a.radius) continue
+        if (q.id === e.id && !a.self) continue
+        const fits = a.target === 'allies' ? q.side === e.side : q.side !== e.side
+        if (!fits || (a.targetTags && !a.targetTags.some((t) => tags.includes(t)))) continue
         const parts = [
           bonuses(a.bonus),
           a.mov ? `Mov ${vz(a.mov)}` : '',
-          a.schutz?.minus ? `Zustandschancen gegen sie −${a.schutz.minus}` : '',
-          a.schutz?.immun?.length ? `geschützt vor: ${a.schutz.immun.map((z) => STATUS_NAME[z as keyof typeof STATUS_NAME] ?? z).join(', ')}` : '',
+          a.protection?.minus ? `Zustandschancen gegen sie −${a.protection.minus}` : '',
+          a.protection?.immune?.length ? `geschützt vor: ${a.protection.immune.map((z) => STATUS_NAME[z as keyof typeof STATUS_NAME] ?? z).join(', ')}` : '',
         ].filter(Boolean)
-        out.push({ name: `${fx!.name} (${q.id === e.id ? 'selbst' : q.name})`, text: parts.join(' · ') || fx!.beschreibung, gut: a.ziel === 'verbuendete' })
+        out.push({ name: `${fx!.name} (${q.id === e.id ? 'selbst' : q.name})`, text: parts.join(' · ') || fx!.description, good: a.target === 'allies' })
       }
     }
   }
@@ -184,54 +184,54 @@ function auras(c: Content, gameState: GameState, e: UnitState): EffectDef[] {
 
 function effectList(c: Content, gameState: GameState, e: UnitState): EffectDef[] {
   const out: EffectDef[] = []
-  for (const z of e.zustaende ?? []) {
+  for (const z of e.statuses ?? []) {
     out.push({
-      name: STATUS_NAME[z.art],
-      text: STATUS_TEXT[z.art],
-      gut: z.art === 'gestaerkt',
-      dauer: z.bis ? `bis Ende Runde ${z.bis.runde}, ${z.bis.phase === 'spieler' ? 'Spielerphase' : 'Gegnerphase'}` : 'bis aufgehoben',
-      ...(z.quelle ? { name: `${STATUS_NAME[z.art]} (durch ${z.quelle})` } : {}),
+      name: STATUS_NAME[z.kind],
+      text: STATUS_TEXT[z.kind],
+      good: z.kind === 'empowered',
+      duration: z.until ? `bis Ende Runde ${z.until.round}, ${z.until.phase === 'player' ? 'Spielerphase' : 'Gegnerphase'}` : 'bis aufgehoben',
+      ...(z.source ? { name: `${STATUS_NAME[z.kind]} (durch ${z.source})` } : {}),
     })
   }
-  if (e.erstarrung > 0)
+  if (e.torpor > 0)
     out.push({
-      name: `Erstarrung ${e.erstarrung} von 4`,
-      text: `Wirkt jetzt: ${torporEffect(e.erstarrung)}. ${TORPOR_REMOVAL}`,
-      gut: false,
-      stufen: TORPOR_LEVELS.map((s) => ({ text: `Stufe ${s.stufe}: ${s.text}`, aktiv: s.stufe <= e.erstarrung })),
-      tooltip: torporTooltip(e.erstarrung),
+      name: `Erstarrung ${e.torpor} von 4`,
+      text: `Wirkt jetzt: ${torporEffect(e.torpor)}. ${TORPOR_REMOVAL}`,
+      good: false,
+      levels: TORPOR_LEVELS.map((s) => ({ text: `Stufe ${s.level}: ${s.text}`, active: s.level <= e.torpor })),
+      tooltip: torporTooltip(e.torpor),
     })
-  if (e.amBoden) out.push({ name: 'Am Boden', text: 'Kann nicht handeln, bis jemand hilft.', gut: false })
+  if (e.downed) out.push({ name: 'Am Boden', text: 'Kann nicht handeln, bis jemand hilft.', good: false })
   if (isPredictable(e))
     out.push({
       name: 'Vorhersehbar',
       text: 'Zweimal hintereinander dasselbe genutzt: „Das Drehbuch kennt dich“ wirkt gegen sie (Treffer +30, Krit +10).',
-      gut: false,
+      good: false,
     })
-  if (e.traegt) out.push({ name: 'Trägt jemanden', text: `Spd und Dex halbiert (trägt ${gameState.einheiten[e.traegt]?.name ?? '…'}).`, gut: false })
-  if (gameState.wolken?.some((w) => w.felder.includes(`${e.x},${e.y}`)))
-    out.push({ name: 'In einer Kristallwolke', text: 'Treffer −10; zu Beginn der Phase droht Erstarrung.', gut: false })
-  const map = gameState.karte ? c.karten.get(gameState.karte) : undefined
+  if (e.carries) out.push({ name: 'Trägt jemanden', text: `Spd und Dex halbiert (trägt ${gameState.units[e.carries]?.name ?? '…'}).`, good: false })
+  if (gameState.clouds?.some((w) => w.tiles.includes(`${e.x},${e.y}`)))
+    out.push({ name: 'In einer Kristallwolke', text: 'Treffer −10; zu Beginn der Phase droht Erstarrung.', good: false })
+  const map = gameState.map ? c.maps.get(gameState.map) : undefined
   const g = map ? terrainAt(c, map, e.x, e.y) : undefined
-  if (g && (g.bonus.ausweichen || g.bonus.def || g.bonus.res))
+  if (g && (g.bonus.avoid || g.bonus.def || g.bonus.res))
     out.push({
       name: `Gelände: ${g.name}`,
-      text: [g.bonus.ausweichen && `Ausweichen ${vz(g.bonus.ausweichen)}`, g.bonus.def && `Def ${vz(g.bonus.def)}`, g.bonus.res && `Res ${vz(g.bonus.res)}`]
+      text: [g.bonus.avoid && `Ausweichen ${vz(g.bonus.avoid)}`, g.bonus.def && `Def ${vz(g.bonus.def)}`, g.bonus.res && `Res ${vz(g.bonus.res)}`]
         .filter(Boolean)
         .join(', '),
-      gut: g.bonus.ausweichen + g.bonus.def + g.bonus.res >= 0,
+      good: g.bonus.avoid + g.bonus.def + g.bonus.res >= 0,
     })
   return [...out, ...auras(c, gameState, e)]
 }
 
 interface Props {
-  stand: GameState
+  state: GameState
   e: UnitState
-  bilder: Record<string, number>
-  schliessen: () => void
+  images: Record<string, number>
+  close: () => void
 }
 
-export function UnitDetails({ stand: gameState, e, bilder: images, schliessen: close }: Props) {
+export function UnitDetails({ state: gameState, e, images: images, close: close }: Props) {
   const [side, setSide] = useState(0)
   // Side panel: uses arrows and 1–5, everything else (Esc, R) goes on to the game screen
   useKeyLayer(
@@ -248,52 +248,52 @@ export function UnitDetails({ stand: gameState, e, bilder: images, schliessen: c
 
   const c = contentFor(gameState)
   const now = combatUnit(c, gameState, e.id)
-  const base = reason(c, e, e.waffe)
-  const { klasse: classId, stufe: level } = classAndLevel(c, e)
-  const fid = e.quelle.kind === 'figur' ? e.quelle.id : null
+  const base = reason(c, e, e.weapon)
+  const { classId: classId, level: level } = classAndLevel(c, e)
+  const fid = e.source.kind === 'character' ? e.source.id : null
   const image = fid ? images[`figur_${fid}`] : undefined
   const movement = MOVEMENT[now.movement]
-  const armored = now.movement === 'gepanzert' || now.tags.includes('gepanzert')
-  const enemy = e.quelle.kind === 'gegner' ? c.gegner.get(e.quelle.vorlage) : undefined
+  const armored = now.movement === 'armored' || now.tags.includes('armored')
+  const enemy = e.source.kind === 'enemy' ? c.enemies.get(e.source.template) : undefined
   // Art der Einheit (Tags), ohne Doppel zu Bewegung, Rüstung und Familie
-  const family = enemy ? FAMILY_NAME[enemy.familie]!.slice(0, 6) : ''
-  const kinds = [...new Set(now.tags.filter((t) => TAG_NAME[t] && t !== 'gepanzert' && t !== now.movement && (!family || !TAG_NAME[t]!.startsWith(family))))]
+  const family = enemy ? FAMILY_NAME[enemy.family]!.slice(0, 6) : ''
+  const kinds = [...new Set(now.tags.filter((t) => TAG_NAME[t] && t !== 'armored' && t !== now.movement && (!family || !TAG_NAME[t]!.startsWith(family))))]
 
   return (
     <div className="details-hintergrund" onMouseDown={(ev) => ev.target === ev.currentTarget && close()}>
       <div className="details" role="dialog" aria-modal="true" aria-label={`Status von ${e.name}`}>
         <header className="details-kopf">
           <div className="details-bild-spalte">
-            <div className={`details-bild ${e.seite}`}>
-              {image ? <img src={`/api/bilder/figur_${fid}?v=${image}`} alt="" /> : <span>{e.kuerzel || e.name[0]}</span>}
+            <div className={`details-bild ${e.side}`}>
+              {image ? <img src={`/api/bilder/figur_${fid}?v=${image}`} alt="" /> : <span>{e.abbreviation || e.name[0]}</span>}
             </div>
             <ul className="details-marken" aria-label="Einheitentyp">
               <li title={`${movement.name}: ${movement.text}`}>
-                <Symbol name={movement.symbol} groesse={16} /> {movement.name}
+                <Symbol name={movement.symbol} size={16} /> {movement.name}
               </li>
               <li
                 className={armored ? '' : 'leise'}
                 title={armored ? 'Gepanzert: hoher Schutz, aber anfällig für Panzerbrecher und Hammer.' : 'Keine schwere Rüstung.'}
               >
-                <Symbol name={armored ? 'gepanzert' : 'ungepanzert'} groesse={16} /> {armored ? 'Rüstung' : 'Ohne Rüstung'}
+                <Symbol name={armored ? 'armored' : 'unarmored'} size={16} /> {armored ? 'Rüstung' : 'Ohne Rüstung'}
               </li>
               {enemy && (
-                <li title={`Familie: ${FAMILY_NAME[enemy.familie]}`}>
-                  <Symbol name="person" groesse={16} /> {FAMILY_NAME[enemy.familie]}
+                <li title={`Familie: ${FAMILY_NAME[enemy.family]}`}>
+                  <Symbol name="person" size={16} /> {FAMILY_NAME[enemy.family]}
                 </li>
               )}
               {kinds.map((t) => (
                 <li key={t}>
-                  <Symbol name="stern" groesse={16} /> {TAG_NAME[t]}
+                  <Symbol name="star" size={16} /> {TAG_NAME[t]}
                 </li>
               ))}
             </ul>
           </div>
           <div className="wachsen">
-            <h2 className={`einheit-name ${e.seite}`}>{e.name}</h2>
+            <h2 className={`einheit-name ${e.side}`}>{e.name}</h2>
             <p className="hinweis">
-              {classId?.name ?? '–'} · Stufe {level} · {e.seite === 'spieler' ? 'Verbündet' : `Gegner${enemy ? ` (${ROLE_NAME[enemy.rolle]})` : ''}`}
-              {e.hatGehandelt ? ' · hat gehandelt' : ''}
+              {classId?.name ?? '–'} · Stufe {level} · {e.side === 'player' ? 'Verbündet' : `Gegner${enemy ? ` (${ROLE_NAME[enemy.role]})` : ''}`}
+              {e.hasActed ? ' · hat gehandelt' : ''}
             </p>
             <div className="details-hp" role="meter" aria-label="HP" aria-valuemin={0} aria-valuemax={e.maxHp} aria-valuenow={e.hp}>
               <span>
@@ -319,14 +319,14 @@ export function UnitDetails({ stand: gameState, e, bilder: images, schliessen: c
             </nav>
           </div>
           <button className="symbol leise" aria-label="Schließen" title="Schließen (Esc)" onClick={close}>
-            <Symbol name="schliessen" />
+            <Symbol name="close" />
           </button>
         </header>
 
-        {side === 0 && <Overview c={c} stand={gameState} e={e} jetzt={now} basis={base} klasse={classId} />}
-        {side === 1 && <TechniqueAndMagic c={c} e={e} jetzt={now} />}
-        {side === 2 && <Classes c={c} stand={gameState} e={e} klasse={classId} />}
-        {side === 3 && <ProfilePage c={c} stand={gameState} e={e} />}
+        {side === 0 && <Overview c={c} state={gameState} e={e} now={now} base={base} classId={classId} />}
+        {side === 1 && <TechniqueAndMagic c={c} e={e} now={now} />}
+        {side === 2 && <Classes c={c} state={gameState} e={e} classId={classId} />}
+        {side === 3 && <ProfilePage c={c} state={gameState} e={e} />}
         {side === 4 && <Essentials c={c} e={e} />}
         <p className="hinweis klein details-fuss">
           Seite {side + 1} von {SIDES.length} · ← → oder 1–5 zum Blättern · Esc schließt
@@ -340,22 +340,22 @@ export function UnitDetails({ stand: gameState, e, bilder: images, schliessen: c
 
 function Overview({
   c,
-  stand: gameState,
+  state: gameState,
   e,
-  jetzt: now,
-  basis: base,
-  klasse: classId,
+  now: now,
+  base: base,
+  classId: classId,
 }: {
   c: Content
-  stand: GameState
+  state: GameState
   e: UnitState
-  jetzt: CombatUnit
-  basis: CombatUnit
-  klasse: CharClass | undefined
+  now: CombatUnit
+  base: CombatUnit
+  classId: CharClass | undefined
 }) {
   const mov = movOfUnit(c, e, gameState)
   const movBase = movOfUnit(c, e)
-  const weapon = c.waffen.get(e.waffe)
+  const weapon = c.weapons.get(e.weapon)
   const combat: Array<[string, number, number]> = [
     ['Angriff', attackPower(now), attackPower(base)],
     ['AT', attackSpeed(now), attackSpeed(base)],
@@ -363,42 +363,42 @@ function Overview({
     ['Ausweichen', avoid(now), avoid(base)],
     ['Krit', critRate(now), critRate(base)],
     ['Krit-Ausw.', critAvoid(now), critAvoid(base)],
-    ['Schutz', protection(now, 'physisch'), protection(base, 'physisch')],
-    ['Abwehr', protection(now, 'magisch'), protection(base, 'magisch')],
+    ['Schutz', protection(now, 'physical'), protection(base, 'physical')],
+    ['Abwehr', protection(now, 'magical'), protection(base, 'magical')],
     ['Bld', build(now), build(base)],
     ['Mov', mov, movBase],
   ]
   const stats = STAT_KEYS.map((s) => ({
     s,
-    wert: s === 'hp' ? e.maxHp : now.stats[s],
-    grund: s === 'hp' ? e.maxHp : base.stats[s],
-    grenze: classId ? classCap(classId, s) : 0,
+    value: s === 'hp' ? e.maxHp : now.stats[s],
+    reason: s === 'hp' ? e.maxHp : base.stats[s],
+    limit: classId ? classCap(classId, s) : 0,
   }))
-  const total = stats.reduce((n, w) => n + w.grund, 0)
+  const total = stats.reduce((n, w) => n + w.reason, 0)
   const list = effectList(c, gameState, e)
-  const good = list.filter((w) => w.gut)
-  const bad = list.filter((w) => !w.gut)
+  const good = list.filter((w) => w.good)
+  const bad = list.filter((w) => !w.good)
   const fx = abilitiesOf(c, e).flatMap((id) => {
-    const x = c.faehigkeiten.get(id)
+    const x = c.abilities.get(id)
     if (!x) return []
-    const n = e.nutzungen?.[id]
-    const use = x.nutzung?.proBegegnung
-      ? `${Math.max(0, x.nutzung.proBegegnung - (n?.anzahl ?? 0))}/${x.nutzung.proBegegnung} übrig`
-      : x.nutzung?.abklingen && n
-        ? `zuletzt Runde ${n.runde}`
+    const n = e.uses?.[id]
+    const use = x.use?.perEncounter
+      ? `${Math.max(0, x.use.perEncounter - (n?.count ?? 0))}/${x.use.perEncounter} übrig`
+      : x.use?.cooldown && n
+        ? `zuletzt Runde ${n.round}`
         : null
-    return [{ id, name: x.name, quelle: x.stufe ? 'persoenlich_stufe' : x.quelle, text: x.beschreibung, nutzung: use }]
+    return [{ id, name: x.name, source: x.level ? 'persoenlich_stufe' : x.source, text: x.description, use: use }]
   })
-  const personal = fx.filter((x) => x.quelle === 'persoenlich')
-  const rest = fx.filter((x) => x.quelle !== 'persoenlich')
+  const personal = fx.filter((x) => x.source === 'personal')
+  const rest = fx.filter((x) => x.source !== 'personal')
   // Persönliche Linie (E-123): die Stufenfähigkeiten mit ihrer Stufe, gelernt und ausgerüstet
-  const { stufe: ownLevel } = classAndLevel(c, e)
+  const { level: ownLevel } = classAndLevel(c, e)
   const line = personal[0] ? personalLine(c, personal[0].id).slice(1) : []
   const inventory = inventoryOf(c, e).map((id, i) => {
-    const w = c.waffen.get(id)
-    const g = c.gegenstaende.get(id)
-    const info = w ? weaponRow(c, e, id) : g ? `${e.ladungen?.[id] ?? g.ladungen}/${g.ladungen} Ladungen · ${g.beschreibung}` : ''
-    return { key: `${id}${i}`, name: w?.name ?? g?.name ?? id, info, aktiv: id === e.waffe, talisman: g?.art === 'talisman' }
+    const w = c.weapons.get(id)
+    const g = c.items.get(id)
+    const info = w ? weaponRow(c, e, id) : g ? `${e.charges?.[id] ?? g.charges}/${g.charges} Ladungen · ${g.description}` : ''
+    return { key: `${id}${i}`, name: w?.name ?? g?.name ?? id, info, active: id === e.weapon, talisman: g?.kind === 'talisman' }
   })
   const ranks = ranksOfUnit(c, e, classId)
   const movementRanks = movementRanksOfUnit(gameState, e)
@@ -409,18 +409,18 @@ function Overview({
         <h3>Statuswerte</h3>
         <ul className="statusbalken">
           {stats.map((w) => {
-            const d = w.wert - w.grund
+            const d = w.value - w.reason
             return (
-              <li key={w.s} className={w.grenze && w.grund >= w.grenze ? 'am-limit' : ''}>
+              <li key={w.s} className={w.limit && w.reason >= w.limit ? 'am-limit' : ''}>
                 <span className="erklaert" title={STAT_EXPLANATION[w.s]}>
                   {STAT_LABEL[w.s]}
                 </span>
                 <strong>
-                  {w.wert}
+                  {w.value}
                   {d !== 0 && <span className={`delta ${d > 0 ? 'plus' : 'minus'}`}>{vz(d)}</span>}
                 </strong>
-                <span className="balken" title={w.grenze ? `Grenze der Klasse: ${w.grenze}` : ''}>
-                  <span style={{ width: `${w.grenze ? Math.min(100, (w.grund / w.grenze) * 100) : 0}%` }} />
+                <span className="balken" title={w.limit ? `Grenze der Klasse: ${w.limit}` : ''}>
+                  <span style={{ width: `${w.limit ? Math.min(100, (w.reason / w.limit) * 100) : 0}%` }} />
                 </span>
               </li>
             )
@@ -449,7 +449,7 @@ function Overview({
         <h3>Ausgerüstet</h3>
         {weapon ? (
           <div className="ausgeruestet-karte">
-            <Symbol name={weapon.zauber ? 'zauber' : 'angriff'} />
+            <Symbol name={weapon.spell ? 'spell' : 'attack'} />
             <div>
               <strong>{weapon.name}</strong>
               <span className="hinweis">{weaponRow(c, e, weapon.id)}</span>
@@ -461,9 +461,9 @@ function Overview({
         <h3>Inventar</h3>
         <ul className="details-liste">
           {inventory.map((x) => (
-            <li key={x.key} className={x.aktiv ? 'aktiv' : ''}>
+            <li key={x.key} className={x.active ? 'aktiv' : ''}>
               <strong>{x.name}</strong>
-              {x.aktiv && <span className="abzeichen">ausgerüstet</span>}
+              {x.active && <span className="abzeichen">ausgerüstet</span>}
               {x.talisman && <span className="abzeichen">getragen</span>}
               <span className="hinweis">{x.info}</span>
             </li>
@@ -477,9 +477,9 @@ function Overview({
         {ranks.length ? (
           <ul className="rang-raster">
             {ranks.map((r) => (
-              <li key={r.art}>
-                <span>{WEAPON_TYPE_NAME[r.art]}</span>
-                <strong className={`rang rang-${r.rang}`}>{r.rang}</strong>
+              <li key={r.kind}>
+                <span>{WEAPON_TYPE_NAME[r.kind]}</span>
+                <strong className={`rang rang-${r.rank}`}>{r.rank}</strong>
               </li>
             ))}
           </ul>
@@ -491,21 +491,20 @@ function Overview({
             <h3>Bewegungsränge</h3>
             <ul className="rang-raster">
               {movementRanks.map((r) => (
-                <li key={r.art}>
+                <li key={r.kind}>
                   <span>{r.name}</span>
-                  <strong className={`rang rang-${r.rang}`}>{r.rang}</strong>
+                  <strong className={`rang rang-${r.rank}`}>{r.rank}</strong>
                 </li>
               ))}
             </ul>
           </>
         )}
-        {e.barriere && (
+        {e.barrier && (
           <>
             <h3>Kreise aus Gold</h3>
             <p className="hinweis">
-              {e.barriere.kreise} Kreise übrig
-              {e.barriere.versiegelt ? ' · versiegelt: Treffer bewirken nichts' : ` · äußerer Kreis ${e.barriere.punkte}/${e.barriere.max} Punkte`}. Verliert
-              nie HP.
+              {e.barrier.circles} Kreise übrig
+              {e.barrier.sealed ? ' · versiegelt: Treffer bewirken nichts' : ` · äußerer Kreis ${e.barrier.points}/${e.barrier.max} Punkte`}. Verliert nie HP.
             </p>
           </>
         )}
@@ -514,14 +513,14 @@ function Overview({
         {line.length > 0 && (
           <ul className="linie-liste">
             {line.map((l) => {
-              const x = c.faehigkeiten.get(l.id)!
-              const learned = ownLevel >= (l.ab ?? 0)
+              const x = c.abilities.get(l.id)!
+              const learned = ownLevel >= (l.startAt ?? 0)
               const an = fx.some((y) => y.id === l.id)
               return (
-                <li key={l.id} className={learned ? 'gelernt' : 'gesperrt'} title={x.beschreibung}>
-                  <span className="abzeichen">Stufe {l.ab}</span> <strong>{x.name}</strong>
+                <li key={l.id} className={learned ? 'gelernt' : 'gesperrt'} title={x.description}>
+                  <span className="abzeichen">Stufe {l.startAt}</span> <strong>{x.name}</strong>
                   {an ? <span className="abzeichen gut">ausgerüstet</span> : learned ? null : <span className="hinweis klein"> noch nicht gelernt</span>}
-                  <span className="hinweis">{x.beschreibung}</span>
+                  <span className="hinweis">{x.description}</span>
                 </li>
               )
             })}
@@ -546,11 +545,11 @@ function Overview({
   )
 }
 
-function abilityRow(x: { id: string; name: string; quelle: string; text: string; nutzung: string | null }) {
+function abilityRow(x: { id: string; name: string; source: string; text: string; use: string | null }) {
   return (
     <li key={x.id}>
-      <strong>{x.name}</strong> <span className="abzeichen">{SOURCE_NAME[x.quelle] ?? x.quelle}</span>
-      {x.nutzung && <span className="abzeichen">{x.nutzung}</span>}
+      <strong>{x.name}</strong> <span className="abzeichen">{SOURCE_NAME[x.source] ?? x.source}</span>
+      {x.use && <span className="abzeichen">{x.use}</span>}
       <span className="hinweis">{x.text}</span>
     </li>
   )
@@ -558,69 +557,69 @@ function abilityRow(x: { id: string; name: string; quelle: string; text: string;
 
 /** Werte einer Waffe in einer Zeile; Zauber mit Nutzungen, Waffen mit Haltbarkeit. */
 function weaponRow(c: Content, e: UnitState, id: string): string {
-  const w = c.waffen.get(id)
+  const w = c.weapons.get(id)
   if (!w) return ''
   const n = spellUses(c, e, id)
-  const hb = n ? `Nutzungen ${n.rest}/${n.max}` : w.hb > 0 && !w.zauber ? `Hb ${e.haltbarkeit[id] ?? w.hb}/${w.hb}` : ''
-  const stats = w.art === 'stab' ? [`Heilt ${w.mt} + Mag ÷ 3`] : [`Mt ${w.mt}`, `Tr ${w.hit}`, `Kr ${w.krit}`, `Gw ${w.wt}`]
-  return [`${WEAPON_TYPE_NAME[w.art]} ${w.rang}`, ...stats, `Rw ${w.rw[0] === w.rw[1] ? w.rw[0] : w.rw.join('–')}`, hb].filter(Boolean).join(' · ')
+  const hb = n ? `Nutzungen ${n.rest}/${n.max}` : w.uses > 0 && !w.spell ? `Hb ${e.durability[id] ?? w.uses}/${w.uses}` : ''
+  const stats = w.kind === 'staff' ? [`Heilt ${w.mt} + Mag ÷ 3`] : [`Mt ${w.mt}`, `Tr ${w.hit}`, `Kr ${w.crit}`, `Gw ${w.wt}`]
+  return [`${WEAPON_TYPE_NAME[w.kind]} ${w.rank}`, ...stats, `Rw ${w.range[0] === w.range[1] ? w.range[0] : w.range.join('–')}`, hb].filter(Boolean).join(' · ')
 }
 
 /** Waffenränge: Figuren aus den Daten (E nur in Waffenarten der Klasse), Gegner keine. */
 function ranksOfUnit(c: Content, e: UnitState, classId: CharClass | undefined) {
-  if (e.quelle.kind !== 'figur') return []
-  const f = c.figuren.get(e.quelle.id)
+  if (e.source.kind !== 'character') return []
+  const f = c.characters.get(e.source.id)
   if (!f) return []
-  const classKinds = new Set<string>([...(classId?.waffen.haupt ?? []), ...(classId?.waffen.neben ?? [])])
-  return (Object.entries(f.raenge) as Array<[keyof typeof WEAPON_TYPE_NAME, string]>)
+  const classKinds = new Set<string>([...(classId?.weapons.main ?? []), ...(classId?.weapons.beside ?? [])])
+  return (Object.entries(f.ranks) as Array<[keyof typeof WEAPON_TYPE_NAME, string]>)
     .filter(([kind, rankValue]) => rankValue !== 'E' || classKinds.has(kind))
-    .map(([kind, rankValue]) => ({ art: kind, rang: rankValue }))
+    .map(([kind, rankValue]) => ({ kind: kind, rank: rankValue }))
 }
 
 function movementRanksOfUnit(gameState: GameState, e: UnitState) {
-  if (e.quelle.kind !== 'figur') return []
-  const f = gameState.figuren[e.quelle.id]
+  if (e.source.kind !== 'character') return []
+  const f = gameState.characters[e.source.id]
   if (!f) return []
   const name: Record<(typeof MOVEMENT_RANK_TYPES)[number], string> = {
-    infanterie: 'Infanterie',
-    gepanzert: 'Schwere Rüstung',
-    beritten: 'Reiten',
-    flieger: 'Fliegen',
+    infantry: 'Infanterie',
+    armored: 'Schwere Rüstung',
+    cavalry: 'Reiten',
+    flier: 'Fliegen',
   }
-  return MOVEMENT_RANK_TYPES.map((kind) => ({ art: kind, name: name[kind], rang: rankOf(f.rangEp[kind] ?? 0) }))
+  return MOVEMENT_RANK_TYPES.map((kind) => ({ kind: kind, name: name[kind], rank: rankOf(f.rankExp[kind] ?? 0) }))
 }
 
 // ── Seite 2: Kampftechniken, Angriffsmagie, Beistehmagie ─────────────────────
 
-function TechniqueAndMagic({ c, e, jetzt: now }: { c: Content; e: UnitState; jetzt: CombatUnit }) {
-  const weapon = c.waffen.get(e.waffe)
+function TechniqueAndMagic({ c, e, now: now }: { c: Content; e: UnitState; now: CombatUnit }) {
+  const weapon = c.weapons.get(e.weapon)
   const arts = artsOf(c, e).flatMap((id) => {
-    const k = c.kampfkuenste.get(id)
-    return k ? [{ id, name: k.name, art: k.art, rang: k.rang, text: artInfo(c, id), passt: k.art === weapon?.art }] : []
+    const k = c.combatArts.get(id)
+    return k ? [{ id, name: k.name, kind: k.kind, rank: k.rank, text: artInfo(c, id), fits: k.kind === weapon?.kind }] : []
   })
   // Zauber: Figuren lernen sie über den Rang (auch aufgebrauchte zeigen), Gegner führen sie über ihre Linie
-  const f = e.quelle.kind === 'figur' ? c.figuren.get(e.quelle.id) : undefined
+  const f = e.source.kind === 'character' ? c.characters.get(e.source.id) : undefined
   const spell = f
     ? spellsOf(c, f)
-    : weaponsOf(c, e).filter((id) => ['wunschmagie', 'willensmagie'].includes(c.waffen.get(id)?.art ?? '') || c.waffen.get(id)?.zauber)
-  const attack = spell.filter((id) => c.waffen.get(id)?.art !== 'stab')
-  const support = spell.filter((id) => c.waffen.get(id)?.art === 'stab')
+    : weaponsOf(c, e).filter((id) => ['wish_magic', 'will_magic'].includes(c.weapons.get(id)?.kind ?? '') || c.weapons.get(id)?.spell)
+  const attack = spell.filter((id) => c.weapons.get(id)?.kind !== 'staff')
+  const support = spell.filter((id) => c.weapons.get(id)?.kind === 'staff')
   const spellCard = (id: string) => {
-    const w = c.waffen.get(id)!
+    const w = c.weapons.get(id)!
     const n = spellUses(c, e, id)
     const empty = n ? n.rest <= 0 : false
-    const heal = w.art === 'stab' ? healAmount(now, toWeapon(w)) + healingBonus(now.effects ?? []) : null
+    const heal = w.kind === 'staff' ? healAmount(now, toWeapon(w)) + healingBonus(now.effects ?? []) : null
     return (
-      <li key={id} className={`${id === e.waffe ? 'aktiv' : ''} ${empty ? 'aus' : ''}`}>
-        <Symbol name={w.art === 'stab' ? 'heilen' : 'zauber'} groesse={16} />
+      <li key={id} className={`${id === e.weapon ? 'aktiv' : ''} ${empty ? 'aus' : ''}`}>
+        <Symbol name={w.kind === 'staff' ? 'heal' : 'spell'} size={16} />
         <strong>{w.name}</strong>
-        <span className="abzeichen">{`${WEAPON_TYPE_NAME[w.art]} ${w.rang}`}</span>
-        {n && <span className={`abzeichen ${empty ? 'gegner' : ''}`} title="Nutzungen in dieser Begegnung">{`${n.rest}/${n.max}`}</span>}
-        {id === e.waffe && <span className="abzeichen">ausgerüstet</span>}
+        <span className="abzeichen">{`${WEAPON_TYPE_NAME[w.kind]} ${w.rank}`}</span>
+        {n && <span className={`abzeichen ${empty ? 'enemy' : ''}`} title="Nutzungen in dieser Begegnung">{`${n.rest}/${n.max}`}</span>}
+        {id === e.weapon && <span className="abzeichen">ausgerüstet</span>}
         <span className="hinweis">
-          {heal !== null ? `Heilt ${heal} HP · Rw ${w.rw[0] === w.rw[1] ? w.rw[0] : w.rw.join('–')}` : weaponRow(c, e, id)}
-          {w.effektivGegen.length ? ` · effektiv gegen ${w.effektivGegen.join(', ')}` : ''}
-          {w.beschreibung ? ` · ${w.beschreibung}` : ''}
+          {heal !== null ? `Heilt ${heal} HP · Rw ${w.range[0] === w.range[1] ? w.range[0] : w.range.join('–')}` : weaponRow(c, e, id)}
+          {w.effectiveAgainst.length ? ` · effektiv gegen ${w.effectiveAgainst.join(', ')}` : ''}
+          {w.description ? ` · ${w.description}` : ''}
         </span>
       </li>
     )
@@ -629,16 +628,16 @@ function TechniqueAndMagic({ c, e, jetzt: now }: { c: Content; e: UnitState; jet
     <div className="details-raster">
       <section>
         <h3>
-          <Symbol name="angriff" groesse={14} /> Kampftechniken
+          <Symbol name="attack" size={14} /> Kampftechniken
         </h3>
         {arts.length === 0 ? (
           <p className="hinweis">Keine.</p>
         ) : (
           <ul className="details-liste">
             {arts.map((k) => (
-              <li key={k.id} className={k.passt ? '' : 'aus'}>
-                <strong>{k.name}</strong> <span className="abzeichen">{`${WEAPON_TYPE_NAME[k.art]} ${k.rang}`}</span>
-                {!k.passt && <span className="abzeichen">braucht {WEAPON_TYPE_NAME[k.art]}</span>}
+              <li key={k.id} className={k.fits ? '' : 'aus'}>
+                <strong>{k.name}</strong> <span className="abzeichen">{`${WEAPON_TYPE_NAME[k.kind]} ${k.rank}`}</span>
+                {!k.fits && <span className="abzeichen">braucht {WEAPON_TYPE_NAME[k.kind]}</span>}
                 <span className="hinweis">{k.text}</span>
               </li>
             ))}
@@ -648,13 +647,13 @@ function TechniqueAndMagic({ c, e, jetzt: now }: { c: Content; e: UnitState; jet
       </section>
       <section>
         <h3>
-          <Symbol name="zauber" groesse={14} /> Angriffsmagie
+          <Symbol name="spell" size={14} /> Angriffsmagie
         </h3>
         {attack.length ? <ul className="details-liste">{attack.map(spellCard)}</ul> : <p className="hinweis">Keine.</p>}
       </section>
       <section>
         <h3>
-          <Symbol name="heilen" groesse={14} /> Beistehmagie
+          <Symbol name="heal" size={14} /> Beistehmagie
         </h3>
         {support.length ? <ul className="details-liste">{support.map(spellCard)}</ul> : <p className="hinweis">Keine.</p>}
         <p className="hinweis klein">Zauber lernt man über den Rang. Jeder Einsatz kostet eine Nutzung; nach dem Kampf sind alle wieder voll.</p>
@@ -665,34 +664,34 @@ function TechniqueAndMagic({ c, e, jetzt: now }: { c: Content; e: UnitState; jet
 
 // ── Seite 3: Klassenübersicht ────────────────────────────────────────────────
 
-function Classes({ c, stand: gameState, e, klasse: classId }: { c: Content; stand: GameState; e: UnitState; klasse: CharClass | undefined }) {
+function Classes({ c, state: gameState, e, classId: classId }: { c: Content; state: GameState; e: UnitState; classId: CharClass | undefined }) {
   let lines: Array<{ k: CharClass; status: string }> = []
-  if (e.quelle.kind === 'figur') {
-    const id = e.quelle.id
-    const pc = gameState.figuren[id]
+  if (e.source.kind === 'character') {
+    const id = e.source.id
+    const pc = gameState.characters[id]
     if (pc) {
       const mastered = new Set(masteredClasses(c, pc))
-      const ids = [...new Set([...Object.keys(pc.klassenEp).filter((k) => (pc.klassenEp[k] ?? 0) > 0), pc.klasse])]
+      const ids = [...new Set([...Object.keys(pc.classExp).filter((k) => (pc.classExp[k] ?? 0) > 0), pc.classId])]
       lines = ids.flatMap((kid) => {
-        const k = c.klassen.get(kid)
-        const ep = `${pc.klassenEp[kid] ?? 0} Klassen-EP`
+        const k = c.classes.get(kid)
+        const ep = `${pc.classExp[kid] ?? 0} Klassen-EP`
         return k
-          ? [{ k, status: kid === pc.klasse ? (mastered.has(kid) ? 'aktiv · gemeistert' : `aktiv · ${ep}`) : mastered.has(kid) ? 'gemeistert' : ep }]
+          ? [{ k, status: kid === pc.classId ? (mastered.has(kid) ? 'aktiv · gemeistert' : `aktiv · ${ep}`) : mastered.has(kid) ? 'gemeistert' : ep }]
           : []
       })
     } else {
-      const f = c.figuren.get(id)
-      lines = (f?.pfad ?? []).flatMap((kid, i, all) => {
-        const k = c.klassen.get(kid)
+      const f = c.characters.get(id)
+      lines = (f?.path ?? []).flatMap((kid, i, all) => {
+        const k = c.classes.get(kid)
         return k ? [{ k, status: i === all.length - 1 ? 'aktiv' : 'gemeistert' }] : []
       })
     }
   } else {
-    const q = e.quelle
-    const g = c.gegner.get(q.vorlage)
-    lines = (g?.linie ?? []).flatMap((l) => {
-      const k = c.klassen.get(l.klasse)
-      return k ? [{ k, status: k.id === classId?.id ? 'aktiv' : l.abStufe > q.stufe ? `ab Stufe ${l.abStufe}` : 'früher' }] : []
+    const q = e.source
+    const g = c.enemies.get(q.template)
+    lines = (g?.line ?? []).flatMap((l) => {
+      const k = c.classes.get(l.classId)
+      return k ? [{ k, status: k.id === classId?.id ? 'aktiv' : l.fromLevel > q.level ? `ab Stufe ${l.fromLevel}` : 'früher' }] : []
     })
   }
   return (
@@ -715,18 +714,18 @@ function Classes({ c, stand: gameState, e, klasse: classId }: { c: Content; stan
             {lines.map(({ k, status }) => (
               <tr key={k.id} className={status.startsWith('aktiv') ? 'aktiv' : status === 'gemeistert' ? 'gemeistert' : ''}>
                 <th>{k.name}</th>
-                <td>{LEVEL_NAME[k.stufe] ?? k.stufe}</td>
-                <td>{[...k.waffen.haupt, ...k.waffen.neben].map((a) => WEAPON_TYPE_NAME[a]).join(', ')}</td>
+                <td>{LEVEL_NAME[k.level] ?? k.level}</td>
+                <td>{[...k.weapons.main, ...k.weapons.beside].map((a) => WEAPON_TYPE_NAME[a]).join(', ')}</td>
                 <td>
                   <span className="mit-symbol">
-                    <Symbol name={MOVEMENT[k.bewegungsart].symbol} groesse={14} /> {MOVEMENT[k.bewegungsart].name} · Mov {k.mov}
+                    <Symbol name={MOVEMENT[k.movementType].symbol} size={14} /> {MOVEMENT[k.movementType].name} · Mov {k.mov}
                   </span>
                 </td>
-                <td title={c.faehigkeiten.get(k.faehigkeit ?? '')?.beschreibung}>{c.faehigkeiten.get(k.faehigkeit ?? '')?.name ?? '–'}</td>
-                <td title={c.faehigkeiten.get(k.meisterung ?? '')?.beschreibung}>{c.faehigkeiten.get(k.meisterung ?? '')?.name ?? '–'}</td>
+                <td title={c.abilities.get(k.ability ?? '')?.description}>{c.abilities.get(k.ability ?? '')?.name ?? '–'}</td>
+                <td title={c.abilities.get(k.mastery ?? '')?.description}>{c.abilities.get(k.mastery ?? '')?.name ?? '–'}</td>
                 <td>
                   <span className="mit-symbol">
-                    {status.includes('gemeistert') && <Symbol name="haken" groesse={14} />} {status}
+                    {status.includes('gemeistert') && <Symbol name="check" size={14} />} {status}
                   </span>
                 </td>
               </tr>
@@ -734,51 +733,51 @@ function Classes({ c, stand: gameState, e, klasse: classId }: { c: Content; stan
           </tbody>
         </table>
       </div>
-      {classId && <p className="hinweis">{classId.beschreibung}</p>}
+      {classId && <p className="hinweis">{classId.description}</p>}
     </section>
   )
 }
 
 // ── Seite 4: Steckbrief ──────────────────────────────────────────────────────
 
-function ProfilePage({ c, stand: gameState, e }: { c: Content; stand: GameState; e: UnitState }) {
+function ProfilePage({ c, state: gameState, e }: { c: Content; state: GameState; e: UnitState }) {
   const empty = '—'
-  if (e.quelle.kind === 'gegner') {
-    const g = c.gegner.get(e.quelle.vorlage)
+  if (e.source.kind === 'enemy') {
+    const g = c.enemies.get(e.source.template)
     if (!g) return <p className="hinweis">Keine Angaben.</p>
     return (
       <section className="steckbrief">
         <dl className="steckbrief-daten">
           <div>
             <dt>Familie</dt>
-            <dd>{FAMILY_NAME[g.familie]}</dd>
+            <dd>{FAMILY_NAME[g.family]}</dd>
           </div>
           <div>
             <dt>Rolle</dt>
-            <dd>{ROLE_NAME[g.rolle]}</dd>
+            <dd>{ROLE_NAME[g.role]}</dd>
           </div>
-          {g.aktionenProPhase > 1 && (
+          {g.actionsPerPhase > 1 && (
             <div>
               <dt>Aktionen</dt>
-              <dd>{g.aktionenProPhase} pro Gegnerphase</dd>
+              <dd>{g.actionsPerPhase} pro Gegnerphase</dd>
             </div>
           )}
         </dl>
-        <p>{g.beschreibung}</p>
+        <p>{g.description}</p>
       </section>
     )
   }
-  const f = c.figuren.get(e.quelle.id)
-  const pc = gameState.figuren[e.quelle.id]
-  const s: Partial<Profile> = f?.steckbrief ?? {}
+  const f = c.characters.get(e.source.id)
+  const pc = gameState.characters[e.source.id]
+  const s: Partial<Profile> = f?.profile ?? {}
   const data: Array<[string, string | undefined]> = [
-    ['Titel', f?.titel || undefined],
-    ['Alter', s.alter],
-    ['Geburtstag', s.geburtstag],
-    ['Größe', s.groesse],
-    ['Herkunft', s.herkunft ?? pc?.erschaffung.herkunft],
-    ['Familie', s.familie],
-    ['Tiergestalt', f?.tierform],
+    ['Titel', f?.title || undefined],
+    ['Alter', s.age],
+    ['Geburtstag', s.birthday],
+    ['Größe', s.size],
+    ['Herkunft', s.origin ?? pc?.creation.origin],
+    ['Familie', s.family],
+    ['Tiergestalt', f?.beastForm],
   ]
   const list = (trackTitle: string, xs: readonly string[] | undefined) => (
     <div>
@@ -796,7 +795,7 @@ function ProfilePage({ c, stand: gameState, e }: { c: Content; stand: GameState;
   )
   return (
     <section className="steckbrief">
-      {s.zitat && <blockquote className="steckbrief-zitat">„{s.zitat}“</blockquote>}
+      {s.quote && <blockquote className="steckbrief-zitat">„{s.quote}“</blockquote>}
       <div className="steckbrief-raster">
         <div>
           <h3>Grunddaten</h3>
@@ -808,15 +807,15 @@ function ProfilePage({ c, stand: gameState, e }: { c: Content; stand: GameState;
               </div>
             ))}
           </dl>
-          {f?.beschreibung && <p className="hinweis">{f.beschreibung}</p>}
+          {f?.description && <p className="hinweis">{f.description}</p>}
         </div>
         <div>
           <h3>Geschichte</h3>
-          {s.geschichte?.length ? (
+          {s.story?.length ? (
             <ol className="zeitleiste">
-              {s.geschichte.map((g, i) => (
+              {s.story.map((g, i) => (
                 <li key={i}>
-                  <span className="wann">{g.wann}</span>
+                  <span className="wann">{g.when}</span>
                   <span>{g.text}</span>
                 </li>
               ))}
@@ -827,8 +826,8 @@ function ProfilePage({ c, stand: gameState, e }: { c: Content; stand: GameState;
         </div>
         <div className="steckbrief-vorlieben">
           {list('Mag', s.mag)}
-          {list('Mag nicht', s.magNicht)}
-          {list('Interessen', s.interessen)}
+          {list('Mag nicht', s.notMag)}
+          {list('Interessen', s.interests)}
         </div>
       </div>
     </section>
@@ -838,12 +837,12 @@ function ProfilePage({ c, stand: gameState, e }: { c: Content; stand: GameState;
 // ── Seite 5: Wichtige Gegenstände ────────────────────────────────────────────
 
 function Essentials({ c, e }: { c: Content; e: UnitState }) {
-  const f = e.quelle.kind === 'figur' ? c.figuren.get(e.quelle.id) : undefined
+  const f = e.source.kind === 'character' ? c.characters.get(e.source.id) : undefined
   const inGame = inventoryOf(c, e).flatMap((id) => {
-    const g = c.gegenstaende.get(id)
-    return g && (g.art === 'talisman' || g.art === 'schluessel') ? [{ name: g.name, text: g.beschreibung, spiel: true }] : []
+    const g = c.items.get(id)
+    return g && (g.kind === 'talisman' || g.kind === 'key_item') ? [{ name: g.name, text: g.description, game: true }] : []
   })
-  const story = (f?.steckbrief?.wichtig ?? []).filter((w) => !inGame.some((t) => t.name === w.name)).map((w) => ({ ...w, spiel: false }))
+  const story = (f?.profile?.important ?? []).filter((w) => !inGame.some((t) => t.name === w.name)).map((w) => ({ ...w, game: false }))
   const all = [...inGame, ...story]
   return (
     <section className="wichtiges">
@@ -852,10 +851,10 @@ function Essentials({ c, e }: { c: Content; e: UnitState }) {
         <ul className="wichtig-gitter">
           {all.map((w) => (
             <li key={w.name}>
-              <Symbol name={w.spiel ? 'stern' : 'buch'} />
+              <Symbol name={w.game ? 'star' : 'book'} />
               <div>
                 <strong>{w.name}</strong>
-                {w.spiel && <span className="abzeichen">wirkt im Spiel</span>}
+                {w.game && <span className="abzeichen">wirkt im Spiel</span>}
                 {w.text && <p className="hinweis">{w.text}</p>}
               </div>
             </li>
@@ -871,13 +870,13 @@ function Essentials({ c, e }: { c: Content; e: UnitState }) {
 function effectRow(w: EffectDef) {
   return (
     <li key={w.name + w.text} title={w.tooltip}>
-      <strong className={w.gut ? 'gut' : 'schlecht'}>{w.name}</strong>
-      {w.dauer && <span className="abzeichen">{w.dauer}</span>}
+      <strong className={w.good ? 'gut' : 'schlecht'}>{w.name}</strong>
+      {w.duration && <span className="abzeichen">{w.duration}</span>}
       <span className="hinweis">{w.text}</span>
-      {w.stufen && (
+      {w.levels && (
         <ol className="stufen-liste">
-          {w.stufen.map((s) => (
-            <li key={s.text} className={s.aktiv ? 'aktiv' : ''}>
+          {w.levels.map((s) => (
+            <li key={s.text} className={s.active ? 'aktiv' : ''}>
               {s.text}
             </li>
           ))}

@@ -23,14 +23,14 @@ describe('Kampfgespräche: erst beim Kampf für Spieler (E-133)', () => {
 
   const cookie = (r: { cookies: Array<{ name: string; value: string }> }) => `${COOKIE}=${r.cookies.find((c) => c.name === COOKIE)!.value}`
   const welcome = (c: string) =>
-    new Promise<{ gegner: Array<{ id: string; gespraeche?: unknown[] }>; begegnungen: Array<{ id: string; gegner: Array<{ gespraeche?: unknown[] }> }> }>(
+    new Promise<{ enemies: Array<{ id: string; dialogues?: unknown[] }>; encounters: Array<{ id: string; enemies: Array<{ dialogues?: unknown[] }> }> }>(
       (resolve, reject) => {
         const ws = new WebSocket(base.replace('http', 'ws') + '/ws', { headers: { cookie: c } })
         ws.on('message', (raw: Buffer) => {
-          const m = JSON.parse(raw.toString()) as { typ: string; inhalt?: never }
-          if (m.typ === 'willkommen') {
+          const m = JSON.parse(raw.toString()) as { type: string; content?: never }
+          if (m.type === 'welcome') {
             ws.close()
-            resolve(m.inhalt!)
+            resolve(m.content!)
           }
         })
         ws.once('error', reject)
@@ -38,41 +38,41 @@ describe('Kampfgespräche: erst beim Kampf für Spieler (E-133)', () => {
     )
 
   it('Spieler bekommen die Texte weder mit der Vorlage noch mit der Begegnung; die SL schon', async () => {
-    const gm = cookie(await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORD } }))
-    const r = (await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name: 'Anna' }, headers: { cookie: gm } })).json() as { pfad: string }
-    const anna = cookie(await app.inject({ method: 'POST', url: '/api/einladung', payload: { token: r.pfad.split('/').pop() } }))
-    const soldier = (coreWithCharacters().gegner ?? []).find((g) => (g as { id: string }).id === 'geschriebener_soldat') as Record<string, unknown>
+    const gm = cookie(await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { password: PASSWORD } }))
+    const r = (await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name: 'Anna' }, headers: { cookie: gm } })).json() as { path: string }
+    const anna = cookie(await app.inject({ method: 'POST', url: '/api/einladung', payload: { token: r.path.split('/').pop() } }))
+    const soldier = (coreWithCharacters().enemies ?? []).find((g) => (g as { id: string }).id === 'geschriebener_soldat') as Record<string, unknown>
     const { id: _id, ...data } = soldier
-    const secret = { zeilen: [{ sprecher: 'gegner', text: 'Geheim!' }] }
+    const secret = { rows: [{ speaker: 'enemy', text: 'Geheim!' }] }
     const k = {
       name: 'Gang',
-      legende: { '.': 'ebene' },
-      beschreibung: '-',
-      zeilen: ['....'],
-      zonen: [{ id: 'start', name: 'Start', art: 'start', felder: [[0, 0]] }],
-      objekte: [],
+      legend: { '.': 'ebene' },
+      description: '-',
+      rows: ['....'],
+      zones: [{ id: 'start', name: 'Start', kind: 'start', tiles: [[0, 0]] }],
+      objects: [],
     }
     const b = {
       name: 'Gang',
-      ort: '-',
-      karte: 'gang',
-      schwierigkeit: 'leicht',
-      startzonen: ['start'],
-      siegbedingung: '-',
-      gegner: [{ vorlage: 'geschriebener_soldat', stufe: 1, feld: [3, 0], gespraeche: [secret] }],
+      place: '-',
+      map: 'gang',
+      difficulty: 'easy',
+      startZones: ['start'],
+      victoryCondition: '-',
+      enemies: [{ template: 'geschriebener_soldat', level: 1, tile: [3, 0], dialogues: [secret] }],
     }
     const changes = [
-      { art: 'gegner', id: 'geschriebener_soldat', daten: { ...data, gespraeche: [secret] } },
-      { art: 'karten', id: 'gang', daten: k },
-      { art: 'begegnungen', id: 'gang', daten: b },
+      { kind: 'enemies', id: 'geschriebener_soldat', data: { ...data, dialogues: [secret] } },
+      { kind: 'maps', id: 'gang', data: k },
+      { kind: 'encounters', id: 'gang', data: b },
     ]
-    const answer = await app.inject({ method: 'POST', url: '/api/sl/inhalte', payload: { aenderungen: changes }, headers: { cookie: gm } })
+    const answer = await app.inject({ method: 'POST', url: '/api/sl/inhalte', payload: { changes: changes }, headers: { cookie: gm } })
     expect(answer.statusCode, answer.body).toBe(200)
 
     const forAnna = await welcome(anna)
     expect(JSON.stringify(forAnna)).not.toContain('Geheim!')
     const forGm = await welcome(gm)
-    expect(forGm.gegner.find((g) => g.id === 'geschriebener_soldat')!.gespraeche).toHaveLength(1)
-    expect(forGm.begegnungen.find((x) => x.id === 'gang')!.gegner[0]!.gespraeche).toHaveLength(1)
+    expect(forGm.enemies.find((g) => g.id === 'geschriebener_soldat')!.dialogues).toHaveLength(1)
+    expect(forGm.encounters.find((x) => x.id === 'gang')!.enemies[0]!.dialogues).toHaveLength(1)
   })
 })

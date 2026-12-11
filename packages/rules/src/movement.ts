@@ -88,4 +88,4 @@ export function attackCells(grid: Pick<MovementGrid, 'width' | 'height'>, standC
 }
 
 /** Restbewegung (Canto) für Beritten und Flieger (01 §4.1). */
-export const hasCanto = (movement: MovementType): boolean => movement === 'beritten' || movement === 'flieger'
+export const hasCanto = (movement: MovementType): boolean => movement === 'cavalry' || movement === 'flier'

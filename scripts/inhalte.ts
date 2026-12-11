@@ -21,7 +21,7 @@ export function scriptContentFiles(): ContentFiles {
       db.db.close()
     }
   }
-  console.warn(`Keine Inhalte in ${path} – es wird mit den Testdaten gerechnet (packages/content/testdaten).`)
+  console.warn(`Keine Inhalte in ${path} – es wird mit den Testdaten gerechnet (packages/content/fixtures).`)
   return loadContentFiles()
 }
 

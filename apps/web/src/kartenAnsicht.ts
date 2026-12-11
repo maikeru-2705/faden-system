@@ -14,11 +14,11 @@ interface Box {
 
 export interface ViewOptions {
   /** Welche Maustaste verschiebt: 'links' (Spielkarte) oder 'mitte' (Editor, links malt). Touch verschiebt immer. */
-  ziehenMit?: 'links' | 'mitte'
+  dragWith?: 'left' | 'middle'
   /** Kleinste sichtbare Breite in SVG-Einheiten (stärkster Zoom). */
-  minBreite?: number
+  minWidth?: number
   /** Verschiebt ein einzelner Finger die Karte? Im Editor malt er stattdessen; dann verschieben nur zwei Finger. */
-  einFingerZiehen?: boolean
+  oneFingerDrag?: boolean
 }
 
 export function useMapView(width: number, height: number, opt: ViewOptions = {}) {
@@ -26,9 +26,9 @@ export function useMapView(width: number, height: number, opt: ViewOptions = {})
   const [box, setBox] = useState<Box>(full)
   const svgRef = useRef<SVGSVGElement | null>(null)
   const pointers = useRef(new Map<number, { x: number; y: number }>())
-  const start = useRef<{ box: Box; x: number; y: number; abstand?: number; mitte?: { x: number; y: number } } | null>(null)
+  const start = useRef<{ box: Box; x: number; y: number; gap?: number; middle?: { x: number; y: number } } | null>(null)
   const moved = useRef(false)
-  const minBreite = opt.minBreite ?? Math.min(width, 240)
+  const minBreite = opt.minWidth ?? Math.min(width, 240)
 
   // Neue Karte → ganz zeigen
   useEffect(() => setBox({ x: 0, y: 0, w: width, h: height }), [width, height])
@@ -87,31 +87,31 @@ export function useMapView(width: number, height: number, opt: ViewOptions = {})
   const handler = {
     onPointerDown: (e: RPointerEvent<SVGSVGElement>) => {
       const touch = e.pointerType === 'touch'
-      const key = opt.ziehenMit === 'mitte' ? 1 : 0
+      const key = opt.dragWith === 'middle' ? 1 : 0
       if (!touch && e.button !== key) return
       pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
       moved.current = false
       const points = [...pointers.current.values()]
       if (points.length === 2) {
         const [a, b] = points as [{ x: number; y: number }, { x: number; y: number }]
-        start.current = { box, x: 0, y: 0, abstand: Math.hypot(a.x - b.x, a.y - b.y), mitte: svgPoint((a.x + b.x) / 2, (a.y + b.y) / 2) }
+        start.current = { box, x: 0, y: 0, gap: Math.hypot(a.x - b.x, a.y - b.y), middle: svgPoint((a.x + b.x) / 2, (a.y + b.y) / 2) }
       } else start.current = { box, x: e.clientX, y: e.clientY }
-      if (opt.ziehenMit === 'mitte' && !touch) e.preventDefault()
+      if (opt.dragWith === 'middle' && !touch) e.preventDefault()
     },
     onPointerMove: (e: RPointerEvent<SVGSVGElement>) => {
       if (!pointers.current.has(e.pointerId) || !start.current) return
       pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
       const points = [...pointers.current.values()]
       const s = start.current
-      if (points.length === 2 && s.abstand) {
+      if (points.length === 2 && s.gap) {
         const [a, b] = points as [{ x: number; y: number }, { x: number; y: number }]
-        const factor = s.abstand / Math.max(1, Math.hypot(a.x - b.x, a.y - b.y))
-        const m = s.mitte!
+        const factor = s.gap / Math.max(1, Math.hypot(a.x - b.x, a.y - b.y))
+        const m = s.middle!
         moved.current = true
         setBox(limit({ x: m.x - (m.x - s.box.x) * factor, y: m.y - (m.y - s.box.y) * factor, w: s.box.w * factor, h: s.box.h * factor }))
         return
       }
-      if (e.pointerType === 'touch' && opt.einFingerZiehen === false) return
+      if (e.pointerType === 'touch' && opt.oneFingerDrag === false) return
       const dx = e.clientX - s.x
       const dy = e.clientY - s.y
       if (!moved.current && Math.hypot(dx, dy) < 6) return
@@ -144,13 +144,13 @@ export function useMapView(width: number, height: number, opt: ViewOptions = {})
   return {
     svgRef,
     viewBox: `${box.x} ${box.y} ${box.w} ${box.h}`,
-    gezoomt: box.w < width - 1 || box.x !== 0 || box.y !== 0,
-    zoomRein: () => zoom(1 / 1.3),
-    zoomRaus: () => zoom(1.3),
-    einpassen: () => setBox({ x: 0, y: 0, w: width, h: height }),
-    svgPunkt: svgPoint,
+    zoomed: box.w < width - 1 || box.x !== 0 || box.y !== 0,
+    zoomIn: () => zoom(1 / 1.3),
+    zoomOut: () => zoom(1.3),
+    fit: () => setBox({ x: 0, y: 0, w: width, h: height }),
+    svgPoint: svgPoint,
     handler,
     /** Wie viele Zeiger gerade drücken (zwei Finger = Zoomen, nicht malen). */
-    zeigerAnzahl: () => pointers.current.size,
+    pointerCount: () => pointers.current.size,
   }
 }

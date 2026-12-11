@@ -21,7 +21,7 @@ describe('Porträt der eigenen Figur (E-94)', () => {
     const db = new Database(':memory:')
     await setGmPassword(db, PASSWORD)
     dir = mkdtempSync(join(tmpdir(), 'faden-portraet-'))
-    app = await buildApp({ db, content: loadCoreContent(), bilderOrdner: dir })
+    app = await buildApp({ db, content: loadCoreContent(), imageDir: dir })
     base = await app.listen({ port: 0, host: '127.0.0.1' })
   })
   afterEach(async () => {
@@ -33,10 +33,10 @@ describe('Porträt der eigenen Figur (E-94)', () => {
     app.inject({ method: 'PUT', url: `/api/bilder/${key}`, payload: PNG, headers: { cookie: c, 'content-type': 'image/png' } })
 
   it('Spieler setzen nur das Bild ihrer eigenen Figur; die SL alles', async () => {
-    const gm = cookie(await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { passwort: PASSWORD } }))
+    const gm = cookie(await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { password: PASSWORD } }))
     const invite = async (name: string) => {
-      const { pfad: path } = (await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name }, headers: { cookie: gm } })).json() as {
-        pfad: string
+      const { path: path } = (await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name }, headers: { cookie: gm } })).json() as {
+        path: string
       }
       return cookie(await app.inject({ method: 'POST', url: '/api/einladung', payload: { token: path.split('/').pop() } }))
     }
@@ -47,27 +47,27 @@ describe('Porträt der eigenen Figur (E-94)', () => {
     const ws = new WebSocket(base.replace('http', 'ws') + '/ws', { headers: { cookie: anna } })
     const characterId = await new Promise<string>((resolve, reject) => {
       ws.on('message', (raw: Buffer) => {
-        const m = JSON.parse(raw.toString()) as { typ: string; liste?: Array<{ ereignis: { typ: string; figur?: string } }>; text?: string }
-        if (m.typ === 'fehler') reject(new Error(m.text))
-        const id = m.liste?.find((e) => e.ereignis.typ === 'figur/eingereicht')?.ereignis.figur
+        const m = JSON.parse(raw.toString()) as { type: string; list?: Array<{ event: { type: string; character?: string } }>; text?: string }
+        if (m.type === 'error') reject(new Error(m.text))
+        const id = m.list?.find((e) => e.event.type === 'character/submitted')?.event.character
         if (id) resolve(id)
       })
       ws.once('open', () =>
         ws.send(
           JSON.stringify({
-            typ: 'befehl',
-            befehl: {
-              typ: 'figur_einreichen',
-              erschaffung: {
+            type: 'command',
+            command: {
+              type: 'submit_character',
+              creation: {
                 ...emptyCreation(),
                 name: 'Mira Falk',
-                beschreibung: 'Wildhüterin.',
-                herkunft: 'wille',
-                hintergrund: 'wildhueter',
-                grundklasse: 'rekrut',
-                punkte: { hp: 2, str: 3, mag: 0, spd: 3, dex: 2, def: 2, res: 0, lck: 0, cha: 0 },
-                persoenlich: 'ruhige_hand',
-                talente: ['schwert', 'bogen'],
+                description: 'Wildhüterin.',
+                origin: 'wille',
+                background: 'wildhueter',
+                baseClass: 'rekrut',
+                points: { hp: 2, str: 3, mag: 0, spd: 3, dex: 2, def: 2, res: 0, lck: 0, cha: 0 },
+                personal: 'ruhige_hand',
+                talents: ['sword', 'bow'],
               },
             },
           }),

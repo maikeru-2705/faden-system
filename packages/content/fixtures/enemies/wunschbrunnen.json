@@ -1,0 +1,42 @@
+{
+  "id": "wunschbrunnen",
+  "name": "Wunschbrunnen",
+  "category": "wunschlose",
+  "family": "wishless",
+  "role": "boss",
+  "base": {
+    "hp": 40,
+    "str": 4,
+    "mag": 8,
+    "spd": 2,
+    "dex": 6,
+    "def": 5,
+    "res": 6,
+    "lck": 0,
+    "cha": 0
+  },
+  "growthRates": {
+    "hp": 135,
+    "str": 25,
+    "mag": 45,
+    "spd": 15,
+    "dex": 35,
+    "def": 35,
+    "res": 35,
+    "lck": 0,
+    "cha": 0
+  },
+  "line": [
+    {
+      "fromLevel": 1,
+      "classId": "lore_wunschlos",
+      "weapon": "sog"
+    }
+  ],
+  "tags": [],
+  "actionsPerPhase": 1,
+  "abilities": ["sog_aura", "ruft_treibende"],
+  "dialogues": [],
+  "old5e": "Wunschbrunnen (HG 9)",
+  "description": "Ein Brunnen aus geraubten Wünschen."
+}

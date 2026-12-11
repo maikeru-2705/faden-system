@@ -10,89 +10,89 @@ import { emptyState, type GameState } from './state.ts'
 const core = coreWithCharacters()
 const c = loadContent({
   ...core,
-  gegner: (core.gegner ?? []).map((g) =>
+  enemies: (core.enemies ?? []).map((g) =>
     (g as { id: string }).id === 'geschriebener_soldat'
       ? {
           ...(g as object),
-          gespraeche: [
+          dialogues: [
             {
-              zeilen: [
-                { sprecher: 'gegner', text: 'Das Drehbuch kennt dich.' },
-                { sprecher: 'held', text: '   ' },
+              rows: [
+                { speaker: 'enemy', text: 'Das Drehbuch kennt dich.' },
+                { speaker: 'hero', text: '   ' },
               ],
             },
-            { mit: 'bram', zeilen: [{ sprecher: 'gegner', text: 'Vorlage für Bram.' }] },
+            { withValue: 'bram', rows: [{ speaker: 'enemy', text: 'Vorlage für Bram.' }] },
           ],
         }
       : g,
   ),
-  karten: [
+  maps: [
     {
       id: 'gang',
       name: 'Gang',
-      legende: { '.': 'ebene' },
-      beschreibung: '-',
-      zeilen: ['....', '....'],
-      zonen: [
+      legend: { '.': 'ebene' },
+      description: '-',
+      rows: ['....', '....'],
+      zones: [
         {
           id: 'start',
           name: 'Start',
-          art: 'start',
-          felder: [
+          kind: 'start',
+          tiles: [
             [0, 0],
             [0, 1],
           ],
         },
       ],
-      objekte: [],
+      objects: [],
     },
   ],
-  begegnungen: [
+  encounters: [
     {
       id: 'gang',
       name: 'Gang',
-      ort: '-',
-      karte: 'gang',
-      schwierigkeit: 'leicht',
-      startzonen: ['start'],
-      siegbedingung: '-',
-      gegner: [
+      place: '-',
+      map: 'gang',
+      difficulty: 'easy',
+      startZones: ['start'],
+      victoryCondition: '-',
+      enemies: [
         {
-          vorlage: 'geschriebener_soldat',
-          stufe: 1,
-          feld: [1, 0],
-          gespraeche: [
+          template: 'geschriebener_soldat',
+          level: 1,
+          tile: [1, 0],
+          dialogues: [
             {
-              mit: 'bram',
-              zeilen: [
-                { sprecher: 'held', text: 'Du schon wieder.' },
-                { sprecher: 'gegner', text: 'Immer.' },
+              withValue: 'bram',
+              rows: [
+                { speaker: 'hero', text: 'Du schon wieder.' },
+                { speaker: 'enemy', text: 'Immer.' },
               ],
             },
           ],
         },
-        { vorlage: 'geschriebener_soldat', stufe: 1, feld: [1, 1] },
+        { template: 'geschriebener_soldat', level: 1, tile: [1, 1] },
       ],
     },
   ],
 })
-const GM_ROLE: Actor = { rolle: 'sl', name: 'SL' }
+const GM_ROLE: Actor = { role: 'gm', name: 'SL' }
 const B = 'figur:bram'
 const Y = 'figur:ysolde'
 
 function run(s: GameState, b: Command): { s: GameState; ev: GameEvent[] } {
   const r = executeCommand(c, s, GM_ROLE, b, seededRng(4))
-  if (!r.ok) throw new Error(`${b.typ}: ${r.fehler}`)
-  return { s: r.ereignisse.reduce(apply, s), ev: r.ereignisse }
+  if (!r.ok) throw new Error(`${b.type}: ${r.error}`)
+  return { s: r.events.reduce(apply, s), ev: r.events }
 }
-const start = () => run(emptyState(), { typ: 'begegnung_starten', begegnung: 'gang', teilnehmer: ['bram', 'ysolde'] }).s
-const dialogue = (ev: GameEvent[]) => ev.find((e) => e.typ === 'gespraech/gezeigt') as Extract<GameEvent, { typ: 'gespraech/gezeigt' }> | undefined
+const start = () => run(emptyState(), { type: 'start_encounter', encounter: 'gang', participants: ['bram', 'ysolde'] }).s
+const dialogue = (ev: GameEvent[]) => ev.find((e) => e.type === 'dialogue/shown') as Extract<GameEvent, { type: 'dialogue/shown' }> | undefined
 const fresh = (s: GameState, ...ids: string[]): GameState => ({
   ...s,
-  einheiten: Object.fromEntries(
-    Object.entries(s.einheiten).map(([k, e]) => [
+  units: Object.fromEntries(
+    Object.entries(s.units).map(([k, e]) => [
       k,
-      ids.includes(k) ? { ...e, hatGehandelt: false, hatBewegt: false, hp: e.maxHp, aktiv: true, status: 'kampfbereit' as const, amBoden: null } : e,
+      ids.includes(k) ? { ...e, hasActed: false, hasMoved: false, hp: e.maxHp, active: true, status: 'ready' as const, downed: null } : e,
     ]),
   ),
 })
@@ -100,37 +100,37 @@ const fresh = (s: GameState, ...ids: string[]): GameState => ({
 describe('Kampfgespräche (E-133)', () => {
   it('vor dem ersten Kampf: das Gespräch der Begegnung mit Bram ersetzt das der Vorlage; danach nicht noch einmal', () => {
     let s = start()
-    const r = run(s, { typ: 'angreifen', id: B, ziel: 'g1' })
+    const r = run(s, { type: 'attack', id: B, target: 'g1' })
     const g = dialogue(r.ev)!
     expect(r.ev[0]).toBe(g)
-    expect(r.ev[1]!.typ).toBe('kampf')
+    expect(r.ev[1]!.type).toBe('combat')
     expect(g).toMatchObject({
-      gegner: 'g1',
-      held: B,
-      zeilen: [
-        { sprecher: 'held', text: 'Du schon wieder.' },
-        { sprecher: 'gegner', text: 'Immer.' },
+      enemies: 'g1',
+      hero: B,
+      rows: [
+        { speaker: 'hero', text: 'Du schon wieder.' },
+        { speaker: 'enemy', text: 'Immer.' },
       ],
     })
     s = fresh(r.s, B, 'g1')
-    expect(dialogue(run(s, { typ: 'angreifen', id: B, ziel: 'g1' }).ev)).toBeUndefined()
+    expect(dialogue(run(s, { type: 'attack', id: B, target: 'g1' }).ev)).toBeUndefined()
   })
 
   it('der zweite Gegner nutzt die Vorlage: mit Bram das besondere, sonst das allgemeine (leere Zeilen fallen weg)', () => {
     const s = start()
-    const bramDaneben: GameState = { ...s, einheiten: { ...s.einheiten, [B]: { ...s.einheiten[B]!, x: 2, y: 1 } } }
-    expect(dialogue(run(bramDaneben, { typ: 'angreifen', id: B, ziel: 'g2' }).ev)!.zeilen).toEqual([{ sprecher: 'gegner', text: 'Vorlage für Bram.' }])
+    const bramDaneben: GameState = { ...s, units: { ...s.units, [B]: { ...s.units[B]!, x: 2, y: 1 } } }
+    expect(dialogue(run(bramDaneben, { type: 'attack', id: B, target: 'g2' }).ev)!.rows).toEqual([{ speaker: 'enemy', text: 'Vorlage für Bram.' }])
     // Ysolde steht bei [0,1] neben g2 bei [1,1]
-    expect(dialogue(run(s, { typ: 'angreifen', id: Y, ziel: 'g2' }).ev)!.zeilen).toEqual([{ sprecher: 'gegner', text: 'Das Drehbuch kennt dich.' }])
+    expect(dialogue(run(s, { type: 'attack', id: Y, target: 'g2' }).ev)!.rows).toEqual([{ speaker: 'enemy', text: 'Das Drehbuch kennt dich.' }])
   })
 
   it('auch wenn der Gegner angreift; eine neue Begegnung beginnt wieder von vorn', () => {
     let s = start()
-    s = { ...s, phase: 'gegner' }
-    const r = run(s, { typ: 'angreifen', id: 'g2', ziel: Y })
-    expect(dialogue(r.ev)).toMatchObject({ gegner: 'g2', held: Y })
-    expect(r.s.gespraecheGefuehrt).toEqual(['g2|ysolde'])
-    s = run(run(r.s, { typ: 'begegnung_beenden' }).s, { typ: 'begegnung_starten', begegnung: 'gang', teilnehmer: ['bram', 'ysolde'] }).s
-    expect(s.gespraecheGefuehrt).toEqual([])
+    s = { ...s, phase: 'enemy' }
+    const r = run(s, { type: 'attack', id: 'g2', target: Y })
+    expect(dialogue(r.ev)).toMatchObject({ enemies: 'g2', hero: Y })
+    expect(r.s.dialoguesHeld).toEqual(['g2|ysolde'])
+    s = run(run(r.s, { type: 'end_encounter' }).s, { type: 'start_encounter', encounter: 'gang', participants: ['bram', 'ysolde'] }).s
+    expect(s.dialoguesHeld).toEqual([])
   })
 })

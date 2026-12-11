@@ -1,0 +1,117 @@
+{
+  "id": "momentinseln",
+  "name": "Die Momentinseln im Herzen des Risses",
+  "tileMeters": 3,
+  "template": "Art/Karten/Kampfkarten/Momentinseln im Herzen des Risses.svg",
+  "legend": {
+    ".": "ebene",
+    ",": "beet",
+    ":": "truemmer",
+    "s": "sand",
+    "W": "wald",
+    "S": "saeule",
+    "F": "festung",
+    "T": "treppe",
+    "-": "haengesteg",
+    "~": "abgrund",
+    "#": "mauer",
+    "x": "stillstaub",
+    "r": "riss_rand",
+    "w": "flachwasser",
+    "n": "abgrund"
+  },
+  "rows": [
+    "~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~..~~~~~~~~~",
+    "~~~~~~~~~..~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~",
+    "~~~~#.~~~~~~~~..~~~~",
+    "~~~~..~~~~~~~~S.~~~~",
+    "~~~~~~~~~nn~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~..~~~~.S~~~~~~",
+    "~~~~~~.S~~~~..~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~"
+  ],
+  "objects": [
+    {
+      "name": "Die Naht",
+      "tile": [9, 7],
+      "kind": "marking",
+      "hint": "Nur von Insel 5 führt ein Weg hinein, erst nach der Wende."
+    }
+  ],
+  "zones": [
+    {
+      "id": "insel_1",
+      "name": "Insel 1 – Die Wiege",
+      "kind": "note",
+      "tiles": [
+        [4, 5],
+        [5, 5],
+        [4, 6],
+        [5, 6]
+      ],
+      "hint": "Wandstück (volle Deckung)."
+    },
+    {
+      "id": "insel_2",
+      "name": "Insel 2 – Die Schlacht des Bruchs (Ankunft)",
+      "kind": "start",
+      "tiles": [
+        [6, 11],
+        [7, 11],
+        [6, 12],
+        [7, 12]
+      ]
+    },
+    {
+      "id": "insel_3",
+      "name": "Insel 3 – Ein fremder Markttag",
+      "kind": "note",
+      "tiles": [
+        [12, 11],
+        [13, 11],
+        [12, 12],
+        [13, 12]
+      ]
+    },
+    {
+      "id": "insel_4",
+      "name": "Insel 4 – Das Massaker am Tag der Brücke",
+      "kind": "note",
+      "tiles": [
+        [14, 5],
+        [15, 5],
+        [14, 6],
+        [15, 6]
+      ],
+      "hint": "Hier stehen die verschwommenen Gestalten."
+    },
+    {
+      "id": "insel_5",
+      "name": "Insel 5 – Ein leerer, weißer Moment",
+      "kind": "target",
+      "tiles": [
+        [9, 1],
+        [10, 1],
+        [9, 2],
+        [10, 2]
+      ]
+    },
+    {
+      "id": "naht",
+      "name": "Die Naht",
+      "kind": "rift",
+      "tiles": [
+        [9, 7],
+        [10, 7]
+      ]
+    }
+  ],
+  "description": "Fünf Inseln (je 2 × 2) im Ring um die Naht, Reihenfolge 1–2–3–4–5–1. Zwischen Nachbarinseln liegt Leere; man springt (Sonderregel der Begegnung), statt zu gehen. Die genauen Abstände auf dem Raster sind egal, es zählt „Nachbarinsel“."
+}

@@ -19,7 +19,7 @@ const int = z.number().int().min(-1_000_000).max(1_000_000)
 /** Map coordinates: maps are far smaller than this, the bound only keeps nonsense out. */
 const coord = z.number().int().min(0).max(999)
 const difficulty = z.custom<Difficulty>((v) => typeof v === 'string' && Object.hasOwn(DIFFICULTY, v), 'Unbekannte Schwierigkeit.')
-const side = z.enum(['spieler', 'gegner'])
+const side = z.enum(['player', 'enemy'])
 
 const tuple = <T extends string>(values: readonly T[]) => values as unknown as [T, ...T[]]
 const record = <K extends string>(keys: readonly K[], value: z.ZodTypeAny) =>
@@ -29,163 +29,163 @@ const oneOf = <T>(values: readonly T[], what: string) => z.custom<T>((v) => valu
 
 const creation: z.ZodType<Creation> = z.object({
   name: text(80),
-  beschreibung: text(2000),
-  herkunft: oneOf(
+  description: text(2000),
+  origin: oneOf(
     ORIGINS.map((h) => h.id),
     'Herkunft',
   ),
-  hintergrund: oneOf(
+  background: oneOf(
     BACKGROUNDS.map((h) => h.id),
     'Hintergrund',
   ),
-  grundklasse: oneOf(BASE_CLASSES, 'Grundklasse'),
-  punkte: record(STAT_KEYS, int),
-  wachstum: record(STAT_KEYS, int),
-  anlagen: record(MENTAL_KEYS, int),
-  persoenlich: id.nullable(),
-  persoenlichText: text(2000).optional(),
-  talente: z.array(z.enum(tuple(WEAPON_TYPES))).max(8),
+  baseClass: oneOf(BASE_CLASSES, 'Grundklasse'),
+  points: record(STAT_KEYS, int),
+  growthRates: record(STAT_KEYS, int),
+  aptitudes: record(MENTAL_KEYS, int),
+  personal: id.nullable(),
+  personalText: text(2000).optional(),
+  talents: z.array(z.enum(tuple(WEAPON_TYPES))).max(8),
 }) as z.ZodType<Creation>
 
 const downed = z.union([
   z.object({ kind: z.literal('countdown'), remaining: int, carried: z.boolean() }),
-  z.object({ kind: z.literal('todesproben'), successes: int, failures: int, carried: z.boolean() }),
+  z.object({ kind: z.literal('death_checks'), successes: int, failures: int, carried: z.boolean() }),
 ])
 const status = z.object({
-  art: z.enum(['festgesetzt', 'handlungsunfaehig', 'beschwert', 'markiert', 'gestaerkt']),
-  bis: z.object({ runde: int, phase: side }).optional(),
-  quelle: text(200).optional(),
+  kind: z.enum(['rooted', 'incapacitated', 'burdened', 'marked', 'empowered']),
+  until: z.object({ round: int, phase: side }).optional(),
+  source: text(200).optional(),
 })
 const unitPatch = z
   .object({
     x: coord,
     y: coord,
     hp: int,
-    erstarrung: int,
-    aktiv: z.boolean(),
-    hatGehandelt: z.boolean(),
-    hatBewegt: z.boolean(),
-    amBoden: downed.nullable(),
-    status: z.enum(['kampfbereit', 'gefallen', 'zurueckgezogen', 'wartet_auf_einsatz']),
-    waffe: id,
-    zustaende: z.array(status).max(50),
+    torpor: int,
+    active: z.boolean(),
+    hasActed: z.boolean(),
+    hasMoved: z.boolean(),
+    downed: downed.nullable(),
+    status: z.enum(['ready', 'fallen', 'retreated', 'awaiting_deployment']),
+    weapon: id,
+    statuses: z.array(status).max(50),
   })
   .partial()
   .strict()
 
-const c = <T extends string, S extends z.ZodRawShape>(type: T, shape: S) => z.object({ typ: z.literal(type), ...shape })
+const c = <T extends string, S extends z.ZodRawShape>(type: T, shape: S) => z.object({ type: z.literal(type), ...shape })
 const unitAt = { id, x: coord, y: coord }
 
 const commands = [
-  c('begegnung_starten', {
-    begegnung: id,
-    startzone: id.optional(),
-    teilnehmer: ids.optional(),
-    aufstellung: z.boolean().optional(),
-    beginnt: side.optional(),
+  c('start_encounter', {
+    encounter: id,
+    startZone: id.optional(),
+    participants: ids.optional(),
+    deployment: z.boolean().optional(),
+    starts: side.optional(),
   }),
-  c('aufstellen', unitAt),
-  c('kampf_beginnen', {}),
-  c('ziel_ansage_schliessen', {}),
-  c('barriere_oeffnen', { id }),
-  c('kreis_brechen', { id, grund: text(500).optional() }),
-  c('ankuendigen', { id, faehigkeit: id, option: id }),
-  c('angekuendigtes_ausfuehren', { ankuendigung: id }),
-  c('ankuendigung_verwerfen', { ankuendigung: id }),
-  c('bild_ausschnitt', {
-    schluessel: id,
-    ausschnitt: z
-      .object({ x: z.number().finite(), y: z.number().finite(), w: z.number().finite(), h: z.number().finite(), form: z.enum(['kreis', 'quadrat']) })
+  c('deploy', unitAt),
+  c('begin_combat', {}),
+  c('close_target_announcement', {}),
+  c('open_barrier', { id }),
+  c('break_circle', { id, reason: text(500).optional() }),
+  c('announce', { id, ability: id, option: id }),
+  c('execute_announced', { announcement: id }),
+  c('discard_announcement', { announcement: id }),
+  c('image_crop', {
+    key: id,
+    crop: z
+      .object({ x: z.number().finite(), y: z.number().finite(), w: z.number().finite(), h: z.number().finite(), form: z.enum(['circle', 'square']) })
       .nullable(),
   }),
-  c('probe_anfordern', { figur: id, wert: id, schwierigkeit: difficulty, fertigkeit: id.optional(), bonus: int.optional(), notiz: text(500).optional() }),
-  c('probe_abbrechen', { id }),
-  c('begegnung_beenden', {}),
-  c('begegnung_ausgang', { art: z.enum(['sieg', 'niederlage']).nullable(), grund: text(500).optional() }),
-  c('lager_aufschlagen', {}),
-  c('szene_zeigen', { szene: id, an: ids.optional() }),
-  c('szene_beenden', {}),
-  c('zuteilen', { figur: id, spieler: id.nullable(), spielerName: text(80).optional() }),
-  c('bewegen', unitAt),
-  c('zug_zuruecknehmen', { id }),
-  c('waffe_wechseln', { id, waffe: id }),
-  c('angreifen', { id, ziel: id, waffe: id.optional(), kunst: id.optional() }),
-  c('heilen', { id, ziel: id, stab: id }),
-  c('wachruetteln', { id, ziel: id }),
-  c('warten', { id }),
-  c('phase_beenden', {}),
-  c('sl_einheit', { id, patch: unitPatch }),
-  c('probe', {
-    wer: id,
-    wert: id,
-    zahl: int,
-    schwierigkeit: difficulty,
-    fertigkeit: int.optional(),
-    helfer: int.optional(),
+  c('request_check', { character: id, value: id, difficulty: difficulty, skill: id.optional(), bonus: int.optional(), note: text(500).optional() }),
+  c('cancel_check', { id }),
+  c('end_encounter', {}),
+  c('encounter_outcome', { kind: z.enum(['victory', 'defeat']).nullable(), reason: text(500).optional() }),
+  c('make_camp', {}),
+  c('show_scene', { scene: id, on: ids.optional() }),
+  c('end_scene', {}),
+  c('assign', { character: id, player: id.nullable(), playerName: text(80).optional() }),
+  c('move', unitAt),
+  c('undo_turn', { id }),
+  c('switch_weapon', { id, weapon: id }),
+  c('attack', { id, target: id, weapon: id.optional(), art: id.optional() }),
+  c('heal', { id, target: id, staff: id }),
+  c('rouse', { id, target: id }),
+  c('wait', { id }),
+  c('end_phase', {}),
+  c('gm_unit', { id, patch: unitPatch }),
+  c('check', {
+    who: id,
+    value: id,
+    number: int,
+    difficulty: difficulty,
+    skill: int.optional(),
+    helper: int.optional(),
     bonus: int.optional(),
-    notiz: text(500).optional(),
-    anfrage: id.optional(),
+    note: text(500).optional(),
+    request: id.optional(),
   }),
-  c('chat', { text: text(4000), nurSl: z.boolean().optional(), an: ids.optional(), anNamen: z.array(text(80)).max(200).optional() }),
-  c('gegner_zug', { id: id.optional() }),
+  c('chat', { text: text(4000), gmOnly: z.boolean().optional(), on: ids.optional(), toNames: z.array(text(80)).max(200).optional() }),
+  c('enemy_turn', { id: id.optional() }),
   // Characters
-  c('figur_einreichen', { figur: id.optional(), erschaffung: creation }),
-  c('figur_zurueckgeben', { figur: id, kommentar: text(2000) }),
-  c('figur_freigeben', { figur: id, persoenlich: id.optional() }),
-  c('figur_loeschen', { figur: id }),
-  c('ep_vergeben', { figuren: ids, menge: int, grund: text(500).optional() }),
-  c('training', { figur: id, art: z.enum(tuple([...WEAPON_TYPES, ...MOVEMENT_RANK_TYPES])), menge: int }),
-  c('klasse_wechseln', { figur: id, klasse: id }),
-  c('story_freigeben', { figur: id, klasse: id }),
-  c('inventar', { figur: id, aktion: z.enum(['ausruesten', 'ablegen', 'nehmen']), index: int }),
-  c('gegenstand_geben', { figur: id.nullable(), gegenstand: id }),
-  c('gegenstand_entfernen', { figur: id.nullable(), index: int }),
-  c('faehigkeiten_ausruesten', { figur: id, faehigkeiten: ids, kuenste: ids }),
-  c('faehigkeit_verleihen', { figur: id, art: z.enum(['faehigkeit', 'kunst']), id, entziehen: z.boolean().optional() }),
+  c('submit_character', { character: id.optional(), creation: creation }),
+  c('return_character', { character: id, comment: text(2000) }),
+  c('release_character', { character: id, personal: id.optional() }),
+  c('delete_character', { character: id }),
+  c('grant_exp', { characters: ids, amount: int, reason: text(500).optional() }),
+  c('training', { character: id, kind: z.enum(tuple([...WEAPON_TYPES, ...MOVEMENT_RANK_TYPES])), amount: int }),
+  c('change_class', { character: id, classId: id }),
+  c('unlock_story', { character: id, classId: id }),
+  c('inventory', { character: id, action: z.enum(['equip', 'unequip', 'take']), index: int }),
+  c('give_item', { character: id.nullable(), item: id }),
+  c('remove_item', { character: id.nullable(), index: int }),
+  c('equip_abilities', { character: id, abilities: ids, arts: ids }),
+  c('grant_ability', { character: id, kind: z.enum(['ability', 'art']), id, revoke: z.boolean().optional() }),
   // Actions
-  c('gegenstand_benutzen', { id, gegenstand: id, ziel: id.optional() }),
-  c('tauschen', { id, mit: id, gib: int.optional(), nimm: int.optional() }),
-  c('retten', { id, ziel: id }),
-  c('absetzen', unitAt),
-  c('interagieren', unitAt),
-  c('faehigkeit_einsetzen', { id, faehigkeit: id, ziel: id.optional(), verbraucht: z.boolean().optional() }),
-  c('einheit_gegenstand', { id, gegenstand: id }),
-  c('unterstuetzen', { id, ziel: id, art: z.enum(['stossen', 'umstellen', 'platztausch', 'zurueckziehen']) }),
+  c('use_item', { id, item: id, target: id.optional() }),
+  c('swap', { id, withValue: id, give: int.optional(), take: int.optional() }),
+  c('rescue', { id, target: id }),
+  c('drop', unitAt),
+  c('interact', unitAt),
+  c('use_ability', { id, ability: id, target: id.optional(), used: z.boolean().optional() }),
+  c('unit_item', { id, item: id }),
+  c('support', { id, target: id, kind: z.enum(['shove', 'reposition', 'swap_places', 'pull_back']) }),
   // Exploration
-  c('erkundung_starten', { karte: id, startzone: id.optional(), teilnehmer: ids.optional() }),
-  c('erkunden_ziehen', unitAt),
-  c('bereich_aufdecken', { bereich: id, aufgedeckt: z.boolean() }),
-  c('erkundung_sperren', { an: z.boolean() }),
-  c('marke_entfernen', { id }),
-  c('kampf_hier', { begegnung: id.optional(), beginnt: side }),
-  c('erkundung_beenden', {}),
+  c('start_exploration', { map: id, startZone: id.optional(), participants: ids.optional() }),
+  c('explore_move', unitAt),
+  c('reveal_area', { area: id, revealed: z.boolean() }),
+  c('lock_exploration', { on: z.boolean() }),
+  c('remove_marker', { id }),
+  c('combat_here', { encounter: id.optional(), starts: side }),
+  c('end_exploration', {}),
 ] as const
 
 /** `marke_setzen` has two shapes (enemy from a template, or a character), so it is not part of the discriminated union. */
-const markerFromTemplate = c('marke_setzen', { vorlage: id, stufe: int, x: coord, y: coord, name: text(80).optional() })
-const markerFromCharacter = c('marke_setzen', { figur: id, x: coord, y: coord })
+const markerFromTemplate = c('place_marker', { template: id, level: int, x: coord, y: coord, name: text(80).optional() })
+const markerFromCharacter = c('place_marker', { character: id, x: coord, y: coord })
 
-const byType = new Map<string, z.ZodTypeAny>(commands.map((s) => [s.shape.typ.value, s]))
-byType.set('marke_setzen', z.union([markerFromTemplate, markerFromCharacter]))
+const byType = new Map<string, z.ZodTypeAny>(commands.map((s) => [s.shape.type.value, s]))
+byType.set('place_marker', z.union([markerFromTemplate, markerFromCharacter]))
 
 export const COMMAND_TYPES: ReadonlySet<string> = new Set(byType.keys())
 
-export type ParsedCommand = { ok: true; befehl: Command } | { ok: false; fehler: string }
+export type ParsedCommand = { ok: true; command: Command } | { ok: false; error: string }
 
 /** Checks an untrusted command. Unknown fields are dropped; unknown types and wrong shapes are rejected. */
 export function parseCommand(raw: unknown): ParsedCommand {
-  const type = typeof raw === 'object' && raw !== null ? (raw as { typ?: unknown }).typ : undefined
+  const type = typeof raw === 'object' && raw !== null ? (raw as { type?: unknown }).type : undefined
   const schema = typeof type === 'string' ? byType.get(type) : undefined
-  if (!schema) return { ok: false, fehler: 'Unbekannter Befehl.' }
+  if (!schema) return { ok: false, error: 'Unbekannter Befehl.' }
   const r = schema.safeParse(raw)
-  if (r.success) return { ok: true, befehl: r.data as Command }
+  if (r.success) return { ok: true, command: r.data as Command }
   const first = r.error.issues[0]
   const where = first?.path.length ? ` (${first.path.join('.')})` : ''
-  return { ok: false, fehler: `Ungültiger Befehl „${type}“${where}.` }
+  return { ok: false, error: `Ungültiger Befehl „${type}“${where}.` }
 }
 
 // Compile-time drift check: every schema produces a valid Befehl, and every Befehl type has a schema.
 type Parsed = z.infer<(typeof commands)[number]> | z.infer<typeof markerFromTemplate> | z.infer<typeof markerFromCharacter>
 type AssertAssignable<_A extends B, B> = true
 export type _ParsedIsCommand = AssertAssignable<Parsed, Command>
-export type _EveryCommandHasSchema = AssertAssignable<Command['typ'], Parsed['typ']>
+export type _EveryCommandHasSchema = AssertAssignable<Command['type'], Parsed['type']>

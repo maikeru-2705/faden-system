@@ -14,7 +14,7 @@
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildApp } from './app.ts'
-import { Database } from './db.ts'
+import { CONFIG, Database } from './db.ts'
 import { migrateContentFiles } from './umzug.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -29,19 +29,19 @@ const migration = migrateContentFiles(db, [
   resolve(root, 'inhalte'),
   process.env.FADEN_INHALTE ? resolve(process.env.FADEN_INHALTE) : undefined,
 ])
-if (migration.art === 'umgezogen') console.log(`Inhalte in die Datenbank übernommen: ${migration.anzahl} Einträge aus ${migration.quellen.join(', ')}`)
-if (migration.art === 'fehler') console.error(`Inhalte NICHT übernommen (${migration.quellen.join(', ')}):\n  ${migration.probleme.join('\n  ')}`)
+if (migration.kind === 'migrated') console.log(`Inhalte in die Datenbank übernommen: ${migration.count} Einträge aus ${migration.sources.join(', ')}`)
+if (migration.kind === 'error') console.error(`Inhalte NICHT übernommen (${migration.sources.join(', ')}):\n  ${migration.problems.join('\n  ')}`)
 
 const app = await buildApp({
   db,
   // Musik liegt neben der Datenbank (E-75), nicht im Repo
-  musikOrdner: resolve(dirname(dbPath), 'musik'),
-  bilderOrdner: resolve(dirname(dbPath), 'bilder'),
-  klaengeOrdner: resolve(dirname(dbPath), 'klaenge'),
-  kritAnimationenOrdner: resolve(dirname(dbPath), 'krit-animationen'),
+  musicDir: resolve(dirname(dbPath), 'musik'),
+  imageDir: resolve(dirname(dbPath), 'bilder'),
+  soundsDir: resolve(dirname(dbPath), 'klaenge'),
+  critAnimationsDir: resolve(dirname(dbPath), 'krit-animationen'),
   webRoot: resolve(root, 'apps/web/dist'),
   secureCookies: process.env.FADEN_SECURE === '1',
-  urspruenge: (process.env.FADEN_URSPRUNG ?? '')
+  origins: (process.env.FADEN_URSPRUNG ?? '')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean),
@@ -58,7 +58,7 @@ process.on('uncaughtException', (err) => {
   void app.close().finally(() => process.exit(1))
 })
 
-if (db.config('sl_passwort') === undefined) {
+if (db.config(CONFIG.gmPassword) === undefined) {
   app.log.warn('Noch kein SL-Passwort eingerichtet: npm run sl-passwort -- "<mindestens 10 Zeichen>"')
 }
 await app.listen({ port, host })

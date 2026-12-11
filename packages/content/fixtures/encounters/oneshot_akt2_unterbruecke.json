@@ -1,0 +1,63 @@
+{
+  "id": "oneshot_akt2_unterbruecke",
+  "name": "Der Herold der Stille (unter der Brücke)",
+  "place": "One-Shot, Akt 2, Szene 6 (Weg 2: unter der Brücke an den Hängestegen)",
+  "map": "kammer_unterbruecke",
+  "difficulty": "boss",
+  "startZones": ["plattform_b"],
+  "enemies": [
+    {
+      "template": "gewissheitswaechter",
+      "level": 41,
+      "tile": [12, 10],
+      "behavior": "hold",
+      "note": "Am Abstieg zu Kael."
+    },
+    {
+      "template": "geschriebener_soldat",
+      "level": 35,
+      "tile": [11, 4],
+      "behavior": "attack"
+    },
+    {
+      "template": "geschriebener_soldat",
+      "level": 35,
+      "tile": [12, 5],
+      "behavior": "attack"
+    }
+  ],
+  "reinforcement": [
+    {
+      "round": 2,
+      "template": "herold_der_stille",
+      "level": 43,
+      "count": 1,
+      "tiles": [[2, 2]],
+      "condition": "Wenn es kracht: Er steigt durch den Schacht herab."
+    },
+    {
+      "round": 2,
+      "template": "geschriebener_soldat",
+      "level": 35,
+      "count": 1,
+      "tiles": [[2, 3]]
+    }
+  ],
+  "victoryCondition": "Plattform C erreichen und absteigen – oder der Herold fällt auf 0 HP.",
+  "victory": [
+    {
+      "kind": "reach_tile",
+      "zone": "plattform_c",
+      "who": "one"
+    },
+    {
+      "kind": "defeat_target",
+      "template": "herold_der_stille"
+    }
+  ],
+  "rules": [
+    "Hängestege sind schmal (schwieriges Gelände, für Beritten nicht passierbar). Wer dort verschoben wird, stürzt (Spd-Probe, sonst zeitverloren).",
+    "Der Sims am Südrand der Lagerkammer ist eine Bruchkante: verschoben → Sturzprobe.",
+    "Sonst gelten die Regeln des Brückenkampfs (Gespräch, „Ich vergebe dir“)."
+  ]
+}

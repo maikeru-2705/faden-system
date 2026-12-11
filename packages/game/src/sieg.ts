@@ -8,74 +8,74 @@ import { SPONTANEOUS, type Outcome, type UnitState, type GameState } from './sta
 
 export interface VictoryRow {
   text: string
-  fortschritt: string
-  erfuellt: boolean
+  progress: string
+  fulfilled: boolean
 }
 
 export interface VictoryState {
-  zeilen: VictoryRow[]
-  erfuellt: boolean
+  rows: VictoryRow[]
+  fulfilled: boolean
   /** Keine automatische Bedingung: die SL sagt das Ziel an. */
-  nurSl: boolean
+  gmOnly: boolean
 }
 
 /** Besiegt = vom Feld (gefallen/zurückgezogen) oder ganz erstarrt; wartende Verstärkung zählt als noch nicht besiegt. */
-export const defeated = (e: UnitState) => (!e.aktiv && e.status !== 'wartet_auf_einsatz') || e.erstarrung >= 4
+export const defeated = (e: UnitState) => (!e.active && e.status !== 'awaiting_deployment') || e.torpor >= 4
 
 export function victoryState(c: Content, gameState: GameState): VictoryState | null {
-  const b = gameState.begegnung ? c.begegnungen.get(gameState.begegnung) : undefined
+  const b = gameState.encounter ? c.encounters.get(gameState.encounter) : undefined
   if (!b) return null
-  const map = c.karten.get(b.karte)
-  const enemy = Object.values(gameState.einheiten).filter((e) => e.seite === 'gegner')
-  const player = Object.values(gameState.einheiten).filter((e) => e.seite === 'spieler' && e.aktiv)
+  const map = c.maps.get(b.map)
+  const enemy = Object.values(gameState.units).filter((e) => e.side === 'enemy')
+  const player = Object.values(gameState.units).filter((e) => e.side === 'player' && e.active)
   const line = (s: Victory): VictoryRow => {
-    switch (s.art) {
-      case 'alle_besiegen': {
+    switch (s.kind) {
+      case 'defeat_all': {
         const away = enemy.filter(defeated).length
-        return { text: 'Alle Gegner besiegen', fortschritt: `${away}/${enemy.length} besiegt`, erfuellt: enemy.length > 0 && away === enemy.length }
+        return { text: 'Alle Gegner besiegen', progress: `${away}/${enemy.length} besiegt`, fulfilled: enemy.length > 0 && away === enemy.length }
       }
-      case 'besiegen': {
-        const targets = enemy.filter((e) => e.quelle.kind === 'gegner' && e.quelle.vorlage === s.vorlage)
-        const name = c.gegner.get(s.vorlage)?.name ?? s.vorlage
+      case 'defeat_target': {
+        const targets = enemy.filter((e) => e.source.kind === 'enemy' && e.source.template === s.template)
+        const name = c.enemies.get(s.template)?.name ?? s.template
         const away = targets.filter(defeated).length
         return {
           text: `${name} besiegen`,
-          fortschritt: targets.length > 1 ? `${away}/${targets.length} besiegt` : away ? 'besiegt' : 'steht noch',
-          erfuellt: targets.length > 0 && away === targets.length,
+          progress: targets.length > 1 ? `${away}/${targets.length} besiegt` : away ? 'besiegt' : 'steht noch',
+          fulfilled: targets.length > 0 && away === targets.length,
         }
       }
-      case 'feld_erreichen': {
-        const zone = map?.zonen.find((z) => z.id === s.zone)
-        const tiles = new Set(zone?.felder.map(([x, y]) => `${x},${y}`) ?? [])
-        const inside = player.filter((e) => !e.amBoden && tiles.has(`${e.x},${e.y}`)).length
-        const deadline = s.bisRunde ? ` bis zum Ende von Runde ${s.bisRunde}` : ''
-        const who = s.wer === 'alle' ? 'Alle Figuren' : 'Eine Figur'
-        const timeUp = s.bisRunde !== undefined && gameState.runde > s.bisRunde
+      case 'reach_tile': {
+        const zone = map?.zones.find((z) => z.id === s.zone)
+        const tiles = new Set(zone?.tiles.map(([x, y]) => `${x},${y}`) ?? [])
+        const inside = player.filter((e) => !e.downed && tiles.has(`${e.x},${e.y}`)).length
+        const deadline = s.untilRound ? ` bis zum Ende von Runde ${s.untilRound}` : ''
+        const who = s.who === 'all' ? 'Alle Figuren' : 'Eine Figur'
+        const timeUp = s.untilRound !== undefined && gameState.round > s.untilRound
         // Erst nach der Barriere (E-124: die Naht öffnet sich, wenn Omnis' Kreise gebrochen sind)
-        const b = s.nachBarriere
-          ? Object.values(gameState.einheiten).find((e) => e.quelle.kind === 'gegner' && e.quelle.vorlage === s.nachBarriere && e.barriere)
+        const b = s.afterBarrier
+          ? Object.values(gameState.units).find((e) => e.source.kind === 'enemy' && e.source.template === s.afterBarrier && e.barrier)
           : undefined
-        const open = !s.nachBarriere || (b?.barriere?.kreise ?? 0) <= 0
-        const bName = s.nachBarriere ? (c.gegner.get(s.nachBarriere)?.name ?? s.nachBarriere) : ''
+        const open = !s.afterBarrier || (b?.barrier?.circles ?? 0) <= 0
+        const bName = s.afterBarrier ? (c.enemies.get(s.afterBarrier)?.name ?? s.afterBarrier) : ''
         return {
-          text: `${who}: ${zone?.name ?? s.zone} erreichen${deadline}${s.nachBarriere ? `, sobald die Kreise von ${bName} gebrochen sind` : ''}`,
-          fortschritt: `${inside}/${player.length} dort${s.bisRunde ? ` · Runde ${Math.min(gameState.runde, s.bisRunde)}/${s.bisRunde}` : ''}${b?.barriere ? ` · Kreise ${b.barriere.kreise} übrig` : ''}`,
-          erfuellt: open && !timeUp && (s.wer === 'alle' ? player.length > 0 && inside === player.length : inside > 0),
+          text: `${who}: ${zone?.name ?? s.zone} erreichen${deadline}${s.afterBarrier ? `, sobald die Kreise von ${bName} gebrochen sind` : ''}`,
+          progress: `${inside}/${player.length} dort${s.untilRound ? ` · Runde ${Math.min(gameState.round, s.untilRound)}/${s.untilRound}` : ''}${b?.barrier ? ` · Kreise ${b.barrier.circles} übrig` : ''}`,
+          fulfilled: open && !timeUp && (s.who === 'all' ? player.length > 0 && inside === player.length : inside > 0),
         }
       }
-      case 'ueberleben': {
+      case 'survive': {
         // Erfüllt, sobald Runde n vorbei ist (also ab der Spielerphase von Runde n + 1)
-        const achieved = gameState.runde > s.runden
+        const achieved = gameState.round > s.rounds
         return {
-          text: `Bis zum Ende von Runde ${s.runden} durchhalten`,
-          fortschritt: `Runde ${Math.min(gameState.runde, s.runden)}/${s.runden}`,
-          erfuellt: achieved,
+          text: `Bis zum Ende von Runde ${s.rounds} durchhalten`,
+          progress: `Runde ${Math.min(gameState.round, s.rounds)}/${s.rounds}`,
+          fulfilled: achieved,
         }
       }
     }
   }
-  const lines = b.sieg.map(line)
-  return { zeilen: lines, erfuellt: lines.some((z) => z.erfuellt), nurSl: lines.length === 0 }
+  const lines = b.victory.map(line)
+  return { rows: lines, fulfilled: lines.some((z) => z.fulfilled), gmOnly: lines.length === 0 }
 }
 
 /**
@@ -84,24 +84,24 @@ export function victoryState(c: Content, gameState: GameState): VictoryState | n
  * Nicht während der Aufstellung, nicht wenn die SL zurückgenommen hat.
  */
 export function checkOutcome(c: Content, gameState: GameState): Outcome | null {
-  if (!gameState.begegnung || gameState.ausgang || gameState.ausgangAus || gameState.aufstellung) return null
-  const units = Object.values(gameState.einheiten)
-  const heroes = units.filter((e) => e.seite === 'spieler' && e.status !== 'wartet_auf_einsatz')
-  if (heroes.length > 0 && heroes.every((e) => !e.aktiv || e.amBoden !== null || e.erstarrung >= 4))
-    return { art: 'niederlage', grund: 'Keiner der Helden steht mehr.', auto: true }
+  if (!gameState.encounter || gameState.outcome || gameState.outcomeOff || gameState.deployment) return null
+  const units = Object.values(gameState.units)
+  const heroes = units.filter((e) => e.side === 'player' && e.status !== 'awaiting_deployment')
+  if (heroes.length > 0 && heroes.every((e) => !e.active || e.downed !== null || e.torpor >= 4))
+    return { kind: 'defeat', reason: 'Keiner der Helden steht mehr.', auto: true }
   const s = victoryState(c, gameState)
-  if (s?.erfuellt)
+  if (s?.fulfilled)
     return {
-      art: 'sieg',
-      grund: s.zeilen
-        .filter((z) => z.erfuellt)
+      kind: 'victory',
+      reason: s.rows
+        .filter((z) => z.fulfilled)
         .map((z) => z.text)
         .join(' · '),
       auto: true,
     }
-  if (!s && gameState.begegnung === SPONTANEOUS) {
-    const enemy = units.filter((e) => e.seite === 'gegner')
-    if (enemy.length > 0 && enemy.every(defeated)) return { art: 'sieg', grund: 'Alle Gegner besiegt', auto: true }
+  if (!s && gameState.encounter === SPONTANEOUS) {
+    const enemy = units.filter((e) => e.side === 'enemy')
+    if (enemy.length > 0 && enemy.every(defeated)) return { kind: 'victory', reason: 'Alle Gegner besiegt', auto: true }
   }
   return null
 }

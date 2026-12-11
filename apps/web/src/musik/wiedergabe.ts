@@ -54,13 +54,13 @@ function write(key: string, value: unknown) {
 
 /** A value moving linearly from `von` to `nach`, timed by performance.now(). */
 interface Ramp {
-  von: number
-  nach: number
+  from: number
+  after: number
   t0: number
   ms: number
 }
-const fixed = (v: number): Ramp => ({ von: v, nach: v, t0: 0, ms: 0 })
-const valueAt = (r: Ramp, now: number) => (r.ms <= 0 || now >= r.t0 + r.ms ? r.nach : r.von + ((r.nach - r.von) * (now - r.t0)) / r.ms)
+const fixed = (v: number): Ramp => ({ from: v, after: v, t0: 0, ms: 0 })
+const valueAt = (r: Ramp, now: number) => (r.ms <= 0 || now >= r.t0 + r.ms ? r.after : r.from + ((r.after - r.from) * (now - r.t0)) / r.ms)
 
 /**
  * The volume chain of the music element: fade (track changes), quiet (E-140) and the user's setting.
@@ -70,7 +70,7 @@ export class Volume {
   private fade = fixed(1)
   private silent = fixed(quiet ? 0 : 1)
   private user = 1
-  private node: { blende: GainNode; still: GainNode; nutzer: GainNode } | null = null
+  private node: { fade: GainNode; silent: GainNode; user: GainNode } | null = null
   private ticker: ReturnType<typeof setInterval> | undefined
 
   constructor(private readonly audio: HTMLAudioElement) {}
@@ -84,7 +84,7 @@ export class Volume {
       const silent = ctx.createGain()
       const user = ctx.createGain()
       source.connect(fade).connect(silent).connect(user).connect(ctx.destination)
-      this.node = { blende: fade, still: silent, nutzer: user }
+      this.node = { fade: fade, silent: silent, user: user }
       this.audio.volume = 1
       clearInterval(this.ticker)
       this.apply()
@@ -106,7 +106,7 @@ export class Volume {
     this.apply()
   }
   /** Current fade value (0 = silent from a fade). */
-  get blendeJetzt() {
+  get fadeNow() {
     return valueAt(this.fade, performance.now())
   }
   end() {
@@ -115,25 +115,25 @@ export class Volume {
 
   private ramp(old: Ramp, after: number, ms: number): Ramp {
     const now = performance.now()
-    return { von: valueAt(old, now), nach: after, t0: now, ms }
+    return { from: valueAt(old, now), after: after, t0: now, ms }
   }
 
   private apply() {
     const k = this.node
     if (k) {
-      const ctx = k.blende.context
+      const ctx = k.fade.context
       const t = ctx.currentTime
       const now = performance.now()
       for (const [gain, r] of [
-        [k.blende.gain, this.fade],
-        [k.still.gain, this.silent],
+        [k.fade.gain, this.fade],
+        [k.silent.gain, this.silent],
       ] as const) {
         gain.cancelScheduledValues(t)
         gain.setValueAtTime(valueAt(r, now), t)
         const rest = Math.max(0, r.t0 + r.ms - now) / 1000
-        if (rest > 0) gain.linearRampToValueAtTime(r.nach, t + rest)
+        if (rest > 0) gain.linearRampToValueAtTime(r.after, t + rest)
       }
-      k.nutzer.gain.setTargetAtTime(this.user, t, 0.02)
+      k.user.gain.setTargetAtTime(this.user, t, 0.02)
       return
     }
     // Fallback: step audio.volume while a ramp is running
@@ -220,8 +220,8 @@ export function useMusicPlayback(music: MusicData | null, clockOffset: number) {
       })
   }, [audio])
 
-  const status = music?.zustand
-  const trackTitle = status?.titel ? music?.titel.find((t) => t.id === status.titel) : undefined
+  const status = music?.status
+  const trackTitle = status?.title ? music?.title.find((t) => t.id === status.title) : undefined
   const target = useCallback(() => (status ? musicPosition(status, Date.now() + clockOffset) : 0), [status, clockOffset])
 
   // Dem Serverzustand folgen
@@ -232,12 +232,12 @@ export function useMusicPlayback(music: MusicData | null, clockOffset: number) {
     const abort = new AbortController()
     const done = () => abort.abort()
     if (!status || !trackTitle) {
-      if (a.dataset.titel) {
+      if (a.dataset.title) {
         fadeTo(0, 800, () => {
           a.pause()
           a.removeAttribute('src')
           a.load()
-          a.dataset.titel = ''
+          a.dataset.title = ''
         })
       }
       return done
@@ -245,7 +245,7 @@ export function useMusicPlayback(music: MusicData | null, clockOffset: number) {
     const running = status.start !== null
     const atPosition = () => {
       try {
-        a.currentTime = trackTitle.dauer > 0 ? Math.min(target(), trackTitle.dauer) : target()
+        a.currentTime = trackTitle.duration > 0 ? Math.min(target(), trackTitle.duration) : target()
       } catch {
         /* noch nicht ladebereit */
       }
@@ -254,17 +254,17 @@ export function useMusicPlayback(music: MusicData | null, clockOffset: number) {
         fadeTo(1, CROSSFADE_MS)
       } else a.pause()
     }
-    if (a.dataset.titel !== trackTitle.id) {
+    if (a.dataset.title !== trackTitle.id) {
       const switchTo = () => {
         if (abort.signal.aborted) return
         a.playbackRate = 1
         a.src = `/api/musik/${trackTitle.id}`
-        a.dataset.titel = trackTitle.id
+        a.dataset.title = trackTitle.id
         volumeLevel.current?.fadeTo(0, 0)
         if (a.readyState >= 1) atPosition()
         else a.addEventListener('loadedmetadata', atPosition, { once: true, signal: abort.signal })
       }
-      if (!a.paused && a.dataset.titel) fadeTo(0, CROSSFADE_MS, switchTo)
+      if (!a.paused && a.dataset.title) fadeTo(0, CROSSFADE_MS, switchTo)
       else switchTo()
       return done
     }
@@ -281,7 +281,7 @@ export function useMusicPlayback(music: MusicData | null, clockOffset: number) {
     if (a.paused) {
       play()
       fadeTo(1, 600)
-    } else if ((volumeLevel.current?.blendeJetzt ?? 1) < 1) fadeTo(1, 600)
+    } else if ((volumeLevel.current?.fadeNow ?? 1) < 1) fadeTo(1, 600)
     return done
   }, [audio, status, trackTitle, target, play, fadeTo])
 
@@ -290,9 +290,9 @@ export function useMusicPlayback(music: MusicData | null, clockOffset: number) {
     const a = audio
     if (!a || !status || status.start === null || !trackTitle) return
     const catchUp = () => {
-      if (a.paused || a.dataset.titel !== trackTitle.id || a.readyState < 2) return
+      if (a.paused || a.dataset.title !== trackTitle.id || a.readyState < 2) return
       const targetPos = target()
-      if (trackTitle.dauer > 0 && targetPos > trackTitle.dauer) return // der Server schaltet gleich weiter
+      if (trackTitle.duration > 0 && targetPos > trackTitle.duration) return // der Server schaltet gleich weiter
       const gap = targetPos - a.currentTime // > 0: we are behind
       if (Math.abs(gap) > JUMP_FROM) {
         a.playbackRate = 1
@@ -315,15 +315,15 @@ export function useMusicPlayback(music: MusicData | null, clockOffset: number) {
   }, [audio, status, trackTitle, target])
 
   return {
-    titel: trackTitle,
-    laeuft: !!status && status.start !== null && !!trackTitle,
-    blockiert: blocked,
+    title: trackTitle,
+    running: !!status && status.start !== null && !!trackTitle,
+    blocked: blocked,
     /** „Ton an“: braucht einen Klick, danach darf der Browser abspielen. */
     tonAn: play,
-    lautstaerke: volume,
-    setLautstaerke: (v: number) => setVolumeRaw(Math.max(0, Math.min(1, v))),
-    stumm: muted,
-    setStumm: setMutedRaw,
+    volume: volume,
+    setVolume: (v: number) => setVolumeRaw(Math.max(0, Math.min(1, v))),
+    muted: muted,
+    setMuted: setMutedRaw,
     /** Aktuelle Sollposition in Sekunden (stable between server updates, so intervals using it keep running). */
     position: target,
   }

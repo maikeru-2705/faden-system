@@ -1,0 +1,51 @@
+{
+  "id": "herold_der_stille",
+  "name": "Der Herold der Stille",
+  "category": "einzigartige",
+  "family": "unique",
+  "role": "boss",
+  "base": {
+    "hp": 25,
+    "str": 2,
+    "mag": 8,
+    "spd": 6,
+    "dex": 6,
+    "def": 4,
+    "res": 6,
+    "lck": 6,
+    "cha": 10
+  },
+  "growthRates": {
+    "hp": 155,
+    "str": 10,
+    "mag": 65,
+    "spd": 35,
+    "dex": 45,
+    "def": 30,
+    "res": 40,
+    "lck": 45,
+    "cha": 70
+  },
+  "line": [
+    {
+      "fromLevel": 1,
+      "classId": "lore_herold",
+      "weapon": "beruehrung_der_stille"
+    }
+  ],
+  "tags": ["silence"],
+  "actionsPerPhase": 2,
+  "abilities": [
+    "gewicht_der_gewissheit",
+    "stille_beruehrt_erstarrte",
+    "wort_der_ruhe",
+    "predigt_der_erloesung",
+    "troestende_hand",
+    "ich_vergebe_dir",
+    "wir_sehen_uns_am_anfang",
+    "die_maske"
+  ],
+  "dialogues": [],
+  "old5e": "Der Herold der Stille (CR 9)",
+  "description": "Weiße Robe, Maske aus weißem Kristall, ein goldener Kreis auf der Stirn. Er will niemanden töten, er will aufhalten. Zielt auf Erstarrung, nicht auf Schaden."
+}

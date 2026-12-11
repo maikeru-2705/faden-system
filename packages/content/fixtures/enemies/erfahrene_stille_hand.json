@@ -1,0 +1,47 @@
+{
+  "id": "erfahrene_stille_hand",
+  "name": "Erfahrene Stille Hand",
+  "category": "stille_haende",
+  "family": "silent_hands",
+  "role": "elite",
+  "base": {
+    "hp": 20,
+    "str": 6,
+    "mag": 3,
+    "spd": 8,
+    "dex": 8,
+    "def": 3,
+    "res": 3,
+    "lck": 4,
+    "cha": 0
+  },
+  "growthRates": {
+    "hp": 65,
+    "str": 45,
+    "mag": 20,
+    "spd": 55,
+    "dex": 55,
+    "def": 25,
+    "res": 25,
+    "lck": 35,
+    "cha": 0
+  },
+  "line": [
+    {
+      "fromLevel": 1,
+      "classId": "lore_stille_hand",
+      "weapon": "stiller_dolch"
+    },
+    {
+      "fromLevel": 20,
+      "classId": "lore_stille_hand",
+      "weapon": "killerschwert"
+    }
+  ],
+  "tags": [],
+  "actionsPerPhase": 1,
+  "abilities": ["kristallwolke_zuenden", "verschwinden"],
+  "dialogues": [],
+  "old5e": "Erfahrene Stille Hand (HG 4)",
+  "description": "Veteranin des Kults."
+}

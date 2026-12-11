@@ -15,15 +15,15 @@ import { RANGED_STYLES, Projectile, isThrown, CritImpact, WeaponInHand, critAtta
 import { useKeyLayer } from '../hooks/useKeyLayer.ts'
 import './kampfszene.css'
 
-export type SceneSetting = 'an' | 'bosse' | 'aus'
+export type SceneSetting = 'on' | 'bosses' | 'off'
 const KEY = 'faden_kampfszene'
 
 export function readSceneSetting(): SceneSetting {
   try {
     const v = localStorage.getItem(KEY)
-    return v === 'bosse' || v === 'aus' ? v : 'an'
+    return v === 'bosses' || v === 'bosse' ? 'bosses' : v === 'off' || v === 'aus' ? 'off' : 'on'
   } catch {
-    return 'an'
+    return 'on'
   }
 }
 export function writeSceneSetting(v: SceneSetting) {
@@ -37,102 +37,102 @@ export function writeSceneSetting(v: SceneSetting) {
 interface Fighter {
   id: string
   name: string
-  kuerzel: string
-  seite: UnitState['seite']
-  bild: string | null
+  abbreviation: string
+  side: UnitState['side']
+  image: string | null
   /** Bild und Ausschnitt für die Krit-Einblendung (E-107). */
-  krit: { url: string; ausschnitt: Crop | null } | null
+  crit: { url: string; crop: Crop | null } | null
   hpStart: number
   maxHp: number
-  waffe: string
-  waffenId: string
-  art: WeaponType
+  weapon: string
+  weaponId: string
+  kind: WeaponType
 }
 interface StrikeStep {
-  von: 'links' | 'rechts'
-  treffer: boolean
-  krit: boolean
-  schaden: number
-  hpDanach: number
-  nachsetzen: boolean
-  zustaende: string[]
+  from: 'left' | 'right'
+  hits: boolean
+  crit: boolean
+  damage: number
+  hpAfter: number
+  followUp: boolean
+  statuses: string[]
   procs: string[]
 }
 interface Scene {
   seq: number
   /** Abstand der Kämpfer in Feldern: ab 2 wird eine Nahkampfwaffe geworfen. */
-  distanz: number
-  links: Fighter
-  rechts: Fighter
-  schlaege: StrikeStep[]
+  dist: number
+  left: Fighter
+  right: Fighter
+  strikes: StrikeStep[]
   boss: boolean
 }
 
 const PROC_NAME: Record<string, string> = {
-  zweiter_schlag: 'Zweiter Schlag',
-  schaden_halbieren: 'Schaden halbiert',
-  verteidigung_halbieren: 'Abwehr durchbrochen',
-  schaden_plus_50: 'Wucht',
-  krit_garantiert: 'Sicherer Krit',
-  heilen_schaden: 'Lebensraub',
-  schaden_plus_30: 'Wucht',
-  ueberleben: 'Knapp davon',
+  second_strike: 'Zweiter Schlag',
+  halve_damage: 'Schaden halbiert',
+  halve_defense: 'Abwehr durchbrochen',
+  damage_plus_50: 'Wucht',
+  guaranteed_crit: 'Sicherer Krit',
+  heal_from_damage: 'Lebensraub',
+  damage_plus_30: 'Wucht',
+  survive: 'Knapp davon',
 }
 
-const imageKey = (e: UnitState) => (e.quelle.kind === 'figur' ? `figur_${e.quelle.id}` : `gegner_${e.quelle.vorlage}`)
-const isBoss = (e: UnitState) => e.quelle.kind === 'gegner' && content.gegner.get(e.quelle.vorlage)?.rolle === 'boss'
+const imageKey = (e: UnitState) => (e.source.kind === 'character' ? `figur_${e.source.id}` : `gegner_${e.source.template}`)
+const isBoss = (e: UnitState) => e.source.kind === 'enemy' && content.enemies.get(e.source.template)?.role === 'boss'
 
 /** Aus dem Ereignis und dem Stand danach eine abspielbare Szene bauen. */
 export function sceneOff(
-  ev: Extract<StoredEvent['ereignis'], { typ: 'kampf' }>,
+  ev: Extract<StoredEvent['event'], { type: 'combat' }>,
   seq: number,
   gameState: GameState,
   images: Record<string, number>,
 ): Scene | null {
-  const a = gameState.einheiten[ev.angreifer]
-  const d = gameState.einheiten[ev.verteidiger]
+  const a = gameState.units[ev.attacker]
+  const d = gameState.units[ev.defender]
   if (!a || !d) return null
   // HP vor dem Kampf: aus dem ersten Schlag gegen die Einheit zurückrechnen (sonst unverändert = HP danach)
   const before = (who: 'attacker' | 'defender', u: UnitState) => {
-    const firstOne = ev.schlaege.find((s: Strike) => s.by !== who)
+    const firstOne = ev.strikes.find((s: Strike) => s.by !== who)
     if (!firstOne) return u.hp
     return firstOne.targetHpAfter + (firstOne.hit ? firstOne.damage : 0)
   }
   const fighter = (u: UnitState, who: 'attacker' | 'defender', weaponId: string): Fighter => {
-    const w = content.waffen.get(weaponId)
+    const w = content.weapons.get(weaponId)
     const v = images[imageKey(u)]
     return {
       id: u.id,
       name: u.name,
-      kuerzel: u.kuerzel,
-      seite: u.seite,
-      bild: v ? `/api/bilder/${imageKey(u)}?v=${v}` : null,
-      krit: critImage(imageKey(u), images, gameState),
+      abbreviation: u.abbreviation,
+      side: u.side,
+      image: v ? `/api/bilder/${imageKey(u)}?v=${v}` : null,
+      crit: critImage(imageKey(u), images, gameState),
       hpStart: Math.min(u.maxHp, before(who, u)),
       maxHp: u.maxHp,
-      waffe: w?.name ?? weaponId,
-      waffenId: weaponId,
-      art: w?.art ?? 'faust',
+      weapon: w?.name ?? weaponId,
+      weaponId: weaponId,
+      kind: w?.kind ?? 'fist',
     }
   }
-  const ka = fighter(a, 'attacker', ev.waffe)
-  const kd = fighter(d, 'defender', d.waffe)
+  const ka = fighter(a, 'attacker', ev.weapon)
+  const kd = fighter(d, 'defender', d.weapon)
   // Wessen Phase läuft, steht links; kämpfen ausnahmsweise zwei derselben Seite, steht der Angreifer links
-  const attackerLeft = a.seite === gameState.phase || d.seite !== gameState.phase
-  const sideOf = (by: Strike['by']): 'links' | 'rechts' => ((by === 'attacker') === attackerLeft ? 'links' : 'rechts')
+  const attackerLeft = a.side === gameState.phase || d.side !== gameState.phase
+  const sideOf = (by: Strike['by']): 'left' | 'right' => ((by === 'attacker') === attackerLeft ? 'left' : 'right')
   return {
     seq,
-    distanz: ev.distanz,
-    links: attackerLeft ? ka : kd,
-    rechts: attackerLeft ? kd : ka,
-    schlaege: ev.schlaege.map((s: Strike) => ({
-      von: sideOf(s.by),
-      treffer: s.hit,
-      krit: s.crit,
-      schaden: s.damage,
-      hpDanach: s.targetHpAfter,
-      nachsetzen: s.followUp,
-      zustaende: (s.status ?? []).map(hitStatus),
+    dist: ev.dist,
+    left: attackerLeft ? ka : kd,
+    right: attackerLeft ? kd : ka,
+    strikes: ev.strikes.map((s: Strike) => ({
+      from: sideOf(s.by),
+      hits: s.hit,
+      crit: s.crit,
+      damage: s.damage,
+      hpAfter: s.targetHpAfter,
+      followUp: s.followUp,
+      statuses: (s.status ?? []).map(hitStatus),
       procs: s.procs.map((p) => PROC_NAME[p] ?? p),
     })),
     boss: isBoss(a) || isBoss(d),
@@ -149,21 +149,21 @@ const END_MS = 520
 const OUT_MS = 340
 
 export function CombatScene({
-  protokoll: log,
-  stand: gameState,
-  bilder: images,
-  kritAnimationen: critAnimations,
-  pausiert: paused = false,
-  gezeigtBis: shownUntil,
+  log: log,
+  state: gameState,
+  images: images,
+  critAnimations: critAnimations,
+  paused: paused = false,
+  shownUntil: shownUntil,
 }: {
-  protokoll: StoredEvent[]
-  stand: GameState
-  bilder: Record<string, number>
-  kritAnimationen: CritAnimationsResponse
+  log: StoredEvent[]
+  state: GameState
+  images: Record<string, number>
+  critAnimations: CritAnimationsResponse
   /** Wartet, solange ein Kampfgespräch läuft (E-133). */
-  pausiert?: boolean
+  paused?: boolean
   /** Alles bis zu dieser Protokollnummer ist gezeigt (keine Szene mehr offen); die Karte zieht dann nach (E-137). */
-  gezeigtBis?: (seq: number) => void
+  shownUntil?: (seq: number) => void
 }) {
   const seen = useRef<number | null>(null)
   const [queue, setQueue] = useState<Scene[]>([])
@@ -173,7 +173,7 @@ export function CombatScene({
   report.current = shownUntil
   const [setting, setSetting] = useState<SceneSetting>(readSceneSetting)
   const animations = useCombatSceneSettings()
-  usePreloadCritImages([...Object.values(critAnimations.typen), ...Object.values(critAnimations.waffen)], critAnimations.bilder)
+  usePreloadCritImages([...Object.values(critAnimations.types), ...Object.values(critAnimations.weapons)], critAnimations.images)
 
   useEffect(() => {
     const last = log.at(-1)?.seq ?? 0
@@ -184,15 +184,15 @@ export function CombatScene({
     }
     // Nach „Zurücknehmen“ ist das Protokoll kürzer: dort weiterzählen
     if (last < seen.current) seen.current = last
-    const isNew = log.filter((e) => e.seq > seen.current! && e.ereignis.typ === 'kampf')
+    const isNew = log.filter((e) => e.seq > seen.current! && e.event.type === 'combat')
     seen.current = Math.max(seen.current, last)
     const current = readSceneSetting()
     const scenes =
-      current === 'aus'
+      current === 'off'
         ? []
         : isNew
-            .map((e) => sceneOff(e.ereignis as Extract<typeof e.ereignis, { typ: 'kampf' }>, e.seq, gameState, images))
-            .filter((s): s is Scene => !!s && (current === 'an' || s.boss))
+            .map((e) => sceneOff(e.event as Extract<typeof e.event, { type: 'combat' }>, e.seq, gameState, images))
+            .filter((s): s is Scene => !!s && (current === 'on' || s.boss))
     if (scenes.length) setQueue((s) => [...s, ...scenes])
     else if (empty.current) report.current?.(seen.current)
   }, [log, gameState, images])
@@ -207,78 +207,78 @@ export function CombatScene({
   return (
     <Stage
       key={scene.seq}
-      szene={scene}
-      fertig={further}
-      mehr={queue.length - 1}
-      einstellung={setting}
-      animationen={animations}
-      kritAnimationen={critAnimations}
-      setEinstellung={(v) => {
+      scene={scene}
+      done={further}
+      more={queue.length - 1}
+      setting={setting}
+      animations={animations}
+      critAnimations={critAnimations}
+      setSetting={(v) => {
         writeSceneSetting(v)
         setSetting(v)
-        if (v === 'aus') setQueue([])
+        if (v === 'off') setQueue([])
       }}
     />
   )
 }
 
 /** Waffen-Move des Kämpfers (für jeden Schlag, beim Krit größer). */
-const movePreset = (k: Fighter, p: CritAnimationsResponse): CritPreset => presetOf(k.waffenId, k.art, p)
+const movePreset = (k: Fighter, p: CritAnimationsResponse): CritPreset => presetOf(k.weaponId, k.kind, p)
 
-type Phase = { i: number; teil: 'start' | 'cutin' | 'aufladen' | 'anlauf' | 'krit-animation' | 'treffer' | 'ende' | 'raus' }
+type Phase = { i: number; part: 'start' | 'cutin' | 'charge' | 'windup' | 'critMove' | 'hits' | 'end' | 'exit' }
 
 function Stage({
-  szene: scene,
-  fertig: done,
-  mehr: more,
-  einstellung: setting,
-  animationen: animations,
-  kritAnimationen: critAnimations,
-  setEinstellung: setSetting,
+  scene: scene,
+  done: done,
+  more: more,
+  setting: setting,
+  animations: animations,
+  critAnimations: critAnimations,
+  setSetting: setSetting,
 }: {
-  szene: Scene
-  fertig: () => void
-  mehr: number
-  einstellung: SceneSetting
-  animationen: ReturnType<typeof useCombatSceneSettings>
-  kritAnimationen: CritAnimationsResponse
-  setEinstellung: (v: SceneSetting) => void
+  scene: Scene
+  done: () => void
+  more: number
+  setting: SceneSetting
+  animations: ReturnType<typeof useCombatSceneSettings>
+  critAnimations: CritAnimationsResponse
+  setSetting: (v: SceneSetting) => void
 }) {
-  const [phase, setPhase] = useState<Phase>({ i: 0, teil: 'start' })
+  const [phase, setPhase] = useState<Phase>({ i: 0, part: 'start' })
   const calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
   // Ablauf: Auftakt, dann je Schlag (ggf. Krit-Einblendung →) Anlauf → Treffer, am Ende kurz stehen bleiben
   useEffect(() => {
-    const n = scene.schlaege.length
+    const n = scene.strikes.length
     const timer: Array<ReturnType<typeof setTimeout>> = []
-    let t = (calm ? 350 : INTRO_MS) / animations.angriffTempo
-    scene.schlaege.forEach((s, i) => {
-      if (s.krit && s.treffer && !calm && animations.kritTeile.cutin) {
-        timer.push(setTimeout(() => setPhase({ i, teil: 'cutin' }), t))
-        t += CRIT_CUTIN_MS / animations.kritTempo
+    let t = (calm ? 350 : INTRO_MS) / animations.attackSpeed
+    scene.strikes.forEach((s, i) => {
+      if (s.crit && s.hits && !calm && animations.critParts.cutin) {
+        timer.push(setTimeout(() => setPhase({ i, part: 'cutin' }), t))
+        t += CRIT_CUTIN_MS / animations.critSpeed
       }
-      if (s.krit && s.treffer && !calm && animations.kritTeile.aufladen) {
-        timer.push(setTimeout(() => setPhase({ i, teil: 'aufladen' }), t))
-        t += CRIT_CHARGE_MS / animations.kritTempo
+      if (s.crit && s.hits && !calm && animations.critParts.charge) {
+        timer.push(setTimeout(() => setPhase({ i, part: 'charge' }), t))
+        t += CRIT_CHARGE_MS / animations.critSpeed
       }
-      const preset = s.krit && s.treffer && !calm && animations.kritTeile.einschlag ? movePreset(scene[s.von], critAnimations) : undefined
+      const preset = s.crit && s.hits && !calm && animations.critParts.impact ? movePreset(scene[s.from], critAnimations) : undefined
       if (preset) {
-        const flow = critTimings(t, animations.kritTempo)
-        timer.push(setTimeout(() => setPhase({ i, teil: 'krit-animation' }), flow.animationStart))
-        timer.push(setTimeout(() => setPhase({ i, teil: 'treffer' }), flow.treffer))
-        t = flow.naechsterSchlag
+        const flow = critTimings(t, animations.critSpeed)
+        timer.push(setTimeout(() => setPhase({ i, part: 'critMove' }), flow.animationStart))
+        timer.push(setTimeout(() => setPhase({ i, part: 'hits' }), flow.hits))
+        t = flow.nextStrike
       } else {
         const windup = t
-        timer.push(setTimeout(() => setPhase({ i, teil: 'anlauf' }), windup))
-        timer.push(setTimeout(() => setPhase({ i, teil: 'treffer' }), windup + 330 / animations.angriffTempo))
-        const hasCritEffect = animations.kritTeile.cutin || animations.kritTeile.aufladen
-        t += STRIKE_MS / animations.angriffTempo + (s.krit && s.treffer && !calm && hasCritEffect ? CRIT_AFTER_MS / animations.kritTempo : 0)
+        timer.push(setTimeout(() => setPhase({ i, part: 'windup' }), windup))
+        timer.push(setTimeout(() => setPhase({ i, part: 'hits' }), windup + 330 / animations.attackSpeed))
+        const hasCritEffect = animations.critParts.cutin || animations.critParts.charge
+        t += STRIKE_MS / animations.attackSpeed + (s.crit && s.hits && !calm && hasCritEffect ? CRIT_AFTER_MS / animations.critSpeed : 0)
       }
     })
-    timer.push(setTimeout(() => setPhase({ i: n, teil: 'ende' }), t))
-    const out = t + (END_MS + (n === 0 ? 600 : 0)) / animations.angriffTempo
-    if (!calm) timer.push(setTimeout(() => setPhase({ i: n, teil: 'raus' }), out))
-    timer.push(setTimeout(done, out + (calm ? 0 : OUT_MS / animations.angriffTempo)))
+    timer.push(setTimeout(() => setPhase({ i: n, part: 'end' }), t))
+    const out = t + (END_MS + (n === 0 ? 600 : 0)) / animations.attackSpeed
+    if (!calm) timer.push(setTimeout(() => setPhase({ i: n, part: 'exit' }), out))
+    timer.push(setTimeout(done, out + (calm ? 0 : OUT_MS / animations.attackSpeed)))
     return () => timer.forEach(clearTimeout)
   }, [scene, done, calm, animations, critAnimations])
 
@@ -299,15 +299,15 @@ function Stage({
       const isCrit = !!effect.target.closest(
         '.krit-cutin, .krit-glanz, .krit-strahlen, .krit-welle, .krit-explosion, .krit-schnitt, .krit-geschoss, .krit-waffe, .krit-angriff, .krit-sturm-linien, .kamera-krit-sturm, .kamera-krit, .krit-blitz, .laedt-auf, .krit-getroffen, .zahl-pop.krit',
       )
-      animation.playbackRate = isCrit ? animations.kritTempo : animations.angriffTempo
+      animation.playbackRate = isCrit ? animations.critSpeed : animations.attackSpeed
     }
-  }, [animations.angriffTempo, animations.kritTempo])
+  }, [animations.attackSpeed, animations.critSpeed])
   useLayoutEffect(() => {
     speedSet.current = new WeakSet()
   }, [setSpeedValue])
   useLayoutEffect(setSpeedValue, [phase, setSpeedValue])
   useLayoutEffect(() => {
-    const attacker = scene[scene.schlaege[0]?.von ?? 'links'].id
+    const attacker = scene[scene.strikes[0]?.from ?? 'left'].id
     const marker = document.querySelector(`.marke[data-id="${CSS.escape(attacker)}"]`)
     // Ungedrehte Lage messen: getBoundingClientRect wäre schon durch die Zoom-Animation verkleinert
     const el = stage.current
@@ -322,28 +322,28 @@ function Stage({
   }, [scene])
 
   // Klänge: Auftakt, je Schlag Waffe + Einschlag, am Ende Fallen
-  useEffect(() => sfx('kampf_start'), [scene])
+  useEffect(() => sfx('combat_start'), [scene])
   useEffect(() => {
-    if (phase.teil === 'anlauf' || phase.teil === 'krit-animation') {
-      const s = scene.schlaege[phase.i]
+    if (phase.part === 'windup' || phase.part === 'critMove') {
+      const s = scene.strikes[phase.i]
       // Schwung setzt ein, wenn die Figur nach dem Ausholen losstürmt
       if (s)
         sfx(
-          `schlag_${scene[s.von].art}` as Parameters<typeof sfx>[0],
-          phase.teil === 'krit-animation' ? 0.06 / animations.kritTempo : 0.18 / animations.angriffTempo,
+          `strike_${scene[s.from].kind}` as Parameters<typeof sfx>[0],
+          phase.part === 'critMove' ? 0.06 / animations.critSpeed : 0.18 / animations.attackSpeed,
         )
-    } else if (phase.teil === 'treffer') {
-      const s = scene.schlaege[phase.i]
-      if (s) sfx(s.treffer ? (s.krit ? 'krit' : 'treffer') : 'verfehlt')
-    } else if (phase.teil === 'cutin') {
-      sfx('krit_ansage')
-    } else if (phase.teil === 'aufladen') {
-      sfx('krit_aufladen')
-    } else if (phase.teil === 'ende') {
-      const last = scene.schlaege.at(-1)
-      if (last && last.hpDanach <= 0) sfx('faellt')
+    } else if (phase.part === 'hits') {
+      const s = scene.strikes[phase.i]
+      if (s) sfx(s.hits ? (s.crit ? 'crit' : 'hit') : 'miss')
+    } else if (phase.part === 'cutin') {
+      sfx('crit_callout')
+    } else if (phase.part === 'charge') {
+      sfx('crit_charge')
+    } else if (phase.part === 'end') {
+      const last = scene.strikes.at(-1)
+      if (last && last.hpAfter <= 0) sfx('fall')
     }
-  }, [phase, scene, animations.angriffTempo, animations.kritTempo])
+  }, [phase, scene, animations.attackSpeed, animations.critSpeed])
 
   // Überspringen
   useKeyLayer(
@@ -356,154 +356,154 @@ function Stage({
   )
 
   // HP nach allen bisher aufgelösten Schlägen
-  const hp = { links: scene.links.hpStart, rechts: scene.rechts.hpStart }
-  scene.schlaege.forEach((s, i) => {
-    const resolved = i < phase.i || (i === phase.i && (phase.teil === 'treffer' || phase.teil === 'ende' || phase.teil === 'raus'))
-    if (resolved) hp[s.von === 'links' ? 'rechts' : 'links'] = s.hpDanach
+  const hp = { left: scene.left.hpStart, right: scene.right.hpStart }
+  scene.strikes.forEach((s, i) => {
+    const resolved = i < phase.i || (i === phase.i && (phase.part === 'hits' || phase.part === 'end' || phase.part === 'exit'))
+    if (resolved) hp[s.from === 'left' ? 'right' : 'left'] = s.hpAfter
   })
-  const current = phase.teil === 'anlauf' || phase.teil === 'krit-animation' || phase.teil === 'treffer' ? scene.schlaege[phase.i] : undefined
-  const target = current ? (current.von === 'links' ? 'rechts' : 'links') : null
-  const crit = current?.krit && current.treffer && phase.teil === 'treffer'
-  const critImpact = !!crit && animations.kritTeile.einschlag
+  const current = phase.part === 'windup' || phase.part === 'critMove' || phase.part === 'hits' ? scene.strikes[phase.i] : undefined
+  const target = current ? (current.from === 'left' ? 'right' : 'left') : null
+  const crit = current?.crit && current.hits && phase.part === 'hits'
+  const critImpact = !!crit && animations.critParts.impact
   const customCrit: CritPreset | undefined =
-    !calm && current?.krit && current.treffer && animations.kritTeile.einschlag ? movePreset(scene[current.von], critAnimations) : undefined
-  const rangedCrit = !!customCrit && RANGED_STYLES.has(customCrit.stil)
+    !calm && current?.crit && current.hits && animations.critParts.impact ? movePreset(scene[current.from], critAnimations) : undefined
+  const rangedCrit = !!customCrit && RANGED_STYLES.has(customCrit.style)
   // Nahkampfwaffe auf Abstand (Wurfspeer, Handaxt …): wird geworfen, der Kämpfer bleibt stehen
-  const throws = (p: CritPreset) => isThrown(p.stil, scene.distanz)
-  const intro = phase.teil === 'start'
+  const throws = (p: CritPreset) => isThrown(p.style, scene.dist)
+  const intro = phase.part === 'start'
   // Angriffseffekt beim Treffer; fliegt schon ein Pfeil (Geschoss), zeigt der Standard nur den Einschlag
-  const effectOf = (from: 'links' | 'rechts') => {
-    const fx = animations.angriffseffekte[scene[from].art]
-    return fx === 'waffenart' && movePreset(scene[from], critAnimations).stil === 'pfeil' ? 'impuls' : fx
+  const effectOf = (from: 'left' | 'right') => {
+    const fx = animations.attackEffects[scene[from].kind]
+    return fx === 'weapon' && movePreset(scene[from], critAnimations).style === 'arrow' ? 'pulse' : fx
   }
   // Kamera (E-106): beim Treffer zum Ziel, beim Krit näher; sonst ruhig
-  const loading = phase.teil === 'aufladen' ? scene.schlaege[phase.i] : undefined
+  const loading = phase.part === 'charge' ? scene.strikes[phase.i] : undefined
   // Krit-Move: Die Kamera startet beim Angreifer (Aufladen) und zieht mit dem Sturm bzw. Geschoss beschleunigt zum Ziel;
   // beim Einschlag ein kurzer Zoom-Stoß (kamera-krit)
   const camera = loading
-    ? `kamera-auf-${loading.von}`
+    ? `kamera-auf-${loading.from}`
     : !current
       ? ''
-      : phase.teil === 'krit-animation'
+      : phase.part === 'critMove'
         ? `kamera-krit-sturm sturm-zu-${target}`
-        : phase.teil === 'treffer' && current.treffer
-          ? current.krit && animations.kritTeile.einschlag
+        : phase.part === 'hits' && current.hits
+          ? current.crit && animations.critParts.impact
             ? `kamera-krit kamera-zu-${target}`
             : `kamera-zu-${target}`
-          : phase.teil === 'anlauf'
+          : phase.part === 'windup'
             ? 'kamera-nah'
             : ''
-  const cutin = phase.teil === 'cutin' ? scene.schlaege[phase.i] : undefined
+  const cutin = phase.part === 'cutin' ? scene.strikes[phase.i] : undefined
 
-  const status = (s: 'links' | 'rechts') => {
-    if (loading) return loading.von === s ? 'laedt-auf' : ''
-    if (!current) return (phase.teil === 'ende' || phase.teil === 'raus') && hp[s] <= 0 ? 'faellt' : ''
-    if (current.von === s)
-      return customCrit ? (throws(customCrit) ? 'krit-angriff stil-wurf' : critAttackClass(customCrit.stil)) : `angreift-${phase.i % 2 ? 'b' : 'a'}`
-    if (target === s && phase.teil === 'treffer')
-      return current.treffer ? (current.krit && animations.kritTeile.einschlag ? 'krit-getroffen' : 'getroffen') : 'ausweichen'
+  const status = (s: 'left' | 'right') => {
+    if (loading) return loading.from === s ? 'laedt-auf' : ''
+    if (!current) return (phase.part === 'end' || phase.part === 'exit') && hp[s] <= 0 ? 'faellt' : ''
+    if (current.from === s)
+      return customCrit ? (throws(customCrit) ? 'krit-angriff stil-wurf' : critAttackClass(customCrit.style)) : `angreift-${phase.i % 2 ? 'b' : 'a'}`
+    if (target === s && phase.part === 'hits')
+      return current.hits ? (current.crit && animations.critParts.impact ? 'krit-getroffen' : 'getroffen') : 'ausweichen'
     return ''
   }
 
   return (
     <div
       ref={shell}
-      className={`szene-hintergrund ${calm ? 'ruhig' : ''} ${intro ? 'intro' : ''} ${phase.teil === 'raus' ? 'raus' : ''}`}
+      className={`szene-hintergrund ${calm ? 'ruhig' : ''} ${intro ? 'intro' : ''} ${phase.part === 'exit' ? 'raus' : ''}`}
       onClick={done}
       role="dialog"
       aria-modal="true"
-      aria-label={`Kampf: ${scene.rechts.name} gegen ${scene.links.name}`}
+      aria-label={`Kampf: ${scene.right.name} gegen ${scene.left.name}`}
     >
       <div
         ref={stage}
-        className={`szene ${critImpact ? 'krit-blitz' : ''} ${intro ? 'intro' : ''} ${phase.teil === 'raus' ? 'raus' : ''}`}
-        data-schlaege={scene.schlaege.length}
-        data-phase={`${phase.i}:${phase.teil}`}
+        className={`szene ${critImpact ? 'krit-blitz' : ''} ${intro ? 'intro' : ''} ${phase.part === 'exit' ? 'raus' : ''}`}
+        data-schlaege={scene.strikes.length}
+        data-phase={`${phase.i}:${phase.part}`}
       >
         {intro && !calm && <div className="speed-linien" />}
         {intro && !calm && <div className="intro-schnitt" />}
         {intro && !calm && <div className="intro-blitz" />}
         <div className={`szene-kamera ${camera}`}>
           <div className="szene-boden" />
-          {(['links', 'rechts'] as const).map((s) => {
+          {(['left', 'right'] as const).map((s) => {
             const k = scene[s]
-            const critMove = !!customCrit && current?.von === s
-            const strikes = current?.von === s && (phase.teil === 'anlauf' || phase.teil === 'krit-animation' || phase.teil === 'treffer')
+            const critMove = !!customCrit && current?.from === s
+            const strikes = current?.from === s && (phase.part === 'windup' || phase.part === 'critMove' || phase.part === 'hits')
             const preset = movePreset(k, critAnimations)
             // Eigener Schlüssel je Krit-Move: zwei Krits derselben Seite hintereinander starten die Bewegung neu
             return (
               <div
                 key={critMove ? `${s}-krit${phase.i}` : s}
-                className={`kaempfer ${s} ${k.seite} ${RANGED_STYLES.has(preset.stil) || throws(preset) ? 'fern' : 'nah'} ${status(s)} ${intro ? 'kommt' : ''}`}
+                className={`kaempfer ${s} ${k.side} ${RANGED_STYLES.has(preset.style) || throws(preset) ? 'fern' : 'nah'} ${status(s)} ${intro ? 'kommt' : ''}`}
               >
-                {k.bild ? <img src={k.bild} alt="" draggable={false} /> : <div className="silhouette">{k.kuerzel}</div>}
+                {k.image ? <img src={k.image} alt="" draggable={false} /> : <div className="silhouette">{k.abbreviation}</div>}
                 {strikes && !calm && (
                   <WeaponInHand
                     key={`w${phase.i}`}
                     preset={preset}
-                    art={k.art}
-                    bilder={critAnimations.bilder}
-                    modus={critMove ? 'krit' : 'normal'}
-                    wurf={throws(preset)}
+                    kind={k.kind}
+                    images={critAnimations.images}
+                    mode={critMove ? 'crit' : 'normal'}
+                    roll={throws(preset)}
                   />
                 )}
               </div>
             )
           })}
-          {current && phase.teil === 'treffer' && !rangedCrit && (
+          {current && phase.part === 'hits' && !rangedCrit && (
             <div
-              className={`effekt ${current.von === 'links' ? 'nach-rechts' : 'nach-links'} art-${scene[current.von].art} fx-${effectOf(current.von)} ${current.treffer ? '' : 'daneben'}`}
+              className={`effekt ${current.from === 'left' ? 'nach-right' : 'nach-left'} art-${scene[current.from].kind} fx-${effectOf(current.from)} ${current.hits ? '' : 'daneben'}`}
               key={`fx${phase.i}`}
             />
           )}
-          {current && phase.teil === 'treffer' && (
-            <div className={`zahl-pop ${target} ${current.treffer ? (current.krit ? 'krit' : 'treffer') : 'verfehlt'}`} key={`z${phase.i}`}>
-              {current.treffer ? (current.krit ? `Kritisch! −${current.schaden}` : `−${current.schaden}`) : 'Verfehlt'}
-              {current.zustaende.length > 0 && <span className="zustand-pop">{current.zustaende.join(' · ')}</span>}
+          {current && phase.part === 'hits' && (
+            <div className={`zahl-pop ${target} ${current.hits ? (current.crit ? 'krit' : 'treffer') : 'verfehlt'}`} key={`z${phase.i}`}>
+              {current.hits ? (current.crit ? `Kritisch! −${current.damage}` : `−${current.damage}`) : 'Verfehlt'}
+              {current.statuses.length > 0 && <span className="zustand-pop">{current.statuses.join(' · ')}</span>}
             </div>
           )}
-          {loading && <div className={`krit-glanz ${loading.von}`} key={`g${phase.i}`} />}
+          {loading && <div className={`krit-glanz ${loading.from}`} key={`g${phase.i}`} />}
           {critImpact && target && (
             <>
               <div className={`krit-strahlen ${target}`} key={`s${phase.i}`} />
               <div className={`krit-welle ${target}`} key={`w${phase.i}`} />
             </>
           )}
-          {current && !calm && (phase.teil === 'anlauf' || phase.teil === 'krit-animation') && (
+          {current && !calm && (phase.part === 'windup' || phase.part === 'critMove') && (
             <Projectile
               key={`g${phase.i}`}
-              stil={movePreset(scene[current.von], critAnimations).stil}
-              von={current.von}
-              art={scene[current.von].art}
-              krit={phase.teil === 'krit-animation'}
+              style={movePreset(scene[current.from], critAnimations).style}
+              from={current.from}
+              kind={scene[current.from].kind}
+              crit={phase.part === 'critMove'}
             />
           )}
-          {customCrit && current && target && phase.teil === 'treffer' && (
-            <CritImpact key={`x${phase.i}`} stil={customCrit.stil} ziel={target} art={scene[current.von].art} />
+          {customCrit && current && target && phase.part === 'hits' && (
+            <CritImpact key={`x${phase.i}`} style={customCrit.style} target={target} kind={scene[current.from].kind} />
           )}
-          {current && (phase.teil === 'anlauf' || phase.teil === 'krit-animation') && (current.nachsetzen || current.procs.length > 0) && (
-            <div className={`ansage ${current.von}`} key={`a${phase.i}`}>
-              {[current.nachsetzen ? 'Nachsetzen!' : '', ...current.procs].filter(Boolean).join(' · ')}
+          {current && (phase.part === 'windup' || phase.part === 'critMove') && (current.followUp || current.procs.length > 0) && (
+            <div className={`ansage ${current.from}`} key={`a${phase.i}`}>
+              {[current.followUp ? 'Nachsetzen!' : '', ...current.procs].filter(Boolean).join(' · ')}
             </div>
           )}
         </div>
-        {customCrit && current && phase.teil === 'krit-animation' && <div className={`krit-sturm-linien von-${current.von}`} key={`l${phase.i}`} />}
+        {customCrit && current && phase.part === 'critMove' && <div className={`krit-sturm-linien von-${current.from}`} key={`l${phase.i}`} />}
         {cutin && (
-          <div className={`krit-cutin von-${cutin.von}`} key={`c${phase.i}`}>
-            <div className={`cutin-streifen oben ${scene[cutin.von].seite}`} />
-            <div className={`cutin-streifen unten ${scene[cutin.von].seite}`} />
-            <div className={`cutin-band ${scene[cutin.von].seite}`}>
+          <div className={`krit-cutin von-${cutin.from}`} key={`c${phase.i}`}>
+            <div className={`cutin-streifen oben ${scene[cutin.from].side}`} />
+            <div className={`cutin-streifen unten ${scene[cutin.from].side}`} />
+            <div className={`cutin-band ${scene[cutin.from].side}`}>
               <div className="cutin-linien" />
-              {scene[cutin.von].krit ? (
+              {scene[cutin.from].crit ? (
                 <div
-                  className={`cutin-gesicht ${scene[cutin.von].krit!.ausschnitt?.form ?? 'kreis'}`}
-                  style={cropStyle(scene[cutin.von].krit!.url, scene[cutin.von].krit!.ausschnitt)}
+                  className={`cutin-gesicht ${scene[cutin.from].crit!.crop?.form ?? 'circle'}`}
+                  style={cropStyle(scene[cutin.from].crit!.url, scene[cutin.from].crit!.crop)}
                 >
                   <div className="cutin-glanz" />
                 </div>
               ) : (
-                <div className="cutin-gesicht kreis ohne-bild">
-                  {scene[cutin.von].kuerzel}
+                <div className="cutin-gesicht circle ohne-bild">
+                  {scene[cutin.from].abbreviation}
                   <div className="cutin-glanz" />
                 </div>
               )}
@@ -513,13 +513,13 @@ function Stage({
           </div>
         )}
         <div className="szene-leisten">
-          {(['links', 'rechts'] as const).map((s) => {
+          {(['left', 'right'] as const).map((s) => {
             const k = scene[s]
             return (
-              <div key={s} className={`leiste ${s} ${k.seite}`}>
+              <div key={s} className={`leiste ${s} ${k.side}`}>
                 <div className="leiste-kopf">
                   <strong>{k.name}</strong>
-                  <span>{k.waffe}</span>
+                  <span>{k.weapon}</span>
                 </div>
                 <div className="hp-zeile">
                   <span className="hp-zahl">{Math.max(0, hp[s])}</span>
@@ -559,8 +559,8 @@ function Stage({
  * (Shader, Ebenen) – das kostete im Test fast eine Sekunde ohne einen einzigen Frame, der Auftakt „hing“.
  * Deshalb kurz nach dem Laden einmal eine unsichtbare Mini-Szene mit allen Effekten zeichnen.
  */
-const KINDS = ['schwert', 'lanze', 'axt', 'bogen', 'faust', 'wunschmagie', 'willensmagie', 'stab'] as const
-export function ScenePrewarm({ bild: image }: { bild?: string | null }) {
+const KINDS = ['sword', 'lance', 'axe', 'bow', 'fist', 'wish_magic', 'will_magic', 'staff'] as const
+export function ScenePrewarm({ image: image }: { image?: string | null }) {
   const [an, setAn] = useState(false)
   useEffect(() => {
     if (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -575,32 +575,32 @@ export function ScenePrewarm({ bild: image }: { bild?: string | null }) {
         <div className="speed-linien" />
         <div className="intro-schnitt" />
         <div className="intro-blitz" />
-        <div className="szene-kamera kamera-krit kamera-zu-rechts">
+        <div className="szene-kamera kamera-krit kamera-zu-right">
           <div className="szene-boden" />
-          <div className="krit-glanz links" />
-          <div className="krit-strahlen rechts" />
-          <div className="krit-welle rechts" />
-          <div className="kaempfer links spieler nah kommt laedt-auf">{image ? <img src={image} alt="" /> : <div className="silhouette">A</div>}</div>
-          <div className="kaempfer rechts gegner fern krit-getroffen">
+          <div className="krit-glanz left" />
+          <div className="krit-strahlen right" />
+          <div className="krit-welle right" />
+          <div className="kaempfer left player nah kommt laedt-auf">{image ? <img src={image} alt="" /> : <div className="silhouette">A</div>}</div>
+          <div className="kaempfer right enemy fern krit-getroffen">
             <div className="silhouette">B</div>
           </div>
           {KINDS.map((a) => (
-            <div key={a} className={`effekt nach-rechts art-${a}`} />
+            <div key={a} className={`effekt nach-right art-${a}`} />
           ))}
-          <div className="zahl-pop rechts krit">Kritisch! −9</div>
+          <div className="zahl-pop right krit">Kritisch! −9</div>
         </div>
-        <div className="krit-cutin von-links">
-          <div className="cutin-streifen oben spieler" />
-          <div className="cutin-band spieler">
+        <div className="krit-cutin von-left">
+          <div className="cutin-streifen oben player" />
+          <div className="cutin-band player">
             <div className="cutin-linien" />
-            <div className="cutin-gesicht kreis" style={image ? cropStyle(image, null) : undefined}>
+            <div className="cutin-gesicht circle" style={image ? cropStyle(image, null) : undefined}>
               <div className="cutin-glanz" />
             </div>
             <span className="cutin-text">Kritisch!</span>
           </div>
         </div>
         <div className="szene-leisten">
-          <div className="leiste links spieler">
+          <div className="leiste left player">
             <div className="hp-zeile">
               <div className="hp-balken">
                 <div style={{ width: '50%' }} />

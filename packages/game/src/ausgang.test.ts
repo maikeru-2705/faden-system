@@ -6,77 +6,77 @@ import { executeCommand, type Actor, type Command } from './befehle.ts'
 import { emptyState, type GameState } from './state.ts'
 
 const c = loadCoreContent()
-const GM_ROLE: Actor = { rolle: 'sl', name: 'SL' }
-const ANNA: Actor = { rolle: 'spieler', id: 'p1', name: 'Anna' }
+const GM_ROLE: Actor = { role: 'gm', name: 'SL' }
+const ANNA: Actor = { role: 'player', id: 'p1', name: 'Anna' }
 
 function game(commands: Array<[Actor, Command]>, start: GameState = emptyState()) {
   let gameState = start
   const all: GameEvent[] = []
   for (const [a, b] of commands) {
     const r = executeCommand(c, gameState, a, b, seededRng(1))
-    if (!r.ok) throw new Error(`${b.typ}: ${r.fehler}`)
-    for (const e of r.ereignisse) gameState = apply(gameState, e)
-    all.push(...r.ereignisse)
+    if (!r.ok) throw new Error(`${b.type}: ${r.error}`)
+    for (const e of r.events) gameState = apply(gameState, e)
+    all.push(...r.events)
   }
-  return { stand: gameState, alle: all }
+  return { state: gameState, all: all }
 }
 const attempt = (s: GameState, a: Actor, b: Command) => executeCommand(c, s, a, b, seededRng(1))
 
 const start = () =>
   game([
-    [GM_ROLE, { typ: 'zuteilen', figur: 'ysolde', spieler: 'p1' }],
+    [GM_ROLE, { type: 'assign', character: 'ysolde', player: 'p1' }],
     [
       GM_ROLE,
-      { typ: 'begegnung_starten', begegnung: 'oneshot_akt1_geschriebene', startzone: 'brueckenkopf_west', teilnehmer: ['ysolde', 'bram', 'nima', 'tavi'] },
+      { type: 'start_encounter', encounter: 'oneshot_akt1_geschriebene', startZone: 'brueckenkopf_west', participants: ['ysolde', 'bram', 'nima', 'tavi'] },
     ],
-  ]).stand
+  ]).state
 const enemyIds = (s: GameState) =>
-  Object.values(s.einheiten)
-    .filter((e) => e.seite === 'gegner')
+  Object.values(s.units)
+    .filter((e) => e.side === 'enemy')
     .map((e) => e.id)
 const heroIds = (s: GameState) =>
-  Object.values(s.einheiten)
-    .filter((e) => e.seite === 'spieler')
+  Object.values(s.units)
+    .filter((e) => e.side === 'player')
     .map((e) => e.id)
-const away = (ids: string[]): Array<[Actor, Command]> => ids.map((id) => [GM_ROLE, { typ: 'sl_einheit', id, patch: { aktiv: false, hp: 0 } }])
+const away = (ids: string[]): Array<[Actor, Command]> => ids.map((id) => [GM_ROLE, { type: 'gm_unit', id, patch: { active: false, hp: 0 } }])
 
 describe('Sieg und Niederlage (E-138)', () => {
   it('Siegbedingung erfüllt: der Sieg steht von selbst fest; dann geht auf der Karte nichts mehr, bis die SL abschließt', () => {
     let s = start()
     const ids = enemyIds(s)
-    s = game(away(ids.slice(0, -1)), s).stand
-    expect(s.ausgang ?? null).toBeNull()
+    s = game(away(ids.slice(0, -1)), s).state
+    expect(s.outcome ?? null).toBeNull()
     const r = game(away(ids.slice(-1)), s)
-    expect(r.alle.at(-1)).toMatchObject({ typ: 'begegnung/ausgang', ausgang: { art: 'sieg', grund: 'Alle Gegner besiegen', auto: true } })
-    s = r.stand
-    expect(attempt(s, ANNA, { typ: 'warten', id: 'figur:ysolde' })).toMatchObject({ ok: false, fehler: expect.stringContaining('gewonnen') })
-    expect(attempt(s, GM_ROLE, { typ: 'phase_beenden' })).toMatchObject({ ok: false })
-    expect(attempt(s, ANNA, { typ: 'begegnung_beenden' })).toMatchObject({ ok: false })
-    const end = game([[GM_ROLE, { typ: 'begegnung_beenden' }]], s)
-    expect(end.alle.at(-1)).toEqual({ typ: 'begegnung/beendet', ausgang: 'sieg' })
-    expect(end.stand.begegnung).toBeNull()
-    expect(end.stand.ausgang).toBeNull()
+    expect(r.all.at(-1)).toMatchObject({ type: 'encounter/outcome', outcome: { kind: 'victory', reason: 'Alle Gegner besiegen', auto: true } })
+    s = r.state
+    expect(attempt(s, ANNA, { type: 'wait', id: 'figur:ysolde' })).toMatchObject({ ok: false, error: expect.stringContaining('gewonnen') })
+    expect(attempt(s, GM_ROLE, { type: 'end_phase' })).toMatchObject({ ok: false })
+    expect(attempt(s, ANNA, { type: 'end_encounter' })).toMatchObject({ ok: false })
+    const end = game([[GM_ROLE, { type: 'end_encounter' }]], s)
+    expect(end.all.at(-1)).toEqual({ type: 'encounter/ended', outcome: 'victory' })
+    expect(end.state.encounter).toBeNull()
+    expect(end.state.outcome).toBeNull()
   })
 
   it('kein Held steht mehr: Niederlage von selbst', () => {
     const s = start()
     const r = game(away(heroIds(s)), s)
-    expect(r.stand.ausgang).toMatchObject({ art: 'niederlage', auto: true })
+    expect(r.state.outcome).toMatchObject({ kind: 'defeat', auto: true })
   })
 
   it('SL ruft aus, nimmt zurück (dann nicht mehr von selbst) und bricht ohne Ausgang ab', () => {
     let s = start()
-    expect(attempt(s, ANNA, { typ: 'begegnung_ausgang', art: 'sieg' })).toMatchObject({ ok: false })
-    s = game([[GM_ROLE, { typ: 'begegnung_ausgang', art: 'niederlage', grund: 'Die Brücke ist gefallen.' }]], s).stand
-    expect(s.ausgang).toEqual({ art: 'niederlage', grund: 'Die Brücke ist gefallen.' })
-    s = game([[GM_ROLE, { typ: 'begegnung_ausgang', art: null }]], s).stand
-    expect(s.ausgang).toBeNull()
-    expect(s.ausgangAus).toBe(true)
+    expect(attempt(s, ANNA, { type: 'encounter_outcome', kind: 'victory' })).toMatchObject({ ok: false })
+    s = game([[GM_ROLE, { type: 'encounter_outcome', kind: 'defeat', reason: 'Die Brücke ist gefallen.' }]], s).state
+    expect(s.outcome).toEqual({ kind: 'defeat', reason: 'Die Brücke ist gefallen.' })
+    s = game([[GM_ROLE, { type: 'encounter_outcome', kind: null }]], s).state
+    expect(s.outcome).toBeNull()
+    expect(s.outcomeOff).toBe(true)
     // zurückgenommen: alle Gegner weg, aber kein automatischer Sieg mehr
-    s = game(away(enemyIds(s)), s).stand
-    expect(s.ausgang).toBeNull()
-    const end = game([[GM_ROLE, { typ: 'begegnung_beenden' }]], s)
-    expect(end.alle.at(-1)).toEqual({ typ: 'begegnung/beendet' })
-    expect(end.stand.ausgangAus).toBe(false)
+    s = game(away(enemyIds(s)), s).state
+    expect(s.outcome).toBeNull()
+    const end = game([[GM_ROLE, { type: 'end_encounter' }]], s)
+    expect(end.all.at(-1)).toEqual({ type: 'encounter/ended' })
+    expect(end.state.outcomeOff).toBe(false)
   })
 })

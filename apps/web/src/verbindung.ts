@@ -10,36 +10,36 @@ import { loadSounds } from './klang/sfx.ts'
 
 export interface Presence {
   online: Array<{ id: string; name: string }>
-  spieler: Array<{ id: string; name: string; widerrufen: boolean }>
+  player: Array<{ id: string; name: string; revoked: boolean }>
 }
 
 export interface MusicData {
-  zustand: MusicState
-  titel: MusicTrack[]
+  status: MusicState
+  title: MusicTrack[]
 }
 
 export interface Game {
-  verbunden: boolean
-  ich: Me | null
-  stand: GameState
-  protokoll: StoredEvent[]
-  anwesenheit: Presence
-  fehler: string | null
+  connected: boolean
+  me: Me | null
+  state: GameState
+  log: StoredEvent[]
+  presence: Presence
+  error: string | null
   /** Zählt hoch, sobald neue Karten/Begegnungen vom Server da sind. */
-  inhaltVersion: number
+  contentVersion: number
   /** Musik am Tisch (null = auf dem Server nicht eingerichtet). */
-  musik: MusicData | null
+  music: MusicData | null
   /** Serverzeit minus eigene Uhr in ms (für den Gleichlauf der Musik). */
-  uhrVersatz: number
-  musikBefehl: (a: MusicAction) => Promise<string | null>
+  clockOffset: number
+  musicCommand: (a: MusicAction) => Promise<string | null>
   /** Bilder der Kampfszene: Schlüssel → Version (E-81). */
-  bilder: Record<string, number>
+  images: Record<string, number>
   /** Geteilte, von der SL gestaltete kritische Animationen. */
-  kritAnimationen: CritAnimationsResponse
+  critAnimations: CritAnimationsResponse
   /** Schickt einen Befehl; löst mit dem Fehlertext auf oder mit null bei Erfolg. */
-  befehl: (b: Command) => Promise<string | null>
-  rueckgaengig: () => void
-  fehlerLoeschen: () => void
+  command: (b: Command) => Promise<string | null>
+  undo: () => void
+  clearError: () => void
 }
 
 type Waiter = (error: string | null) => void
@@ -57,14 +57,14 @@ export function useGame(): Game {
   const [me, setMe] = useState<Me | null>(null)
   const [gameState, setGameState] = useState<GameState>(emptyState())
   const [log, setLog] = useState<StoredEvent[]>([])
-  const [presence, setPresence] = useState<Presence>({ online: [], spieler: [] })
+  const [presence, setPresence] = useState<Presence>({ online: [], player: [] })
   const [error, setError] = useState<string | null>(null)
   /** Zählt hoch, wenn Karten/Begegnungen neu vom Server kommen (für Neuberechnungen). */
   const [contentVersion, setContentVersion] = useState(0)
   const [music, setMusic] = useState<MusicData | null>(null)
   const [clockOffset, setClockOffset] = useState(0)
   const [images, setImages] = useState<Record<string, number>>({})
-  const [critAnimations, setCritAnimations] = useState<CritAnimationsResponse>({ typen: {}, waffen: {}, bilder: [] })
+  const [critAnimations, setCritAnimations] = useState<CritAnimationsResponse>({ types: {}, weapons: {}, images: [] })
   const ws = useRef<WebSocket | null>(null)
   const waiter = useRef(new Map<string, Waiter>())
   const counter = useRef(0)
@@ -80,13 +80,13 @@ export function useGame(): Game {
      * Clock offset samples from ping/pong (server time − own time, corrected by half the round trip).
      * The sample with the shortest round trip is the most accurate one.
      */
-    let clockSamples: Array<{ rtt: number; versatz: number }> = []
+    let clockSamples: Array<{ rtt: number; offset: number }> = []
     const applyMusic = (x: unknown) => {
-      const d = x as (MusicData & { jetzt: number }) | null
+      const d = x as (MusicData & { now: number }) | null
       if (!d) return setMusic(null)
       // Rough estimate until the first ping/pong measured the round trip
-      if (!clockSamples.length) setClockOffset(d.jetzt - Date.now())
-      setMusic({ zustand: d.zustand, titel: d.titel })
+      if (!clockSamples.length) setClockOffset(d.now - Date.now())
+      setMusic({ status: d.status, title: d.title })
     }
     const connect = () => {
       const url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`
@@ -109,75 +109,75 @@ export function useGame(): Game {
         } catch {
           return
         }
-        switch (m.typ) {
-          case 'willkommen':
-            setContent(m.inhalt as Parameters<typeof setContent>[0])
+        switch (m.type) {
+          case 'welcome':
+            setContent(m.content as Parameters<typeof setContent>[0])
             setContentVersion((n) => n + 1)
-            applyMusic(m.musik)
-            setImages((m.bilder as Record<string, number>) ?? {})
-            setCritAnimations((m.kritAnimationen as CritAnimationsResponse) ?? { typen: {}, waffen: {}, bilder: [] })
-            setMe(m.ich as Me)
-            setGameState(m.stand as GameState)
-            setLog(m.ereignisse as StoredEvent[])
+            applyMusic(m.music)
+            setImages((m.images as Record<string, number>) ?? {})
+            setCritAnimations((m.critAnimations as CritAnimationsResponse) ?? { types: {}, weapons: {}, images: [] })
+            setMe(m.me as Me)
+            setGameState(m.state as GameState)
+            setLog(m.events as StoredEvent[])
             break
-          case 'stand':
-            setGameState(m.stand as GameState)
-            setLog(m.ereignisse as StoredEvent[])
+          case 'state':
+            setGameState(m.state as GameState)
+            setLog(m.events as StoredEvent[])
             break
-          case 'ereignisse': {
-            const list = m.liste as StoredEvent[]
-            setGameState((s) => list.reduce((acc, e) => apply(acc, e.ereignis), s))
+          case 'events': {
+            const list = m.list as StoredEvent[]
+            setGameState((s) => list.reduce((acc, e) => apply(acc, e.event), s))
             setLog((p) => [...p, ...list].slice(-400))
-            const id = m.anfrage as string | undefined
+            const id = m.request as string | undefined
             if (id) {
               waiter.current.get(id)?.(null)
               waiter.current.delete(id)
             }
             break
           }
-          case 'inhalt':
-            setContent(m.inhalt as Parameters<typeof setContent>[0])
+          case 'content':
+            setContent(m.content as Parameters<typeof setContent>[0])
             setContentVersion((n) => n + 1)
             break
-          case 'bilder':
-            setImages((m.bilder as Record<string, number>) ?? {})
+          case 'images':
+            setImages((m.images as Record<string, number>) ?? {})
             break
-          case 'kritAnimationen':
+          case 'critAnimations':
             setCritAnimations({
-              typen: m.typen as CritAnimationsResponse['typen'],
-              waffen: m.waffen as CritAnimationsResponse['waffen'],
-              bilder: m.bilder as CritAnimationsResponse['bilder'],
+              types: m.types as CritAnimationsResponse['types'],
+              weapons: m.weapons as CritAnimationsResponse['weapons'],
+              images: m.images as CritAnimationsResponse['images'],
             })
             break
-          case 'musik':
-            applyMusic(m.musik)
+          case 'music':
+            applyMusic(m.music)
             break
-          case 'klaenge':
+          case 'sounds':
             void loadSounds(true)
             break
           case 'pong': {
             const t = m.t as number | undefined
-            if (typeof t !== 'number' || typeof m.jetzt !== 'number') break
+            if (typeof t !== 'number' || typeof m.now !== 'number') break
             const arrival = Date.now()
             const rtt = arrival - t
-            clockSamples = [...clockSamples, { rtt, versatz: m.jetzt + rtt / 2 - arrival }].slice(-8)
+            clockSamples = [...clockSamples, { rtt, offset: m.now + rtt / 2 - arrival }].slice(-8)
             const best = clockSamples.reduce((a, b) => (b.rtt < a.rtt ? b : a))
-            setClockOffset((old) => (Math.abs(old - best.versatz) > 5 ? best.versatz : old))
+            setClockOffset((old) => (Math.abs(old - best.offset) > 5 ? best.offset : old))
             break
           }
           case 'ok': {
-            const id = m.anfrage as string | undefined
+            const id = m.request as string | undefined
             if (id) {
               waiter.current.get(id)?.(null)
               waiter.current.delete(id)
             }
             break
           }
-          case 'anwesenheit':
-            setPresence({ online: m.online as Presence['online'], spieler: m.spieler as Presence['spieler'] })
+          case 'presence':
+            setPresence({ online: m.online as Presence['online'], player: m.player as Presence['player'] })
             break
-          case 'fehler': {
-            const id = m.anfrage as string | undefined
+          case 'error': {
+            const id = m.request as string | undefined
             const text = String(m.text)
             if (id && waiter.current.has(id)) {
               waiter.current.get(id)!(text)
@@ -224,7 +224,7 @@ export function useGame(): Game {
     }
     const ping = () => {
       const sock = ws.current
-      if (sock?.readyState === WebSocket.OPEN) sock.send(JSON.stringify({ typ: 'ping', t: Date.now() }))
+      if (sock?.readyState === WebSocket.OPEN) sock.send(JSON.stringify({ type: 'ping', t: Date.now() }))
     }
     const heartbeat = setInterval(() => {
       const sock = ws.current
@@ -275,31 +275,31 @@ export function useGame(): Game {
         clearTimeout(deadline)
         resolve(error)
       })
-      sock.send(JSON.stringify({ ...msgText, anfrage: request }))
+      sock.send(JSON.stringify({ ...msgText, request: request }))
     })
   }, [])
 
-  const command = useCallback((b: Command) => sendRequest({ typ: 'befehl', befehl: b }), [sendRequest])
-  const musicCommand = useCallback((action: MusicAction) => sendRequest({ typ: 'musik', aktion: action }), [sendRequest])
+  const command = useCallback((b: Command) => sendRequest({ type: 'command', command: b }), [sendRequest])
+  const musicCommand = useCallback((action: MusicAction) => sendRequest({ type: 'music', action: action }), [sendRequest])
   const undoStep = useCallback(() => {
-    void sendRequest({ typ: 'rueckgaengig' }).then((f) => f && setError(f))
+    void sendRequest({ type: 'undo' }).then((f) => f && setError(f))
   }, [sendRequest])
 
   return {
-    verbunden: connected,
-    ich: me,
-    stand: gameState,
-    protokoll: log,
-    anwesenheit: presence,
-    fehler: error,
-    inhaltVersion: contentVersion,
-    musik: music,
-    uhrVersatz: clockOffset,
-    musikBefehl: musicCommand,
-    bilder: images,
-    kritAnimationen: critAnimations,
-    befehl: command,
-    rueckgaengig: undoStep,
-    fehlerLoeschen: () => setError(null),
+    connected: connected,
+    me: me,
+    state: gameState,
+    log: log,
+    presence: presence,
+    error: error,
+    contentVersion: contentVersion,
+    music: music,
+    clockOffset: clockOffset,
+    musicCommand: musicCommand,
+    images: images,
+    critAnimations: critAnimations,
+    command: command,
+    undo: undoStep,
+    clearError: () => setError(null),
   }
 }

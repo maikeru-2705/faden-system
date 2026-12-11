@@ -1,0 +1,42 @@
+{
+  "id": "hohlgaenger",
+  "name": "Hohlgänger",
+  "category": "wunschlose",
+  "family": "wishless",
+  "role": "elite",
+  "base": {
+    "hp": 28,
+    "str": 8,
+    "mag": 4,
+    "spd": 5,
+    "dex": 6,
+    "def": 4,
+    "res": 3,
+    "lck": 0,
+    "cha": 0
+  },
+  "growthRates": {
+    "hp": 100,
+    "str": 45,
+    "mag": 25,
+    "spd": 25,
+    "dex": 35,
+    "def": 35,
+    "res": 20,
+    "lck": 0,
+    "cha": 0
+  },
+  "line": [
+    {
+      "fromLevel": 1,
+      "classId": "lore_wunschlos",
+      "weapon": "sog"
+    }
+  ],
+  "tags": [],
+  "actionsPerPhase": 1,
+  "abilities": ["erstarrung_bei_treffer_schwer", "hohl", "name_dringt_durch"],
+  "dialogues": [],
+  "old5e": "Hohlgänger (HG 6)",
+  "description": "Leere, die geht."
+}

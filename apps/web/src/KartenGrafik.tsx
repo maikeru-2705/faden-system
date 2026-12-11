@@ -20,15 +20,15 @@ export function PatternDefs() {
 }
 
 /** Ein Feld mit Farbe und Muster seines Geländes. */
-function Tile({ x, y, gelaende: terrain, onFeld: onTile }: { x: number; y: number; gelaende: string; onFeld?: (x: number, y: number) => void }) {
-  const g = content.gelaende.get(terrain)
+function Tile({ x, y, terrain: terrain, onTile: onTile }: { x: number; y: number; terrain: string; onTile?: (x: number, y: number) => void }) {
+  const g = content.terrain.get(terrain)
   const style = TERRAIN_STYLE[g?.id ?? 'ebene'] ?? TERRAIN_STYLE.ebene!
-  const hard = g && (g.kosten.infanterie ?? 0) >= 2
-  const cover = g && g.bonus.ausweichen > 0
+  const hard = g && (g.cost.infantry ?? 0) >= 2
+  const cover = g && g.bonus.avoid > 0
   return (
     <g onClick={onTile ? () => onTile(x, y) : undefined}>
       <rect x={x * Z} y={y * Z} width={Z} height={Z} fill={style.fill} className={onTile ? 'feld' : undefined}>
-        <title>{`${g?.name ?? '?'} [${x}, ${y}]${g && g.bonus.ausweichen ? ` · Ausweichen ${g.bonus.ausweichen > 0 ? '+' : ''}${g.bonus.ausweichen}` : ''}`}</title>
+        <title>{`${g?.name ?? '?'} [${x}, ${y}]${g && g.bonus.avoid ? ` · Ausweichen ${g.bonus.avoid > 0 ? '+' : ''}${g.bonus.avoid}` : ''}`}</title>
       </rect>
       {cover && <rect x={x * Z} y={y * Z} width={Z} height={Z} fill="url(#schraffur)" pointerEvents="none" />}
       {hard && !cover && g?.id !== 'treppe' && <rect x={x * Z} y={y * Z} width={Z} height={Z} fill="url(#punkte)" pointerEvents="none" />}
@@ -46,35 +46,35 @@ const TileMemo = memo(Tile)
 
 /** Bild-Adresse des Kartenbilds (E-105), wenn hochgeladen und eingeschaltet. */
 export const mapImageUrl = (map: GameMap, images: Record<string, number>) =>
-  map.bild && images[`karte_${map.id}`] ? `/api/bilder/karte_${map.id}?v=${images[`karte_${map.id}`]}` : null
+  map.image && images[`karte_${map.id}`] ? `/api/bilder/karte_${map.id}?v=${images[`karte_${map.id}`]}` : null
 
 /**
  * Alle Felder einer Karte. Ein Feld zeichnet nur neu, wenn sich sein Gelände ändert (wichtig beim Malen);
  * the whole layer is skipped when map, handler and image are unchanged (pass a stable `onFeld`).
  */
 export const TerrainTiles = memo(function TerrainTiles({
-  karte: map,
-  onFeld: onTile,
-  bild: image,
+  map: map,
+  onTile: onTile,
+  image: image,
 }: {
-  karte: GameMap
-  onFeld?: (x: number, y: number) => void
-  bild?: string | null
+  map: GameMap
+  onTile?: (x: number, y: number) => void
+  image?: string | null
 }) {
-  const width = map.zeilen[0]!.length
-  const tiles = map.zeilen.map((line, y) =>
-    [...line].map((_, x) => <TileMemo key={`${x},${y}`} x={x} y={y} gelaende={terrainAt(content, map, x, y)?.id ?? 'ebene'} onFeld={onTile} />),
+  const width = map.rows[0]!.length
+  const tiles = map.rows.map((line, y) =>
+    [...line].map((_, x) => <TileMemo key={`${x},${y}`} x={x} y={y} terrain={terrainAt(content, map, x, y)?.id ?? 'ebene'} onTile={onTile} />),
   )
   if (!image) return <>{tiles}</>
   return (
     <>
-      <image href={image} x={0} y={0} width={width * Z} height={map.zeilen.length * Z} preserveAspectRatio="none" pointerEvents="none" />
-      <g opacity={map.bild?.gelaende ?? 0.25}>{tiles}</g>
+      <image href={image} x={0} y={0} width={width * Z} height={map.rows.length * Z} preserveAspectRatio="none" pointerEvents="none" />
+      <g opacity={map.image?.terrain ?? 0.25}>{tiles}</g>
     </>
   )
 })
 
-export const Grid = memo(function Grid({ breite: width, hoehe: height }: { breite: number; hoehe: number }) {
+export const Grid = memo(function Grid({ width: width, height: height }: { width: number; height: number }) {
   return (
     <g className="raster" pointerEvents="none">
       {Array.from({ length: width + 1 }, (_, i) => (

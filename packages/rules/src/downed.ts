@@ -10,12 +10,12 @@ export const MAX_WOUNDS = 2
 export const DEATH_CHECKS_TO_RESOLVE = 3
 
 export type DownedState =
-  { kind: 'countdown'; remaining: number; carried: boolean } | { kind: 'todesproben'; successes: number; failures: number; carried: boolean }
+  { kind: 'countdown'; remaining: number; carried: boolean } | { kind: 'death_checks'; successes: number; failures: number; carried: boolean }
 
 export type DownedOutcome = 'still_down' | 'retreat' | 'stable' | 'stands_up' | 'dies'
 
 export function downed(atDeathPoint: boolean): DownedState {
-  return atDeathPoint ? { kind: 'todesproben', successes: 0, failures: 0, carried: false } : { kind: 'countdown', remaining: RESCUE_COUNTDOWN, carried: false }
+  return atDeathPoint ? { kind: 'death_checks', successes: 0, failures: 0, carried: false } : { kind: 'countdown', remaining: RESCUE_COUNTDOWN, carried: false }
 }
 
 /** Zu Beginn jeder Phase der eigenen Seite (Normalfall). Getragene Einheiten zählen nicht herunter. */
@@ -30,21 +30,21 @@ export function tickCountdown(s: Extract<DownedState, { kind: 'countdown' }>) {
 
 /** Eine Todesprobe auswerten (Wille-Probe, Normal). Patzer zählt doppelt, großer Erfolg = aufstehen. */
 export function applyDeathCheck(
-  s: Extract<DownedState, { kind: 'todesproben' }>,
+  s: Extract<DownedState, { kind: 'death_checks' }>,
   r: Pick<ProbeResult, 'success' | 'great' | 'fumble'>,
-): { state: Extract<DownedState, { kind: 'todesproben' }>; outcome: DownedOutcome } {
+): { state: Extract<DownedState, { kind: 'death_checks' }>; outcome: DownedOutcome } {
   if (r.great) return { state: s, outcome: 'stands_up' }
   const next = r.success ? { ...s, successes: s.successes + 1 } : { ...s, failures: s.failures + (r.fumble ? 2 : 1) }
   return { state: next, outcome: resolveDeathChecks(next) }
 }
 
 /** Treffer auf eine Einheit am Boden am Todespunkt: 1 Misserfolg, Krit 2. */
-export function hitWhileDown(s: Extract<DownedState, { kind: 'todesproben' }>, crit: boolean) {
+export function hitWhileDown(s: Extract<DownedState, { kind: 'death_checks' }>, crit: boolean) {
   const next = { ...s, failures: s.failures + (crit ? 2 : 1) }
   return { state: next, outcome: resolveDeathChecks(next) }
 }
 
-function resolveDeathChecks(s: Extract<DownedState, { kind: 'todesproben' }>): DownedOutcome {
+function resolveDeathChecks(s: Extract<DownedState, { kind: 'death_checks' }>): DownedOutcome {
   if (s.failures >= DEATH_CHECKS_TO_RESOLVE) return 'dies'
   if (s.successes >= DEATH_CHECKS_TO_RESOLVE) return 'stable'
   return 'still_down'

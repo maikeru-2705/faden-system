@@ -8,30 +8,30 @@ import { actionAbilities, activeAbilities, freeTilesNear, inventoryOf, type Comm
 import { content, contentFor } from './inhalt.ts'
 
 interface Props {
-  stand: GameState
+  state: GameState
   e: UnitState
-  darf: boolean
-  ausfuehren: (b: Command) => Promise<void>
+  may: boolean
+  execute: (b: Command) => Promise<void>
 }
 
-const name = (id: string) => content.gegenstaende.get(id)?.name ?? content.waffen.get(id)?.name ?? id
+const name = (id: string) => content.items.get(id)?.name ?? content.weapons.get(id)?.name ?? id
 
-export function ActionsPanel({ stand: gameState, e, darf: may, ausfuehren: execute }: Props) {
+export function ActionsPanel({ state: gameState, e, may: may, execute: execute }: Props) {
   const c = contentFor(gameState)
   const inv = inventoryOf(c, e)
-  const neighbours = Object.values(gameState.einheiten).filter((u) => u.aktiv && u.seite === e.seite && u.id !== e.id && manhattan(u, e) === 1)
-  const items = inv.map((id, i) => ({ id, i, g: c.gegenstaende.get(id) })).filter((x) => x.g)
-  const map = gameState.karte ? c.karten.get(gameState.karte) : undefined
-  const objects = (map?.objekte ?? []).filter(
+  const neighbours = Object.values(gameState.units).filter((u) => u.active && u.side === e.side && u.id !== e.id && manhattan(u, e) === 1)
+  const items = inv.map((id, i) => ({ id, i, g: c.items.get(id) })).filter((x) => x.g)
+  const map = gameState.map ? c.maps.get(gameState.map) : undefined
+  const objects = (map?.objects ?? []).filter(
     (o) =>
-      ['tuer', 'truhe', 'hebel'].includes(o.art) &&
-      manhattan(e, { x: o.feld[0], y: o.feld[1] }) <= 1 &&
-      !gameState.geoeffnet.includes(`${o.feld[0]},${o.feld[1]}`) &&
-      (o.art !== 'tuer' || o.geschlossen),
+      ['door', 'chest', 'lever'].includes(o.kind) &&
+      manhattan(e, { x: o.tile[0], y: o.tile[1] }) <= 1 &&
+      !gameState.opened.includes(`${o.tile[0]},${o.tile[1]}`) &&
+      (o.kind !== 'door' || o.closed),
   )
   const activeOnes = activeAbilities(c, gameState, e.id)
-  const abilities = actionAbilities(c, gameState, e.id).filter((f) => !activeOnes.some((a) => a.id === f && a.automatisch))
-  const carried = e.traegt ? gameState.einheiten[e.traegt] : undefined
+  const abilities = actionAbilities(c, gameState, e.id).filter((f) => !activeOnes.some((a) => a.id === f && a.automatic))
+  const carried = e.carries ? gameState.units[e.carries] : undefined
   const dropTiles = carried ? freeTilesNear(c, gameState, carried, e.x, e.y, 1) : []
 
   return (
@@ -42,7 +42,7 @@ export function ActionsPanel({ stand: gameState, e, darf: may, ausfuehren: execu
           <p className="hinweis">Halbe Spd und Dex, solange getragen wird. Absetzen ist eine Aktion.</p>
           <div className="knopf-reihe">
             {dropTiles.map(([x, y]) => (
-              <button key={`${x},${y}`} disabled={!may} onClick={() => execute({ typ: 'absetzen', id: e.id, x, y })}>
+              <button key={`${x},${y}`} disabled={!may} onClick={() => execute({ type: 'drop', id: e.id, x, y })}>
                 Absetzen auf [{x}, {y}]
               </button>
             ))}
@@ -56,31 +56,31 @@ export function ActionsPanel({ stand: gameState, e, darf: may, ausfuehren: execu
           <h3>Gegenstände</h3>
           <ul className="liste klein">
             {items.map(({ id, i, g }) => {
-              const rest = e.ladungen?.[id] ?? g!.ladungen
-              const consumption = g!.art === 'verbrauch'
+              const rest = e.charges?.[id] ?? g!.charges
+              const consumption = g!.kind === 'consumable'
               return (
-                <li key={`${id}${i}`} className="gegenstand">
-                  <span title={g!.beschreibung}>
+                <li key={`${id}${i}`} className="item">
+                  <span title={g!.description}>
                     {g!.name}{' '}
                     <span className="hinweis">
-                      ({rest}/{g!.ladungen})
+                      ({rest}/{g!.charges})
                     </span>
                   </span>
                   {consumption && (
                     <span className="knopf-reihe">
-                      <button disabled={!may} onClick={() => execute({ typ: 'gegenstand_benutzen', id: e.id, gegenstand: id })}>
+                      <button disabled={!may} onClick={() => execute({ type: 'use_item', id: e.id, item: id })}>
                         Benutzen
                       </button>
                       {neighbours
                         .concat(
-                          Object.values(gameState.einheiten).filter(
-                            (u) => u.aktiv && u.amBoden && u.seite === e.seite && manhattan(u, e) === 1 && !neighbours.includes(u),
+                          Object.values(gameState.units).filter(
+                            (u) => u.active && u.downed && u.side === e.side && manhattan(u, e) === 1 && !neighbours.includes(u),
                           ),
                         )
                         .map((u) => (
-                          <button key={u.id} disabled={!may} onClick={() => execute({ typ: 'gegenstand_benutzen', id: e.id, gegenstand: id, ziel: u.id })}>
+                          <button key={u.id} disabled={!may} onClick={() => execute({ type: 'use_item', id: e.id, item: id, target: u.id })}>
                             → {u.name}
-                            {u.amBoden ? ' (am Boden)' : ''}
+                            {u.downed ? ' (am Boden)' : ''}
                           </button>
                         ))}
                     </span>
@@ -98,13 +98,13 @@ export function ActionsPanel({ stand: gameState, e, darf: may, ausfuehren: execu
           <div className="knopf-reihe">
             {objects.map((o) => (
               <button
-                key={`${o.feld}`}
+                key={`${o.tile}`}
                 disabled={!may}
-                onClick={() => execute({ typ: 'interagieren', id: e.id, x: o.feld[0], y: o.feld[1] })}
-                title={o.verschlossen ? 'Verschlossen: Schlüssel, Dietrich oder „Schlösser öffnen“' : undefined}
+                onClick={() => execute({ type: 'interact', id: e.id, x: o.tile[0], y: o.tile[1] })}
+                title={o.locked ? 'Verschlossen: Schlüssel, Dietrich oder „Schlösser öffnen“' : undefined}
               >
-                {o.art === 'hebel' ? `${o.name} umlegen` : `${o.name} öffnen`}
-                {o.verschlossen ? ' 🔒' : ''}
+                {o.kind === 'lever' ? `${o.name} umlegen` : `${o.name} öffnen`}
+                {o.locked ? ' 🔒' : ''}
               </button>
             ))}
           </div>
@@ -115,50 +115,46 @@ export function ActionsPanel({ stand: gameState, e, darf: may, ausfuehren: execu
         <div className="aktion-gruppe">
           <h3>Mit Nachbarn</h3>
           <div className="knopf-reihe">
-            {!e.traegt &&
+            {!e.carries &&
               neighbours
-                .filter((u) => !u.traegt)
+                .filter((u) => !u.carries)
                 .map((u) => (
-                  <button key={`r${u.id}`} disabled={!may} onClick={() => execute({ typ: 'retten', id: e.id, ziel: u.id })}>
-                    {u.name} {u.amBoden ? 'aufnehmen (retten)' : 'tragen'}
+                  <button key={`r${u.id}`} disabled={!may} onClick={() => execute({ type: 'rescue', id: e.id, target: u.id })}>
+                    {u.name} {u.downed ? 'aufnehmen (retten)' : 'tragen'}
                   </button>
                 ))}
           </div>
           {neighbours
-            .filter((u) => !u.amBoden)
+            .filter((u) => !u.downed)
             .map((u) => (
-              <Swap key={`t${u.id}`} stand={gameState} e={e} mit={u} darf={may} ausfuehren={execute} />
+              <Swap key={`t${u.id}`} state={gameState} e={e} withValue={u} may={may} execute={execute} />
             ))}
         </div>
       )}
 
-      {activeOnes.some((a) => a.automatisch) && (
+      {activeOnes.some((a) => a.automatic) && (
         <div className="aktion-gruppe">
           <h3>Fähigkeiten</h3>
           {activeOnes
-            .filter((a) => a.automatisch)
+            .filter((a) => a.automatic)
             .map((a) => (
               <div key={a.id} className="faehigkeit-knopf">
                 <div>
                   <strong>{a.name}</strong>
-                  {a.gesperrt && <span className="abzeichen">{a.gesperrt}</span>}
+                  {a.locked && <span className="abzeichen">{a.locked}</span>}
                   <br />
-                  <span className="hinweis">{content.faehigkeiten.get(a.id)?.beschreibung}</span>
+                  <span className="hinweis">{content.abilities.get(a.id)?.description}</span>
                 </div>
-                {a.ziele === 'selbst' ? (
-                  <button disabled={!may || !!a.gesperrt} onClick={() => execute({ typ: 'faehigkeit_einsetzen', id: e.id, faehigkeit: a.id })}>
+                {a.targets === 'self' ? (
+                  <button disabled={!may || !!a.locked} onClick={() => execute({ type: 'use_ability', id: e.id, ability: a.id })}>
                     Einsetzen
                   </button>
-                ) : a.ziele.length === 0 ? (
+                ) : a.targets.length === 0 ? (
                   <span className="hinweis">kein Ziel in Reichweite</span>
                 ) : (
                   <div className="knopf-reihe">
-                    {a.ziele.map((z) => (
-                      <button
-                        key={z.id}
-                        disabled={!may || !!a.gesperrt}
-                        onClick={() => execute({ typ: 'faehigkeit_einsetzen', id: e.id, faehigkeit: a.id, ziel: z.id })}
-                      >
+                    {a.targets.map((z) => (
+                      <button key={z.id} disabled={!may || !!a.locked} onClick={() => execute({ type: 'use_ability', id: e.id, ability: a.id, target: z.id })}>
                         {z.text}
                       </button>
                     ))}
@@ -170,10 +166,10 @@ export function ActionsPanel({ stand: gameState, e, darf: may, ausfuehren: execu
       )}
       {abilities.length > 0 && (
         <div className="aktion-gruppe">
-          <h3>{activeOnes.some((a) => a.automatisch) ? 'Weitere Fähigkeiten' : 'Fähigkeiten'}</h3>
+          <h3>{activeOnes.some((a) => a.automatic) ? 'Weitere Fähigkeiten' : 'Fähigkeiten'}</h3>
           <p className="hinweis">Wird angesagt und protokolliert; die Wirkung handhabt die SL.</p>
           {abilities.map((f) => (
-            <AbilityButton key={f} stand={gameState} e={e} faehigkeit={f} darf={may} ausfuehren={execute} />
+            <AbilityButton key={f} state={gameState} e={e} ability={f} may={may} execute={execute} />
           ))}
         </div>
       )}
@@ -183,17 +179,17 @@ export function ActionsPanel({ stand: gameState, e, darf: may, ausfuehren: execu
 
 /** Tauschen ist frei: vor der Aktion, beliebig oft. */
 function Swap({
-  stand: gameState,
+  state: gameState,
   e,
-  mit: withValue,
-  darf: may,
-  ausfuehren: execute,
+  withValue: withValue,
+  may: may,
+  execute: execute,
 }: {
-  stand: GameState
+  state: GameState
   e: UnitState
-  mit: UnitState
-  darf: boolean
-  ausfuehren: (b: Command) => Promise<void>
+  withValue: UnitState
+  may: boolean
+  execute: (b: Command) => Promise<void>
 }) {
   const [open, setOpen] = useState(false)
   const c = contentFor(gameState)
@@ -211,11 +207,11 @@ function Swap({
         <strong>{e.name}</strong>
         <ul className="liste klein">
           {a.map((id, i) => (
-            <li key={`${id}${i}`} className="gegenstand">
+            <li key={`${id}${i}`} className="item">
               <span>{name(id)}</span>
               <button
                 disabled={!may || b.length >= 5}
-                onClick={() => execute({ typ: 'tauschen', id: e.id, mit: withValue.id, gib: i })}
+                onClick={() => execute({ type: 'swap', id: e.id, withValue: withValue.id, give: i })}
                 aria-label={`${name(id)} an ${withValue.name} geben`}
               >
                 →
@@ -228,10 +224,10 @@ function Swap({
         <strong>{withValue.name}</strong>
         <ul className="liste klein">
           {b.map((id, i) => (
-            <li key={`${id}${i}`} className="gegenstand">
+            <li key={`${id}${i}`} className="item">
               <button
                 disabled={!may || a.length >= 5}
-                onClick={() => execute({ typ: 'tauschen', id: e.id, mit: withValue.id, nimm: i })}
+                onClick={() => execute({ type: 'swap', id: e.id, withValue: withValue.id, take: i })}
                 aria-label={`${name(id)} von ${withValue.name} nehmen`}
               >
                 ←
@@ -249,28 +245,28 @@ function Swap({
 }
 
 function AbilityButton({
-  stand: gameState,
+  state: gameState,
   e,
-  faehigkeit: ability,
-  darf: may,
-  ausfuehren: execute,
+  ability: ability,
+  may: may,
+  execute: execute,
 }: {
-  stand: GameState
+  state: GameState
   e: UnitState
-  faehigkeit: string
-  darf: boolean
-  ausfuehren: (b: Command) => Promise<void>
+  ability: string
+  may: boolean
+  execute: (b: Command) => Promise<void>
 }) {
-  const f = content.faehigkeiten.get(ability)
+  const f = content.abilities.get(ability)
   const [target, setTarget] = useState('')
   const [used, setUsed] = useState(true)
-  const targets = Object.values(gameState.einheiten).filter((u) => u.aktiv && u.id !== e.id)
+  const targets = Object.values(gameState.units).filter((u) => u.active && u.id !== e.id)
   return (
     <div className="faehigkeit-knopf">
       <div>
         <strong>{f?.name ?? ability}</strong>
         <br />
-        <span className="hinweis">{f?.beschreibung}</span>
+        <span className="hinweis">{f?.description}</span>
       </div>
       <div className="zeile">
         <select value={target} onChange={(ev) => setTarget(ev.target.value)} aria-label={`Ziel für ${f?.name}`}>
@@ -286,7 +282,7 @@ function AbilityButton({
         </label>
         <button
           disabled={!may && used}
-          onClick={() => execute({ typ: 'faehigkeit_einsetzen', id: e.id, faehigkeit: ability, ...(target ? { ziel: target } : {}), verbraucht: used })}
+          onClick={() => execute({ type: 'use_ability', id: e.id, ability: ability, ...(target ? { target: target } : {}), used: used })}
         >
           Einsetzen
         </button>

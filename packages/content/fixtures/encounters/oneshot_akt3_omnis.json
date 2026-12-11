@@ -1,0 +1,50 @@
+{
+  "id": "oneshot_akt3_omnis",
+  "name": "Die letzte Seite",
+  "place": "One-Shot, Akt 3",
+  "map": "momentinseln",
+  "difficulty": "special",
+  "startZones": ["insel_2"],
+  "enemies": [
+    {
+      "template": "omnis",
+      "level": 40,
+      "tile": [9, 7],
+      "name": "Omnis",
+      "behavior": "ignore"
+    }
+  ],
+  "reinforcement": [
+    {
+      "round": 1,
+      "template": "geschriebener_soldat",
+      "level": 35,
+      "count": 2,
+      "tiles": [],
+      "zone": "insel_3",
+      "condition": "Omnis’ Seite „Die Geschriebenen kommen“: auf einer Insel nach Wahl der SL (nach der Wende zwischen den Erben und Insel 5). Höchstens 4 gleichzeitig."
+    }
+  ],
+  "victoryCondition": "Alle Erben stehen bis zum Ende von Runde 6 auf Insel 5, und die Naht ist offen (alle Kreise von Omnis gebrochen). Wer es nicht schafft, den trägt sein Echo (beginnt die Kampagne mit 2 Fäden). Omnis selbst kann nicht besiegt werden.",
+  "victory": [
+    {
+      "kind": "reach_tile",
+      "zone": "insel_5",
+      "who": "all",
+      "untilRound": 6,
+      "afterBarrier": "omnis"
+    }
+  ],
+  "defeat": ["Die Helden fallen oder werden erstarrt."],
+  "music": {
+    "title": "rgoaWOvZ-hDn1GxD"
+  },
+  "rules": [
+    "Omnis steht an der Naht und überall zugleich: Jeder kann ihn von jedem Feld aus angreifen; er kontert nie und verliert nie HP. Seine Kreise (6, bei 3 Erben bricht die SL zu Beginn einen) sind bis zur Wende versiegelt.",
+    "Die Wende: SL → Eingreifen → Omnis → „Siegel lösen“. Danach trifft Schaden den äußeren Kreis (30 Punkte je Kreis); ein gesprochener Satz zerbricht einen Kreis sofort (SL: „Kreis brechen“, 1× je Erbe). Sind alle gebrochen, öffnet sich die Naht (Insel 5).",
+    "Seiten: Omnis handelt zweimal je Gegnerphase. Er führt die angekündigten Seiten aus und kündigt die nächsten an (Felder leuchten für alle bis zur nächsten Gegnerphase). Satz der Gewissheit, Ende des Absatzes; Die Geschriebenen kommen über die Verstärkung „Jetzt“.",
+    "Springen zur Nachbarinsel: kostet die ganze Bewegung, Spd- oder Str-Probe (Normal; je Drift-Stufe eine Stufe schwerer). Misserfolg: Sturz → zeitverloren (taucht auf Insel 1–4 wieder auf, nie auf Insel 5). Flieger und Getragene werden vom Sog gezogen: Wille-Probe (Normal).",
+    "Drift: Am Ende jeder Runde wächst eine Lücke (W10 wie im One-Shot-Text); höchstens zwei Stufen."
+  ],
+  "old5e": "Omnis (unbesiegbar) + Geschriebene über „Die Geschriebenen kommen“"
+}

@@ -5,23 +5,13 @@ import type { GameState } from '@faden/game'
 import { content } from './inhalt.ts'
 import { Symbol } from './Symbol.tsx'
 
-export function SceneCard({
-  szene: scene,
-  bild: image,
-  hinweis: hint,
-  onKlein: onSmall,
-}: {
-  szene: Scene
-  bild?: number
-  hinweis?: string
-  onKlein?: () => void
-}) {
+export function SceneCard({ scene: scene, image: image, hint: hint, onSmall: onSmall }: { scene: Scene; image?: number; hint?: string; onSmall?: () => void }) {
   return (
-    <article className="szenen-karte" aria-label={`Szene: ${scene.titel}`}>
+    <article className="szenen-karte" aria-label={`Szene: ${scene.title}`}>
       {image ? <img className="szenen-bild" src={`/api/bilder/szene_${scene.id}?v=${image}`} alt="" /> : null}
       <div className="szenen-inhalt">
         <header className="szenen-kopf">
-          <h2>{scene.titel}</h2>
+          <h2>{scene.title}</h2>
           {hint && <span className="abzeichen">{hint}</span>}
           {onSmall && (
             <button className="leise symbol" onClick={onSmall} aria-label="Szene einklappen" title="Einklappen">
@@ -42,32 +32,32 @@ export function SceneCard({
 
 /** Die gerade gezeigte Szene für alle, denen sie gezeigt wird; die SL sieht, an wen sie geht. */
 export function SceneDisplay({
-  stand: gameState,
-  bilder: images,
-  istSl: isGm,
-  namen: names,
+  state: gameState,
+  images: images,
+  isGm: isGm,
+  names: names,
 }: {
-  stand: GameState
-  bilder: Record<string, number>
-  istSl: boolean
-  namen: Record<string, string>
+  state: GameState
+  images: Record<string, number>
+  isGm: boolean
+  names: Record<string, string>
 }) {
   const [small, setSmall] = useState(false)
-  const id = gameState.szene?.id
+  const id = gameState.scene?.id
   useEffect(() => setSmall(false), [id])
-  const scene = id ? content.szenen.get(id) : undefined
-  if (!gameState.szene || !scene) return null
-  const an = gameState.szene.an
+  const scene = id ? content.scenes.get(id) : undefined
+  if (!gameState.scene || !scene) return null
+  const an = gameState.scene.on
   const hint = isGm ? (an ? `nur für ${an.map((x) => names[x] ?? x).join(', ')}` : 'für alle') : an ? 'nur für dich' : undefined
   if (small)
     return (
       <button className="szenen-chip" onClick={() => setSmall(false)}>
-        <Symbol name="auge" /> Szene: {scene.titel}
+        <Symbol name="eye" /> Szene: {scene.title}
       </button>
     )
   return (
     <div className="szenen-ebene" role="dialog" aria-modal="false">
-      <SceneCard szene={scene} bild={images[`szene_${scene.id}`]} hinweis={hint} onKlein={() => setSmall(true)} />
+      <SceneCard scene={scene} image={images[`szene_${scene.id}`]} hint={hint} onSmall={() => setSmall(true)} />
     </div>
   )
 }

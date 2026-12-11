@@ -1,0 +1,117 @@
+{
+  "id": "mittelbogen_oneshot",
+  "name": "Der Mittelbogen von Saumbrück (One-Shot)",
+  "tileMeters": 3,
+  "template": "Art/Karten/Kampfkarten/Mittelbogen von Saumbrück.svg",
+  "legend": {
+    ".": "ebene",
+    ",": "beet",
+    ":": "truemmer",
+    "s": "sand",
+    "W": "wald",
+    "S": "saeule",
+    "F": "festung",
+    "T": "treppe",
+    "-": "haengesteg",
+    "~": "abgrund",
+    "#": "mauer",
+    "x": "stillstaub",
+    "r": "riss_rand",
+    "w": "flachwasser"
+  },
+  "rows": [
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~#####~~~~~~~~~~~",
+    "~~~~~~~~~~~#...#~~~~~~~~~~~",
+    "~~~~~~~~~~~#...#~~~~~~~~~~~",
+    "~~~~~~~~~~~#.#.#~~~~~~~~~~~",
+    "...........S...............",
+    "......~...S.~~........~....",
+    "............~~..S..~.......",
+    "...........T...S...........",
+    "~~~~~~~~~~~~..~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~"
+  ],
+  "objects": [
+    {
+      "name": "Messinglinie",
+      "tile": [13, 5],
+      "kind": "line",
+      "hint": "Quer über die Brücke in Spalte 13 (Halle, Bogen, Erker)."
+    },
+    {
+      "name": "Verbogene Bronzeschale",
+      "tile": [12, 8],
+      "kind": "item",
+      "hint": "Hängt am Rand des Einsturzlochs."
+    },
+    {
+      "name": "Treppe zur Unterbrücke",
+      "tile": [11, 8],
+      "kind": "stairs",
+      "hint": "Weiter auf Karte „Kammer in der Unterbrücke“."
+    },
+    {
+      "name": "Halle des Saums",
+      "tile": [13, 2],
+      "kind": "marking"
+    },
+    {
+      "name": "Ilkas Erker",
+      "tile": [12, 9],
+      "kind": "marking"
+    }
+  ],
+  "zones": [
+    {
+      "id": "lichtufer",
+      "name": "Lichtufer-Ruinen (Erben)",
+      "kind": "start",
+      "tiles": [
+        [24, 5],
+        [25, 5],
+        [26, 5],
+        [24, 6],
+        [25, 6],
+        [26, 6],
+        [24, 7],
+        [25, 7],
+        [24, 8],
+        [25, 8],
+        [26, 8]
+      ]
+    },
+    {
+      "id": "prozession",
+      "name": "Die Prozession",
+      "kind": "note",
+      "tiles": [
+        [0, 5],
+        [5, 5],
+        [10, 5],
+        [15, 5],
+        [20, 5],
+        [26, 5]
+      ],
+      "hint": "Zieht entlang der Nordseite nach Westen; auf ihren Feldern doppelte Bewegungskosten. Die Singenden kämpfen nicht."
+    },
+    {
+      "id": "loecher",
+      "name": "Löcher zum Riss",
+      "kind": "rift",
+      "tiles": [
+        [12, 6],
+        [13, 6],
+        [12, 7],
+        [13, 7],
+        [6, 6],
+        [19, 7],
+        [22, 6]
+      ],
+      "hint": "Wer hineingestoßen wird: Spd-Probe (Schwer), sonst zeitverloren (04 §10)."
+    }
+  ],
+  "description": "Die Brücke 78 × 12 m über dem Riss. In der Mitte das Einsturzloch vom Massaker (2 × 2), daneben schmale Stege an den Geländern, drei Kriegslöcher, Kristalltote an der Messinglinie als Deckung. Im Norden die Halle des Saums, im Süden Ilkas Erker."
+}

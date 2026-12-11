@@ -6,29 +6,29 @@ export interface MusicTrack {
   id: string
   name: string
   /** Liste, z. B. „Kampf“, „Boss“, „Erkundung“. */
-  liste: string
+  list: string
   /** Länge in Sekunden (beim Hochladen im Browser gemessen; 0 = unbekannt). */
-  dauer: number
+  duration: number
   /** Reihenfolge innerhalb der Liste. */
   pos: number
   mime: string
-  groesse: number
+  size: number
 }
 
-export type Repeat = 'liste' | 'titel' | 'aus'
+export type Repeat = 'list' | 'title' | 'off'
 
 export interface MusicState {
   /** Laufender oder pausierter Titel. */
-  titel: string | null
+  title: string | null
   /** Serverzeit in ms, zu der der Titel bei Position 0 gestartet wäre. null = pausiert/gestoppt. */
   start: number | null
   /** Position in Sekunden, solange pausiert. */
   position: number
-  wiederholen: Repeat
-  zufall: boolean
+  repeat: Repeat
+  random: boolean
 }
 
-export const silentMusic = (): MusicState => ({ titel: null, start: null, position: 0, wiederholen: 'liste', zufall: false })
+export const silentMusic = (): MusicState => ({ title: null, start: null, position: 0, repeat: 'list', random: false })
 
 /** Position in Sekunden zur Serverzeit `jetzt` (ms). */
 export function musicPosition(z: MusicState, now: number): number {
@@ -36,31 +36,31 @@ export function musicPosition(z: MusicState, now: number): number {
 }
 
 export type MusicAction =
-  | { art: 'spielen'; titel: string }
-  | { art: 'pause' }
-  | { art: 'fortsetzen' }
-  | { art: 'naechster' }
-  | { art: 'stopp' }
-  | { art: 'springen'; position: number }
-  | { art: 'wiederholen'; modus: Repeat }
-  | { art: 'zufall'; an: boolean }
+  | { kind: 'play'; title: string }
+  | { kind: 'pause' }
+  | { kind: 'resume' }
+  | { kind: 'next' }
+  | { kind: 'stop' }
+  | { kind: 'jump'; position: number }
+  | { kind: 'repeat'; mode: Repeat }
+  | { kind: 'shuffle'; on: boolean }
 
 /** Was nach dem Ende eines Titels kommt (null = Schluss). `zufall` bekommt eine Zahl 0–1 von außen. */
 export function nextTrack(
   list: MusicTrack[],
   current: MusicTrack,
-  z: Pick<MusicState, 'wiederholen' | 'zufall'>,
+  z: Pick<MusicState, 'repeat' | 'random'>,
   randomValue: number,
   end: boolean,
 ): MusicTrack | null {
-  if (end && z.wiederholen === 'titel') return current
-  const same = list.filter((t) => t.liste === current.liste).sort((a, b) => a.pos - b.pos || a.name.localeCompare(b.name))
-  if (z.zufall && same.length > 1) {
+  if (end && z.repeat === 'title') return current
+  const same = list.filter((t) => t.list === current.list).sort((a, b) => a.pos - b.pos || a.name.localeCompare(b.name))
+  if (z.random && same.length > 1) {
     const others = same.filter((t) => t.id !== current.id)
     return others[Math.min(others.length - 1, Math.floor(randomValue * others.length))]!
   }
   const i = same.findIndex((t) => t.id === current.id)
   const next = same[i + 1]
   if (next) return next
-  return z.wiederholen === 'aus' && end ? null : (same[0] ?? null)
+  return z.repeat === 'off' && end ? null : (same[0] ?? null)
 }

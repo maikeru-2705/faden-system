@@ -1,0 +1,42 @@
+{
+  "id": "willenloser_rekrut",
+  "name": "Willenloser Rekrut",
+  "category": "willenlose",
+  "family": "willless",
+  "role": "footsoldier",
+  "base": {
+    "hp": 20,
+    "str": 6,
+    "mag": 0,
+    "spd": 4,
+    "dex": 5,
+    "def": 4,
+    "res": 0,
+    "lck": 0,
+    "cha": 0
+  },
+  "growthRates": {
+    "hp": 75,
+    "str": 45,
+    "mag": 0,
+    "spd": 25,
+    "dex": 40,
+    "def": 35,
+    "res": 5,
+    "lck": 0,
+    "cha": 0
+  },
+  "line": [
+    {
+      "fromLevel": 1,
+      "classId": "lore_willenlos",
+      "weapon": "eisenlanze"
+    }
+  ],
+  "tags": [],
+  "actionsPerPhase": 1,
+  "abilities": ["gehorsam", "befehligbar", "name_dringt_durch"],
+  "dialogues": [],
+  "old5e": "Willenloser Rekrut",
+  "description": "Marschiert, weil es ihm gesagt wurde."
+}

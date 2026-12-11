@@ -23,14 +23,14 @@ const s = (v: number, over: Partial<Stats> = {}): Stats => ({
 describe('Proben (01 §6)', () => {
   it('trifft die Skala-Beispiele der Spezifikation', () => {
     expect(probeChance({ value: 8, difficulty: 'normal' })).toBe(46)
-    expect(probeChance({ value: 8, difficulty: 'leicht' })).toBe(76)
+    expect(probeChance({ value: 8, difficulty: 'easy' })).toBe(76)
     expect(probeChance({ value: 30, difficulty: 'normal' })).toBe(90)
-    expect(probeChance({ value: 30, difficulty: 'heroisch' })).toBe(30)
+    expect(probeChance({ value: 30, difficulty: 'heroic' })).toBe(30)
   })
 
   it('begrenzt auf 5–95 und Hilfe auf +20', () => {
-    expect(probeChance({ value: 50, difficulty: 'leicht' })).toBe(95)
-    expect(probeChance({ value: 0, difficulty: 'heroisch' })).toBe(5)
+    expect(probeChance({ value: 50, difficulty: 'easy' })).toBe(95)
+    expect(probeChance({ value: 0, difficulty: 'heroic' })).toBe(5)
     expect(probeChance({ value: 10, difficulty: 'normal', helpers: 5 })).toBe(70)
   })
 
@@ -87,20 +87,20 @@ describe('Bewegung (01 §4)', () => {
   const grid: MovementGrid = {
     width: 5,
     height: 1,
-    costAt: (x, _y, m: MovementType) => (x === 1 ? (({ infanterie: 2, beritten: 3, flieger: 1 } as Record<string, number>)[m] ?? 2) : 1),
+    costAt: (x, _y, m: MovementType) => (x === 1 ? (({ infantry: 2, cavalry: 3, flier: 1 } as Record<string, number>)[m] ?? 2) : 1),
   }
 
   it('Wald kostet Reiter mehr als Infanterie, Flieger zahlen 1', () => {
     const start = { x: 0, y: 0 }
-    expect(reachableCells(grid, start, 4, 'infanterie').get('4,0')).toBe(undefined)
-    expect(reachableCells(grid, start, 4, 'infanterie').get('3,0')).toBe(4)
-    expect(reachableCells(grid, start, 4, 'beritten').get('3,0')).toBe(undefined)
-    expect(reachableCells(grid, start, 4, 'flieger').get('4,0')).toBe(4)
+    expect(reachableCells(grid, start, 4, 'infantry').get('4,0')).toBe(undefined)
+    expect(reachableCells(grid, start, 4, 'infantry').get('3,0')).toBe(4)
+    expect(reachableCells(grid, start, 4, 'cavalry').get('3,0')).toBe(undefined)
+    expect(reachableCells(grid, start, 4, 'flier').get('4,0')).toBe(4)
   })
 
   it('Gegner blockieren, Verbündete sind kein Ziel', () => {
     const occ = { enemies: new Set(['2,0']), allies: new Set(['1,0']) }
-    const r = reachableCells(grid, { x: 0, y: 0 }, 5, 'infanterie', occ)
+    const r = reachableCells(grid, { x: 0, y: 0 }, 5, 'infantry', occ)
     expect([...r.keys()]).toEqual(['0,0'])
   })
 
@@ -123,7 +123,7 @@ describe('Am Boden (01 §5)', () => {
 
   it('Todesproben: 3 Misserfolge = Tod, Patzer zählt doppelt, Treffer zählen', () => {
     const st = downed(true)
-    if (st.kind !== 'todesproben') throw new Error()
+    if (st.kind !== 'death_checks') throw new Error()
     const a = applyDeathCheck(st, { success: false, great: false, fumble: true })
     expect(a.state.failures).toBe(2)
     expect(hitWhileDown(a.state, false).outcome).toBe('dies')

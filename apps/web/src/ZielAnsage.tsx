@@ -10,9 +10,9 @@ import { useDialogFocus } from './hooks/useDialogFocus.ts'
 
 const DEFEAT_DEFAULT = 'Alle eure Figuren fallen.'
 
-export function TargetAnnouncement({ stand: gameState, befehl: command }: { stand: GameState; befehl: (b: Command) => Promise<string | null> }) {
+export function TargetAnnouncement({ state: gameState, command: command }: { state: GameState; command: (b: Command) => Promise<string | null> }) {
   const c = contentFor(gameState)
-  const enc = gameState.begegnung ? c.begegnungen.get(gameState.begegnung) : undefined
+  const enc = gameState.encounter ? c.encounters.get(gameState.encounter) : undefined
   const victory = victoryState(c, gameState)
   const [waiting, setWaiting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -20,7 +20,7 @@ export function TargetAnnouncement({ stand: gameState, befehl: command }: { stan
   const close = async () => {
     if (waiting) return
     setWaiting(true)
-    const f = await command({ typ: 'ziel_ansage_schliessen' })
+    const f = await command({ type: 'close_target_announcement' })
     // Hat schon jemand anderes geschlossen, ist das kein Fehler
     if (f && !f.startsWith('Gerade gibt es keine')) setError(f)
     setWaiting(false)
@@ -38,20 +38,20 @@ export function TargetAnnouncement({ stand: gameState, befehl: command }: { stan
   )
 
   if (!enc) return null
-  const defeat = enc.niederlage.length ? enc.niederlage : [DEFEAT_DEFAULT]
+  const defeat = enc.defeat.length ? enc.defeat : [DEFEAT_DEFAULT]
 
   return (
     <div className="zielansage-hintergrund">
       <div className="zielansage" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="zielansage-titel">
-        <p className="zielansage-ort">{enc.ort}</p>
+        <p className="zielansage-ort">{enc.place}</p>
         <h2 id="zielansage-titel">{enc.name}</h2>
-        <div className="zielansage-zeile sieg">
+        <div className="zielansage-zeile victory">
           <span className="zielansage-marke">Sieg</span>
           <ul>
-            {!victory || victory.nurSl ? (
+            {!victory || victory.gmOnly ? (
               <li>Die Spielleitung sagt das Ziel an.</li>
             ) : (
-              victory.zeilen.map((z, i) => (
+              victory.rows.map((z, i) => (
                 <li key={i}>
                   {i > 0 && <span className="oder">oder </span>}
                   {z.text}
@@ -60,7 +60,7 @@ export function TargetAnnouncement({ stand: gameState, befehl: command }: { stan
             )}
           </ul>
         </div>
-        <div className="zielansage-zeile niederlage">
+        <div className="zielansage-zeile defeat">
           <span className="zielansage-marke">Niederlage</span>
           <ul>
             {defeat.map((n, i) => (

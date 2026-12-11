@@ -11,73 +11,63 @@ import { Creation, Overview } from './Erschaffung.tsx'
 import { HeirSheet } from './ErbeBogen.tsx'
 import { CharactersEditor } from '../werkstatt/FigurenEditor.tsx'
 
-const STATUS: Record<CharacterState['status'], string> = { eingereicht: 'wartet auf Freigabe', zurueck: 'zur Überarbeitung', freigegeben: 'spielt mit' }
+const STATUS: Record<CharacterState['status'], string> = { submitted: 'wartet auf Freigabe', returned: 'zur Überarbeitung', released: 'spielt mit' }
 
 export function Characters(props: {
-  stand: GameState
-  ich: Me
-  befehl: (b: Command) => Promise<string | null>
-  bilder: Record<string, number>
-  spielerNamen: Record<string, string>
-  inhaltVersion: number
+  state: GameState
+  me: Me
+  command: (b: Command) => Promise<string | null>
+  images: Record<string, number>
+  playerNames: Record<string, string>
+  contentVersion: number
 }) {
-  if (props.ich.rolle === 'sl') return <CharactersEditor {...props} />
+  if (props.me.role === 'gm') return <CharactersEditor {...props} />
   return <PlayerCharacters {...props} />
 }
 
 /** Spielerfigur im Detail: Prüfen/Freigeben, Überarbeiten oder Bogen (für Spieler und SL). */
 export function PlayerCharacterView({
   f,
-  stand: gameState,
-  ich: me,
-  befehl: command,
-  bilder: images,
+  state: gameState,
+  me: me,
+  command: command,
+  images: images,
 }: {
   f: CharacterState
-  stand: GameState
-  ich: Me
-  befehl: (b: Command) => Promise<string | null>
-  bilder: Record<string, number>
+  state: GameState
+  me: Me
+  command: (b: Command) => Promise<string | null>
+  images: Record<string, number>
 }) {
   const [edit, setEdit] = useState(false)
-  const isGm = me.rolle === 'sl'
+  const isGm = me.role === 'gm'
   const c = contentFor(gameState)
-  if (f.status !== 'freigegeben' && (edit || (f.status === 'zurueck' && f.besitzer === me.id)))
-    return <Creation key={f.id} entwurf={f} befehl={command} fertig={() => setEdit(false)} />
-  if (f.status !== 'freigegeben') return <Check f={f} istSl={isGm} istBesitzer={f.besitzer === me.id} befehl={command} bearbeiten={() => setEdit(true)} />
+  if (f.status !== 'released' && (edit || (f.status === 'returned' && f.owner === me.id)))
+    return <Creation key={f.id} draft={f} command={command} done={() => setEdit(false)} />
+  if (f.status !== 'released') return <Check f={f} isGm={isGm} isOwner={f.owner === me.id} command={command} edit={() => setEdit(true)} />
   return (
-    <Sheet
-      key={f.id}
-      c={c}
-      stand={gameState}
-      f={f}
-      istSl={isGm}
-      istBesitzer={f.besitzer === me.id}
-      befehl={command}
-      bild={images[`figur_${f.id}`]}
-      bilder={images}
-    />
+    <Sheet key={f.id} c={c} state={gameState} f={f} isGm={isGm} isOwner={f.owner === me.id} command={command} image={images[`figur_${f.id}`]} images={images} />
   )
 }
 
 function PlayerCharacters({
-  stand: gameState,
-  ich: me,
-  befehl: command,
-  bilder: images,
-  spielerNamen: playerNames,
+  state: gameState,
+  me: me,
+  command: command,
+  images: images,
+  playerNames: playerNames,
 }: {
-  stand: GameState
-  ich: Me
-  befehl: (b: Command) => Promise<string | null>
-  bilder: Record<string, number>
-  spielerNamen: Record<string, string>
+  state: GameState
+  me: Me
+  command: (b: Command) => Promise<string | null>
+  images: Record<string, number>
+  playerNames: Record<string, string>
 }) {
   const isGm = false
-  const all = Object.values(gameState.figuren)
-  const visible = isGm ? all : [...all.filter((f) => f.besitzer === me.id), ...all.filter((f) => f.besitzer !== me.id && f.status === 'freigegeben')]
+  const all = Object.values(gameState.characters)
+  const visible = isGm ? all : [...all.filter((f) => f.owner === me.id), ...all.filter((f) => f.owner !== me.id && f.status === 'released')]
   // Erben (E-115): Spieler sehen den, den sie spielen; die SL pflegt sie im FigurenEditor (E-136, Abschnitt „Im Spiel“)
-  const heirs = isGm ? [] : [...content.figuren.values()].filter((x) => !gameState.figuren[x.id] && gameState.zuteilung[x.id] === me.id)
+  const heirs = isGm ? [] : [...content.characters.values()].filter((x) => !gameState.characters[x.id] && gameState.assignment[x.id] === me.id)
   const isHeir = (id: string | null) => !!id && heirs.some((x) => x.id === id)
   const [selection, setSelection] = useState<string | null>(visible[0]?.id ?? heirs[0]?.id ?? null)
   const [isNew, setIsNew] = useState(false)
@@ -86,42 +76,42 @@ function PlayerCharacters({
   const [waitForNew, setWaitForNew] = useState<Set<string> | null>(null)
   useEffect(() => {
     if (!waitForNew) return
-    const newOnes = Object.values(gameState.figuren).find((x) => !waitForNew.has(x.id) && (isGm || x.besitzer === me.id))
+    const newOnes = Object.values(gameState.characters).find((x) => !waitForNew.has(x.id) && (isGm || x.owner === me.id))
     if (newOnes) {
       setSelection(newOnes.id)
       setWaitForNew(null)
     }
-  }, [gameState.figuren, waitForNew, isGm, me.id])
+  }, [gameState.characters, waitForNew, isGm, me.id])
   // Ohne (gültige) Auswahl: die erste eigene bzw. sichtbare Figur zeigen
-  const selected = selection && (gameState.figuren[selection] || isHeir(selection)) ? selection : (visible[0]?.id ?? heirs[0]?.id ?? null)
-  const f = selected ? gameState.figuren[selected] : undefined
+  const selected = selection && (gameState.characters[selection] || isHeir(selection)) ? selection : (visible[0]?.id ?? heirs[0]?.id ?? null)
+  const f = selected ? gameState.characters[selected] : undefined
   const c = contentFor(gameState)
 
   let contentData
   if (isNew) {
     contentData = (
       <Creation
-        befehl={command}
-        fertig={(id, submitted) => {
+        command={command}
+        done={(id, submitted) => {
           setIsNew(false)
           if (id) setSelection(id)
-          else if (submitted) setWaitForNew(new Set(Object.keys(gameState.figuren)))
+          else if (submitted) setWaitForNew(new Set(Object.keys(gameState.characters)))
         }}
       />
     )
   } else if (selected && isHeir(selected)) {
-    const sp = gameState.zuteilung[selected]
+    const sp = gameState.assignment[selected]
     contentData = (
       <HeirSheet
         key={selected}
         c={c}
-        stand={gameState}
+        state={gameState}
         id={selected}
-        istSl={isGm}
-        spielt={!!sp && sp === me.id}
-        spielerName={sp ? (playerNames[sp] ?? 'ein Spieler') : null}
-        befehl={command}
-        {...(images[`figur_${selected}`] ? { bild: images[`figur_${selected}`] } : {})}
+        isGm={isGm}
+        playing={!!sp && sp === me.id}
+        playerName={sp ? (playerNames[sp] ?? 'ein Spieler') : null}
+        command={command}
+        {...(images[`figur_${selected}`] ? { image: images[`figur_${selected}`] } : {})}
       />
     )
   } else if (!f) {
@@ -141,7 +131,7 @@ function PlayerCharacters({
       </section>
     )
   } else {
-    contentData = <PlayerCharacterView key={f.id} f={f} stand={gameState} ich={me} befehl={command} bilder={images} />
+    contentData = <PlayerCharacterView key={f.id} f={f} state={gameState} me={me} command={command} images={images} />
   }
 
   return (
@@ -160,12 +150,12 @@ function PlayerCharacters({
                     setEdit(false)
                   }}
                 >
-                  <strong>{x.erschaffung.name}</strong>
+                  <strong>{x.creation.name}</strong>
                   <span className={`status-marke ${x.status}`}>{STATUS[x.status]}</span>
                   <span className="hinweis">
                     {[
-                      x.status === 'freigegeben' ? `${content.klassen.get(x.klasse)?.name} · Stufe ${x.stufe}` : null,
-                      isGm || x.besitzer !== me.id ? x.besitzerName : null,
+                      x.status === 'released' ? `${content.classes.get(x.classId)?.name} · Stufe ${x.level}` : null,
+                      isGm || x.owner !== me.id ? x.ownerName : null,
                     ]
                       .filter(Boolean)
                       .join(' · ')}
@@ -181,7 +171,7 @@ function PlayerCharacters({
             <h2>Erben</h2>
             <ul className="liste">
               {heirs.map((x) => {
-                const sp = gameState.zuteilung[x.id]
+                const sp = gameState.assignment[x.id]
                 return (
                   <li key={x.id}>
                     <button
@@ -194,7 +184,7 @@ function PlayerCharacters({
                     >
                       <strong>{x.name}</strong>
                       <span className="hinweis">
-                        {[x.titel, `Stufe ${x.stufe}`, isGm ? (sp ? (playerNames[sp] ?? 'ein Spieler') : 'Spielleitung') : null].filter(Boolean).join(' · ')}
+                        {[x.title, `Stufe ${x.level}`, isGm ? (sp ? (playerNames[sp] ?? 'ein Spieler') : 'Spielleitung') : null].filter(Boolean).join(' · ')}
                       </span>
                     </button>
                   </li>
@@ -211,35 +201,35 @@ function PlayerCharacters({
 
 function Check({
   f,
-  istSl: isGm,
-  istBesitzer: isOwner,
-  befehl: command,
-  bearbeiten: edit,
+  isGm: isGm,
+  isOwner: isOwner,
+  command: command,
+  edit: edit,
 }: {
   f: CharacterState
-  istSl: boolean
-  istBesitzer: boolean
-  befehl: (b: Command) => Promise<string | null>
-  bearbeiten: () => void
+  isGm: boolean
+  isOwner: boolean
+  command: (b: Command) => Promise<string | null>
+  edit: () => void
 }) {
   const [comment, setComment] = useState('')
   const [personal, setPersonal] = useState('')
   const [message, setMessage] = useState<string | null>(null)
-  const problemList = checkCreation(content, f.erschaffung)
-  const freeText = f.erschaffung.persoenlich === null
-  const personalList = [...content.faehigkeiten.values()].filter((x) => x.quelle === 'persoenlich' && !x.stufe)
+  const problemList = checkCreation(content, f.creation)
+  const freeText = f.creation.personal === null
+  const personalList = [...content.abilities.values()].filter((x) => x.source === 'personal' && !x.level)
   return (
     <section className="panel pruefen">
-      <h1>{f.erschaffung.name}</h1>
+      <h1>{f.creation.name}</h1>
       <p className="hinweis">
-        Von {f.besitzerName} · {f.status === 'eingereicht' ? 'wartet auf Freigabe' : 'zur Überarbeitung zurückgegeben'}
+        Von {f.ownerName} · {f.status === 'submitted' ? 'wartet auf Freigabe' : 'zur Überarbeitung zurückgegeben'}
       </p>
-      {f.kommentar && (
+      {f.comment && (
         <p className="kommentar">
-          <strong>Anmerkung der SL:</strong> {f.kommentar}
+          <strong>Anmerkung der SL:</strong> {f.comment}
         </p>
       )}
-      <Overview e={f.erschaffung} />
+      <Overview e={f.creation} />
       {problemList.length > 0 && (
         <ul className="regeln warn">
           {problemList.map((p) => (
@@ -248,7 +238,7 @@ function Check({
         </ul>
       )}
       {message && <p className="warn">{message}</p>}
-      {isGm && f.status === 'eingereicht' && (
+      {isGm && f.status === 'submitted' && (
         <div className="aktionen">
           {freeText && (
             <label>
@@ -257,7 +247,7 @@ function Check({
                 <option value="">ohne Regelwirkung lassen („Eigene Fähigkeit“)</option>
                 {personalList.map((x) => (
                   <option key={x.id} value={x.id}>
-                    {x.name} – {x.beschreibung}
+                    {x.name} – {x.description}
                   </option>
                 ))}
               </select>
@@ -267,7 +257,7 @@ function Check({
             <button
               className="primaer"
               disabled={problemList.length > 0}
-              onClick={async () => setMessage(await command({ typ: 'figur_freigeben', figur: f.id, ...(personal ? { persoenlich: personal } : {}) }))}
+              onClick={async () => setMessage(await command({ type: 'release_character', character: f.id, ...(personal ? { personal: personal } : {}) }))}
             >
               Freigeben
             </button>
@@ -276,7 +266,7 @@ function Check({
             className="zeile"
             onSubmit={async (e) => {
               e.preventDefault()
-              setMessage(await command({ typ: 'figur_zurueckgeben', figur: f.id, kommentar: comment }))
+              setMessage(await command({ type: 'return_character', character: f.id, comment: comment }))
               setComment('')
             }}
           >
@@ -290,7 +280,7 @@ function Check({
       {(isOwner || isGm) && (
         <div className="knopf-reihe">
           <button onClick={edit}>Bearbeiten</button>
-          <button className="leise" onClick={async () => setMessage(await command({ typ: 'figur_loeschen', figur: f.id }))}>
+          <button className="leise" onClick={async () => setMessage(await command({ type: 'delete_character', character: f.id }))}>
             Entwurf löschen
           </button>
         </div>

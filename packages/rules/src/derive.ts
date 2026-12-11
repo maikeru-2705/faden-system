@@ -6,17 +6,17 @@ import type { CombatBonus, CombatUnit, MentalStats, Stats, Weapon, WeaponType } 
 
 /** Eigenschaften der Waffenarten (03 §2). Einzelne Waffen können sie überschreiben. */
 export const WEAPON_TYPE_TRAITS: Partial<Record<WeaponType, { minDamage?: number; followUpBonus?: number }>> = {
-  schwert: { followUpBonus: 0.2 },
-  axt: { minDamage: 5 },
+  sword: { followUpBonus: 0.2 },
+  axe: { minDamage: 5 },
 }
 
 const bonus = (u: CombatUnit, key: keyof CombatBonus): number => u.bonus?.[key] ?? 0
 
 /** Flieger bekommen keine Geländeboni (01 §4.1). */
-const terrainOf = (u: CombatUnit) => (u.movement === 'flieger' || !u.terrain ? { avoid: 0, def: 0, res: 0 } : u.terrain)
+const terrainOf = (u: CombatUnit) => (u.movement === 'flier' || !u.terrain ? { avoid: 0, def: 0, res: 0 } : u.terrain)
 
-export const isMagic = (w: Weapon | null): boolean => w?.damage === 'magisch'
-export const canAttackWith = (w: Weapon | null): w is Weapon => w !== null && w.type !== 'stab'
+export const isMagic = (w: Weapon | null): boolean => w?.damage === 'magical'
+export const canAttackWith = (w: Weapon | null): w is Weapon => w !== null && w.type !== 'staff'
 
 export const minDamageOf = (w: Weapon): number => w.minDamage ?? WEAPON_TYPE_TRAITS[w.type]?.minDamage ?? 0
 export const followUpBonusOf = (w: Weapon): number => w.followUpBonus ?? WEAPON_TYPE_TRAITS[w.type]?.followUpBonus ?? 0
@@ -67,9 +67,9 @@ export function attackPower(u: CombatUnit, defender?: CombatUnit): number {
 }
 
 /** Schutz (gegen physisch) bzw. Abwehr (gegen magisch), inkl. Gelände. */
-export function protection(u: CombatUnit, against: 'physisch' | 'magisch'): number {
+export function protection(u: CombatUnit, against: 'physical' | 'magical'): number {
   const t = terrainOf(u)
-  return against === 'physisch' ? u.stats.def + t.def + bonus(u, 'prot') : u.stats.res + t.res + bonus(u, 'prot')
+  return against === 'physical' ? u.stats.def + t.def + bonus(u, 'prot') : u.stats.res + t.res + bonus(u, 'prot')
 }
 
 /** Treffer: physisch Hit + Dex, magisch Hit + ⌊(Dex + Lck) / 2⌋. */
@@ -105,9 +105,9 @@ export function healAmount(u: CombatUnit, staff: Weapon): number {
 /** Mentale Werte (01 §1.3). */
 export function mentalStats(aptitude: MentalStats, classBonus: MentalStats, s: Stats): MentalStats {
   return {
-    wissen: aptitude.wissen + classBonus.wissen + floor((s.mag + s.dex) / 3),
-    weisheit: aptitude.weisheit + classBonus.weisheit + floor((s.res + s.lck) / 3),
-    wille: aptitude.wille + classBonus.wille + floor((s.def + s.str) / 3),
-    wunsch: aptitude.wunsch + classBonus.wunsch + floor((s.cha + s.lck) / 3),
+    knowledge: aptitude.knowledge + classBonus.knowledge + floor((s.mag + s.dex) / 3),
+    wisdom: aptitude.wisdom + classBonus.wisdom + floor((s.res + s.lck) / 3),
+    will: aptitude.will + classBonus.will + floor((s.def + s.str) / 3),
+    wish: aptitude.wish + classBonus.wish + floor((s.cha + s.lck) / 3),
   }
 }

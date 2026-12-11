@@ -12,23 +12,23 @@ import { sfx } from '../klang/sfx.ts'
 import { useKeyLayer } from '../hooks/useKeyLayer.ts'
 import { useDialogFocus } from '../hooks/useDialogFocus.ts'
 
-type DialogueEvent = Extract<StoredEvent['ereignis'], { typ: 'gespraech/gezeigt' }>
+type DialogueEvent = Extract<StoredEvent['event'], { type: 'dialogue/shown' }>
 interface Speaker {
   name: string
-  kuerzel: string
-  seite: 'spieler' | 'gegner'
-  bild: ReturnType<typeof dialogueImage>
+  abbreviation: string
+  side: 'player' | 'enemy'
+  image: ReturnType<typeof dialogueImage>
 }
 export interface RunningDialogue {
   seq: number
-  zeilen: Array<{ wer: Speaker; text: string }>
+  rows: Array<{ who: Speaker; text: string }>
 }
 
-const imageKey = (e: UnitState) => (e.quelle.kind === 'figur' ? `figur_${e.quelle.id}` : `gegner_${e.quelle.vorlage}`)
+const imageKey = (e: UnitState) => (e.source.kind === 'character' ? `figur_${e.source.id}` : `gegner_${e.source.template}`)
 
 function speaker(e: UnitState | undefined, images: Record<string, number>, gameState: GameState, fallback: string): Speaker {
-  if (!e) return { name: fallback, kuerzel: fallback.slice(0, 2), seite: 'gegner', bild: null }
-  return { name: e.name, kuerzel: e.kuerzel, seite: e.seite, bild: dialogueImage(imageKey(e), images, gameState) }
+  if (!e) return { name: fallback, abbreviation: fallback.slice(0, 2), side: 'enemy', image: null }
+  return { name: e.name, abbreviation: e.abbreviation, side: e.side, image: dialogueImage(imageKey(e), images, gameState) }
 }
 
 /** Neue Gespräche aus dem Protokoll in eine Schlange (nur was ab jetzt live passiert). */
@@ -42,27 +42,27 @@ export function useCombatDialogues(log: StoredEvent[], gameState: GameState, ima
       return
     }
     if (last < seen.current) seen.current = last
-    const isNew = log.filter((e) => e.seq > seen.current! && e.ereignis.typ === 'gespraech/gezeigt')
+    const isNew = log.filter((e) => e.seq > seen.current! && e.event.type === 'dialogue/shown')
     seen.current = Math.max(seen.current, last)
     if (!isNew.length) return
     const dialogues = isNew.map((e) => {
-      const ev = e.ereignis as DialogueEvent
-      const g = speaker(gameState.einheiten[ev.gegner], images, gameState, 'Gegner')
-      const h = speaker(gameState.einheiten[ev.held], images, gameState, 'Held')
-      return { seq: e.seq, zeilen: ev.zeilen.map((z) => ({ wer: z.sprecher === 'gegner' ? g : h, text: z.text })) }
+      const ev = e.event as DialogueEvent
+      const g = speaker(gameState.units[ev.enemies], images, gameState, 'Gegner')
+      const h = speaker(gameState.units[ev.hero], images, gameState, 'Held')
+      return { seq: e.seq, rows: ev.rows.map((z) => ({ who: z.speaker === 'enemy' ? g : h, text: z.text })) }
     })
     setQueue((s) => [...s, ...dialogues])
   }, [log, gameState, images])
   const further = useCallback(() => setQueue((s) => s.slice(1)), [])
-  return { aktuell: queue[0] ?? null, weiter: further }
+  return { current: queue[0] ?? null, further: further }
 }
 
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export function CombatDialogue({ gespraech: dialogue, fertig: done }: { gespraech: RunningDialogue; fertig: () => void }) {
+export function CombatDialogue({ dialogue: dialogue, done: done }: { dialogue: RunningDialogue; done: () => void }) {
   const [i, setI] = useState(0)
   const [visible, setVisible] = useState(0)
-  const line = dialogue.zeilen[i]!
+  const line = dialogue.rows[i]!
   const whole = visible >= line.text.length
 
   // Schreibmaschine: Buchstabe für Buchstabe (ohne Bewegung: sofort ganz)
@@ -73,14 +73,14 @@ export function CombatDialogue({ gespraech: dialogue, fertig: done }: { gespraec
     return () => clearInterval(t)
   }, [line])
   useEffect(() => {
-    sfx('zielansage')
+    sfx('objective')
   }, [i])
 
   const further = useCallback(() => {
     if (!whole) return setVisible(line.text.length)
-    if (i + 1 < dialogue.zeilen.length) setI(i + 1)
+    if (i + 1 < dialogue.rows.length) setI(i + 1)
     else done()
-  }, [whole, i, dialogue.zeilen.length, line.text.length, done])
+  }, [whole, i, dialogue.rows.length, line.text.length, done])
 
   const dialogRef = useRef<HTMLDivElement>(null)
   useDialogFocus(dialogRef)
@@ -94,21 +94,21 @@ export function CombatDialogue({ gespraech: dialogue, fertig: done }: { gespraec
     { level: 'scene' },
   )
 
-  const side = line.wer.seite === 'spieler' ? 'links' : 'rechts'
+  const side = line.who.side === 'player' ? 'links' : 'rechts'
   // Erste Zeile dieses Sprechers in Folge: solange er spricht, bleibt die Blase (kein neues Hereinfahren)
   let run = i
-  while (run > 0 && dialogue.zeilen[run - 1]!.wer === line.wer) run--
+  while (run > 0 && dialogue.rows[run - 1]!.who === line.who) run--
   return (
-    <div className="gespraech-hintergrund" ref={dialogRef} role="dialog" aria-modal="true" aria-label={`Gespräch: ${line.wer.name}`} onClick={further}>
-      <div className={`gespraech ${side} ${line.wer.seite}`} key={run}>
+    <div className="gespraech-hintergrund" ref={dialogRef} role="dialog" aria-modal="true" aria-label={`Gespräch: ${line.who.name}`} onClick={further}>
+      <div className={`gespraech ${side} ${line.who.side}`} key={run}>
         <div
-          className={`gespraech-gesicht ${line.wer.bild?.ausschnitt?.form ?? 'quadrat'} ${line.wer.bild ? '' : 'ohne-bild'}`}
-          style={line.wer.bild ? cropStyle(line.wer.bild.url, line.wer.bild.ausschnitt) : undefined}
+          className={`gespraech-gesicht ${line.who.image?.crop?.form ?? 'square'} ${line.who.image ? '' : 'ohne-bild'}`}
+          style={line.who.image ? cropStyle(line.who.image.url, line.who.image.crop) : undefined}
         >
-          {!line.wer.bild && line.wer.kuerzel}
+          {!line.who.image && line.who.abbreviation}
         </div>
         <div className="gespraech-blase">
-          <div className="gespraech-name">{line.wer.name}</div>
+          <div className="gespraech-name">{line.who.name}</div>
           <p className="gespraech-text" aria-live="polite">
             {line.text.slice(0, visible)}
             <span className="gespraech-rest" aria-hidden="true">

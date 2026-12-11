@@ -49,11 +49,11 @@ export const MENTAL_EXPLANATION: Record<string, string> = {
 export const explanation = (name: string): string | undefined => COMBAT_EXPLANATION[name] ?? MENTAL_EXPLANATION[name]
 
 /** Erstarrung (04 §1): Stufen 1–4, die Wirkungen addieren sich. */
-export const TORPOR_LEVELS: ReadonlyArray<{ stufe: number; kurz: string; text: string }> = [
-  { stufe: 1, kurz: 'Treffer −10', text: 'Treffer −10 und −20 auf alle Proben (die SL rechnet es ein). Manche Gegner treffen Erstarrte härter.' },
-  { stufe: 2, kurz: 'Mov halbiert', text: 'Bewegung halbiert (abgerundet).' },
-  { stufe: 3, kurz: 'kein Gegenangriff', text: 'Kein Gegenangriff mehr, wenn die Figur angegriffen wird.' },
-  { stufe: 4, kurz: 'handlungsunfähig', text: 'Ganz erstarrt: kein Zug mehr, bis die Erstarrung sinkt.' },
+export const TORPOR_LEVELS: ReadonlyArray<{ level: number; short: string; text: string }> = [
+  { level: 1, short: 'Treffer −10', text: 'Treffer −10 und −20 auf alle Proben (die SL rechnet es ein). Manche Gegner treffen Erstarrte härter.' },
+  { level: 2, short: 'Mov halbiert', text: 'Bewegung halbiert (abgerundet).' },
+  { level: 3, short: 'kein Gegenangriff', text: 'Kein Gegenangriff mehr, wenn die Figur angegriffen wird.' },
+  { level: 4, short: 'handlungsunfähig', text: 'Ganz erstarrt: kein Zug mehr, bis die Erstarrung sinkt.' },
 ]
 
 export const TORPOR_REMOVAL =
@@ -61,14 +61,14 @@ export const TORPOR_REMOVAL =
 
 /** Was Erstarrung auf dieser Stufe bewirkt (alle Stufen bis dahin). */
 export function torporEffect(level: number): string {
-  return TORPOR_LEVELS.filter((s) => s.stufe <= level)
-    .map((s) => s.kurz)
+  return TORPOR_LEVELS.filter((s) => s.level <= level)
+    .map((s) => s.short)
     .join(', ')
 }
 
 /** Tooltip-Text: aktuelle Stufe, ihre Wirkung, alle Stufen im Überblick, wie man sie loswird. */
 export function torporTooltip(level: number): string {
   const head = level > 0 ? `Erstarrung ${level} von 4: ${torporEffect(level)}.` : 'Keine Erstarrung.'
-  const list = TORPOR_LEVELS.map((s) => `${s.stufe === level ? '▶' : '  '} Stufe ${s.stufe}: ${s.text}`).join('\n')
+  const list = TORPOR_LEVELS.map((s) => `${s.level === level ? '▶' : '  '} Stufe ${s.level}: ${s.text}`).join('\n')
   return `${head}\nDie Wirkungen addieren sich:\n${list}\n${TORPOR_REMOVAL}`
 }

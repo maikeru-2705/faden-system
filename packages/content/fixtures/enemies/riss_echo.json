@@ -1,0 +1,42 @@
+{
+  "id": "riss_echo",
+  "name": "Riss-Echo",
+  "category": "einzigartige",
+  "family": "unique",
+  "role": "standard",
+  "base": {
+    "hp": 18,
+    "str": 0,
+    "mag": 7,
+    "spd": 6,
+    "dex": 6,
+    "def": 2,
+    "res": 5,
+    "lck": 1,
+    "cha": 0
+  },
+  "growthRates": {
+    "hp": 60,
+    "str": 0,
+    "mag": 50,
+    "spd": 40,
+    "dex": 40,
+    "def": 10,
+    "res": 40,
+    "lck": 10,
+    "cha": 0
+  },
+  "line": [
+    {
+      "fromLevel": 1,
+      "classId": "lore_traumfresser",
+      "weapon": "sog"
+    }
+  ],
+  "tags": [],
+  "actionsPerPhase": 1,
+  "abilities": ["koerperlos"],
+  "dialogues": [],
+  "old5e": "Wraith / Specter (umgefärbt)",
+  "description": "Das Echo eines Kriegers, der vor Jahrhunderten im Riss fiel. Schwebt, zieht Kraft, kennt nur seine letzte Schlacht."
+}

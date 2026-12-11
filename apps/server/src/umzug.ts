@@ -7,15 +7,15 @@
 import { existsSync } from 'node:fs'
 import { ContentError, coreData, loadContent, withOwnContent } from '@faden/content'
 import { hasContent, CONTENT_KINDS, loadContentFiles, emptyContent } from '@faden/content/dateien'
-import type { Database } from './db.ts'
+import { CONFIG, type Database } from './db.ts'
 
 export type MigrationResult =
-  { art: 'keiner' } | { art: 'umgezogen'; anzahl: number; quellen: string[] } | { art: 'fehler'; probleme: string[]; quellen: string[] }
+  { kind: 'nobody' } | { kind: 'migrated'; count: number; sources: string[] } | { kind: 'error'; problems: string[]; sources: string[] }
 
 export function migrateContentFiles(db: Database, candidates: Array<string | undefined>): MigrationResult {
-  if (db.contentCount() > 0 || db.config('inhalte_umgezogen')) return { art: 'keiner' }
+  if (db.contentCount() > 0 || db.config(CONFIG.contentMigrated)) return { kind: 'nobody' }
   const sources = candidates.filter((q): q is string => !!q && existsSync(q) && hasContent(q))
-  if (sources.length === 0) return { art: 'keiner' }
+  if (sources.length === 0) return { kind: 'nobody' }
   const together = emptyContent()
   const readErrors: string[] = []
   for (const q of sources) {
@@ -33,17 +33,17 @@ export function migrateContentFiles(db: Database, candidates: Array<string | und
       together[kind] = [...(together[kind] as Array<{ id: string }>).filter((x) => !ids.has(x.id)), ...isNew]
     }
   }
-  if (readErrors.length) return { art: 'fehler', probleme: readErrors, quellen: sources }
+  if (readErrors.length) return { kind: 'error', problems: readErrors, sources: sources }
   try {
     const c = loadContent(withOwnContent(coreData(), together))
     const changes = CONTENT_KINDS.flatMap((kind) =>
-      (together[kind] as Array<{ id: string }>).map((x) => ({ art: kind, id: x.id, daten: (c[kind] as ReadonlyMap<string, unknown>).get(x.id) ?? x })),
+      (together[kind] as Array<{ id: string }>).map((x) => ({ kind: kind, id: x.id, data: (c[kind] as ReadonlyMap<string, unknown>).get(x.id) ?? x })),
     )
     db.writeContent(changes)
-    db.setConfig('inhalte_umgezogen', JSON.stringify({ zeit: new Date().toISOString(), quellen: sources }))
-    return { art: 'umgezogen', anzahl: changes.length, quellen: sources }
+    db.setConfig(CONFIG.contentMigrated, JSON.stringify({ time: new Date().toISOString(), sources: sources }))
+    return { kind: 'migrated', count: changes.length, sources: sources }
   } catch (err) {
-    if (err instanceof ContentError) return { art: 'fehler', probleme: err.problems, quellen: sources }
+    if (err instanceof ContentError) return { kind: 'error', problems: err.problems, sources: sources }
     throw err
   }
 }

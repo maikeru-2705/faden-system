@@ -3,7 +3,7 @@
  */
 export const EXP_PER_LEVEL = 100
 
-export type EnemyRole = 'fussvolk' | 'standard' | 'elite' | 'boss'
+export type EnemyRole = 'footsoldier' | 'standard' | 'elite' | 'boss'
 
 export function expForExchange(ownLevel: number, enemyLevel: number): number {
   return Math.max(1, 10 + (enemyLevel - ownLevel))

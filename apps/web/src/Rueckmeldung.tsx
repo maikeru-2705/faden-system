@@ -7,18 +7,19 @@ import { describe } from './inhalt.ts'
 import { sfx, type Sound } from './klang/sfx.ts'
 
 /** „Spielerphase“ / „Gegnerphase“ fegt über den Bildschirm, wenn die Phase wechselt. */
-export function PhaseBanner({ stand: gameState }: { stand: GameState }) {
+export function PhaseBanner({ state: gameState }: { state: GameState }) {
   const before = useRef<string | null | undefined>(undefined)
-  const [banner, setBanner] = useState<{ phase: string; runde: number; n: number } | null>(null)
+  const [banner, setBanner] = useState<{ phase: string; round: number; n: number } | null>(null)
   useEffect(() => {
     // Erst nach Aufstellung und Zielansage (E-125): das Banner kommt mit der Musik
-    const now = gameState.begegnung && !gameState.aufstellung && !gameState.zielAnsage ? `${gameState.begegnung}:${gameState.runde}:${gameState.phase}` : null
+    const now =
+      gameState.encounter && !gameState.deployment && !gameState.targetAnnouncement ? `${gameState.encounter}:${gameState.round}:${gameState.phase}` : null
     if (before.current !== undefined && now && now !== before.current) {
-      setBanner((b) => ({ phase: gameState.phase, runde: gameState.runde, n: (b?.n ?? 0) + 1 }))
-      sfx(gameState.phase === 'spieler' ? 'phase_spieler' : 'phase_gegner')
+      setBanner((b) => ({ phase: gameState.phase, round: gameState.round, n: (b?.n ?? 0) + 1 }))
+      sfx(gameState.phase === 'player' ? 'phase_player' : 'phase_enemy')
     }
     before.current = now
-  }, [gameState.begegnung, gameState.runde, gameState.phase, gameState.aufstellung, gameState.zielAnsage])
+  }, [gameState.encounter, gameState.round, gameState.phase, gameState.deployment, gameState.targetAnnouncement])
   useEffect(() => {
     if (!banner) return
     const t = setTimeout(() => setBanner(null), 1700)
@@ -28,8 +29,8 @@ export function PhaseBanner({ stand: gameState }: { stand: GameState }) {
   return (
     <div className={`phasen-banner ${banner.phase}`} key={banner.n} role="status" aria-live="polite">
       <div className="phasen-band">
-        <span className="phasen-titel">{banner.phase === 'spieler' ? 'Spielerphase' : 'Gegnerphase'}</span>
-        <span className="phasen-runde">Runde {banner.runde}</span>
+        <span className="phasen-titel">{banner.phase === 'player' ? 'Spielerphase' : 'Gegnerphase'}</span>
+        <span className="phasen-runde">Runde {banner.round}</span>
       </div>
     </div>
   )
@@ -37,24 +38,24 @@ export function PhaseBanner({ stand: gameState }: { stand: GameState }) {
 
 /** Klang je Ereignis (Kämpfe klingen in der Szene bzw. beim Treffer auf der Karte). */
 const EVENT_SOUND: Record<string, Sound> = {
-  'einheit/bewegt': 'schritt',
-  heilung: 'heilen',
-  'gegenstand/benutzt': 'heilen',
-  wachgeruettelt: 'heilen',
-  'objekt/geoeffnet': 'tuer',
-  'verstaerkung/eingetroffen': 'verstaerkung',
-  'figur/aufstieg': 'aufstieg',
-  'figur/gelernt': 'aufstieg',
-  'einheit/gerettet': 'waehlen',
-  'einheit/abgesetzt': 'waehlen',
-  'einheit/versetzt': 'schritt',
-  'einheit/zurueckgenommen': 'zurueck',
-  'aktion/eingesetzt': 'hinweis',
-  'aktion/wirkung': 'hinweis',
-  'einheit/erschienen': 'verstaerkung',
-  'einheit/zustand': 'hinweis',
-  chat: 'hinweis',
-  probe: 'hinweis',
+  'unit/moved': 'step',
+  healing: 'heal',
+  'item/used': 'heal',
+  roused: 'heal',
+  'object/opened': 'door',
+  'reinforcement/arrived': 'reinforcement',
+  'character/leveled_up': 'level_up',
+  'character/learned': 'level_up',
+  'unit/rescued': 'select',
+  'unit/dropped': 'select',
+  'unit/relocated': 'step',
+  'unit/withdrawn': 'back',
+  'action/used': 'hint',
+  'action/effect': 'hint',
+  'unit/appeared': 'reinforcement',
+  'unit/status': 'hint',
+  chat: 'hint',
+  check: 'hint',
 }
 
 /** Spielt zu live eintreffenden Ereignissen einen Klang (höchstens einen je Art und Schub). */
@@ -71,7 +72,7 @@ export function useEventSounds(log: StoredEvent[]) {
     const isNew = log.filter((e) => e.seq > seen.current!)
     seen.current = Math.max(seen.current, last)
     // Sieg/Niederlage klingen mit ihrer Einblendung (E-139, Spiel.tsx), nicht schon hier mitten in der Kampfszene
-    const sounds = new Set(isNew.map((e) => EVENT_SOUND[e.ereignis.typ]).filter((k): k is Sound => !!k))
+    const sounds = new Set(isNew.map((e) => EVENT_SOUND[e.event.type]).filter((k): k is Sound => !!k))
     // Phasenwechsel hat seinen eigenen Klang im Banner; Schritte der Gegnerphase nicht stapeln
     let i = 0
     for (const k of sounds) sfx(k, i++ * 0.12)
@@ -80,34 +81,34 @@ export function useEventSounds(log: StoredEvent[]) {
 
 /** Ereignisse, die als Randhinweis erscheinen (Kämpfe zeigt die Szene, Bewegung sieht man auf der Karte). */
 const HINT_TYPES = new Set([
-  'begegnung/gestartet',
-  'begegnung/beendet',
-  'heilung',
-  'wachgeruettelt',
-  'gegenstand/benutzt',
-  'einheit/gerettet',
-  'einheit/abgesetzt',
-  'objekt/geoeffnet',
-  'aktion/eingesetzt',
-  'aktion/wirkung',
-  'einheit/erschienen',
-  'einheit/zustand',
-  'verstaerkung/eingetroffen',
-  'phase/effekte',
-  'probe',
+  'encounter/started',
+  'encounter/ended',
+  'healing',
+  'roused',
+  'item/used',
+  'unit/rescued',
+  'unit/dropped',
+  'object/opened',
+  'action/used',
+  'action/effect',
+  'unit/appeared',
+  'unit/status',
+  'reinforcement/arrived',
+  'phase/effects',
+  'check',
   'chat',
-  'figur/freigegeben',
-  'figur/eingereicht',
+  'character/released',
+  'character/submitted',
 ])
 
 interface Hint {
   seq: number
   text: string
-  art: string
+  kind: string
 }
 
 /** Randhinweise oben rechts: kommen herein, bleiben ein paar Sekunden, gleiten hinaus. */
-export function EdgeHints({ protokoll: log, stand: gameState, ichName: myName }: { protokoll: StoredEvent[]; stand: GameState; ichName: string | undefined }) {
+export function EdgeHints({ log: log, state: gameState, myName: myName }: { log: StoredEvent[]; state: GameState; myName: string | undefined }) {
   const seen = useRef<number | null>(null)
   const [list, setList] = useState<Hint[]>([])
   useEffect(() => {
@@ -118,10 +119,10 @@ export function EdgeHints({ protokoll: log, stand: gameState, ichName: myName }:
     }
     // Nach „Zurücknehmen“ ist das Protokoll kürzer: dort weiterzählen
     if (last < seen.current) seen.current = last
-    const isNew = log.filter((e) => e.seq > seen.current! && HINT_TYPES.has(e.ereignis.typ) && !(e.ereignis.typ === 'chat' && e.von === myName))
+    const isNew = log.filter((e) => e.seq > seen.current! && HINT_TYPES.has(e.event.type) && !(e.event.type === 'chat' && e.from === myName))
     seen.current = Math.max(seen.current, last)
     if (isNew.length === 0) return
-    setList((l) => [...l, ...isNew.map((e) => ({ seq: e.seq, text: describe(e, gameState), art: e.ereignis.typ.split('/')[0]! }))].slice(-4))
+    setList((l) => [...l, ...isNew.map((e) => ({ seq: e.seq, text: describe(e, gameState), kind: e.event.type.split('/')[0]! }))].slice(-4))
     // stand absichtlich nicht als Abhängigkeit: Texte mit dem Stand beim Eintreffen
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [log])
@@ -134,7 +135,7 @@ export function EdgeHints({ protokoll: log, stand: gameState, ichName: myName }:
   return (
     <div className="randhinweise" aria-live="polite">
       {list.map((h) => (
-        <div key={h.seq} className={`randhinweis art-${h.art}`} onClick={() => setList((l) => l.filter((x) => x.seq !== h.seq))}>
+        <div key={h.seq} className={`randhinweis art-${h.kind}`} onClick={() => setList((l) => l.filter((x) => x.seq !== h.seq))}>
           {h.text}
         </div>
       ))}

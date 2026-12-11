@@ -1,0 +1,42 @@
+{
+  "id": "treibender",
+  "name": "Treibender",
+  "category": "wunschlose",
+  "family": "wishless",
+  "role": "footsoldier",
+  "base": {
+    "hp": 22,
+    "str": 5,
+    "mag": 0,
+    "spd": 2,
+    "dex": 4,
+    "def": 2,
+    "res": 0,
+    "lck": 0,
+    "cha": 0
+  },
+  "growthRates": {
+    "hp": 95,
+    "str": 40,
+    "mag": 0,
+    "spd": 15,
+    "dex": 25,
+    "def": 20,
+    "res": 5,
+    "lck": 0,
+    "cha": 0
+  },
+  "line": [
+    {
+      "fromLevel": 1,
+      "classId": "lore_wunschlos",
+      "weapon": "leere_haende"
+    }
+  ],
+  "tags": [],
+  "actionsPerPhase": 1,
+  "abilities": ["erstarrung_bei_treffer", "name_dringt_durch"],
+  "dialogues": [],
+  "old5e": "Treibender (HG ½)",
+  "description": "Langsam, zäh, viele. Jeder ein Mensch, den man zurückholen könnte."
+}

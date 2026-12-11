@@ -43,30 +43,30 @@ const BASE = { phys: st(22, 7, 4, 7, 6, 6, 4, 4, 4), mag: st(20, 4, 8, 6, 5, 4, 
 /** Persönliches Wachstum (350 % verteilt, 02 §2, E-51). */
 const GROWTH = { phys: st(80, 55, 5, 50, 45, 40, 20, 35, 20), mag: st(60, 5, 60, 40, 40, 20, 50, 45, 30) }
 
-const CHECK_LEVEL: Record<CharClass['stufe'], number> = { grund: 1, anfaenger: 10, spezialist: 25, fortgeschritten: 38, meister: 45, lore: 1 }
+const CHECK_LEVEL: Record<CharClass['level'], number> = { base: 1, beginner: 10, specialist: 25, advanced: 38, master: 45, lore: 1 }
 const WEAPON_PER_TYPE: Partial<Record<WeaponType, [string, string, string]>> = {
-  schwert: ['eisenschwert', 'stahlschwert', 'silberschwert'],
-  lanze: ['eisenlanze', 'stahllanze', 'silberlanze'],
-  axt: ['eisenaxt', 'stahlaxt', 'silberaxt'],
-  bogen: ['eisenbogen', 'stahlbogen', 'silberbogen'],
-  faust: ['eisenfaust', 'stahlfaust', 'silberfaust'],
-  wunschmagie: ['funke', 'lichtstrahl', 'morgenlicht'],
-  willensmagie: ['glut', 'flamme', 'lohe'],
+  sword: ['eisenschwert', 'stahlschwert', 'silberschwert'],
+  lance: ['eisenlanze', 'stahllanze', 'silberlanze'],
+  axe: ['eisenaxt', 'stahlaxt', 'silberaxt'],
+  bow: ['eisenbogen', 'stahlbogen', 'silberbogen'],
+  fist: ['eisenfaust', 'stahlfaust', 'silberfaust'],
+  wish_magic: ['funke', 'lichtstrahl', 'morgenlicht'],
+  will_magic: ['glut', 'flamme', 'lohe'],
 }
 const weaponLevel = (lvl: number) => (lvl < 20 ? 0 : lvl < 35 ? 1 : 2)
-const ENEMIES = ['soldat', 'soeldner', 'kaempfer', 'bogenschuetze', 'ritter', 'flieger', 'wunschmagier', 'willensmagier']
+const ENEMIES = ['soldat', 'soeldner', 'kaempfer', 'bogenschuetze', 'ritter', 'flier', 'wunschmagier', 'willensmagier']
 
 // ── Helden bauen ──────────────────────────────────────────────────────────
-const isMagicClass = (k: CharClass) => ['wunschmagie', 'willensmagie', 'stab'].includes(k.waffen.haupt[0]!)
+const isMagicClass = (k: CharClass) => ['wish_magic', 'will_magic', 'staff'].includes(k.weapons.main[0]!)
 
 function hero(k: CharClass, lvl: number): CombatUnit | null {
   const p = isMagicClass(k) ? 'mag' : 'phys'
   const growth = { ...GROWTH[p] }
-  for (const s of STAT_KEYS) growth[s] += k.wachstum[s] ?? 0
+  for (const s of STAT_KEYS) growth[s] += k.growthRates[s] ?? 0
   const maxPersonal = { ...BASE[p] }
-  for (const s of STAT_KEYS) maxPersonal[s] = classCap(k, s) - (k.modifikatoren[s] ?? 0)
+  for (const s of STAT_KEYS) maxPersonal[s] = classCap(k, s) - (k.modifiers[s] ?? 0)
   const personal = expectedStats(BASE[p], growth, lvl - 1, maxPersonal)
-  const kind = [...k.waffen.haupt, ...k.waffen.neben].find((a) => WEAPON_PER_TYPE[a])
+  const kind = [...k.weapons.main, ...k.weapons.beside].find((a) => WEAPON_PER_TYPE[a])
   if (!kind) return null
   return unitFromClass(c, k.name, k.id, personal, WEAPON_PER_TYPE[kind]![weaponLevel(lvl)])
 }
@@ -129,15 +129,15 @@ out(
 )
 out('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|')
 
-const playable = [...c.klassen.values()].filter((k) => k.spielbar)
+const playable = [...c.classes.values()].filter((k) => k.playable)
 for (const k of playable) {
-  const lvl = CHECK_LEVEL[k.stufe]
+  const lvl = CHECK_LEVEL[k.level]
   const h = hero(k, lvl)
   if (!h || !canAttackWith(h.weapon)) {
-    out(`| ${k.name} | ${k.stufe} | ${lvl} | – | – | – | – | – | – | – | – | – | – | – | – | (kein Angriff) |`)
+    out(`| ${k.name} | ${k.level} | ${lvl} | – | – | – | – | – | – | – | – | – | – | – | – | (kein Angriff) |`)
     continue
   }
-  const enemies = ENEMIES.filter((id) => c.gegner.get(id)!.linie[0]!.abStufe <= lvl).map((id) => enemyUnit(c, id, lvl))
+  const enemies = ENEMIES.filter((id) => c.enemies.get(id)!.line[0]!.fromLevel <= lvl).map((id) => enemyUnit(c, id, lvl))
   const mine = enemies.map((e) => duel(h, e)!)
   const theirs = enemies.map((e) => duel(e, h)).filter((d): d is Duel => d !== null)
   const doubles = enemies
@@ -145,7 +145,7 @@ for (const k of playable) {
     .map((e) => e.name.split(' ')[0])
     .join(', ')
 
-  const atk = h.weapon.damage === 'magisch' ? h.stats.mag + h.weapon.mt : h.stats.str + h.weapon.mt
+  const atk = h.weapon.damage === 'magical' ? h.stats.mag + h.weapon.mt : h.stats.str + h.weapon.mt
   const killEx = avg(mine.map((d) => d.exchanges))
   const finite = theirs.filter((d) => Number.isFinite(d.exchanges))
   const dieEx = avg(finite.map((d) => d.exchanges))
@@ -157,7 +157,7 @@ for (const k of playable) {
     .map((e) => e.name.split(' ')[0])
     .join(', ')
   out(
-    `| ${k.name} | ${k.stufe} | ${lvl} | ${h.stats.hp} | ${atk} | ${attackSpeed(h)} | ${hitRate(h)} | ${avoid(h)} | ${h.stats.def}/${h.stats.res} | ` +
+    `| ${k.name} | ${k.level} | ${lvl} | ${h.stats.hp} | ${atk} | ${attackSpeed(h)} | ${hitRate(h)} | ${avoid(h)} | ${h.stats.def}/${h.stats.res} | ` +
       `${f0(avg(mine.map((d) => d.hit)))} | ${f1(avg(mine.map((d) => d.dmg)))} | ${f1(killEx)} | ${f0(avg(theirs.map((d) => d.hit)))} | ${f1(dieEx)} | ${immune || '–'} | ${doubles || '–'} |`,
   )
 
@@ -187,7 +187,7 @@ const HEIR_ENEMIES: Array<[string, number]> = [
 ]
 out()
 // Begleiter (Lio, Jorin, E-129) haben Stufen der Kampagne, nicht des One-Shots
-const heirCharacters = [...c.figuren.values()].filter((f) => !f.begleiter)
+const heirCharacters = [...c.characters.values()].filter((f) => !f.companion)
 out('## Erben (One-Shot) gegen die Gegner des One-Shots')
 out()
 out(
@@ -201,8 +201,8 @@ for (const f of heirCharacters) {
   const m = characterMental(c, f.id)
   const s = u.stats
   out(
-    `| ${f.name.split(' ')[0]} | ${c.klassen.get(f.pfad.at(-1)!)!.name} | ${s.hp} | ${s.str} | ${s.mag} | ${s.spd} | ${s.dex} | ${s.def} | ${s.res} | ${s.lck} | ${s.cha} | ` +
-      `${attackSpeed(u)} | ${avoid(u)} | ${m.wissen} | ${m.weisheit} | ${m.wille} | ${m.wunsch} |`,
+    `| ${f.name.split(' ')[0]} | ${c.classes.get(f.path.at(-1)!)!.name} | ${s.hp} | ${s.str} | ${s.mag} | ${s.spd} | ${s.dex} | ${s.def} | ${s.res} | ${s.lck} | ${s.cha} | ` +
+      `${attackSpeed(u)} | ${avoid(u)} | ${m.knowledge} | ${m.wisdom} | ${m.will} | ${m.wish} |`,
   )
 }
 out()
@@ -226,14 +226,14 @@ out('## Gegner je Stufe')
 out()
 out('| Gegner | Lv | Klasse | Waffe | HP | Str | Mag | Spd | Dex | Def | Res | Lck | AT | Treffer | Krit |')
 out('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|')
-for (const g of c.gegner.values()) {
+for (const g of c.enemies.values()) {
   for (const lvl of [1, 10, 25, 38, 45]) {
-    if (lvl < g.linie[0]!.abStufe) continue
+    if (lvl < g.line[0]!.fromLevel) continue
     const e = enemyUnit(c, g.id, lvl)
     const s = e.stats
-    const step = [...g.linie].reverse().find((x) => x.abStufe <= lvl)!
+    const step = [...g.line].reverse().find((x) => x.fromLevel <= lvl)!
     out(
-      `| ${g.name} | ${lvl} | ${c.klassen.get(step.klasse)!.name} | ${e.weapon?.name ?? '–'} | ${s.hp} | ${s.str} | ${s.mag} | ${s.spd} | ${s.dex} | ${s.def} | ${s.res} | ${s.lck} | ` +
+      `| ${g.name} | ${lvl} | ${c.classes.get(step.classId)!.name} | ${e.weapon?.name ?? '–'} | ${s.hp} | ${s.str} | ${s.mag} | ${s.spd} | ${s.dex} | ${s.def} | ${s.res} | ${s.lck} | ` +
         `${attackSpeed(e)} | ${canAttackWith(e.weapon) ? hitRate(e) : '–'} | ${canAttackWith(e.weapon) ? critRate(e) : '–'} |`,
     )
   }

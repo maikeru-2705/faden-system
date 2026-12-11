@@ -1,0 +1,42 @@
+{
+  "id": "vollstrecker",
+  "name": "Vollstrecker",
+  "category": "geschriebene",
+  "family": "written",
+  "role": "elite",
+  "base": {
+    "hp": 26,
+    "str": 9,
+    "mag": 0,
+    "spd": 6,
+    "dex": 9,
+    "def": 6,
+    "res": 3,
+    "lck": 0,
+    "cha": 0
+  },
+  "growthRates": {
+    "hp": 90,
+    "str": 55,
+    "mag": 0,
+    "spd": 35,
+    "dex": 55,
+    "def": 40,
+    "res": 20,
+    "lck": 0,
+    "cha": 0
+  },
+  "line": [
+    {
+      "fromLevel": 1,
+      "classId": "lore_geschrieben",
+      "weapon": "vollstreckerklinge"
+    }
+  ],
+  "tags": [],
+  "actionsPerPhase": 1,
+  "abilities": ["drehbuch_kennt_dich", "urteil", "vorbestimmter_schlag", "kristallzerfall"],
+  "dialogues": [],
+  "old5e": "Vollstrecker (CR 7)",
+  "description": "Vollstreckt, was geschrieben steht."
+}

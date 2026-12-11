@@ -1,3 +1,5 @@
 export * from './rng.ts'
 export * from './math.ts'
 export * from './kritAnimationen.ts'
+export * from './sounds.ts'
+export * from './exchange.ts'

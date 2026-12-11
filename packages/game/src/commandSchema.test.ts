@@ -4,44 +4,44 @@ import { parseCommand } from './commandSchema.ts'
 
 describe('parseCommand', () => {
   it.each([
-    { typ: 'bewegen', id: 'figur:bram', x: 4, y: 9 },
-    { typ: 'phase_beenden' },
-    { typ: 'begegnung_ausgang', art: null },
-    { typ: 'zuteilen', figur: 'bram', spieler: null },
-    { typ: 'sl_einheit', id: 'figur:bram', patch: { amBoden: null, hp: 1 } },
-    { typ: 'sl_einheit', id: 'g1', patch: { amBoden: { kind: 'countdown', remaining: 2, carried: false } } },
-    { typ: 'probe', wer: 'bram', wert: 'str', zahl: 40, schwierigkeit: 'schwer' },
-    { typ: 'marke_setzen', vorlage: 'geschriebener_soldat', stufe: 3, x: 1, y: 2 },
-    { typ: 'marke_setzen', figur: 'nima', x: 1, y: 2 },
-    { typ: 'training', figur: 'bram', art: 'beritten', menge: 10 },
-    { typ: 'figur_einreichen', erschaffung: emptyCreation() },
+    { type: 'move', id: 'figur:bram', x: 4, y: 9 },
+    { type: 'end_phase' },
+    { type: 'encounter_outcome', kind: null },
+    { type: 'assign', character: 'bram', player: null },
+    { type: 'gm_unit', id: 'figur:bram', patch: { downed: null, hp: 1 } },
+    { type: 'gm_unit', id: 'g1', patch: { downed: { kind: 'countdown', remaining: 2, carried: false } } },
+    { type: 'check', who: 'bram', value: 'str', number: 40, difficulty: 'hard' },
+    { type: 'place_marker', template: 'geschriebener_soldat', level: 3, x: 1, y: 2 },
+    { type: 'place_marker', character: 'nima', x: 1, y: 2 },
+    { type: 'training', character: 'bram', kind: 'cavalry', amount: 10 },
+    { type: 'submit_character', creation: emptyCreation() },
   ])('accepts $typ', (command) => {
-    expect(parseCommand(command)).toEqual({ ok: true, befehl: command })
+    expect(parseCommand(command)).toEqual({ ok: true, command: command })
   })
 
   it.each([
-    ['coordinates as text', { typ: 'bewegen', id: 'figur:bram', x: '4', y: 9 }],
-    ['fractional coordinates', { typ: 'bewegen', id: 'figur:bram', x: 4.5, y: 9 }],
-    ['a missing field', { typ: 'angreifen', id: 'figur:bram' }],
-    ['an unknown difficulty', { typ: 'probe', wer: 'bram', wert: 'str', zahl: 40, schwierigkeit: 'unmoeglich' }],
-    ['an unknown patch field', { typ: 'sl_einheit', id: 'g1', patch: { maxHp: 999 } }],
-    ['an over-long chat', { typ: 'chat', text: 'x'.repeat(5000) }],
-    ['a marker mixing both shapes badly', { typ: 'marke_setzen', x: 1, y: 2 }],
+    ['coordinates as text', { type: 'move', id: 'figur:bram', x: '4', y: 9 }],
+    ['fractional coordinates', { type: 'move', id: 'figur:bram', x: 4.5, y: 9 }],
+    ['a missing field', { type: 'attack', id: 'figur:bram' }],
+    ['an unknown difficulty', { type: 'check', who: 'bram', value: 'str', number: 40, difficulty: 'impossible' }],
+    ['an unknown patch field', { type: 'gm_unit', id: 'g1', patch: { maxHp: 999 } }],
+    ['an over-long chat', { type: 'chat', text: 'x'.repeat(5000) }],
+    ['a marker mixing both shapes badly', { type: 'place_marker', x: 1, y: 2 }],
   ])('rejects %s', (_what, command) => {
     expect(parseCommand(command).ok).toBe(false)
   })
 
   it('rejects unknown and missing command types', () => {
-    expect(parseCommand({ typ: 'alles_gewinnen' })).toEqual({ ok: false, fehler: 'Unbekannter Befehl.' })
-    expect(parseCommand(null)).toEqual({ ok: false, fehler: 'Unbekannter Befehl.' })
-    expect(parseCommand('bewegen')).toEqual({ ok: false, fehler: 'Unbekannter Befehl.' })
+    expect(parseCommand({ type: 'win_all' })).toEqual({ ok: false, error: 'Unbekannter Befehl.' })
+    expect(parseCommand(null)).toEqual({ ok: false, error: 'Unbekannter Befehl.' })
+    expect(parseCommand('move')).toEqual({ ok: false, error: 'Unbekannter Befehl.' })
   })
 
   it('drops fields the command does not have', () => {
-    expect(parseCommand({ typ: 'warten', id: 'g1', extra: 1 })).toEqual({ ok: true, befehl: { typ: 'warten', id: 'g1' } })
+    expect(parseCommand({ type: 'wait', id: 'g1', extra: 1 })).toEqual({ ok: true, command: { type: 'wait', id: 'g1' } })
   })
 
   it('names the offending field', () => {
-    expect(parseCommand({ typ: 'bewegen', id: 'figur:bram', x: '4', y: 9 })).toEqual({ ok: false, fehler: 'Ungültiger Befehl „bewegen“ (x).' })
+    expect(parseCommand({ type: 'move', id: 'figur:bram', x: '4', y: 9 })).toEqual({ ok: false, error: 'Ungültiger Befehl „move“ (x).' })
   })
 })

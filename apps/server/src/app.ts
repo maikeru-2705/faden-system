@@ -13,9 +13,9 @@ import { type Content } from '@faden/content'
 
 import { type ContentKind } from '@faden/content/contentFiles'
 
-import { emptyState, replayTolerant, type StoredEvent, type GameState } from '@faden/game'
 import { CONFIG, Database } from './db/index.ts'
 import { projectLogFor, projectStateFor, LOG_LENGTH, projectContentFor } from './projection.ts'
+import { GameSession } from './services/gameSession.ts'
 import { MusicService } from './services/music.ts'
 import { ImageService } from './services/images.ts'
 import { SoundService } from './services/sounds.ts'
@@ -88,17 +88,7 @@ export async function createContext(opt: Options) {
   const { startSession, setSessionCookie, sessionId, meFrom, gmOnly } = setUpSessions(app, db, opt)
 
   // ── Game state ───────────────────────────────────────────────────────────
-  /** The event log (the recent part) and the state built from it. */
-  const session: { events: StoredEvent[]; state: GameState } = { events: [], state: emptyState() }
-  /** Rebuilds the state from the stored log. A broken entry is logged and skipped, so the game still starts. */
-  const replayLog = () => {
-    session.events = db.allEvents(({ seq, error }) => app.log.error({ seq, err: error }, 'stored event is not valid JSON; skipped'))
-    session.state = replayTolerant(
-      session.events.map((e) => e.event),
-      (i, error) => app.log.error({ seq: session.events[i]?.seq, err: error }, 'stored event could not be applied; skipped'),
-    )
-  }
-  replayLog()
+  const session = new GameSession(db, app.log)
   const connections = new Set<Connection>()
 
   /** State and log as this viewer may see them (projection.ts): players get no GM secrets. */
@@ -189,7 +179,6 @@ export async function createContext(opt: Options) {
     sessionId,
     meFrom,
     gmOnly,
-    replayLog,
     connections,
     stateFor,
     logFor,

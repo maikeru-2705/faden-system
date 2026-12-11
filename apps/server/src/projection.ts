@@ -172,3 +172,16 @@ export function projectContentFor(
     })),
   }
 }
+
+/**
+ * Whether these events change which content a player may see, so everyone needs the content again: a
+ * scene shown or ended (only those entitled get its text, E-102), an area uncovered, exploration started or
+ * ended, or a fight started on the exploration map (E-132).
+ */
+export function changesVisibleContent(added: readonly StoredEvent[], after: GameState): boolean {
+  return added.some(({ event: { type } }) => {
+    if (type.startsWith('scene/') || type.startsWith('area/')) return true
+    if (type === 'exploration/started' || type === 'exploration/ended') return true
+    return type === 'encounter/started' && !!after.exploration
+  })
+}

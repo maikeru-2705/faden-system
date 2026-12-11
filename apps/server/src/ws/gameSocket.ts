@@ -1,12 +1,8 @@
 /** The live game over WebSocket: welcome, heartbeat, commands, undo and music control. */
 import type { WebSocket } from 'ws'
-import { randomInt, randomUUID } from 'node:crypto'
-import { seededRng } from '@faden/shared'
-
-import { apply, executeCommand, parseCommand, type Actor } from '@faden/game'
-import { clientStaysInSync, projectLogFor, projectStateFor, LOG_LENGTH } from '../projection.ts'
-import type { MusicAction } from '@faden/game'
-
+import { parseCommand, type Actor, type MusicAction } from '@faden/game'
+import { changesVisibleContent, clientStaysInSync, projectLogFor, projectStateFor } from '../projection.ts'
+import { musicFollowsGame } from '../services/musicReactions.ts'
 import { type ServerContext, type Connection } from '../app.ts'
 
 /** Liveness per socket for the heartbeat: set on every pong, cleared before every ping. */
@@ -15,13 +11,11 @@ export const alive = new WeakMap<WebSocket, boolean>()
 export function registerGameSocket(ctx: ServerContext) {
   const {
     app,
-    db,
     opt,
     store,
     session,
     foreignOrigin,
     meFrom,
-    replayLog,
     connections,
     stateFor,
     logFor,
@@ -100,8 +94,7 @@ export function registerGameSocket(ctx: ServerContext) {
       }
       if (msgText.type === 'undo') {
         if (current.role !== 'gm') return send(v, { type: 'error', text: 'Nur die Spielleitung kann zurücknehmen.', request })
-        if (db.undoLastCommand() === 0) return send(v, { type: 'error', text: 'Nichts zum Zurücknehmen.', request })
-        replayLog()
+        if (!session.undo()) return send(v, { type: 'error', text: 'Nichts zum Zurücknehmen.', request })
         // Undo can hide areas or a scene again: content first, then the state
         sendContent()
         sendState()
@@ -115,64 +108,21 @@ export function registerGameSocket(ctx: ServerContext) {
       if (!checked.ok) return send(v, { type: 'error', text: checked.error, request })
       const command = checked.command
       const actor: Actor = current.role === 'gm' ? { role: 'gm', name: current.name } : { role: 'player', id: current.id!, name: current.name }
-      let result
-      try {
-        result = executeCommand(store.content, session.state, actor, command, seededRng(randomInt(2 ** 32)))
-      } catch (err) {
-        app.log.warn(err)
-        return send(v, { type: 'error', text: 'Dieser Befehl ist ungültig.', request })
-      }
-      if (!result) return send(v, { type: 'error', text: 'Unbekannter Befehl.', request })
+      const result = session.run(store.content, actor, command, current.name)
       if (!result.ok) return send(v, { type: 'error', text: result.error, request })
-      // Apply in memory first: only a command whose events all apply cleanly is stored, in one transaction
-      const encounterBefore = session.state.encounter
-      let nextOf = session.state
-      try {
-        for (const ev of result.events) nextOf = apply(nextOf, ev)
-      } catch (err) {
-        app.log.error({ err, command }, 'command produced events that cannot be applied; nothing stored')
-        return send(v, { type: 'error', text: 'Dieser Befehl ließ sich nicht anwenden; es wurde nichts gespeichert.', request })
-      }
-      const isNew = db.appendEvents(current.name, result.events, randomUUID())
-      const stateBefore = session.state
-      session.state = nextOf
-      session.events.push(...isNew)
-      if (session.events.length > 5000) session.events = session.events.slice(-LOG_LENGTH)
-      // Target announcement closed (E-125): start the encounter's music
-      if (music && isNew.some((e) => e.event.type === 'target/announcement_cleared')) {
-        const m = session.state.encounter ? store.content.encounters.get(session.state.encounter)?.music : undefined
-        const f = m && (m.title || m.list) ? music.startEncounter(m) : null
-        if (f) app.log.warn(f)
-      }
-      // Fight on the exploration map (E-132): remember the running music
-      if (music && session.state.exploration && isNew.some((e) => e.event.type === 'encounter/started')) music.rememberPreCombat()
-      // Encounter ended (E-125): also stop the encounter's music for everyone.
-      // On the exploration map (E-132): if the fight had its own music, the previous music resumes afterwards; otherwise it simply keeps playing.
-      if (music && isNew.some((e) => e.event.type === 'encounter/ended')) {
-        if (!session.state.exploration) music.action({ kind: 'stop' })
-        else {
-          const m = encounterBefore ? store.content.encounters.get(encounterBefore)?.music : undefined
-          if (m && (m.title || m.list)) music.resumePreCombat()
-        }
-      }
-      // Scene shown/ended: send the matching content first (only those entitled get the text, E-102)
-      // Exploration (E-132): area uncovered, exploration started/ended – players get the map again
-      const fog = (t: string) =>
-        t.startsWith('scene/') ||
-        t.startsWith('area/') ||
-        t === 'exploration/started' ||
-        t === 'exploration/ended' ||
-        (t === 'encounter/started' && !!session.state.exploration)
-      if (isNew.some((e) => fog(e.event.type))) sendContent()
+      const { added, before } = result
+      if (music) musicFollowsGame(music, { content: store.content, before, after: session.state, added, log: app.log })
+      // Content first, so a player's client knows a scene or area before the events refer to it
+      if (changesVisibleContent(added, session.state)) sendContent()
       for (const w of connections) {
         const answer = w === v && request ? { request } : {}
         if (w.me.role === 'gm') {
-          send(w, { type: 'events', list: isNew, ...answer })
+          send(w, { type: 'events', list: added, ...answer })
           continue
         }
-        const list = projectLogFor(w.me, isNew, session.state, store.content)
+        const list = projectLogFor(w.me, added, session.state, store.content)
         // Applying only what the player may see must land on what they may see; otherwise send the whole state
-        if (!clientStaysInSync(projectStateFor(w.me, stateBefore, store.content), list, stateFor(w.me))) {
+        if (!clientStaysInSync(projectStateFor(w.me, before, store.content), list, stateFor(w.me))) {
           send(w, { type: 'state', state: stateFor(w.me), events: logFor(w.me) })
           if (w === v && request) send(w, { type: 'ok', request })
           continue

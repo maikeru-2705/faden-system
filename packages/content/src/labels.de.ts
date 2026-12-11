@@ -2,6 +2,7 @@
  * German labels for code values (see docs/glossar.md). The UI and every message show these, never the key itself.
  */
 import type { Difficulty, MentalKey, MovementRankType, WeaponType } from '@faden/rules'
+import type { STATUSES } from './schemas.ts'
 
 export const WEAPON_TYPE_LABEL: Record<WeaponType, string> = {
   sword: 'Schwert',
@@ -36,6 +37,15 @@ export const CHECK_DIFFICULTY_LABEL: Record<Difficulty, string> = {
   hard: 'schwer',
   very_hard: 'sehr schwer',
   heroic: 'heroisch',
+}
+
+/** Statuses an effect can protect against (status_protection). */
+export const PROTECTABLE_STATUS_LABEL: Record<(typeof STATUSES)[number], string> = {
+  torpor: 'Erstarrung',
+  rooted: 'Festgesetzt',
+  incapacitated: 'Handlungsunfähig',
+  burdened: 'Beschwert',
+  knockback: 'Zurückstoßen',
 }
 
 /** Label of a weapon or movement rank type; unknown keys are shown as they are. */

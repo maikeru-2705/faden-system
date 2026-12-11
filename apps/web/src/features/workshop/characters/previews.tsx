@@ -10,12 +10,13 @@ import {
   characterAbilities,
   MENTAL_LABEL,
   enemyUnit,
+  WEAPON_TYPE_LABEL,
 } from '@faden/content'
 import { STAT_KEYS, type CombatUnit, attackPower, attackSpeed, hitRate, avoid, critRate, critAvoid, protection } from '@faden/rules'
 import { characterImageKey } from '@faden/shared'
 import { useState, type ReactNode } from 'react'
 import { content } from '../../../lib/content.ts'
-import { STAT_LABEL, WEAPON_TYPE_NAME } from '../../characters/sheetData.ts'
+import { STAT_LABEL } from '../../characters/sheetData.ts'
 import { MENTAL } from './model.ts'
 import { FAMILY_NAME, ROLE_NAME } from '../../game/UnitDetails.tsx'
 import { num } from './fields.tsx'
@@ -92,7 +93,7 @@ export function HeirPreview({ f, image }: { f: Character; image?: number }) {
             <span className="hint small">{[f.title, k?.name, `Stufe ${f.level}`].filter(Boolean).join(' · ')}</span>
             <span className="hint small">
               {Object.entries(f.ranks)
-                .map(([a, r]) => `${WEAPON_TYPE_NAME[a as keyof typeof WEAPON_TYPE_NAME] ?? a} ${r}`)
+                .map(([a, r]) => `${WEAPON_TYPE_LABEL[a as keyof typeof WEAPON_TYPE_LABEL] ?? a} ${r}`)
                 .join(' · ') || 'keine Ränge'}
             </span>
           </div>

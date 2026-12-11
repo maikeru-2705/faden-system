@@ -1,9 +1,9 @@
+import { WEAPON_TYPE_LABEL } from '@faden/content'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../../lib/api.ts'
 import { SOUND_LABELS, type SoundName } from '@faden/shared'
 import { SOUND_CHOICES, sfx, setSfx, useSfxSetting } from '../audio/sfx.ts'
 import { WEAPON_TYPES, type WeaponType } from '@faden/rules'
-import { WEAPON_TYPE_NAME } from '../characters/sheetData.ts'
 import { setCombatSceneSettings, resetCombatSceneSettings, useCombatSceneSettings, type AttackEffect } from '../combat/combatSceneSettings.ts'
 import { CritAnimationsEditor } from '../combat/CritAnimationsEditor.tsx'
 import { Icon } from '../../components/Icon.tsx'
@@ -146,10 +146,10 @@ export function Settings({ open, isGm, close }: { open: boolean; isGm: boolean; 
           <div className="weapons-effects">
             {WEAPON_TYPES.map((kind: WeaponType) => (
               <label className="weapons-effect" key={kind}>
-                <span>{WEAPON_TYPE_NAME[kind]}</span>
+                <span>{WEAPON_TYPE_LABEL[kind]}</span>
                 <select
                   value={combatSettings.attackEffects[kind]}
-                  aria-label={`${WEAPON_TYPE_NAME[kind]} Angriffseffekt`}
+                  aria-label={`${WEAPON_TYPE_LABEL[kind]} Angriffseffekt`}
                   onChange={(ev) => setCombatSceneSettings({ attackEffects: { [kind]: ev.target.value as AttackEffect } })}
                 >
                   <option value="weapon">Waffenstandard</option>

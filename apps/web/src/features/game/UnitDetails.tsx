@@ -36,6 +36,8 @@ import {
   type Content,
   type CharClass,
   type Profile,
+  WEAPON_TYPE_LABEL,
+  PROTECTABLE_STATUS_LABEL,
 } from '@faden/content'
 import {
   masteredClasses,
@@ -54,7 +56,7 @@ import {
 } from '@faden/game'
 import { contentFor } from '../../lib/content.ts'
 import { TORPOR_REMOVAL, TORPOR_LEVELS, explanation, torporTooltip, torporEffect, STAT_EXPLANATION } from '../../lib/explanations.ts'
-import { artInfo, WEAPON_TYPE_NAME, STAT_LABEL } from '../characters/sheetData.ts'
+import { artInfo, STAT_LABEL } from '../characters/sheetData.ts'
 import { Icon, type IconName } from '../../components/Icon.tsx'
 import { inFormField, useKeyLayer } from '../../hooks/useKeyLayer.ts'
 import { characterImageKey } from '@faden/shared'
@@ -175,7 +177,7 @@ function auras(c: Content, gameState: GameState, e: UnitState): EffectDef[] {
           bonuses(a.bonus),
           a.mov ? `Mov ${vz(a.mov)}` : '',
           a.protection?.minus ? `Zustandschancen gegen sie −${a.protection.minus}` : '',
-          a.protection?.immune?.length ? `geschützt vor: ${a.protection.immune.map((z) => STATUS_NAME[z as keyof typeof STATUS_NAME] ?? z).join(', ')}` : '',
+          a.protection?.immune?.length ? `geschützt vor: ${a.protection.immune.map((z) => PROTECTABLE_STATUS_LABEL[z]).join(', ')}` : '',
         ].filter(Boolean)
         out.push({ name: `${fx!.name} (${q.id === e.id ? 'selbst' : q.name})`, text: parts.join(' · ') || fx!.description, good: a.target === 'allies' })
       }
@@ -480,7 +482,7 @@ function Overview({
           <ul className="rank-raster">
             {ranks.map((r) => (
               <li key={r.kind}>
-                <span>{WEAPON_TYPE_NAME[r.kind]}</span>
+                <span>{WEAPON_TYPE_LABEL[r.kind]}</span>
                 <strong className={`rank rank-${r.rank}`}>{r.rank}</strong>
               </li>
             ))}
@@ -564,7 +566,9 @@ function weaponRow(c: Content, e: UnitState, id: string): string {
   const n = spellUses(c, e, id)
   const hb = n ? `Nutzungen ${n.rest}/${n.max}` : w.uses > 0 && !w.spell ? `Hb ${e.durability[id] ?? w.uses}/${w.uses}` : ''
   const stats = w.kind === 'staff' ? [`Heilt ${w.mt} + Mag ÷ 3`] : [`Mt ${w.mt}`, `Tr ${w.hit}`, `Kr ${w.crit}`, `Gw ${w.wt}`]
-  return [`${WEAPON_TYPE_NAME[w.kind]} ${w.rank}`, ...stats, `Rw ${w.range[0] === w.range[1] ? w.range[0] : w.range.join('–')}`, hb].filter(Boolean).join(' · ')
+  return [`${WEAPON_TYPE_LABEL[w.kind]} ${w.rank}`, ...stats, `Rw ${w.range[0] === w.range[1] ? w.range[0] : w.range.join('–')}`, hb]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 /** Weapon ranks: characters from the data (E only in weapon types of the class), enemies none. */
@@ -573,7 +577,7 @@ function ranksOfUnit(c: Content, e: UnitState, classId: CharClass | undefined) {
   const f = c.characters.get(e.source.id)
   if (!f) return []
   const classKinds = new Set<string>([...(classId?.weapons.main ?? []), ...(classId?.weapons.beside ?? [])])
-  return (Object.entries(f.ranks) as Array<[keyof typeof WEAPON_TYPE_NAME, string]>)
+  return (Object.entries(f.ranks) as Array<[keyof typeof WEAPON_TYPE_LABEL, string]>)
     .filter(([kind, rankValue]) => rankValue !== 'E' || classKinds.has(kind))
     .map(([kind, rankValue]) => ({ kind, rank: rankValue }))
 }
@@ -615,7 +619,7 @@ function TechniqueAndMagic({ c, e, now }: { c: Content; e: UnitState; now: Comba
       <li key={id} className={`${id === e.weapon ? 'active' : ''} ${empty ? 'off' : ''}`}>
         <Icon name={w.kind === 'staff' ? 'heal' : 'spell'} size={16} />
         <strong>{w.name}</strong>
-        <span className="badge">{`${WEAPON_TYPE_NAME[w.kind]} ${w.rank}`}</span>
+        <span className="badge">{`${WEAPON_TYPE_LABEL[w.kind]} ${w.rank}`}</span>
         {n && <span className={`badge ${empty ? 'enemy' : ''}`} title="Nutzungen in dieser Begegnung">{`${n.rest}/${n.max}`}</span>}
         {id === e.weapon && <span className="badge">ausgerüstet</span>}
         <span className="hint">
@@ -638,8 +642,8 @@ function TechniqueAndMagic({ c, e, now }: { c: Content; e: UnitState; now: Comba
           <ul className="details-list">
             {arts.map((k) => (
               <li key={k.id} className={k.fits ? '' : 'off'}>
-                <strong>{k.name}</strong> <span className="badge">{`${WEAPON_TYPE_NAME[k.kind]} ${k.rank}`}</span>
-                {!k.fits && <span className="badge">braucht {WEAPON_TYPE_NAME[k.kind]}</span>}
+                <strong>{k.name}</strong> <span className="badge">{`${WEAPON_TYPE_LABEL[k.kind]} ${k.rank}`}</span>
+                {!k.fits && <span className="badge">braucht {WEAPON_TYPE_LABEL[k.kind]}</span>}
                 <span className="hint">{k.text}</span>
               </li>
             ))}
@@ -717,7 +721,7 @@ function Classes({ c, state: gameState, e, classId }: { c: Content; state: GameS
               <tr key={k.id} className={status.startsWith('aktiv') ? 'active' : status === 'gemeistert' ? 'mastered' : ''}>
                 <th>{k.name}</th>
                 <td>{LEVEL_NAME[k.level] ?? k.level}</td>
-                <td>{[...k.weapons.main, ...k.weapons.beside].map((a) => WEAPON_TYPE_NAME[a]).join(', ')}</td>
+                <td>{[...k.weapons.main, ...k.weapons.beside].map((a) => WEAPON_TYPE_LABEL[a]).join(', ')}</td>
                 <td>
                   <span className="with-symbol">
                     <Icon name={MOVEMENT[k.movementType].symbol} size={14} /> {MOVEMENT[k.movementType].name} · Mov {k.mov}

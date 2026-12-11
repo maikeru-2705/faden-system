@@ -1,7 +1,6 @@
 /** Form for enemy templates: role, family, growth steps per level and dialogue. */
 import { Icon } from '../../../components/Icon.tsx'
-import { WEAPON_TYPE_NAME } from '../../characters/sheetData.ts'
-import { type Enemy } from '@faden/content'
+import { type Enemy, WEAPON_TYPE_LABEL } from '@faden/content'
 import type { GameState } from '@faden/game'
 import { useState } from 'react'
 import { content, heroOptions } from '../../../lib/content.ts'
@@ -101,7 +100,7 @@ export function EnemyForm({ g, setG, section: currentSection, state: gameState }
                       >
                         {fitting.map((w) => (
                           <option key={w.id} value={w.id}>
-                            {w.name} ({WEAPON_TYPE_NAME[w.kind]} {w.rank}
+                            {w.name} ({WEAPON_TYPE_LABEL[w.kind]} {w.rank}
                             {w.natural ? ', natürlich' : w.spell ? ', Zauber' : ''})
                           </option>
                         ))}

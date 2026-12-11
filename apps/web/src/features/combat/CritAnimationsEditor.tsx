@@ -1,3 +1,4 @@
+import { WEAPON_TYPE_LABEL } from '@faden/content'
 import { useEffect, useRef, useState } from 'react'
 import { WEAPON_TYPES, type WeaponType } from '@faden/rules'
 import {
@@ -13,7 +14,6 @@ import {
 } from '@faden/shared'
 import { api } from '../../lib/api.ts'
 import { content } from '../../lib/content.ts'
-import { WEAPON_TYPE_NAME } from '../characters/sheetData.ts'
 import { CritPreview, isThrown } from './CritAnimation.tsx'
 
 const STYLE_NAME: Record<CritStyle, string> = {
@@ -259,14 +259,14 @@ export function CritAnimationsEditor() {
             >
               {WEAPON_TYPES.map((kind) => (
                 <option key={kind} value={kind}>
-                  {WEAPON_TYPE_NAME[kind]}
+                  {WEAPON_TYPE_LABEL[kind]}
                 </option>
               ))}
             </select>
           </label>
 
           <div className="crit-preset-card">
-            <strong>Standard: {WEAPON_TYPE_NAME[weaponType]}</strong>
+            <strong>Standard: {WEAPON_TYPE_LABEL[weaponType]}</strong>
             <div className="crit-preset-line-row">
               {presetChoice(typePreset, 'type')}
               {imageAction(typePreset, 'type')}
@@ -339,8 +339,8 @@ export function CritAnimationsEditor() {
           <div className="crit-animation-preview">
             <span>
               Vorschau ·{' '}
-              {preview.target === 'weapon' && weaponIdOf ? (content.weapons.get(weaponIdOf)?.name ?? weaponIdOf) : `Standard ${WEAPON_TYPE_NAME[weaponType]}`} ·{' '}
-              {STYLE_NAME[previewPreset.style]}
+              {preview.target === 'weapon' && weaponIdOf ? (content.weapons.get(weaponIdOf)?.name ?? weaponIdOf) : `Standard ${WEAPON_TYPE_LABEL[weaponType]}`}{' '}
+              · {STYLE_NAME[previewPreset.style]}
             </span>
             <CritPreview preset={previewPreset} kind={weaponType} images={images} start={preview.id} roll={throwPreview} />
             {isThrown(previewPreset.style, 2) && (

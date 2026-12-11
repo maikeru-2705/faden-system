@@ -1,7 +1,7 @@
 /** Guided character creation (02 §2, E-69 to E-72). */
 import { useCommand } from '../../lib/gameContext.tsx'
 import { useState } from 'react'
-import { CREATION, SKILLS, BASE_CLASSES, ORIGINS, BACKGROUNDS, personalLine } from '@faden/content'
+import { CREATION, SKILLS, BASE_CLASSES, ORIGINS, BACKGROUNDS, personalLine, WEAPON_TYPE_LABEL } from '@faden/content'
 import { MENTAL_KEYS, STAT_KEYS, WEAPON_TYPES, type Stats, type WeaponType } from '@faden/rules'
 import {
   aptitudesWithOrigin,
@@ -15,7 +15,7 @@ import {
 } from '@faden/game'
 import { content } from '../../lib/content.ts'
 import { Icon } from '../../components/Icon.tsx'
-import { expected, WEAPON_TYPE_NAME, STAT_LABEL } from './sheetData.ts'
+import { expected, STAT_LABEL } from './sheetData.ts'
 
 const STEPS = ['Herkunft', 'Klasse', 'Werte', 'Wachstum', 'Anlagen', 'Fähigkeit', 'Übersicht'] as const
 const APTITUDE_NAME: Record<(typeof MENTAL_KEYS)[number], string> = { knowledge: 'Wissen', wisdom: 'Weisheit', will: 'Wille', wish: 'Wunsch' }
@@ -122,7 +122,7 @@ export function Creation({ draft, done }: { draft?: CharacterState; done: (id?: 
                       <input type="radio" name="grundklasse" checked={e.baseClass === id} onChange={() => set({ baseClass: id })} />
                       <span>
                         <strong>{k.name}</strong> – {k.description}{' '}
-                        <span className="hint">({[...k.weapons.main, ...k.weapons.beside].map((a) => WEAPON_TYPE_NAME[a]).join(', ')})</span>
+                        <span className="hint">({[...k.weapons.main, ...k.weapons.beside].map((a) => WEAPON_TYPE_LABEL[a]).join(', ')})</span>
                       </span>
                     </label>
                   )
@@ -143,7 +143,7 @@ export function Creation({ draft, done }: { draft?: CharacterState; done: (id?: 
                         disabled={!e.talents.includes(kind) && e.talents.length >= 2}
                         onChange={(x) => set({ talents: x.target.checked ? [...e.talents, kind] : e.talents.filter((t) => t !== kind) })}
                       />
-                      {WEAPON_TYPE_NAME[kind]}
+                      {WEAPON_TYPE_LABEL[kind]}
                     </label>
                   ))}
                 </div>
@@ -461,7 +461,7 @@ export function Overview({ e }: { e: CreationT }) {
       </dd>
       <dt>Grundklasse · Talente</dt>
       <dd>
-        {content.classes.get(e.baseClass)?.name} · {e.talents.map((t: WeaponType) => WEAPON_TYPE_NAME[t]).join(', ') || '–'} · Startwaffe{' '}
+        {content.classes.get(e.baseClass)?.name} · {e.talents.map((t: WeaponType) => WEAPON_TYPE_LABEL[t]).join(', ') || '–'} · Startwaffe{' '}
         {content.weapons.get(startWeaponOf(content.classes.get(e.baseClass)!, e) ?? '')?.name ?? '–'}
       </dd>
       <dt>Werte auf Stufe 1</dt>

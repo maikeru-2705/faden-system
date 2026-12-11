@@ -50,8 +50,7 @@ export const STAT_LABEL: Record<(typeof STAT_KEYS)[number], string> = {
   lck: 'Lck',
   cha: 'Cha',
 }
-import { WEAPON_TYPE_LABEL as WEAPON_TYPE_NAME, MOVEMENT_RANK_LABEL as MOVEMENT_TYPE_NAME } from '@faden/content'
-export { WEAPON_TYPE_NAME, MOVEMENT_TYPE_NAME }
+import { WEAPON_TYPE_LABEL } from '@faden/content'
 
 export interface SheetData {
   name: string
@@ -95,7 +94,7 @@ export function abilitySource(c: Content, id: string, f?: SlotChoice): string {
   const x = c.abilities.get(id)
   if (!x) return ''
   if (f?.granted?.abilities.includes(id)) return 'verliehen'
-  if (x.weaponRank) return `${WEAPON_TYPE_NAME[x.weaponRank.kind]} ${x.weaponRank.rank}`
+  if (x.weaponRank) return `${WEAPON_TYPE_LABEL[x.weaponRank.kind]} ${x.weaponRank.rank}`
   return { class: 'Klasse', mastery: 'Meisterung', weapon_rank: 'Waffenrang', personal: 'Persönlich', lore: 'Lore', enemy: 'verliehen' }[x.source]
 }
 
@@ -165,7 +164,7 @@ function abilitiesData(
         ? 'verliehen'
         : x.classId
           ? `Klasse ${c.classes.get(x.classId)?.name ?? x.classId}`
-          : `${WEAPON_TYPE_NAME[x.kind]} ${x.rank}`
+          : `${WEAPON_TYPE_LABEL[x.kind]} ${x.rank}`
     return { id, name: x?.name ?? id, description: artInfo(c, id), source, off: o.slots.arts.includes(id) }
   })
   const loreIds = [...(o.lore ?? []), ...(o.choice.granted?.abilities ?? [])].filter((id) => c.abilities.get(id)?.source === 'lore')
@@ -210,7 +209,7 @@ function inventoryRow(c: Content, id: string, charges?: Record<string, number>):
   return {
     id,
     name: x?.name ?? id,
-    info: x ? `${WEAPON_TYPE_NAME[x.kind]} ${x.rank} · Mt ${x.mt} · Tr ${x.hit} · Kr ${x.crit} · Gw ${x.wt} · Rw ${x.range.join('–')}` : '',
+    info: x ? `${WEAPON_TYPE_LABEL[x.kind]} ${x.rank} · Mt ${x.mt} · Tr ${x.hit} · Kr ${x.crit} · Gw ${x.wt} · Rw ${x.range.join('–')}` : '',
   }
 }
 
@@ -369,7 +368,7 @@ export function sheetMarkdown(c: Content, f: CharacterState): string {
     '',
     d.ranks
       .filter((r) => r.exp > 0 || r.talent)
-      .map((r) => `${WEAPON_TYPE_NAME[r.kind]} ${r.rank} (${r.exp} Rang-EP${r.talent ? ', Talent' : ''})`)
+      .map((r) => `${WEAPON_TYPE_LABEL[r.kind]} ${r.rank} (${r.exp} Rang-EP${r.talent ? ', Talent' : ''})`)
       .join(' · ') || '–',
     '',
   )

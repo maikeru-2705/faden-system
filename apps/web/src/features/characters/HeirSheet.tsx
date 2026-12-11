@@ -2,11 +2,12 @@
  * Sheet of an heir (E-115): stats, ranks and inventory come fixed from the data (one-shot),
  * abilities and combat arts are slotted as for player characters; the GM grants and revokes.
  */
+import { WEAPON_TYPE_LABEL } from '@faden/content'
 import { useCommand } from '../../lib/gameContext.tsx'
 import { useState } from 'react'
 import type { Content } from '@faden/content'
 import type { Command, GameState } from '@faden/game'
-import { heirSheetData, WEAPON_TYPE_NAME, STAT_LABEL } from './sheetData.ts'
+import { heirSheetData, STAT_LABEL } from './sheetData.ts'
 import { Abilities } from './Sheet.tsx'
 import { explanation, STAT_EXPLANATION } from '../../lib/explanations.ts'
 import { characterImageKey } from '@faden/shared'
@@ -113,7 +114,7 @@ export function HeirSheet({ c, state: gameState, id, isGm, playing, playerName, 
           <ul className="list small">
             {d.ranks.map((r) => (
               <li key={r.kind} className="rank-line-row">
-                <span>{WEAPON_TYPE_NAME[r.kind]}</span>
+                <span>{WEAPON_TYPE_LABEL[r.kind]}</span>
                 <strong>{r.rank}</strong>
                 {r.unlocking && <span className="hint rank-free">{r.unlocking}</span>}
               </li>

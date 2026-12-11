@@ -1,7 +1,6 @@
 /** Form for heirs and companions: base data, class and values, weapons, abilities, profile. */
 import { Icon } from '../../../components/Icon.tsx'
-import { WEAPON_TYPE_NAME } from '../../characters/sheetData.ts'
-import { type Character, learnedAbilities, learnedArts, SLOTS, spellsOf, MENTAL_LABEL } from '@faden/content'
+import { type Character, learnedAbilities, learnedArts, SLOTS, spellsOf, MENTAL_LABEL, WEAPON_TYPE_LABEL } from '@faden/content'
 import { WEAPON_TYPES, type Rank, RANKS } from '@faden/rules'
 import { useState } from 'react'
 import { content } from '../../../lib/content.ts'
@@ -126,7 +125,7 @@ export function HeirForm({ f, setF, section: currentSection }: { f: Character; s
         >
           <div className="rank-editor">
             {WEAPON_TYPES.map((a) => (
-              <Tile key={a} title={WEAPON_TYPE_NAME[a]}>
+              <Tile key={a} title={WEAPON_TYPE_LABEL[a]}>
                 <select
                   className={wieldable.has(a) ? 'commandable' : ''}
                   value={f.ranks[a] ?? ''}
@@ -156,7 +155,7 @@ export function HeirForm({ f, setF, section: currentSection }: { f: Character; s
       <div className="workshop-form">
         <Card
           title="Inventar"
-          hint={`Höchstens 5 Dinge. Die erste Waffe ist zu Kampfbeginn ausgerüstet, wenn unten nichts anderes steht. ${active ? `${active.name} führt: ${[...wieldable].map((a) => WEAPON_TYPE_NAME[a]).join(', ')}.` : ''}`}
+          hint={`Höchstens 5 Dinge. Die erste Waffe ist zu Kampfbeginn ausgerüstet, wenn unten nichts anderes steht. ${active ? `${active.name} führt: ${[...wieldable].map((a) => WEAPON_TYPE_LABEL[a]).join(', ')}.` : ''}`}
         >
           <ol className="inventory-editor">
             {f.inventory.map((x, i) => {
@@ -169,7 +168,7 @@ export function HeirForm({ f, setF, section: currentSection }: { f: Character; s
                     {w && (
                       <span className="hint small">
                         {' '}
-                        {WEAPON_TYPE_NAME[w.kind]} {w.rank} · Mt {w.mt} · Rw {w.range[0] === w.range[1] ? w.range[0] : `${w.range[0]}–${w.range[1]}`}
+                        {WEAPON_TYPE_LABEL[w.kind]} {w.rank} · Mt {w.mt} · Rw {w.range[0] === w.range[1] ? w.range[0] : `${w.range[0]}–${w.range[1]}`}
                       </span>
                     )}
                     {!fits && <span className="badge warn">Klasse kann sie nicht führen</span>}
@@ -213,7 +212,7 @@ export function HeirForm({ f, setF, section: currentSection }: { f: Character; s
                     .filter((w) => wieldable.has(w.kind))
                     .map((w) => (
                       <option key={w.id} value={w.id}>
-                        {w.name} ({WEAPON_TYPE_NAME[w.kind]} {w.rank})
+                        {w.name} ({WEAPON_TYPE_LABEL[w.kind]} {w.rank})
                       </option>
                     ))}
                 </optgroup>
@@ -229,7 +228,7 @@ export function HeirForm({ f, setF, section: currentSection }: { f: Character; s
                     .filter((w) => !wieldable.has(w.kind))
                     .map((w) => (
                       <option key={w.id} value={w.id}>
-                        {w.name} ({WEAPON_TYPE_NAME[w.kind]} {w.rank})
+                        {w.name} ({WEAPON_TYPE_LABEL[w.kind]} {w.rank})
                       </option>
                     ))}
                 </optgroup>
@@ -298,7 +297,7 @@ export function HeirForm({ f, setF, section: currentSection }: { f: Character; s
           <ChipSelect
             options={arts.map((id) => {
               const k = c.combatArts.get(id)
-              return { id, name: k?.name ?? id, text: k?.description ?? '', marker: k ? `${WEAPON_TYPE_NAME[k.kind]} ${k.rank}` : '' }
+              return { id, name: k?.name ?? id, text: k?.description ?? '', marker: k ? `${WEAPON_TYPE_LABEL[k.kind]} ${k.rank}` : '' }
             })}
             selected={f.combatArts.filter((x) => arts.includes(x))}
             set={(ids) => set('combatArts', ids)}

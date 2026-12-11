@@ -3,10 +3,10 @@ import { useCommand } from '../../lib/gameContext.tsx'
 import { useState } from 'react'
 import { api } from '../../lib/api.ts'
 import { CritImageManager } from '../../components/Crop.tsx'
-import { classCap, CLASS_TIERS, SLOTS, LEVEL_FROM, type Content, type CharClass } from '@faden/content'
+import { classCap, CLASS_TIERS, SLOTS, LEVEL_FROM, type Content, type CharClass, MOVEMENT_RANK_LABEL, WEAPON_TYPE_LABEL } from '@faden/content'
 import { MOVEMENT_RANK_TYPES, STAT_KEYS, WEAPON_TYPES, type MovementRankType, type WeaponType } from '@faden/rules'
 import { classUnlocked, withClassFloor, type Command, type CharacterState, type GameState } from '@faden/game'
-import { MOVEMENT_TYPE_NAME, sheetData, sheetMarkdown, abilitySource, WEAPON_TYPE_NAME, STAT_LABEL, type Entry, type AbilitiesData } from './sheetData.ts'
+import { sheetData, sheetMarkdown, abilitySource, STAT_LABEL, type Entry, type AbilitiesData } from './sheetData.ts'
 import { explanation, torporTooltip, STAT_EXPLANATION } from '../../lib/explanations.ts'
 import { characterImageKey } from '@faden/shared'
 
@@ -148,7 +148,7 @@ export function Sheet({ c, state: gameState, f, isGm, isOwner, image }: Props & 
             {d.ranks.map((r) => (
               <li key={r.kind} className="rank-line-row">
                 <span>
-                  {WEAPON_TYPE_NAME[r.kind]}
+                  {WEAPON_TYPE_LABEL[r.kind]}
                   {r.talent ? ' ★' : ''}
                 </span>
                 <strong>{r.rank}</strong>
@@ -164,7 +164,7 @@ export function Sheet({ c, state: gameState, f, isGm, isOwner, image }: Props & 
           <ul className="list small">
             {d.movementRanks.map((r) => (
               <li key={r.kind} className="rank-line-row">
-                <span>{MOVEMENT_TYPE_NAME[r.kind]}</span>
+                <span>{MOVEMENT_RANK_LABEL[r.kind]}</span>
                 <strong>{r.rank}</strong>
                 <span className="rank-bar" title={r.next ? `${r.exp}/${r.next} Rang-EP` : `${r.exp} Rang-EP (höchster Rang)`}>
                   <span style={{ width: `${r.next ? Math.min(100, (r.exp / r.next) * 100) : 100}%` }} />
@@ -357,7 +357,7 @@ function Grant({ c, character, off }: { c: Content; character: string; off: (b: 
         <optgroup label="Kampftechniken">
           {arts.map((k) => (
             <option key={k.id} value={`art:${k.id}`}>
-              {k.name} ({WEAPON_TYPE_NAME[k.kind]} {k.rank})
+              {k.name} ({WEAPON_TYPE_LABEL[k.kind]} {k.rank})
             </option>
           ))}
         </optgroup>
@@ -528,12 +528,12 @@ function GmTools({ c, f, camp, off }: { c: Content; f: CharacterState; camp: boo
         <select value={kind} onChange={(e) => setKind(e.target.value as WeaponType | MovementRankType)} aria-label="Waffen- oder Bewegungsart">
           {WEAPON_TYPES.map((a) => (
             <option key={a} value={a}>
-              {WEAPON_TYPE_NAME[a]}
+              {WEAPON_TYPE_LABEL[a]}
             </option>
           ))}
           {MOVEMENT_RANK_TYPES.map((a) => (
             <option key={a} value={a}>
-              {MOVEMENT_TYPE_NAME[a]}
+              {MOVEMENT_RANK_LABEL[a]}
             </option>
           ))}
         </select>
@@ -563,7 +563,7 @@ function GmTools({ c, f, camp, off }: { c: Content; f: CharacterState; camp: boo
           <optgroup label="Waffen">
             {weapons.map((w) => (
               <option key={w.id} value={w.id}>
-                {w.name} ({WEAPON_TYPE_NAME[w.kind]} {w.rank})
+                {w.name} ({WEAPON_TYPE_LABEL[w.kind]} {w.rank})
               </option>
             ))}
           </optgroup>
@@ -684,7 +684,7 @@ function ClassComparison({ f, current, target }: { f: CharacterState; current: C
         </tbody>
       </table>
       <p className="hint">
-        Wachstum = persönlich + Klasse. Waffen: {[...target.weapons.main, ...target.weapons.beside].map((a: WeaponType) => WEAPON_TYPE_NAME[a]).join(', ')} ·{' '}
+        Wachstum = persönlich + Klasse. Waffen: {[...target.weapons.main, ...target.weapons.beside].map((a: WeaponType) => WEAPON_TYPE_LABEL[a]).join(', ')} ·{' '}
         {target.movementType}
         {STAT_KEYS.some((st) => laterOn[st] > f.stats[st]) ? ' · Klassenboden hebt Werte an' : ''}
       </p>

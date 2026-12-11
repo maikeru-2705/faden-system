@@ -85,5 +85,5 @@ Dateien mit den früheren deutschen Namen (`treffer.ogg` …) gelten weiter.
 ## Technisches
 - Der Server listet die Dateien unter `GET /api/sounds` und liefert sie unter `GET /api/sounds/<datei>`. Beides geht nur für angemeldete Spieler. Upload und Löschen unter `/api/sl/klaenge/<klang>` sind der SL vorbehalten.
 - Namensmuster: `name(_teil)*` aus Buchstaben, optional `-<zahl>`, dann die Endung.
-- Code: [`apps/server/src/klaenge.ts`](../apps/server/src/klaenge.ts) (Server) und [`apps/web/src/klang/sfx.ts`](../apps/web/src/klang/sfx.ts) (Wiedergabe, Synthese, Liste der Namen).
+- Code: [`apps/server/src/services/sounds.ts`](../apps/server/src/services/sounds.ts) (Server) und [`apps/web/src/features/audio/sfx.ts`](../apps/web/src/features/audio/sfx.ts) (Wiedergabe, Synthese, Liste der Namen).
 - Ein neuer Klangname braucht dort einen Eintrag in `Klang` und `KLAENGE` und einen Aufruf von `sfx('…')` an der passenden Stelle.

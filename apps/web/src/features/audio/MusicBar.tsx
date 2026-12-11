@@ -1,0 +1,322 @@
+/** Music bar (everyone) and music window (GM) – E-75 to E-77. */
+import { useRef, useEffect, useMemo, useState } from 'react'
+import type { MusicAction, MusicTrack, Repeat } from '@faden/game'
+import { api } from '../../lib/api.ts'
+import type { MusicData } from '../../lib/useGame.ts'
+import { mmss, useMusicPlayback } from './useMusicPlayback.ts'
+import { useKeyLayer } from '../../hooks/useKeyLayer.ts'
+import { useDialogFocus } from '../../hooks/useDialogFocus.ts'
+
+const SUGGESTIONS = ['Kampf', 'Boss', 'Erkundung', 'Lager', 'Stimmung', 'Spannung']
+
+interface Props {
+  music: MusicData | null
+  clockOffset: number
+  isGm: boolean
+  musicCommand: (a: MusicAction) => Promise<string | null>
+  message: (t: string | null) => void
+}
+
+export function MusicBar({ music: music, clockOffset: clockOffset, isGm: isGm, musicCommand: musicCommand, message: message }: Props) {
+  const w = useMusicPlayback(music, clockOffset)
+  const [open, setOpen] = useState(false)
+  if (!music) return null
+  const z = music.status
+  const off = async (a: MusicAction) => message(await musicCommand(a))
+  return (
+    <div className="musik-leiste" role="group" aria-label="Musik">
+      {w.blocked && w.running && (
+        <button className="ton-an" onClick={w.tonAn}>
+          🔊 Ton an
+        </button>
+      )}
+      <span className={`musik-titel ${w.running ? 'laeuft' : ''}`} title={w.title ? `${w.title.name} (${w.title.list})` : 'Keine Musik'}>
+        ♪ {w.title ? w.title.name : 'Stille'}
+        {w.title && !w.running ? ' (Pause)' : ''}
+      </span>
+      {isGm && (
+        <>
+          <button
+            className="symbol"
+            aria-label={w.running ? 'Pause' : 'Abspielen'}
+            title={w.running ? 'Pause' : 'Abspielen'}
+            onClick={() => off({ kind: w.running ? 'pause' : 'resume' })}
+          >
+            {w.running ? '❚❚' : '▶'}
+          </button>
+          <button
+            className="symbol"
+            aria-label="Nächster Titel"
+            title="Nächster Titel"
+            onClick={() => off({ kind: 'next' })}
+            disabled={music.title.length === 0}
+          >
+            ⏭
+          </button>
+        </>
+      )}
+      <button
+        className="symbol"
+        aria-label={w.muted ? 'Ton einschalten' : 'Stumm schalten'}
+        title={w.muted ? 'Ton einschalten' : 'Stumm'}
+        onClick={() => w.setMuted(!w.muted)}
+      >
+        {w.muted || w.volume === 0 ? '🔇' : '🔈'}
+      </button>
+      <input
+        className="lautstaerke"
+        type="range"
+        min={0}
+        max={1}
+        step={0.05}
+        value={w.volume}
+        onChange={(e) => {
+          w.setVolume(Number(e.target.value))
+          if (w.muted) w.setMuted(false)
+        }}
+        aria-label="Lautstärke (nur für dich)"
+        title="Lautstärke (nur für dich)"
+      />
+      {isGm && (
+        <button onClick={() => setOpen(true)} aria-haspopup="dialog">
+          Musik …
+        </button>
+      )}
+      {open && isGm && (
+        <MusicWindow
+          music={music}
+          statusPosition={w.position}
+          title={w.title}
+          running={w.running}
+          off={off}
+          close={() => setOpen(false)}
+          repeat={z.repeat}
+          random={z.random}
+        />
+      )}
+    </div>
+  )
+}
+
+function MusicWindow({
+  music: music,
+  statusPosition: statusPosition,
+  title: trackTitle,
+  running: running,
+  off: off,
+  close: close,
+  repeat: repeat,
+  random: random,
+}: {
+  music: MusicData
+  statusPosition: () => number
+  title: MusicTrack | undefined
+  running: boolean
+  off: (a: MusicAction) => void
+  close: () => void
+  repeat: Repeat
+  random: boolean
+}) {
+  const [list, setList] = useState('Kampf')
+  const [status, setStatus] = useState<string[]>([])
+  const [position, setPosition] = useState(0)
+  const [remove, setRemove] = useState<string | null>(null)
+  /** While dragging only show locally; the jump happens on release (otherwise one command per intermediate value). */
+  const [drag, setDrag] = useState<number | null>(null)
+  const release = () => {
+    if (drag === null) return
+    off({ kind: 'jump', position: drag })
+    setDrag(null)
+  }
+
+  useEffect(() => {
+    const t = setInterval(() => setPosition(statusPosition()), 500)
+    return () => clearInterval(t)
+  }, [statusPosition])
+  const dialogRef = useRef<HTMLElement>(null)
+  useDialogFocus(dialogRef)
+  useKeyLayer(
+    (e) => {
+      if (e.key !== 'Escape') return false
+      close()
+      return true
+    },
+    { level: 'dialog' },
+  )
+
+  const listen = useMemo(() => {
+    const m = new Map<string, MusicTrack[]>()
+    for (const t of music.title) m.set(t.list, [...(m.get(t.list) ?? []), t])
+    return [...m.entries()].sort(([a], [b]) => a.localeCompare(b))
+  }, [music.title])
+  const allLists = [...new Set([...listen.map(([l]) => l), ...SUGGESTIONS])]
+
+  const upload = async (files: FileList) => {
+    for (const d of Array.from(files)) {
+      const name = d.name.replace(/\.[^.]+$/, '')
+      setStatus((s) => [...s, `${name}: lädt …`])
+      const duration = await length(d)
+      try {
+        await api.uploadMusic(d, name, list, duration)
+        setStatus((s) => s.map((x) => (x === `${name}: lädt …` ? `${name}: fertig (${mmss(duration)})` : x)))
+      } catch (err) {
+        setStatus((s) => s.map((x) => (x === `${name}: lädt …` ? `${name}: ${(err as Error).message}` : x)))
+      }
+    }
+  }
+
+  return (
+    <div className="musik-hintergrund" onClick={close}>
+      <aside className="musik-fenster" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="musik-titel" onClick={(e) => e.stopPropagation()}>
+        <header className="musik-kopf">
+          <h2 id="musik-titel">Musik</h2>
+          <button className="leise" onClick={close} aria-label="Schließen">
+            ✕
+          </button>
+        </header>
+
+        <section className="panel">
+          <p className="musik-jetzt">
+            {trackTitle ? (
+              <>
+                <strong>{trackTitle.name}</strong> <span className="hinweis">· {trackTitle.list}</span>
+              </>
+            ) : (
+              <span className="hinweis">Es läuft nichts.</span>
+            )}
+          </p>
+          {trackTitle && (
+            <label>
+              <span>
+                {mmss(drag ?? position)} / {mmss(trackTitle.duration)}
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={Math.max(1, trackTitle.duration)}
+                step={1}
+                value={drag ?? Math.min(position, trackTitle.duration || position)}
+                onChange={(e) => setDrag(Number(e.target.value))}
+                onPointerUp={release}
+                onKeyUp={release}
+                onBlur={release}
+                aria-label="Position"
+              />
+            </label>
+          )}
+          <div className="knopf-reihe">
+            <button className="primaer" onClick={() => off({ kind: running ? 'pause' : 'resume' })} disabled={music.title.length === 0}>
+              {running ? '❚❚ Pause' : '▶ Abspielen'}
+            </button>
+            <button onClick={() => off({ kind: 'next' })} disabled={music.title.length === 0}>
+              ⏭ Nächster
+            </button>
+            <button onClick={() => off({ kind: 'stop' })} disabled={!trackTitle}>
+              ⏹ Stopp
+            </button>
+          </div>
+          <div className="zeile">
+            <label className="check">
+              <input type="checkbox" checked={random} onChange={(e) => off({ kind: 'shuffle', on: e.target.checked })} /> Zufall
+            </label>
+            <select value={repeat} onChange={(e) => off({ kind: 'repeat', mode: e.target.value as Repeat })} aria-label="Wiederholen">
+              <option value="list">Liste wiederholen</option>
+              <option value="title">Titel wiederholen</option>
+              <option value="off">Nicht wiederholen</option>
+            </select>
+          </div>
+        </section>
+
+        <section className="panel">
+          <h2>Hochladen</h2>
+          <label>
+            In die Liste
+            <input list="musik-listen" value={list} onChange={(e) => setList(e.target.value)} />
+            <datalist id="musik-listen">
+              {allLists.map((l) => (
+                <option key={l} value={l} />
+              ))}
+            </datalist>
+          </label>
+          <input
+            type="file"
+            accept="audio/*,.mp3,.ogg,.opus,.m4a,.wav,.flac"
+            multiple
+            aria-label="Musikdateien wählen"
+            onChange={(e) => e.target.files && upload(e.target.files)}
+          />
+          <p className="hinweis">
+            MP3, OGG/Opus, M4A, WAV oder FLAC, je bis 60 MB. Die Dateien liegen auf deinem PC in daten/musik/ und gehen nur an angemeldete Spieler.
+          </p>
+          {status.length > 0 && (
+            <ul className="liste klein">
+              {status.map((s, i) => (
+                <li key={i}>{s}</li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {listen.length === 0 ? (
+          <section className="panel">
+            <p className="hinweis">Noch keine Musik. Oben Dateien wählen.</p>
+          </section>
+        ) : (
+          listen.map(([name, trackList]) => (
+            <section className="panel" key={name}>
+              <h2>
+                {name} <span className="hinweis">({trackList.length})</span>
+              </h2>
+              <ul className="liste musik-titelliste">
+                {trackList.map((t) => (
+                  <li key={t.id} className={t.id === trackTitle?.id ? 'aktiv' : ''}>
+                    <button className="symbol" onClick={() => off({ kind: 'play', title: t.id })} aria-label={`${t.name} abspielen`} title="Abspielen">
+                      ▶
+                    </button>
+                    <input
+                      defaultValue={t.name}
+                      aria-label="Name"
+                      onBlur={(e) => e.target.value.trim() && e.target.value !== t.name && api.changeMusic(t.id, { name: e.target.value })}
+                    />
+                    <select value={t.list} onChange={(e) => api.changeMusic(t.id, { list: e.target.value })} aria-label="Liste">
+                      {allLists.map((l) => (
+                        <option key={l} value={l}>
+                          {l}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="hinweis zahl">{mmss(t.duration)}</span>
+                    {remove === t.id ? (
+                      <button onClick={() => api.deleteMusic(t.id).finally(() => setRemove(null))}>Löschen?</button>
+                    ) : (
+                      <button className="leise symbol" onClick={() => setRemove(t.id)} aria-label={`${t.name} löschen`} title="Löschen">
+                        ✕
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))
+        )}
+      </aside>
+    </div>
+  )
+}
+
+/** Measure the length of an audio file in the browser (for the automatic next track). */
+function length(file: File): Promise<number> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file)
+    const a = new Audio()
+    const done = (v: number) => {
+      URL.revokeObjectURL(url)
+      resolve(Number.isFinite(v) ? v : 0)
+    }
+    a.preload = 'metadata'
+    a.onloadedmetadata = () => done(a.duration)
+    a.onerror = () => done(0)
+    setTimeout(() => done(0), 8000)
+    a.src = url
+  })
+}

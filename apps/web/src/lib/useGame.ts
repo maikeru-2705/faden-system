@@ -1,0 +1,305 @@
+/**
+ * Live connection to the server: keeps the game state current, sends commands, reconnects.
+ */
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { apply, emptyState, type Command, type StoredEvent, type MusicAction, type MusicTrack, type MusicState, type GameState } from '@faden/game'
+import type { CritAnimationsResponse } from '@faden/shared'
+import type { Me } from './api.ts'
+import { setContent } from './content.ts'
+import { loadSounds } from '../features/audio/sfx.ts'
+
+export interface Presence {
+  online: Array<{ id: string; name: string }>
+  player: Array<{ id: string; name: string; revoked: boolean }>
+}
+
+export interface MusicData {
+  status: MusicState
+  title: MusicTrack[]
+}
+
+export interface Game {
+  connected: boolean
+  me: Me | null
+  state: GameState
+  log: StoredEvent[]
+  presence: Presence
+  error: string | null
+  /** Counts up as soon as new maps/encounters arrive from the server. */
+  contentVersion: number
+  /** Music at the table (null = not set up on the server). */
+  music: MusicData | null
+  /** Server time minus own clock in ms (for keeping the music in sync). */
+  clockOffset: number
+  musicCommand: (a: MusicAction) => Promise<string | null>
+  /** Images of the combat scene: key → version (E-81). */
+  images: Record<string, number>
+  /** Shared critical animations designed by the GM. */
+  critAnimations: CritAnimationsResponse
+  /** Sends a command; resolves with the error text, or null on success. */
+  command: (b: Command) => Promise<string | null>
+  undo: () => void
+  clearError: () => void
+}
+
+type Waiter = (error: string | null) => void
+
+/** Client heartbeat: ping this often; without any message for STILLE_MS the connection counts as dead. */
+const PING_MS = 20_000
+const SILENCE_MS = 45_000
+/** After waking up (tab visible again, back online): this long for a sign of life before reconnecting. */
+const WAKE_MS = 5_000
+/** A request without an answer after this long is given up. */
+const REQUEST_MS = 15_000
+
+export function useGame(): Game {
+  const [connected, setConnected] = useState(false)
+  const [me, setMe] = useState<Me | null>(null)
+  const [gameState, setGameState] = useState<GameState>(emptyState())
+  const [log, setLog] = useState<StoredEvent[]>([])
+  const [presence, setPresence] = useState<Presence>({ online: [], player: [] })
+  const [error, setError] = useState<string | null>(null)
+  /** Counts up when maps/encounters arrive anew from the server (for recalculations). */
+  const [contentVersion, setContentVersion] = useState(0)
+  const [music, setMusic] = useState<MusicData | null>(null)
+  const [clockOffset, setClockOffset] = useState(0)
+  const [images, setImages] = useState<Record<string, number>>({})
+  const [critAnimations, setCritAnimations] = useState<CritAnimationsResponse>({ types: {}, weapons: {}, images: [] })
+  const ws = useRef<WebSocket | null>(null)
+  const waiter = useRef(new Map<string, Waiter>())
+  const counter = useRef(0)
+
+  useEffect(() => {
+    let active = true
+    let attempt = 0
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let wakeTimer: ReturnType<typeof setTimeout> | undefined
+    /** When the server was last heard from. */
+    let last = Date.now()
+    /**
+     * Clock offset samples from ping/pong (server time − own time, corrected by half the round trip).
+     * The sample with the shortest round trip is the most accurate one.
+     */
+    let clockSamples: Array<{ rtt: number; offset: number }> = []
+    const applyMusic = (x: unknown) => {
+      const d = x as (MusicData & { now: number }) | null
+      if (!d) return setMusic(null)
+      // Rough estimate until the first ping/pong measured the round trip
+      if (!clockSamples.length) setClockOffset(d.now - Date.now())
+      setMusic({ status: d.status, title: d.title })
+    }
+    const connect = () => {
+      const url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`
+      const sock = new WebSocket(url)
+      ws.current = sock
+      sock.onopen = () => {
+        attempt = 0
+        last = Date.now()
+        clockSamples = []
+        setConnected(true)
+        // A few quick samples for the clock offset right away
+        for (const ms of [0, 400, 1200]) setTimeout(ping, ms)
+      }
+      sock.onmessage = (msg) => {
+        last = Date.now()
+        clearTimeout(wakeTimer)
+        let m: Record<string, unknown>
+        try {
+          m = JSON.parse(String(msg.data)) as Record<string, unknown>
+        } catch {
+          return
+        }
+        switch (m.type) {
+          case 'welcome':
+            setContent(m.content as Parameters<typeof setContent>[0])
+            setContentVersion((n) => n + 1)
+            applyMusic(m.music)
+            setImages((m.images as Record<string, number>) ?? {})
+            setCritAnimations((m.critAnimations as CritAnimationsResponse) ?? { types: {}, weapons: {}, images: [] })
+            setMe(m.me as Me)
+            setGameState(m.state as GameState)
+            setLog(m.events as StoredEvent[])
+            break
+          case 'state':
+            setGameState(m.state as GameState)
+            setLog(m.events as StoredEvent[])
+            break
+          case 'events': {
+            const list = m.list as StoredEvent[]
+            setGameState((s) => list.reduce((acc, e) => apply(acc, e.event), s))
+            setLog((p) => [...p, ...list].slice(-400))
+            const id = m.request as string | undefined
+            if (id) {
+              waiter.current.get(id)?.(null)
+              waiter.current.delete(id)
+            }
+            break
+          }
+          case 'content':
+            setContent(m.content as Parameters<typeof setContent>[0])
+            setContentVersion((n) => n + 1)
+            break
+          case 'images':
+            setImages((m.images as Record<string, number>) ?? {})
+            break
+          case 'critAnimations':
+            setCritAnimations({
+              types: m.types as CritAnimationsResponse['types'],
+              weapons: m.weapons as CritAnimationsResponse['weapons'],
+              images: m.images as CritAnimationsResponse['images'],
+            })
+            break
+          case 'music':
+            applyMusic(m.music)
+            break
+          case 'sounds':
+            void loadSounds(true)
+            break
+          case 'pong': {
+            const t = m.t as number | undefined
+            if (typeof t !== 'number' || typeof m.now !== 'number') break
+            const arrival = Date.now()
+            const rtt = arrival - t
+            clockSamples = [...clockSamples, { rtt, offset: m.now + rtt / 2 - arrival }].slice(-8)
+            const best = clockSamples.reduce((a, b) => (b.rtt < a.rtt ? b : a))
+            setClockOffset((old) => (Math.abs(old - best.offset) > 5 ? best.offset : old))
+            break
+          }
+          case 'ok': {
+            const id = m.request as string | undefined
+            if (id) {
+              waiter.current.get(id)?.(null)
+              waiter.current.delete(id)
+            }
+            break
+          }
+          case 'presence':
+            setPresence({ online: m.online as Presence['online'], player: m.player as Presence['player'] })
+            break
+          case 'error': {
+            const id = m.request as string | undefined
+            const text = String(m.text)
+            if (id && waiter.current.has(id)) {
+              waiter.current.get(id)!(text)
+              waiter.current.delete(id)
+            } else setError(text)
+            break
+          }
+        }
+      }
+      sock.onclose = (ev) => {
+        if (ws.current !== sock) return // replaced by neuVerbinden; that already cleaned up
+        disconnected()
+        if (!active) return
+        if (ev.code === 4401 || ev.code === 4001) {
+          // no longer logged in: go to the login page
+          location.href = '/'
+          return
+        }
+        attempt++
+        timer = setTimeout(connect, Math.min(10_000, 500 * 2 ** attempt))
+      }
+    }
+    const disconnected = () => {
+      setConnected(false)
+      for (const w of waiter.current.values()) w('Verbindung unterbrochen.')
+      waiter.current.clear()
+    }
+    /**
+     * Gives up on a connection that looks open but is dead (phone slept, Wi-Fi switched): the browser may take
+     * minutes to notice. A fresh connection brings the full state again.
+     */
+    const reconnect = () => {
+      const old = ws.current
+      ws.current = null
+      if (old) {
+        old.onclose = null
+        old.onmessage = null
+        old.close()
+      }
+      disconnected()
+      clearTimeout(timer)
+      attempt = 0
+      if (active) connect()
+    }
+    const ping = () => {
+      const sock = ws.current
+      if (sock?.readyState === WebSocket.OPEN) sock.send(JSON.stringify({ type: 'ping', t: Date.now() }))
+    }
+    const heartbeat = setInterval(() => {
+      const sock = ws.current
+      if (!sock || sock.readyState !== WebSocket.OPEN) return
+      if (Date.now() - last > SILENCE_MS) reconnect()
+      else ping()
+    }, PING_MS)
+    /** Back from the background or offline: check at once instead of waiting for the next heartbeat. */
+    const wokeUp = () => {
+      if (document.visibilityState === 'hidden') return
+      const sock = ws.current
+      if (!sock || sock.readyState === WebSocket.CLOSED || sock.readyState === WebSocket.CLOSING) {
+        clearTimeout(timer)
+        attempt = 0
+        connect()
+        return
+      }
+      if (sock.readyState !== WebSocket.OPEN) return
+      ping()
+      clearTimeout(wakeTimer)
+      wakeTimer = setTimeout(reconnect, WAKE_MS)
+    }
+    document.addEventListener('visibilitychange', wokeUp)
+    window.addEventListener('online', wokeUp)
+    connect()
+    return () => {
+      active = false
+      clearTimeout(timer)
+      clearTimeout(wakeTimer)
+      clearInterval(heartbeat)
+      document.removeEventListener('visibilitychange', wokeUp)
+      window.removeEventListener('online', wokeUp)
+      ws.current?.close()
+    }
+  }, [])
+
+  /** Sends a message that the server answers; resolves with the error text, or null on success. */
+  const sendRequest = useCallback((msgText: Record<string, unknown>): Promise<string | null> => {
+    const sock = ws.current
+    if (!sock || sock.readyState !== WebSocket.OPEN) return Promise.resolve('Keine Verbindung zum Server.')
+    const request = `a${++counter.current}`
+    return new Promise<string | null>((resolve) => {
+      const deadline = setTimeout(() => {
+        waiter.current.delete(request)
+        resolve('Keine Antwort vom Server – bitte noch einmal versuchen.')
+      }, REQUEST_MS)
+      waiter.current.set(request, (error) => {
+        clearTimeout(deadline)
+        resolve(error)
+      })
+      sock.send(JSON.stringify({ ...msgText, request: request }))
+    })
+  }, [])
+
+  const command = useCallback((b: Command) => sendRequest({ type: 'command', command: b }), [sendRequest])
+  const musicCommand = useCallback((action: MusicAction) => sendRequest({ type: 'music', action: action }), [sendRequest])
+  const undoStep = useCallback(() => {
+    void sendRequest({ type: 'undo' }).then((f) => f && setError(f))
+  }, [sendRequest])
+
+  return {
+    connected: connected,
+    me: me,
+    state: gameState,
+    log: log,
+    presence: presence,
+    error: error,
+    contentVersion: contentVersion,
+    music: music,
+    clockOffset: clockOffset,
+    musicCommand: musicCommand,
+    images: images,
+    critAnimations: critAnimations,
+    command: command,
+    undo: undoStep,
+    clearError: () => setError(null),
+  }
+}

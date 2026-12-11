@@ -177,7 +177,7 @@
 | Rollen `sl` / `spieler` (Sitzungen) | `gm` / `player` |
 | Einstellungen `sl_passwort`, `musik_zustand`, `musik_vor_kampf`, `inhalte_umgezogen` | `gm_password`, `music_state`, `music_before_combat`, `content_migrated` |
 
-Die Datenbank wird beim ersten Start einmalig umgeschrieben (Schema-Version 2, `apps/server/src/db.ts`): Tabellen, Spalten, Einstellungen, Inhalte und Ereignisse über die Umbenennungstabelle in `packages/content/src/migrations/`. Vorher legt der Server eine Kopie `faden-before-v2-<Zeit>.db` neben die Datenbank; zum Zurückgehen ersetzt man `faden.db` durch sie (mit dem alten Stand des Codes).
+Die Datenbank wird beim ersten Start einmalig umgeschrieben (Schema-Version 2, `apps/server/src/db/index.ts`): Tabellen, Spalten, Einstellungen, Inhalte und Ereignisse über die Umbenennungstabelle in `packages/content/src/migrations/`. Vorher legt der Server eine Kopie `faden-before-v2-<Zeit>.db` neben die Datenbank; zum Zurückgehen ersetzt man `faden.db` durch sie (mit dem alten Stand des Codes).
 
 Ebenfalls hochgestuft werden: Exporte mit `version: 1` (Exporte tragen jetzt `version: 2`), alte Inhalte-Ordner mit deutschen Ordnernamen (`karten/` …), gespeicherte Krit-Animationen (`presets.json`) und Einstellungen im Browser (Kampfszene, Lautstärken).
 

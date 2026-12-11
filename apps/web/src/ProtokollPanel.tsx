@@ -19,7 +19,7 @@ interface Props {
 
 export function LogPanel({ state: gameState, log: log, me: me, command: command, message: message, presence: presence }: Props) {
   const [text, setText] = useState('')
-  /** '' = an alle, 'sl' = nur SL, sonst Spieler-ID (Flüstern, E-103). */
+  /** '' = an alle, 'gm' = nur SL, sonst Spieler-ID (Flüstern, E-103). */
   const [an, setAn] = useState('')
   const others = presence.player.filter((p) => !p.revoked && p.id !== me.id)
   const end = useRef<HTMLLIElement | null>(null)
@@ -57,7 +57,7 @@ export function LogPanel({ state: gameState, log: log, me: me, command: command,
         <input id="chat-text" value={text} onChange={(e) => setText(e.target.value)} placeholder={an ? 'Flüstern …' : 'Nachricht an alle'} maxLength={1000} />
         <select id="chat-an" value={an} onChange={(e) => setAn(e.target.value)} aria-label="An wen?">
           <option value="">an alle</option>
-          <option value="sl">{me.role === 'gm' ? 'verdeckt (nur SL)' : 'nur an die SL'}</option>
+          <option value="gm">{me.role === 'gm' ? 'verdeckt (nur SL)' : 'nur an die SL'}</option>
           {others.map((p) => (
             <option key={p.id} value={p.id}>
               an {p.name}
@@ -127,11 +127,11 @@ function CheckForm({ state: gameState, me: me, command: command, message: messag
         <label>
           Schwierigkeit
           <select id="probe-schwierigkeit" value={difficulty} onChange={(e) => setDifficulty(e.target.value as Difficulty)}>
-            <option value="leicht">Leicht (+30)</option>
+            <option value="easy">Leicht (+30)</option>
             <option value="normal">Normal</option>
-            <option value="schwer">Schwer (−20)</option>
-            <option value="sehr_schwer">Sehr schwer (−40)</option>
-            <option value="heroisch">Heroisch (−60)</option>
+            <option value="hard">Schwer (−20)</option>
+            <option value="very_hard">Sehr schwer (−40)</option>
+            <option value="heroic">Heroisch (−60)</option>
           </select>
         </label>
         <label>
@@ -223,9 +223,9 @@ function SceneSelect() {
           setValue(v)
         }}
       >
-        <option value="an">immer zeigen</option>
-        <option value="bosse">nur bei Bossen</option>
-        <option value="aus">nicht zeigen</option>
+        <option value="on">immer zeigen</option>
+        <option value="bosses">nur bei Bossen</option>
+        <option value="off">nicht zeigen</option>
       </select>
     </label>
   )

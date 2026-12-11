@@ -646,12 +646,12 @@ function EffectRow({ e, onChange, onDelete: onDelete }: { e: Effect; onChange: (
         <>
           <div className="zeile">
             <select
-              value={'fixed' in e.chance ? 'fest' : e.chance.value}
+              value={'fixed' in e.chance ? 'fixed' : e.chance.value}
               onChange={(x) =>
-                onChange({ ...e, chance: x.target.value === 'fest' ? { fixed: 30 } : { value: x.target.value as (typeof STAT_KEYS)[number], factor: 0.5 } })
+                onChange({ ...e, chance: x.target.value === 'fixed' ? { fixed: 30 } : { value: x.target.value as (typeof STAT_KEYS)[number], factor: 0.5 } })
               }
             >
-              <option value="fest">feste Chance</option>
+              <option value="fixed">feste Chance</option>
               {STAT_KEYS.map((s) => (
                 <option key={s} value={s}>
                   Chance aus {STAT_LABEL[s]}
@@ -789,12 +789,12 @@ function ConditionFields({
         <label>
           Wann
           <select
-            value={x.initiated === undefined ? '' : x.initiated ? 'a' : 'v'}
-            onChange={(e) => set({ ...x, initiated: e.target.value === '' ? undefined : e.target.value === 'a' })}
+            value={x.initiated === undefined ? '' : x.initiated ? 'attack' : 'defense'}
+            onChange={(e) => set({ ...x, initiated: e.target.value === '' ? undefined : e.target.value === 'attack' })}
           >
             <option value="">immer</option>
-            <option value="a">beim Angreifen</option>
-            <option value="v">beim Verteidigen</option>
+            <option value="attack">beim Angreifen</option>
+            <option value="defense">beim Verteidigen</option>
           </select>
         </label>
         <label>

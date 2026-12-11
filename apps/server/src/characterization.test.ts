@@ -153,6 +153,16 @@ describe('what players can see', () => {
     expect(Object.keys(benState.characters)).toEqual([])
     const benLog = (await (await server.connect(ben.cookie)).next('welcome')).events as Array<{ event: { type: string } }>
     expect(benLog.map((e) => e.event.type)).not.toContain('character/submitted')
+
+    // Nor later events about that draft (here: the GM sends it back with a comment)
+    const id = (r.list as Array<{ event: { type: string; character?: string } }>).find((e) => e.event.type === 'character/submitted')!.event.character!
+    const gm = await server.connect(gmCookie)
+    await gm.next('welcome')
+    expect((await gm.command({ type: 'return_character', character: id, comment: 'Bitte die Werte prüfen' })).type).toBe('events')
+    const benLater = (await (await server.connect(ben.cookie)).next('welcome')).events as Array<{ event: { type: string } }>
+    expect(benLater.map((e) => e.event.type).filter((t) => t.startsWith('character/'))).toEqual([])
+    const annaLater = (await (await server.connect(anna.cookie)).next('welcome')).events as Array<{ event: { type: string } }>
+    expect(annaLater.map((e) => e.event.type)).toContain('character/returned')
   })
 })
 

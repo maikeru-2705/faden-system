@@ -1,7 +1,7 @@
 /**
  * German labels for code values (see docs/glossar.md). The UI and every message show these, never the key itself.
  */
-import type { MentalKey, MovementRankType, WeaponType } from '@faden/rules'
+import type { Difficulty, MentalKey, MovementRankType, WeaponType } from '@faden/rules'
 
 export const WEAPON_TYPE_LABEL: Record<WeaponType, string> = {
   sword: 'Schwert',
@@ -27,6 +27,15 @@ export const MENTAL_LABEL: Record<MentalKey, string> = {
   wisdom: 'Weisheit',
   will: 'Wille',
   wish: 'Wunsch',
+}
+
+/** Difficulty of a check (Probe). */
+export const CHECK_DIFFICULTY_LABEL: Record<Difficulty, string> = {
+  easy: 'leicht',
+  normal: 'normal',
+  hard: 'schwer',
+  very_hard: 'sehr schwer',
+  heroic: 'heroisch',
 }
 
 /** Label of a weapon or movement rank type; unknown keys are shown as they are. */

@@ -220,9 +220,9 @@ function MusicWindow({
               <input type="checkbox" checked={random} onChange={(e) => off({ kind: 'shuffle', on: e.target.checked })} /> Zufall
             </label>
             <select value={repeat} onChange={(e) => off({ kind: 'repeat', mode: e.target.value as Repeat })} aria-label="Wiederholen">
-              <option value="liste">Liste wiederholen</option>
-              <option value="titel">Titel wiederholen</option>
-              <option value="aus">Nicht wiederholen</option>
+              <option value="list">Liste wiederholen</option>
+              <option value="title">Titel wiederholen</option>
+              <option value="off">Nicht wiederholen</option>
             </select>
           </div>
         </section>

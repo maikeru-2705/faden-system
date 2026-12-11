@@ -1,5 +1,5 @@
 /** Spieldaten im Browser (dieselben wie auf dem Server) und kleine Anzeige-Helfer. */
-import { ContentError, coreData, loadContent, withOwnContent, type Content } from '@faden/content'
+import { ContentError, coreData, loadContent, withOwnContent, type Content, CHECK_DIFFICULTY_LABEL } from '@faden/content'
 import {
   withCharacters,
   hitStatus,
@@ -123,7 +123,7 @@ export function describe(e: StoredEvent, s: GameState): string {
     case 'target/announcement_cleared':
       return 'Ziel angesagt. Los geht’s!'
     case 'check/requested':
-      return `Die SL fordert eine Probe: ${content.characters.get(ev.request.character)?.name.split(' ')[0] ?? ev.request.character} – ${STAT_LABELS[ev.request.value] ?? ev.request.value} (${ev.request.difficulty.replace('_', ' ')}).`
+      return `Die SL fordert eine Probe: ${content.characters.get(ev.request.character)?.name.split(' ')[0] ?? ev.request.character} – ${STAT_LABELS[ev.request.value] ?? ev.request.value} (${CHECK_DIFFICULTY_LABEL[ev.request.difficulty]}).`
     case 'check/cancelled':
       return 'Die SL zieht eine Probe zurück.'
     case 'scene/shown': {

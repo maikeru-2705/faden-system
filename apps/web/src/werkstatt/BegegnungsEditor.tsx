@@ -871,8 +871,8 @@ function VictoryEditor({ b, change: change }: { b: Encounter; change: (f: (b: En
                 <label>
                   Wer
                   <select value={s.who} onChange={(e) => set(i, { ...s, who: e.target.value as 'one' | 'all' })}>
-                    <option value="einer">eine Figur</option>
-                    <option value="alle">alle Figuren</option>
+                    <option value="one">eine Figur</option>
+                    <option value="all">alle Figuren</option>
                   </select>
                 </label>
                 <label>

@@ -693,8 +693,8 @@ function CategoryForm({
             title={k && count > 0 ? 'Erst leeren, dann die Art ändern' : undefined}
             onChange={(e) => setKind(e.target.value as Category['kind'])}
           >
-            <option value="vorlage">Gegnervorlagen</option>
-            <option value="figur">Figuren</option>
+            <option value="template">Gegnervorlagen</option>
+            <option value="character">Figuren</option>
           </select>
         </label>
         <label>

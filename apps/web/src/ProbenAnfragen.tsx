@@ -3,6 +3,7 @@ import { requestedCheck, type Command, type GameState } from '@faden/game'
 import type { Me } from './api.ts'
 import { contentFor } from './inhalt.ts'
 import { Symbol } from './Symbol.tsx'
+import { CHECK_DIFFICULTY_LABEL } from '@faden/content'
 
 export function CheckRequests({
   state: gameState,
@@ -26,7 +27,7 @@ export function CheckRequests({
           <div key={a.id} className="probe-anfrage">
             <p className="befehl-titel">Die SL fordert eine Probe</p>
             <p>
-              <strong>{p.who}</strong> – {p.statName} ({p.number}), {a.difficulty.replace('_', ' ')}
+              <strong>{p.who}</strong> – {p.statName} ({p.number}), {CHECK_DIFFICULTY_LABEL[a.difficulty]}
               {p.note ? ` · ${p.note}` : ''}
             </p>
             <p className="probe-chance">Chance {p.chance} %</p>

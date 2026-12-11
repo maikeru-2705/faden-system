@@ -71,7 +71,7 @@ export function projectEventFor(viewer: Viewer, e: StoredEvent, gameState: GameS
       return ev.owner === viewer.id || gameState.characters[ev.character]?.status === 'released' ? e : null
     default: {
       // Other character events: hidden while the character is someone else's unreleased draft
-      const character = ev.type.startsWith('figur/') ? (ev as { character?: unknown }).character : undefined
+      const character = ev.type.startsWith('character/') ? (ev as { character?: unknown }).character : undefined
       const f = typeof character === 'string' ? gameState.characters[character] : undefined
       return f && !characterVisible(viewer, f) ? null : e
     }

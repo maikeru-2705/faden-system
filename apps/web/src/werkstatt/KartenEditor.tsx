@@ -470,8 +470,8 @@ export function MapEditor({ images: images }: { contentVersion: number; images: 
               <label title="Kampfkarte: nur für Begegnungen. Erkundungskarte: die Gruppe zieht frei, die SL deckt Bereiche auf und beginnt Kämpfe auf der Karte (E-132).">
                 Art
                 <select value={map.kind ?? 'combat'} onChange={(e) => change((k) => ({ ...k, kind: e.target.value as 'combat' | 'exploration' }), false)}>
-                  <option value="kampf">Kampfkarte</option>
-                  <option value="erkundung">Erkundungskarte</option>
+                  <option value="combat">Kampfkarte</option>
+                  <option value="exploration">Erkundungskarte</option>
                 </select>
               </label>
               {map.kind === 'exploration' && (

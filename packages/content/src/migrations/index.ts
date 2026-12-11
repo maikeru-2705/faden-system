@@ -81,7 +81,7 @@ const KEY_RENAMES_IN: Readonly<Record<string, Readonly<Record<string, string>>>>
 }
 
 /** Values that only get renamed under one field (field → old value → new value). */
-const VALUE_RENAMES_IN: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+export const VALUE_RENAMES_IN: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   repeat: { aus: 'off', titel: 'title', liste: 'list' },
 }
 

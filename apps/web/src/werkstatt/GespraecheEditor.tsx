@@ -68,8 +68,8 @@ export function DialoguesEditor({
           {g.rows.map((z, k) => (
             <div key={k} className="gespraech-zeile">
               <select aria-label="Sprecher" value={z.speaker} onChange={(e) => changeLine(i, k, { ...z, speaker: e.target.value as Line['speaker'] })}>
-                <option value="gegner">{enemyName}</option>
-                <option value="held">{g.withValue ? name(g.withValue) : 'Held'}</option>
+                <option value="enemy">{enemyName}</option>
+                <option value="hero">{g.withValue ? name(g.withValue) : 'Held'}</option>
               </select>
               <textarea
                 aria-label="Text"

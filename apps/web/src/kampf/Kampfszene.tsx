@@ -544,9 +544,9 @@ function Stage({
           <label>
             Kampfszenen{' '}
             <select value={setting} onChange={(e) => setSetting(e.target.value as SceneSetting)} aria-label="Kampfszenen">
-              <option value="an">immer</option>
-              <option value="bosse">nur Bosse</option>
-              <option value="aus">aus</option>
+              <option value="on">immer</option>
+              <option value="bosses">nur Bosse</option>
+              <option value="off">aus</option>
             </select>
           </label>
         </div>

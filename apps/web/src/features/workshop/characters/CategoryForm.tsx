@@ -2,7 +2,7 @@
 import type { Category } from '@faden/content'
 import { useState } from 'react'
 import { ApiError, api } from '../../../lib/api.ts'
-import { idFromName } from '../mapTools.ts'
+import { idFromName } from '../maps/mapTools.ts'
 import { Notice } from './model.ts'
 
 /** Create or change a category: name, kind (only while empty), color, order, delete (only when empty). */

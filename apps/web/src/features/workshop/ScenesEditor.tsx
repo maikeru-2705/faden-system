@@ -5,7 +5,7 @@ import type { Scene } from '@faden/content'
 import { api, ApiError } from '../../lib/api.ts'
 import { content } from '../../lib/content.ts'
 import type { MusicData } from '../../lib/useGame.ts'
-import { idFromName } from './mapTools.ts'
+import { idFromName } from './maps/mapTools.ts'
 import { SceneCard } from '../game/Scenes.tsx'
 
 const empty = (): Scene => ({ id: '', title: '', text: '' })

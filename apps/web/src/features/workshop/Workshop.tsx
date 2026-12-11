@@ -1,7 +1,7 @@
 /** Workshop of the GM: maps, encounters, scenes, abilities, images, exchange (milestone 2a, E-114, E-141). The GM maintains characters and enemies in “Figuren” (E-136). */
 import { useState } from 'react'
-import { EncounterEditor } from './EncounterEditor.tsx'
-import { MapEditor } from './MapEditor.tsx'
+import { EncounterEditor } from './encounters/EncounterEditor.tsx'
+import { MapEditor } from './maps/MapEditor.tsx'
 import { ImagesEditor } from './ImagesEditor.tsx'
 import { ScenesEditor } from './ScenesEditor.tsx'
 import { AbilitiesEditor } from './abilities/AbilitiesEditor.tsx'

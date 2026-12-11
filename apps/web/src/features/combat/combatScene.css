@@ -54,13 +54,7 @@
   right: 7%;
 }
 .fighter img {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
   pointer-events: none;
-  /* Watercolor on a white background: fade the edges softly instead of a light rectangle */
-  -webkit-mask-image: radial-gradient(ellipse 58% 66% at 50% 50%, #000 42%, transparent 88%);
-  mask-image: radial-gradient(ellipse 58% 66% at 50% 50%, #000 42%, transparent 88%);
 }
 .silhouette {
   width: 62%;
@@ -80,6 +74,18 @@
 }
 .fighter.enemy .silhouette {
   background: radial-gradient(circle at 35% 30%, #f29ab0, #a5364f 70%);
+}
+/* Portrait in the token, cut like on the map: full width, from the top (the face on full-body images).
+   The ring in the side color keeps both sides apart. */
+.fighter .silhouette.with-image {
+  background-color: #fff;
+  background-size: 100% auto;
+  background-position: 50% 0;
+  background-repeat: no-repeat;
+  border: 4px solid #6fe0d4;
+}
+.fighter.enemy .silhouette.with-image {
+  border-color: #f29ab0;
 }
 /* Attack (E-93): wind up (briefly back), charge, stop at the impact, walk back.
    Melee charges far forward, ranged and magic take only one step. Two identical keyframes (a/b),
@@ -1354,6 +1360,28 @@
     transform: skewY(5deg) scale(1.12);
     opacity: 1;
   }
+}
+/* The attacker in the crit bar: the whole image (own crit image or portrait), upright and a bit taller than
+   the slanted band, sliding in with the same motion as the face. Watercolor on white: a soft oval fade turns
+   the white background into a glow around the figure instead of a light rectangle. */
+.cutin-art {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  height: 128%;
+  animation: crit-face 900ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 55%, transparent 100%);
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 55%, transparent 100%);
+}
+.cutin-band .cutin-art img {
+  display: block;
+  height: 100%;
+  width: auto;
+  max-width: none;
+  object-fit: contain;
+  transform: none;
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 .cutin-gleam {
   position: absolute;

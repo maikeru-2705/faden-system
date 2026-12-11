@@ -1,6 +1,6 @@
 /**
- * Crit crop (E-107): cut a circle or a square out of the portrait (or a separate close-up)
- * that the crit overlay zooms to. Only the crop is stored in the game state.
+ * Image crops (E-107, E-137): cut a circle or a square out of an image, e.g. the face in the combat
+ * dialogue. Only the crop is stored in the game state. Also the crit image shown whole in the crit bar.
  */
 import { useCommand, useImages } from '../lib/gameContext.tsx'
 import { useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react'
@@ -9,7 +9,7 @@ import { api } from '../lib/api.ts'
 import { Icon } from './Icon.tsx'
 import { useKeyLayer } from '../hooks/useKeyLayer.ts'
 import { useDialogFocus } from '../hooks/useDialogFocus.ts'
-import { dialogueCropKey } from '@faden/shared'
+import { critImageKey, dialogueCropKey } from '@faden/shared'
 
 /** Background style that shows exactly the crop; without a crop: upper part of the image (the face on full-body images). */
 export function cropStyle(url: string, a: Crop | null | undefined): CSSProperties {
@@ -22,12 +22,18 @@ export function cropStyle(url: string, a: Crop | null | undefined): CSSPropertie
   }
 }
 
-/** Which image does the crit overlay use? Close-up before portrait; plus the crop of that image. */
+/** Close-up before portrait, plus the crop stored for that image (the dialogue falls back to it without a portrait). */
 export function critImage(base: string, images: Record<string, number>, gameState: Pick<GameState, 'crops'>) {
   const crit = `krit_${base}`
   const key = images[crit] ? crit : images[base] ? base : null
   if (!key) return null
   return { key, url: `/api/images/${key}?v=${images[key]}`, crop: gameState.crops?.[key] ?? null }
+}
+
+/** Full image for the crit bar: the own crit image (krit_…), otherwise the portrait. */
+export function critArt(base: string, images: Record<string, number>): string | null {
+  const key = images[critImageKey(base)] ? critImageKey(base) : images[base] ? base : null
+  return key ? `/api/images/${key}?v=${images[key]}` : null
 }
 
 /**
@@ -180,39 +186,25 @@ export function CropPicker({
 }
 
 /**
- * Management for a character or enemy template (workshop and sheet): upload/remove close-up,
- * choose the crop. `basis` is the portrait key ("figur_ysolde", "gegner_soldat").
+ * Management for a character or enemy template (workshop and sheet): upload/remove the crit image shown
+ * whole in the crit bar, choose the face in the combat dialogue. `base` is the portrait key ("figur_ysolde").
  */
 export function CritImageManager({ base, state: gameState, message }: { base: string; state: GameState; message: (t: string | null) => void }) {
   const images = useImages()
   const command = useCommand()
-  const [open, setOpen] = useState(false)
   const [faceOpen, setFaceOpen] = useState(false)
-  const k = critImage(base, images, gameState)
-  const near = `krit_${base}`
+  const art = critArt(base, images)
+  const near = critImageKey(base)
   // Face in the combat dialogue (E-137): only adjustable with a portrait
   const g = images[base] ? dialogueImage(base, images, gameState) : null
   return (
     <div className="crit-management">
-      {k ? (
-        <button
-          className={`crit-crop-button ${k.crop?.form ?? 'circle'}`}
-          style={cropStyle(k.url, k.crop)}
-          onClick={() => setOpen(true)}
-          title="Krit-Ausschnitt wählen"
-          aria-label="Krit-Ausschnitt wählen"
-        />
-      ) : null}
+      {art ? <img className="crit-art-thumb" src={art} alt="Krit-Bild" /> : null}
       <div className="crit-buttons">
-        <span className="hint">Krit-Nahaufnahme{k ? (k.crop ? ' · Ausschnitt gesetzt' : ' · automatisch (oben im Bild)') : ''}</span>
+        <span className="hint">Krit-Bild: ganz im Krit-Balken{art ? (images[near] ? ' · eigenes Bild' : ' · sonst das Porträt') : ''}</span>
         <div className="line-row">
-          {k && (
-            <button className="quiet" onClick={() => setOpen(true)}>
-              Ausschnitt …
-            </button>
-          )}
-          <label className="button-file" title="Eigenes Bild nur für die Einblendung (sonst das Porträt)">
-            {images[near] ? 'Nahaufnahme ersetzen' : 'Nahaufnahme hochladen'}
+          <label className="button-file" title="Eigenes Bild nur für den Krit-Balken (sonst das Porträt)">
+            {images[near] ? 'Krit-Bild ersetzen' : 'Krit-Bild hochladen'}
             <input
               type="file"
               accept="image/png,image/jpeg,image/webp,image/gif"
@@ -231,7 +223,7 @@ export function CritImageManager({ base, state: gameState, message }: { base: st
           </label>
           {images[near] && (
             <button className="quiet" onClick={() => api.deleteImage(near).catch((err: Error) => message(err.message))}>
-              Nahaufnahme entfernen
+              Krit-Bild entfernen
             </button>
           )}
         </div>
@@ -264,17 +256,6 @@ export function CritImageManager({ base, state: gameState, message }: { base: st
           save={async (a) => {
             message(await command({ type: 'image_crop', key: g.cropKey, crop: a }))
             setFaceOpen(false)
-          }}
-        />
-      )}
-      {open && k && (
-        <CropPicker
-          url={k.url}
-          start={k.crop}
-          close={() => setOpen(false)}
-          save={async (a) => {
-            message(await command({ type: 'image_crop', key: k.key, crop: a }))
-            setOpen(false)
           }}
         />
       )}

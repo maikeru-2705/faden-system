@@ -7,10 +7,10 @@ import { useImages } from '../../lib/gameContext.tsx'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { sfx } from '../audio/sfx.ts'
 import type { Strike, WeaponType } from '@faden/rules'
-import type { Crop, UnitState, StoredEvent, GameState } from '@faden/game'
+import type { UnitState, StoredEvent, GameState } from '@faden/game'
 import type { CritAnimationsResponse, CritPreset } from '@faden/shared'
 import { content, hitStatus } from '../../lib/content.ts'
-import { cropStyle, critImage } from '../../components/Crop.tsx'
+import { critArt } from '../../components/Crop.tsx'
 import { CRIT_CHARGE_MS, CRIT_CUTIN_MS, critTimings, useCombatSceneSettings } from './combatSceneSettings.ts'
 import { RANGED_STYLES, Projectile, isThrown, CritImpact, WeaponInHand, critAttackClass, presetOf, usePreloadCritImages } from './CritAnimation.tsx'
 import { useKeyLayer } from '../../hooks/useKeyLayer.ts'
@@ -41,9 +41,10 @@ interface Fighter {
   name: string
   abbreviation: string
   side: UnitState['side']
+  /** Portrait: shown in the round token, like on the map. */
   image: string | null
-  /** Image and crop for the crit overlay (E-107). */
-  crit: { url: string; crop: Crop | null } | null
+  /** Full image for the crit bar: the own crit image, otherwise the portrait. */
+  crit: string | null
   hpStart: number
   maxHp: number
   weapon: string
@@ -81,6 +82,26 @@ const PROC_NAME: Record<string, string> = {
   survive: 'Knapp davon',
 }
 
+/** Elements whose animations run at the crit speed (settings); all others run at the attack speed. */
+export const CRIT_ANIMATION_SELECTOR = [
+  '.crit-cutin',
+  '.crit-gleam',
+  '.crit-rays',
+  '.crit-wave',
+  '.crit-explosion',
+  '.crit-cut',
+  '.crit-missile',
+  '.crit-weapon',
+  '.crit-attack',
+  '.crit-storm-lines',
+  '.camera-crit-storm',
+  '.camera-crit',
+  '.crit-flash',
+  '.charging',
+  '.crit-struck',
+  '.number-pop.crit',
+].join(', ')
+
 const imageKey = (e: UnitState) => unitImageKey(e.source)
 const isBoss = (e: UnitState) => e.source.kind === 'enemy' && content.enemies.get(e.source.template)?.role === 'boss'
 
@@ -109,7 +130,7 @@ export function sceneOff(
       abbreviation: u.abbreviation,
       side: u.side,
       image: v ? `/api/images/${imageKey(u)}?v=${v}` : null,
-      crit: critImage(imageKey(u), images, gameState),
+      crit: critArt(imageKey(u), images),
       hpStart: Math.min(u.maxHp, before(who, u)),
       maxHp: u.maxHp,
       weapon: w?.name ?? weaponId,
@@ -297,9 +318,7 @@ function Stage({
       speedSet.current.add(animation)
       const effect = animation.effect
       if (!(effect instanceof KeyframeEffect) || !(effect.target instanceof Element)) continue
-      const isCrit = !!effect.target.closest(
-        '.krit-cutin, .krit-glanz, .krit-strahlen, .krit-welle, .krit-explosion, .krit-schnitt, .krit-geschoss, .krit-waffe, .krit-angriff, .krit-sturm-linien, .kamera-krit-sturm, .kamera-krit, .krit-blitz, .laedt-auf, .krit-getroffen, .zahl-pop.krit',
-      )
+      const isCrit = !!effect.target.closest(CRIT_ANIMATION_SELECTOR)
       animation.playbackRate = isCrit ? animations.critSpeed : animations.attackSpeed
     }
   }, [animations.attackSpeed, animations.critSpeed])
@@ -436,7 +455,7 @@ function Stage({
                 key={critMove ? `${s}-krit${phase.i}` : s}
                 className={`fighter ${s} ${k.side} ${RANGED_STYLES.has(preset.style) || throws(preset) ? 'far' : 'near'} ${status(s)} ${intro ? 'incoming' : ''}`}
               >
-                {k.image ? <img src={k.image} alt="" draggable={false} /> : <div className="silhouette">{k.abbreviation}</div>}
+                <Token image={k.image} abbreviation={k.abbreviation} />
                 {strikes && !calm && (
                   <WeaponInHand
                     key={`w${phase.i}`}
@@ -494,19 +513,7 @@ function Stage({
             <div className={`cutin-stripe bottom ${scene[cutin.from].side}`} />
             <div className={`cutin-band ${scene[cutin.from].side}`}>
               <div className="cutin-lines" />
-              {scene[cutin.from].crit ? (
-                <div
-                  className={`cutin-face ${scene[cutin.from].crit!.crop?.form ?? 'circle'}`}
-                  style={cropStyle(scene[cutin.from].crit!.url, scene[cutin.from].crit!.crop)}
-                >
-                  <div className="cutin-gleam" />
-                </div>
-              ) : (
-                <div className="cutin-face circle without-image">
-                  {scene[cutin.from].abbreviation}
-                  <div className="cutin-gleam" />
-                </div>
-              )}
+              <CritArt url={scene[cutin.from].crit} abbreviation={scene[cutin.from].abbreviation} />
               <span className="cutin-text">Kritisch!</span>
             </div>
             <div className="cutin-white" />
@@ -547,6 +554,26 @@ function Stage({
   )
 }
 
+/** Round token of a fighter: the portrait cut like on the map, otherwise the abbreviation. */
+function Token({ image, abbreviation }: { image: string | null; abbreviation: string }) {
+  return image ? <div className="silhouette with-image" style={{ backgroundImage: `url("${image}")` }} /> : <div className="silhouette">{abbreviation}</div>
+}
+
+/** The attacker in the crit bar: the whole image, faded at the sides; without an image a round token. */
+function CritArt({ url, abbreviation }: { url: string | null; abbreviation: string }) {
+  return url ? (
+    <div className="cutin-art">
+      <img src={url} alt="" draggable={false} />
+      <div className="cutin-gleam" />
+    </div>
+  ) : (
+    <div className="cutin-face circle without-image">
+      {abbreviation}
+      <div className="cutin-gleam" />
+    </div>
+  )
+}
+
 /**
  * Warm-up (E-106): on the first fight the browser only sets up gradients, masks, iris and glows
  * (shaders, layers) – in testing this cost almost a second without a single frame, the opening “hung”.
@@ -573,7 +600,9 @@ export function ScenePrewarm({ image }: { image?: string | null }) {
           <div className="crit-gleam left" />
           <div className="crit-rays right" />
           <div className="crit-wave right" />
-          <div className="fighter left player near incoming charging">{image ? <img src={image} alt="" /> : <div className="silhouette">A</div>}</div>
+          <div className="fighter left player near incoming charging">
+            <Token image={image ?? null} abbreviation="A" />
+          </div>
           <div className="fighter right enemy far crit-struck">
             <div className="silhouette">B</div>
           </div>
@@ -586,9 +615,7 @@ export function ScenePrewarm({ image }: { image?: string | null }) {
           <div className="cutin-stripe top player" />
           <div className="cutin-band player">
             <div className="cutin-lines" />
-            <div className="cutin-face circle" style={image ? cropStyle(image, null) : undefined}>
-              <div className="cutin-gleam" />
-            </div>
+            <CritArt url={image ?? null} abbreviation="A" />
             <span className="cutin-text">Kritisch!</span>
           </div>
         </div>

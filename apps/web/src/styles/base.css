@@ -495,7 +495,7 @@ label.check > input {
   text-anchor: middle;
 }
 
-/* Crit crop (E-107) */
+/* Crit image and dialogue face (E-107, E-137) */
 .crit-management {
   display: flex;
   align-items: center;
@@ -508,6 +508,16 @@ label.check > input {
   padding: 0;
   border: 2px solid var(--gold);
   flex: none;
+}
+/* The crit image is shown whole (in the crit bar too), so the preview is not cropped */
+.crit-art-thumb {
+  width: 56px;
+  height: 72px;
+  flex: none;
+  object-fit: contain;
+  border: 2px solid var(--gold);
+  border-radius: 6px;
+  background: #fff;
 }
 .crit-crop-button.circle {
   border-radius: 50%;

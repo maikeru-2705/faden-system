@@ -1,6 +1,6 @@
 /**
  * Image crops (E-107, E-137): cut a circle or a square out of an image, e.g. the face in the combat
- * dialogue. Only the crop is stored in the game state. Also the crit image shown whole in the crit bar.
+ * dialogue, or the face the crit bar zooms to. Only the crop is stored in the game state.
  */
 import { useCommand, useImages } from '../lib/gameContext.tsx'
 import { useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react'
@@ -22,18 +22,12 @@ export function cropStyle(url: string, a: Crop | null | undefined): CSSPropertie
   }
 }
 
-/** Close-up before portrait, plus the crop stored for that image (the dialogue falls back to it without a portrait). */
+/** Image for the crit bar (E-107): the own crit image before the portrait, plus the crop of the face in it. */
 export function critImage(base: string, images: Record<string, number>, gameState: Pick<GameState, 'crops'>) {
   const crit = `krit_${base}`
   const key = images[crit] ? crit : images[base] ? base : null
   if (!key) return null
   return { key, url: `/api/images/${key}?v=${images[key]}`, crop: gameState.crops?.[key] ?? null }
-}
-
-/** Full image for the crit bar: the own crit image (krit_…), otherwise the portrait. */
-export function critArt(base: string, images: Record<string, number>): string | null {
-  const key = images[critImageKey(base)] ? critImageKey(base) : images[base] ? base : null
-  return key ? `/api/images/${key}?v=${images[key]}` : null
 }
 
 /**
@@ -61,12 +55,15 @@ export function CropPicker({
   save,
   close,
   title: trackTitle = 'Krit-Ausschnitt',
+  band = false,
 }: {
   url: string
   start: Crop | null
   save: (a: Crop | null) => void
   close: () => void
   title?: string
+  /** Preview as the crit bar shows it: a wide strip with the face, not the circle or square. */
+  band?: boolean
 }) {
   const imageRef = useRef<HTMLImageElement>(null)
   const [measure, setMeasure] = useState<{ w: number; h: number } | null>(null)
@@ -126,14 +123,18 @@ export function CropPicker({
             <Icon name="close" />
           </button>
         </header>
-        <p className="hint">Rahmen auf das Gesicht ziehen; Größe mit dem Regler oder dem Mausrad. Die Einblendung zoomt genau hierauf.</p>
+        <p className="hint">
+          {band
+            ? 'Rahmen auf das Gesicht (Augen bis Kinn) ziehen; Größe mit dem Regler oder dem Mausrad. Der Krit-Balken zoomt genau hierauf.'
+            : 'Rahmen auf das Gesicht ziehen; Größe mit dem Regler oder dem Mausrad.'}
+        </p>
         <div className="crop-content">
           <div className="crop-image" onWheel={(e) => r && setR(limited({ ...r, g: r.g * (e.deltaY > 0 ? 0.92 : 1.08) }))}>
             <div className="crop-surface">
               <img ref={imageRef} src={url} alt="" onLoad={loaded} draggable={false} />
               {r && (
                 <div
-                  className={`crop-frame ${form}`}
+                  className={`crop-frame ${band ? 'square' : form}`}
                   style={{ left: r.cx - r.g / 2, top: r.cy - r.g / 2, width: r.g, height: r.g }}
                   onPointerDown={down}
                   onPointerMove={move}
@@ -144,15 +145,18 @@ export function CropPicker({
           </div>
           <div className="crop-side">
             <span className="hint">Vorschau</span>
-            {a && <div className={`crop-preview ${form}`} style={cropStyle(url, a)} />}
-            <div className="button-row" role="radiogroup" aria-label="Form">
-              <button role="radio" aria-checked={form === 'circle'} className={form === 'circle' ? 'selected' : ''} onClick={() => setForm('circle')}>
-                Kreis
-              </button>
-              <button role="radio" aria-checked={form === 'square'} className={form === 'square' ? 'selected' : ''} onClick={() => setForm('square')}>
-                Quadrat
-              </button>
-            </div>
+            {a && band && <BandPreview url={url} crop={a} />}
+            {a && !band && <div className={`crop-preview ${form}`} style={cropStyle(url, a)} />}
+            {!band && (
+              <div className="button-row" role="radiogroup" aria-label="Form">
+                <button role="radio" aria-checked={form === 'circle'} className={form === 'circle' ? 'selected' : ''} onClick={() => setForm('circle')}>
+                  Kreis
+                </button>
+                <button role="radio" aria-checked={form === 'square'} className={form === 'square' ? 'selected' : ''} onClick={() => setForm('square')}>
+                  Quadrat
+                </button>
+              </div>
+            )}
             {r && measure && (
               <label>
                 Größe
@@ -185,6 +189,16 @@ export function CropPicker({
   )
 }
 
+/** Small strip like the crit bar: the face as tall as about 1.5 band heights, a third in from the left. */
+function BandPreview({ url, crop }: { url: string; crop: Crop }) {
+  const style = { '--cx': crop.x + crop.w / 2, '--cy': crop.y + crop.h / 2, '--ch': crop.h } as CSSProperties
+  return (
+    <div className="crop-band-preview" style={style}>
+      <img src={url} alt="" draggable={false} />
+    </div>
+  )
+}
+
 /**
  * Management for a character or enemy template (workshop and sheet): upload/remove the crit image shown
  * whole in the crit bar, choose the face in the combat dialogue. `base` is the portrait key ("figur_ysolde").
@@ -192,17 +206,34 @@ export function CropPicker({
 export function CritImageManager({ base, state: gameState, message }: { base: string; state: GameState; message: (t: string | null) => void }) {
   const images = useImages()
   const command = useCommand()
+  const [open, setOpen] = useState(false)
   const [faceOpen, setFaceOpen] = useState(false)
-  const art = critArt(base, images)
+  const k = critImage(base, images, gameState)
   const near = critImageKey(base)
   // Face in the combat dialogue (E-137): only adjustable with a portrait
   const g = images[base] ? dialogueImage(base, images, gameState) : null
   return (
     <div className="crit-management">
-      {art ? <img className="crit-art-thumb" src={art} alt="Krit-Bild" /> : null}
+      {k ? (
+        <button
+          className="crit-crop-button square"
+          style={cropStyle(k.url, k.crop)}
+          onClick={() => setOpen(true)}
+          title="Gesicht im Krit-Balken wählen"
+          aria-label="Gesicht im Krit-Balken wählen"
+        />
+      ) : null}
       <div className="crit-buttons">
-        <span className="hint">Krit-Bild: ganz im Krit-Balken{art ? (images[near] ? ' · eigenes Bild' : ' · sonst das Porträt') : ''}</span>
+        <span className="hint">
+          Krit-Balken{k ? (images[near] ? ' · eigenes Krit-Bild' : ' · aus dem Porträt') : ''}
+          {k ? (k.crop ? ' · Gesicht gewählt' : ' · Gesicht automatisch (oben im Bild)') : ''}
+        </span>
         <div className="line-row">
+          {k && (
+            <button className="quiet" onClick={() => setOpen(true)}>
+              Ausschnitt …
+            </button>
+          )}
           <label className="button-file" title="Eigenes Bild nur für den Krit-Balken (sonst das Porträt)">
             {images[near] ? 'Krit-Bild ersetzen' : 'Krit-Bild hochladen'}
             <input
@@ -246,6 +277,19 @@ export function CritImageManager({ base, state: gameState, message }: { base: st
             </div>
           </div>
         </div>
+      )}
+      {open && k && (
+        <CropPicker
+          url={k.url}
+          title="Gesicht im Krit-Balken"
+          band
+          start={k.crop}
+          close={() => setOpen(false)}
+          save={async (a) => {
+            message(await command({ type: 'image_crop', key: k.key, crop: a }))
+            setOpen(false)
+          }}
+        />
       )}
       {faceOpen && g && (
         <CropPicker

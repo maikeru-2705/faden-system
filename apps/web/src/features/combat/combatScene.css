@@ -75,13 +75,10 @@
 .fighter.enemy .silhouette {
   background: radial-gradient(circle at 35% 30%, #f29ab0, #a5364f 70%);
 }
-/* Portrait in the token, cut like on the map: full width, from the top (the face on full-body images).
+/* Face in the token: the same crop as in the combat dialogue (size and position come inline from cropStyle).
    The ring in the side color keeps both sides apart. */
 .fighter .silhouette.with-image {
   background-color: #fff;
-  background-size: 100% auto;
-  background-position: 50% 0;
-  background-repeat: no-repeat;
   border: 4px solid #6fe0d4;
 }
 .fighter.enemy .silhouette.with-image {
@@ -1029,25 +1026,6 @@
     opacity: 0.6;
   }
 }
-.cutin-band img,
-.cutin-band .silhouette {
-  height: 170%;
-  width: auto;
-  aspect-ratio: auto;
-  object-fit: cover;
-  object-position: top;
-  transform: skewY(5deg) scale(1.1);
-  -webkit-mask-image: radial-gradient(ellipse 45% 50% at 50% 42%, #000 35%, transparent 80%);
-  mask-image: radial-gradient(ellipse 45% 50% at 50% 42%, #000 35%, transparent 80%);
-}
-.cutin-band .silhouette {
-  -webkit-mask-image: none;
-  mask-image: none;
-}
-.cutin-band .silhouette {
-  height: 70%;
-  aspect-ratio: 1;
-}
 .cutin-text {
   font: italic 900 clamp(2rem, 6vw, 4.2rem) var(--font);
   letter-spacing: 0.06em;
@@ -1202,11 +1180,15 @@
   animation: crit-band 900ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 @keyframes crit-band {
-  0% {
-    transform: skewY(-5deg) translateX(calc(var(--s) * 115%));
+  0%,
+  3% {
+    transform: skewY(-5deg) scaleY(0.02);
   }
-  13% {
-    transform: skewY(-5deg) translateX(0);
+  11% {
+    transform: skewY(-5deg) scaleY(1.14);
+  }
+  15% {
+    transform: skewY(-5deg) scaleY(1);
   }
   30% {
     transform: skewY(-5deg) translateX(0);
@@ -1361,28 +1343,6 @@
     opacity: 1;
   }
 }
-/* The attacker in the crit bar: the whole image (own crit image or portrait), upright and a bit taller than
-   the slanted band, sliding in with the same motion as the face. Watercolor on white: a soft oval fade turns
-   the white background into a glow around the figure instead of a light rectangle. */
-.cutin-art {
-  position: relative;
-  z-index: 1;
-  flex: none;
-  height: 128%;
-  animation: crit-face 900ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
-  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 55%, transparent 100%);
-  mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 55%, transparent 100%);
-}
-.cutin-band .cutin-art img {
-  display: block;
-  height: 100%;
-  width: auto;
-  max-width: none;
-  object-fit: contain;
-  transform: none;
-  -webkit-mask-image: none;
-  mask-image: none;
-}
 .cutin-gleam {
   position: absolute;
   inset: 0;
@@ -1399,6 +1359,187 @@
   56%,
   100% {
     transform: translateX(130%);
+  }
+}
+
+/* ── Crit bar close-up (E-107, E-108, second pass) ─────────────────────────────
+   Like the crit cut-ins of the genre: inside the band a zoomed close-up of the attacker's face, cut out of
+   its background, in front of a blurred aura of the same figure in the side color. The band opens from a
+   bright line, the face slides in from its side and slowly pushes in, a lens flare crosses the eyes when
+   the lettering hits. The crop says where the face is (--cx/--cy: center, --ch: height, image fractions);
+   the face is drawn --zoom band heights tall, so forehead and chin are cut by the band. */
+.from-left .cutin-band {
+  --anchor: 33%;
+  justify-content: flex-end;
+}
+.from-right .cutin-band {
+  --anchor: 67%;
+  justify-content: flex-end;
+}
+.cutin-band .cutin-lines {
+  z-index: 1;
+}
+.cutin-band .cutin-text {
+  z-index: 4;
+}
+.cutin-portrait {
+  --zoom: 1.35;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cutin-aura,
+.cutin-closeup {
+  position: absolute;
+  inset: 0;
+}
+.cutin-aura img,
+.cutin-closeup img {
+  position: absolute;
+  top: 50%;
+  left: var(--anchor);
+  width: auto;
+  max-width: none;
+  /* Upright inside the slanted band; the crop center lands on the anchor */
+  transform: translate(calc(var(--cx) * -100%), calc(var(--cy) * -100%)) skewY(5deg);
+}
+/* Aura: the figure much larger, blurred and tinted, rushing past behind the speed lines */
+.cutin-aura {
+  z-index: 0;
+  opacity: 0.32;
+  animation: crit-aura 900ms linear both;
+}
+.cutin-aura img {
+  height: calc(var(--zoom) * 1.9 * 100% / var(--ch));
+  filter: blur(12px) brightness(1.15) sepia(1) saturate(3.5) hue-rotate(-10deg);
+}
+.cutin-band.enemy .cutin-aura img {
+  filter: blur(12px) brightness(1.1) sepia(1) saturate(4.5) hue-rotate(-50deg);
+}
+@keyframes crit-aura {
+  from {
+    transform: translateX(calc(var(--s) * 10%)) scale(1.05);
+  }
+  to {
+    transform: translateX(calc(var(--s) * -10%)) scale(1.15);
+  }
+}
+/* The face: slides in from its side, then pushes in slowly; a rim light in the side color around the cut-out */
+.cutin-closeup {
+  z-index: 2;
+  transform-origin: var(--anchor) 50%;
+  animation: crit-closeup 900ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.cutin-closeup img {
+  height: calc(var(--zoom) * 100% / var(--ch));
+  filter: contrast(1.12) saturate(1.2) drop-shadow(0 0 2px #fff6d0) drop-shadow(0 0 12px rgba(255, 190, 60, 0.95));
+}
+.cutin-band.enemy .cutin-closeup img {
+  filter: contrast(1.12) saturate(1.2) drop-shadow(0 0 2px #ffe1e8) drop-shadow(0 0 12px rgba(226, 118, 143, 0.95));
+}
+@keyframes crit-closeup {
+  0%,
+  7% {
+    transform: translateX(calc(var(--s) * 45%)) scale(1.3);
+    opacity: 0;
+  }
+  19% {
+    transform: translateX(0) scale(1);
+    opacity: 1;
+  }
+  84% {
+    transform: translateX(calc(var(--s) * -2%)) scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(calc(var(--s) * -2%)) scale(1.14);
+    opacity: 1;
+  }
+}
+/* Not cut out (yet): no aura of a white box; the face fades softly into the band instead of a glow */
+.cutin-portrait.uncut .cutin-aura {
+  display: none;
+}
+.cutin-portrait.uncut .cutin-closeup img {
+  filter: contrast(1.08) saturate(1.15);
+}
+.cutin-portrait.uncut .cutin-closeup {
+  -webkit-mask-image: radial-gradient(ellipse 20% 75% at var(--anchor) 50%, #000 55%, transparent 100%);
+  mask-image: radial-gradient(ellipse 20% 75% at var(--anchor) 50%, #000 55%, transparent 100%);
+}
+/* Lens flare across the eyes (about a third above the band center) when the lettering hits */
+.cutin-flare {
+  position: absolute;
+  z-index: 3;
+  left: var(--anchor);
+  top: 36%;
+  width: 70%;
+  height: 4%;
+  background: radial-gradient(ellipse at center, #fff 0 14%, rgba(255, 236, 180, 0.9) 26%, rgba(255, 200, 90, 0.35) 48%, transparent 70%);
+  transform: translate(-50%, -50%) skewY(5deg) scaleX(0);
+  opacity: 0;
+  animation: crit-flare 900ms both;
+}
+.cutin-flare::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3%;
+  height: 900%;
+  background: radial-gradient(ellipse at center, #fff 0 20%, rgba(255, 236, 180, 0.7) 40%, transparent 70%);
+  transform: translate(-50%, -50%);
+}
+.cutin-band.enemy .cutin-flare {
+  background: radial-gradient(ellipse at center, #fff 0 14%, rgba(255, 214, 224, 0.9) 26%, rgba(226, 118, 143, 0.35) 48%, transparent 70%);
+}
+@keyframes crit-flare {
+  0%,
+  29% {
+    transform: translate(-50%, -50%) skewY(5deg) scaleX(0);
+    opacity: 0;
+  }
+  35% {
+    transform: translate(-50%, -50%) skewY(5deg) scaleX(1);
+    opacity: 1;
+  }
+  55% {
+    transform: translate(-50%, -50%) skewY(5deg) scaleX(1.35);
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+/* Light along the inner band edges; bright while the band opens, then a steady glow */
+.cutin-rim {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  box-shadow:
+    inset 0 12px 18px -10px rgba(255, 236, 180, 0.95),
+    inset 0 -12px 18px -10px rgba(255, 236, 180, 0.95);
+  animation: crit-rim 900ms both;
+}
+.cutin-band.enemy .cutin-rim {
+  box-shadow:
+    inset 0 12px 18px -10px rgba(255, 214, 224, 0.95),
+    inset 0 -12px 18px -10px rgba(255, 214, 224, 0.95);
+}
+@keyframes crit-rim {
+  0%,
+  4% {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.9);
+  }
+  16% {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0);
+  }
+  100% {
+    opacity: 0.7;
+    background: rgba(255, 255, 255, 0);
   }
 }
 

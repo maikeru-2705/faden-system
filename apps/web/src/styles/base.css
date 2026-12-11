@@ -509,15 +509,24 @@ label.check > input {
   border: 2px solid var(--gold);
   flex: none;
 }
-/* The crit image is shown whole (in the crit bar too), so the preview is not cropped */
-.crit-art-thumb {
-  width: 56px;
-  height: 72px;
-  flex: none;
-  object-fit: contain;
-  border: 2px solid var(--gold);
-  border-radius: 6px;
-  background: #fff;
+/* Preview of the crit bar in the crop dialog: the face about 1.5 strip heights tall, a third in from the left */
+.crop-band-preview {
+  position: relative;
+  width: 100%;
+  max-width: 220px;
+  aspect-ratio: 220 / 64;
+  overflow: hidden;
+  border-block: 2px solid var(--gold);
+  background: linear-gradient(90deg, #120a02, #4a320a 45%, #120a02);
+}
+.crop-band-preview img {
+  position: absolute;
+  top: 50%;
+  left: 33%;
+  height: calc(1.5 * 100% / var(--ch));
+  width: auto;
+  max-width: none;
+  transform: translate(calc(var(--cx) * -100%), calc(var(--cy) * -100%));
 }
 .crit-crop-button.circle {
   border-radius: 50%;

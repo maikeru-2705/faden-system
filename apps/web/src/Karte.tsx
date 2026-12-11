@@ -412,7 +412,7 @@ function Marker({
             <circle cx={c} cy={c - 2} r={13} />
           </clipPath>
           <image
-            href={`/api/bilder/${imageKey(e)}?v=${image}`}
+            href={`/api/images/${imageKey(e)}?v=${image}`}
             x={c - 13}
             y={c - 15}
             width={26}

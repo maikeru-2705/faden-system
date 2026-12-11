@@ -99,10 +99,10 @@ describe('Erkundung: Nebel für Spieler (E-132)', () => {
     })
 
   it('Marken in verdeckten Bereichen sehen Spieler erst, wenn der Bereich aufgedeckt ist', async () => {
-    const gm = cookie(await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { password: PASSWORD } }))
-    const r = (await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name: 'Anna' }, headers: { cookie: gm } })).json() as { path: string }
-    const anna = cookie(await app.inject({ method: 'POST', url: '/api/einladung', payload: { token: r.path.split('/').pop() } }))
-    expect((await app.inject({ method: 'PUT', url: '/api/sl/karten/gewoelbe', payload: VAULT, headers: { cookie: gm } })).statusCode).toBe(200)
+    const gm = cookie(await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
+    const r = (await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name: 'Anna' }, headers: { cookie: gm } })).json() as { path: string }
+    const anna = cookie(await app.inject({ method: 'POST', url: '/api/invitation', payload: { token: r.path.split('/').pop() } }))
+    expect((await app.inject({ method: 'PUT', url: '/api/gm/maps/gewoelbe', payload: VAULT, headers: { cookie: gm } })).statusCode).toBe(200)
     await command(gm, { type: 'start_exploration', map: 'gewoelbe', participants: ['bram'] })
     await command(gm, { type: 'place_marker', template: 'geschriebener_soldat', level: 1, x: 5, y: 1 })
     const inTreasury = (s: { units: Record<string, { x: number; y: number }> }) => Object.values(s.units).filter((e) => e.x === 5 && e.y === 1)
@@ -114,11 +114,11 @@ describe('Erkundung: Nebel für Spieler (E-132)', () => {
   })
 
   it('verdeckte Felder kommen als „unbekannt“ ohne Objekte und Bereichsnamen; die SL sieht alles; Aufdecken zeigt es', async () => {
-    const gm = cookie(await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { password: PASSWORD } }))
-    const r = (await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name: 'Anna' }, headers: { cookie: gm } })).json() as { path: string }
-    const anna = cookie(await app.inject({ method: 'POST', url: '/api/einladung', payload: { token: r.path.split('/').pop() } }))
+    const gm = cookie(await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
+    const r = (await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name: 'Anna' }, headers: { cookie: gm } })).json() as { path: string }
+    const anna = cookie(await app.inject({ method: 'POST', url: '/api/invitation', payload: { token: r.path.split('/').pop() } }))
     const map = VAULT
-    expect((await app.inject({ method: 'PUT', url: '/api/sl/karten/gewoelbe', payload: map, headers: { cookie: gm } })).statusCode).toBe(200)
+    expect((await app.inject({ method: 'PUT', url: '/api/gm/maps/gewoelbe', payload: map, headers: { cookie: gm } })).statusCode).toBe(200)
 
     const before = await mapAtWelcome(anna)
     expect(before.rows[1]).toBe('....???')

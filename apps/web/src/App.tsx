@@ -5,7 +5,8 @@ import { Game } from './Spiel.tsx'
 import { useGame } from './verbindung.ts'
 
 export function App() {
-  const invitation = location.pathname.match(/^\/einladung\/([A-Za-z0-9_-]{20,100})$/)?.[1]
+  // /einladung/ is the path of links sent before the English rename; they keep working
+  const invitation = location.pathname.match(/^\/(?:invite|einladung)\/([A-Za-z0-9_-]{20,100})$/)?.[1]
   const [me, setMe] = useState<Me | null | undefined>(undefined)
 
   useEffect(() => {

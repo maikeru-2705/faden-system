@@ -81,7 +81,7 @@ treffer-3.ogg
 - **Sichern:** `daten/` gehört nicht ins Git-Repo. Den Ordner `daten/klaenge/` beim Sichern mitkopieren (Anleitung, Abschnitt „Sichern“).
 
 ## Technisches
-- Der Server listet die Dateien unter `GET /api/klaenge` und liefert sie unter `GET /api/klaenge/<datei>`. Beides geht nur für angemeldete Spieler. Upload und Löschen unter `/api/sl/klaenge/<klang>` sind der SL vorbehalten.
+- Der Server listet die Dateien unter `GET /api/sounds` und liefert sie unter `GET /api/sounds/<datei>`. Beides geht nur für angemeldete Spieler. Upload und Löschen unter `/api/sl/klaenge/<klang>` sind der SL vorbehalten.
 - Namensmuster: `name(_teil)*` aus Buchstaben, optional `-<zahl>`, dann die Endung.
 - Code: [`apps/server/src/klaenge.ts`](../apps/server/src/klaenge.ts) (Server) und [`apps/web/src/klang/sfx.ts`](../apps/web/src/klang/sfx.ts) (Wiedergabe, Synthese, Liste der Namen).
 - Ein neuer Klangname braucht dort einen Eintrag in `Klang` und `KLAENGE` und einen Aufruf von `sfx('…')` an der passenden Stelle.

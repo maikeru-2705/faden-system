@@ -153,8 +153,8 @@ export class Volume {
 export function useMusicPlayback(music: MusicData | null, clockOffset: number) {
   const [audio, setAudio] = useState<HTMLAudioElement | null>(null)
   const volumeLevel = useRef<Volume | null>(null)
-  const [volume, setVolumeRaw] = useState(() => read('faden_lautstaerke', 0.6))
-  const [muted, setMutedRaw] = useState(() => read('faden_stumm', false))
+  const [volume, setVolumeRaw] = useState(() => read('faden_volume', 0.6))
+  const [muted, setMutedRaw] = useState(() => read('faden_muted', false))
   const [blocked, setBlocked] = useState(false)
   /** Pending "after the fade" work (pause, switch track); a newer decision cancels it. */
   const afterFade = useRef<ReturnType<typeof setTimeout>>()
@@ -192,8 +192,8 @@ export function useMusicPlayback(music: MusicData | null, clockOffset: number) {
 
   useEffect(() => {
     volumeLevel.current?.setUser(muted ? 0 : volume)
-    write('faden_lautstaerke', volume)
-    write('faden_stumm', muted)
+    write('faden_volume', volume)
+    write('faden_muted', muted)
   }, [volume, muted, audio])
 
   useEffect(() => {
@@ -258,7 +258,7 @@ export function useMusicPlayback(music: MusicData | null, clockOffset: number) {
       const switchTo = () => {
         if (abort.signal.aborted) return
         a.playbackRate = 1
-        a.src = `/api/musik/${trackTitle.id}`
+        a.src = `/api/music/${trackTitle.id}`
         a.dataset.title = trackTitle.id
         volumeLevel.current?.fadeTo(0, 0)
         if (a.readyState >= 1) atPosition()

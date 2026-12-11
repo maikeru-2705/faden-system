@@ -42,7 +42,7 @@ describe('connection health', () => {
   it('rate limits per client behind a trusted proxy, not for everyone at once', async () => {
     server = await startTestServer(undefined, { trustProxy: 'loopback' })
     const login = (ip: string) =>
-      server!.app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { password: 'falsch' }, headers: { 'x-forwarded-for': ip } })
+      server!.app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: 'falsch' }, headers: { 'x-forwarded-for': ip } })
     for (let i = 0; i < 8; i++) expect((await login('203.0.113.7')).statusCode).toBe(401)
     expect((await login('203.0.113.7')).statusCode).toBe(429)
     // Another player behind the same proxy is not locked out

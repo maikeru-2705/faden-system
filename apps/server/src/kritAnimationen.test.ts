@@ -30,26 +30,26 @@ describe('Geteilte kritische Animationen', () => {
   })
 
   const gm = async () => {
-    const r = await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { password: PASSWORD } })
+    const r = await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } })
     return `${COOKIE}=${r.cookies.find((c) => c.name === COOKIE)!.value}`
   }
 
   const player = async (cookie: string) => {
-    const invitation = await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name: 'Anna' }, headers: { cookie } })
+    const invitation = await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name: 'Anna' }, headers: { cookie } })
     const token = (invitation.json() as { path: string }).path.split('/').pop()!
-    const loggedIn = await app.inject({ method: 'POST', url: '/api/einladung', payload: { token } })
+    const loggedIn = await app.inject({ method: 'POST', url: '/api/invitation', payload: { token } })
     return `${COOKIE}=${loggedIn.cookies.find((c) => c.name === COOKIE)!.value}`
   }
 
   it('teilt veröffentlichte Animationen mit Spielern und erlaubt Änderungen nur der SL', async () => {
-    expect((await app.inject({ url: '/api/krit-animationen' })).statusCode).toBe(401)
+    expect((await app.inject({ url: '/api/crit-animations' })).statusCode).toBe(401)
     const gmCookieValue = await gm()
     const playerCookie = await player(gmCookieValue)
-    const read = (cookie: string) => app.inject({ url: '/api/krit-animationen', headers: { cookie } })
+    const read = (cookie: string) => app.inject({ url: '/api/crit-animations', headers: { cookie } })
     const save = (data: object, cookie = gmCookieValue) =>
       app.inject({
         method: 'PUT',
-        url: '/api/sl/krit-animationen',
+        url: '/api/gm/crit-animations',
         payload: data,
         headers: { cookie },
       })
@@ -60,7 +60,7 @@ describe('Geteilte kritische Animationen', () => {
     const image = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x01])
     await app.inject({
       method: 'PUT',
-      url: '/api/sl/krit-animationen/bilder/grafik-1',
+      url: '/api/gm/crit-animations/images/grafik-1',
       payload: image,
       headers: { cookie: gmCookieValue, 'content-type': 'image/png' },
     })
@@ -74,7 +74,7 @@ describe('Geteilte kritische Animationen', () => {
     const image = (id: string, bytes: Buffer) =>
       app.inject({
         method: 'PUT',
-        url: `/api/sl/krit-animationen/bilder/${id}`,
+        url: `/api/gm/crit-animations/images/${id}`,
         payload: bytes,
         headers: { cookie, 'content-type': 'image/png' },
       })
@@ -87,10 +87,10 @@ describe('Geteilte kritische Animationen', () => {
       types: { sword: { style: 'slash', imageId: 'grafik-1' }, bow: { style: 'arrow' } },
       weapons: { eisenschwert: { style: 'quick' } },
     }
-    expect((await app.inject({ method: 'PUT', url: '/api/sl/krit-animationen', payload: withImage, headers: { cookie } })).statusCode).toBe(200)
-    expect((await app.inject({ method: 'DELETE', url: '/api/sl/krit-animationen/bilder/grafik-1', headers: { cookie } })).statusCode).toBe(400)
+    expect((await app.inject({ method: 'PUT', url: '/api/gm/crit-animations', payload: withImage, headers: { cookie } })).statusCode).toBe(200)
+    expect((await app.inject({ method: 'DELETE', url: '/api/gm/crit-animations/images/grafik-1', headers: { cookie } })).statusCode).toBe(400)
 
-    const fetchItem = await app.inject({ url: '/api/krit-animationen/bilder/grafik-1', headers: { cookie } })
+    const fetchItem = await app.inject({ url: '/api/crit-animations/images/grafik-1', headers: { cookie } })
     expect(fetchItem.statusCode).toBe(200)
     expect(fetchItem.headers['content-type']).toBe('image/png')
     expect(fetchItem.rawPayload).toEqual(png)

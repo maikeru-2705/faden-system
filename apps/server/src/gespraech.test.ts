@@ -38,9 +38,9 @@ describe('Kampfgespräche: erst beim Kampf für Spieler (E-133)', () => {
     )
 
   it('Spieler bekommen die Texte weder mit der Vorlage noch mit der Begegnung; die SL schon', async () => {
-    const gm = cookie(await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { password: PASSWORD } }))
-    const r = (await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name: 'Anna' }, headers: { cookie: gm } })).json() as { path: string }
-    const anna = cookie(await app.inject({ method: 'POST', url: '/api/einladung', payload: { token: r.path.split('/').pop() } }))
+    const gm = cookie(await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
+    const r = (await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name: 'Anna' }, headers: { cookie: gm } })).json() as { path: string }
+    const anna = cookie(await app.inject({ method: 'POST', url: '/api/invitation', payload: { token: r.path.split('/').pop() } }))
     const soldier = (coreWithCharacters().enemies ?? []).find((g) => (g as { id: string }).id === 'geschriebener_soldat') as Record<string, unknown>
     const { id: _id, ...data } = soldier
     const secret = { rows: [{ speaker: 'enemy', text: 'Geheim!' }] }
@@ -66,7 +66,7 @@ describe('Kampfgespräche: erst beim Kampf für Spieler (E-133)', () => {
       { kind: 'maps', id: 'gang', data: k },
       { kind: 'encounters', id: 'gang', data: b },
     ]
-    const answer = await app.inject({ method: 'POST', url: '/api/sl/inhalte', payload: { changes: changes }, headers: { cookie: gm } })
+    const answer = await app.inject({ method: 'POST', url: '/api/gm/content', payload: { changes: changes }, headers: { cookie: gm } })
     expect(answer.statusCode, answer.body).toBe(200)
 
     const forAnna = await welcome(anna)

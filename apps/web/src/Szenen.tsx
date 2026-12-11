@@ -8,7 +8,7 @@ import { Symbol } from './Symbol.tsx'
 export function SceneCard({ scene: scene, image: image, hint: hint, onSmall: onSmall }: { scene: Scene; image?: number; hint?: string; onSmall?: () => void }) {
   return (
     <article className="szenen-karte" aria-label={`Szene: ${scene.title}`}>
-      {image ? <img className="szenen-bild" src={`/api/bilder/szene_${scene.id}?v=${image}`} alt="" /> : null}
+      {image ? <img className="szenen-bild" src={`/api/images/szene_${scene.id}?v=${image}`} alt="" /> : null}
       <div className="szenen-inhalt">
         <header className="szenen-kopf">
           <h2>{scene.title}</h2>

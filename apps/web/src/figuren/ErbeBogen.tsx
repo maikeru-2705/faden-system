@@ -30,7 +30,7 @@ export function HeirSheet({ c, state: gameState, id, isGm: isGm, playing: playin
       <header className="bogen-kopf">
         <div className="portraet">
           <div className="portraet-bild">
-            {image ? <img src={`/api/bilder/figur_${id}?v=${image}`} alt={`Bild von ${d.name}`} /> : <span>{d.name[0] ?? '?'}</span>}
+            {image ? <img src={`/api/images/figur_${id}?v=${image}`} alt={`Bild von ${d.name}`} /> : <span>{d.name[0] ?? '?'}</span>}
           </div>
         </div>
         <div className="wachsen">

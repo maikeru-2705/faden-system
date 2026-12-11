@@ -295,7 +295,7 @@ export function Game({ game: game }: { game: GameStatus }) {
   }, [mapOutcome])
   // Ein Porträt für das Vorwärmen der Kampfszene (E-106)
   const portraitKey = Object.keys(game.images).find((k) => k.startsWith('figur_') || k.startsWith('gegner_'))
-  const prewarmImage = portraitKey ? `/api/bilder/${portraitKey}?v=${game.images[portraitKey]}` : null
+  const prewarmImage = portraitKey ? `/api/images/${portraitKey}?v=${game.images[portraitKey]}` : null
   useEventSounds(game.log)
   useEffect(() => {
     if (gameState.targetAnnouncement && targetAnnouncementBefore.current !== true) sfx('objective')

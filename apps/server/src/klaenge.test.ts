@@ -24,13 +24,13 @@ describe('Eigene Klangdateien (E-92)', () => {
     await app.close()
   })
   const gm = async () => {
-    const r = await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { password: PASSWORD } })
+    const r = await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } })
     return `${COOKIE}=${r.cookies.find((c) => c.name === COOKIE)!.value}`
   }
 
   it('listet passende Dateien mit Klangname und Variante, nur für Angemeldete; alte deutsche Dateinamen gelten weiter', async () => {
-    expect((await app.inject({ url: '/api/klaenge' })).statusCode).toBe(401)
-    const list = (await app.inject({ url: '/api/klaenge', headers: { cookie: await gm() } })).json() as Array<{ file: string; sound: string }>
+    expect((await app.inject({ url: '/api/sounds' })).statusCode).toBe(401)
+    const list = (await app.inject({ url: '/api/sounds', headers: { cookie: await gm() } })).json() as Array<{ file: string; sound: string }>
     expect(list.map((k) => `${k.sound}:${k.file}`).sort()).toEqual([
       'hit:treffer-2.ogg',
       'hit:treffer.ogg',
@@ -41,23 +41,23 @@ describe('Eigene Klangdateien (E-92)', () => {
 
   it('liefert nur gelistete Dateien mit passendem Typ', async () => {
     const c = await gm()
-    const r = await app.inject({ url: '/api/klaenge/treffer.ogg', headers: { cookie: c } })
+    const r = await app.inject({ url: '/api/sounds/treffer.ogg', headers: { cookie: c } })
     expect(r.statusCode).toBe(200)
     expect(r.headers['content-type']).toBe('audio/ogg')
-    expect((await app.inject({ url: '/api/klaenge/notizen.txt', headers: { cookie: c } })).statusCode).toBe(404)
-    expect((await app.inject({ url: '/api/klaenge/..%2F..%2Fgeheim.ogg', headers: { cookie: c } })).statusCode).toBe(404)
+    expect((await app.inject({ url: '/api/sounds/notizen.txt', headers: { cookie: c } })).statusCode).toBe(404)
+    expect((await app.inject({ url: '/api/sounds/..%2F..%2Fgeheim.ogg', headers: { cookie: c } })).statusCode).toBe(404)
   })
 
   it('SL kann Klangdateien hochladen, ersetzen und zur Synthese zurücksetzen', async () => {
     const c = await gm()
-    const invitation = await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name: 'Anna' }, headers: { cookie: c } })
+    const invitation = await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name: 'Anna' }, headers: { cookie: c } })
     const token = (invitation.json() as { path: string }).path.split('/').pop()!
-    const player = await app.inject({ method: 'POST', url: '/api/einladung', payload: { token } })
+    const player = await app.inject({ method: 'POST', url: '/api/invitation', payload: { token } })
     const playerCookie = `${COOKIE}=${player.cookies.find((x) => x.name === COOKIE)!.value}`
     const upload = (sound: string, data: Buffer, cookie = c) =>
       app.inject({
         method: 'PUT',
-        url: `/api/sl/klaenge/${sound}`,
+        url: `/api/gm/sounds/${sound}`,
         payload: data,
         headers: { cookie, 'content-type': 'audio/ogg' },
       })
@@ -75,7 +75,7 @@ describe('Eigene Klangdateien (E-92)', () => {
     expect((await upload('hit', webm)).statusCode).toBe(200)
     expect(readdirSync(dir)).toContain('hit.webm')
     expect(readdirSync(dir)).not.toContain('hit.ogg')
-    expect((await app.inject({ method: 'DELETE', url: '/api/sl/klaenge/hit', headers: { cookie: c } })).statusCode).toBe(200)
+    expect((await app.inject({ method: 'DELETE', url: '/api/gm/sounds/hit', headers: { cookie: c } })).statusCode).toBe(200)
     expect(readdirSync(dir).some((name) => name.startsWith('hit'))).toBe(false)
   })
 })

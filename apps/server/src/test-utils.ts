@@ -55,14 +55,14 @@ export async function startTestServer(db = new Database(':memory:'), options: Pa
     db,
     base,
     async gmLogin() {
-      return cookieFrom(await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { password: GM_PASSWORD } }))
+      return cookieFrom(await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: GM_PASSWORD } }))
     },
     async invitePlayer(gmCookie, name) {
-      const invite = (await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name }, headers: { cookie: gmCookie } })).json() as {
+      const invite = (await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name }, headers: { cookie: gmCookie } })).json() as {
         id: string
         path: string
       }
-      const res = await app.inject({ method: 'POST', url: '/api/einladung', payload: { token: invite.path.split('/').pop()! } })
+      const res = await app.inject({ method: 'POST', url: '/api/invitation', payload: { token: invite.path.split('/').pop()! } })
       return { id: invite.id, cookie: cookieFrom(res) }
     },
     async connect(cookie) {

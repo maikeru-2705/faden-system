@@ -1,3 +1,5 @@
+// First import: moves stored settings to their current names before other modules read them
+import './storageKeys.ts'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App.tsx'

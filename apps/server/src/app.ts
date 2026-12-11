@@ -83,7 +83,9 @@ export function contentFromDatabase(db: Database, onSkipped?: (skipped: SkippedC
   return loadContent(withOwnContent(coreData(), accepted))
 }
 
-export const COOKIE = 'faden_sitzung'
+export const COOKIE = 'faden_session'
+/** Cookie name before the English rename; still accepted and moved to COOKIE, so nobody gets logged out. */
+export const LEGACY_COOKIE = 'faden_sitzung'
 const SESSION_DAYS = 30
 const GM_NAME = 'Spielleitung'
 const LOG_LENGTH = 300
@@ -179,6 +181,9 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
   const startSession = (_req: FastifyRequest, reply: FastifyReply, role: 'gm' | 'player', playerId: string | null) => {
     const id = secretValue()
     db.createSession(secretHash(id), role, playerId, SESSION_DAYS)
+    setSessionCookie(reply, id)
+  }
+  const setSessionCookie = (reply: FastifyReply, id: string) =>
     reply.setCookie(COOKIE, id, {
       httpOnly: true,
       sameSite: 'lax',
@@ -186,9 +191,15 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
       path: '/',
       maxAge: SESSION_DAYS * 86_400,
     })
-  }
+  const sessionId = (req: FastifyRequest): string | undefined => req.cookies[COOKIE] ?? req.cookies[LEGACY_COOKIE]
+  app.addHook('onRequest', async (req, reply) => {
+    const legacy = req.cookies[LEGACY_COOKIE]
+    if (legacy === undefined) return
+    if (req.cookies[COOKIE] === undefined) setSessionCookie(reply, legacy)
+    reply.clearCookie(LEGACY_COOKIE, { path: '/' })
+  })
   const meFrom = (req: FastifyRequest): Me | null => {
-    const id = req.cookies[COOKIE]
+    const id = sessionId(req)
     if (!id) return null
     const s = db.session(secretHash(id))
     if (!s) return null
@@ -418,7 +429,7 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
   }
 
   // ── API ────────────────────────────────────────────────────────────────────
-  app.get('/api/ich', async (req, reply) => {
+  app.get('/api/me', async (req, reply) => {
     const me = meFrom(req)
     if (!me) return reply.code(401).send({ error: 'Nicht angemeldet.' })
     return { ...me, gmSetUp: db.config(CONFIG.gmPassword) !== undefined }
@@ -426,7 +437,7 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
 
   app.get('/api/status', async () => ({ gmSetUp: db.config(CONFIG.gmPassword) !== undefined }))
 
-  app.post('/api/sl/anmelden', { config: { rateLimit: { max: 8, timeWindow: '1 minute' } } }, async (req, reply) => {
+  app.post('/api/gm/login', { config: { rateLimit: { max: 8, timeWindow: '1 minute' } } }, async (req, reply) => {
     const { password: password } = (req.body ?? {}) as { password?: unknown }
     const saved = db.config(CONFIG.gmPassword)
     if (!saved) return reply.code(409).send({ error: 'Es ist noch kein SL-Passwort eingerichtet. Siehe README: npm run sl-passwort.' })
@@ -437,14 +448,15 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
     return { role: 'gm', name: GM_NAME }
   })
 
-  app.post('/api/abmelden', async (req, reply) => {
-    const id = req.cookies[COOKIE]
+  app.post('/api/logout', async (req, reply) => {
+    const id = sessionId(req)
     if (id) db.deleteSession(secretHash(id))
     reply.clearCookie(COOKIE, { path: '/' })
+    reply.clearCookie(LEGACY_COOKIE, { path: '/' })
     return { ok: true }
   })
 
-  app.post('/api/einladung', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req, reply) => {
+  app.post('/api/invitation', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req, reply) => {
     const { token, name } = (req.body ?? {}) as { token?: unknown; name?: unknown }
     if (typeof token !== 'string' || token.length < 20 || token.length > 100) return reply.code(400).send({ error: 'Ungültiger Link.' })
     const sp = db.playerByToken(secretHash(token))
@@ -455,19 +467,19 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
     return { role: 'player', id: sp.id, name: db.player(sp.id)!.name }
   })
 
-  app.get('/api/sl/spieler', { preHandler: gmOnly }, async () => playersFor({ role: 'gm', id: null, name: GM_NAME }))
+  app.get('/api/gm/players', { preHandler: gmOnly }, async () => playersFor({ role: 'gm', id: null, name: GM_NAME }))
 
-  app.post('/api/sl/spieler', { preHandler: gmOnly }, async (req, reply) => {
+  app.post('/api/gm/players', { preHandler: gmOnly }, async (req, reply) => {
     const { name } = (req.body ?? {}) as { name?: unknown }
     if (typeof name !== 'string' || !name.trim()) return reply.code(400).send({ error: 'Bitte einen Namen angeben.' })
     const token = secretValue()
     const id = shortId()
     db.createPlayer(id, name.trim().slice(0, 40), secretHash(token))
     sendPresence()
-    return { id, name: name.trim().slice(0, 40), path: `/einladung/${token}` }
+    return { id, name: name.trim().slice(0, 40), path: `/invite/${token}` }
   })
 
-  app.post('/api/sl/spieler/:id/widerrufen', { preHandler: gmOnly }, async (req, reply) => {
+  app.post('/api/gm/players/:id/revoke', { preHandler: gmOnly }, async (req, reply) => {
     const { id } = req.params as { id: string }
     if (!db.player(id)) return reply.code(404).send({ error: 'Spieler nicht gefunden.' })
     db.revokePlayer(id)
@@ -476,20 +488,20 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
     return { ok: true }
   })
 
-  app.post('/api/sl/spieler/:id/neuer-link', { preHandler: gmOnly }, async (req, reply) => {
+  app.post('/api/gm/players/:id/new-link', { preHandler: gmOnly }, async (req, reply) => {
     const { id } = req.params as { id: string }
     const sp = db.player(id)
     if (!sp) return reply.code(404).send({ error: 'Spieler nicht gefunden.' })
     const token = secretValue()
     db.newPlayerToken(id, secretHash(token))
     for (const v of connections) if (v.me.id === id) v.socket.close(4001, 'neuer Link')
-    return { id, name: sp.name, path: `/einladung/${token}` }
+    return { id, name: sp.name, path: `/invite/${token}` }
   })
 
   // ── Musik: Hochladen, Ändern, Abrufen ──────────────────────────────────────
   // Rohdaten (audio/*) als Strom an den Handler; die Größe begrenzt der Musikdienst selbst.
   app.addContentTypeParser(/^audio\//, (_req, payload, done) => done(null, payload))
-  app.put('/api/sl/musik', { preHandler: gmOnly, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
+  app.put('/api/gm/music', { preHandler: gmOnly, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
     if (!music) return reply.code(503).send({ error: 'Musik ist nicht eingerichtet.' })
     if (!String(req.headers['content-type'] ?? '').startsWith('audio/')) return reply.code(415).send({ error: 'Bitte als Audiodatei senden.' })
     const q = req.query as { name?: string; list?: string; duration?: string }
@@ -497,17 +509,17 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
     if (typeof r === 'string') return reply.code(400).send({ error: r })
     return r
   })
-  app.post('/api/sl/musik/:id', { preHandler: gmOnly }, async (req, reply) => {
+  app.post('/api/gm/music/:id', { preHandler: gmOnly }, async (req, reply) => {
     if (!music) return reply.code(503).send({ error: 'Musik ist nicht eingerichtet.' })
     const f = music.change((req.params as { id: string }).id, (req.body ?? {}) as Record<string, unknown>)
     return f ? reply.code(404).send({ error: f }) : { ok: true }
   })
-  app.delete('/api/sl/musik/:id', { preHandler: gmOnly }, async (req, reply) => {
+  app.delete('/api/gm/music/:id', { preHandler: gmOnly }, async (req, reply) => {
     if (!music) return reply.code(503).send({ error: 'Musik ist nicht eingerichtet.' })
     return music.remove((req.params as { id: string }).id) ? { ok: true } : reply.code(404).send({ error: 'Diesen Titel gibt es nicht.' })
   })
   /** Abruf für alle Angemeldeten, mit Range (Springen im Titel). */
-  app.get('/api/musik/:id', async (req, reply) => {
+  app.get('/api/music/:id', async (req, reply) => {
     if (!meFrom(req)) return reply.code(401).send({ error: 'Nicht angemeldet.' })
     const d = music?.file((req.params as { id: string }).id)
     if (!d) return reply.code(404).send({ error: 'Titel nicht gefunden.' })
@@ -543,27 +555,27 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
     if (!meFrom(req)) return reply.code(401).send({ error: 'Nicht angemeldet.' })
     if (!mayEditImage(req, (req.params as { key: string }).key)) return reply.code(403).send({ error: 'Nur das Bild deiner eigenen Figur.' })
   }
-  app.put('/api/bilder/:key', { preHandler: onlyImageEditors, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
+  app.put('/api/images/:key', { preHandler: onlyImageEditors, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
     if (!images) return reply.code(503).send({ error: 'Bilder sind nicht eingerichtet.' })
     if (!String(req.headers['content-type'] ?? '').startsWith('image/')) return reply.code(415).send({ error: 'Bitte als Bild senden.' })
     const f = await images.save((req.params as { key: string }).key, req.body as Readable)
     return f ? reply.code(400).send({ error: f }) : { ok: true }
   })
-  app.delete('/api/bilder/:key', { preHandler: onlyImageEditors }, async (req, reply) => {
+  app.delete('/api/images/:key', { preHandler: onlyImageEditors }, async (req, reply) => {
     if (!images) return reply.code(503).send({ error: 'Bilder sind nicht eingerichtet.' })
     return images.remove((req.params as { key: string }).key) ? { ok: true } : reply.code(404).send({ error: 'Kein Bild.' })
   })
-  app.put('/api/sl/bilder/:key', { preHandler: gmOnly, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
+  app.put('/api/gm/images/:key', { preHandler: gmOnly, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
     if (!images) return reply.code(503).send({ error: 'Bilder sind nicht eingerichtet.' })
     if (!String(req.headers['content-type'] ?? '').startsWith('image/')) return reply.code(415).send({ error: 'Bitte als Bild senden.' })
     const f = await images.save((req.params as { key: string }).key, req.body as Readable)
     return f ? reply.code(400).send({ error: f }) : { ok: true }
   })
-  app.delete('/api/sl/bilder/:key', { preHandler: gmOnly }, async (req, reply) => {
+  app.delete('/api/gm/images/:key', { preHandler: gmOnly }, async (req, reply) => {
     if (!images) return reply.code(503).send({ error: 'Bilder sind nicht eingerichtet.' })
     return images.remove((req.params as { key: string }).key) ? { ok: true } : reply.code(404).send({ error: 'Kein Bild.' })
   })
-  app.get('/api/bilder/:key', async (req, reply) => {
+  app.get('/api/images/:key', async (req, reply) => {
     if (!meFrom(req)) return reply.code(401).send({ error: 'Nicht angemeldet.' })
     const d = images?.file((req.params as { key: string }).key)
     if (!d) return reply.code(404).send({ error: 'Kein Bild.' })
@@ -581,50 +593,50 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
         for (const v of connections) send(v, { type: 'critAnimations', ...critAnimations!.answer() })
       })
     : null
-  app.put('/api/sl/krit-animationen', { preHandler: gmOnly, bodyLimit: 512 * 1024 }, async (req, reply) => {
+  app.put('/api/gm/crit-animations', { preHandler: gmOnly, bodyLimit: 512 * 1024 }, async (req, reply) => {
     if (!critAnimations) return reply.code(503).send({ error: 'Kritische Animationen sind nicht eingerichtet.' })
     const error = await critAnimations.save(req.body)
     return error ? reply.code(400).send({ error: error }) : { ok: true }
   })
-  app.put('/api/sl/krit-animationen/bilder/:id', { preHandler: gmOnly, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
+  app.put('/api/gm/crit-animations/images/:id', { preHandler: gmOnly, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
     if (!critAnimations) return reply.code(503).send({ error: 'Kritische Animationen sind nicht eingerichtet.' })
     if (!String(req.headers['content-type'] ?? '').startsWith('image/')) return reply.code(415).send({ error: 'Bitte ein Bild senden.' })
     const error = await critAnimations.saveImage((req.params as { id: string }).id, req.body as Readable)
     return error ? reply.code(400).send({ error: error }) : { ok: true }
   })
-  app.delete('/api/sl/krit-animationen/bilder/:id', { preHandler: gmOnly }, async (req, reply) => {
+  app.delete('/api/gm/crit-animations/images/:id', { preHandler: gmOnly }, async (req, reply) => {
     if (!critAnimations) return reply.code(503).send({ error: 'Kritische Animationen sind nicht eingerichtet.' })
     const error = critAnimations.deleteImage((req.params as { id: string }).id)
     return error ? reply.code(400).send({ error: error }) : { ok: true }
   })
-  app.get('/api/krit-animationen', async (req, reply) => {
+  app.get('/api/crit-animations', async (req, reply) => {
     if (!meFrom(req)) return reply.code(401).send({ error: 'Nicht angemeldet.' })
     return critAnimations?.answer() ?? { types: {}, weapons: {}, images: [] }
   })
-  app.get('/api/krit-animationen/bilder/:id', async (req, reply) => {
+  app.get('/api/crit-animations/images/:id', async (req, reply) => {
     if (!meFrom(req)) return reply.code(401).send({ error: 'Nicht angemeldet.' })
     const file = critAnimations?.file((req.params as { id: string }).id)
     if (!file) return reply.code(404).send({ error: 'Bild nicht gefunden.' })
     reply.header('Content-Type', file.mime).header('Content-Length', file.size).header('Cache-Control', 'private, max-age=31536000, immutable')
     return reply.send(critAnimations!.stream(file.path))
   })
-  app.put('/api/sl/klaenge/:sound', { preHandler: gmOnly, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
+  app.put('/api/gm/sounds/:sound', { preHandler: gmOnly, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
     if (!sounds) return reply.code(503).send({ error: 'Klangeffekte sind nicht eingerichtet.' })
     if (!String(req.headers['content-type'] ?? '').startsWith('audio/')) return reply.code(415).send({ error: 'Bitte eine Audiodatei senden.' })
     const f = await sounds.save((req.params as { sound: string }).sound, req.body as Readable)
     return f ? reply.code(400).send({ error: f }) : { ok: true }
   })
-  app.delete('/api/sl/klaenge/:sound', { preHandler: gmOnly }, async (req, reply) => {
+  app.delete('/api/gm/sounds/:sound', { preHandler: gmOnly }, async (req, reply) => {
     if (!sounds) return reply.code(503).send({ error: 'Klangeffekte sind nicht eingerichtet.' })
     return sounds.remove((req.params as { sound: string }).sound)
       ? { ok: true }
       : reply.code(404).send({ error: 'Für diesen Klang ist keine Datei hinterlegt.' })
   })
-  app.get('/api/klaenge', async (req, reply) => {
+  app.get('/api/sounds', async (req, reply) => {
     if (!meFrom(req)) return reply.code(401).send({ error: 'Nicht angemeldet.' })
     return sounds?.list() ?? []
   })
-  app.get('/api/klaenge/:file', async (req, reply) => {
+  app.get('/api/sounds/:file', async (req, reply) => {
     if (!meFrom(req)) return reply.code(401).send({ error: 'Nicht angemeldet.' })
     const d = sounds?.file((req.params as { file: string }).file)
     if (!d) return reply.code(404).send({ error: 'Kein Klang.' })
@@ -633,7 +645,7 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
   })
 
   // ── Sicherung (E-101) ───────────────────────────────────────────────────────
-  app.get('/api/sl/sicherung', { preHandler: gmOnly }, async (_req, reply) => {
+  app.get('/api/gm/backup', { preHandler: gmOnly }, async (_req, reply) => {
     const dir = mkdtempSync(join(tmpdir(), 'faden-sicherung-'))
     const file = join(dir, 'faden.db')
     db.backup(file)
@@ -653,13 +665,13 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
     e.ok ? { ok: true } : reply.code(e.code).send({ error: e.error, ...(e.problems ? { problems: e.problems } : {}) })
 
   /** Mehrere Änderungen auf einmal, z. B. Karte vergrößern und ihre Begegnungen mitverschieben. */
-  app.post('/api/sl/inhalte', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
+  app.post('/api/gm/content', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
     const { changes: changes } = (req.body ?? {}) as { changes?: unknown }
     if (!Array.isArray(changes)) return reply.code(400).send({ error: 'aenderungen fehlt.' })
     return answer(reply, changeContent(changes as Change[]))
   })
   // ── Austausch (E-141): Export als Datei, Import mit Vorschau ─────────────────
-  app.post('/api/sl/inhalte/export', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
+  app.post('/api/gm/content/export', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
     const { selection: selection, images: withImages } = (req.body ?? {}) as { selection?: unknown; images?: unknown }
     const selected = Array.isArray(selection)
       ? (selection as Entry[]).filter((e) => e && (CONTENT_KINDS as readonly string[]).includes(e.kind) && typeof e.id === 'string')
@@ -674,7 +686,7 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
         if (d) file.images[k] = `data:${d.mime};base64,${readFileSync(d.path).toString('base64')}`
       }
     }
-    const name = `faden-inhalte-${new Date().toISOString().slice(0, 10)}.json`
+    const name = `faden-content-${new Date().toISOString().slice(0, 10)}.json`
     reply.header('Content-Type', 'application/json; charset=utf-8').header('Content-Disposition', `attachment; filename="${name}"`)
     return reply.send(JSON.stringify(file))
   })
@@ -682,7 +694,7 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
    * Import: erst „pruefen“ (Vorschau: neu, vorhanden, unverändert; Prüfung wie beim Speichern), dann „uebernehmen“
    * mit der Auswahl. Vorhandenes wird nur ersetzt, wenn es ausgewählt ist. Bilder kommen mit ihren Einträgen.
    */
-  app.post('/api/sl/inhalte/import', { bodyLimit: 200 * 1024 * 1024, preHandler: gmOnly }, async (req, reply) => {
+  app.post('/api/gm/content/import', { bodyLimit: 200 * 1024 * 1024, preHandler: gmOnly }, async (req, reply) => {
     const { file: file, take: take, selection: selection } = (req.body ?? {}) as { file?: unknown; take?: unknown; selection?: unknown }
     const read = readExchange(file)
     if (typeof read === 'string') return reply.code(400).send({ error: read })
@@ -718,11 +730,11 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
         }
     return { ok: true, taken: changes.length, imageError: error }
   })
-  app.put('/api/sl/karten/:id', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
+  app.put('/api/gm/maps/:id', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
     const { id } = req.params as { id: string }
     return answer(reply, changeContent([{ kind: 'maps', id, data: req.body ?? {} }]))
   })
-  app.delete('/api/sl/karten/:id', { preHandler: gmOnly }, async (req, reply) => {
+  app.delete('/api/gm/maps/:id', { preHandler: gmOnly }, async (req, reply) => {
     const { id } = req.params as { id: string }
     if (!content.maps.has(id)) return reply.code(404).send({ error: 'Karte nicht gefunden.' })
     if (gameState.map === id) return reply.code(409).send({ error: 'Auf dieser Karte läuft gerade eine Begegnung.' })
@@ -730,20 +742,20 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
     if (user.length > 0) return reply.code(409).send({ error: `Diese Karte nutzen noch: ${user.join(', ')}.` })
     return answer(reply, changeContent([{ kind: 'maps', id, data: null }]))
   })
-  app.put('/api/sl/szenen/:id', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
+  app.put('/api/gm/scenes/:id', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
     const { id } = req.params as { id: string }
     return answer(reply, changeContent([{ kind: 'scenes', id, data: req.body ?? {} }]))
   })
-  app.delete('/api/sl/szenen/:id', { preHandler: gmOnly }, async (req, reply) => {
+  app.delete('/api/gm/scenes/:id', { preHandler: gmOnly }, async (req, reply) => {
     const { id } = req.params as { id: string }
     if (!content.scenes.has(id)) return reply.code(404).send({ error: 'Szene nicht gefunden.' })
     return answer(reply, changeContent([{ kind: 'scenes', id, data: null }]))
   })
-  app.put('/api/sl/begegnungen/:id', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
+  app.put('/api/gm/encounters/:id', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
     const { id } = req.params as { id: string }
     return answer(reply, changeContent([{ kind: 'encounters', id, data: req.body ?? {} }]))
   })
-  app.delete('/api/sl/begegnungen/:id', { preHandler: gmOnly }, async (req, reply) => {
+  app.delete('/api/gm/encounters/:id', { preHandler: gmOnly }, async (req, reply) => {
     const { id } = req.params as { id: string }
     if (!content.encounters.has(id)) return reply.code(404).send({ error: 'Begegnung nicht gefunden.' })
     if (gameState.encounter === id) return reply.code(409).send({ error: 'Diese Begegnung läuft gerade.' })

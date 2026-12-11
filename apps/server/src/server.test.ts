@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify'
 import { WebSocket } from 'ws'
 import { loadCoreContent } from '@faden/content/dateien'
 import { CONTENT_KINDS, loadContentFiles } from '@faden/content/dateien'
-import { buildApp, COOKIE, contentFromDatabase, setGmPassword } from './app.ts'
+import { buildApp, COOKIE, LEGACY_COOKIE, contentFromDatabase, setGmPassword } from './app.ts'
 import { Database } from './db.ts'
 
 const content = loadCoreContent()
@@ -36,20 +36,20 @@ const cookieFrom = (res: { cookies: Array<{ name: string; value: string }> }) =>
 }
 
 async function gmLogin() {
-  const res = await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { password: PASSWORD } })
+  const res = await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } })
   expect(res.statusCode).toBe(200)
   return cookieFrom(res)
 }
 
 async function invitePlayerRoute(gmCookieValue: string, name: string) {
-  const res = await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name }, headers: { cookie: gmCookieValue } })
+  const res = await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name }, headers: { cookie: gmCookieValue } })
   expect(res.statusCode).toBe(200)
   return res.json() as { id: string; name: string; path: string }
 }
 
 async function acceptInvitation(path: string, name?: string) {
   const token = path.split('/').pop()!
-  return app.inject({ method: 'POST', url: '/api/einladung', payload: { token, ...(name ? { name } : {}) } })
+  return app.inject({ method: 'POST', url: '/api/invitation', payload: { token, ...(name ? { name } : {}) } })
 }
 
 /** Echte WebSocket-Verbindung zum laufenden Server (Port wird beim Start vergeben). */
@@ -88,17 +88,26 @@ function nextOne(ws: WebSocket, type: string): Promise<Record<string, unknown>> 
 
 describe('Anmeldung der Spielleitung', () => {
   it('richtiges Passwort → Sitzungs-Cookie (httpOnly, SameSite=Lax)', async () => {
-    const res = await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { password: PASSWORD } })
+    const res = await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } })
     expect(res.statusCode).toBe(200)
     const c = res.cookies.find((x) => x.name === COOKIE)!
     expect(c.httpOnly).toBe(true)
     expect(c.sameSite).toBe('Lax')
-    const me = await app.inject({ method: 'GET', url: '/api/ich', headers: { cookie: cookieFrom(res) } })
+    const me = await app.inject({ method: 'GET', url: '/api/me', headers: { cookie: cookieFrom(res) } })
     expect(me.json()).toMatchObject({ role: 'gm' })
   })
 
+  it('a session cookie from before the English rename still works and is moved to the new name', async () => {
+    const res = await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } })
+    const id = res.cookies.find((x) => x.name === COOKIE)!.value
+    const me = await app.inject({ method: 'GET', url: '/api/me', headers: { cookie: `${LEGACY_COOKIE}=${id}` } })
+    expect(me.json()).toMatchObject({ role: 'gm' })
+    expect(me.cookies.find((x) => x.name === COOKIE)?.value).toBe(id)
+    expect(me.cookies.find((x) => x.name === LEGACY_COOKIE)?.value).toBe('')
+  })
+
   it('falsches Passwort → 401, kein Cookie', async () => {
-    const res = await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { password: 'falsch' } })
+    const res = await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: 'falsch' } })
     expect(res.statusCode).toBe(401)
     expect(cookieFrom(res)).toBe('')
   })
@@ -106,7 +115,7 @@ describe('Anmeldung der Spielleitung', () => {
   it('Anfragen von fremden Seiten werden abgewiesen', async () => {
     const res = await app.inject({
       method: 'POST',
-      url: '/api/sl/anmelden',
+      url: '/api/gm/login',
       payload: { password: PASSWORD },
       headers: { origin: 'https://boese.example', host: 'localhost' },
     })
@@ -117,7 +126,7 @@ describe('Anmeldung der Spielleitung', () => {
     const proxyApp = await buildApp({ db, content, origins: ['https://pc.beispiel.ts.net'] })
     try {
       const request = (origin: string) =>
-        proxyApp.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { password: PASSWORD }, headers: { origin, host: '127.0.0.1:8080' } })
+        proxyApp.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD }, headers: { origin, host: '127.0.0.1:8080' } })
       expect((await request('https://pc.beispiel.ts.net')).statusCode).toBe(200)
       expect((await request('https://boese.example')).statusCode).toBe(403)
     } finally {
@@ -134,17 +143,17 @@ describe('Anmeldung der Spielleitung', () => {
 
 describe('Einladungen', () => {
   it('nur die SL kann einladen', async () => {
-    const res = await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name: 'Anna' } })
+    const res = await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name: 'Anna' } })
     expect(res.statusCode).toBe(401)
   })
 
   it('Link annehmen → angemeldet als Spieler, Name änderbar', async () => {
     const gm = await gmLogin()
     const { path: path } = await invitePlayerRoute(gm, 'Anna')
-    expect(path).toMatch(/^\/einladung\/[A-Za-z0-9_-]{40,}$/)
+    expect(path).toMatch(/^\/invite\/[A-Za-z0-9_-]{40,}$/)
     const res = await acceptInvitation(path, 'Anna K.')
     expect(res.statusCode).toBe(200)
-    const me = await app.inject({ method: 'GET', url: '/api/ich', headers: { cookie: cookieFrom(res) } })
+    const me = await app.inject({ method: 'GET', url: '/api/me', headers: { cookie: cookieFrom(res) } })
     expect(me.json()).toMatchObject({ role: 'player', name: 'Anna K.' })
   })
 
@@ -160,16 +169,16 @@ describe('Einladungen', () => {
     const gm = await gmLogin()
     const { id, path: path } = await invitePlayerRoute(gm, 'Ben')
     const session = cookieFrom(await acceptInvitation(path))
-    await app.inject({ method: 'POST', url: `/api/sl/spieler/${id}/widerrufen`, headers: { cookie: gm } })
-    expect((await app.inject({ method: 'GET', url: '/api/ich', headers: { cookie: session } })).statusCode).toBe(401)
+    await app.inject({ method: 'POST', url: `/api/gm/players/${id}/revoke`, headers: { cookie: gm } })
+    expect((await app.inject({ method: 'GET', url: '/api/me', headers: { cookie: session } })).statusCode).toBe(401)
     expect((await acceptInvitation(path)).statusCode).toBe(404)
-    const isNew = (await app.inject({ method: 'POST', url: `/api/sl/spieler/${id}/neuer-link`, headers: { cookie: gm } })).json() as { path: string }
+    const isNew = (await app.inject({ method: 'POST', url: `/api/gm/players/${id}/new-link`, headers: { cookie: gm } })).json() as { path: string }
     expect((await acceptInvitation(isNew.path)).statusCode).toBe(200)
     expect((await acceptInvitation(path)).statusCode).toBe(404)
   })
 
   it('erfundene Links werden abgelehnt', async () => {
-    expect((await acceptInvitation('/einladung/' + 'x'.repeat(43))).statusCode).toBe(404)
+    expect((await acceptInvitation('/invite/' + 'x'.repeat(43))).statusCode).toBe(404)
   })
 })
 
@@ -270,9 +279,11 @@ describe('Web-App ausliefern', () => {
     writeFileSync(join(root, 'assets', 'alt.js'), 'console.log(1)')
     const webApp = await buildApp({ db, content, webRoot: root })
     try {
-      const side = await webApp.inject({ url: '/einladung/abcdefghijklmnopqrstuvwxyz' })
+      const side = await webApp.inject({ url: '/invite/abcdefghijklmnopqrstuvwxyz' })
       expect(side.statusCode).toBe(200)
       expect(side.headers['content-type']).toContain('text/html')
+      // links sent before the English rename
+      expect((await webApp.inject({ url: '/einladung/abcdefghijklmnopqrstuvwxyz' })).statusCode).toBe(200)
       expect((await webApp.inject({ url: '/assets/alt.js' })).statusCode).toBe(200)
       expect((await webApp.inject({ url: '/assets/fehlt.js' })).statusCode).toBe(404)
       expect((await webApp.inject({ url: '/api/gibtsnicht' })).statusCode).toBe(404)
@@ -308,7 +319,7 @@ describe('Werkstatt: Karten und Begegnungen speichern (E-66, E-68)', () => {
       s.once('error', reject)
     })
   const login = async () => {
-    const res = await workshop.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { password: PASSWORD } })
+    const res = await workshop.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } })
     return cookieFrom(res)
   }
   const newMap = {
@@ -333,7 +344,7 @@ describe('Werkstatt: Karten und Begegnungen speichern (E-66, E-68)', () => {
     const gm = await login()
     const s = await ws(gm)
     await nextOne(s, 'welcome')
-    const res = await workshop.inject({ method: 'PUT', url: '/api/sl/karten/testwiese', payload: newMap, headers: { cookie: gm } })
+    const res = await workshop.inject({ method: 'PUT', url: '/api/gm/maps/testwiese', payload: newMap, headers: { cookie: gm } })
     expect(res.statusCode).toBe(200)
     const file = fromDb('maps', 'testwiese')
     expect(file).toMatchObject({ id: 'testwiese', tileMeters: 3, objects: [], rows: newMap.rows })
@@ -345,26 +356,26 @@ describe('Werkstatt: Karten und Begegnungen speichern (E-66, E-68)', () => {
   it('ungültige Karte → 400 mit allen Problemen; ungültige ID → 400; Spieler → 401', async () => {
     const gm = await login()
     const broken = { ...newMap, rows: ['....', '.?#'] }
-    const res = await workshop.inject({ method: 'PUT', url: '/api/sl/karten/kaputt', payload: broken, headers: { cookie: gm } })
+    const res = await workshop.inject({ method: 'PUT', url: '/api/gm/maps/kaputt', payload: broken, headers: { cookie: gm } })
     expect(res.statusCode).toBe(400)
     const problemList = (res.json() as { problems: string[] }).problems.join('\n')
     expect(problemList).toMatch(/Zeile 1 hat 3 statt 4/)
     expect(problemList).toMatch(/„\?“/)
-    expect((await workshop.inject({ method: 'PUT', url: '/api/sl/karten/Böse..', payload: newMap, headers: { cookie: gm } })).statusCode).toBe(400)
-    expect((await workshop.inject({ method: 'PUT', url: '/api/sl/karten/testwiese', payload: newMap })).statusCode).toBe(401)
+    expect((await workshop.inject({ method: 'PUT', url: '/api/gm/maps/Böse..', payload: newMap, headers: { cookie: gm } })).statusCode).toBe(400)
+    expect((await workshop.inject({ method: 'PUT', url: '/api/gm/maps/testwiese', payload: newMap })).statusCode).toBe(401)
     expect(fromDb('maps', 'kaputt')).toBeUndefined()
   })
 
   it('eine Karte, die eine Begegnung nutzt, lässt sich nicht löschen; eine ungenutzte schon', async () => {
     const gm = await login()
-    expect((await workshop.inject({ method: 'DELETE', url: '/api/sl/karten/traeumergaerten', headers: { cookie: gm } })).statusCode).toBe(409)
-    await workshop.inject({ method: 'PUT', url: '/api/sl/karten/testwiese', payload: newMap, headers: { cookie: gm } })
-    expect((await workshop.inject({ method: 'DELETE', url: '/api/sl/karten/testwiese', headers: { cookie: gm } })).statusCode).toBe(200)
+    expect((await workshop.inject({ method: 'DELETE', url: '/api/gm/maps/traeumergaerten', headers: { cookie: gm } })).statusCode).toBe(409)
+    await workshop.inject({ method: 'PUT', url: '/api/gm/maps/testwiese', payload: newMap, headers: { cookie: gm } })
+    expect((await workshop.inject({ method: 'DELETE', url: '/api/gm/maps/testwiese', headers: { cookie: gm } })).statusCode).toBe(200)
   })
 
   it('Begegnung speichern prüft Gegner gegen die Karte; die laufende Begegnung lässt sich nicht löschen', async () => {
     const gm = await login()
-    await workshop.inject({ method: 'PUT', url: '/api/sl/karten/testwiese', payload: newMap, headers: { cookie: gm } })
+    await workshop.inject({ method: 'PUT', url: '/api/gm/maps/testwiese', payload: newMap, headers: { cookie: gm } })
     const encounter = {
       name: 'Probe',
       place: 'Test',
@@ -374,25 +385,25 @@ describe('Werkstatt: Karten und Begegnungen speichern (E-66, E-68)', () => {
       enemies: [{ template: 'geschriebener_soldat', level: 5, tile: [1, 1] }],
       victoryCondition: 'Alle besiegt.',
     }
-    const wall = await workshop.inject({ method: 'PUT', url: '/api/sl/begegnungen/probe', payload: encounter, headers: { cookie: gm } })
+    const wall = await workshop.inject({ method: 'PUT', url: '/api/gm/encounters/probe', payload: encounter, headers: { cookie: gm } })
     expect(wall.statusCode).toBe(400)
     expect((wall.json() as { problems: string[] }).problems.join()).toMatch(/nicht betretbar/)
     const good = { ...encounter, enemies: [{ template: 'geschriebener_soldat', level: 5, tile: [3, 2] }] }
-    expect((await workshop.inject({ method: 'PUT', url: '/api/sl/begegnungen/probe', payload: good, headers: { cookie: gm } })).statusCode).toBe(200)
+    expect((await workshop.inject({ method: 'PUT', url: '/api/gm/encounters/probe', payload: good, headers: { cookie: gm } })).statusCode).toBe(200)
 
     const s = await ws(gm)
     await nextOne(s, 'welcome')
     s.send(JSON.stringify({ type: 'command', command: { type: 'start_encounter', encounter: 'probe', participants: ['ysolde'] } }))
     await nextOne(s, 'events')
-    expect((await workshop.inject({ method: 'DELETE', url: '/api/sl/begegnungen/probe', headers: { cookie: gm } })).statusCode).toBe(409)
+    expect((await workshop.inject({ method: 'DELETE', url: '/api/gm/encounters/probe', headers: { cookie: gm } })).statusCode).toBe(409)
     s.close()
   })
 
   it('Spieler bekommen Begegnungen ohne Sonderregeln und Notizen, die SL mit', async () => {
     const gm = await login()
-    const invitation = await workshop.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name: 'Bea' }, headers: { cookie: gm } })
+    const invitation = await workshop.inject({ method: 'POST', url: '/api/gm/players', payload: { name: 'Bea' }, headers: { cookie: gm } })
     const token = (invitation.json() as { path: string }).path.split('/').pop()!
-    const player = cookieFrom(await workshop.inject({ method: 'POST', url: '/api/einladung', payload: { token } }))
+    const player = cookieFrom(await workshop.inject({ method: 'POST', url: '/api/invitation', payload: { token } }))
     type B = { id: string; rules: string[]; enemies: Array<{ note?: string }> }
     const act1 = async (cookie: string) => {
       const s = await ws(cookie)
@@ -421,7 +432,7 @@ describe('Werkstatt: mehrere Änderungen auf einmal', () => {
     fixturesInDb()
     const w = await buildApp({ db })
     try {
-      const gm = cookieFrom(await w.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { password: PASSWORD } }))
+      const gm = cookieFrom(await w.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
       const map = fromDb('maps', 'traeumergaerten')
       const encounter = fromDb('encounters', 'oneshot_akt1_geschriebene')
       // Eine Zeile oben einfügen, ohne die Begegnung zu verschieben → Gegner stehen falsch → abgelehnt
@@ -433,7 +444,7 @@ describe('Werkstatt: mehrere Änderungen auf einmal', () => {
       }
       const alone = await w.inject({
         method: 'POST',
-        url: '/api/sl/inhalte',
+        url: '/api/gm/content',
         payload: { changes: [{ kind: 'maps', id: 'traeumergaerten', data: higher }] },
         headers: { cookie: gm },
       })
@@ -442,7 +453,7 @@ describe('Werkstatt: mehrere Änderungen auf einmal', () => {
       const shifted = { ...encounter, enemies: encounter.enemies.map((g: { tile: number[] }) => ({ ...g, tile: [g.tile[0], g.tile[1]! + 1] })) }
       const together = await w.inject({
         method: 'POST',
-        url: '/api/sl/inhalte',
+        url: '/api/gm/content',
         payload: {
           changes: [
             { kind: 'maps', id: 'traeumergaerten', data: higher },
@@ -454,7 +465,7 @@ describe('Werkstatt: mehrere Änderungen auf einmal', () => {
       expect(together.statusCode).toBe(200)
       expect(fromDb('maps', 'traeumergaerten').rows.length).toBe(map.rows.length + 1)
       // PUT ohne Inhalt löscht nicht
-      expect((await w.inject({ method: 'PUT', url: '/api/sl/karten/traeumergaerten', headers: { cookie: gm } })).statusCode).toBe(400)
+      expect((await w.inject({ method: 'PUT', url: '/api/gm/maps/traeumergaerten', headers: { cookie: gm } })).statusCode).toBe(400)
     } finally {
       await w.close()
     }
@@ -495,9 +506,9 @@ describe('Spielerfiguren über WebSocket (2b)', () => {
 
 describe('Sicherung (E-101)', () => {
   it('nur die SL lädt eine SQLite-Kopie herunter', async () => {
-    expect((await app.inject({ url: '/api/sl/sicherung' })).statusCode).toBe(401)
+    expect((await app.inject({ url: '/api/gm/backup' })).statusCode).toBe(401)
     const gm = await gmLogin()
-    const r = await app.inject({ url: '/api/sl/sicherung', headers: { cookie: gm } })
+    const r = await app.inject({ url: '/api/gm/backup', headers: { cookie: gm } })
     expect(r.statusCode).toBe(200)
     expect(r.headers['content-disposition']).toMatch(/attachment; filename="faden-sicherung-.*\.db"/)
     expect(r.rawPayload.subarray(0, 15).toString('latin1')).toBe('SQLite format 3')
@@ -509,8 +520,8 @@ describe('Werkstatt: eigene Fähigkeiten und Kampfkünste (E-114)', () => {
     fixturesInDb()
     const w = await buildApp({ db })
     try {
-      const gm = cookieFrom(await w.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { password: PASSWORD } }))
-      const save = (changes: unknown[]) => w.inject({ method: 'POST', url: '/api/sl/inhalte', headers: { cookie: gm }, payload: { changes: changes } })
+      const gm = cookieFrom(await w.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
+      const save = (changes: unknown[]) => w.inject({ method: 'POST', url: '/api/gm/content', headers: { cookie: gm }, payload: { changes: changes } })
       const ability = { name: 'Lied der Laterne', source: 'lore', description: 'Res +2.', effects: [{ type: 'stats', stats: { res: 2 } }] }
       const art = { name: 'Funkenhieb', kind: 'sword', rank: 'C', uses: 3, mt: 2, description: 'Ein Hieb voller Funken.' }
       expect(
@@ -530,7 +541,7 @@ describe('Werkstatt: eigene Fähigkeiten und Kampfkünste (E-114)', () => {
       expect(broken.statusCode).toBe(400)
       expect(broken.json().problems.length).toBeGreaterThan(0)
       // Spieler dürfen nicht
-      expect((await w.inject({ method: 'POST', url: '/api/sl/inhalte', payload: { changes: [] } })).statusCode).toBe(401)
+      expect((await w.inject({ method: 'POST', url: '/api/gm/content', payload: { changes: [] } })).statusCode).toBe(401)
       expect((await save([{ kind: 'combatArts', id: 'eigen_funkenhieb', data: null }])).statusCode).toBe(200)
       expect(fromDb('combatArts', 'eigen_funkenhieb')).toBeUndefined()
     } finally {
@@ -545,8 +556,8 @@ describe('Werkstatt: Figuren, Gegner und Kategorien (E-122, E-135, E-136)', () =
     const base = contentFromDatabase(db)
     const w = await buildApp({ db })
     try {
-      const gm = cookieFrom(await w.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { password: PASSWORD } }))
-      const save = (changes: unknown[]) => w.inject({ method: 'POST', url: '/api/sl/inhalte', headers: { cookie: gm }, payload: { changes: changes } })
+      const gm = cookieFrom(await w.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
+      const save = (changes: unknown[]) => w.inject({ method: 'POST', url: '/api/gm/content', headers: { cookie: gm }, payload: { changes: changes } })
       const tavi = { ...base.characters.get('tavi')!, level: 40, profile: { ...base.characters.get('tavi')!.profile!, birthday: '3. Sternmond' } }
       expect((await save([{ kind: 'characters', id: 'tavi', data: tavi }])).statusCode).toBe(200)
       expect(fromDb('characters', 'tavi')).toBeDefined()

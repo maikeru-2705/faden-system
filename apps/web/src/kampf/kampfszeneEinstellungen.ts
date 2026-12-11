@@ -28,8 +28,8 @@ type Patch = Partial<Omit<CombatSceneSettings, 'attackEffects' | 'critParts'>> &
   critParts?: Partial<Record<CritPart, boolean>>
 }
 
-const KEY = 'faden_kampfszene_einstellungen'
-const OLD_KEY = 'faden_kampfszene_tempo'
+const KEY = 'faden_combat_scene_settings'
+const OLD_KEY = 'faden_combat_scene_speed'
 const OPTIONS: readonly AttackEffect[] = ['weapon', 'slash', 'thrust', 'arrow', 'magic', 'pulse', 'off']
 /** Krit-Einblendung (Porträt, Schriftzug); muss zur Dauer in kampfszene.css passen. */
 export const CRIT_CUTIN_MS = 900

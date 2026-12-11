@@ -13,7 +13,7 @@ import './kampfszene.css'
 
 export function critImageUrl(id: string, images: CritAnimationImage[]) {
   const image = images.find((x) => x.id === id)
-  return image ? `/api/krit-animationen/bilder/${encodeURIComponent(id)}?v=${image.v}` : ''
+  return image ? `/api/crit-animations/images/${encodeURIComponent(id)}?v=${image.v}` : ''
 }
 
 /** Stile, bei denen ein Geschoss fliegt; der Kämpfer bleibt dabei stehen. */

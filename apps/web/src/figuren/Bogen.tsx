@@ -719,7 +719,7 @@ function Portrait({ f, image: image, may: may, message: message }: { f: Props['f
   return (
     <div className="portraet">
       <div className="portraet-bild">
-        {image ? <img src={`/api/bilder/${key}?v=${image}`} alt={`Bild von ${f.creation.name}`} /> : <span>{f.creation.name[0] ?? '?'}</span>}
+        {image ? <img src={`/api/images/${key}?v=${image}`} alt={`Bild von ${f.creation.name}`} /> : <span>{f.creation.name[0] ?? '?'}</span>}
       </div>
       {may && (
         <div className="portraet-knoepfe">

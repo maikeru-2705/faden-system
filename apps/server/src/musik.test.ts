@@ -58,14 +58,14 @@ describe('Musik über Server und Verbindung', () => {
   })
 
   const cookie = (res: { cookies: Array<{ name: string; value: string }> }) => `${COOKIE}=${res.cookies.find((c) => c.name === COOKIE)!.value}`
-  const gm = async () => cookie(await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { password: PASSWORD } }))
+  const gm = async () => cookie(await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
   const player = async (gmCookieValue: string) => {
-    const r = await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name: 'Pia' }, headers: { cookie: gmCookieValue } })
+    const r = await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name: 'Pia' }, headers: { cookie: gmCookieValue } })
     const token = (r.json() as { path: string }).path.split('/').pop()!
-    return cookie(await app.inject({ method: 'POST', url: '/api/einladung', payload: { token } }))
+    return cookie(await app.inject({ method: 'POST', url: '/api/invitation', payload: { token } }))
   }
   const upload = (c: string, body: Buffer, type = 'audio/mpeg', q = 'name=Schlacht&list=Kampf&duration=120') =>
-    app.inject({ method: 'PUT', url: `/api/sl/musik?${q}`, payload: body, headers: { cookie: c, 'content-type': type } })
+    app.inject({ method: 'PUT', url: `/api/gm/music?${q}`, payload: body, headers: { cookie: c, 'content-type': type } })
 
   it('nur die SL lädt hoch; Format wird geprüft; nichts Ungültiges bleibt liegen', async () => {
     const s = await gm()
@@ -95,15 +95,15 @@ describe('Musik über Server und Verbindung', () => {
     const s = await gm()
     const p = await player(s)
     const id = (await upload(s, MP3)).json().id as string
-    expect((await app.inject({ url: `/api/musik/${id}` })).statusCode).toBe(401)
-    const whole = await app.inject({ url: `/api/musik/${id}`, headers: { cookie: p } })
+    expect((await app.inject({ url: `/api/music/${id}` })).statusCode).toBe(401)
+    const whole = await app.inject({ url: `/api/music/${id}`, headers: { cookie: p } })
     expect(whole.statusCode).toBe(200)
     expect(whole.rawPayload.equals(MP3)).toBe(true)
-    const part = await app.inject({ url: `/api/musik/${id}`, headers: { cookie: p, range: 'bytes=0-9' } })
+    const part = await app.inject({ url: `/api/music/${id}`, headers: { cookie: p, range: 'bytes=0-9' } })
     expect(part.statusCode).toBe(206)
     expect(part.headers['content-range']).toBe(`bytes 0-9/${MP3.length}`)
     expect(part.rawPayload.equals(MP3.subarray(0, 10))).toBe(true)
-    expect((await app.inject({ url: '/api/musik/../../geheim', headers: { cookie: p } })).statusCode).toBe(404)
+    expect((await app.inject({ url: '/api/music/../../geheim', headers: { cookie: p } })).statusCode).toBe(404)
   })
 
   it('SL steuert Musik; alle bekommen Zustandsänderungen und Begegnungsende stoppt den Titel', async () => {
@@ -172,7 +172,7 @@ describe('Musik über Server und Verbindung', () => {
       ],
       objects: [],
     }
-    expect((await app.inject({ method: 'PUT', url: '/api/sl/karten/hoehle', payload: map, headers: { cookie: s } })).statusCode).toBe(200)
+    expect((await app.inject({ method: 'PUT', url: '/api/gm/maps/hoehle', payload: map, headers: { cookie: s } })).statusCode).toBe(200)
     const enc = {
       name: 'Boss',
       place: '-',
@@ -183,7 +183,7 @@ describe('Musik über Server und Verbindung', () => {
       enemies: [{ template: 'geschriebener_soldat', level: 1, tile: [5, 1] }],
       music: { title: boss },
     }
-    expect((await app.inject({ method: 'PUT', url: '/api/sl/begegnungen/hoehle_boss', payload: enc, headers: { cookie: s } })).statusCode).toBe(200)
+    expect((await app.inject({ method: 'PUT', url: '/api/gm/encounters/hoehle_boss', payload: enc, headers: { cookie: s } })).statusCode).toBe(200)
     const ws = new WebSocket(base.replace('http', 'ws') + '/ws', { headers: { cookie: s } })
     await new Promise((r) => ws.once('open', r))
     let n = 0

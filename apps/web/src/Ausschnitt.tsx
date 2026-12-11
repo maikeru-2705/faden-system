@@ -25,7 +25,7 @@ export function critImage(base: string, images: Record<string, number>, gameStat
   const crit = `krit_${base}`
   const key = images[crit] ? crit : images[base] ? base : null
   if (!key) return null
-  return { key: key, url: `/api/bilder/${key}?v=${images[key]}`, crop: gameState.crops?.[key] ?? null }
+  return { key: key, url: `/api/images/${key}?v=${images[key]}`, crop: gameState.crops?.[key] ?? null }
 }
 
 /**
@@ -40,7 +40,7 @@ export function dialogueImage(base: string, images: Record<string, number>, game
   const cropKey = `gespraech_${base}`
   return {
     key: base,
-    url: `/api/bilder/${base}?v=${images[base]}`,
+    url: `/api/images/${base}?v=${images[base]}`,
     crop: gameState.crops?.[cropKey] ?? null,
     cropKey: cropKey,
   }

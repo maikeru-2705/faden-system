@@ -55,7 +55,7 @@ export function ImagesEditor({
                 const v = images[e.key]
                 return (
                   <div key={e.key} className="bild-karte">
-                    <div className="bild-vorschau">{v ? <img src={`/api/bilder/${e.key}?v=${v}`} alt={e.name} /> : e.abbreviation}</div>
+                    <div className="bild-vorschau">{v ? <img src={`/api/images/${e.key}?v=${v}`} alt={e.name} /> : e.abbreviation}</div>
                     <strong>{e.name}</strong>
                     <div className="zeile bild-karte-knoepfe">
                       <label className="knopf-datei">

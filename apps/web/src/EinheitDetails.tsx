@@ -265,7 +265,7 @@ export function UnitDetails({ state: gameState, e, images: images, close: close 
         <header className="details-kopf">
           <div className="details-bild-spalte">
             <div className={`details-bild ${e.side}`}>
-              {image ? <img src={`/api/bilder/figur_${fid}?v=${image}`} alt="" /> : <span>{e.abbreviation || e.name[0]}</span>}
+              {image ? <img src={`/api/images/figur_${fid}?v=${image}`} alt="" /> : <span>{e.abbreviation || e.name[0]}</span>}
             </div>
             <ul className="details-marken" aria-label="Einheitentyp">
               <li title={`${movement.name}: ${movement.text}`}>

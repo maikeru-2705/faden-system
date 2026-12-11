@@ -16,7 +16,7 @@ import { useKeyLayer } from '../hooks/useKeyLayer.ts'
 import './kampfszene.css'
 
 export type SceneSetting = 'on' | 'bosses' | 'off'
-const KEY = 'faden_kampfszene'
+const KEY = 'faden_combat_scene'
 
 export function readSceneSetting(): SceneSetting {
   try {
@@ -106,7 +106,7 @@ export function sceneOff(
       name: u.name,
       abbreviation: u.abbreviation,
       side: u.side,
-      image: v ? `/api/bilder/${imageKey(u)}?v=${v}` : null,
+      image: v ? `/api/images/${imageKey(u)}?v=${v}` : null,
       crit: critImage(imageKey(u), images, gameState),
       hpStart: Math.min(u.maxHp, before(who, u)),
       maxHp: u.maxHp,

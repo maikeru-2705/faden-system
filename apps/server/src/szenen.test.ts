@@ -51,19 +51,19 @@ describe('Szenen (E-102)', () => {
     })
 
   it('wird als Datei gespeichert; nur die gemeinten Spieler bekommen den Text, die SL-Notiz nie', async () => {
-    const gm = cookie(await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { password: PASSWORD } }))
+    const gm = cookie(await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
     const invite = async (name: string) => {
-      const r = (await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name }, headers: { cookie: gm } })).json() as {
+      const r = (await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name }, headers: { cookie: gm } })).json() as {
         id: string
         path: string
       }
-      return { id: r.id, c: cookie(await app.inject({ method: 'POST', url: '/api/einladung', payload: { token: r.path.split('/').pop() } })) }
+      return { id: r.id, c: cookie(await app.inject({ method: 'POST', url: '/api/invitation', payload: { token: r.path.split('/').pop() } })) }
     }
     const anna = await invite('Anna')
     const ben = await invite('Ben')
     const put = await app.inject({
       method: 'PUT',
-      url: '/api/sl/szenen/brief',
+      url: '/api/gm/scenes/brief',
       payload: { title: 'Ein Brief', text: 'Nur für Anna.', note: 'geheim' },
       headers: { cookie: gm },
     })
@@ -78,20 +78,20 @@ describe('Szenen (E-102)', () => {
     expect(await scenesAtWelcome(ben.c)).toEqual([])
     expect((await scenesAtWelcome(gm)).map((s) => s.note)).toEqual(['geheim'])
     // Gezeigte Szene lässt sich nicht löschen; nach dem Beenden schon
-    expect((await app.inject({ method: 'DELETE', url: '/api/sl/szenen/brief', headers: { cookie: gm } })).statusCode).toBe(409)
+    expect((await app.inject({ method: 'DELETE', url: '/api/gm/scenes/brief', headers: { cookie: gm } })).statusCode).toBe(409)
     await command(gm, { type: 'end_scene' })
     expect(await scenesAtWelcome(anna.c)).toEqual([])
-    expect((await app.inject({ method: 'DELETE', url: '/api/sl/szenen/brief', headers: { cookie: gm } })).statusCode).toBe(200)
+    expect((await app.inject({ method: 'DELETE', url: '/api/gm/scenes/brief', headers: { cookie: gm } })).statusCode).toBe(200)
   })
 
   it('Flüstern sehen nur Absender, Empfänger und SL; „nur an die SL“ sieht kein anderer Spieler (E-103)', async () => {
-    const gm = cookie(await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { password: PASSWORD } }))
+    const gm = cookie(await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
     const invite = async (name: string) => {
-      const r = (await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name }, headers: { cookie: gm } })).json() as {
+      const r = (await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name }, headers: { cookie: gm } })).json() as {
         id: string
         path: string
       }
-      return { id: r.id, c: cookie(await app.inject({ method: 'POST', url: '/api/einladung', payload: { token: r.path.split('/').pop() } })) }
+      return { id: r.id, c: cookie(await app.inject({ method: 'POST', url: '/api/invitation', payload: { token: r.path.split('/').pop() } })) }
     }
     const anna = await invite('Anna')
     const ben = await invite('Ben')

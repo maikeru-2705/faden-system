@@ -30,15 +30,15 @@ describe('Porträt der eigenen Figur (E-94)', () => {
 
   const cookie = (r: { cookies: Array<{ name: string; value: string }> }) => `${COOKIE}=${r.cookies.find((c) => c.name === COOKIE)!.value}`
   const high = (c: string, key: string) =>
-    app.inject({ method: 'PUT', url: `/api/bilder/${key}`, payload: PNG, headers: { cookie: c, 'content-type': 'image/png' } })
+    app.inject({ method: 'PUT', url: `/api/images/${key}`, payload: PNG, headers: { cookie: c, 'content-type': 'image/png' } })
 
   it('Spieler setzen nur das Bild ihrer eigenen Figur; die SL alles', async () => {
-    const gm = cookie(await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { password: PASSWORD } }))
+    const gm = cookie(await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
     const invite = async (name: string) => {
-      const { path: path } = (await app.inject({ method: 'POST', url: '/api/sl/spieler', payload: { name }, headers: { cookie: gm } })).json() as {
+      const { path: path } = (await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name }, headers: { cookie: gm } })).json() as {
         path: string
       }
-      return cookie(await app.inject({ method: 'POST', url: '/api/einladung', payload: { token: path.split('/').pop() } }))
+      return cookie(await app.inject({ method: 'POST', url: '/api/invitation', payload: { token: path.split('/').pop() } }))
     }
     const anna = await invite('Anna')
     const ben = await invite('Ben')
@@ -81,11 +81,11 @@ describe('Porträt der eigenen Figur (E-94)', () => {
     expect((await high(anna, 'figur_ysolde')).statusCode).toBe(403)
     expect((await high(anna, 'gegner_soldat')).statusCode).toBe(403)
     expect(
-      (await app.inject({ method: 'PUT', url: `/api/bilder/figur_${characterId}`, payload: PNG, headers: { 'content-type': 'image/png' } })).statusCode,
+      (await app.inject({ method: 'PUT', url: `/api/images/figur_${characterId}`, payload: PNG, headers: { 'content-type': 'image/png' } })).statusCode,
     ).toBe(401)
     expect((await high(gm, 'figur_ysolde')).statusCode).toBe(200)
     expect(readdirSync(dir).sort()).toEqual([`figur_${characterId}.png`, 'figur_ysolde.png'])
-    expect((await app.inject({ method: 'DELETE', url: `/api/bilder/figur_${characterId}`, headers: { cookie: ben } })).statusCode).toBe(403)
-    expect((await app.inject({ method: 'DELETE', url: `/api/bilder/figur_${characterId}`, headers: { cookie: anna } })).statusCode).toBe(200)
+    expect((await app.inject({ method: 'DELETE', url: `/api/images/figur_${characterId}`, headers: { cookie: ben } })).statusCode).toBe(403)
+    expect((await app.inject({ method: 'DELETE', url: `/api/images/figur_${characterId}`, headers: { cookie: anna } })).statusCode).toBe(200)
   })
 })

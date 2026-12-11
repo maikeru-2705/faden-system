@@ -46,7 +46,7 @@ const TileMemo = memo(Tile)
 
 /** Bild-Adresse des Kartenbilds (E-105), wenn hochgeladen und eingeschaltet. */
 export const mapImageUrl = (map: GameMap, images: Record<string, number>) =>
-  map.image && images[`karte_${map.id}`] ? `/api/bilder/karte_${map.id}?v=${images[`karte_${map.id}`]}` : null
+  map.image && images[`karte_${map.id}`] ? `/api/images/karte_${map.id}?v=${images[`karte_${map.id}`]}` : null
 
 /**
  * Alle Felder einer Karte. Ein Feld zeichnet nur neu, wenn sich sein Gelände ändert (wichtig beim Malen);

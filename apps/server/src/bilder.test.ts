@@ -26,9 +26,9 @@ describe('Bilder für die Kampfszene (E-81)', () => {
     await app.close()
   })
   const cookie = (res: { cookies: Array<{ name: string; value: string }> }) => `${COOKIE}=${res.cookies.find((c) => c.name === COOKIE)!.value}`
-  const gm = async () => cookie(await app.inject({ method: 'POST', url: '/api/sl/anmelden', payload: { password: PASSWORD } }))
+  const gm = async () => cookie(await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
   const high = (c: string, key: string, body: Buffer, type = 'image/png') =>
-    app.inject({ method: 'PUT', url: `/api/sl/bilder/${key}`, payload: body, headers: { cookie: c, 'content-type': type } })
+    app.inject({ method: 'PUT', url: `/api/gm/images/${key}`, payload: body, headers: { cookie: c, 'content-type': type } })
 
   it('erkennt PNG, JPEG, WebP, GIF – aber kein SVG', () => {
     expect(detectImage(PNG)).toBe('png')
@@ -46,14 +46,14 @@ describe('Bilder für die Kampfszene (E-81)', () => {
     expect(readdirSync(dir)).toEqual(['figur_ysolde.jpg'])
     expect((await high(s, 'figur_ysolde', Buffer.from('<svg/>'), 'image/svg+xml')).statusCode).toBe(400)
     expect((await high(s, 'irgendwas', PNG)).statusCode).toBe(400)
-    expect((await app.inject({ method: 'PUT', url: '/api/sl/bilder/figur_ysolde', payload: PNG, headers: { 'content-type': 'image/png' } })).statusCode).toBe(
+    expect((await app.inject({ method: 'PUT', url: '/api/gm/images/figur_ysolde', payload: PNG, headers: { 'content-type': 'image/png' } })).statusCode).toBe(
       401,
     )
-    expect((await app.inject({ url: '/api/bilder/figur_ysolde' })).statusCode).toBe(401)
-    const r = await app.inject({ url: '/api/bilder/figur_ysolde', headers: { cookie: s } })
+    expect((await app.inject({ url: '/api/images/figur_ysolde' })).statusCode).toBe(401)
+    const r = await app.inject({ url: '/api/images/figur_ysolde', headers: { cookie: s } })
     expect(r.statusCode).toBe(200)
     expect(r.headers['content-type']).toBe('image/jpeg')
-    expect((await app.inject({ method: 'DELETE', url: '/api/sl/bilder/figur_ysolde', headers: { cookie: s } })).statusCode).toBe(200)
+    expect((await app.inject({ method: 'DELETE', url: '/api/gm/images/figur_ysolde', headers: { cookie: s } })).statusCode).toBe(200)
     expect(readdirSync(dir)).toEqual([])
   })
 })

@@ -1411,7 +1411,7 @@ function HeirPreview({ f, image: image }: { f: Character; image?: number }) {
     contentData = (
       <>
         <div className="vorschau-kopf">
-          <div className="vorschau-bild">{image ? <img src={`/api/bilder/figur_${f.id}?v=${image}`} alt="" /> : <span>{f.name[0] ?? '?'}</span>}</div>
+          <div className="vorschau-bild">{image ? <img src={`/api/images/figur_${f.id}?v=${image}`} alt="" /> : <span>{f.name[0] ?? '?'}</span>}</div>
           <div>
             <strong>{f.name || 'Ohne Namen'}</strong>
             <span className="hinweis klein">{[f.title, k?.name, `Stufe ${f.level}`].filter(Boolean).join(' · ')}</span>

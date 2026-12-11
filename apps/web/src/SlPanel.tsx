@@ -218,7 +218,7 @@ export function GmPanel({
               Kopie des Spielstands (Figuren, Protokoll, Spieler) als Datei. Musik, Bilder und Klänge liegen in daten/ und werden mit dem Ordner gesichert.
             </p>
             <div className="knopf-reihe">
-              <a className="knopf" href="/api/sl/sicherung" download>
+              <a className="knopf" href="/api/gm/backup" download>
                 Sicherung herunterladen
               </a>
             </div>

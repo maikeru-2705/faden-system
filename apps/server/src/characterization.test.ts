@@ -216,16 +216,16 @@ describe('editing content during a fight', () => {
     }
     const map = contentData.maps.find((k) => k.id === gameState.map)!
     const others = contentData.encounters.find((b) => b.id !== encounter)!
-    expect((await put(`/api/sl/karten/${map.id}`, map)).statusCode).toBe(409)
+    expect((await put(`/api/gm/maps/${map.id}`, map)).statusCode).toBe(409)
     expect(
       (
         await put(
-          `/api/sl/begegnungen/${encounter}`,
+          `/api/gm/encounters/${encounter}`,
           contentData.encounters.find((b) => b.id === encounter),
         )
       ).statusCode,
     ).toBe(409)
-    expect((await put(`/api/sl/begegnungen/${others.id}`, others)).statusCode).toBe(200)
+    expect((await put(`/api/gm/encounters/${others.id}`, others)).statusCode).toBe(200)
   })
 })
 

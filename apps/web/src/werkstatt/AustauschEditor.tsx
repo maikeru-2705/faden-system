@@ -175,7 +175,7 @@ export function ExchangeEditor(_: { contentVersion: number }) {
       <section className="panel">
         <h2>Importieren</h2>
         <label>
-          Datei (faden-inhalte-….json)
+          Datei (faden-content-….json)
           <input type="file" accept=".json,application/json" onChange={(e) => void fileChosen(e.target.files?.[0])} />
         </label>
         {lines.length > 0 && (

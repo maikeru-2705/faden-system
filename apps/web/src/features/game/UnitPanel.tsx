@@ -17,7 +17,7 @@ import {
 import { content, contentFor, artName, shortStatus, weaponName, weaponExtra, hitStatus } from '../../lib/content.ts'
 import { ActionsPanel } from './ActionsPanel.tsx'
 import { torporTooltip, STAT_EXPLANATION } from '../../lib/explanations.ts'
-import { Symbol } from '../../components/Symbol.tsx'
+import { Icon } from '../../components/Icon.tsx'
 
 interface Props {
   state: GameState
@@ -64,7 +64,7 @@ export function UnitPanel({ state: gameState, unit: e, target, setTarget, contro
         <span className="status">{shortStatus(e)}</span>
         {details && (
           <button className="quiet small" title="Werte, Zustände, Fähigkeiten, Techniken, Inventar (Taste R)" onClick={details}>
-            <Symbol name="person" /> Status
+            <Icon name="person" /> Status
           </button>
         )}
       </header>

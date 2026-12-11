@@ -7,7 +7,7 @@ import { content, TERRAIN_STYLE } from '../../lib/content.ts'
 import { TerrainTiles, mapImageUrl, PatternDefs, Grid, Z } from '../game/map/MapGraphics.tsx'
 import { useHistory } from './useHistory.ts'
 import { useMapView } from '../game/map/useMapView.ts'
-import { Symbol, type SymbolName } from '../../components/Symbol.tsx'
+import { Icon, type IconName } from '../../components/Icon.tsx'
 import {
   moveEncounter,
   widthOf,
@@ -29,7 +29,7 @@ import {
 import { inFormField, useKeyLayer } from '../../hooks/useKeyLayer.ts'
 
 type Tool = 'brush' | 'rectangle' | 'fill' | 'eyedropper' | 'eraser' | 'zone' | 'object'
-const TOOLS: Array<[Tool, string, string, SymbolName]> = [
+const TOOLS: Array<[Tool, string, string, IconName]> = [
   ['brush', 'Pinsel', 'B', 'brush'],
   ['rectangle', 'Rechteck', 'R', 'rectangle'],
   ['fill', 'Füllen', 'F', 'fill'],
@@ -323,23 +323,23 @@ export function MapEditor(_props: { contentVersion: number }) {
                   onClick={() => setTool(w)}
                   title={`${name} (Taste ${k})`}
                 >
-                  <Symbol name={sym} />
+                  <Icon name={sym} />
                 </button>
               ))}
             </div>
             <span className="tool-divider" />
             <button className="symbol" onClick={history.undo} disabled={!history.canUndo} title="Rückgängig (Strg+Z)" aria-label="Rückgängig">
-              <Symbol name="undo" />
+              <Icon name="undo" />
             </button>
             <button className="symbol" onClick={history.repeat} disabled={!history.canRedo} title="Wiederholen (Strg+Y)" aria-label="Wiederholen">
-              <Symbol name="redo" />
+              <Icon name="redo" />
             </button>
             <span className="tool-divider" />
             <button className="symbol" onClick={view.zoomIn} title="Hineinzoomen (+, Mausrad)" aria-label="Hineinzoomen">
-              <Symbol name="plus" />
+              <Icon name="plus" />
             </button>
             <button className="symbol" onClick={view.zoomOut} title="Herauszoomen (−, Mausrad)" aria-label="Herauszoomen">
-              <Symbol name="minus" />
+              <Icon name="minus" />
             </button>
             <button
               className="symbol"
@@ -348,7 +348,7 @@ export function MapEditor(_props: { contentVersion: number }) {
               title="Ganze Karte (0); mittlere Maustaste verschiebt"
               aria-label="Ganze Karte zeigen"
             >
-              <Symbol name="fit" />
+              <Icon name="fit" />
             </button>
           </div>
         )}
@@ -489,7 +489,7 @@ export function MapEditor(_props: { contentVersion: number }) {
 
             <section className="panel">
               <h2 className="tool-title">
-                <Symbol name={TOOLS.find(([w]) => w === tool)![3]} /> {TOOLS.find(([w]) => w === tool)![1]}
+                <Icon name={TOOLS.find(([w]) => w === tool)![3]} /> {TOOLS.find(([w]) => w === tool)![1]}
               </h2>
               {(tool === 'brush' || tool === 'rectangle' || tool === 'fill' || tool === 'eyedropper') && (
                 <div className="palette" role="radiogroup" aria-label="Gelände">

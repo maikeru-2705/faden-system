@@ -57,9 +57,9 @@ const PATHS = {
   redo: 'M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3',
 } as const
 
-export type SymbolName = keyof typeof PATHS
+export type IconName = keyof typeof PATHS
 
-export function Symbol({ name, title: trackTitle, size = 18 }: { name: SymbolName; title?: string; size?: number }) {
+export function Icon({ name, title: trackTitle, size = 18 }: { name: IconName; title?: string; size?: number }) {
   return (
     <svg
       className="symbol-svg"

@@ -19,7 +19,7 @@ import { api, ApiError } from '../../../lib/api.ts'
 import { content, contentFor, checkDraft } from '../../../lib/content.ts'
 import { HeirSheet } from '../../characters/HeirSheet.tsx'
 import { ROLE_NAME } from '../../game/UnitDetails.tsx'
-import { Symbol } from '../../../components/Symbol.tsx'
+import { Icon } from '../../../components/Icon.tsx'
 import { idFromName } from '../mapTools.ts'
 import { characterImageKey } from '@faden/shared'
 import { Kind, Notice, Section, categoriesSorted, emptyCharacter, emptyEnemy, HEIR_SECTIONS, ENEMY_SECTIONS, sectionOfProblem } from './model.ts'
@@ -205,7 +205,7 @@ export function CharactersEditor({
               disabled={changed}
               onClick={() => choosePlayer(null)}
             >
-              <Symbol name="plus" />
+              <Icon name="plus" />
             </button>
           </div>
           {!closed.has('__spieler') && (
@@ -246,7 +246,7 @@ export function CharactersEditor({
                 </span>
               </button>
               <button className="quiet symbol" title={`Neu in „${k.name}“`} aria-label={`Neu in ${k.name}`} disabled={changed} onClick={() => create(k)}>
-                <Symbol name="plus" />
+                <Icon name="plus" />
               </button>
               <button
                 className="quiet symbol"
@@ -255,7 +255,7 @@ export function CharactersEditor({
                 aria-pressed={catEditing === k.id}
                 onClick={() => setCatEditing(catEditing === k.id ? null : k.id)}
               >
-                <Symbol name="gear" />
+                <Icon name="gear" />
               </button>
             </div>
             {catEditing === k.id && <CategoryForm k={k} count={total} all={categories} done={() => setCatEditing(null)} report={setMessage} />}
@@ -296,7 +296,7 @@ export function CharactersEditor({
           <CategoryForm k={null} count={0} all={categories} done={() => setCatEditing(null)} report={setMessage} />
         ) : (
           <button className="quiet" onClick={() => setCatEditing('')}>
-            <Symbol name="plus" /> Kategorie
+            <Icon name="plus" /> Kategorie
           </button>
         )}
       </section>

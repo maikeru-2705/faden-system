@@ -1,5 +1,5 @@
 /** Form for enemy templates: role, family, growth steps per level and dialogue. */
-import { Symbol } from '../../../components/Symbol.tsx'
+import { Icon } from '../../../components/Icon.tsx'
 import { WEAPON_TYPE_NAME } from '../../characters/sheetData.ts'
 import { type Enemy } from '@faden/content'
 import type { GameState } from '@faden/game'
@@ -119,7 +119,7 @@ export function EnemyForm({ g, setG, section: currentSection, state: gameState }
                             )
                           }
                         >
-                          <Symbol name="close" />
+                          <Icon name="close" />
                         </button>
                       )}
                     </td>
@@ -129,7 +129,7 @@ export function EnemyForm({ g, setG, section: currentSection, state: gameState }
             </tbody>
           </table>
           <button onClick={() => set('line', [...g.line, { ...g.line.at(-1)!, fromLevel: (g.line.at(-1)?.fromLevel ?? 1) + 10 }])}>
-            <Symbol name="plus" /> Stufe anhängen
+            <Icon name="plus" /> Stufe anhängen
           </button>
           <p className="hint small">Die Waffenliste zeigt nur, was die gewählte Klasse führen kann (und natürliche Waffen).</p>
         </Card>

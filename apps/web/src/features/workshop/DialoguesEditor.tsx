@@ -3,7 +3,7 @@
  * Used in the enemy template (characters, E-136) and per enemy in the encounter.
  */
 import type { Dialogue } from '@faden/content'
-import { Symbol } from '../../components/Symbol.tsx'
+import { Icon } from '../../components/Icon.tsx'
 
 type Line = Dialogue['rows'][number]
 
@@ -86,7 +86,7 @@ export function DialoguesEditor({
                   ↓
                 </button>
                 <button className="quiet symbol" aria-label="Zeile entfernen" disabled={g.rows.length === 1} onClick={() => changeLine(i, k, null)}>
-                  <Symbol name="close" />
+                  <Icon name="close" />
                 </button>
               </div>
             </div>

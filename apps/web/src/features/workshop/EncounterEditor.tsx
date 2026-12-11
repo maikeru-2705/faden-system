@@ -12,7 +12,7 @@ import { ZONE_COLOR } from './MapEditor.tsx'
 import { ROLE_NAME } from '../game/UnitDetails.tsx'
 import { useHistory } from './useHistory.ts'
 import { useMapView } from '../game/map/useMapView.ts'
-import { Symbol } from '../../components/Symbol.tsx'
+import { Icon } from '../../components/Icon.tsx'
 import { widthOf, heightOf, idFromName, onField, type Tile } from './mapTools.ts'
 import { inFormField, useKeyLayer } from '../../hooks/useKeyLayer.ts'
 
@@ -191,17 +191,17 @@ export function EncounterEditor({
         {b && map && (
           <div className="workshop-tools" role="toolbar" aria-label="Werkzeuge">
             <button className="symbol" onClick={history.undo} disabled={!history.canUndo} title="Rückgängig (Strg+Z)" aria-label="Rückgängig">
-              <Symbol name="undo" />
+              <Icon name="undo" />
             </button>
             <button className="symbol" onClick={history.repeat} disabled={!history.canRedo} title="Wiederholen (Strg+Y)" aria-label="Wiederholen">
-              <Symbol name="redo" />
+              <Icon name="redo" />
             </button>
             <span className="tool-divider" />
             <button className="symbol" onClick={view.zoomIn} title="Hineinzoomen (Mausrad)" aria-label="Hineinzoomen">
-              <Symbol name="plus" />
+              <Icon name="plus" />
             </button>
             <button className="symbol" onClick={view.zoomOut} title="Herauszoomen (Mausrad)" aria-label="Herauszoomen">
-              <Symbol name="minus" />
+              <Icon name="minus" />
             </button>
             <button
               className="symbol"
@@ -210,7 +210,7 @@ export function EncounterEditor({
               title="Ganze Karte; mittlere Maustaste verschiebt"
               aria-label="Ganze Karte zeigen"
             >
-              <Symbol name="fit" />
+              <Icon name="fit" />
             </button>
           </div>
         )}

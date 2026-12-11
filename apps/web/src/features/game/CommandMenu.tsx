@@ -23,7 +23,7 @@ import {
 } from '@faden/game'
 import { content, contentFor, artName, weaponName, weaponExtra } from '../../lib/content.ts'
 import { ForecastBox } from './UnitPanel.tsx'
-import { Symbol, type SymbolName } from '../../components/Symbol.tsx'
+import { Icon, type IconName } from '../../components/Icon.tsx'
 import { sfx } from '../audio/sfx.ts'
 
 export type MenuMode = 'menu' | 'support' | 'attack' | 'heal' | 'item' | 'oeffnen' | 'carry' | 'drop' | 'rouse' | `faehigkeit:${string}`
@@ -111,15 +111,15 @@ export function CommandMenu({ state: gameState, e, mode, setMode, target, setTar
   // Active abilities with an effect (E-98); without a target in range they do not appear
   const able = activeAbilities(c, gameState, e.id).filter((a) => a.automatic && (a.targets === 'self' || a.targets.length > 0 || a.locked))
 
-  const entry = (name: SymbolName, text: string, onClick: () => void, off = false, trackTitle?: string) => (
+  const entry = (name: IconName, text: string, onClick: () => void, off = false, trackTitle?: string) => (
     <button key={text} className="command" onClick={onClick} disabled={off} title={trackTitle}>
-      <Symbol name={name} />
+      <Icon name={name} />
       <span>{text}</span>
     </button>
   )
   const back = (
     <button className="quiet command-back" onClick={() => (sfx('back'), setTarget(null), setMode('menu'))}>
-      <Symbol name="left" /> Zurück
+      <Icon name="left" /> Zurück
     </button>
   )
 
@@ -182,7 +182,7 @@ export function CommandMenu({ state: gameState, e, mode, setMode, target, setTar
               setTarget(null)
             }}
           >
-            <Symbol name="attack" /> {art ? `${artName(art)} einsetzen` : 'Angreifen'}
+            <Icon name="attack" /> {art ? `${artName(art)} einsetzen` : 'Angreifen'}
           </button>
           {back}
         </div>
@@ -228,10 +228,10 @@ export function CommandMenu({ state: gameState, e, mode, setMode, target, setTar
           <p className="hint">Kein Gegenangriff.</p>
           <div className="button-row">
             <button className="primary" onClick={() => execute({ type: 'use_ability', id: e.id, ability: a!.id, target: selected.id })}>
-              <Symbol name="attack" /> Ausführen
+              <Icon name="attack" /> Ausführen
             </button>
             <button className="quiet command-back" onClick={() => (setOption(null), setPreview?.(null))}>
-              <Symbol name="left" /> Zurück
+              <Icon name="left" /> Zurück
             </button>
           </div>
         </div>
@@ -248,7 +248,7 @@ export function CommandMenu({ state: gameState, e, mode, setMode, target, setTar
             onMouseLeave={() => z.tiles && !option && setPreview?.(null)}
             onClick={() => (z.tiles ? (setOption(z.id), setPreview?.(z.tiles)) : execute({ type: 'use_ability', id: e.id, ability: a!.id, target: z.id }))}
           >
-            <Symbol name="arrow" />
+            <Icon name="arrow" />
             <span>{z.text}</span>
           </button>
         ))}
@@ -271,7 +271,7 @@ export function CommandMenu({ state: gameState, e, mode, setMode, target, setTar
             onMouseLeave={() => setPreview?.(null)}
             onClick={() => execute({ type: 'support', id: e.id, target: h.target.id, kind: h.kind })}
           >
-            <Symbol name="arrow" />
+            <Icon name="arrow" />
             <span>
               {SUPPORT_NAMES[h.kind]} · {h.target.name}
             </span>
@@ -323,7 +323,7 @@ export function CommandMenu({ state: gameState, e, mode, setMode, target, setTar
       <div className="command-menu" role="menu">
         {list.map((x) => (
           <button key={x.key} className="command" onClick={() => execute(x.b)}>
-            <Symbol name="arrow" />
+            <Icon name="arrow" />
             <span>{x.text}</span>
           </button>
         ))}
@@ -366,11 +366,11 @@ export function CommandMenu({ state: gameState, e, mode, setMode, target, setTar
             if (!f) close()
           }}
         >
-          <Symbol name="left" /> Zug zurück
+          <Icon name="left" /> Zug zurück
         </button>
       ) : (
         <button className="quiet command-back" onClick={close}>
-          <Symbol name="close" /> Schließen
+          <Icon name="close" /> Schließen
         </button>
       )}
     </div>

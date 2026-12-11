@@ -12,7 +12,7 @@ import { content, TERRAIN_STYLE } from '../../../lib/content.ts'
 import { TerrainTiles, mapImageUrl, PatternDefs, Grid, Z } from './MapGraphics.tsx'
 import { useMapView } from './useMapView.ts'
 import { useStableCallback } from '../../../hooks/useStableCallback.ts'
-import { Symbol } from '../../../components/Symbol.tsx'
+import { Icon } from '../../../components/Icon.tsx'
 import { unitImageKey } from '@faden/shared'
 
 export interface Areas {
@@ -269,13 +269,13 @@ function MapSurface({
       {/* Toolbar and quick select on the map */}
       <div className="map-tools" role="toolbar" aria-label="Kartenansicht">
         <button className="symbol" onClick={view.zoomIn} aria-label="Hineinzoomen" title="Hineinzoomen (Mausrad)">
-          <Symbol name="plus" />
+          <Icon name="plus" />
         </button>
         <button className="symbol" onClick={view.zoomOut} aria-label="Herauszoomen" title="Herauszoomen (Mausrad)">
-          <Symbol name="minus" />
+          <Icon name="minus" />
         </button>
         <button className="symbol" onClick={view.fit} aria-label="Ganze Karte zeigen" title="Ganze Karte zeigen" disabled={!view.zoomed}>
-          <Symbol name="fit" />
+          <Icon name="fit" />
         </button>
         <button
           className={`symbol ${showThreat ? 'active' : ''}`}
@@ -284,7 +284,7 @@ function MapSurface({
           aria-label="Bedrohung der Gegner zeigen"
           title="Bedrohung zeigen: wohin die Gegner kommen"
         >
-          <Symbol name="eye" />
+          <Icon name="eye" />
         </button>
       </div>
       {own.length > 0 && (

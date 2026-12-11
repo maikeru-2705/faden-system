@@ -55,7 +55,7 @@ import {
 import { contentFor } from '../../lib/content.ts'
 import { TORPOR_REMOVAL, TORPOR_LEVELS, explanation, torporTooltip, torporEffect, STAT_EXPLANATION } from '../../lib/explanations.ts'
 import { artInfo, WEAPON_TYPE_NAME, STAT_LABEL } from '../characters/sheetData.ts'
-import { Symbol, type SymbolName } from '../../components/Symbol.tsx'
+import { Icon, type IconName } from '../../components/Icon.tsx'
 import { inFormField, useKeyLayer } from '../../hooks/useKeyLayer.ts'
 import { characterImageKey } from '@faden/shared'
 
@@ -85,7 +85,7 @@ const LEVEL_NAME: Record<string, string> = {
   master: 'Meister',
   lore: 'Lore',
 }
-export const MOVEMENT: Record<MovementType, { name: string; symbol: SymbolName; text: string }> = {
+export const MOVEMENT: Record<MovementType, { name: string; symbol: IconName; text: string }> = {
   infantry: { name: 'Infanterie', symbol: 'infantry', text: 'Zu Fuß: normale Geländekosten.' },
   armored: { name: 'Gepanzert', symbol: 'armored', text: 'Schwere Rüstung: langsam in schwerem Gelände; anfällig für Waffen gegen Gepanzerte.' },
   cavalry: { name: 'Beritten', symbol: 'cavalry', text: 'Zu Pferd: schnell auf Ebenen, schwer im Wald; anfällig für Waffen gegen Beritten.' },
@@ -271,22 +271,22 @@ export function UnitDetails({ state: gameState, e, close }: Props) {
             </div>
             <ul className="details-markers" aria-label="Einheitentyp">
               <li title={`${movement.name}: ${movement.text}`}>
-                <Symbol name={movement.symbol} size={16} /> {movement.name}
+                <Icon name={movement.symbol} size={16} /> {movement.name}
               </li>
               <li
                 className={armored ? '' : 'quiet'}
                 title={armored ? 'Gepanzert: hoher Schutz, aber anfällig für Panzerbrecher und Hammer.' : 'Keine schwere Rüstung.'}
               >
-                <Symbol name={armored ? 'armored' : 'unarmored'} size={16} /> {armored ? 'Rüstung' : 'Ohne Rüstung'}
+                <Icon name={armored ? 'armored' : 'unarmored'} size={16} /> {armored ? 'Rüstung' : 'Ohne Rüstung'}
               </li>
               {enemy && (
                 <li title={`Familie: ${FAMILY_NAME[enemy.family]}`}>
-                  <Symbol name="person" size={16} /> {FAMILY_NAME[enemy.family]}
+                  <Icon name="person" size={16} /> {FAMILY_NAME[enemy.family]}
                 </li>
               )}
               {kinds.map((t) => (
                 <li key={t}>
-                  <Symbol name="star" size={16} /> {TAG_NAME[t]}
+                  <Icon name="star" size={16} /> {TAG_NAME[t]}
                 </li>
               ))}
             </ul>
@@ -321,7 +321,7 @@ export function UnitDetails({ state: gameState, e, close }: Props) {
             </nav>
           </div>
           <button className="symbol quiet" aria-label="Schließen" title="Schließen (Esc)" onClick={close}>
-            <Symbol name="close" />
+            <Icon name="close" />
           </button>
         </header>
 
@@ -451,7 +451,7 @@ function Overview({
         <h3>Ausgerüstet</h3>
         {weapon ? (
           <div className="equipped-card">
-            <Symbol name={weapon.spell ? 'spell' : 'attack'} />
+            <Icon name={weapon.spell ? 'spell' : 'attack'} />
             <div>
               <strong>{weapon.name}</strong>
               <span className="hint">{weaponRow(c, e, weapon.id)}</span>
@@ -613,7 +613,7 @@ function TechniqueAndMagic({ c, e, now }: { c: Content; e: UnitState; now: Comba
     const heal = w.kind === 'staff' ? healAmount(now, toWeapon(w)) + healingBonus(now.effects ?? []) : null
     return (
       <li key={id} className={`${id === e.weapon ? 'active' : ''} ${empty ? 'off' : ''}`}>
-        <Symbol name={w.kind === 'staff' ? 'heal' : 'spell'} size={16} />
+        <Icon name={w.kind === 'staff' ? 'heal' : 'spell'} size={16} />
         <strong>{w.name}</strong>
         <span className="badge">{`${WEAPON_TYPE_NAME[w.kind]} ${w.rank}`}</span>
         {n && <span className={`badge ${empty ? 'enemy' : ''}`} title="Nutzungen in dieser Begegnung">{`${n.rest}/${n.max}`}</span>}
@@ -630,7 +630,7 @@ function TechniqueAndMagic({ c, e, now }: { c: Content; e: UnitState; now: Comba
     <div className="details-raster">
       <section>
         <h3>
-          <Symbol name="attack" size={14} /> Kampftechniken
+          <Icon name="attack" size={14} /> Kampftechniken
         </h3>
         {arts.length === 0 ? (
           <p className="hint">Keine.</p>
@@ -649,13 +649,13 @@ function TechniqueAndMagic({ c, e, now }: { c: Content; e: UnitState; now: Comba
       </section>
       <section>
         <h3>
-          <Symbol name="spell" size={14} /> Angriffsmagie
+          <Icon name="spell" size={14} /> Angriffsmagie
         </h3>
         {attack.length ? <ul className="details-list">{attack.map(spellCard)}</ul> : <p className="hint">Keine.</p>}
       </section>
       <section>
         <h3>
-          <Symbol name="heal" size={14} /> Beistehmagie
+          <Icon name="heal" size={14} /> Beistehmagie
         </h3>
         {support.length ? <ul className="details-list">{support.map(spellCard)}</ul> : <p className="hint">Keine.</p>}
         <p className="hint small">Zauber lernt man über den Rang. Jeder Einsatz kostet eine Nutzung; nach dem Kampf sind alle wieder voll.</p>
@@ -720,14 +720,14 @@ function Classes({ c, state: gameState, e, classId }: { c: Content; state: GameS
                 <td>{[...k.weapons.main, ...k.weapons.beside].map((a) => WEAPON_TYPE_NAME[a]).join(', ')}</td>
                 <td>
                   <span className="with-symbol">
-                    <Symbol name={MOVEMENT[k.movementType].symbol} size={14} /> {MOVEMENT[k.movementType].name} · Mov {k.mov}
+                    <Icon name={MOVEMENT[k.movementType].symbol} size={14} /> {MOVEMENT[k.movementType].name} · Mov {k.mov}
                   </span>
                 </td>
                 <td title={c.abilities.get(k.ability ?? '')?.description}>{c.abilities.get(k.ability ?? '')?.name ?? '–'}</td>
                 <td title={c.abilities.get(k.mastery ?? '')?.description}>{c.abilities.get(k.mastery ?? '')?.name ?? '–'}</td>
                 <td>
                   <span className="with-symbol">
-                    {status.includes('gemeistert') && <Symbol name="check" size={14} />} {status}
+                    {status.includes('gemeistert') && <Icon name="check" size={14} />} {status}
                   </span>
                 </td>
               </tr>
@@ -853,7 +853,7 @@ function Essentials({ c, e }: { c: Content; e: UnitState }) {
         <ul className="important-grid">
           {all.map((w) => (
             <li key={w.name}>
-              <Symbol name={w.game ? 'star' : 'book'} />
+              <Icon name={w.game ? 'star' : 'book'} />
               <div>
                 <strong>{w.name}</strong>
                 {w.game && <span className="badge">wirkt im Spiel</span>}

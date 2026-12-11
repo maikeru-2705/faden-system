@@ -1,5 +1,5 @@
 /** Form for heirs and companions: base data, class and values, weapons, abilities, profile. */
-import { Symbol } from '../../../components/Symbol.tsx'
+import { Icon } from '../../../components/Icon.tsx'
 import { WEAPON_TYPE_NAME } from '../../characters/sheetData.ts'
 import { type Character, learnedAbilities, learnedArts, SLOTS, spellsOf, MENTAL_LABEL } from '@faden/content'
 import { WEAPON_TYPES, type Rank, RANKS } from '@faden/rules'
@@ -80,7 +80,7 @@ export function HeirForm({ f, setF, section: currentSection }: { f: Character; s
                   {i === f.path.length - 1 && <span className="badge gold">aktiv</span>}
                   {i === f.path.length - 1 && f.path.length > 1 && (
                     <button className="quiet symbol" aria-label="Letzte Klasse entfernen" onClick={() => set('path', f.path.slice(0, -1))}>
-                      <Symbol name="close" />
+                      <Icon name="close" />
                     </button>
                   )}
                 </li>
@@ -91,7 +91,7 @@ export function HeirForm({ f, setF, section: currentSection }: { f: Character; s
             const nextOne = classes.filter((k) => k.from.includes(f.path.at(-1) ?? ''))
             return nextOne.length ? (
               <button onClick={() => set('path', [...f.path, nextOne[0]!.id])}>
-                <Symbol name="plus" /> Nächste Klasse
+                <Icon name="plus" /> Nächste Klasse
               </button>
             ) : (
               <p className="hint small">Von hier geht es nicht weiter.</p>
@@ -182,7 +182,7 @@ export function HeirForm({ f, setF, section: currentSection }: { f: Character; s
                         onClick={() => set('inventory', [x, ...f.inventory.filter((_, j) => j !== i)])}
                         title="An die erste Stelle"
                       >
-                        <Symbol name="arrow" />
+                        <Icon name="arrow" />
                       </button>
                     )}
                     {f.inventory.length > 1 && (
@@ -196,7 +196,7 @@ export function HeirForm({ f, setF, section: currentSection }: { f: Character; s
                           )
                         }
                       >
-                        <Symbol name="close" />
+                        <Icon name="close" />
                       </button>
                     )}
                   </span>
@@ -399,12 +399,12 @@ function LineList({
             onChange={(e) => set(lines.map((z, j) => (j === i ? [z[0], e.target.value] : z)))}
           />
           <button className="quiet symbol" aria-label="Entfernen" onClick={() => set(lines.filter((_, j) => j !== i))}>
-            <Symbol name="close" />
+            <Icon name="close" />
           </button>
         </div>
       ))}
       <button className="quiet" onClick={() => set([...lines, ['', '']])}>
-        <Symbol name="plus" /> Zeile
+        <Icon name="plus" /> Zeile
       </button>
     </div>
   )

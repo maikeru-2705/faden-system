@@ -1,6 +1,6 @@
 /** Form building blocks shared by the character, enemy and category forms. */
 import { useState, type ReactNode } from 'react'
-import { Symbol } from '../../../components/Symbol.tsx'
+import { Icon } from '../../../components/Icon.tsx'
 import { STAT_KEYS } from '@faden/rules'
 import { STAT_EXPLANATION } from '../../../lib/explanations.ts'
 import { STAT_LABEL } from '../../characters/sheetData.ts'
@@ -82,7 +82,7 @@ export function ChipSelect({
                 </span>
                 {o?.text ? <span className="chip-text">{o.text}</span> : !o && <span className="chip-text warn">nicht (mehr) verfügbar</span>}
                 <button className="quiet symbol" aria-label={`${o?.name ?? gid} entfernen`} onClick={() => set(selected.filter((x) => x !== gid))}>
-                  <Symbol name="close" />
+                  <Icon name="close" />
                 </button>
               </li>
             )
@@ -97,7 +97,7 @@ export function ChipSelect({
         <p className="hint small">Alle Plätze belegt. Zum Tauschen erst eins entfernen.</p>
       ) : (
         <div className="chip-search">
-          <Symbol name="plus" />
+          <Icon name="plus" />
           <input
             type="search"
             placeholder={placeholder ?? 'Hinzufügen: Name oder Wirkung suchen …'}

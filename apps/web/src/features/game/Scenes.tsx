@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import type { Scene } from '@faden/content'
 import type { GameState } from '@faden/game'
 import { content } from '../../lib/content.ts'
-import { Symbol } from '../../components/Symbol.tsx'
+import { Icon } from '../../components/Icon.tsx'
 
 export function SceneCard({ scene, image, hint, onSmall }: { scene: Scene; image?: number; hint?: string; onSmall?: () => void }) {
   return (
@@ -16,7 +16,7 @@ export function SceneCard({ scene, image, hint, onSmall }: { scene: Scene; image
           {hint && <span className="badge">{hint}</span>}
           {onSmall && (
             <button className="quiet symbol" onClick={onSmall} aria-label="Szene einklappen" title="Einklappen">
-              <Symbol name="minus" />
+              <Icon name="minus" />
             </button>
           )}
         </header>
@@ -44,7 +44,7 @@ export function SceneDisplay({ state: gameState, isGm, names }: { state: GameSta
   if (small)
     return (
       <button className="scenes-chip" onClick={() => setSmall(false)}>
-        <Symbol name="eye" /> Szene: {scene.title}
+        <Icon name="eye" /> Szene: {scene.title}
       </button>
     )
   return (

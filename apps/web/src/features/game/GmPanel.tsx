@@ -24,7 +24,7 @@ import {
 import { api } from '../../lib/api.ts'
 import { content, contentFor } from '../../lib/content.ts'
 import type { Presence } from '../../lib/useGame.ts'
-import { Symbol } from '../../components/Symbol.tsx'
+import { Icon } from '../../components/Icon.tsx'
 
 type Area = 'round' | 'exploration' | 'eingreifen' | 'encounter' | 'scene' | 'player'
 
@@ -345,7 +345,7 @@ export function GmPanel({ state: gameState, presence, selection, undo: undoStep,
               {gameState.phase === 'player' ? 'Spielerphase beenden' : 'Gegnerphase beenden'}
             </button>
             <button onClick={undoStep}>
-              <Symbol name="undo" /> Letzten Schritt zurücknehmen
+              <Icon name="undo" /> Letzten Schritt zurücknehmen
             </button>
           </div>
           <Reinforcement state={gameState} execute={execute} />

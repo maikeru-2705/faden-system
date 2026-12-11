@@ -3,7 +3,7 @@ import { useCommand, useNotify } from '../../lib/gameContext.tsx'
 import { requestedCheck, type GameState } from '@faden/game'
 import type { Me } from '../../lib/api.ts'
 import { contentFor } from '../../lib/content.ts'
-import { Symbol } from '../../components/Symbol.tsx'
+import { Icon } from '../../components/Icon.tsx'
 import { CHECK_DIFFICULTY_LABEL } from '@faden/content'
 
 export function CheckRequests({ state: gameState, me }: { state: GameState; me: Me }) {
@@ -30,7 +30,7 @@ export function CheckRequests({ state: gameState, me }: { state: GameState; me: 
                 message(await command({ type: 'check', request: a.id, who: p.who, value: p.statName, number: p.number, difficulty: a.difficulty }))
               }
             >
-              <Symbol name="star" /> W100 würfeln
+              <Icon name="star" /> W100 würfeln
             </button>
           </div>
         )

@@ -11,7 +11,7 @@ import { api, ApiError } from '../../lib/api.ts'
 import { content } from '../../lib/content.ts'
 import { WEAPON_TYPE_NAME, STAT_LABEL } from '../characters/sheetData.ts'
 import { idFromName } from './mapTools.ts'
-import { Symbol } from '../../components/Symbol.tsx'
+import { Icon } from '../../components/Icon.tsx'
 
 /** List groups: abilities by origin (weapon rank per weapon type), combat arts by weapon type; custom ones first. */
 const SOURCE_TITLE: Record<string, [trackTitle: string, hint: string]> = {
@@ -363,7 +363,7 @@ export function AbilitiesEditor({ contentVersion }: { contentVersion: number }) 
         <div className="ability-search">
           <input type="search" placeholder="Name oder Regeltext suchen …" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Suchen" />
           <button className="primary" disabled={changed && !isNew && !!id} onClick={() => create()}>
-            <Symbol name="plus" /> {kind === 'abilities' ? 'Neue Fähigkeit' : 'Neue Technik'}
+            <Icon name="plus" /> {kind === 'abilities' ? 'Neue Fähigkeit' : 'Neue Technik'}
           </button>
         </div>
         <div className="filter-chips" role="group" aria-label="Gruppe">

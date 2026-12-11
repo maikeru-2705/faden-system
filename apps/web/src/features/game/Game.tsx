@@ -38,7 +38,7 @@ import { PhaseBanner, EdgeHints, useEventSounds } from './Feedback.tsx'
 import { SceneDisplay } from './Scenes.tsx'
 import { CheckRequests } from './CheckRequests.tsx'
 import { loadSounds, sfx } from '../audio/sfx.ts'
-import { Symbol, type SymbolName } from '../../components/Symbol.tsx'
+import { Icon, type IconName } from '../../components/Icon.tsx'
 import { Settings } from './Settings.tsx'
 import { inFormField, useKeyLayer } from '../../hooks/useKeyLayer.ts'
 import { isUnitImageKey } from '@faden/shared'
@@ -306,10 +306,10 @@ export function Game({ game }: { game: GameStatus }) {
   }, [gameState.targetAnnouncement])
   useEffect(() => void loadSounds(), [])
 
-  const views: Array<[View, string, SymbolName]> = [
+  const views: Array<[View, string, IconName]> = [
     ['game', 'Spiel', 'map'],
     ['characters', 'Figuren', 'characters'],
-    ...(isGm ? ([['workshop', 'Werkstatt', 'workshop']] as Array<[View, string, SymbolName]>) : []),
+    ...(isGm ? ([['workshop', 'Werkstatt', 'workshop']] as Array<[View, string, IconName]>) : []),
   ]
 
   return (
@@ -328,7 +328,7 @@ export function Game({ game }: { game: GameStatus }) {
           <nav className="toggle" aria-label="Ansicht">
             {views.map(([a, text, symbol]) => (
               <button key={a} aria-pressed={view === a} onClick={() => setView(a)}>
-                <Symbol name={symbol} />
+                <Icon name={symbol} />
                 <span>{text}</span>
               </button>
             ))}
@@ -347,7 +347,7 @@ export function Game({ game }: { game: GameStatus }) {
 
         {(message || game.error) && (
           <div className="message" role="alert">
-            <Symbol name="warning" />
+            <Icon name="warning" />
             <span className="grow">{message ?? game.error}</span>
             <button
               className="quiet symbol"
@@ -357,7 +357,7 @@ export function Game({ game }: { game: GameStatus }) {
               }}
               aria-label="Meldung schließen"
             >
-              <Symbol name="close" />
+              <Icon name="close" />
             </button>
           </div>
         )}
@@ -485,7 +485,7 @@ export function Game({ game }: { game: GameStatus }) {
                   />
                 ) : (
                   <section className="panel empty-hint">
-                    <Symbol name="map" size={28} />
+                    <Icon name="map" size={28} />
                     <p className="hint">
                       {free
                         ? 'Erkundung: Eine eigene Figur anklicken, dann ein Feld – ohne Züge. Danach ist sie abgewählt; für den nächsten Zug wieder anklicken. Türen und Truhen öffnet ihr in der Leiste oben, wenn ihr daneben steht.'
@@ -533,7 +533,7 @@ function UserMenu({ name, role, settings }: { name: string; role: string; settin
   return (
     <div className="user-menu" ref={ref}>
       <button className="quiet" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Symbol name="person" />
+        <Icon name="person" />
         <span className="user-name">{name}</span>
       </button>
       {open && (
@@ -551,10 +551,10 @@ function UserMenu({ name, role, settings }: { name: string; role: string; settin
               settings()
             }}
           >
-            <Symbol name="gear" /> Einstellungen
+            <Icon name="gear" /> Einstellungen
           </button>
           <button role="menuitem" className="quiet" onClick={() => api.logout().finally(() => (location.href = '/'))}>
-            <Symbol name="logout" /> Abmelden
+            <Icon name="logout" /> Abmelden
           </button>
         </div>
       )}
@@ -686,7 +686,7 @@ function TargetBar({ state: gameState }: { state: GameStatus['state'] }) {
         s.rows.map((z, i) => (
           <span key={i} className={`target ${z.fulfilled ? 'met' : ''}`}>
             {i > 0 && <span className="or">oder</span>}
-            {z.fulfilled && <Symbol name="check" size={14} />}
+            {z.fulfilled && <Icon name="check" size={14} />}
             {z.text}
             <span className="progress">({z.progress})</span>
           </span>

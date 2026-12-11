@@ -14,7 +14,7 @@ import {
   type CharacterState,
 } from '@faden/game'
 import { content } from '../../lib/content.ts'
-import { Symbol } from '../../components/Symbol.tsx'
+import { Icon } from '../../components/Icon.tsx'
 import { expected, WEAPON_TYPE_NAME, STAT_LABEL } from './sheetData.ts'
 
 const STEPS = ['Herkunft', 'Klasse', 'Werte', 'Wachstum', 'Anlagen', 'Fähigkeit', 'Übersicht'] as const
@@ -63,7 +63,7 @@ export function Creation({ draft, done }: { draft?: CharacterState; done: (id?: 
                 aria-current={i === step ? 'step' : undefined}
                 onClick={() => setStep(i)}
               >
-                <span className="step-nr">{i < step ? <Symbol name="check" size={14} /> : i + 1}</span>
+                <span className="step-nr">{i < step ? <Icon name="check" size={14} /> : i + 1}</span>
                 <span className="step-name">{s}</span>
               </button>
             </li>

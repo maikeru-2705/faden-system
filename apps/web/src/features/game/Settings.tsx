@@ -6,7 +6,7 @@ import { WEAPON_TYPES, type WeaponType } from '@faden/rules'
 import { WEAPON_TYPE_NAME } from '../characters/sheetData.ts'
 import { setCombatSceneSettings, resetCombatSceneSettings, useCombatSceneSettings, type AttackEffect } from '../combat/combatSceneSettings.ts'
 import { CritAnimationsEditor } from '../combat/CritAnimationsEditor.tsx'
-import { Symbol } from '../../components/Symbol.tsx'
+import { Icon } from '../../components/Icon.tsx'
 import { useKeyLayer } from '../../hooks/useKeyLayer.ts'
 import { useDialogFocus } from '../../hooks/useDialogFocus.ts'
 
@@ -103,7 +103,7 @@ export function Settings({ open, isGm, close }: { open: boolean; isGm: boolean; 
             <p className="hint">Persönliche Wiedergabe und Klangeffekte</p>
           </div>
           <button className="symbol quiet" onClick={close} aria-label="Einstellungen schließen">
-            <Symbol name="close" />
+            <Icon name="close" />
           </button>
         </header>
 
@@ -122,7 +122,7 @@ export function Settings({ open, isGm, close }: { open: boolean; isGm: boolean; 
               title={sfxEinstellung.muted ? 'Klangeffekte an' : 'Klangeffekte aus'}
               onClick={() => setSfx({ muted: !sfxEinstellung.muted })}
             >
-              <Symbol name={sfxEinstellung.muted ? 'mute' : 'volume'} />
+              <Icon name={sfxEinstellung.muted ? 'mute' : 'volume'} />
             </button>
             <input
               className="volume"
@@ -253,7 +253,7 @@ export function Settings({ open, isGm, close }: { open: boolean; isGm: boolean; 
                     <span className="hint">{Math.round(volume * 100)}%</span>
                   </label>
                   <button className="symbol quiet" aria-label={`${soundLabel(name)} probehören`} title="Probehören" onClick={() => sfx(name)}>
-                    <Symbol name="play" size={14} />
+                    <Icon name="play" size={14} />
                   </button>
                 </li>
               )

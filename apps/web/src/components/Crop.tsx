@@ -6,7 +6,7 @@ import { useCommand, useImages } from '../lib/gameContext.tsx'
 import { useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react'
 import type { Crop, GameState } from '@faden/game'
 import { api } from '../lib/api.ts'
-import { Symbol } from './Symbol.tsx'
+import { Icon } from './Icon.tsx'
 import { useKeyLayer } from '../hooks/useKeyLayer.ts'
 import { useDialogFocus } from '../hooks/useDialogFocus.ts'
 import { dialogueCropKey } from '@faden/shared'
@@ -117,7 +117,7 @@ export function CropPicker({
         <header className="line-row">
           <h2 className="grow">{trackTitle}</h2>
           <button className="quiet symbol" onClick={close} aria-label="Schließen">
-            <Symbol name="close" />
+            <Icon name="close" />
           </button>
         </header>
         <p className="hint">Rahmen auf das Gesicht ziehen; Größe mit dem Regler oder dem Mausrad. Die Einblendung zoomt genau hierauf.</p>

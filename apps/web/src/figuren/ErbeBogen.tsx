@@ -1,6 +1,6 @@
 /**
- * Bogen eines Erben (E-115): Werte, Ränge und Inventar kommen fest aus den Daten (One-Shot),
- * Fähigkeiten und Kampftechniken belegt man wie bei Spielerfiguren; die SL verleiht und entzieht.
+ * Sheet of an heir (E-115): stats, ranks and inventory come fixed from the data (one-shot),
+ * abilities and combat arts are slotted as for player characters; the GM grants and revokes.
  */
 import { useState } from 'react'
 import type { Content } from '@faden/content'
@@ -15,7 +15,7 @@ interface Props {
   state: GameState
   id: string
   isGm: boolean
-  /** Spielt der angemeldete Spieler diesen Erben? */
+  /** Does the logged-in player play this heir? */
   playing: boolean
   playerName: string | null
   command: (b: Command) => Promise<string | null>

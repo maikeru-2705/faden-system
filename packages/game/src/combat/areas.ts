@@ -1,6 +1,6 @@
 /**
- * Flächen (E-96, E-98): Gambit-Formen auf dem Raster, Kristallwolken als Kartenzonen mit Dauer,
- * Phasen-Wirkungen mit Zustandschance (Sog, Gewicht der Gewissheit) und Beschwörungen (Ruf der Leere).
+ * Areas (E-96, E-98): gambit shapes on the grid, crystal clouds as map zones with duration,
+ * phase effects with status chance (Sog, Gewicht der Gewissheit) and summonings (Ruf der Leere).
  */
 import { rollD100, type Rng } from '@faden/shared'
 import { chanceOf, manhattan, statusChance, type SkillEffect, type Status } from '@faden/rules'
@@ -17,9 +17,9 @@ export type PhaseEffect = Extract<SkillEffect, { type: 'phase' }>
 export interface Cloud {
   id: string
   tiles: string[]
-  /** Liegt bis zum Ende dieser Runde. */
+  /** Lasts until the end of this round. */
   untilRound: number
-  /** Grund-Chance für Erstarrung +1 und Mag der Quelle (E-95). */
+  /** Base chance for torpor +1 and Mag of the source (E-95). */
   base: number
   sourceMag: number
   source: string
@@ -30,7 +30,7 @@ export const DIRECTION_NAME: Record<keyof typeof DIRECTIONS, string> = { n: 'Nor
 
 const k = (x: number, y: number) => `${x},${y}`
 
-/** Felder eines Gambits. `option`: Richtung (n/o/s/w) für Linie/Kegel, „x,y“ für Kreis/Quadrat um ein Ziel, sonst um sich. */
+/** Tiles of a gambit. `option`: direction (n/o/s/w) for line/cone, "x,y" for circle/square around a target, otherwise around itself. */
 export function gambitTiles(g: GambitEffect, from: { x: number; y: number }, option: string, width: number, height: number): string[] {
   const out: string[] = []
   const add = (x: number, y: number) => x >= 0 && y >= 0 && x < width && y < height && out.push(k(x, y))
@@ -54,7 +54,7 @@ export function gambitTiles(g: GambitEffect, from: { x: number; y: number }, opt
   return out
 }
 
-/** Mögliche Optionen eines Gambits: Richtungen, Zielfelder (Einheiten in Reichweite) oder „hier“. */
+/** Possible options of a gambit: directions, target tiles (units in range) or "hier" (here). */
 export function gambitOptions(gameState: GameState, e: UnitState, g: GambitEffect): string[] {
   if (g.form === 'line' || g.form === 'cone') return Object.keys(DIRECTIONS)
   if (g.around !== 'target') return ['hier']
@@ -64,7 +64,7 @@ export function gambitOptions(gameState: GameState, e: UnitState, g: GambitEffec
     .map((u) => k(u.x, u.y))
 }
 
-/** Einheiten, die ein Gambit trifft. */
+/** Units a gambit hits. */
 export function gambitTargets(gameState: GameState, e: UnitState, g: GambitEffect, tiles: string[]): UnitState[] {
   const f = new Set(tiles)
   return Object.values(gameState.units).filter(
@@ -72,10 +72,10 @@ export function gambitTargets(gameState: GameState, e: UnitState, g: GambitEffec
   )
 }
 
-/** Liegt das Feld in einer Wolke? */
+/** Is the tile in a cloud? */
 export const cloudAt = (gameState: GameState, x: number, y: number): Cloud | undefined => gameState.clouds?.find((w) => w.tiles.includes(k(x, y)))
 
-/** Chance der Wolke gegen eine Einheit (Erstarrung +1; Schutz aus Fähigkeiten und Auren). */
+/** Chance of the cloud against a unit (torpor +1; protection from abilities and auras). */
 export function cloudChance(c: Content, gameState: GameState, w: Cloud, target: string): number | null {
   const z = combatUnit(c, gameState, target)
   const protection = { minus: z.statusProtection?.minus ?? 0, immune: [...(z.statusProtection?.immune ?? [])] }
@@ -87,7 +87,7 @@ export function cloudChance(c: Content, gameState: GameState, w: Cloud, target: 
   return statusChance({ stats: { mag: w.sourceMag } }, z, { status: 'torpor', base: w.base, fixed: false }, protection, false)
 }
 
-/** Erstarrungswurf einer Wolke gegen eine Einheit; Ereignis nur bei Erfolg. */
+/** Torpor roll of a cloud against a unit; event only on success. */
 export function cloudRoll(c: Content, gameState: GameState, w: Cloud, e: UnitState, rng: Rng, occasion: string): GameEvent[] {
   if (e.torpor >= 4) return []
   const chance = cloudChance(c, gameState, w, e.id) ?? 0
@@ -105,25 +105,25 @@ export function cloudRoll(c: Content, gameState: GameState, w: Cloud, e: UnitSta
 }
 
 /**
- * Zu Beginn einer Phase (E-98): Wolken-Würfe für die Einheiten der beginnenden Seite in Wolken,
- * Phasen-Wirkungen mit Zustand (eigene oder gegnerische Phase) und Beschwörungen.
+ * At the start of a phase (E-98): cloud rolls for the units of the starting side that are in clouds,
+ * phase effects with status (own or enemy phase) and summonings.
  */
 export function phaseStart(c: Content, gameState: GameState, side: Side, rng: Rng): GameEvent[] {
   const out: GameEvent[] = []
   let s = gameState
-  // Auren mit Chance (E-123)
+  // Auras with a chance (E-123)
   const auras = auraRolls(c, s, side, rng)
   if (auras) {
     out.push(auras)
     s = apply(s, auras)
   }
-  // Wolken
+  // Clouds
   for (const e of Object.values(s.units)) {
     if (!e.active || e.downed || e.side !== side) continue
     const w = cloudAt(s, e.x, e.y)
     if (w) out.push(...cloudRoll(c, s, w, e, rng, 'Phasenbeginn'))
   }
-  // Phasen-Wirkungen mit Zustand
+  // Phase effects with status
   const sofar = new Map<string, UnitState>()
   const current = (u: UnitState) => sofar.get(u.id) ?? u
   for (const q of Object.values(s.units)) {
@@ -156,7 +156,7 @@ export function phaseStart(c: Content, gameState: GameState, side: Side, rng: Rn
       }
     }
   }
-  // Beschwörungen (nur zu Beginn der eigenen Phase)
+  // Summonings (only at the start of the own phase)
   for (const q of Object.values(s.units)) {
     if (!q.active || q.downed || q.side !== side) continue
     for (const fx of (combatUnit(c, s, q.id).effects ?? []) as PhaseEffect[]) {
@@ -176,7 +176,7 @@ export function phaseStart(c: Content, gameState: GameState, side: Side, rng: Rn
   return out
 }
 
-/** Chance eines Zustands von `von` gegen `ziel` (E-95, mit Schutz aus Fähigkeiten und Auren). */
+/** Chance of a status from `von` against `ziel` (E-95, with protection from abilities and auras). */
 export function statusChanceOf(c: Content, gameState: GameState, from: string, target: string, status: Status, base: number): number | null {
   const a = combatUnit(c, gameState, from)
   const z = combatUnit(c, gameState, target)
@@ -216,7 +216,7 @@ function freeNeighbour(c: Content, gameState: GameState, q: UnitState, template:
   return null
 }
 
-/** Neue Gegner-Einheit für Beschwörungen (wie in begegnungEinheiten). */
+/** New enemy unit for summonings (as in the encounter setup). */
 function summonedUnit(c: Content, gameState: GameState, template: string, level: number, x: number, y: number, side: Side): UnitState {
   const g = c.enemies.get(template)!
   const step = [...g.line].reverse().find((l) => l.fromLevel <= level) ?? g.line[0]!
@@ -253,8 +253,8 @@ function summonedUnit(c: Content, gameState: GameState, template: string, level:
 }
 
 /**
- * Auren mit Chance („Regieanweisung“, E-123): zu Beginn der eigenen Phase würfelt jede Einheit der Seite einmal
- * mit der höchsten Chance ihrer Auren; gelingt der Wurf, wirken diese Auren bis zum nächsten Wurf.
+ * Auras with a chance ("Regieanweisung", E-123): at the start of the own phase each unit of the side rolls once
+ * with the highest chance of its auras; if the roll succeeds, these auras take effect until the next roll.
  */
 export function auraRolls(c: Content, gameState: GameState, side: Side, rng: Rng): GameEvent | null {
   const rolls: Extract<GameEvent, { type: 'aura/rolled' }>['rolls'] = []
@@ -278,6 +278,6 @@ export function auraRolls(c: Content, gameState: GameState, side: Side, rng: Rng
   return rolls.length ? { type: 'aura/rolled', rolls: rolls } : null
 }
 
-/** Name der Fähigkeit, zu der ein Effekt gehört. */
+/** Name of the ability an effect belongs to. */
 const abilityWith = (c: Content, fx: SkillEffect): string =>
   [...c.abilities.values()].find((f) => f.effects.some((x) => JSON.stringify(x) === JSON.stringify(fx)))?.name ?? 'Aura'

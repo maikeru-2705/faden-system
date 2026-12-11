@@ -1,11 +1,11 @@
 /**
- * Figuren-Ansicht der SL (E-122, E-135, E-136): alle Figuren und Gegnervorlagen an einem Ort, nach Kategorien der SL.
- * Figuren (Erben, Begleiter, NSCs) und Vorlagen liegen wie ihre Kategorien in der Datenbank (E-141). Oben stehen die Spielerfiguren (Erschaffung, Freigabe, Bogen).
+ * Characters view of the GM (E-122, E-135, E-136): all characters and enemy templates in one place, by the GM's categories.
+ * Characters (heirs, companions, NPCs) and templates are stored in the database like their categories (E-141). The player characters are at the top (creation, approval, sheet).
  *
- * Aufbau: links die Liste, in der Mitte der Eintrag in Abschnitten (Reiter statt einer langen Seite),
- * rechts eine Karte mit dem Ergebnis (Werte, Waffen, Fähigkeiten). Fähigkeiten und Techniken wählt man als
- * Kärtchen mit Suche. Der Entwurf wird beim Tippen mit denselben Regeln wie beim Speichern geprüft.
- * Erben haben zusätzlich „Im Spiel“: der Bogen im laufenden Spiel (Plätze belegen, verleihen, entziehen).
+ * Layout: the list on the left, the entry in sections in the middle (tabs instead of one long page),
+ * on the right a card with the result (stats, weapons, abilities). Abilities and combat arts are chosen as
+ * small cards with search. The draft is validated while typing with the same rules as on save.
+ * Heirs additionally have “In game”: the sheet in the running game (occupy slots, grant, revoke).
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
@@ -86,7 +86,7 @@ const ENEMY_SECTIONS = [
 ] as const
 type Section = (typeof HEIR_SECTIONS)[number]['id'] | (typeof ENEMY_SECTIONS)[number]['id']
 
-/** Welcher Abschnitt ein Problem der Prüfung betrifft (für die Markierung am Reiter). */
+/** Which section a validation problem concerns (for the marker on the tab). */
 function sectionOfProblem(kind: Kind, p: string): Section {
   const t = p.toLowerCase()
   if (kind === 'enemies')
@@ -106,10 +106,10 @@ function sectionOfProblem(kind: Kind, p: string): Section {
   return 'base'
 }
 
-/** Kategorien in der Reihenfolge der SL. */
+/** Categories in the GM's order. */
 const categoriesSorted = (): Category[] => [...content.categories.values()].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name))
 
-/** Erste Grundklasse mit einer Waffe ihrer Hauptart (für leere Vorlagen). */
+/** First base class with a weapon of its main type (for empty templates). */
 function startClass() {
   const classId = [...content.classes.values()].find((k) => k.playable && k.level === 'base') ?? [...content.classes.values()][0]!
   const kind = classId.weapons.main[0]!
@@ -119,7 +119,7 @@ function startClass() {
   return { classId: classId, kind: kind, weapon: weapon }
 }
 
-/** Leere Figur, die die Erschaffungsregeln schon erfüllt (12 Punkte, 350 % Wachstum, Anlagen 16). */
+/** Empty character that already satisfies the creation rules (12 points, 350 % growth, aptitudes 16). */
 function emptyCharacter(k: Category): Character {
   const E = CREATION
   const { classId: classId, kind: kind, weapon: weapon } = startClass()
@@ -148,7 +148,7 @@ function emptyCharacter(k: Category): Character {
   }
 }
 
-/** Leere Gegnervorlage: Werte wie eine frisch erschaffene Figur, eine Stufe der Linie. */
+/** Empty enemy template: stats like a freshly created character, one tier of the line. */
 function emptyEnemy(k: Category): Enemy {
   const f = emptyCharacter(k)
   const { classId: classId, weapon: weapon } = startClass()
@@ -192,10 +192,10 @@ export function CharactersEditor({
   playerNames: Record<string, string>
 }) {
   const [kind, setKind] = useState<Kind>('characters')
-  /** Gewählte Spielerfigur (statt eines Inhalts) bzw. neue Spielerfigur. */
+  /** Selected player character (instead of a content entry) or a new player character. */
   const [player, setPlayer] = useState<string | null>(null)
   const [newPlayer, setNewPlayer] = useState(false)
-  /** Zugeklappte Kategorien und die gerade bearbeitete (`''` = neue). */
+  /** Collapsed categories and the one being edited (`''` = new). */
   const [closed, setClosed] = useState<Set<string>>(new Set())
   const [catEditing, setCatEditing] = useState<string | null>(null)
   const [id, setId] = useState<string | null>(null)
@@ -213,13 +213,13 @@ export function CharactersEditor({
   const current = player || newPlayer ? null : kind === 'characters' ? character : enemy
   const changed = isNew || (!!current && JSON.stringify(current) !== saved)
 
-  // Eintrag laden; kommen nur neue Inhalte (z. B. eine Kategorie gespeichert), bleibt ein ungespeicherter Entwurf stehen
+  // Load the entry; if only new content arrives (e.g. a category was saved), an unsaved draft is kept
   const loaded = useRef<string | null>(null)
   useEffect(() => {
     if (isNew) return
     const key = `${kind}:${id}`
     const x = id ? (kind === 'characters' ? content.characters.get(id) : content.enemies.get(id)) : undefined
-    // Derselbe Eintrag, unverändert auf dem Server, aber ein Entwurf offen: stehen lassen
+    // Same entry, unchanged on the server, but a draft is open: leave it
     if (loaded.current === key && changed && JSON.stringify(x ?? null) === saved) return
     loaded.current = key
     const copy = x ? structuredClone(x) : null
@@ -229,7 +229,7 @@ export function CharactersEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, isNew, kind, contentVersion])
 
-  // Prüfung beim Tippen (kurz verzögert): dieselben Regeln wie beim Speichern
+  // Validation while typing (slightly delayed): same rules as on save
   useEffect(() => {
     if (!current || !changed) return setProblemList([])
     const t = setTimeout(() => {
@@ -256,7 +256,7 @@ export function CharactersEditor({
     setIsNew(false)
     setMessage(null)
   }
-  /** Neu in einer Kategorie: leere Vorlage der passenden Art. */
+  /** New in a category: empty template of the matching kind. */
   const create = (k: Category) => {
     const a: Kind = k.kind === 'character' ? 'characters' : 'enemies'
     setKind(a)
@@ -339,7 +339,7 @@ export function CharactersEditor({
         <div className="faeh-suche">
           <input type="search" placeholder="Alle Figuren durchsuchen …" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Suchen" />
         </div>
-        {/* Spielerfiguren: feste Gruppe oben (Erschaffung, Freigabe, Bogen) */}
+        {/* Player characters: fixed group at the top (creation, approval, sheet) */}
         <div className="kategorie-gruppe" style={{ '--kat': 'var(--spieler)' } as CSSProperties}>
           <div className="kategorie-kopf">
             <button className="kategorie-umschalter" aria-expanded={!closed.has('__spieler')} onClick={() => toggle('__spieler')}>
@@ -595,9 +595,9 @@ export function CharactersEditor({
   )
 }
 
-// ── Bausteine ────────────────────────────────────────────────────────────────
+// ── Building blocks ────────────────────────────────────────────────────────────────
 
-/** Kategorie einer Figur bzw. Vorlage wählen (nur Kategorien derselben Art). */
+/** Choose the category of a character or template (only categories of the same kind). */
 function CategorySelect({ kind: kind, value: value, set: set }: { kind: Category['kind']; value: string; set: (k: string) => void }) {
   const fitting = categoriesSorted().filter((k) => k.kind === kind)
   return (
@@ -612,7 +612,7 @@ function CategorySelect({ kind: kind, value: value, set: set }: { kind: Category
   )
 }
 
-/** Kategorie anlegen bzw. ändern: Name, Art (nur solange leer), Farbe, Reihenfolge, Löschen (nur leer). */
+/** Create or change a category: name, kind (only while empty), color, order, delete (only when empty). */
 function CategoryForm({
   k,
   count: count,
@@ -747,7 +747,7 @@ function GameMap({ title: trackTitle, children, hint: hint }: { title: string; c
   )
 }
 
-/** Tabelle der neun Werte: Basis und Wachstum (für Erben und Gegner gleich). */
+/** Table of the nine stats: base and growth (same for heirs and enemies). */
 function StatsTable({
   base: base,
   growthRates: growthRates,
@@ -827,8 +827,8 @@ function StatsTable({
 type Option = { id: string; name: string; text?: string; marker?: string }
 
 /**
- * Auswahl mehrerer IDs als Kärtchen: Gewählte stehen oben (mit ×), darunter ein Suchfeld,
- * das passende Einträge zum Hinzufügen zeigt (Enter nimmt den ersten). Ersetzt die langen Häkchen-Listen.
+ * Selection of several IDs as small cards: chosen ones are at the top (with ×), below them a search field
+ * that shows matching entries to add (Enter takes the first). Replaces the long checkbox lists.
  */
 function ChipSelect({
   options: options,
@@ -933,7 +933,7 @@ function ChipSelect({
   )
 }
 
-// ── Erben ────────────────────────────────────────────────────────────────────
+// ── Heirs ────────────────────────────────────────────────────────────────────
 
 function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f: Character) => void; section: Section }) {
   const c = content
@@ -1307,7 +1307,7 @@ const SOURCE_NAME: Record<string, string> = {
   enemy: 'Gegner',
 }
 
-/** Liste aus Zeilen mit zwei Textfeldern (Geschichte, wichtige Gegenstände). */
+/** List of rows with two text fields (history, important items). */
 function LineList({
   rows: lines,
   title: trackTitle,
@@ -1345,7 +1345,7 @@ function LineList({
   )
 }
 
-/** Inhalt mit dem Entwurf statt des gespeicherten Eintrags (für die Vorschau). */
+/** Content with the draft instead of the saved entry (for the preview). */
 function withCharacter(f: Character): Content {
   return { ...content, characters: new Map(content.characters).set(f.id, f) }
 }
@@ -1477,7 +1477,7 @@ function HeirPreview({ f, image: image }: { f: Character; image?: number }) {
   )
 }
 
-// ── Gegner ───────────────────────────────────────────────────────────────────
+// ── Enemies ───────────────────────────────────────────────────────────────────
 
 function EnemyForm({ g, setG, section: currentSection, state: gameState }: { g: Enemy; setG: (g: Enemy) => void; section: Section; state: GameState }) {
   const c = content

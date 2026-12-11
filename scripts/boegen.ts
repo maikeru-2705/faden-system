@@ -1,6 +1,6 @@
 /**
- * Erzeugt Werteblöcke (Markdown) für Figuren und Gegner aus den Daten: docs/boegen/*.md
- * Diese Blöcke werden in den Vault übernommen (Erben-Bögen, Gegner der letzten Seite).
+ * Generates stat blocks (Markdown) for characters and enemies from the data: docs/boegen/*.md
+ * These blocks are taken over into the vault (heir sheets, enemies of the last page).
  * Aufruf: npm run boegen
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -69,8 +69,8 @@ const statTable = (u: CombatUnit) =>
 let movOf: (u: CombatUnit) => number = () => 0
 
 /**
- * Einheit mit den Fähigkeits-Boni, die beim eigenen Angriff mit dieser Waffe gelten
- * (volle HP, Gegner ohne besondere Tags, nicht vorhersehbar).
+ * Unit with the ability bonuses that apply to its own attack with this weapon
+ * (full HP, enemy without special tags, not predictable).
  */
 function attackingWith(u: CombatUnit, w: ReturnType<typeof toWeapon>): CombatUnit {
   const ev = evaluateSkills(u.effects ?? [], u.stats, {
@@ -88,7 +88,7 @@ function attackingWith(u: CombatUnit, w: ReturnType<typeof toWeapon>): CombatUni
   return { ...u, weapon: w, bonus: ev.bonus }
 }
 
-/** Kampfwerte je Waffe: Angriff, Treffer, Krit, Reichweite – inkl. Fähigkeiten beim Angreifen, ohne Gegner und Gelände. */
+/** Combat stats per weapon: attack, hit, crit, range – including abilities when attacking, without enemy and terrain. */
 function weaponRows(u: CombatUnit, weaponIds: string[]) {
   const rows = ['| Waffe | Art | Rw | Angriff | Treffer | Krit | Hb | Besonderes |', '|---|---|---|---|---|---|---|---|']
   for (const wid of weaponIds) {
@@ -117,7 +117,7 @@ const skillLine = (fid: string) => {
 }
 
 // ── Figuren ─────────────────────────────────────────────────────────────────
-/** Werteblock einer Figur; `c` kann eine Kopie mit einem anderen Stand der Figur sein (Begleiter). */
+/** Stat block of a character; `c` can be a copy with a different state of the character (companions). */
 function characterBlock(c: Content, id: string, trackTitle: string, depth = '##'): string[] {
   const f = c.characters.get(id)!
   const u = characterUnit(c, f.id)
@@ -188,7 +188,7 @@ for (const f of c.characters.values()) {
   writeFileSync(resolve(dir, `${f.id}.md`), [`## Werte – ${f.name.split(' ')[0]}`, '', HEADER, ...block].join('\n'), 'utf8')
 }
 
-// ── Begleiter: ein Abschnitt je Stand des Stufenplans (E-129) ───────────────
+// ── Companions: one section per stage of the level plan (E-129) ───────────────
 for (const [id, states] of Object.entries(companionLevels)) {
   const out = [`## Werte – ${c.characters.get(id)!.name.split(' ')[0]}`, '', HEADER]
   for (const gameState of states) {
@@ -199,7 +199,7 @@ for (const [id, states] of Object.entries(companionLevels)) {
   writeFileSync(resolve(dir, `${id}.md`), out.join('\n'), 'utf8')
 }
 
-// ── Gegnerblöcke auf ihrer Begegnungsstufe ──────────────────────────────────
+// ── Enemy blocks at their encounter level ──────────────────────────────────
 function enemyBlocks(trackTitle: string, entries: { template: string; level: number; wo?: string }[], file: string) {
   const out: string[] = [`# ${trackTitle}`, '', HEADER]
   const seen = new Set<string>()
@@ -238,14 +238,14 @@ function enemyBlocks(trackTitle: string, entries: { template: string; level: num
   writeFileSync(resolve(dir, file), out.join('\n'), 'utf8')
 }
 
-// One-Shot: aus den Begegnungen, deren Ort mit „One-Shot“ beginnt
+// One-shot: from the encounters whose location begins with "One-Shot"
 enemyBlocks(
   'Gegner des One-Shots – Werteblöcke',
   [...c.encounters.values()].filter((b) => b.place.startsWith('One-Shot')).flatMap((b) => [...b.enemies, ...b.reinforcement]),
   'gegner-oneshot.md',
 )
 
-// Kampagne, Arc 1 (Stufen 1–19, etwa 2 pro Session; E-130). Feste Liste wie Arc 3.
+// Campaign, arc 1 (levels 1–19, about 2 per session; E-130). Fixed list like arc 3.
 enemyBlocks(
   'Gegner von Arc 1 – Werteblöcke',
   [
@@ -276,7 +276,7 @@ enemyBlocks(
   'gegner-arc1.md',
 )
 
-// Kampagne, Arc 2 (Stufen 20–33, etwa 1,5 pro Session; E-131). Feste Liste wie Arc 1 und 3.
+// Campaign, arc 2 (levels 20–33, about 1.5 per session; E-131). Fixed list like arc 1 and 3.
 enemyBlocks(
   'Gegner von Arc 2 – Werteblöcke',
   [
@@ -312,7 +312,7 @@ enemyBlocks(
   'gegner-arc2.md',
 )
 
-// Kampagne, Arc 3 (Stufen 35–45; Gegnerstufe = Gruppenstufe ± Rolle, 08 §3). Noch ohne Karten, darum als feste Liste.
+// Campaign, arc 3 (levels 35–45; enemy level = group level ± role, 08 §3). Still without maps, hence as a fixed list.
 enemyBlocks(
   'Gegner von Arc 3 – Werteblöcke',
   [

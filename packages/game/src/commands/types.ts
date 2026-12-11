@@ -9,32 +9,32 @@ import { type ActionCommand } from '../combat/actions.ts'
 import { type ExplorationCommand } from '../exploration.ts'
 
 export type Command =
-  /** beginnt: 'gegner' = Hinterhalt (E-132), die Gegnerphase kommt zuerst. */
+  /** begins: 'gegner' = ambush (E-132), the enemy phase comes first. */
   | { type: 'start_encounter'; encounter: string; startZone?: string; participants?: string[]; deployment?: boolean; starts?: 'player' | 'enemy' }
   | { type: 'deploy'; id: string; x: number; y: number }
   | { type: 'begin_combat' }
-  /** Zielansage schließen (E-125): SL oder ein Spieler; startet die Musik der Begegnung. */
+  /** Close the target announcement (E-125): GM or a player; starts the encounter's music. */
   | { type: 'close_target_announcement' }
-  /** Barriere (E-124): Siegel lösen (die Wende) bzw. einen Kreis brechen (ein gesprochener Satz). */
+  /** Barrier (E-124): release a seal (the turning point) or break a circle (a spoken sentence). */
   | { type: 'open_barrier'; id: string }
   | { type: 'break_circle'; id: string; reason?: string }
-  /** Gambit ankündigen, angekündigtes ausführen oder verwerfen (E-124). */
+  /** Announce a gambit, execute an announced one, or discard it (E-124). */
   | { type: 'announce'; id: string; ability: string; option: string }
   | { type: 'execute_announced'; announcement: string }
   | { type: 'discard_announcement'; announcement: string }
   | { type: 'image_crop'; key: string; crop: Crop | null }
   | { type: 'request_check'; character: string; value: string; difficulty: Difficulty; skill?: string; bonus?: number; note?: string }
   | { type: 'cancel_check'; id: string }
-  /** Abschließen bzw. abbrechen: steht ein Ausgang fest, schließt das die Begegnung damit ab; sonst Abbruch ohne Sieg/Niederlage (E-138). */
+  /** Close or abort: if an outcome is decided, this closes the encounter with it; otherwise abort without victory/defeat (E-138). */
   | { type: 'end_encounter' }
-  /** SL: Sieg oder Niederlage ausrufen; null = zurücknehmen und weiterkämpfen (E-138). */
+  /** GM: declare victory or defeat; null = undo and keep fighting (E-138). */
   | { type: 'encounter_outcome'; kind: 'victory' | 'defeat' | null; reason?: string }
   | { type: 'make_camp' }
   | { type: 'show_scene'; scene: string; on?: string[] }
   | { type: 'end_scene' }
   | { type: 'assign'; character: string; player: string | null; playerName?: string }
   | { type: 'move'; id: string; x: number; y: number }
-  /** Zug zurücknehmen, solange noch nicht gehandelt wurde (E-109). */
+  /** Undo a move as long as no action has been taken yet (E-109). */
   | { type: 'undo_turn'; id: string }
   | { type: 'switch_weapon'; id: string; weapon: string }
   | { type: 'attack'; id: string; target: string; weapon?: string; art?: string }

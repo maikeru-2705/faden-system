@@ -1,7 +1,7 @@
 /**
- * Klangeffekte (E-91, E-92): eigene Dateien aus `daten/klaenge/` haben Vorrang (Dateiname = Klangname,
- * Varianten mit -2, -3 …); was fehlt, wird synthetisch über die Web Audio API erzeugt (mit Hall).
- * Lautstärke und „aus“ stellt jeder für sich ein (im Browser gespeichert).
+ * Sound effects (E-91, E-92): custom files from `daten/klaenge/` take precedence (file name = sound name,
+ * variants with -2, -3 …); whatever is missing is synthesized via the Web Audio API (with reverb).
+ * Everyone sets volume and “off” for themselves (stored in the browser).
  */
 import { useEffect, useState } from 'react'
 import { LEGACY_SOUND_NAMES, SOUND_NAMES, soundName, type SoundName } from '@faden/shared'
@@ -42,12 +42,12 @@ let setting = read()
 const listener = new Set<(e: Setting) => void>()
 let ctx: AudioContext | null = null
 let master: GainNode | null = null
-/** Zielbus für die gerade erzeugte synthetische Klangsequenz. */
+/** Target bus for the synthetic sound sequence currently being generated. */
 let synth: GainNode | null = null
 let reverb: ConvolverNode | null = null
 let sequenceEnd = 0
 let noise: AudioBuffer | null = null
-/** Eigene Dateien: Klangname → Rohdaten (vor dem Dekodieren) bzw. dekodierte Puffer. */
+/** Custom files: sound name → raw data (before decoding) or decoded buffers. */
 const raw = new Map<string, ArrayBuffer[]>()
 const files = new Map<string, AudioBuffer[]>()
 
@@ -58,11 +58,11 @@ function ctxAudio(): AudioContext | null {
     master = ctx.createGain()
     master.gain.value = setting.muted ? 0 : setting.volume
     master.connect(ctx.destination)
-    // 1 s weißes Rauschen für Wischer, Einschläge, Feuer
+    // 1 s of white noise for swishes, impacts, fire
     noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
     const d = noise.getChannelData(0)
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
-    // Hall: 2,4 s abklingendes Stereo-Rauschen als Raumantwort – macht die Synthese „größer“
+    // Reverb: 2.4 s of decaying stereo noise as room response – makes the synthesis “bigger”
     const length = Math.round(ctx.sampleRate * 2.4)
     const ir = ctx.createBuffer(2, length, ctx.sampleRate)
     for (let k = 0; k < 2; k++) {
@@ -92,7 +92,7 @@ function decode() {
 }
 
 /**
- * Eigene Klangdateien vom Server holen; Änderungen kommen live über die Spielverbindung.
+ * Fetch custom sound files from the server; changes arrive live over the game connection.
  * Only a load that finished counts as done (a failed one is retried next time), and a newer load
  * (files changed meanwhile) wins over an older one still in flight.
  */
@@ -118,11 +118,11 @@ export async function loadSounds(renew = false) {
     loaded = true
     decode()
   } catch {
-    /* ohne eigene Dateien klingt es synthetisch; beim nächsten Mal neuer Versuch */
+    /* without custom files it sounds synthetic; try again next time */
   }
 }
 
-/** Welche Klänge kommen aus Dateien? (für die Anzeige im Nutzermenü) */
+/** Which sounds come from files? (for display in the user menu) */
 export const ownSounds = () => [...files.keys()]
 
 export function sfxEinstellung(): Setting {
@@ -133,7 +133,7 @@ export function setSfx(e: Partial<Setting>) {
   try {
     localStorage.setItem(KEY, JSON.stringify(setting))
   } catch {
-    /* privat: dann eben nur für diese Sitzung */
+    /* private: then just for this session */
   }
   if (master && ctx) master.gain.setTargetAtTime(setting.muted ? 0 : setting.volume, ctx.currentTime, 0.02)
   listener.forEach((h) => h(setting))
@@ -147,7 +147,7 @@ export function useSfxSetting() {
   return e
 }
 
-// ── Bausteine ────────────────────────────────────────────────────────────────
+// ── Building blocks ────────────────────────────────────────────────────────────────
 
 interface Tone {
   type?: OscillatorType
@@ -220,7 +220,7 @@ const arpeggio = (c: AudioContext, t: number, freqs: number[], gap: number, dura
 
 const SOUNDS: Record<Exclude<Sound, 'strike'>, (c: AudioContext, t: number) => void> = {
   combat_start: (c, t) => {
-    // Paukenschlag, anschwellendes Becken, tiefer Blechakkord
+    // Timpani hit, swelling cymbal, low brass chord
     tone(c, t, { f: 90, until: 38, duration: 0.9, volume: 0.8 })
     noiseSound(c, t, { filter: 'lowpass', f: 300, duration: 0.5, volume: 0.4, attack: 0.003 })
     noiseSound(c, t, { filter: 'highpass', f: 3000, until: 6000, q: 0.5, duration: 0.7, volume: 0.12, attack: 0.35 })
@@ -262,7 +262,7 @@ const SOUNDS: Record<Exclude<Sound, 'strike'>, (c: AudioContext, t: number) => v
     noiseSound(c, t, { filter: 'bandpass', f: 900, q: 2, duration: 0.08, volume: 0.25, attack: 0.001 })
   },
   crit: (c, t) => {
-    // Erst ein Zischen, dann Einschlag mit Nachhall und hellem Klirren
+    // First a hiss, then an impact with reverb and bright clinking
     noiseSound(c, t - 0.0, { filter: 'highpass', f: 1500, until: 7000, duration: 0.12, volume: 0.2, attack: 0.08 })
     tone(c, t, { f: 150, until: 30, start: 0.08, duration: 0.8, volume: 0.9 })
     noiseSound(c, t, { filter: 'lowpass', f: 4000, until: 300, start: 0.08, duration: 0.4, volume: 0.65, attack: 0.002 })
@@ -270,13 +270,13 @@ const SOUNDS: Record<Exclude<Sound, 'strike'>, (c: AudioContext, t: number) => v
     tone(c, t, { type: 'square', f: 1873, start: 0.08, duration: 0.5, volume: 0.045, filter: { type: 'bandpass', f: 1873, q: 10 } })
   },
   crit_callout: (c, t) => {
-    // Aufziehendes Rauschen, dann ein heller Akkord-Stich
+    // Rising noise, then a bright chord stab
     noiseSound(c, t, { filter: 'bandpass', f: 400, until: 5000, q: 1.2, duration: 0.45, volume: 0.3, attack: 0.35 })
     for (const f of [523, 659, 784, 1047]) tone(c, t, { type: 'sawtooth', f, start: 0.4, duration: 0.35, volume: 0.06, filter: { type: 'lowpass', f: 3000 } })
     tone(c, t, { f: 110, until: 55, start: 0.4, duration: 0.4, volume: 0.5 })
   },
   crit_charge: (c, t) => {
-    // Anschwellendes Surren, darüber ein heller Glanz-„Ting“
+    // Swelling hum, above it a bright shimmering “ting”
     noiseSound(c, t, { filter: 'bandpass', f: 700, until: 6500, q: 3, duration: 0.42, volume: 0.2, attack: 0.32 })
     tone(c, t, { type: 'sawtooth', f: 110, until: 330, duration: 0.45, volume: 0.09, attack: 0.3, filter: { type: 'lowpass', f: 1200 } })
     tone(c, t, { f: 2637, start: 0.28, duration: 0.55, volume: 0.12 })
@@ -289,7 +289,7 @@ const SOUNDS: Record<Exclude<Sound, 'strike'>, (c: AudioContext, t: number) => v
     noiseSound(c, t, { filter: 'lowpass', f: 400, start: 0.3, duration: 0.6, volume: 0.35 })
   },
   phase_player: (c, t) => {
-    // Blechfanfare: Quinte, dann Dur-Akkord über Pauke
+    // Brass fanfare: fifth, then major chord over timpani
     tone(c, t, { f: 98, until: 45, duration: 0.7, volume: 0.6 })
     const brass = (f: number, start: number, duration: number, l: number) =>
       tone(c, t, { type: 'sawtooth', f, start, duration: duration, volume: l, attack: 0.04, filter: { type: 'lowpass', f: 1600, q: 1.2 } })
@@ -298,7 +298,7 @@ const SOUNDS: Record<Exclude<Sound, 'strike'>, (c: AudioContext, t: number) => v
     for (const f of [196, 247, 294, 392]) brass(f, 0.3, 1.1, 0.07)
   },
   phase_enemy: (c, t) => {
-    // Zwei dumpfe Paukenschläge, darunter ein bedrohlicher Tritonus
+    // Two dull timpani hits, beneath them a menacing tritone
     tone(c, t, { f: 80, until: 35, duration: 0.8, volume: 0.8 })
     tone(c, t, { f: 80, until: 35, start: 0.32, duration: 0.9, volume: 0.8 })
     for (const [f, l] of [
@@ -330,7 +330,7 @@ const SOUNDS: Record<Exclude<Sound, 'strike'>, (c: AudioContext, t: number) => v
     arpeggio(c, t, [523, 659, 784], 0.12, 0.35, 'triangle', 0.16)
     arpeggio(c, t + 0.4, [1047, 1319, 1568], 0, 1.1, 'triangle', 0.12)
   },
-  // Niederlage (E-138): fallende Moll-Linie, tief und gedämpft
+  // Defeat (E-138): falling minor line, deep and muted
   defeat: (c, t) => {
     arpeggio(c, t, [392, 311, 262], 0.28, 0.6, 'triangle', 0.14)
     tone(c, t + 0.84, { type: 'sawtooth', f: 131, until: 98, duration: 1.6, volume: 0.1, attack: 0.08, filter: { type: 'lowpass', f: 500 } })
@@ -347,7 +347,7 @@ const MAX_LATE_MS = 250
 let voices = 0
 const lastPlayed = new Map<string, number>()
 
-/** Spielt einen Klang (still, wenn aus oder noch keine Geste erlaubt hat). */
+/** Plays a sound (silent if off or no gesture has allowed it yet). */
 export function sfx(name: Sound, delay = 0) {
   if (import.meta.env.DEV) {
     const w = window as unknown as { __sfxLog?: string[] }
@@ -402,7 +402,7 @@ function play(c: AudioContext, name: Sound, delay: number) {
       release()
     }, timer)
   } catch {
-    /* Klang ist Beiwerk */
+    /* sound is a nice-to-have */
     release()
   }
 }

@@ -1,7 +1,7 @@
 /**
- * Kampfszene (2c-2, E-81, E-82): erscheint bei jedem live eintreffenden Schlagabtausch.
- * Links steht die Seite, deren Phase läuft (Spielerphase: Verbündete links, Gegnerphase: Gegner links), E-91. Jeder Schlag: Anlauf, Waffeneffekt, Treffer/Ausweichen, Schaden, HP-Leiste.
- * Die Würfe stehen schon im Ereignis – die Szene spielt sie nur ab. Überspringen per Klick, Leertaste oder Esc.
+ * Combat scene (2c-2, E-81, E-82): appears for every exchange of blows arriving live.
+ * On the left is the side whose phase is running (player phase: allies left, enemy phase: enemies left), E-91. Each strike: run-up, weapon effect, hit/dodge, damage, HP bar.
+ * The rolls are already in the event – the scene only plays them back. Skip with click, Space or Esc.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { sfx } from '../klang/sfx.ts'
@@ -31,7 +31,7 @@ export function writeSceneSetting(v: SceneSetting) {
   try {
     localStorage.setItem(KEY, v)
   } catch {
-    /* egal */
+    /* does not matter */
   }
 }
 
@@ -41,7 +41,7 @@ interface Fighter {
   abbreviation: string
   side: UnitState['side']
   image: string | null
-  /** Bild und Ausschnitt für die Krit-Einblendung (E-107). */
+  /** Image and crop for the crit overlay (E-107). */
   crit: { url: string; crop: Crop | null } | null
   hpStart: number
   maxHp: number
@@ -61,7 +61,7 @@ interface StrikeStep {
 }
 interface Scene {
   seq: number
-  /** Abstand der Kämpfer in Feldern: ab 2 wird eine Nahkampfwaffe geworfen. */
+  /** Distance between the fighters in tiles: from 2 on, a melee weapon is thrown. */
   dist: number
   left: Fighter
   right: Fighter
@@ -83,7 +83,7 @@ const PROC_NAME: Record<string, string> = {
 const imageKey = (e: UnitState) => unitImageKey(e.source)
 const isBoss = (e: UnitState) => e.source.kind === 'enemy' && content.enemies.get(e.source.template)?.role === 'boss'
 
-/** Aus dem Ereignis und dem Stand danach eine abspielbare Szene bauen. */
+/** Build a playable scene from the event and the state after it. */
 export function sceneOff(
   ev: Extract<StoredEvent['event'], { type: 'combat' }>,
   seq: number,
@@ -93,7 +93,7 @@ export function sceneOff(
   const a = gameState.units[ev.attacker]
   const d = gameState.units[ev.defender]
   if (!a || !d) return null
-  // HP vor dem Kampf: aus dem ersten Schlag gegen die Einheit zurückrechnen (sonst unverändert = HP danach)
+  // HP before the fight: work back from the first strike against the unit (otherwise unchanged = HP after)
   const before = (who: 'attacker' | 'defender', u: UnitState) => {
     const firstOne = ev.strikes.find((s: Strike) => s.by !== who)
     if (!firstOne) return u.hp
@@ -118,7 +118,7 @@ export function sceneOff(
   }
   const ka = fighter(a, 'attacker', ev.weapon)
   const kd = fighter(d, 'defender', d.weapon)
-  // Wessen Phase läuft, steht links; kämpfen ausnahmsweise zwei derselben Seite, steht der Angreifer links
+  // Whoever's phase is running stands on the left; if two of the same side fight, the attacker stands on the left
   const attackerLeft = a.side === gameState.phase || d.side !== gameState.phase
   const sideOf = (by: Strike['by']): 'left' | 'right' => ((by === 'attacker') === attackerLeft ? 'left' : 'right')
   return {
@@ -141,11 +141,11 @@ export function sceneOff(
 }
 
 const STRIKE_MS = 1150
-/** Auftakt (E-106): Zoom aus der Karte, Speedlines, Auftritt der Kämpfer. */
+/** Opening (E-106): zoom from the map, speed lines, entrance of the fighters. */
 const INTRO_MS = 1000
-/** Krit ohne eigenen Krit-Move (Einschlag aus): nach dem Treffer etwas länger stehen lassen. */
+/** Crit without its own crit move (impact off): hold a little longer after the hit. */
 const CRIT_AFTER_MS = 250
-/** Nach dem letzten Schlag kurz stehen lassen, dann zurück in die Karte (E-106). */
+/** Hold briefly after the last strike, then back to the map (E-106). */
 const END_MS = 520
 const OUT_MS = 340
 
@@ -161,9 +161,9 @@ export function CombatScene({
   state: GameState
   images: Record<string, number>
   critAnimations: CritAnimationsResponse
-  /** Wartet, solange ein Kampfgespräch läuft (E-133). */
+  /** Waits while a combat dialogue is running (E-133). */
   paused?: boolean
-  /** Alles bis zu dieser Protokollnummer ist gezeigt (keine Szene mehr offen); die Karte zieht dann nach (E-137). */
+  /** Everything up to this log number has been shown (no scene left open); the map then catches up (E-137). */
   shownUntil?: (seq: number) => void
 }) {
   const seen = useRef<number | null>(null)
@@ -179,11 +179,11 @@ export function CombatScene({
   useEffect(() => {
     const last = log.at(-1)?.seq ?? 0
     if (seen.current === null) {
-      seen.current = last // nur, was ab jetzt live passiert
+      seen.current = last // only what happens live from now on
       report.current?.(last)
       return
     }
-    // Nach „Zurücknehmen“ ist das Protokoll kürzer: dort weiterzählen
+    // After “Undo” the log is shorter: continue counting from there
     if (last < seen.current) seen.current = last
     const isNew = log.filter((e) => e.seq > seen.current! && e.event.type === 'combat')
     seen.current = Math.max(seen.current, last)
@@ -197,7 +197,7 @@ export function CombatScene({
     if (scenes.length) setQueue((s) => [...s, ...scenes])
     else if (empty.current) report.current?.(seen.current)
   }, [log, gameState, images])
-  // Letzte Szene vorbei (oder abgeschaltet): die Karte darf nachziehen
+  // Last scene over (or turned off): the map may catch up
   useEffect(() => {
     if (queue.length === 0 && seen.current !== null) report.current?.(seen.current)
   }, [queue])
@@ -223,7 +223,7 @@ export function CombatScene({
   )
 }
 
-/** Waffen-Move des Kämpfers (für jeden Schlag, beim Krit größer). */
+/** Weapon move of the fighter (for every strike, bigger on a crit). */
 const movePreset = (k: Fighter, p: CritAnimationsResponse): CritPreset => presetOf(k.weaponId, k.kind, p)
 
 type Phase = { i: number; part: 'start' | 'cutin' | 'charge' | 'windup' | 'critMove' | 'hits' | 'end' | 'exit' }
@@ -248,7 +248,7 @@ function Stage({
   const [phase, setPhase] = useState<Phase>({ i: 0, part: 'start' })
   const calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
-  // Ablauf: Auftakt, dann je Schlag (ggf. Krit-Einblendung →) Anlauf → Treffer, am Ende kurz stehen bleiben
+  // Sequence: opening, then per strike (optionally crit overlay →) run-up → hit, hold briefly at the end
   useEffect(() => {
     const n = scene.strikes.length
     const timer: Array<ReturnType<typeof setTimeout>> = []
@@ -283,11 +283,11 @@ function Stage({
     return () => timer.forEach(clearTimeout)
   }, [scene, done, calm, animations, critAnimations])
 
-  // Zoom aus der Karte (E-106): Die Szene wächst aus der Marke des Angreifers
+  // Zoom from the map (E-106): the scene grows out of the attacker's token
   const shell = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
-  // Tempo (Einstellungen): jede Animation bekommt ihr Tempo genau einmal, sobald sie entsteht.
-  // Laufende Animationen werden nicht angefasst (sonst springen sie bei jedem Phasenwechsel).
+  // Tempo (settings): every animation gets its tempo exactly once, as soon as it is created.
+  // Running animations are not touched (otherwise they jump on every phase change).
   const speedSet = useRef(new WeakSet<Animation>())
   const setSpeedValue = useCallback(() => {
     const root = stage.current
@@ -310,7 +310,7 @@ function Stage({
   useLayoutEffect(() => {
     const attacker = scene[scene.strikes[0]?.from ?? 'left'].id
     const marker = document.querySelector(`.marke[data-id="${CSS.escape(attacker)}"]`)
-    // Ungedrehte Lage messen: getBoundingClientRect wäre schon durch die Zoom-Animation verkleinert
+    // Measure the unrotated position: getBoundingClientRect would already be shrunk by the zoom animation
     const el = stage.current
     if (!el || !shell.current) return
     const b = { left: el.offsetLeft, top: el.offsetTop }
@@ -322,12 +322,12 @@ function Stage({
     el.style.setProperty('--cy', `${oy - b.top}px`)
   }, [scene])
 
-  // Klänge: Auftakt, je Schlag Waffe + Einschlag, am Ende Fallen
+  // Sounds: opening, per strike weapon + impact, falling at the end
   useEffect(() => sfx('combat_start'), [scene])
   useEffect(() => {
     if (phase.part === 'windup' || phase.part === 'critMove') {
       const s = scene.strikes[phase.i]
-      // Schwung setzt ein, wenn die Figur nach dem Ausholen losstürmt
+      // Momentum sets in when the character charges off after winding up
       if (s)
         sfx(
           `strike_${scene[s.from].kind}` as Parameters<typeof sfx>[0],
@@ -346,7 +346,7 @@ function Stage({
     }
   }, [phase, scene, animations.attackSpeed, animations.critSpeed])
 
-  // Überspringen
+  // Skipping
   useKeyLayer(
     (e) => {
       if (e.key !== 'Escape' && e.key !== ' ' && e.key !== 'Enter') return false
@@ -356,7 +356,7 @@ function Stage({
     { level: 'scene' },
   )
 
-  // HP nach allen bisher aufgelösten Schlägen
+  // HP after all strikes resolved so far
   const hp = { left: scene.left.hpStart, right: scene.right.hpStart }
   scene.strikes.forEach((s, i) => {
     const resolved = i < phase.i || (i === phase.i && (phase.part === 'hits' || phase.part === 'end' || phase.part === 'exit'))
@@ -369,18 +369,18 @@ function Stage({
   const customCrit: CritPreset | undefined =
     !calm && current?.crit && current.hits && animations.critParts.impact ? movePreset(scene[current.from], critAnimations) : undefined
   const rangedCrit = !!customCrit && RANGED_STYLES.has(customCrit.style)
-  // Nahkampfwaffe auf Abstand (Wurfspeer, Handaxt …): wird geworfen, der Kämpfer bleibt stehen
+  // Melee weapon at a distance (javelin, hand axe …): it is thrown, the fighter stays in place
   const throws = (p: CritPreset) => isThrown(p.style, scene.dist)
   const intro = phase.part === 'start'
-  // Angriffseffekt beim Treffer; fliegt schon ein Pfeil (Geschoss), zeigt der Standard nur den Einschlag
+  // Attack effect on hit; if an arrow (projectile) is already flying, the default shows only the impact
   const effectOf = (from: 'left' | 'right') => {
     const fx = animations.attackEffects[scene[from].kind]
     return fx === 'weapon' && movePreset(scene[from], critAnimations).style === 'arrow' ? 'pulse' : fx
   }
-  // Kamera (E-106): beim Treffer zum Ziel, beim Krit näher; sonst ruhig
+  // Camera (E-106): on a hit toward the target, closer on a crit; otherwise still
   const loading = phase.part === 'charge' ? scene.strikes[phase.i] : undefined
-  // Krit-Move: Die Kamera startet beim Angreifer (Aufladen) und zieht mit dem Sturm bzw. Geschoss beschleunigt zum Ziel;
-  // beim Einschlag ein kurzer Zoom-Stoß (kamera-krit)
+  // Crit move: the camera starts at the attacker (charging) and accelerates to the target along with the charge or projectile;
+  // on impact a short zoom punch (kamera-krit)
   const camera = loading
     ? `kamera-auf-${loading.from}`
     : !current
@@ -431,7 +431,7 @@ function Stage({
             const critMove = !!customCrit && current?.from === s
             const strikes = current?.from === s && (phase.part === 'windup' || phase.part === 'critMove' || phase.part === 'hits')
             const preset = movePreset(k, critAnimations)
-            // Eigener Schlüssel je Krit-Move: zwei Krits derselben Seite hintereinander starten die Bewegung neu
+            // Own key per crit move: two crits of the same side in a row restart the motion
             return (
               <div
                 key={critMove ? `${s}-krit${phase.i}` : s}
@@ -556,9 +556,9 @@ function Stage({
 }
 
 /**
- * Vorwärmen (E-106): Beim ersten Kampf richtet der Browser Verläufe, Masken, Iris und Leuchten erst ein
- * (Shader, Ebenen) – das kostete im Test fast eine Sekunde ohne einen einzigen Frame, der Auftakt „hing“.
- * Deshalb kurz nach dem Laden einmal eine unsichtbare Mini-Szene mit allen Effekten zeichnen.
+ * Warm-up (E-106): on the first fight the browser only sets up gradients, masks, iris and glows
+ * (shaders, layers) – in testing this cost almost a second without a single frame, the opening “hung”.
+ * So shortly after loading, draw an invisible mini scene with all effects once.
  */
 const KINDS = ['sword', 'lance', 'axe', 'bow', 'fist', 'wish_magic', 'will_magic', 'staff'] as const
 export function ScenePrewarm({ image: image }: { image?: string | null }) {

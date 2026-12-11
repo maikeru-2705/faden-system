@@ -1,6 +1,6 @@
 /**
- * Musik am Tisch (E-75 bis E-77): Dateien in daten/musik, Titelliste in der Datenbank,
- * gemeinsamer Abspielzustand mit automatischem nächstem Titel.
+ * Music at the table (E-75 to E-77): files in daten/musik, track list in the database,
+ * shared playback state with automatic next track.
  */
 import { createReadStream, existsSync, mkdirSync, renameSync, statSync, unlinkSync } from 'node:fs'
 import { open } from 'node:fs/promises'
@@ -14,7 +14,7 @@ import { streamToFile } from './upload.ts'
 export const MAX_MUSIC_BYTES = 60 * 1024 * 1024
 const ID = /^[A-Za-z0-9_-]{6,40}$/
 
-/** Format am Dateianfang erkennen (nicht an Endung oder Content-Type). */
+/** Detect the format from the start of the file (not from the extension or content type). */
 export function detectFormat(k: Buffer): { mime: string; extension: string } | null {
   const s = (a: number, b: number) => k.subarray(a, b).toString('latin1')
   if (s(0, 3) === 'ID3' || (k[0] === 0xff && (k[1]! & 0xe0) === 0xe0)) return { mime: 'audio/mpeg', extension: 'mp3' }
@@ -25,7 +25,7 @@ export function detectFormat(k: Buffer): { mime: string; extension: string } | n
   return null
 }
 
-/** Musik vor einem Kampf auf der Erkundungskarte (E-132). */
+/** Music before a fight on the exploration map (E-132). */
 interface PreCombat {
   title: string
   position: number
@@ -40,7 +40,7 @@ export class MusicService {
   constructor(
     private db: Database,
     readonly dir: string,
-    /** Wird nach jeder Änderung aufgerufen (an alle senden). */
+    /** Called after every change (send to everyone). */
     private changed: () => void,
     private now: () => number = Date.now,
     private random: () => number = Math.random,
@@ -57,7 +57,7 @@ export class MusicService {
     return this.db.musicList()
   }
 
-  /** Datei eines Titels (oder undefined). */
+  /** File of a track (or undefined). */
   file(id: string): { path: string; mime: string; size: number } | undefined {
     if (!ID.test(id)) return undefined
     const t = this.trackTitle().find((x) => x.id === id)
@@ -66,7 +66,7 @@ export class MusicService {
     return existsSync(path) ? { path: path, mime: t.mime, size: statSync(path).size } : undefined
   }
 
-  /** Hochladen: Strom in eine Hilfsdatei, Größe begrenzen, Format prüfen, dann übernehmen. */
+  /** Upload: stream into a temp file, limit the size, check the format, then accept. */
   async upload(stream: Readable, meta: { name: string; list: string; duration: number }): Promise<MusicTrack | string> {
     const id = shortId() + shortId()
     const tmp = join(this.dir, `${id}.upload`)
@@ -117,8 +117,8 @@ export class MusicService {
   }
 
   /**
-   * Musik einer Begegnung starten (E-125): fester Titel in Schleife, sonst die Liste
-   * (erster Titel, bei Zufall ein beliebiger) mit Wiederholen der Liste. Fehlertext oder null.
+   * Start the music of an encounter (E-125): fixed track on loop, otherwise the list
+   * (first track, or any track in shuffle mode) with the list repeating. Error text or null.
    */
   startEncounter(m: { title?: string | undefined; list?: string | undefined }): string | null {
     const all = this.trackTitle()
@@ -131,8 +131,8 @@ export class MusicService {
   }
 
   /**
-   * Erkundung (E-132): Was vor dem Kampf lief, merken (Titel, Position, lief es?), damit es nach dem Kampf
-   * weitergeht. Übersteht einen Neustart (Konfiguration).
+   * Exploration (E-132): remember what was playing before the fight (track, position, was it playing?), so it
+   * continues after the fight. Survives a restart (configuration).
    */
   rememberPreCombat() {
     const z = this.status
@@ -142,7 +142,7 @@ export class MusicService {
     this.db.setConfig(CONFIG.musicBeforeCombat, JSON.stringify(v))
   }
 
-  /** Nach dem Kampf in der Erkundung: die gemerkte Musik dort fortsetzen, wo sie war (ohne gemerkte Musik: Stille). */
+  /** After the fight in exploration: continue the remembered music where it was (without remembered music: silence). */
   resumePreCombat(): string | null {
     const raw = this.db.config(CONFIG.musicBeforeCombat)
     this.db.setConfig(CONFIG.musicBeforeCombat, 'null')
@@ -158,7 +158,7 @@ export class MusicService {
     })
   }
 
-  /** Steuerung durch die SL. Gibt einen Fehlertext zurück oder null. */
+  /** Control by the GM. Returns an error text or null. */
   action(a: MusicAction): string | null {
     const z = this.status
     const list = this.trackTitle()
@@ -198,7 +198,7 @@ export class MusicService {
     }
   }
 
-  /** Neuen Zustand übernehmen, speichern, an alle senden, nächsten Titel planen. */
+  /** Take over the new state, save it, send it to everyone, schedule the next track. */
   private set(z: MusicState): null {
     this.status = z
     this.db.setConfig(CONFIG.musicState, JSON.stringify(z))
@@ -207,7 +207,7 @@ export class MusicService {
     return null
   }
 
-  /** Am Ende des Titels automatisch weiter (E-77). */
+  /** Automatically continue at the end of the track (E-77). */
   private plan() {
     clearTimeout(this.timer)
     const z = this.status
@@ -232,7 +232,7 @@ export class MusicService {
     clearTimeout(this.timer)
   }
 
-  /** Datei (ganz oder Bereich) als Strom, für Range-Anfragen. */
+  /** File (whole or a range) as a stream, for range requests. */
   stream(path: string, area?: { start: number; end: number }) {
     return createReadStream(path, area)
   }

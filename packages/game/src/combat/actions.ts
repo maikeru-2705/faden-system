@@ -1,6 +1,6 @@
 /**
- * Aktionen aus 01 §3.2 (2c-3a, E-85 bis E-87): Gegenstand benutzen, Tauschen (frei), Retten/Absetzen,
- * Interagieren (Tür, Truhe, Hebel) und Fähigkeiten mit Typ „Aktion“ als allgemeiner Knopf.
+ * Actions from 01 §3.2 (2c-3a, E-85 to E-87): use item, swap (free), rescue/set down,
+ * interact (door, chest, lever) and abilities of type "Aktion" as a general button.
  */
 import { manhattan } from '@faden/rules'
 import { movementGrid, type Content } from '@faden/content'
@@ -41,8 +41,8 @@ export const SUPPORT_TEXTS: Record<Support, string> = {
 }
 
 /**
- * Unterstützende Befehle (E-110): Was `e` mit dem benachbarten Verbündeten `z` tun kann und
- * wohin dann wer kommt. Ziel müssen freie, für die jeweilige Einheit betretbare Felder sein (keine Abgründe).
+ * Supporting commands (E-110): what `e` can do with the adjacent ally `z` and
+ * where each ends up. Targets must be free tiles the respective unit can enter (no chasms).
  */
 export function supportTiles(
   c: Content,
@@ -97,7 +97,7 @@ export function supportTiles(
   return no ?? tiles
 }
 
-/** Alle unterstützenden Befehle, die `e` gerade ausführen kann (für das Befehlsmenü). */
+/** All supporting commands `e` can currently perform (for the command menu). */
 export function possibleSupports(
   c: Content,
   gameState: GameState,
@@ -115,15 +115,15 @@ export function possibleSupports(
   return out
 }
 
-// ── Helfer ───────────────────────────────────────────────────────────────────
+// ── Helpers ───────────────────────────────────────────────────────────────────
 
-/** Inventar der Einheit (während der Begegnung an der Einheit, sonst aus den Daten). */
+/** Inventory of the unit (on the unit during the encounter, otherwise from the data). */
 export function inventoryOf(c: Content, e: UnitState): string[] {
   if (e.inventory) return e.inventory
   return e.source.kind === 'character' ? [...(c.characters.get(e.source.id)?.inventory ?? [])] : []
 }
 
-/** Fähigkeiten mit Typ „Aktion“, die die Einheit hat (für den allgemeinen Knopf). */
+/** Abilities of type "Aktion" the unit has (for the general button). */
 export function actionAbilities(c: Content, gameState: GameState, id: string): string[] {
   const u = combatUnit(c, gameState, id)
   const ids: string[] = []
@@ -138,7 +138,7 @@ export function actionAbilities(c: Content, gameState: GameState, id: string): s
 const canOpenLocks = (c: Content, gameState: GameState, id: string) =>
   (combatUnit(c, gameState, id).effects ?? []).some((x) => x.type === 'action' && x.action === 'schloss_oeffnen')
 
-/** Freie, für die Einheit betretbare Felder um (x, y), nächste zuerst (bis Abstand `max`). */
+/** Free tiles around (x, y) the unit can enter, nearest first (up to distance `max`). */
 export function freeTilesNear(c: Content, gameState: GameState, e: UnitState, x: number, y: number, max = 1): Array<[number, number]> {
   if (!gameState.map) return []
   const grid = movementGrid(c, gameState.map)
@@ -168,8 +168,8 @@ export function freeTilesNear(c: Content, gameState: GameState, e: UnitState, x:
 }
 
 /**
- * Fällt eine tragende Einheit (am Boden oder besiegt), landet die getragene auf dem nächsten freien Feld
- * (keine Aktion). Aufruf nach einem Kampf mit dem Stand danach.
+ * If a carrying unit falls (on the ground or defeated), the carried one lands on the nearest free tile
+ * (no action). Called after a fight with the resulting state.
  */
 export function dropCarried(c: Content, gameState: GameState, ids: string[]): GameEvent[] {
   const out: GameEvent[] = []
@@ -184,7 +184,7 @@ export function dropCarried(c: Content, gameState: GameState, ids: string[]): Ga
   return out
 }
 
-// ── Befehle ──────────────────────────────────────────────────────────────────
+// ── Commands ──────────────────────────────────────────────────────────────────
 
 export function actionCommand(c: Content, gameState: GameState, actor: Actor, b: ActionCommand, rng: Rng): Result {
   const control = (e: UnitState): string | null => {
@@ -239,7 +239,7 @@ export function actionCommand(c: Content, gameState: GameState, actor: Actor, b:
     }
 
     case 'swap': {
-      // Frei: vor der Aktion, beliebig oft (01 §3.2)
+      // Free: before the action, as often as you like (01 §3.2)
       const e = gameState.units[b.id]
       const z = gameState.units[b.withValue]
       if (!e || !z) return fail('Diese Einheit gibt es nicht.')
@@ -268,7 +268,7 @@ export function actionCommand(c: Content, gameState: GameState, actor: Actor, b:
       if ((b.give !== undefined && !ga) || (b.take !== undefined && !nb)) return fail('Diesen Gegenstand gibt es nicht.')
       if (ga && !nb && invB.length >= MAX_INVENTORY) return fail(`${z.name} hat keinen Platz mehr.`)
       if (nb && !ga && invA.length >= MAX_INVENTORY) return fail(`${e.name} hat keinen Platz mehr.`)
-      // Erst nehmen, dann geben (Indizes beziehen sich auf den Stand vorher)
+      // Take first, then give (indices refer to the state before)
       if (nb) shift(invB, invA, usesB, usesA, b.take!)
       if (ga) shift(invA, invB, usesA, usesB, b.give!)
       const weaponAfter = (inv: string[], old: string) => (inv.includes(old) ? old : (inv.find((x) => c.weapons.has(x)) ?? old))
@@ -305,7 +305,7 @@ export function actionCommand(c: Content, gameState: GameState, actor: Actor, b:
       const tiles = supportTiles(c, gameState, e, z, b.kind)
       if (typeof tiles === 'string') return fail(`${SUPPORT_NAMES[b.kind]}: ${tiles}`)
       const relocated: GameEvent = { type: 'unit/relocated', from: e.id, target: z.id, kind: b.kind, tiles: tiles }
-      // Wer dabei eine Wolke betritt, würfelt wie beim Ziehen
+      // Whoever enters a cloud in the process rolls as when moving
       let after = apply(gameState, relocated)
       const clouds: GameEvent[] = []
       for (const f of tiles) {
@@ -384,7 +384,7 @@ export function actionCommand(c: Content, gameState: GameState, actor: Actor, b:
         if (s) return fail(s)
       }
       if (!actionAbilities(c, gameState, e.id).includes(b.ability)) return fail(`${e.name} hat diese Fähigkeit nicht.`)
-      // Mit echter Wirkung (E-98): immer die Aktion der Einheit
+      // With real effect (E-98): always the unit's action
       if (hasEffect(c, b.ability)) {
         const h = act(b.id)
         if (typeof h === 'string') return fail(h)

@@ -1,9 +1,9 @@
-/** Gemeinsame SVG-Bausteine für Spielkarte und Werkstatt: Muster, Gelände, Raster. */
+/** Shared SVG building blocks for the game map and the workshop: patterns, terrain, grid. */
 import { memo } from 'react'
 import { terrainAt, type GameMap } from '@faden/content'
 import { content, TERRAIN_STYLE } from './inhalt.ts'
 
-/** Pixel pro Feld. */
+/** Pixels per tile. */
 export const Z = 40
 
 export function PatternDefs() {
@@ -19,7 +19,7 @@ export function PatternDefs() {
   )
 }
 
-/** Ein Feld mit Farbe und Muster seines Geländes. */
+/** A tile with the color and pattern of its terrain. */
 function Tile({ x, y, terrain: terrain, onTile: onTile }: { x: number; y: number; terrain: string; onTile?: (x: number, y: number) => void }) {
   const g = content.terrain.get(terrain)
   const style = TERRAIN_STYLE[g?.id ?? 'ebene'] ?? TERRAIN_STYLE.ebene!
@@ -44,12 +44,12 @@ function Tile({ x, y, terrain: terrain, onTile: onTile }: { x: number; y: number
 }
 const TileMemo = memo(Tile)
 
-/** Bild-Adresse des Kartenbilds (E-105), wenn hochgeladen und eingeschaltet. */
+/** Image URL of the map image (E-105), if uploaded and enabled. */
 export const mapImageUrl = (map: GameMap, images: Record<string, number>) =>
   map.image && images[`karte_${map.id}`] ? `/api/images/karte_${map.id}?v=${images[`karte_${map.id}`]}` : null
 
 /**
- * Alle Felder einer Karte. Ein Feld zeichnet nur neu, wenn sich sein Gelände ändert (wichtig beim Malen);
+ * All tiles of a map. A tile only redraws when its terrain changes (important while painting);
  * the whole layer is skipped when map, handler and image are unchanged (pass a stable `onFeld`).
  */
 export const TerrainTiles = memo(function TerrainTiles({

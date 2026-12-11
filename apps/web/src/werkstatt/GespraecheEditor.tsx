@@ -1,6 +1,6 @@
 /**
- * Kampfgespräche bearbeiten (E-133): je Gegner ein allgemeines Gespräch und besondere mit einzelnen Helden.
- * Genutzt in der Gegnervorlage (Figuren, E-136) und je Gegner in der Begegnung.
+ * Edit combat dialogues (E-133): per enemy one general dialogue and special ones with individual heroes.
+ * Used in the enemy template (characters, E-136) and per enemy in the encounter.
  */
 import type { Dialogue } from '@faden/content'
 import { Symbol } from '../Symbol.tsx'
@@ -16,7 +16,7 @@ export function DialoguesEditor({
 }: {
   value: Dialogue[]
   set: (g: Dialogue[]) => void
-  /** Wählbare Helden für besondere Gespräche. */
+  /** Selectable heroes for special dialogues. */
   characters: Array<{ id: string; name: string }>
   enemyName: string
   hint?: string

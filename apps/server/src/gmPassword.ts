@@ -1,5 +1,5 @@
 /**
- * Setzt das Passwort der Spielleitung: npm run gm-password -- "<passwort>" (früher: npm run sl-passwort)
+ * Sets the GM password: npm run gm-password -- "<passwort>" (formerly: npm run sl-passwort)
  */
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'

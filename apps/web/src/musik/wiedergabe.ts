@@ -1,6 +1,6 @@
 /**
- * Wiedergabe im Browser (E-77): ein <audio>, das dem Serverzustand folgt.
- * Titelwechsel blendet über. Lautstärke und Stumm speichert jeder Browser für sich.
+ * Playback in the browser (E-77): one <audio> that follows the server state.
+ * Track changes crossfade. Each browser stores volume and mute for itself.
  *
  * Volume: iOS ignores `audio.volume`, so once the shared audio context runs, the element is routed through
  * gain nodes (fade → quiet → user volume) and all fades run on the audio clock. Until then (no gesture yet)
@@ -25,8 +25,8 @@ const MAX_RATE = 0.04
 const CATCHUP_MS = 1000
 
 /**
- * Musik im Browser kurz verstummen lassen (E-140), z. B. während der Sieg-Einblendung: Die Musik läuft auf dem
- * Server weiter (alle bleiben im Takt), hier wird sie nur ausgeblendet und später wieder eingeblendet.
+ * Briefly silence the music in the browser (E-140), e.g. during the victory overlay: the music keeps running on the
+ * server (everyone stays in sync), here it is only faded out and faded back in later.
  */
 const quietListeners = new Set<(an: boolean) => void>()
 let quiet = false
@@ -48,7 +48,7 @@ function write(key: string, value: unknown) {
   try {
     localStorage.setItem(key, JSON.stringify(value))
   } catch {
-    /* privates Fenster o. Ä. – dann eben nicht merken */
+    /* private window or similar – then just do not remember it */
   }
 }
 
@@ -164,7 +164,7 @@ export function useMusicPlayback(music: MusicData | null, clockOffset: number) {
     if (typeof Audio === 'undefined') return
     const a = new Audio()
     a.preload = 'auto'
-    // Unsichtbar ins Dokument hängen: hilft beim Nachsehen (DevTools) und in Tests
+    // Attach invisibly to the document: helps with inspection (DevTools) and in tests
     a.id = 'faden-musik'
     a.hidden = true
     document.body.appendChild(a)
@@ -215,7 +215,7 @@ export function useMusicPlayback(music: MusicData | null, clockOffset: number) {
       .play()
       .then(() => setBlocked(false))
       .catch((e: Error) => {
-        // Browser spielen Ton erst nach einem Klick auf der Seite
+        // Browsers only play sound after a click on the page
         if (e.name === 'NotAllowedError') setBlocked(true)
       })
   }, [audio])
@@ -224,7 +224,7 @@ export function useMusicPlayback(music: MusicData | null, clockOffset: number) {
   const trackTitle = status?.title ? music?.title.find((t) => t.id === status.title) : undefined
   const target = useCallback(() => (status ? musicPosition(status, Date.now() + clockOffset) : 0), [status, clockOffset])
 
-  // Dem Serverzustand folgen
+  // Follow the server state
   useEffect(() => {
     const a = audio
     if (!a) return
@@ -247,7 +247,7 @@ export function useMusicPlayback(music: MusicData | null, clockOffset: number) {
       try {
         a.currentTime = trackTitle.duration > 0 ? Math.min(target(), trackTitle.duration) : target()
       } catch {
-        /* noch nicht ladebereit */
+        /* not ready to load yet */
       }
       if (running) {
         play()
@@ -273,7 +273,7 @@ export function useMusicPlayback(music: MusicData | null, clockOffset: number) {
       try {
         a.currentTime = status.position
       } catch {
-        /* egal */
+        /* does not matter */
       }
       return done
     }
@@ -285,14 +285,14 @@ export function useMusicPlayback(music: MusicData | null, clockOffset: number) {
     return done
   }, [audio, status, trackTitle, target, play, fadeTo])
 
-  // Nachziehen gegen Drift: sanft über die Abspielrate, bei großem Abstand per Sprung
+  // Catching up against drift: gently via the playback rate, by jumping when the gap is large
   useEffect(() => {
     const a = audio
     if (!a || !status || status.start === null || !trackTitle) return
     const catchUp = () => {
       if (a.paused || a.dataset.title !== trackTitle.id || a.readyState < 2) return
       const targetPos = target()
-      if (trackTitle.duration > 0 && targetPos > trackTitle.duration) return // der Server schaltet gleich weiter
+      if (trackTitle.duration > 0 && targetPos > trackTitle.duration) return // the server will advance in a moment
       const gap = targetPos - a.currentTime // > 0: we are behind
       if (Math.abs(gap) > JUMP_FROM) {
         a.playbackRate = 1
@@ -318,13 +318,13 @@ export function useMusicPlayback(music: MusicData | null, clockOffset: number) {
     title: trackTitle,
     running: !!status && status.start !== null && !!trackTitle,
     blocked: blocked,
-    /** „Ton an“: braucht einen Klick, danach darf der Browser abspielen. */
+    /** “Sound on”: needs a click, after which the browser may play. */
     tonAn: play,
     volume: volume,
     setVolume: (v: number) => setVolumeRaw(Math.max(0, Math.min(1, v))),
     muted: muted,
     setMuted: setMutedRaw,
-    /** Aktuelle Sollposition in Sekunden (stable between server updates, so intervals using it keep running). */
+    /** Current target position in seconds (stable between server updates, so intervals using it keep running). */
     position: target,
   }
 }

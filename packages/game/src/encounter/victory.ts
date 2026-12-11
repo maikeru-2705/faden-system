@@ -1,7 +1,7 @@
 /**
- * Siegbedingungen (E-84): für alle sichtbarer Text mit Fortschritt, automatisch geprüft.
- * Eine erfüllte Bedingung genügt („oder“). Ist eine erfüllt, steht der Sieg fest (E-138, `ausgangPruefen`);
- * abschließen bleibt Sache der SL (E-80).
+ * Victory conditions (E-84): text visible to everyone with progress, checked automatically.
+ * One fulfilled condition is enough ("or"). If one is fulfilled, victory is decided (E-138, `ausgangPruefen`);
+ * closing remains the GM's job (E-80).
  */
 import type { Content, Victory } from '@faden/content'
 import { SPONTANEOUS, type Outcome, type UnitState, type GameState } from '../state.ts'
@@ -15,11 +15,11 @@ export interface VictoryRow {
 export interface VictoryState {
   rows: VictoryRow[]
   fulfilled: boolean
-  /** Keine automatische Bedingung: die SL sagt das Ziel an. */
+  /** No automatic condition: the GM announces the goal. */
   gmOnly: boolean
 }
 
-/** Besiegt = vom Feld (gefallen/zurückgezogen) oder ganz erstarrt; wartende Verstärkung zählt als noch nicht besiegt. */
+/** Defeated = off the field (fallen/retreated) or completely torpid; waiting reinforcements do not count as defeated. */
 export const defeated = (e: UnitState) => (!e.active && e.status !== 'awaiting_deployment') || e.torpor >= 4
 
 export function victoryState(c: Content, gameState: GameState): VictoryState | null {
@@ -51,7 +51,7 @@ export function victoryState(c: Content, gameState: GameState): VictoryState | n
         const deadline = s.untilRound ? ` bis zum Ende von Runde ${s.untilRound}` : ''
         const who = s.who === 'all' ? 'Alle Figuren' : 'Eine Figur'
         const timeUp = s.untilRound !== undefined && gameState.round > s.untilRound
-        // Erst nach der Barriere (E-124: die Naht öffnet sich, wenn Omnis' Kreise gebrochen sind)
+        // Only after the barrier (E-124: the seam opens when Omnis' circles are broken)
         const b = s.afterBarrier
           ? Object.values(gameState.units).find((e) => e.source.kind === 'enemy' && e.source.template === s.afterBarrier && e.barrier)
           : undefined
@@ -64,7 +64,7 @@ export function victoryState(c: Content, gameState: GameState): VictoryState | n
         }
       }
       case 'survive': {
-        // Erfüllt, sobald Runde n vorbei ist (also ab der Spielerphase von Runde n + 1)
+        // Fulfilled as soon as round n is over (i.e. from the player phase of round n + 1)
         const achieved = gameState.round > s.rounds
         return {
           text: `Bis zum Ende von Runde ${s.rounds} durchhalten`,
@@ -79,9 +79,9 @@ export function victoryState(c: Content, gameState: GameState): VictoryState | n
 }
 
 /**
- * Steht der Ausgang fest (E-138)? Sieg: eine Siegbedingung ist erfüllt (spontaner Kampf: alle Gegner besiegt).
- * Niederlage: kein Held steht mehr (alle gefallen, am Boden, zurückgezogen oder ganz erstarrt).
- * Nicht während der Aufstellung, nicht wenn die SL zurückgenommen hat.
+ * Is the outcome decided (E-138)? Victory: a victory condition is fulfilled (spontaneous fight: all enemies defeated).
+ * Defeat: no hero stands any more (all fallen, on the ground, retreated or completely torpid).
+ * Not during setup, not if the GM has undone it.
  */
 export function checkOutcome(c: Content, gameState: GameState): Outcome | null {
   if (!gameState.encounter || gameState.outcome || gameState.outcomeOff || gameState.deployment) return null

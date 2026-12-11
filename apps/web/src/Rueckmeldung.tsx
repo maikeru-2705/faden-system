@@ -1,17 +1,17 @@
 /**
- * Rückmeldung durch Bewegung (E-90): Phasenbanner und Randhinweise für das, was gerade passiert.
+ * Feedback through motion (E-90): phase banner and edge notices for what is happening right now.
  */
 import { useEffect, useRef, useState } from 'react'
 import type { StoredEvent, GameState } from '@faden/game'
 import { describe } from './inhalt.ts'
 import { sfx, type Sound } from './klang/sfx.ts'
 
-/** „Spielerphase“ / „Gegnerphase“ fegt über den Bildschirm, wenn die Phase wechselt. */
+/** "Spielerphase" / "Gegnerphase" sweeps across the screen when the phase changes. */
 export function PhaseBanner({ state: gameState }: { state: GameState }) {
   const before = useRef<string | null | undefined>(undefined)
   const [banner, setBanner] = useState<{ phase: string; round: number; n: number } | null>(null)
   useEffect(() => {
-    // Erst nach Aufstellung und Zielansage (E-125): das Banner kommt mit der Musik
+    // Only after deployment and target announcement (E-125): the banner comes with the music
     const now =
       gameState.encounter && !gameState.deployment && !gameState.targetAnnouncement ? `${gameState.encounter}:${gameState.round}:${gameState.phase}` : null
     if (before.current !== undefined && now && now !== before.current) {
@@ -36,7 +36,7 @@ export function PhaseBanner({ state: gameState }: { state: GameState }) {
   )
 }
 
-/** Klang je Ereignis (Kämpfe klingen in der Szene bzw. beim Treffer auf der Karte). */
+/** Sound per event (fights sound in the scene or on the hit on the map). */
 const EVENT_SOUND: Record<string, Sound> = {
   'unit/moved': 'step',
   healing: 'heal',
@@ -58,7 +58,7 @@ const EVENT_SOUND: Record<string, Sound> = {
   check: 'hint',
 }
 
-/** Spielt zu live eintreffenden Ereignissen einen Klang (höchstens einen je Art und Schub). */
+/** Plays a sound for events arriving live (at most one per kind and batch). */
 export function useEventSounds(log: StoredEvent[]) {
   const seen = useRef<number | null>(null)
   useEffect(() => {
@@ -67,19 +67,19 @@ export function useEventSounds(log: StoredEvent[]) {
       seen.current = last
       return
     }
-    // Nach „Zurücknehmen“ ist das Protokoll kürzer: dort weiterzählen
+    // After "take back" the log is shorter: continue counting from there
     if (last < seen.current) seen.current = last
     const isNew = log.filter((e) => e.seq > seen.current!)
     seen.current = Math.max(seen.current, last)
-    // Sieg/Niederlage klingen mit ihrer Einblendung (E-139, Spiel.tsx), nicht schon hier mitten in der Kampfszene
+    // Victory/defeat sound with their overlay (E-139, Spiel.tsx), not already here in the middle of the combat scene
     const sounds = new Set(isNew.map((e) => EVENT_SOUND[e.event.type]).filter((k): k is Sound => !!k))
-    // Phasenwechsel hat seinen eigenen Klang im Banner; Schritte der Gegnerphase nicht stapeln
+    // A phase change has its own sound in the banner; do not stack steps of the enemy phase
     let i = 0
     for (const k of sounds) sfx(k, i++ * 0.12)
   }, [log])
 }
 
-/** Ereignisse, die als Randhinweis erscheinen (Kämpfe zeigt die Szene, Bewegung sieht man auf der Karte). */
+/** Events that appear as an edge notice (fights are shown by the scene, movement is visible on the map). */
 const HINT_TYPES = new Set([
   'encounter/started',
   'encounter/ended',
@@ -107,7 +107,7 @@ interface Hint {
   kind: string
 }
 
-/** Randhinweise oben rechts: kommen herein, bleiben ein paar Sekunden, gleiten hinaus. */
+/** Edge notices at the top right: slide in, stay a few seconds, slide out. */
 export function EdgeHints({ log: log, state: gameState, myName: myName }: { log: StoredEvent[]; state: GameState; myName: string | undefined }) {
   const seen = useRef<number | null>(null)
   const [list, setList] = useState<Hint[]>([])
@@ -117,13 +117,13 @@ export function EdgeHints({ log: log, state: gameState, myName: myName }: { log:
       seen.current = last
       return
     }
-    // Nach „Zurücknehmen“ ist das Protokoll kürzer: dort weiterzählen
+    // After "take back" the log is shorter: continue counting from there
     if (last < seen.current) seen.current = last
     const isNew = log.filter((e) => e.seq > seen.current! && HINT_TYPES.has(e.event.type) && !(e.event.type === 'chat' && e.from === myName))
     seen.current = Math.max(seen.current, last)
     if (isNew.length === 0) return
     setList((l) => [...l, ...isNew.map((e) => ({ seq: e.seq, text: describe(e, gameState), kind: e.event.type.split('/')[0]! }))].slice(-4))
-    // stand absichtlich nicht als Abhängigkeit: Texte mit dem Stand beim Eintreffen
+    // game state is deliberately not a dependency: texts use the state at arrival
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [log])
   useEffect(() => {

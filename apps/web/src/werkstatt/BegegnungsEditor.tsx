@@ -1,4 +1,4 @@
-/** Begegnungs-Editor der Werkstatt (06 M4): Karte, Gegner, Verstärkung, Startzonen, Budget. */
+/** Encounter editor of the workshop (06 M4): map, enemies, reinforcements, start zones, budget. */
 import { useEffect, useMemo, useState, type PointerEvent as RPointerEvent } from 'react'
 import { budgetOf, DIFFICULTY_TARGET, BEHAVIORS, type Encounter, type Victory } from '@faden/content'
 import { abbreviationOf, type GameState } from '@faden/game'
@@ -145,7 +145,7 @@ export function EncounterEditor({
     if (!onField(map, f)) return
     const here = b.enemies.findIndex((g) => g.tile[0] === f[0] && g.tile[1] === f[1])
     if (here >= 0) {
-      // Gegner anklicken = auswählen (nochmal = abwählen)
+      // Clicking an enemy selects it (click again to deselect)
       setSelected(here === selected ? null : here)
       return
     }
@@ -811,7 +811,7 @@ const VICTORY_KINDS: Array<[Victory['kind'], string]> = [
   ['survive', 'Runden überleben'],
 ]
 
-/** Ziel der Begegnung (E-84): für alle sichtbar, automatisch geprüft; eine erfüllte Bedingung genügt. */
+/** Goal of the encounter (E-84): visible to everyone, checked automatically; one fulfilled condition is enough. */
 function VictoryEditor({ b, change: change }: { b: Encounter; change: (f: (b: Encounter) => Encounter, step?: boolean) => void }) {
   const map = content.maps.get(b.map)
   const templates = [...new Set([...b.enemies, ...b.reinforcement].map((g) => g.template))]

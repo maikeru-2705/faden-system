@@ -1,8 +1,8 @@
 /**
- * Fähigkeiten – docs/specs/03-waffen-gegenstaende-faehigkeiten.md §6 (E-117).
- * Quellen: klasse (gilt in der Klasse), meisterung (gelernt, bleibt), waffenrang, persoenlich, lore, gegner.
- * Klassen-, Meisterungs-, Waffenrang- und persönliche Fähigkeiten; `herkunft` nennt die Quelle.
- * „Nur Text“: Die Wirkung kann die Plattform noch nicht auswerten; die SL handhabt sie.
+ * Abilities – docs/specs/03-waffen-gegenstaende-faehigkeiten.md §6 (E-117).
+ * Sources: klasse (applies in the class), meisterung (learned, stays), waffenrang, persoenlich, lore, gegner.
+ * Class, mastery, weapon rank and personal abilities; `herkunft` names the source.
+ * "Text only": the platform cannot evaluate the effect yet; the GM handles it.
  */
 import type { z } from 'zod'
 import type { AbilitySchema } from '../schemas.ts'
@@ -16,7 +16,7 @@ type Cond = Extract<Fx, { type: 'combat' }>['condition']
 const f = (id: string, name: string, source: In['source'], description: string, ...effects: Fx[]): In => ({
   id, name, source: source, description: description, effects: effects,
 })
-/** Fähigkeit mit Vorbild und Namensquelle. */
+/** Ability with model and name source. */
 const wpn = (en: string, name: 'übersetzt' | '3H' | 'FW' = 'übersetzt') => (s: In): In => ({ ...s, origin: `FW (${en}), Name ${name}` })
 const combat = (bonus: Bonus, condition?: Cond): Fx => ({ type: 'combat', bonus, ...(condition ? { condition: condition } : {}) })
 const withValue = (...weaponType: WeaponType[]) => ({ weaponType: weaponType })
@@ -26,7 +26,7 @@ const MAGIC: WeaponType[] = ['wish_magic', 'will_magic']
 const K = 'class'
 const M = 'mastery'
 
-// ── Klassenfähigkeiten (gelten in der Klasse) ────────────────────────────
+// ── Class abilities (apply in the class) ────────────────────────────
 const classId: In[] = [
   wpn('Sword Crit +3')(f('schwert_krit_3', 'Schwert-Krit +3', K, 'Mit Schwert: Krit +3.', combat({ crit: 3 }, withValue('sword')))),
   wpn('Sword Crit +5')(f('schwert_krit_5', 'Schwert-Krit +5', K, 'Mit Schwert: Krit +5.', combat({ crit: 5 }, withValue('sword')))),
@@ -97,7 +97,7 @@ const mastery: In[] = [
   wpn('Dominate Magic')(f('magie_beherrschen', 'Magie beherrschen', M, 'Nur Text: Chance 10 %: Magiewirker können nicht kontern.')),
 ]
 
-// ── Waffenrang-Fähigkeiten („Schwert Lv. 1–5“, gleich für jede Waffe) ─────
+// ── Weapon rank abilities ("Schwert Lv. 1–5", the same for every weapon) ─────
 const KIND_NAME: Record<WeaponType, string> = {
   sword: 'Schwert', lance: 'Lanze', axe: 'Axt', bow: 'Bogen', fist: 'Faust',
   wish_magic: 'Wunschmagie', will_magic: 'Willensmagie', staff: 'Stab',
@@ -143,16 +143,16 @@ const weaponRank: In[] = (Object.keys(KIND_NAME) as WeaponType[]).flatMap((kind)
   )
 })
 
-// ── Persönliche Fähigkeiten (Auswahl bei der Erschaffung, 02 §2; Linien, E-123) ──
-/** Stufenfähigkeit einer persönlichen Linie: ab Stufe 20 bzw. 35, kommt in die Slots. */
+// ── Personal abilities (chosen at creation, 02 §2; lines, E-123) ──
+/** Level ability of a personal line: from level 20 or 35, goes into the slots. */
 const startAt = (from: string, level: number) => (s: In): In => ({ ...s, level: { from: from, startAt: level } })
-/** Alte persönliche Fähigkeit: bleibt für bestehende Figuren, ist aber nicht mehr wählbar. */
+/** Old personal ability: stays for existing characters but is no longer selectable. */
 const old = (s: In): In => ({ ...s, notSelectable: true })
 const P = 'personal'
 const personal: In[] = [
   f('eigene', 'Eigene Fähigkeit', P, 'Mit der SL vereinbart (Text am Bogen). Die Wirkung handhabt die SL, bis sie eine Regel dafür festlegt.'),
 
-  // Erben des One-Shots (E-123, ersetzt die neutralen Fähigkeiten aus E-118)
+  // Heirs of the one-shot (E-123, replaces the neutral abilities from E-118)
   wpn('Stage Directions, Dante')(f('regieanweisung', 'Regieanweisung', P, 'Verbündete bis 2 Felder entfernt: Krit-Ausweichen +10. Gewürfelt zu Beginn jeder eigenen Phase (Chance Cha ÷ 2 %); gelingt der Wurf, wirkt sie bis zum nächsten.', { type: 'aura', radius: 2, target: 'allies', bonus: { critAvoid: 10 }, chance: { value: 'cha', factor: 0.5 } })),
   startAt('regieanweisung', 20)(wpn('Dramatic Effect, Dante')(f('dramatischer_effekt', 'Dramatischer Effekt', P, 'Wirkt die Regieanweisung, bekommen dieselben Verbündeten zusätzlich Treffer +10.', { type: 'aura', radius: 2, target: 'allies', bonus: { hit: 10 }, chance: { value: 'cha', factor: 0.5 } }))),
   startAt('regieanweisung', 35)(wpn('Dramatic Effect+, Dante')(f('dramatischer_effekt_plus', 'Dramatischer Effekt+', P, 'Wirkt die Regieanweisung, bekommen dieselben Verbündeten zusätzlich Treffer +10 und Krit +10.', { type: 'aura', radius: 2, target: 'allies', bonus: { hit: 10, crit: 10 }, chance: { value: 'cha', factor: 0.5 } }))),
@@ -166,7 +166,7 @@ const personal: In[] = [
   startAt('gnadenlicht', 20)(wpn('Gift of Faith, Fianna')(f('gabe_des_glaubens', 'Gabe des Glaubens', P, 'Beim Heilen: Chance Lck %, dass die Heilung +20 HP bringt.', { type: 'healing', plus: 20, chance: { value: 'lck', factor: 1 } }))),
   startAt('gnadenlicht', 35)(wpn('Gift of Faith+, Fianna')(f('gabe_des_glaubens_plus', 'Gabe des Glaubens+', P, 'Beim Heilen: Chance Lck %, dass die Heilung +30 HP bringt.', { type: 'healing', plus: 30, chance: { value: 'lck', factor: 1 } }))),
 
-  // Auswahl für eigene Figuren (E-123): Linien, die die Plattform ganz auswertet
+  // Selection for custom characters (E-123): lines the platform evaluates fully
   wpn('Expert Counter, Jasmine')(f('meisterkonter', 'Meisterkonter', P, 'Greift der Gegner an: Treffer +20.', combat({ hit: 20 }, DEFENDED))),
   startAt('meisterkonter', 20)(wpn('Raging Counter, Jasmine')(f('wuetender_konter', 'Wütender Konter', P, 'Greift der Gegner an: Angriff +3.', combat({ atk: 3 }, DEFENDED)))),
   startAt('meisterkonter', 35)(wpn('Raging Counter+, Jasmine')(f('wuetender_konter_plus', 'Wütender Konter+', P, 'Greift der Gegner an: Angriff +3, Krit +10.', combat({ atk: 3, crit: 10 }, DEFENDED)))),
@@ -192,7 +192,7 @@ const personal: In[] = [
   startAt('schwerer_bogen', 20)(wpn('Pierce, Inyoni')(f('durchbohren', 'Durchbohren', P, 'Bogen-Kampftechniken: Angriff +2, Krit +5.', combat({ atk: 2, crit: 5 }, { weaponType: ['bow'], withArt: true })))),
   startAt('schwerer_bogen', 35)(wpn('Pierce+, Inyoni')(f('durchbohren_plus', 'Durchbohren+', P, 'Bogen-Kampftechniken: Angriff +4, Krit +10.', combat({ atk: 4, crit: 10 }, { weaponType: ['bow'], withArt: true })))),
 
-  // Alte Fassung (vor E-123): bleibt für bestehende Figuren, nicht mehr wählbar
+  // Old version (before E-123): stays for existing characters, no longer selectable
   ...[
     f('glueckskind', 'Glückskind', P, 'Lck +3, Krit-Ausweichen +10.', { type: 'stats', stats: { lck: 3 } }, combat({ critAvoid: 10 })),
     f('kaempferherz', 'Kämpferherz', P, 'Unter 50 % HP: Angriff +4.', combat({ atk: 4 }, { hpBelowPercent: 50 })),
@@ -212,7 +212,7 @@ const personal: In[] = [
   ].map(old),
 ]
 
-// ── Lore (Spielerseite; gelten immer, belegen keinen Slot) ──────────────────
+// ── Lore (player side; always apply, take no slot) ──────────────────
 const lore: In[] = [
   f('ungeschrieben', 'Ungeschrieben', 'lore', 'Alle SCs ab Session 1: Zustandschancen gegen sie −20; +20 auf Proben gegen Erstarrung und gegen Kräfte von Omnis (04 §9, E-95).', { type: 'status_protection', minus: 20 }, { type: 'check', bonus: 20, against: 'torpor' }, { type: 'check', bonus: 20, against: 'omnis' }),
   f('halt_der_ersten', 'Halt der Ersten', 'lore', 'Lio und Jorin: halber Schaden durch Flächeneffekte (04 §8).'),
@@ -262,7 +262,7 @@ const enemy: In[] = [
     ...f('predigt_der_erloesung', 'Predigt der Erlösung', 'enemy', 'Aktion, 1× alle zwei Runden: Gambit im Kegel von 3 Feldern, Mt 10 magisch, Treffer 85; Treffer: bis zum Ende seiner nächsten Phase handlungsunfähig, lächelnd, Chance 40 + (Mag − Res) / 2. Brams Laterne schützt ihn und seine Nachbarn davor. Kein Gegenangriff.', { type: 'action', action: 'predigt_der_erloesung' }, { type: 'gambit', form: 'cone', size: 3, mt: 10, hit: 85, damageType: 'magical', status: { status: 'incapacitated', base: 40 } }),
     use: { cooldown: 2 },
   },
-  // Omnis im Herzen des Risses (E-124): Seiten werden eine Phase vorher angekündigt
+  // Omnis in the heart of the rift (E-124): pages are announced one phase ahead
   { ...f('satz_der_gewissheit', 'Satz der Gewissheit', 'enemy', 'Seite (wird angekündigt): ein Erbe irgendwo auf der Karte; das Feld und seine Nachbarn leuchten bis zur nächsten Gegnerphase. Wer dann dort steht: Mt 10 magisch, Treffer 100; Erstarrung +1, Chance 40 + (Mag − Res) / 2. Der Spieler hört einen wahren Satz über seine Figur.', { type: 'action', action: 'satz_der_gewissheit' }, { type: 'gambit', form: 'circle', size: 1, around: 'target', range: 99, mt: 10, hit: 100, damageType: 'magical', status: { status: 'torpor', base: 40 } }), origin: 'eigen' },
   { ...f('ende_des_absatzes', 'Ende des Absatzes', 'enemy', 'Seite (wird angekündigt): um einen Erben herum 2 Felder; leuchten bis zur nächsten Gegnerphase. Wer dann dort steht: festgesetzt bis zum Ende seiner nächsten Phase, Chance 60 + (Mag − Res) / 2. Kein Schaden.', { type: 'action', action: 'ende_des_absatzes' }, { type: 'gambit', form: 'circle', size: 2, around: 'target', range: 99, hit: 100, damageType: 'magical', status: { status: 'rooted', base: 60 } }), origin: 'eigen' },
   f('die_geschriebenen_kommen', 'Die Geschriebenen kommen', 'enemy', 'Seite: Zwei Geschriebene Soldaten erscheinen auf freien Feldern nach Wahl der SL (Verstärkung „Jetzt“; im One-Shot Stufe 35 auf einer Insel, im Finale von Arc 3 auf der Stufe der Gruppe). Höchstens 4 gleichzeitig.', { type: 'action', action: 'die_geschriebenen_kommen' }),
@@ -272,7 +272,7 @@ const enemy: In[] = [
   f('ich_vergebe_dir', 'Ich vergebe dir', 'enemy', 'Beim Verteidigen: Schutz/Abwehr +10. Hat der Angreifer in diesem Zug mit ihm gesprochen, gilt es gegen ihn nicht (SL schaltet es ab).', combat({ prot: 10 }, { initiated: false })),
   f('wir_sehen_uns_am_anfang', 'Wir sehen uns am Anfang', 'enemy', 'Bei 0 HP stirbt der Herold nicht. Er sinkt auf die Knie, und die Prozession trägt ihn nach Norden.'),
   f('die_maske', 'Die Maske', 'enemy', 'Sie lässt sich durch nichts lösen. Gefragt, wer er ist, schweigt er; er lügt nie.'),
-  // Arc 3 (eigen, aus den 5e-Werten der Kampagne übertragen, 08 §3)
+  // Arc 3 (original, carried over from the campaign's 5e values, 08 §3)
   f('aldeon_drei_phasen', 'Drei Phasen', 'enemy', 'Drei HP-Balken (Phase 1 und 2 je voll, Phase 3 halb). Fällt ein Balken auf 0, verfällt jeder weitere Schaden gegen ihn bis zum Ende dieser Spielerphase, und die nächste Phase beginnt. Phase 1 „Der Prediger“: Predigt der Erlösung höchstens einmal. Phase 2 „Der Herold“: Maske, er schwebt (bewegt sich wie ein Flieger), Predigt alle zwei Runden, und zu Beginn jeder Gegnerphase zusätzlich eine Seite (Ende des Absatzes, Die Geschriebenen kommen oder Die Seite füllt sich). Phase 3 „Der Mensch“: nur noch 1 Aktion, keine Predigt, keine Seiten.'),
   f('die_seite_fuellt_sich', 'Die Seite füllt sich', 'enemy', 'Seite (nur Phase 2): Jede gegnerische Einheit mit mindestens 1 Stufe Erstarrung erhält eine weitere.'),
   f('fenster_der_erloesung', 'Das Fenster der Erlösung', 'enemy', 'Phase 3, nur mit mindestens 4 Zweifeln: Wer ihn erreichen will, nutzt seine Aktion für einen Zweifel-Moment und eine Cha- oder Weisheit-Probe. 3 Erfolge in zwei Runden: Er lebt. Sonst spricht er die Letzte Predigt (Kampagne: Arc 3 – Gegner des Finales).'),
@@ -285,11 +285,11 @@ const enemy: In[] = [
 export const abilities: In[] = [...classId, ...mastery, ...weaponRank, ...personal, ...lore, ...enemy]
 
 /**
- * Klassen mit Vorbild (E-117): Klassenfähigkeit (Anfänger haben keine), Meisterung,
- * zusätzliche Kampftechnik-Slots („Kampftechniken +n“) und Meisterungs-Technik.
+ * Classes with a model (E-117): class ability (beginners have none), mastery,
+ * extra combat technique slots ("Kampftechniken +n") and mastery technique.
  */
 export interface ClassWeapons {
-  /** Vorbild-Klasse, deren Fähigkeiten übernommen sind. */
+  /** Model class whose abilities are adopted. */
   wpn: string
   ability?: string
   mastery?: string
@@ -300,7 +300,7 @@ export const CLASS_ABILITIES: Record<string, ClassWeapons> = {
   // Grund
   rekrut: { wpn: 'Bürger (Commoner)', mastery: 'kampfgrundlagen' },
   novize: { wpn: 'Bürger (Commoner)', mastery: 'kampfgrundlagen' },
-  // Anfänger
+  // Beginners
   klingenlaeufer: { wpn: 'Gladiator', mastery: 'angriffsgrundlagen' },
   axtkaempfer: { wpn: 'Gladiator', mastery: 'angriffsgrundlagen' },
   faustkaempfer: { wpn: 'Gladiator', mastery: 'angriffsgrundlagen' },

@@ -1,7 +1,7 @@
 /**
- * Die Kachelkarte als SVG (E-63, UI-Überarbeitung E-89/E-90): Gelände, Objekte, Bereiche, Einheiten.
- * Zoomen/Verschieben, Hinweiskarte beim Überfahren, gleitende Marken, Porträts, Werkzeugleiste,
- * Platz für das Befehlsmenü neben einer Einheit.
+ * The tile map as SVG (E-63, UI rework E-89/E-90): terrain, objects, areas, units.
+ * Zoom/pan, hover tooltip, sliding markers, portraits, toolbar,
+ * room for the command menu next to a unit.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { terrainAt } from '@faden/content'
@@ -17,11 +17,11 @@ import { unitImageKey } from '@faden/shared'
 export interface Areas {
   movement: Set<string>
   attack: Set<string>
-  /** Stabreichweite von allen erreichbaren Feldern (grün). */
+  /** Staff range from all reachable tiles (green). */
   healing?: Set<string>
   threat: Set<string>
   targets: Set<string>
-  /** Erkundung (E-134): Zielfelder gelten, werden aber nicht eingefärbt; nur das Feld unter der Maus zeigt, ob es geht. */
+  /** Exploration (E-134): target tiles are valid but not tinted; only the tile under the mouse shows whether it works. */
   withoutColor?: boolean
 }
 
@@ -35,28 +35,28 @@ interface Props {
   images: Record<string, number>
   showThreat: boolean
   setShowThreat: (v: boolean) => void
-  /** Eigene Einheiten als Schnellwahl oben links. */
+  /** Own units as quick select at the top left. */
   own: UnitState[]
-  /** Befehlsmenü oder Vorhersage neben einem Feld (E-90). */
+  /** Command menu or forecast next to a tile (E-90). */
   menu?: { x: number; y: number; content: ReactNode } | null
   emptyText: string
-  /** Gambit-Vorschau: betroffene Felder (E-96). */
+  /** Gambit preview: affected tiles (E-96). */
   preview?: string[] | null
-  /** Kurz eingeblendete Treffer (Blitz + Zahl) je Einheit (E-90). */
+  /** Briefly shown hits (flash + number) per unit (E-90). */
   hits?: Record<string, { text: string; crit: boolean; n: number }>
-  /** SL sieht verdeckte Bereiche schraffiert und alles darauf; Spieler sehen dort nichts (E-132). */
+  /** The GM sees hidden areas hatched and everything on them; players see nothing there (E-132). */
   isGm?: boolean
-  /** Liegt über der ganzen Karte und sperrt sie (Sieg/Niederlage, E-138). */
+  /** Covers the whole map and locks it (victory/defeat, E-138). */
   overlay?: ReactNode
 }
 
-/** Wie lange eine besiegte Einheit auf der Karte vergeht (E-139), in ms. */
+/** How long a defeated unit fades on the map (E-139), in ms. */
 export const FADE_OUT_MS = 1300
 
 /**
- * Besiegte vergehen (E-139), wie in Fire Emblem: Wer eben noch auf der Karte stand und jetzt vom Feld ist
- * (gefallen, zurückgezogen), bleibt kurz als Geist stehen, leuchtet auf und wird durchsichtig.
- * Nicht beim Kartenwechsel oder Ende der Begegnung (dann sind die Einheiten ganz weg).
+ * Defeated units fade (E-139), as in Fire Emblem: whoever was just on the map and is now off the field
+ * (fallen, withdrawn) stays briefly as a ghost, lights up and turns transparent.
+ * Not on a map change or the end of the encounter (then the units are gone entirely).
  */
 function useFading(gameState: GameState, visible: UnitState[]) {
   const before = useRef({ map: gameState.map, units: new Map(visible.map((e) => [e.id, e])) })
@@ -124,14 +124,14 @@ function MapSurface({
   const frame = useRef<HTMLDivElement>(null)
   const [hover, setHover] = useState<{ x: number; y: number; px: number; py: number } | null>(null)
   const [menuPos, setMenuPos] = useState<{ top: number; rechts: boolean } | null>(null)
-  // Erkundung (E-132): verdeckte Felder; Spieler sehen dort keine Einheiten
+  // Exploration (E-132): hidden tiles; players see no units there
   const hidden = useMemo(() => hiddenTiles(content, gameState), [gameState])
   // Tiles keep their memo only with a handler that does not change on every render of the game screen
   const onTileStable = useStableCallback(onTile)
   const units = Object.values(gameState.units).filter((e) => e.active && (isGm || !hidden.has(`${e.x},${e.y}`)))
   const targetZones = map.zones.filter((z) => z.kind === 'target')
 
-  // Befehlsmenü auf der Seite der Karte, die der Einheit gegenüberliegt (verdeckt keine Nachbarfelder), auf ihrer Höhe
+  // Command menu on the side of the map opposite the unit (covers no neighboring tiles), at its height
   useLayoutEffect(() => {
     if (!menu || !view.svgRef.current || !frame.current) return setMenuPos(null)
     const m = view.svgRef.current.getScreenCTM()
@@ -186,7 +186,7 @@ function MapSurface({
           )),
         )}
 
-        {/* Kristallwolken (E-98) */}
+        {/* Crystal clouds (E-98) */}
         {(gameState.clouds ?? []).flatMap((w) =>
           w.tiles.map((k) => {
             const [x, y] = k.split(',').map(Number) as [number, number]
@@ -198,7 +198,7 @@ function MapSurface({
           }),
         )}
 
-        {/* Angekündigte Seiten (E-124): leuchten für alle bis zur Ausführung */}
+        {/* Announced sides (E-124): glow for everyone until executed */}
         {(gameState.announcements ?? []).flatMap((a) =>
           a.tiles.map((k) => {
             const [x, y] = k.split(',').map(Number) as [number, number]
@@ -210,7 +210,7 @@ function MapSurface({
           }),
         )}
 
-        {/* Türen, Truhen, Hebel (E-86) */}
+        {/* Doors, chests, levers (E-86) */}
         {map.objects
           .filter((o) => ['door', 'chest', 'lever'].includes(o.kind))
           .map((o) => {
@@ -266,7 +266,7 @@ function MapSurface({
         )}
       </svg>
 
-      {/* Werkzeugleiste und Schnellwahl auf der Karte */}
+      {/* Toolbar and quick select on the map */}
       <div className="karte-werkzeuge" role="toolbar" aria-label="Kartenansicht">
         <button className="symbol" onClick={view.zoomIn} aria-label="Hineinzoomen" title="Hineinzoomen (Mausrad)">
           <Symbol name="plus" />
@@ -357,7 +357,7 @@ function overlay(k: string, classId: string, onTile: (x: number, y: number) => v
   return <rect key={`${classId}${k}`} className={classId} x={x * Z} y={y * Z} width={Z} height={Z} onClick={() => onTile(x, y)} />
 }
 
-/** Marke einer Einheit; gleitet beim Bewegen (CSS-Übergang auf transform). */
+/** Marker of a unit; slides when moving (CSS transition on transform). */
 function Marker({
   e,
   selected: selected,

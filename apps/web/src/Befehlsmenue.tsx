@@ -1,6 +1,6 @@
 /**
- * Befehlsmenü neben der Einheit (E-90): nach dem Ziehen (oder bei erneutem Klick auf die
- * Einheit) erscheinen die möglichen Befehle. „Angreifen“ hebt die Ziele hervor; mit Ziel gleitet die Vorhersage ein.
+ * Command menu next to the unit (E-90): after dragging (or on clicking the
+ * unit again) the possible commands appear. "Angreifen" highlights the targets; with a target the forecast slides in.
  */
 import { useEffect, useState } from 'react'
 import { manhattan } from '@faden/rules'
@@ -37,21 +37,21 @@ interface Props {
   command: (b: Command) => Promise<string | null>
   message: (t: string | null) => void
   close: () => void
-  /** Seitenleiste mit allen Aktionen öffnen (Tauschen, Fähigkeiten …). */
+  /** Open the side panel with all actions (trade, abilities …). */
   more: () => void
-  /** Statusbild der Einheit öffnen (E-116). */
+  /** Open the unit status screen (E-116). */
   details?: () => void
-  /** Gambit-Felder auf der Karte zeigen (null = keine). */
+  /** Show gambit tiles on the map (null = none). */
   setPreview?: (tiles: string[] | null) => void
 }
 
-/** Gegner, die die Einheit vom aktuellen Feld mit irgendeiner Waffe erreicht. */
+/** Enemies the unit reaches from the current tile with any weapon. */
 export function attackable(gameState: GameState, e: UnitState): UnitState[] {
   const c = contentFor(gameState)
   const weapons = weaponsOf(c, e).filter((w) => content.weapons.get(w)?.kind !== 'staff')
   return Object.values(gameState.units).filter((u) => {
     if (!u.active || u.side === e.side || (u.downed && e.side === 'enemy')) return false
-    if (u.everywhere) return weapons.length > 0 // Omnis (E-124): von jedem Feld
+    if (u.everywhere) return weapons.length > 0 // Omnis (E-124): from any tile
     const d = manhattan(e, u)
     return weapons.some((w) => {
       const [min, max] = range(c, gameState, e.id, w)
@@ -98,10 +98,10 @@ export function CommandMenu({
     if (!f) close()
   }
 
-  // Was geht von hier aus?
+  // What is possible from here?
   const targets = attackable(gameState, e)
   const allies = Object.values(gameState.units).filter((u) => u.active && u.side === e.side && u.id !== e.id)
-  // Heilen (Stab): erscheint immer, wenn die Einheit einen Stab trägt; ohne Ziel ausgegraut mit Grund
+  // Heal (staff): always appears when the unit carries a staff; without a target greyed out with a reason
   const heal = healTargetsOf(c, gameState, e.id)
   const healTargets = heal.targets.map(({ staff: staff, target: u }) => ({ staff: staff, u }))
   const neighbours = allies.filter((u) => manhattan(e, u) === 1)
@@ -116,11 +116,11 @@ export function CommandMenu({
   )
   const carried = e.carries ? gameState.units[e.carries] : undefined
   const awake = neighbours.filter((u) => u.torpor > 0)
-  // Stoßen, Umstellen, Platztausch, Zurückziehen (E-110)
+  // Shove, rearrange, swap places, pull back (E-110)
   const helpers = possibleSupports(c, gameState, e)
-  // Zug zurücknehmen (E-109) mit „B“
+  // Take back the turn (E-109) with "B"
   const undoTurn = e.hasMoved && !!e.before
-  // Aktive Fähigkeiten mit Wirkung (E-98); ohne Ziel in Reichweite erscheinen sie nicht
+  // Active abilities with an effect (E-98); without a target in range they do not appear
   const able = activeAbilities(c, gameState, e.id).filter((a) => a.automatic && (a.targets === 'self' || a.targets.length > 0 || a.locked))
 
   const entry = (name: SymbolName, text: string, onClick: () => void, off = false, trackTitle?: string) => (
@@ -206,7 +206,7 @@ export function CommandMenu({
     const a = able.find((x) => x.id === mode.slice('faehigkeit:'.length))
     const targets = a && a.targets !== 'self' ? a.targets : []
     const selected = targets.find((z) => z.id === option)
-    // Gambit: erst Richtung/Ziel wählen (Felder leuchten auf), dann Vorhersage je Ziel bestätigen (E-96)
+    // Gambit: first choose direction/target (tiles light up), then confirm the forecast per target (E-96)
     if (selected?.tiles)
       return (
         <div className="befehlsmenue vorhersage-fenster" role="dialog" aria-label={`${a!.name}: Vorhersage`}>

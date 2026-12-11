@@ -47,7 +47,7 @@ export function CritAnimationsEditor() {
   const [uploadTarget, setUploadTarget] = useState<'type' | 'weapon'>('type')
   const [message, setMessage] = useState('')
   const [error, setError] = useState<string | null>(null)
-  // Vorschau zeigt immer das gerade bearbeitete Preset (Lage live); id > 0 spielt Schlag und Krit ab
+  // Preview always shows the preset currently being edited (position live); id > 0 plays strike and crit
   const [preview, setPreview] = useState<{ target: 'type' | 'weapon'; id: number }>({ target: 'type', id: 0 })
   const [throwPreview, setThrowPreview] = useState(false)
   const typeFile = useRef<HTMLInputElement>(null)
@@ -189,7 +189,7 @@ export function CritAnimationsEditor() {
     </div>
   )
 
-  // Lage des Waffenbilds in der Hand: so drehen und schieben, dass der Griff am Drehpunkt liegt und die Klinge nach oben zeigt
+  // Position of the weapon image in the hand: rotate and shift so that the handle sits on the pivot and the blade points up
   const placementSliders = (preset: CritPreset, target: 'type' | 'weapon') => {
     const placement = { ...CRIT_IMAGE_PLACEMENT_DEFAULT, ...preset.imagePlacement }
     return (

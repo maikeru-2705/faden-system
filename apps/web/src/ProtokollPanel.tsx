@@ -1,4 +1,4 @@
-/** Protokoll aller Ereignisse und Chat; darunter Proben würfeln. */
+/** Log of all events and chat; below it, roll checks. */
 import { useEffect, useRef, useState } from 'react'
 import { SKILL_BONUS, SKILLS, characterUnit, characterMental } from '@faden/content'
 import type { Difficulty } from '@faden/rules'
@@ -19,11 +19,11 @@ interface Props {
 
 export function LogPanel({ state: gameState, log: log, me: me, command: command, message: message, presence: presence }: Props) {
   const [text, setText] = useState('')
-  /** '' = an alle, 'gm' = nur SL, sonst Spieler-ID (Flüstern, E-103). */
+  /** '' = to everyone, 'gm' = GM only, otherwise player ID (whisper, E-103). */
   const [an, setAn] = useState('')
   const others = presence.player.filter((p) => !p.revoked && p.id !== me.id)
   const end = useRef<HTMLLIElement | null>(null)
-  // Block-Body: scrollIntoView liefert in neuen Browsern ein Promise, das React sonst als Cleanup aufrufen würde
+  // Block body: scrollIntoView returns a promise in new browsers, which React would otherwise call as cleanup
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'nearest' })
   }, [log.length])
@@ -209,7 +209,7 @@ function CheckForm({ state: gameState, me: me, command: command, message: messag
   )
 }
 
-/** Kampfszene an/aus – gilt nur für diesen Browser (E-82). */
+/** Combat scene on/off – applies only to this browser (E-82). */
 function SceneSelect() {
   const [value, setValue] = useState<SceneSetting>(readSceneSetting)
   return (

@@ -1,6 +1,6 @@
 /**
- * Ereignisse und Reducer. Ereignisse sind Fakten mit allen Würfelergebnissen;
- * der Reducer ist rein und deterministisch, damit Server und Browser denselben Stand haben.
+ * Events and reducer. Events are facts including all dice results;
+ * the reducer is pure and deterministic so that server and browser have the same state.
  */
 import type { DownedState, MovementRankType, Stats, Strike, WeaponType } from '@faden/rules'
 import type { Creation, CharacterState } from './characters/rules.ts'
@@ -12,14 +12,14 @@ import type { Cloud } from './combat/areas.ts'
 export interface CombatSequence {
   id: string
   hp: number
-  /** Auf 0 HP gefallen: Spielerseite → am Boden, Gegner → gefallen. */
+  /** Dropped to 0 HP: player side → on the ground, enemy → fallen. */
   downed: DownedState | null
   fallen: boolean
-  /** Neue Erstarrung durch Treffer (E-95). */
+  /** New torpor from a hit (E-95). */
   torpor?: number
-  /** Neue Zustände durch Treffer (E-95). */
+  /** New statuses from a hit (E-95). */
   statuses?: StatusEntry[]
-  /** Zurückgestoßen auf dieses Feld. */
+  /** Knocked back to this tile. */
   x?: number
   y?: number
 }
@@ -32,14 +32,14 @@ export type GameEvent =
       units: UnitState[]
       noRetreat: boolean
       deployment?: string[]
-      /** Hinterhalt (E-132): Der Kampf beginnt mit der Gegnerphase (Runde 0, danach Runde 1 mit der Spielerphase). */
+      /** Ambush (E-132): the fight begins with the enemy phase (round 0, then round 1 with the player phase). */
       starts?: 'enemy'
-      /** Auf der Erkundungskarte begonnen (E-132): Diese Bereiche werden dabei aufgedeckt. */
+      /** Begun on the exploration map (E-132): these areas are revealed in the process. */
       reveal?: string[]
     }
-  /** Kampfgespräch vor dem ersten Kampf eines Helden mit einem Gegner (E-133). */
+  /** Combat dialogue before a hero's first fight with an enemy (E-133). */
   | { type: 'dialogue/shown'; enemies: string; hero: string; key: string; rows: Array<{ speaker: 'enemy' | 'hero'; text: string }> }
-  /** Erkundung (E-132): beginnen, frei ziehen, Bereiche aufdecken, Bewegung sperren, Marken setzen, beenden. */
+  /** Exploration (E-132): begin, move freely, reveal areas, lock movement, place markers, end. */
   | { type: 'exploration/started'; map: string; units: UnitState[] }
   | { type: 'unit/dragged'; id: string; x: number; y: number }
   | { type: 'area/revealed'; area: string; revealed: boolean }
@@ -47,31 +47,31 @@ export type GameEvent =
   | { type: 'marker/placed'; unit: UnitState }
   | { type: 'marker/removed'; id: string }
   | { type: 'exploration/ended' }
-  /** Aufstellung (E-104): eine Einheit auf ein Startfeld, ggf. Tausch mit einer anderen; Kampfbeginn. */
+  /** Setup (E-104): a unit onto a start tile, possibly swapping with another; fight start. */
   | { type: 'unit/deployed'; id: string; x: number; y: number; swap?: { id: string; x: number; y: number } }
   | { type: 'combat/started' }
-  /** Zielansage geschlossen (E-125): danach startet die Musik der Begegnung. */
+  /** Target announcement closed (E-125): afterwards the encounter's music starts. */
   | { type: 'target/announcement_cleared' }
-  /** Bildausschnitt für die Krit-Einblendung (E-107); null = entfernen. */
+  /** Image crop for the crit overlay (E-107); null = remove. */
   | { type: 'image/crop'; key: string; crop: Crop | null }
-  /** Angeforderte Probe (E-103) und ihr Abbruch. */
+  /** Requested check (E-103) and its cancellation. */
   | { type: 'check/requested'; request: CheckRequest }
   | { type: 'check/cancelled'; id: string }
-  /** Ausgang festgestellt bzw. zurückgenommen (E-138): ausgang null = weiterkämpfen. */
+  /** Outcome determined or undone (E-138): ausgang null = keep fighting. */
   | { type: 'encounter/outcome'; outcome: Outcome | null }
-  /** ausgang: so ging sie aus (E-138); fehlt = von der SL abgebrochen. */
+  /** ausgang: how it ended (E-138); missing = aborted by the GM. */
   | { type: 'encounter/ended'; outcome?: Outcome['kind'] }
-  /** Lager (E-33, E-100): alle Spielerfiguren wieder voll, Wunden und Erstarrung weg. hp: volle HP der Einheiten auf der Erkundungskarte (E-132). */
+  /** Camp (E-33, E-100): all player characters fully restored, wounds and torpor gone. hp: full HP of the units on the exploration map (E-132). */
   | { type: 'camp/made'; hp?: Record<string, number> }
-  /** Szene/Handout zeigen und beenden (E-102). */
+  /** Show and end scene/handout (E-102). */
   | { type: 'scene/shown'; scene: string; on: string[] | null }
   | { type: 'scene/ended' }
   | { type: 'assignment/set'; character: string; player: string | null; playerName?: string }
-  /** endgueltig: der Zug hat etwas ausgelöst (Wolke …) und lässt sich nicht zurücknehmen. */
+  /** endgueltig: the move triggered something (cloud …) and cannot be undone. */
   | { type: 'unit/moved'; id: string; x: number; y: number; cost: number; final?: boolean }
-  /** Zug zurückgenommen (E-109): zurück aufs alte Feld, die Einheit darf wieder ziehen. */
+  /** Move undone (E-109): back to the old tile, the unit may move again. */
   | { type: 'unit/withdrawn'; id: string; x: number; y: number }
-  /** Unterstützende Befehle (E-110): Stoßen, Umstellen, Platztausch, Zurückziehen. */
+  /** Supporting commands (E-110): shove, rearrange, swap places, pull back. */
   | { type: 'unit/relocated'; from: string; target: string; kind: Support; tiles: Array<{ id: string; x: number; y: number }> }
   | { type: 'unit/weapon'; id: string; weapon: string }
   | {
@@ -83,7 +83,7 @@ export type GameEvent =
       weapon: string
       strikes: Strike[]
       follow: CombatSequence[]
-      /** Haltbarkeitsverbrauch durch die Kampfkunst. */
+      /** Durability consumed by the combat art. */
       durability: number
     }
   | {
@@ -95,9 +95,9 @@ export type GameEvent =
       hpAfter: number
       standsUp: boolean
       selfHpAfter?: number
-      /** Nutzungen des Heilzaubers (E-121). */
+      /** Uses of the healing spell (E-121). */
       consumption?: number
-      /** Ausgelöste Heil-Fähigkeiten (E-123), z. B. „Gnadenlicht (12 gegen 38 %)“. */
+      /** Triggered healing abilities (E-123), e.g. "Gnadenlicht (12 gegen 38 %)". */
       triggered?: string[]
     }
   | { type: 'roused'; from: string; target: string; torporAfter: number }
@@ -106,7 +106,7 @@ export type GameEvent =
       type: 'phase/changed'
       phase: Side
       round: number
-      /** Countdown-Ergebnisse zu Beginn der neuen Phase (01 §5.1). */
+      /** Countdown results at the start of the new phase (01 §5.1). */
       downed: Array<{ id: string; downedState: DownedState | null; torpor: number; active: boolean; status: UnitState['status'] }>
     }
   | {
@@ -114,9 +114,9 @@ export type GameEvent =
       id: string
       patch: Partial<Pick<UnitState, 'x' | 'y' | 'hp' | 'torpor' | 'active' | 'hasActed' | 'hasMoved' | 'downed' | 'status' | 'weapon' | 'statuses'>>
     }
-  /** Restbewegung nach der Aktion (Canto, E-99). */
+  /** Remaining movement after the action (Canto, E-99). */
   | { type: 'unit/rest'; id: string; rest: number }
-  /** Zustände und Erstarrung einer Einheit ändern sich (Fähigkeiten, Phasen-Wirkungen). */
+  /** Statuses and torpor of a unit change (abilities, phase effects). */
   | { type: 'unit/status'; id: string; statuses: StatusEntry[]; torpor?: number; reason?: string }
   | {
       type: 'check'
@@ -131,18 +131,18 @@ export type GameEvent =
       note?: string
       request?: string
     }
-  /** Chat: nurSl = nur an die SL; an = Flüstern an Spieler (E-103); vonId = Absender (null = SL). */
+  /** Chat: nurSl = GM only; an = whisper to players (E-103); vonId = sender (null = GM). */
   | { type: 'chat'; from: string; text: string; gmOnly?: boolean; on?: string[]; toNames?: string[]; fromId?: string | null }
-  /** Barriere (E-124): Treffer oder ein gebrochener Kreis (`grund`, z. B. ein gesprochener Satz); `geoeffnet`: das Siegel fällt. */
+  /** Barrier (E-124): hit or a broken circle (`grund`, e.g. a spoken sentence); `geoeffnet`: the seal falls. */
   | { type: 'barrier/hit'; id: string; damage: number; circles: number; points: number; broken: number; sealed: boolean; reason?: string }
   | { type: 'barrier/opened'; id: string }
-  /** Angekündigte Gambits (E-124). */
+  /** Announced gambits (E-124). */
   | { type: 'gambit/announced'; announcement: Announcement }
   | { type: 'gambit/announcement_cleared'; id: string }
-  /** Auren mit Chance zu Beginn der eigenen Phase (E-123): je Einheit Wurf und Ergebnis. */
+  /** Auras with a chance at the start of the own phase (E-123): per unit roll and result. */
   | { type: 'aura/rolled'; rolls: Array<{ id: string; ability: string; roll: number; chance: number; active: boolean }> }
   | { type: 'phase/effects'; changes: Array<{ id: string; hp: number; torpor: number; reason: string; downed?: DownedState; fallen?: boolean }> }
-  /** Aktive Fähigkeit mit Wirkung (E-98): alle Änderungen und ggf. der Wurf. */
+  /** Active ability with effect (E-98): all changes and possibly the roll. */
   | {
       type: 'action/effect'
       from: string
@@ -163,16 +163,16 @@ export type GameEvent =
       }>
       roll?: { roll: number; chance: number; success: boolean }
       text: string
-      /** Gambit (E-96): getroffene Felder und je Ziel Wurf, Treffer, Schaden, Zustand. */
+      /** Gambit (E-96): tiles hit and per target roll, hit, damage, status. */
       tiles?: string[]
       hits?: Array<{ id: string; roll: number; chance: number; hit: boolean; damage: number; status?: string }>
-      /** Neue Kristallwolke. */
+      /** New crystal cloud. */
       cloud?: Cloud
     }
-  /** Herbeigerufene Einheit (Ruf der Leere, E-98). */
+  /** Summoned unit ("Ruf der Leere", E-98). */
   | { type: 'unit/appeared'; unit: UnitState; source: string }
   | { type: 'reinforcement/arrived'; units: Array<{ id: string; x: number; y: number }> }
-  // ── Aktionen (2c-3a) ──
+  // ── Actions (2c-3a) ──
   | { type: 'item/used'; from: string; target: string; item: string; rest: number; hpAfter: number; torporAfter: number; standsUp: boolean }
   | {
       type: 'unit/swapped'
@@ -199,7 +199,7 @@ export type GameEvent =
     }
   | { type: 'action/used'; from: string; ability: string; target?: string; used: boolean }
   | { type: 'unit/item'; id: string; item: string; charges: number }
-  // ── Spielerfiguren (Meilenstein 2b) ──
+  // ── Player characters (milestone 2b) ──
   | { type: 'character/submitted'; character: string; owner: string | null; ownerName: string; creation: Creation }
   | { type: 'character/returned'; character: string; comment: string }
   | {
@@ -221,14 +221,14 @@ export type GameEvent =
   | { type: 'character/class'; character: string; classId: string; stats: Stats }
   | { type: 'character/story_unlocked'; character: string; classId: string }
   | { type: 'character/inventory'; character: string; inventory: string[]; konvoi: string[] }
-  /** Neu gelernt (E-112); legt das Neue in freie Slots, wenn die Figur schon eine Wahl getroffen hat. */
+  /** Newly learned (E-112); puts the new thing into free slots if the character has already made a choice. */
   | { type: 'character/learned'; character: string; abilities: string[]; arts: string[]; reason: string; artSlots?: number }
-  /** Slots neu belegt (E-111). */
+  /** Slots reassigned (E-111). */
   | { type: 'character/equipped'; character: string; abilities: string[]; arts: string[] }
-  /** Die SL verleiht oder entzieht eine Fähigkeit bzw. Kampfkunst (E-111). */
+  /** The GM grants or withdraws an ability or combat art (E-111). */
   | { type: 'character/granted'; character: string; kind: 'ability' | 'art'; id: string; revoke: boolean }
 
-/** Ereignis mit Laufnummer und Zeitpunkt, wie es gespeichert und verschickt wird. */
+/** Event with sequence number and timestamp, as stored and sent. */
 export interface StoredEvent {
   seq: number
   time: string
@@ -236,5 +236,5 @@ export interface StoredEvent {
   event: GameEvent
 }
 
-/** Unterstützende Befehle (E-110). */
+/** Supporting commands (E-110). */
 export type Support = 'shove' | 'reposition' | 'swap_places' | 'pull_back'

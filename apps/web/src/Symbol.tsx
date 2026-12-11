@@ -1,4 +1,4 @@
-/** Eigener Symbolsatz (E-88): schlichte Linien auf 24er-Raster, Farbe = Schriftfarbe. Keine Fremdpakete. */
+/** Own icon set (E-88): plain lines on a 24 grid, color = text color. No third-party packages. */
 const PATHS = {
   attack: 'M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2',
   heal: 'M12 21s-7-4.4-9.3-8.6C1 9.3 3 5.5 6.6 5.5c2 0 3.4 1.1 4.4 2.6 1-1.5 2.4-2.6 4.4-2.6 3.6 0 5.6 3.8 3.9 6.9C19 16.6 12 21 12 21zM12 9v6M9 12h6',

@@ -13,8 +13,8 @@ import { type Actor } from '../result.ts'
 import { type Command } from '../commands/types.ts'
 import { apply } from '../reducer/index.ts'
 
-// Halle: Spalte 3 ist Mauer bis auf eine geschlossene Tür bei [3,1]; Truhe (verschlossen, Elixier) bei [1,3]
-// Nima als Schattenklinge (wie vor E-126): Schlossknacker als Klassenfähigkeit
+// Hall: column 3 is a wall except for one closed door at [3,1]; chest (locked, elixir) at [1,3]
+// Nima as Schattenklinge (as before E-126): Schlossknacker (lock picker) as a class ability
 const core = coreWithCharacters()
 const c = loadContent({
   ...core,
@@ -94,12 +94,12 @@ const B = 'figur:bram'
 const Y = 'figur:ysolde'
 const N = 'figur:nima'
 
-describe('Gegenstände (E-85)', () => {
-  it('Heiltrank: +10 HP, eine Ladung weniger, verbraucht die Aktion; bei einer Einheit am Boden steht sie auf – einmal pro Kampf', () => {
+describe('Items (E-85)', () => {
+  it('healing potion: +10 HP, one charge fewer, uses the action; on a unit on the ground it stands them up – once per fight', () => {
     let s = change(start(), B, { hp: 20, inventory: ['eisenschwert', 'heiltrank'], charges: { heiltrank: 3 } })
     s = game([{ type: 'use_item', id: B, item: 'heiltrank' }], s).state
     expect(s.units[B]).toMatchObject({ hp: 30, charges: { heiltrank: 2 }, hasActed: true })
-    // Ysolde am Boden, Bram ist neben ihr
+    // Ysolde on the ground, Bram is next to her
     s = change(s, B, { hasActed: false })
     s = change(s, Y, { hp: 0, downed: { kind: 'countdown', remaining: 2, carried: false } })
     s = game([{ type: 'use_item', id: B, item: 'heiltrank', target: Y }], s).state
@@ -109,13 +109,13 @@ describe('Gegenstände (E-85)', () => {
       ok: false,
       error: expect.stringMatching(/schon einmal/),
     })
-    // letzte Ladung: Gegenstand verschwindet
+    // last charge: the item disappears
     s = change(s, B, { hp: 20 })
     s = game([{ type: 'use_item', id: B, item: 'heiltrank' }], s).state
     expect(s.units[B]!.inventory).toEqual(['eisenschwert'])
   })
 
-  it('Glutwasser senkt Erstarrung; ohne Erstarrung gibt es nichts zu tun', () => {
+  it('Glutwasser lowers torpor; without torpor there is nothing to do', () => {
     let s = change(start(), N, { inventory: ['glutwasser'], charges: { glutwasser: 2 } })
     expect(attempt(s, { type: 'use_item', id: N, item: 'glutwasser' })).toMatchObject({ ok: false })
     s = change(s, N, { torpor: 2 })
@@ -124,27 +124,27 @@ describe('Gegenstände (E-85)', () => {
   })
 })
 
-describe('Tauschen (frei, 01 §3.2)', () => {
-  it('geben und nehmen mit dem Nachbarn, Ladungen wandern mit, kostet keine Aktion; ausgerüstete Waffe folgt', () => {
+describe('Swapping (free, 01 §3.2)', () => {
+  it('giving and taking with the neighbor, charges move along, costs no action; equipped weapon follows', () => {
     let s = change(start(), B, { inventory: [...(start().units[B]!.inventory ?? []), 'heiltrank'], charges: { heiltrank: 1 } })
     const brams = s.units[B]!.inventory!
     s = game([{ type: 'swap', id: B, withValue: Y, give: brams.indexOf('heiltrank') }], s).state
     expect(s.units[Y]!.inventory).toContain('heiltrank')
     expect(s.units[Y]!.charges).toMatchObject({ heiltrank: 1 })
     expect(s.units[B]!.hasActed).toBe(false)
-    // Bram gibt seine (einzige) ausgerüstete Waffe weg → Waffe wechselt auf die nächste, die er hat (oder bleibt)
+    // Bram gives away his (only) equipped weapon → weapon switches to the next one he has (or stays)
     const weapon = s.units[B]!.weapon
     s = game([{ type: 'swap', id: B, withValue: Y, give: s.units[B]!.inventory!.indexOf(weapon) }], s).state
     expect(s.units[Y]!.inventory).toContain(weapon)
-    // Nicht benachbart
+    // Not adjacent
     expect(attempt(s, { type: 'swap', id: B, withValue: N, give: 0 })).toMatchObject({ ok: false, error: expect.stringMatching(/nicht neben/) })
   })
 })
 
-describe('Retten und Absetzen', () => {
-  it('Tragen: Getragene verschwindet von der Karte, Retter hat halbe Spd/Dex; Absetzen auf ein freies Nachbarfeld', () => {
+describe('Rescue and setting down', () => {
+  it('Carrying: the carried one disappears from the map, the rescuer has half Spd/Dex; setting down on a free neighboring tile', () => {
     let s = start()
-    // ohne Ysoldes Lied des Mutes (Aura auf Nachbarn), die beim Tragen nicht mehr wirkt
+    // without Ysolde's Lied des Mutes (aura on neighbors), which no longer works while carrying
     const spd = combatUnit(c, change(s, Y, { active: false }), B).stats.spd
     s = game([{ type: 'rescue', id: B, target: Y }], s).state
     expect(s.units[Y]).toMatchObject({ active: false, carriedBy: B })
@@ -157,7 +157,7 @@ describe('Retten und Absetzen', () => {
     expect(s.units[B]!.carries).toBeNull()
   })
 
-  it('fällt die Trägerin, landet die getragene Einheit auf dem nächsten freien Feld', () => {
+  it('if the carrier falls, the carried unit lands on the nearest free tile', () => {
     let s = game([{ type: 'rescue', id: B, target: Y }], start()).state
     s = change(s, B, { hp: 0, downed: { kind: 'countdown', remaining: 2, carried: false } })
     const ev = dropCarried(c, s, [B])
@@ -167,8 +167,8 @@ describe('Retten und Absetzen', () => {
   })
 })
 
-describe('Türen, Truhen, Hebel (E-86)', () => {
-  it('eine geschlossene Tür sperrt den Weg, bis sie jemand öffnet', () => {
+describe('Doors, chests, levers (E-86)', () => {
+  it('a closed door blocks the way until someone opens it', () => {
     let s = change(start(), N, { x: 2, y: 1 })
     expect(moveRange(c, s, N).has('4,1')).toBe(false)
     s = game([{ type: 'interact', id: N, x: 3, y: 1 }], s).state
@@ -177,10 +177,10 @@ describe('Türen, Truhen, Hebel (E-86)', () => {
     expect(moveRange(c, s, N).has('4,1')).toBe(true)
   })
 
-  it('verschlossene Truhe: ohne Schlüssel nein, mit Dietrich ja (eine Ladung), Inhalt ins Inventar; Schlossknacker braucht nichts', () => {
+  it('locked chest: no without a key, yes with a lockpick (one charge), contents go into the inventory; Schlossknacker needs nothing', () => {
     let s = change(change(start(), B, { x: 1, y: 2 }), N, { x: 6, y: 6 })
     expect(attempt(s, { type: 'interact', id: B, x: 1, y: 3 })).toMatchObject({ ok: false, error: expect.stringMatching(/verschlossen/) })
-    // Nima hat hier Schlossknacker (siehe oben)
+    // Nima has Schlossknacker here (see above)
     expect(attempt(change(change(s, B, { x: 6, y: 6 }), N, { x: 1, y: 2 }), { type: 'interact', id: N, x: 1, y: 3 })).toMatchObject({ ok: true })
     s = change(s, B, { inventory: ['jorins_grossschwert', 'dietrich'], charges: { dietrich: 3 } })
     s = game([{ type: 'interact', id: B, x: 1, y: 3 }], s).state
@@ -192,15 +192,15 @@ describe('Türen, Truhen, Hebel (E-86)', () => {
     })
   })
 
-  it('Hebel: wird umgelegt und steht im Protokoll (die Wirkung bestimmt die SL)', () => {
+  it('lever: is flipped and appears in the log (the effect is up to the GM)', () => {
     const s = change(start(), B, { x: 0, y: 2 })
     const r = game([{ type: 'interact', id: B, x: 0, y: 3 }], s)
     expect(r.all[0]).toMatchObject({ type: 'object/opened', kind: 'lever' })
   })
 })
 
-describe('Fähigkeiten mit Wirkung (E-98)', () => {
-  it('Singen: nur auf Nachbarn, die schon gehandelt haben; sie dürfen noch einmal; Mamas Lied senkt die Erstarrung', () => {
+describe('Abilities with effect (E-98)', () => {
+  it('Singen: only on neighbors who have already acted; they may act once more; Mamas Lied lowers torpor', () => {
     let s = start()
     expect(actionAbilities(c, s, Y)).toContain('lied')
     expect(attempt(s, { type: 'use_ability', id: Y, ability: 'lied', target: B })).toMatchObject({ ok: false })
@@ -214,8 +214,8 @@ describe('Fähigkeiten mit Wirkung (E-98)', () => {
   })
 })
 
-describe('Inventar der Spielerfiguren übersteht die Begegnung', () => {
-  it('verbrauchte Ladungen gelten danach weiter', () => {
+describe('Inventory of the player characters survives the encounter', () => {
+  it('used-up charges still count afterwards', () => {
     const PIA: Actor = { role: 'player', id: 'p1', name: 'Pia' }
     let gameState = emptyState()
     const run = (a: Actor, b: Command) => {
@@ -243,7 +243,7 @@ describe('Inventar der Spielerfiguren übersteht die Begegnung', () => {
   })
 })
 
-describe('Kapitel, Wunden und Lager (E-33, E-100)', () => {
+describe('Chapter, wounds and camp (E-33, E-100)', () => {
   const PIA: Actor = { role: 'player', id: 'p1', name: 'Pia' }
   function mitPia() {
     let gameState = emptyState()
@@ -266,7 +266,7 @@ describe('Kapitel, Wunden und Lager (E-33, E-100)', () => {
     return { run: run, get: () => gameState, set: (s: GameState) => (gameState = s) }
   }
 
-  it('HP bleiben zwischen Begegnungen, Erstarrung endet mit dem Kampf (E-128); das Lager stellt alles wieder her', () => {
+  it('HP stay between encounters, torpor ends with the fight (E-128); camp restores everything', () => {
     const p = mitPia()
     p.run(GM_ROLE, { type: 'start_encounter', encounter: 'halle' })
     const max = p.get().units['figur:sf_pia']!.maxHp
@@ -283,7 +283,7 @@ describe('Kapitel, Wunden und Lager (E-33, E-100)', () => {
     expect(p.get().units['figur:sf_pia']).toMatchObject({ hp: max, torpor: 0 })
   })
 
-  it('Rückzug: 1 Wunde (−20 % max HP), mit 2 Wunden bis zum Lager nicht einsetzbar', () => {
+  it('Retreat: 1 wound (−20 % max HP), with 2 wounds not deployable until camp', () => {
     const p = mitPia()
     p.run(GM_ROLE, { type: 'start_encounter', encounter: 'halle' })
     const max = p.get().units['figur:sf_pia']!.maxHp
@@ -310,8 +310,8 @@ describe('Kapitel, Wunden und Lager (E-33, E-100)', () => {
   })
 })
 
-describe('Aufstellung und angeforderte Proben (E-103, E-104)', () => {
-  it('Aufstellung: nur auf Startfelder, Tausch mit Verbündeten; Handeln erst nach dem Kampfbeginn', () => {
+describe('Setup and requested checks (E-103, E-104)', () => {
+  it('Setup: only onto start tiles, swap with allies; acting only after the fight begins', () => {
     let s = game([{ type: 'start_encounter', encounter: 'halle', participants: ['bram', 'ysolde'], deployment: true }]).state
     expect(s.deployment).toEqual(['0,0', '0,1', '1,1', '0,2'])
     expect(s.targetAnnouncement).toBe(false)
@@ -325,7 +325,7 @@ describe('Aufstellung und angeforderte Proben (E-103, E-104)', () => {
     expect(attempt(s, { type: 'end_phase' })).toMatchObject({ ok: false })
     s = game([{ type: 'begin_combat' }], s).state
     expect(s.deployment).toBeNull()
-    // Zielansage (E-125): erst nach der Aufstellung, schließen geht einmal
+    // Target announcement (E-125): only after setup, closing works once
     expect(s.targetAnnouncement).toBe(true)
     s = game([{ type: 'close_target_announcement' }], s).state
     expect(s.targetAnnouncement).toBe(false)
@@ -334,7 +334,7 @@ describe('Aufstellung und angeforderte Proben (E-103, E-104)', () => {
     game([{ type: 'wait', id: B }], s)
   })
 
-  it('Probe anfordern: nur der gemeinte Spieler würfelt, die Chance rechnet der Server, die Anfrage ist danach weg', () => {
+  it('Request a check: only the player concerned rolls, the server computes the chance, the request is gone afterwards', () => {
     const ANNA: Actor = { role: 'player', id: 'p1', name: 'Anna' }
     const BEN: Actor = { role: 'player', id: 'p2', name: 'Ben' }
     let s = game([
@@ -354,12 +354,12 @@ describe('Aufstellung und angeforderte Proben (E-103, E-104)', () => {
   })
 })
 
-describe('Krit-Ausschnitt (E-107)', () => {
-  it('SL setzt Ausschnitte für Figuren- und Gegnerbilder; ungültige Werte, fremde Schlüssel und fremde Figuren werden abgelehnt', () => {
+describe('Crit crop (E-107)', () => {
+  it('GM sets crops for character and enemy images; invalid values, foreign keys and foreign characters are rejected', () => {
     const a = { x: 0.3, y: 0.05, w: 0.4, h: 0.25, form: 'circle' as const }
     let s = game([{ type: 'image_crop', key: 'krit_figur_ysolde', crop: a }]).state
     expect(s.crops?.krit_figur_ysolde).toEqual(a)
-    // Gesicht im Kampfgespräch (E-137): eigener Ausschnitt über dem Porträt
+    // Face in the combat dialogue (E-137): own crop above the portrait
     s = game([{ type: 'image_crop', key: 'gespraech_gegner_soeldner', crop: { ...a, form: 'square' } }], s).state
     expect(s.crops?.gespraech_gegner_soeldner?.form).toBe('square')
     expect(attempt(s, { type: 'image_crop', key: 'gespraech_karte_halle', crop: a })).toMatchObject({ ok: false })
@@ -375,14 +375,14 @@ describe('Krit-Ausschnitt (E-107)', () => {
   })
 })
 
-describe('Zug zurücknehmen (E-109)', () => {
+describe('Undo move (E-109)', () => {
   const P1: Actor = { role: 'player', id: 'p1', name: 'Anna' }
   const asRole = (s: GameState, b: Command, who: Actor = P1) => {
     const r = executeCommand(c, s, who, b, seededRng(1))
     if (!r.ok) return r.error
     return r.events.reduce((x, e) => apply(x, e), s)
   }
-  it('Spieler nehmen den Zug ihrer Einheit zurück und ziehen neu – nicht nach der Aktion, nicht für fremde Einheiten', () => {
+  it('players undo the move of their unit and move again – not after the action, not for other units', () => {
     const s0 = change(start(), Y, { playerId: 'p1' })
     const s1 = asRole(s0, { type: 'move', id: Y, x: 1, y: 2 }) as GameState
     expect(s1.units[Y]).toMatchObject({ x: 1, y: 2, hasMoved: true, before: [0, 1] })
@@ -394,7 +394,7 @@ describe('Zug zurücknehmen (E-109)', () => {
     const s4 = asRole(s3, { type: 'wait', id: Y }) as GameState
     expect(asRole(s4, { type: 'undo_turn', id: Y })).toMatch(/schon gehandelt/)
   })
-  it('besetztes altes Feld oder Tauschen danach sperren das Zurücknehmen', () => {
+  it('an occupied old tile or swapping afterwards block the undo', () => {
     let s = game([{ type: 'move', id: Y, x: 1, y: 2 }], start()).state
     s = change(s, B, { x: 0, y: 1 })
     expect(attempt(s, { type: 'undo_turn', id: Y })).toMatchObject({ ok: false, error: 'Das alte Feld ist inzwischen besetzt.' })
@@ -404,26 +404,26 @@ describe('Zug zurücknehmen (E-109)', () => {
   })
 })
 
-describe('Unterstützende Befehle (E-110)', () => {
+describe('Supporting commands (E-110)', () => {
   // Bram [0,0], Ysolde [0,1], Nima [1,1]
-  it('Stoßen schiebt den Verbündeten ein Feld weiter; nur der Stoßende hat gehandelt', () => {
+  it('Shove pushes the ally one tile further; only the one shoving has acted', () => {
     const s = game([{ type: 'support', id: B, target: Y, kind: 'shove' }], start()).state
     expect(s.units[Y]).toMatchObject({ x: 0, y: 2, hasActed: false })
     expect(s.units[B]).toMatchObject({ x: 0, y: 0, hasActed: true })
   })
-  it('Umstellen setzt den Verbündeten auf die andere Seite', () => {
+  it('Rearrange puts the ally on the other side', () => {
     const s = game([{ type: 'support', id: N, target: Y, kind: 'reposition' }], start()).state
     expect(s.units[Y]).toMatchObject({ x: 2, y: 1 })
     expect(s.units[N]).toMatchObject({ x: 1, y: 1 })
   })
-  it('Platztausch und Zurückziehen', () => {
+  it('Swap places and pull back', () => {
     let s = game([{ type: 'support', id: B, target: Y, kind: 'swap_places' }], start()).state
     expect([s.units[B]!.y, s.units[Y]!.y]).toEqual([1, 0])
     s = game([{ type: 'support', id: N, target: Y, kind: 'pull_back' }], start()).state
     expect(s.units[N]).toMatchObject({ x: 2, y: 1 })
     expect(s.units[Y]).toMatchObject({ x: 1, y: 1 })
   })
-  it('kein Feld frei, kein Nachbar oder ein Gegner → Fehler', () => {
+  it('no free tile, no neighbor or an enemy → error', () => {
     expect(attempt(start(), { type: 'support', id: N, target: Y, kind: 'shove' })).toMatchObject({ ok: false })
     expect(attempt(start(), { type: 'support', id: B, target: N, kind: 'shove' })).toMatchObject({ ok: false })
     const g = Object.values(start().units).find((u) => u.side === 'enemy')!

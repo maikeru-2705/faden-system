@@ -1,9 +1,9 @@
 /**
- * Kurze Erklärungen für Tooltips: Werte, Kampfwerte mit Formel, mentale Werte, Erstarrungsstufen.
- * Formeln wie in packages/rules/src/derive.ts und combat.ts; Werte wie in Spec 01 §1, Erstarrung wie in 04 §1.
+ * Short explanations for tooltips: stats, combat stats with formula, mental stats, torpor levels.
+ * Formulas as in packages/rules/src/derive.ts and combat.ts; stats as in spec 01 §1, torpor as in 04 §1.
  */
 
-/** Grundwerte (Schlüssel wie STAT_KEYS, dazu mov). */
+/** Base stats (keys like STAT_KEYS, plus mov). */
 export const STAT_EXPLANATION: Record<string, string> = {
   hp: 'Lebenspunkte: so viel Schaden verträgt die Figur. Bei 0 geht sie zu Boden.',
   str: 'Stärke: Angriff mit Schwert, Lanze, Axt, Bogen und Faust. Bestimmt auch die Statur (Str ÷ 5).',
@@ -17,7 +17,7 @@ export const STAT_EXPLANATION: Record<string, string> = {
   mov: 'Bewegung: so viele Felder pro Zug. Schweres Gelände kostet mehr.',
 }
 
-/** Kampfwerte – Schlüssel sind die angezeigten Namen (Statusbild und Figurenbogen). */
+/** Combat stats – keys are the displayed names (status screen and character sheet). */
 const COMBAT: Record<string, string> = {
   Angriff:
     'Angriff = Str (bei Magie Mag) + Macht der Waffe + Boni. Effektive Waffen zählen ihre Macht doppelt (super-effektiv dreifach).\nSchaden = Angriff − Schutz (bzw. Abwehr) des Ziels.',
@@ -37,7 +37,7 @@ COMBAT['Krit-Ausw.'] = COMBAT['Krit-Ausweichen']!
 COMBAT.Statur = COMBAT.Bld!
 export const COMBAT_EXPLANATION: Readonly<Record<string, string>> = COMBAT
 
-/** Mentale Werte (für Proben außerhalb des Kampfs). */
+/** Mental stats (for checks outside combat). */
 export const MENTAL_EXPLANATION: Record<string, string> = {
   Wissen: 'Wissen = Anlage + Klasse + (Mag + Dex) ÷ 3. Für Lore, Nachforschen, Rätsel und Erinnern.',
   Weisheit: 'Weisheit = Anlage + Klasse + (Res + Lck) ÷ 3. Für Wahrnehmung und Menschenkenntnis, und gegen Erstarrung.',
@@ -45,10 +45,10 @@ export const MENTAL_EXPLANATION: Record<string, string> = {
   Wunsch: 'Wunsch = Anlage + Klasse + (Cha + Lck) ÷ 3. Für Hoffnung, Inspiration und Vorstellungskraft, und gegen Leere.',
 }
 
-/** Erklärung zu einem angezeigten Namen (Kampf- oder mentaler Wert), sonst undefined. */
+/** Explanation for a displayed name (combat or mental stat), otherwise undefined. */
 export const explanation = (name: string): string | undefined => COMBAT_EXPLANATION[name] ?? MENTAL_EXPLANATION[name]
 
-/** Erstarrung (04 §1): Stufen 1–4, die Wirkungen addieren sich. */
+/** Torpor (04 §1): levels 1–4, the effects add up. */
 export const TORPOR_LEVELS: ReadonlyArray<{ level: number; short: string; text: string }> = [
   { level: 1, short: 'Treffer −10', text: 'Treffer −10 und −20 auf alle Proben (die SL rechnet es ein). Manche Gegner treffen Erstarrte härter.' },
   { level: 2, short: 'Mov halbiert', text: 'Bewegung halbiert (abgerundet).' },
@@ -59,14 +59,14 @@ export const TORPOR_LEVELS: ReadonlyArray<{ level: number; short: string; text: 
 export const TORPOR_REMOVAL =
   'Weg damit: Wachrütteln (Aktion einer benachbarten Figur, −1), ein Lied, das Erstarrung senkt, Benennen (−1 für alle Beteiligten), ein echtes Gefühl (−1, vergibt die SL) und nach dem Kampf bzw. im Lager. Heilung und Stäbe helfen nicht.'
 
-/** Was Erstarrung auf dieser Stufe bewirkt (alle Stufen bis dahin). */
+/** What torpor does at this level (all levels up to it). */
 export function torporEffect(level: number): string {
   return TORPOR_LEVELS.filter((s) => s.level <= level)
     .map((s) => s.short)
     .join(', ')
 }
 
-/** Tooltip-Text: aktuelle Stufe, ihre Wirkung, alle Stufen im Überblick, wie man sie loswird. */
+/** Tooltip text: current level, its effect, overview of all levels, how to get rid of it. */
 export function torporTooltip(level: number): string {
   const head = level > 0 ? `Erstarrung ${level} von 4: ${torporEffect(level)}.` : 'Keine Erstarrung.'
   const list = TORPOR_LEVELS.map((s) => `${s.level === level ? '▶' : '  '} Stufe ${s.level}: ${s.text}`).join('\n')

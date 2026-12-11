@@ -32,8 +32,8 @@ async function round(db: Database, imageDir?: string) {
   return { app, gm: gm }
 }
 
-describe('Inhalte in der Datenbank (E-141)', () => {
-  it('ein frischer Server startet leer; Gespeichertes übersteht einen Neustart', async () => {
+describe('Content in the database (E-141)', () => {
+  it('a fresh server starts empty; stored content survives a restart', async () => {
     const path = join(mkdtempSync(join(tmpdir(), 'faden-db-')), 'faden.db')
     const db1 = new Database(path)
     const { app, gm: gm } = await round(db1)
@@ -51,8 +51,8 @@ describe('Inhalte in der Datenbank (E-141)', () => {
   })
 })
 
-describe('Austausch: Export und Import (E-141)', () => {
-  it('Export bringt Abhängigkeiten und Bilder mit; Import zeigt eine Vorschau und übernimmt nur Gewähltes', async () => {
+describe('Exchange: export and import (E-141)', () => {
+  it('export includes dependencies and images; import shows a preview and takes over only what is selected', async () => {
     const sourceImages = mkdtempSync(join(tmpdir(), 'faden-bilder-a-'))
     const targetImages = mkdtempSync(join(tmpdir(), 'faden-bilder-b-'))
     const dbA = new Database(':memory:')
@@ -63,7 +63,7 @@ describe('Austausch: Export und Import (E-141)', () => {
         .statusCode,
     ).toBe(200)
 
-    // Nur die Spieler-Seite darf nicht
+    // Only the player side may not
     expect((await a.app.inject({ method: 'POST', url: '/api/gm/content/export', payload: {} })).statusCode).toBe(401)
     const ex = await a.app.inject({
       method: 'POST',
@@ -82,7 +82,7 @@ describe('Austausch: Export und Import (E-141)', () => {
     expect(file.content.characters).toEqual([])
     expect(Object.keys(file.images)).toEqual(['karte_traeumergaerten'])
 
-    // In eine leere Runde
+    // Into an empty game
     const b = await round(new Database(':memory:'), targetImages)
     const imp = (payload: object) => b.app.inject({ method: 'POST', url: '/api/gm/content/import', payload, headers: { cookie: b.gm } })
     expect((await imp({ file: { format: 'etwas' } })).statusCode).toBe(400)
@@ -95,12 +95,12 @@ describe('Austausch: Export und Import (E-141)', () => {
     expect(taken.json()).toMatchObject({ ok: true, taken: preview.preview.length, imageError: [] })
     expect(readdirSync(targetImages)).toEqual(['karte_traeumergaerten.png'])
 
-    // Noch einmal: alles gleich, nichts zu tun
+    // Once more: all the same, nothing to do
     const again = (await imp({ file: file })).json()
     expect(again.preview.every((v: { status: string }) => v.status === 'same')).toBe(true)
     expect((await imp({ file: file, take: true })).statusCode).toBe(400)
 
-    // Geänderte Karte: „vorhanden“, ersetzt nur, wenn ausgewählt
+    // Changed map: "existing", replaced only if selected
     const changed = structuredClone(file)
     changed.content.maps[0].name = 'Andere Gärten'
     const v2 = (await imp({ file: changed })).json()
@@ -110,7 +110,7 @@ describe('Austausch: Export und Import (E-141)', () => {
     const laterOn = (await b.app.inject({ method: 'POST', url: '/api/gm/content/export', payload: {}, headers: { cookie: b.gm } })).json()
     expect(laterOn.content.maps[0].name).toBe('Andere Gärten')
 
-    // Ungültiges wird nicht übernommen
+    // Invalid items are not imported
     const broken = structuredClone(file)
     broken.content.encounters[0].id = 'kaputt'
     broken.content.encounters[0].map = 'doesnotexist'
@@ -140,7 +140,7 @@ describe('Austausch: Export und Import (E-141)', () => {
 })
 
 describe('Einmaliger Umzug alter Inhalte-Ordner (E-141)', () => {
-  it('übernimmt einen Ordner einmal; Fehlerhaftes bleibt draußen', () => {
+  it('imports a folder once; faulty items stay out', () => {
     const dir = mkdtempSync(join(tmpdir(), 'faden-alt-'))
     cpSync(FIXTURES_DIR, dir, { recursive: true })
     const db = new Database(':memory:')

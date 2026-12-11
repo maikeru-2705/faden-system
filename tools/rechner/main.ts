@@ -1,6 +1,6 @@
 /**
- * Vorhersage-Rechner für den Papier-Playtest (Phase 3).
- * Nutzt den echten Regelkern und die echten Spieldaten; wird mit `npm run rechner` zu einer HTML-Datei gebündelt.
+ * Forecast calculator for the paper playtest (phase 3).
+ * Uses the real rules core and the real game data; bundled into an HTML file with `npm run rechner`.
  */
 import {
   forecast,
@@ -36,7 +36,7 @@ const fill = (select: HTMLSelectElement, items: Array<[string, string]>, keep = 
   if (keep && items.some(([v]) => v === prev)) select.value = prev
 }
 
-// One-Shot-Gegner mit ihrer Begegnungsstufe (für die Vorauswahl)
+// One-shot enemies with their encounter level (for the preselection)
 const ONE_SHOT_STUFE: Record<string, number> = {}
 for (const b of c.encounters.values()) {
   for (const g of [...b.enemies, ...b.reinforcement]) ONE_SHOT_STUFE[g.template] ??= g.level
@@ -68,7 +68,7 @@ const PROC_NAME: Record<ProcEffect, string> = {
   survive: 'überlebt mit 1 HP',
 }
 
-// ── Seiten (Angreifer / Verteidiger) ─────────────────────────────────────────
+// ── Sides (attacker / defender) ─────────────────────────────────────────
 type Side = 'a' | 'd'
 
 function sideRefs(s: Side) {
@@ -119,7 +119,7 @@ function syncSide(s: Side) {
   }
   fill(r.weapon, weaponsFor(r.unit.value))
   if (kind === 'enemy') {
-    // Waffe der Linie auf dieser Stufe vorwählen
+    // Preselect the line's weapon at this level
     const g = c.enemies.get(id)!
     const lvl = Number(r.level.value) || 1
     const step = [...g.line].reverse().find((l) => l.fromLevel <= lvl) ?? g.line[0]!
@@ -128,7 +128,7 @@ function syncSide(s: Side) {
       r.weapon.dataset.lvl = `${id}@${lvl}`
     }
   }
-  // Kampfkünste nur für Figuren und nur für die gewählte Waffenart
+  // Combat arts only for characters and only for the chosen weapon type
   const weaponKind = c.weapons.get(r.weapon.value)?.kind
   const arts: Array<[string, string]> =
     kind === 'character'
@@ -140,7 +140,7 @@ function syncSide(s: Side) {
       : []
   fill(r.art, [['', 'Normaler Angriff'], ...arts])
   r.artWrap.hidden = s !== 'a' || arts.length === 0
-  // „Mit ihm gesprochen“ nur bei Gegnern mit „Ich vergebe dir“
+  // "Mit ihm gesprochen" only for enemies with "Ich vergebe dir"
   const hasAssigned = kind === 'enemy' && c.enemies.get(id)!.abilities.includes('ich_vergebe_dir')
   r.spokenWrap.hidden = !hasAssigned
 }
@@ -179,7 +179,7 @@ function update() {
   const distance = Number($<HTMLSelectElement>('distanz').value)
   const artId = $<HTMLSelectElement>('a-kunst').value
   const weaponKind = artId ? toArt(c.combatArts.get(artId)!) : undefined
-  // Erstarrung 3+ beim Verteidiger: kein Gegenangriff (04 §1)
+  // Torpor 3+ on the defender: no counterattack (04 §1)
   const dTorpor = Number($<HTMLSelectElement>('d-erstarrung').value)
   const aTorpor = Number($<HTMLSelectElement>('a-erstarrung').value)
   const noCounter: SkillEffect = { type: 'rule', rule: 'no_enemy_counter' }
@@ -264,7 +264,7 @@ function attack() {
   result.textContent = `Ergebnis: ${current.a.name} ${r.attackerHp} HP · ${current.d.name} ${r.defenderHp} HP${r.defenderHp === 0 ? ` – ${current.d.name} ist am Boden` : ''}${r.attackerHp === 0 ? ` – ${current.a.name} ist am Boden` : ''}${r.forecast.kind ? ` · Haltbarkeit −${r.forecast.kind.uses}` : ''}`
   entry.append(result)
   log.prepend(entry)
-  // HP für den nächsten Schlagabtausch übernehmen
+  // Carry over HP for the next exchange of blows
   $<HTMLInputElement>('a-hp').value = String(r.attackerHp || 1)
   $<HTMLInputElement>('d-hp').value = String(r.defenderHp || 1)
   update()

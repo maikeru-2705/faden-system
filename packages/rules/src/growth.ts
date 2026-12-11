@@ -1,5 +1,5 @@
 /**
- * Wachstum und Stufenaufstieg – docs/specs/02-klassen-und-progression.md §5.
+ * Growth and level-up – docs/specs/02-klassen-und-progression.md §5.
  */
 import { floor, rollD100, type Rng } from '@faden/shared'
 import { STAT_KEYS, type Stats } from './types.ts'
@@ -8,11 +8,11 @@ export const MIN_STATS_PER_LEVEL = 2
 export const MAX_REROLLS = 3
 
 export interface LevelUpInput {
-  /** Effektives Wachstum in % (persönlich + Klasse + Boni). */
+  /** Effective growth in % (personal + class + bonuses). */
   growth: Stats
-  /** Persönliche Werte vor dem Aufstieg. */
+  /** Personal values before the level-up. */
   personal: Stats
-  /** Höchster erlaubter persönlicher Wert je Wert (= Klassenobergrenze − Klassenmodifikator). */
+  /** Highest allowed personal value per stat (= class cap − class modifier). */
   maxPersonal: Stats
 }
 
@@ -35,8 +35,8 @@ const raised = (g: Stats) => STAT_KEYS.filter((k) => g[k] > 0).length
 const total = (g: Stats) => STAT_KEYS.reduce((sum, k) => sum + g[k], 0)
 
 /**
- * Ein Stufenaufstieg. Steigen weniger als 2 Werte, wird bis zu 3-mal neu gewürfelt;
- * es gilt das beste Ergebnis (meiste gestiegene Werte, dann höchste Summe).
+ * One level-up. If fewer than 2 stats rise, it rerolls up to 3 times;
+ * the best result counts (most stats risen, then highest sum).
  */
 export function levelUp(input: LevelUpInput, rng: Rng): { gains: Stats; attempts: number } {
   let best = rollOnce(input, rng)
@@ -49,7 +49,7 @@ export function levelUp(input: LevelUpInput, rng: Rng): { gains: Stats; attempts
   return { gains: best, attempts }
 }
 
-/** Erwartungswert der Werte nach `levels` Aufstiegen (ohne Mindestgewinn-Effekt), für Balance-Rechnungen. */
+/** Expected value of the stats after `levels` level-ups (without the minimum-gain effect), for balance calculations. */
 export function expectedStats(base: Stats, growth: Stats, levels: number, maxPersonal?: Stats): Stats {
   const out = zero()
   for (const k of STAT_KEYS) {

@@ -1,6 +1,6 @@
 /**
- * Werkstatt: eigene Fähigkeiten und Kampftechniken (E-114). Gespeichert in der Datenbank (E-141),
- * IDs mit „eigen_“. Eingebaute sind nur zum Ansehen und Kopieren. Die SL verleiht sie auf dem Figurenbogen.
+ * Workshop: custom abilities and combat arts (E-114). Stored in the database (E-141),
+ * IDs with “eigen_”. Built-in ones can only be viewed and copied. The GM grants them on the character sheet.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { OWN_PREFIX, enemyUnit, RULES, PROC_EFFECTS, toArt, STATUSES, type Effect, type Ability, type CombatArtDef } from '@faden/content'
@@ -11,7 +11,7 @@ import { WEAPON_TYPE_NAME, STAT_LABEL } from '../figuren/bogen.ts'
 import { idFromName } from './werkzeuge.ts'
 import { Symbol } from '../Symbol.tsx'
 
-/** Gruppen der Liste: Fähigkeiten nach Herkunft (Waffenrang je Waffenart), Kampftechniken nach Waffenart; Eigene zuerst. */
+/** List groups: abilities by origin (weapon rank per weapon type), combat arts by weapon type; custom ones first. */
 const SOURCE_TITLE: Record<string, [trackTitle: string, hint: string]> = {
   personal: [
     'Persönlich',
@@ -41,7 +41,7 @@ function groupBy(xs: Entry[]): Array<{ key: string; title: string; hint?: string
     } else inward(`art:${x.kind}`, WEAPON_TYPE_NAME[x.kind], x)
   }
   const rankIndex = (x: Entry) => ('source' in x ? (x.weaponRank ? RANKS.indexOf(x.weaponRank.rank) : 0) : RANKS.indexOf(x.rank))
-  // Persönliche Linien zusammen: Grundfähigkeit, dann ihre Stufenfähigkeiten (E-123)
+  // Personal lines together: base ability, then its tier abilities (E-123)
   const line = (x: Entry) =>
     'source' in x && x.level ? `${content.abilities.get(x.level.from)?.name ?? x.level.from} ${String(x.level.startAt).padStart(3, '0')}` : `${x.name} 000`
   const order = [
@@ -64,7 +64,7 @@ function groupBy(xs: Entry[]): Array<{ key: string; title: string; hint?: string
     }))
     .sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
 }
-/** Kleine Marken an einem Listeneintrag: Rang, Klasse, Nutzung, Vorbild. */
+/** Small badges on a list entry: rank, class, usage, model. */
 function markers(x: Entry): string[] {
   if ('source' in x) {
     return [
@@ -80,7 +80,7 @@ function markers(x: Entry): string[] {
 type Kind = 'abilities' | 'combatArts'
 type Notice = { text: string; problems?: string[]; good?: boolean } | null
 
-/** Quellen, die man in der Werkstatt vergeben kann (Klassenfähigkeiten hängen an den Klassen-Daten). */
+/** Sources that can be assigned in the workshop (class abilities are tied to the class data). */
 const SOURCES: Array<[Ability['source'], string]> = [
   ['lore', 'Lore / Story (verleiht die SL)'],
   ['personal', 'Persönlich (Auswahl bei der Erschaffung; mit „ab Stufe“: Stufenfähigkeit einer Linie)'],
@@ -135,7 +135,7 @@ const EFFECT_NAME: Record<(typeof PROC_EFFECTS)[number], string> = {
 
 const signed = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n)}`
 
-/** Bedingung als Text, z. B. „Beim Angreifen mit Schwert“. */
+/** Condition as text, e.g. “When attacking with a sword”. */
 function conditionText(b: Extract<Effect, { type: 'combat' }>['condition']): string {
   if (!b) return ''
   const t: string[] = []
@@ -153,7 +153,7 @@ function conditionText(b: Extract<Effect, { type: 'combat' }>['condition']): str
   return s[0]!.toUpperCase() + s.slice(1) + ': '
 }
 
-/** Regeltext zu einem Effekt (Vorschlag für die Beschreibung). */
+/** Rules text for an effect (suggestion for the description). */
 export function effectText(e: Effect): string {
   switch (e.type) {
     case 'combat':
@@ -241,7 +241,7 @@ const emptyArt = (): CombatArtDef => ({
   description: '',
 })
 
-/** Kampfkunst ohne Standardwerte (kürzere Dateien). */
+/** Combat art without default values (shorter files). */
 function artData(k: CombatArtDef) {
   const out: Record<string, unknown> = { id: k.id, name: k.name, kind: k.kind, rank: k.rank, uses: k.uses }
   if (k.classId) out.classId = k.classId
@@ -566,7 +566,7 @@ function AbilityForm({ f, setF }: { f: Ability; setF: (f: Ability) => void }) {
   )
 }
 
-/** Eine Wirkung bearbeiten: häufige Arten mit Feldern, seltene als JSON. */
+/** Edit one effect: common kinds with fields, rare ones as JSON. */
 function EffectRow({ e, onChange, onDelete: onDelete }: { e: Effect; onChange: (e: Effect) => void; onDelete: () => void }) {
   const [json, setJson] = useState<string | null>(null)
   const num = (value: number | undefined, set: (n: number) => void, label: string) => (
@@ -758,7 +758,7 @@ function EffectRow({ e, onChange, onDelete: onDelete }: { e: Effect; onChange: (
               try {
                 onChange(JSON.parse(x.target.value) as Effect)
               } catch {
-                // erst bei gültigem JSON übernehmen
+                // only apply once the JSON is valid
               }
             }}
           />
@@ -1032,7 +1032,7 @@ function ArtForm({ k, setK }: { k: CombatArtDef; setK: (k: CombatArtDef) => void
   )
 }
 
-/** Beispielrechnung: Söldner Stufe 20 mit einer Waffe der Art gegen einen Soldaten Stufe 20, ohne und mit Kunst. */
+/** Example calculation: level 20 mercenary with a weapon of the type against a level 20 soldier, without and with the art. */
 function ArtPreview({ k }: { k: CombatArtDef }) {
   const weapon = [...content.weapons.values()].find((w) => w.kind === k.kind && !w.natural && (w.rank === 'E' || w.rank === 'D'))
   if (!weapon) return null

@@ -1,4 +1,4 @@
-/** Werkstatt: Bilder für die Kampfszene zuordnen (E-81). */
+/** Workshop: assign images for the combat scene (E-81). */
 import { useState } from 'react'
 import { CritImageManager } from '../Ausschnitt.tsx'
 import type { Command, GameState } from '@faden/game'

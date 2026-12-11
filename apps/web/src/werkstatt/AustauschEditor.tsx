@@ -1,6 +1,6 @@
 /**
- * Werkstatt: Inhalte austauschen (E-141). Export als eine JSON-Datei (Auswahl oder alles, optional mit Bildern),
- * Import mit Vorschau: neu, schon vorhanden (anders) oder gleich. Geprüft wird wie beim Speichern.
+ * Workshop: exchange content (E-141). Export as a single JSON file (selection or everything, optionally with images),
+ * import with a preview: new, already present (different) or identical. Validated the same way as on save.
  */
 import { useMemo, useState } from 'react'
 import { OWN_PREFIX } from '@faden/content'

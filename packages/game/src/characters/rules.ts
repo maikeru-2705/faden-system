@@ -1,7 +1,7 @@
 /**
- * Spielerfiguren (Meilenstein 2b, E-69 bis E-74): Erschaffung prüfen, freigegebene Figuren als
- * Inhalt bereitstellen, Fortschritt (EP, Rang-EP, Klassen-EP) und Stufenaufstiege.
- * Alles rein – Würfe kommen über `rng` herein und landen als Ereignis im Protokoll.
+ * Player characters (milestone 2b, E-69 to E-74): check creation, provide released characters as
+ * content, progress (XP, rank XP, class XP) and level-ups.
+ * Everything pure – rolls come in via `rng` and end up as an event in the log.
  */
 import type { Rng } from '@faden/shared'
 import { levelUp, MENTAL_KEYS, RANKS, STAT_KEYS, WEAPON_TYPES, type MovementRankType, type Rank, type Stats, type WeaponType } from '@faden/rules'
@@ -28,23 +28,23 @@ import {
 
 export type Aptitudes = Record<(typeof MENTAL_KEYS)[number], number>
 
-/** Was der Spieler bei der Erschaffung wählt (02 §2). */
+/** What the player chooses at creation (02 §2). */
 export interface Creation {
   name: string
   description: string
   origin: (typeof ORIGINS)[number]['id']
   background: (typeof BACKGROUNDS)[number]['id']
   baseClass: (typeof BASE_CLASSES)[number]
-  /** Verteilte Punkte je Wert (0–4; ein HP-Punkt = +2 HP). */
+  /** Distributed points per value (0–4; one HP point = +2 HP). */
   points: Stats
-  /** Persönliches Wachstum in % (Summe 350, je 5–90). */
+  /** Personal growth in % (sum 350, each 5–90). */
   growthRates: Stats
-  /** Anlagen ohne Herkunftsbonus (Summe 16, je 2–8). */
+  /** Aptitudes without origin bonus (sum 16, each 2–8). */
   aptitudes: Aptitudes
-  /** Persönliche Fähigkeit aus der Liste, oder null mit Freitext. */
+  /** Personal ability from the list, or null with free text. */
   personal: string | null
   personalText?: string
-  /** Zwei Waffenarten mit Talent. */
+  /** Two weapon types with talent. */
   talents: WeaponType[]
 }
 
@@ -52,46 +52,46 @@ export type CharacterStatus = 'submitted' | 'returned' | 'released'
 
 export interface CharacterState {
   id: string
-  /** Spieler-ID des Eigentümers (null = Figur der SL). */
+  /** Player ID of the owner (null = the GM's character). */
   owner: string | null
   ownerName: string
   status: CharacterStatus
-  /** Anmerkung der SL beim Zurückgeben. */
+  /** Note from the GM on returning. */
   comment?: string
   creation: Creation
-  // ── ab der Freigabe ──
+  // ── from release on ──
   level: number
   exp: number
-  /** Persönliche Werte (gewürfelt). */
+  /** Personal values (rolled). */
   stats: Stats
   classId: string
   rankExp: Partial<Record<WeaponType | MovementRankType, number>>
   classExp: Record<string, number>
-  /** Gegenstände; die erste Waffe ist ausgerüstet. */
+  /** Items; the first weapon is equipped. */
   inventory: string[]
-  /** Verbleibende Ladungen der Gegenstände (Heiltrank, Dietrich …). */
+  /** Remaining charges of the items (healing potion, lockpick …). */
   charges?: Record<string, number>
-  /** Meisterklassen, die die SL per Story-Bedingung freigegeben hat (02 §3). */
+  /** Master classes the GM has released via a story condition (02 §3). */
   storyUnlocked: string[]
-  /** Zustand seit dem letzten Lager (E-100). Fehlt: alles voll. */
+  /** State since the last camp (E-100). Missing: everything full. */
   chapter?: ChapterState
-  /** Belegte Slots (E-111). Fehlt: automatisch aus den gelernten (höchster Rang zuerst). */
+  /** Occupied slots (E-111). Missing: automatically from the learned ones (highest rank first). */
   equipped?: Slots
-  /** Von der SL verliehen (Story, Lore, eigene Fähigkeiten) bzw. entzogen (E-111). */
+  /** Granted by the GM (story, lore, own abilities) or withdrawn (E-111). */
   granted?: Slots
   revoked?: Slots
 }
 
-/** Was an einer Figur zu Fähigkeiten gespeichert wird (E-111); bei Erben das Einzige (E-115). */
+/** What is stored about a character's abilities (E-111); for heirs the only thing (E-115). */
 export type SlotChoice = Pick<CharacterState, 'equipped' | 'granted' | 'revoked'>
 
-/** Fähigkeiten und Kampftechniken, z. B. ausgerüstet oder gelernt. */
+/** Abilities and combat arts, e.g. equipped or learned. */
 export interface Slots {
   abilities: string[]
   arts: string[]
 }
 
-/** Was zwischen den Begegnungen eines Kapitels bleibt (E-33, E-100). */
+/** What remains between the encounters of a chapter (E-33, E-100). */
 export interface ChapterState {
   hp: number
   durability: Record<string, number>
@@ -99,13 +99,13 @@ export interface ChapterState {
   wounds: number
 }
 
-/** Max HP mit Wunden: −20 % je Wunde, abgerundet (01 §5.3). */
+/** Max HP with wounds: −20 % per wound, rounded down (01 §5.3). */
 export const maxHpWithWoundsOf = (max: number, wounds: number) => Math.max(1, Math.floor(max * (1 - 0.2 * wounds)))
 
-/** Ab so vielen Wunden kann eine Figur bis zum Lager nicht eingesetzt werden. */
+/** From this many wounds a character cannot be deployed until camp. */
 export const WOUND_LIMIT = 2
 
-// ── Erschaffung ──────────────────────────────────────────────────────────────
+// ── Creation ──────────────────────────────────────────────────────────
 
 export const emptyCreation = (): Creation => ({
   name: '',
@@ -120,7 +120,7 @@ export const emptyCreation = (): Creation => ({
   talents: [],
 })
 
-/** Persönliche Werte auf Stufe 1 aus der Grundlinie und den verteilten Punkten. */
+/** Personal values at level 1 from the baseline and the distributed points. */
 export function startValues(e: Creation): Stats {
   const g = CREATION.baseline
   const out = {} as Stats
@@ -128,7 +128,7 @@ export function startValues(e: Creation): Stats {
   return out
 }
 
-/** Anlagen mit Herkunftsbonus (+1 Wunsch bzw. Wille). */
+/** Aptitudes with origin bonus (+1 wish or will). */
 export function aptitudesWithOrigin(e: Creation): Aptitudes {
   const h = ORIGINS.find((x) => x.id === e.origin)
   const a = { ...e.aptitudes }
@@ -136,7 +136,7 @@ export function aptitudesWithOrigin(e: Creation): Aptitudes {
   return a
 }
 
-/** Fertigkeiten aus Herkunft und Hintergrund (ohne Doppelte). */
+/** Skills from origin and background (without duplicates). */
 export function skillsOf(e: Creation): string[] {
   const h = ORIGINS.find((x) => x.id === e.origin)
   const hg = BACKGROUNDS.find((x) => x.id === e.background)
@@ -145,7 +145,7 @@ export function skillsOf(e: Creation): string[] {
 
 const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0)
 
-/** Alle Grenzen aus 02 §2. Leere Liste = in Ordnung. */
+/** All limits from 02 §2. Empty list = fine. */
 export function checkCreation(c: Content, e: Creation): string[] {
   const p: string[] = []
   const E = CREATION
@@ -180,14 +180,14 @@ export function checkCreation(c: Content, e: Creation): string[] {
   return p
 }
 
-/** Startwaffe: erste Talent-Waffenart, die die Grundklasse führt. */
+/** Starting weapon: first talent weapon type that the base class wields. */
 export function startWeaponOf(k: CharClass, e: Pick<Creation, 'talents'>): string | undefined {
   const kinds = [...k.weapons.main, ...k.weapons.beside]
   const kind = e.talents.find((t) => kinds.includes(t))
   return kind ? START_WEAPON[kind] : undefined
 }
 
-/** Zustand einer Figur bei der Freigabe. */
+/** State of a character at release. */
 export function startProgress(
   c: Content,
   e: Creation,
@@ -205,7 +205,7 @@ export function startProgress(
   }
 }
 
-// ── Ränge, Meisterungen, Klassen ─────────────────────────────────────────────
+// ── Ranks, masteries, classes ─────────────────────────────────────────
 
 export function rankOf(ep: number): Rank {
   let r: Rank = 'E'
@@ -219,12 +219,12 @@ export function ranksOf(f: Pick<CharacterState, 'rankExp'>): Partial<Record<Weap
   return out
 }
 
-/** Gelernte Meisterungsfähigkeiten (bleiben nach dem Klassenwechsel, 02 §7). */
+/** Learned mastery abilities (remain after the class change, 02 §7). */
 export function masteriesOf(c: Content, f: Pick<CharacterState, 'classExp'>): string[] {
   return masteredClasses(c, f).flatMap((kid) => c.classes.get(kid)?.mastery ?? [])
 }
 
-/** Klassen, deren Klassen-EP für die Meisterung reichen (02 §3). */
+/** Classes whose class XP suffice for the mastery (02 §3). */
 export function masteredClasses(c: Content, f: Pick<CharacterState, 'classExp'>): string[] {
   return Object.entries(f.classExp)
     .filter(([kid, ep]) => {
@@ -236,7 +236,7 @@ export function masteredClasses(c: Content, f: Pick<CharacterState, 'classExp'>)
 
 const RANK_FOR_LEVEL: Partial<Record<CharClass['level'], Rank>> = { beginner: 'D', specialist: 'C', advanced: 'B', master: 'A' }
 
-/** Ist die Klasse für die Figur freigeschaltet? (02 §3) Gibt den Grund zurück, wenn nicht. */
+/** Is the class unlocked for the character? (02 §3) Returns the reason if not. */
 export function classUnlocked(c: Content, f: CharacterState, classIdOf: string): { free: boolean; reason?: string } {
   const k = c.classes.get(classIdOf)
   if (!k) return { free: false, reason: 'Unbekannte Klasse.' }
@@ -253,7 +253,7 @@ export function classUnlocked(c: Content, f: CharacterState, classIdOf: string):
   return { free: true }
 }
 
-/** Klassenboden: persönliche Werte unter der Mindestbasis der Klasse werden angehoben (02 §3). */
+/** Class floor: personal values below the class's minimum base are raised (02 §3). */
 export function withClassFloor(stats: Stats, k: CharClass): Stats {
   const out = { ...stats }
   for (const s of STAT_KEYS) {
@@ -263,12 +263,12 @@ export function withClassFloor(stats: Stats, k: CharClass): Stats {
   return out
 }
 
-// ── Als Inhalt für Kampf und Bogen ───────────────────────────────────────────
+// ── As content for combat and sheet ───────────────────────────────────
 
-/** Feste Gruppe der Spielerfiguren in der Figuren-Ansicht (keine Kategorie der SL, E-136). */
+/** Fixed group of the player characters in the characters view (not a GM category, E-136). */
 export const PLAYER_CHARACTERS = 'spielerfiguren'
 
-/** Spielerfigur als `Figur` ohne Slots (Grundlage für das Gelernte). */
+/** Player character as `Figur` without slots (basis for what is learned). */
 function characterWithoutSlots(c: Content, f: CharacterState): Character {
   const e = f.creation
   const hg = BACKGROUNDS.find((h) => h.id === e.background)
@@ -293,8 +293,8 @@ function characterWithoutSlots(c: Content, f: CharacterState): Character {
 }
 
 /**
- * Was die Figur gelernt hat (E-111): Meisterungen, Waffenrang-Fähigkeiten, Waffen- und Klassenkünste,
- * Verliehenes – ohne Entzogenes, ohne persönliche und Klassenfähigkeit (die gelten immer).
+ * What the character has learned (E-111): masteries, weapon rank abilities, weapon and class arts,
+ * granted – without withdrawn, without personal and class ability (those always apply).
  */
 export function characterLearned(c: Content, f: CharacterState): Slots {
   const chr = characterWithoutSlots(c, f)
@@ -309,7 +309,7 @@ export function characterLearned(c: Content, f: CharacterState): Slots {
   }
 }
 
-/** Belegte Slots: die gewählten, soweit noch gelernt; ohne Wahl die ersten gelernten (E-111). */
+/** Occupied slots: the chosen ones as far as still learned; without a choice the first learned (E-111). */
 export function equippedOf(c: Content, f: CharacterState, learned: Slots = characterLearned(c, f)): Slots {
   const maxK = artSlotsOf(c.classes.get(f.classId))
   if (!f.equipped) return { abilities: learned.abilities.slice(0, SLOTS.abilities), arts: learned.arts.slice(0, maxK) }
@@ -319,12 +319,12 @@ export function equippedOf(c: Content, f: CharacterState, learned: Slots = chara
   }
 }
 
-// ── Erben (E-115): feste Figuren aus den Daten, Slots und Verliehenes im Spielstand ─────
+// ── Heirs (E-115): fixed characters from the data, slots and granted things in the game state ─────
 
-/** Ist die ID ein Erbe bzw. eine vorgefertigte Figur der Daten (keine Spielerfigur)? */
+/** Is the ID an heir or a prefabricated character of the data (not a player character)? */
 export const isHeir = (c: Content, gameState: { characters: Record<string, unknown> }, id: string): boolean => c.characters.has(id) && !gameState.characters[id]
 
-/** Gelerntes eines Erben: aus Pfad und Rängen der Daten, dazu Verliehenes, ohne Entzogenes. */
+/** Learned things of an heir: from path and ranks of the data, plus granted, without withdrawn. */
 export function heirLearned(c: Content, base: Character, w: SlotChoice = {}): Slots {
   const always = new Set([base.personal, c.classes.get(base.path.at(-1)!)?.ability])
   const awayA = new Set(w.revoked?.abilities ?? [])
@@ -337,7 +337,7 @@ export function heirLearned(c: Content, base: Character, w: SlotChoice = {}): Sl
   }
 }
 
-/** Belegte Slots eines Erben: die gewählten, sonst die aus den Daten (soweit noch gelernt). */
+/** Occupied slots of an heir: the chosen ones, otherwise those from the data (as far as still learned). */
 export function heirEquipped(c: Content, base: Character, w: SlotChoice = {}, learned: Slots = heirLearned(c, base, w)): Slots {
   const choice = w.equipped ?? { abilities: base.equipped ?? learned.abilities, arts: base.combatArts }
   return {
@@ -346,13 +346,13 @@ export function heirEquipped(c: Content, base: Character, w: SlotChoice = {}, le
   }
 }
 
-/** Erbe mit den Slots aus dem Spielstand; Verliehenes zählt als Zusatz. */
+/** Heir with the slots from the game state; granted counts as an addition. */
 export function asHeir(c: Content, base: Character, w: SlotChoice): Character {
   const s = heirEquipped(c, base, w)
   return { ...base, equipped: s.abilities, combatArts: s.arts }
 }
 
-/** Gelerntes einer Spieler- oder Erben-Figur (für Befehle und Bogen). */
+/** Learned things of a player or heir character (for commands and sheet). */
 export function learnedOf(
   c: Content,
   gameState: { characters: Record<string, CharacterState>; heirSlots?: Record<string, SlotChoice> },
@@ -364,7 +364,7 @@ export function learnedOf(
   return base ? heirLearned(c, base, gameState.heirSlots?.[id]) : null
 }
 
-/** Freigegebene Spielerfigur als `Figur` der Spieldaten (für Kampfwerte, Bogen, Begegnungen). */
+/** Released player character as `Figur` of the game data (for combat values, sheet, encounters). */
 export function asCharacter(c: Content, f: CharacterState): Character {
   const slots = equippedOf(c, f)
   return { ...characterWithoutSlots(c, f), equipped: slots.abilities, combatArts: slots.arts }
@@ -373,8 +373,8 @@ export function asCharacter(c: Content, f: CharacterState): Character {
 const cache = new WeakMap<Content, WeakMap<object, WeakMap<object, Content>>>()
 const NO_HEIR_SLOTS = {}
 /**
- * Spieldaten plus freigegebene Spielerfiguren und die Slots der Erben (E-115). Zwischengespeichert
- * je Figuren- und Erben-Objekt, die sich nur ändern, wenn ein Figuren-Ereignis kommt.
+ * Game data plus released player characters and the heirs' slots (E-115). Cached
+ * per character and heir object, which only change when a character event comes.
  */
 export function withCharacters(c: Content, characters: Record<string, CharacterState>, heirSlots: Record<string, SlotChoice> = NO_HEIR_SLOTS): Content {
   let proC = cache.get(c)
@@ -394,9 +394,9 @@ export function withCharacters(c: Content, characters: Record<string, CharacterS
   return isNew
 }
 
-// ── Stufenaufstieg ───────────────────────────────────────────────────────────
+// ── Level-up ─────────────────────────────────────────────────────────
 
-/** Effektives Wachstum: persönlich + Klasse (02 §5). */
+/** Effective growth: personal + class (02 §5). */
 export function growthOf(c: Content, f: CharacterState): Stats {
   const k = c.classes.get(f.classId)!
   const out = {} as Stats
@@ -404,7 +404,7 @@ export function growthOf(c: Content, f: CharacterState): Stats {
   return out
 }
 
-/** Höchster persönlicher Wert = Klassenobergrenze − Klassenmodifikator. */
+/** Highest personal value = class cap − class modifier. */
 export function maxPersonalOf(k: CharClass): Stats {
   const out = {} as Stats
   for (const s of STAT_KEYS) out[s] = classCap(k, s) - (k.modifiers[s] ?? 0)
@@ -417,7 +417,7 @@ export function rollLevelUp(c: Content, f: CharacterState, rng: Rng): { gains: S
   return { gains: r.gains, attempts: r.attempts }
 }
 
-/** EP-Bonus aus Fähigkeiten (Effekt `ep`, z. B. „Lernbegierig“ +20 %): persönlich und ausgerüstet. */
+/** XP bonus from abilities (effect `ep`, e.g. "Lernbegierig" +20 %): personal and equipped. */
 export function expFactor(c: Content, f: CharacterState): number {
   const ids = [f.creation.personal ?? 'eigene', ...equippedOf(c, f).abilities]
   let percent = 0

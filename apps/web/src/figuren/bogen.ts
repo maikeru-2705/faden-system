@@ -1,4 +1,4 @@
-/** Werte für den Figurenbogen und den Markdown-Export (rein, ohne React). */
+/** Values for the character sheet and the Markdown export (pure, no React). */
 import {
   attackPower,
   attackSpeed,
@@ -66,31 +66,31 @@ export interface SheetData {
   skills: string[]
   ranks: Array<{ kind: (typeof WEAPON_TYPES)[number]; rank: string; exp: number; next: number | null; talent: boolean; unlocking: string | null }>
   movementRanks: Array<{ kind: MovementRankType; rank: string; exp: number; next: number | null }>
-  /** Wirksame Fähigkeiten: persönlich, Klasse, ausgerüstet. */
+  /** Effective abilities: personal, class, equipped. */
   abilities: Array<{ name: string; description: string }>
   personal: Entry
   classAbility: Entry | null
-  /** Lore und Talismane: gelten immer, ohne Slot (E-118). */
+  /** Lore and talismans: always apply, no slot (E-118). */
   more: Entry[]
-  /** Kampftechnik-Slots der Klasse (3 + Klassenbonus, E-117). */
+  /** Combat art slots of the class (3 + class bonus, E-117). */
   artSlots: number
-  /** Alles Gelernte mit Slot-Status (E-111). */
+  /** Everything learned with slot status (E-111). */
   learned: Entry[]
   arts: Entry[]
   inventory: Array<{ id: string; name: string; info: string }>
 }
 
-/** Eine Fähigkeit oder Kampfkunst auf dem Bogen. */
+/** An ability or combat art on the sheet. */
 export interface Entry {
   id: string
   name: string
   description: string
-  /** Herkunft, z. B. „Meisterung“, „Schwert C“, „Klasse Reiter“, „verliehen“. */
+  /** Origin, e.g. "Meisterung", "Schwert C", "Klasse Reiter", "verliehen". */
   source: string
   off: boolean
 }
 
-/** Woher eine gelernte Fähigkeit kommt. */
+/** Where a learned ability comes from. */
 export function abilitySource(c: Content, id: string, f?: SlotChoice): string {
   const x = c.abilities.get(id)
   if (!x) return ''
@@ -99,7 +99,7 @@ export function abilitySource(c: Content, id: string, f?: SlotChoice): string {
   return { class: 'Klasse', mastery: 'Meisterung', weapon_rank: 'Waffenrang', personal: 'Persönlich', lore: 'Lore', enemy: 'verliehen' }[x.source]
 }
 
-/** Werte-Zeile einer Kampfkunst. */
+/** Stats line of a combat art. */
 export function artInfo(c: Content, id: string): string {
   const k = c.combatArts.get(id)
   if (!k) return ''
@@ -113,7 +113,7 @@ export function artInfo(c: Content, id: string): string {
   return `${t.join(' · ')} – ${k.description}`
 }
 
-/** Was beim nächsten Rang dieser Waffenart dazukommt. */
+/** What is added at the next rank of this weapon type. */
 function unlocking(c: Content, f: { classId: string }, kind: (typeof WEAPON_TYPES)[number], rankValue: string): string | null {
   const nextOf = RANKS[RANKS.indexOf(rankValue as (typeof RANKS)[number]) + 1]
   if (!nextOf) return null
@@ -126,7 +126,7 @@ function unlocking(c: Content, f: { classId: string }, kind: (typeof WEAPON_TYPE
   return isNew.length ? `Bei ${nextOf}: ${isNew.join(', ')}` : null
 }
 
-/** Der Fähigkeiten-Teil des Bogens (E-111): persönlich, Klasse, Gelerntes mit Slot-Status. */
+/** The abilities part of the sheet (E-111): personal, class, learned with slot status. */
 export type AbilitiesData = Pick<SheetData, 'personal' | 'classAbility' | 'more' | 'artSlots' | 'learned' | 'arts'>
 
 function abilitiesData(
@@ -186,7 +186,7 @@ function abilitiesData(
   return { personal: personal, classAbility: classAbility, more: more, artSlots: artSlotsOf(k), learned: learned, arts: arts }
 }
 
-/** Kampfwerte einer Figur der Spieldaten (Spielerfigur oder Erbe). */
+/** Combat stats of a character from the game data (player character or heir). */
 function combatStats(c: Content, id: string, weapon: string | undefined, mov: number): Array<[string, number | string]> {
   const u = characterUnit(c, id)
   const w = u.weapon
@@ -214,7 +214,7 @@ function inventoryRow(c: Content, id: string, charges?: Record<string, number>):
   }
 }
 
-/** Bogen eines Erben (E-115): Werte aus den Daten, Slots aus dem Spielstand. */
+/** Sheet of an heir (E-115): stats from the data, slots from the game state. */
 export interface HeirSheetData extends AbilitiesData {
   id: string
   name: string
@@ -358,7 +358,7 @@ export function sheetData(c: Content, f: CharacterState): SheetData {
   }
 }
 
-/** Bogen als Markdown (für den Vault). */
+/** Sheet as Markdown (for the vault). */
 export function sheetMarkdown(c: Content, f: CharacterState): string {
   const d = sheetData(c, f)
   const z: string[] = []
@@ -390,7 +390,7 @@ export function sheetMarkdown(c: Content, f: CharacterState): string {
   return z.join('\n')
 }
 
-/** Erwartete persönliche Werte nach `stufen` Aufstiegen (grob: ohne Obergrenzen und Klassenwechsel). */
+/** Expected personal stats after `stufen` level-ups (rough: without caps and class changes). */
 export function expected(start: Stats, growthRates: Stats, levels: number): Stats {
   const out = {} as Stats
   for (const s of STAT_KEYS) out[s] = start[s] + Math.floor((Math.max(0, growthRates[s]) * levels) / 100)

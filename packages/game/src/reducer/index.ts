@@ -13,7 +13,7 @@ export function apply(gameState: GameState, ev: GameEvent): GameState {
   return exploredFree(out) ? withoutTurns(out) : out
 }
 
-/** Erkundung (E-132): keine Züge – wer etwas getan hat (Tür geöffnet, gezogen), darf gleich weiter. */
+/** Exploration (E-132): no turns – whoever has done something (opened a door, moved) may continue right away. */
 function withoutTurns(s: GameState): GameState {
   let changed = false
   const units: Record<string, UnitState> = {}
@@ -27,8 +27,8 @@ function withoutTurns(s: GameState): GameState {
 }
 
 /**
- * Bosse mit mehreren Handlungen je Phase (E-99): Wer gerade gehandelt hat und noch einen Zug übrig hat,
- * darf noch einmal handeln (Bewegung zählt für alle Züge zusammen).
+ * Bosses with several actions per phase (E-99): whoever has just acted and still has a turn left
+ * may act once more (movement counts for all turns together).
  */
 function moreTurns(before: GameState, laterOn: GameState): GameState {
   let out = laterOn
@@ -53,13 +53,13 @@ function applyRaw(gameState: GameState, ev: GameEvent): GameState {
   return s
 }
 
-/** Stand aus einer Ereignisfolge neu aufbauen (z. B. nach „Rückgängig“). */
+/** Rebuild the state from a sequence of events (e.g. after "Rückgängig", undo). */
 export function build(events: readonly GameEvent[], start: GameState = emptyState()): GameState {
   return events.reduce(apply, start)
 }
 
 /**
- * Like `aufbauen`, but an event that throws is skipped and reported instead of stopping the replay,
+ * Like `build`, but an event that throws is skipped and reported instead of stopping the replay,
  * so one bad entry in a stored log cannot keep the server from starting.
  */
 export function replayTolerant(events: readonly GameEvent[], onError: (index: number, error: unknown) => void, start: GameState = emptyState()): GameState {

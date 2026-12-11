@@ -1,6 +1,6 @@
 /**
- * Zielansage zu Kampfbeginn (E-125): Sieg und Niederlage für alle,
- * sobald die Aufstellung vorbei ist. Wer sie schließt, schließt sie für alle; danach startet die Musik der Begegnung.
+ * Target announcement at the start of combat (E-125): victory and defeat for everyone,
+ * as soon as deployment is over. Whoever closes it closes it for everyone; then the encounter music starts.
  */
 import { useRef, useState } from 'react'
 import { victoryState, type Command, type GameState } from '@faden/game'
@@ -21,7 +21,7 @@ export function TargetAnnouncement({ state: gameState, command: command }: { sta
     if (waiting) return
     setWaiting(true)
     const f = await command({ type: 'close_target_announcement' })
-    // Hat schon jemand anderes geschlossen, ist das kein Fehler
+    // If someone else has already closed it, that is not an error
     if (f && !f.startsWith('Gerade gibt es keine')) setError(f)
     setWaiting(false)
   }

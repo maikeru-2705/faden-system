@@ -1,5 +1,5 @@
 /**
- * Live-Verbindung zum Server: hält den Spielstand aktuell, schickt Befehle, verbindet neu.
+ * Live connection to the server: keeps the game state current, sends commands, reconnects.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { apply, emptyState, type Command, type StoredEvent, type MusicAction, type MusicTrack, type MusicState, type GameState } from '@faden/game'
@@ -25,18 +25,18 @@ export interface Game {
   log: StoredEvent[]
   presence: Presence
   error: string | null
-  /** Zählt hoch, sobald neue Karten/Begegnungen vom Server da sind. */
+  /** Counts up as soon as new maps/encounters arrive from the server. */
   contentVersion: number
-  /** Musik am Tisch (null = auf dem Server nicht eingerichtet). */
+  /** Music at the table (null = not set up on the server). */
   music: MusicData | null
-  /** Serverzeit minus eigene Uhr in ms (für den Gleichlauf der Musik). */
+  /** Server time minus own clock in ms (for keeping the music in sync). */
   clockOffset: number
   musicCommand: (a: MusicAction) => Promise<string | null>
-  /** Bilder der Kampfszene: Schlüssel → Version (E-81). */
+  /** Images of the combat scene: key → version (E-81). */
   images: Record<string, number>
-  /** Geteilte, von der SL gestaltete kritische Animationen. */
+  /** Shared critical animations designed by the GM. */
   critAnimations: CritAnimationsResponse
-  /** Schickt einen Befehl; löst mit dem Fehlertext auf oder mit null bei Erfolg. */
+  /** Sends a command; resolves with the error text, or null on success. */
   command: (b: Command) => Promise<string | null>
   undo: () => void
   clearError: () => void
@@ -59,7 +59,7 @@ export function useGame(): Game {
   const [log, setLog] = useState<StoredEvent[]>([])
   const [presence, setPresence] = useState<Presence>({ online: [], player: [] })
   const [error, setError] = useState<string | null>(null)
-  /** Zählt hoch, wenn Karten/Begegnungen neu vom Server kommen (für Neuberechnungen). */
+  /** Counts up when maps/encounters arrive anew from the server (for recalculations). */
   const [contentVersion, setContentVersion] = useState(0)
   const [music, setMusic] = useState<MusicData | null>(null)
   const [clockOffset, setClockOffset] = useState(0)
@@ -192,7 +192,7 @@ export function useGame(): Game {
         disconnected()
         if (!active) return
         if (ev.code === 4401 || ev.code === 4001) {
-          // nicht (mehr) angemeldet: zur Anmeldeseite
+          // no longer logged in: go to the login page
           location.href = '/'
           return
         }

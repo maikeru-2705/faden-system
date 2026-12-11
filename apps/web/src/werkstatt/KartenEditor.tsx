@@ -1,4 +1,4 @@
-/** Karten-Editor der Werkstatt (E-67, Spezifikation 07 §2). */
+/** Map editor of the workshop (E-67, specification 07 §2). */
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import type { GameMap } from '@faden/content'
 import { api, ApiError } from '../api.ts'
@@ -70,12 +70,12 @@ export const ZONE_COLOR: Record<Zone['kind'], string> = {
   area: '#6a7388',
 }
 
-/** Radierer = Ebene. */
+/** Eraser = layer. */
 const ERASER = 'ebene'
 
 interface EditorState {
   map: GameMap
-  /** Verschiebung seit dem letzten Speichern (Größe oben/links geändert) – Begegnungen ziehen beim Speichern mit. */
+  /** Offset since the last save (size changed at top/left) – encounters move along on save. */
   offset: { dx: number; dy: number }
 }
 
@@ -106,17 +106,17 @@ export function MapEditor({ images: images }: { contentVersion: number; images: 
   const [aspectRatio, setAspectRatio] = useState(1)
   const [hover, setHover] = useState<Tile | null>(null)
   const drag = useRef<{ start: Tile; zoneIn?: boolean } | null>(null)
-  // Zoomen: Mausrad, mittlere Maustaste verschiebt, zwei Finger zoomen/verschieben (links malt)
+  // Zooming: mouse wheel, middle button pans, two fingers zoom/pan (left paints)
   const view = useMapView(map ? widthOf(map) * Z : Z, map ? heightOf(map) * Z : Z, {
     dragWith: 'middle',
     oneFingerDrag: false,
     minWidth: 6 * Z,
   })
 
-  // Karte laden, wenn die Auswahl wechselt
+  // Load the map when the selection changes
   useEffect(() => {
     if (isNew) return
-    // Schon geladen (z. B. direkt nach dem Speichern, bevor der neue Stand vom Server da ist)
+    // Already loaded (e.g. right after saving, before the new state arrives from the server)
     if (history.value?.map.id === id) return
     const k = id ? content.maps.get(id) : undefined
     if (!k) {
@@ -131,10 +131,10 @@ export function MapEditor({ images: images }: { contentVersion: number; images: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, isNew])
 
-  // Vorlagebild-URL freigeben
+  // Release the template image URL
   useEffect(() => () => void (templateUrl && URL.revokeObjectURL(templateUrl)), [templateUrl])
 
-  // Tastatur: Strg+Z / Strg+Y, Werkzeug-Kürzel
+  // Keyboard: Ctrl+Z / Ctrl+Y, tool shortcuts
   useKeyLayer(
     (ev) => {
       if (inFormField(ev)) return false
@@ -189,7 +189,7 @@ export function MapEditor({ images: images }: { contentVersion: number; images: 
 
   const down = (ev: RPointerEvent<SVGSVGElement>) => {
     view.handler.onPointerDown(ev)
-    // Zweiter Finger: Zoomen statt Malen
+    // Second finger: zoom instead of paint
     if (view.pointerCount() > 1) {
       drag.current = null
       return
@@ -268,7 +268,7 @@ export function MapEditor({ images: images }: { contentVersion: number; images: 
     const removed: string[] = []
     const { dx, dy } = gameState.offset
     if (!isNew) {
-      // Begegnungen dieser Karte mitverschieben; Gegner, die danach außerhalb liegen, fallen weg
+      // Move the encounters of this map along; enemies that end up outside are dropped
       for (const b of content.encounters.values()) {
         if (b.map !== map.id) continue
         const v = moveEncounter(b, dx, dy, widthOf(map), heightOf(map))
@@ -937,7 +937,7 @@ function MapDelete({ id, onDeleted: onDeleted, setMessage: setMessage }: { id: s
   )
 }
 
-/** Gemaltes Kartenbild (E-105): liegt im Spiel unter dem Raster; die Geländefarben werden darüber abgeschwächt. */
+/** Painted map image (E-105): sits below the grid in the game; the terrain colors are toned down above it. */
 function MapImage({
   map: map,
   images: images,

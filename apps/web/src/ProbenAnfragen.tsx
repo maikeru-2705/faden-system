@@ -1,4 +1,4 @@
-/** Angeforderte Proben (E-103): Der Spieler sieht die Chance und würfelt selbst. */
+/** Requested checks (E-103): the player sees the chance and rolls themselves. */
 import { requestedCheck, type Command, type GameState } from '@faden/game'
 import type { Me } from './api.ts'
 import { contentFor } from './inhalt.ts'

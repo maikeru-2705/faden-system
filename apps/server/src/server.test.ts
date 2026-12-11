@@ -11,12 +11,12 @@ const PASSWORD = 'ein-sicheres-sl-passwort'
 let app: FastifyInstance
 let db: Database
 
-/** Testdaten (E-141) in die Datenbank; die Werkstatt liest und schreibt dort. */
+/** Test data (E-141) into the database; the workshop reads and writes there. */
 const fixturesInDb = () => {
   const t = loadContentFiles()
   db.writeContent(CONTENT_KINDS.flatMap((kind) => (t[kind] as Array<{ id: string }>).map((x) => ({ kind: kind, id: x.id, data: x }))))
 }
-/** Ein Eintrag aus der Datenbank (oder undefined). */
+/** An entry from the database (or undefined). */
 const fromDb = (kind: (typeof CONTENT_KINDS)[number], id: string) =>
   (db.loadContentRows()[kind] as Array<{ id: string } & Record<string, unknown>>).find((x) => x.id === id) as any
 
@@ -52,7 +52,7 @@ async function acceptInvitation(path: string, name?: string) {
   return app.inject({ method: 'POST', url: '/api/invitation', payload: { token, ...(name ? { name } : {}) } })
 }
 
-/** Echte WebSocket-Verbindung zum laufenden Server (Port wird beim Start vergeben). */
+/** Real WebSocket connection to the running server (port is assigned at startup). */
 let base = ''
 function connect(cookie?: string): Promise<WebSocket> {
   return new Promise((resolve, reject) => {
@@ -63,7 +63,7 @@ function connect(cookie?: string): Promise<WebSocket> {
   })
 }
 
-/** Wartet auf die nächste Nachricht eines bestimmten Typs. */
+/** Waits for the next message of a given type. */
 const buffer = new WeakMap<WebSocket, Array<Record<string, unknown>>>()
 const waiter = new WeakMap<WebSocket, Array<{ type: string; resolve: (m: Record<string, unknown>) => void }>>()
 function watch(ws: WebSocket) {
@@ -86,7 +86,7 @@ function nextOne(ws: WebSocket, type: string): Promise<Record<string, unknown>> 
   return new Promise((resolve) => waiter.get(ws)!.push({ type: type, resolve }))
 }
 
-describe('Anmeldung der Spielleitung', () => {
+describe('Login of the GM', () => {
   it('richtiges Passwort → Sitzungs-Cookie (httpOnly, SameSite=Lax)', async () => {
     const res = await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } })
     expect(res.statusCode).toBe(200)
@@ -106,13 +106,13 @@ describe('Anmeldung der Spielleitung', () => {
     expect(me.cookies.find((x) => x.name === LEGACY_COOKIE)?.value).toBe('')
   })
 
-  it('falsches Passwort → 401, kein Cookie', async () => {
+  it('wrong password → 401, no cookie', async () => {
     const res = await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: 'falsch' } })
     expect(res.statusCode).toBe(401)
     expect(cookieFrom(res)).toBe('')
   })
 
-  it('Anfragen von fremden Seiten werden abgewiesen', async () => {
+  it('requests from foreign sites are rejected', async () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/gm/login',
@@ -122,7 +122,7 @@ describe('Anmeldung der Spielleitung', () => {
     expect(res.statusCode).toBe(403)
   })
 
-  it('hinter einem Proxy: die eingetragene öffentliche Adresse gilt als eigener Ursprung', async () => {
+  it('behind a proxy: the configured public address counts as own origin', async () => {
     const proxyApp = await buildApp({ db, content, origins: ['https://pc.beispiel.ts.net'] })
     try {
       const request = (origin: string) =>
@@ -134,7 +134,7 @@ describe('Anmeldung der Spielleitung', () => {
     }
   })
 
-  it('Sicherheits-Header sind gesetzt', async () => {
+  it('security headers are set', async () => {
     const res = await app.inject({ method: 'GET', url: '/api/status' })
     expect(res.headers['referrer-policy']).toBe('no-referrer')
     expect(res.headers['content-security-policy']).toContain("default-src 'self'")
@@ -142,12 +142,12 @@ describe('Anmeldung der Spielleitung', () => {
 })
 
 describe('Einladungen', () => {
-  it('nur die SL kann einladen', async () => {
+  it('only the GM can invite', async () => {
     const res = await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name: 'Anna' } })
     expect(res.statusCode).toBe(401)
   })
 
-  it('Link annehmen → angemeldet als Spieler, Name änderbar', async () => {
+  it('accepting a link → logged in as player, name can be changed', async () => {
     const gm = await gmLogin()
     const { path: path } = await invitePlayerRoute(gm, 'Anna')
     expect(path).toMatch(/^\/invite\/[A-Za-z0-9_-]{40,}$/)
@@ -157,7 +157,7 @@ describe('Einladungen', () => {
     expect(me.json()).toMatchObject({ role: 'player', name: 'Anna K.' })
   })
 
-  it('der Token wird nicht im Klartext gespeichert', async () => {
+  it('the token is not stored in plain text', async () => {
     const gm = await gmLogin()
     const { path: path } = await invitePlayerRoute(gm, 'Anna')
     const token = path.split('/').pop()!
@@ -165,7 +165,7 @@ describe('Einladungen', () => {
     expect(lines[0]!.token_hash).not.toBe(token)
   })
 
-  it('widerrufen beendet Sitzungen und macht den Link ungültig; neuer Link geht wieder', async () => {
+  it('revoking ends sessions and invalidates the link; a new link works again', async () => {
     const gm = await gmLogin()
     const { id, path: path } = await invitePlayerRoute(gm, 'Ben')
     const session = cookieFrom(await acceptInvitation(path))
@@ -177,19 +177,19 @@ describe('Einladungen', () => {
     expect((await acceptInvitation(path)).statusCode).toBe(404)
   })
 
-  it('erfundene Links werden abgelehnt', async () => {
+  it('made-up links are rejected', async () => {
     expect((await acceptInvitation('/invite/' + 'x'.repeat(43))).statusCode).toBe(404)
   })
 })
 
-describe('Live-Spiel über WebSocket', () => {
-  it('ohne Anmeldung wird die Verbindung geschlossen', async () => {
+describe('Live game over WebSocket', () => {
+  it('without login the connection is closed', async () => {
     const ws = new WebSocket(base.replace('http', 'ws') + '/ws')
     const code = await new Promise<number>((r) => ws.on('close', (c) => r(c)))
     expect(code).toBe(4401)
   })
 
-  it('SL startet eine Begegnung, Spieler bewegt seinen Erben, beide sehen die Ereignisse', async () => {
+  it('GM starts an encounter, player moves their heir, both see the events', async () => {
     const gm = await gmLogin()
     const { id, path: path } = await invitePlayerRoute(gm, 'Anna')
     const playerCookie = cookieFrom(await acceptInvitation(path))
@@ -213,25 +213,25 @@ describe('Live-Spiel über WebSocket', () => {
     const playerWelcome = await nextOne(playerWs, 'welcome')
     expect((playerWelcome.state as { encounter: string }).encounter).toBe('oneshot_akt1_geschriebene')
 
-    // fremde Einheit: Fehler nur an den Spieler
+    // someone else's unit: error only to the player
     playerWs.send(JSON.stringify({ type: 'command', command: { type: 'wait', id: 'figur:bram' }, request: 'a1' }))
     expect(await nextOne(playerWs, 'error')).toMatchObject({ text: 'Bram wird nicht von dir gesteuert.', request: 'a1' })
 
-    // eigene Einheit bewegen: beide bekommen das Ereignis
+    // moving own unit: both get the event
     const atGm = nextOne(gmWs, 'events')
     playerWs.send(JSON.stringify({ type: 'command', command: { type: 'move', id: 'figur:ysolde', x: 5, y: 9 }, request: 'a2' }))
     const atPlayer = await nextOne(playerWs, 'events')
     expect(atPlayer.request).toBe('a2')
     expect(((await atGm).list as Array<{ event: { type: string } }>)[0]!.event).toMatchObject({ type: 'unit/moved', x: 5, y: 9 })
 
-    // Rückgängig (nur SL) setzt den Stand zurück
+    // Undo (GM only) resets the game state
     playerWs.send(JSON.stringify({ type: 'undo' }))
     expect(await nextOne(playerWs, 'error')).toMatchObject({ text: 'Nur die Spielleitung kann zurücknehmen.' })
     gmWs.send(JSON.stringify({ type: 'undo' }))
     const newState = (await nextOne(playerWs, 'state')).state as { units: Record<string, { x: number }> }
     expect(newState.units['figur:ysolde']!.x).toBe(0)
 
-    // Ereignisse sind gespeichert: neuer Server mit derselben DB hat denselben Stand
+    // Events are stored: a new server with the same DB has the same game state
     const app2 = await buildApp({ db, content })
     const base2 = await app2.listen({ port: 0, host: '127.0.0.1' })
     const ws3 = await new Promise<WebSocket>((res) => {
@@ -248,7 +248,7 @@ describe('Live-Spiel über WebSocket', () => {
     playerWs.terminate()
   })
 
-  it('verdeckte SL-Nachrichten sehen Spieler nicht', async () => {
+  it('players do not see hidden GM messages', async () => {
     const gm = await gmLogin()
     const { path: path } = await invitePlayerRoute(gm, 'Anna')
     const playerCookie = cookieFrom(await acceptInvitation(path))
@@ -269,7 +269,7 @@ describe('Live-Spiel über WebSocket', () => {
 })
 
 describe('Web-App ausliefern', () => {
-  it('SPA-Routen → index.html, fehlende Assets → 404, neue Builds ohne Neustart', async () => {
+  it('SPA routes → index.html, missing assets → 404, new builds without restart', async () => {
     const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs')
     const { tmpdir } = await import('node:os')
     const { join } = await import('node:path')
@@ -287,7 +287,7 @@ describe('Web-App ausliefern', () => {
       expect((await webApp.inject({ url: '/assets/alt.js' })).statusCode).toBe(200)
       expect((await webApp.inject({ url: '/assets/fehlt.js' })).statusCode).toBe(404)
       expect((await webApp.inject({ url: '/api/gibtsnicht' })).statusCode).toBe(404)
-      // Datei erst nach dem Start angelegt (neuer Build) → wird trotzdem ausgeliefert
+      // File created only after startup (new build) → is served anyway
       writeFileSync(join(root, 'assets', 'neu.js'), 'console.log(2)')
       const isNew = await webApp.inject({ url: '/assets/neu.js' })
       expect(isNew.statusCode).toBe(200)
@@ -298,7 +298,7 @@ describe('Web-App ausliefern', () => {
   })
 })
 
-describe('Werkstatt: Karten und Begegnungen speichern (E-66, E-68)', () => {
+describe('Workshop: saving maps and encounters (E-66, E-68)', () => {
   let workshop: FastifyInstance
   let workshopBase: string
 
@@ -340,7 +340,7 @@ describe('Werkstatt: Karten und Begegnungen speichern (E-66, E-68)', () => {
     description: 'Eine kleine Wiese.',
   }
 
-  it('SL speichert eine neue Karte: Datei geschrieben, alle Verbindungen bekommen den neuen Stand', async () => {
+  it('GM saves a new map: file written, all connections get the new state', async () => {
     const gm = await login()
     const s = await ws(gm)
     await nextOne(s, 'welcome')
@@ -353,7 +353,7 @@ describe('Werkstatt: Karten und Begegnungen speichern (E-66, E-68)', () => {
     s.close()
   })
 
-  it('ungültige Karte → 400 mit allen Problemen; ungültige ID → 400; Spieler → 401', async () => {
+  it('invalid map → 400 with all problems; invalid ID → 400; player → 401', async () => {
     const gm = await login()
     const broken = { ...newMap, rows: ['....', '.?#'] }
     const res = await workshop.inject({ method: 'PUT', url: '/api/gm/maps/kaputt', payload: broken, headers: { cookie: gm } })
@@ -366,14 +366,14 @@ describe('Werkstatt: Karten und Begegnungen speichern (E-66, E-68)', () => {
     expect(fromDb('maps', 'kaputt')).toBeUndefined()
   })
 
-  it('eine Karte, die eine Begegnung nutzt, lässt sich nicht löschen; eine ungenutzte schon', async () => {
+  it('a map used by an encounter cannot be deleted; an unused one can', async () => {
     const gm = await login()
     expect((await workshop.inject({ method: 'DELETE', url: '/api/gm/maps/traeumergaerten', headers: { cookie: gm } })).statusCode).toBe(409)
     await workshop.inject({ method: 'PUT', url: '/api/gm/maps/testwiese', payload: newMap, headers: { cookie: gm } })
     expect((await workshop.inject({ method: 'DELETE', url: '/api/gm/maps/testwiese', headers: { cookie: gm } })).statusCode).toBe(200)
   })
 
-  it('Begegnung speichern prüft Gegner gegen die Karte; die laufende Begegnung lässt sich nicht löschen', async () => {
+  it('saving an encounter checks enemies against the map; the running encounter cannot be deleted', async () => {
     const gm = await login()
     await workshop.inject({ method: 'PUT', url: '/api/gm/maps/testwiese', payload: newMap, headers: { cookie: gm } })
     const encounter = {
@@ -399,7 +399,7 @@ describe('Werkstatt: Karten und Begegnungen speichern (E-66, E-68)', () => {
     s.close()
   })
 
-  it('Spieler bekommen Begegnungen ohne Sonderregeln und Notizen, die SL mit', async () => {
+  it('players get encounters without special rules and notes, the GM with them', async () => {
     const gm = await login()
     const invitation = await workshop.inject({ method: 'POST', url: '/api/gm/players', payload: { name: 'Bea' }, headers: { cookie: gm } })
     const token = (invitation.json() as { path: string }).path.split('/').pop()!
@@ -417,7 +417,7 @@ describe('Werkstatt: Karten und Begegnungen speichern (E-66, E-68)', () => {
     expect(forGm.enemies.some((g) => g.note)).toBe(true)
     expect(forPlayer.rules).toEqual([])
     expect(forPlayer.enemies.some((g) => g.note)).toBe(false)
-    // Die gefilterten Inhalte müssen für Spieler gültig bleiben (sonst stürzt der Browser ab)
+    // The filtered content must stay valid for players (otherwise the browser crashes)
     const s = await ws(player)
     const raw = (await nextOne(s, 'welcome')).content as { maps: unknown[]; encounters: unknown[] }
     s.close()
@@ -427,15 +427,15 @@ describe('Werkstatt: Karten und Begegnungen speichern (E-66, E-68)', () => {
   })
 })
 
-describe('Werkstatt: mehrere Änderungen auf einmal', () => {
-  it('Karte und Begegnung zusammen: nur wenn beides passt, wird gespeichert', async () => {
+describe('Workshop: several changes at once', () => {
+  it('map and encounter together: saved only if both fit', async () => {
     fixturesInDb()
     const w = await buildApp({ db })
     try {
       const gm = cookieFrom(await w.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
       const map = fromDb('maps', 'traeumergaerten')
       const encounter = fromDb('encounters', 'oneshot_akt1_geschriebene')
-      // Eine Zeile oben einfügen, ohne die Begegnung zu verschieben → Gegner stehen falsch → abgelehnt
+      // Insert a row at the top without shifting the encounter → enemies are misplaced → rejected
       const higher = {
         ...map,
         rows: ['~'.repeat(map.rows[0].length), ...map.rows],
@@ -464,7 +464,7 @@ describe('Werkstatt: mehrere Änderungen auf einmal', () => {
       })
       expect(together.statusCode).toBe(200)
       expect(fromDb('maps', 'traeumergaerten').rows.length).toBe(map.rows.length + 1)
-      // PUT ohne Inhalt löscht nicht
+      // PUT without content does not delete
       expect((await w.inject({ method: 'PUT', url: '/api/gm/maps/traeumergaerten', headers: { cookie: gm } })).statusCode).toBe(400)
     } finally {
       await w.close()
@@ -472,8 +472,8 @@ describe('Werkstatt: mehrere Änderungen auf einmal', () => {
   })
 })
 
-describe('Spielerfiguren über WebSocket (2b)', () => {
-  it('Spieler reicht ein, SL gibt frei, beide sehen die Figur; Neuverbinden stellt sie wieder her', async () => {
+describe('Player characters over WebSocket (2b)', () => {
+  it('player submits, GM releases, both see the character; reconnecting restores it', async () => {
     const { emptyCreation } = await import('@faden/game')
     const gm = await gmLogin()
     const { path: path } = await invitePlayerRoute(gm, 'Cara')
@@ -505,7 +505,7 @@ describe('Spielerfiguren über WebSocket (2b)', () => {
 })
 
 describe('Sicherung (E-101)', () => {
-  it('nur die SL lädt eine SQLite-Kopie herunter', async () => {
+  it('only the GM downloads an SQLite copy', async () => {
     expect((await app.inject({ url: '/api/gm/backup' })).statusCode).toBe(401)
     const gm = await gmLogin()
     const r = await app.inject({ url: '/api/gm/backup', headers: { cookie: gm } })
@@ -515,8 +515,8 @@ describe('Sicherung (E-101)', () => {
   })
 })
 
-describe('Werkstatt: eigene Fähigkeiten und Kampfkünste (E-114)', () => {
-  it('SL legt eigene an (Datei, geprüft), eingebaute bleiben unantastbar, Löschen geht', async () => {
+describe('Workshop: custom abilities and combat arts (E-114)', () => {
+  it('GM creates custom ones (file, validated), built-in ones stay untouchable, deleting works', async () => {
     fixturesInDb()
     const w = await buildApp({ db })
     try {
@@ -534,13 +534,13 @@ describe('Werkstatt: eigene Fähigkeiten und Kampfkünste (E-114)', () => {
       ).toBe(200)
       expect(fromDb('abilities', 'eigen_lied_der_laterne')).toBeDefined()
       expect(contentFromDatabase(db).combatArts.get('eigen_funkenhieb')?.name).toBe('Funkenhieb')
-      // Eingebaute nicht überschreiben
+      // Do not overwrite built-in ones
       expect((await save([{ kind: 'abilities', id: 'zorn', data: ability }])).statusCode).toBe(400)
-      // Ungültige Effekte → 400 mit Problemen
+      // Invalid effects → 400 with problems
       const broken = await save([{ kind: 'abilities', id: 'eigen_kaputt', data: { ...ability, effects: [{ type: 'doesnotexist' }] } }])
       expect(broken.statusCode).toBe(400)
       expect(broken.json().problems.length).toBeGreaterThan(0)
-      // Spieler dürfen nicht
+      // Players may not
       expect((await w.inject({ method: 'POST', url: '/api/gm/content', payload: { changes: [] } })).statusCode).toBe(401)
       expect((await save([{ kind: 'combatArts', id: 'eigen_funkenhieb', data: null }])).statusCode).toBe(200)
       expect(fromDb('combatArts', 'eigen_funkenhieb')).toBeUndefined()
@@ -550,8 +550,8 @@ describe('Werkstatt: eigene Fähigkeiten und Kampfkünste (E-114)', () => {
   })
 })
 
-describe('Werkstatt: Figuren, Gegner und Kategorien (E-122, E-135, E-136)', () => {
-  it('SL ändert, legt an und löscht; Gebrauchtes und Unsinn werden abgelehnt', async () => {
+describe('Workshop: characters, enemies and categories (E-122, E-135, E-136)', () => {
+  it('GM edits, creates and deletes; items in use and nonsense are rejected', async () => {
     fixturesInDb()
     const base = contentFromDatabase(db)
     const w = await buildApp({ db })
@@ -565,7 +565,7 @@ describe('Werkstatt: Figuren, Gegner und Kategorien (E-122, E-135, E-136)', () =
       expect(isNew.characters.get('tavi')?.level).toBe(40)
       expect(isNew.characters.get('tavi')?.profile?.birthday).toBe('3. Sternmond')
       expect(isNew.characters.size).toBe(base.characters.size)
-      // Gegner tunen und einen neuen anlegen
+      // Tune enemies and create a new one
       const template = [...base.enemies.values()][0]!
       expect(
         (
@@ -577,17 +577,17 @@ describe('Werkstatt: Figuren, Gegner und Kategorien (E-122, E-135, E-136)', () =
       ).toBe(200)
       expect(contentFromDatabase(db).enemies.get(template.id)?.base.hp).toBe(template.base.hp + 5)
       expect(contentFromDatabase(db).enemies.get('testgegner')?.name).toBe('Testgegner')
-      // Ungültig: unbekannte Klasse im Pfad → 400 mit Problemen
+      // Invalid: unknown class in the path → 400 with problems
       const broken = await save([{ kind: 'characters', id: 'tavi', data: { ...tavi, path: ['doesnotexist'] } }])
       expect(broken.statusCode).toBe(400)
-      // Neue Kategorie, Gegner hineinschieben; eine Kategorie der falschen Art geht nicht
+      // New category, move enemies into it; a category of the wrong kind does not work
       expect((await save([{ kind: 'categories', id: 'banditen', data: { name: 'Banditen', kind: 'template', color: '#336699' } }])).statusCode).toBe(200)
       expect((await save([{ kind: 'enemies', id: 'testgegner', data: { ...template, name: 'Testgegner', category: 'banditen' } }])).statusCode).toBe(200)
       expect(contentFromDatabase(db).enemies.get('testgegner')?.category).toBe('banditen')
       expect((await save([{ kind: 'enemies', id: 'testgegner', data: { ...template, category: 'erben' } }])).statusCode).toBe(400)
-      // Eine Kategorie mit Einträgen lässt sich nicht löschen
+      // A category with entries cannot be deleted
       expect((await save([{ kind: 'categories', id: 'banditen', data: null }])).statusCode).toBe(400)
-      // Löschen: Datei weg; wer in einer Begegnung steht, bleibt
+      // Deleting: file gone; anyone in an encounter stays
       expect(
         (
           await save([

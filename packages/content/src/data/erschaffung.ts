@@ -1,10 +1,10 @@
 /**
- * Daten für die Figurenerschaffung (02 §2, E-72): Herkünfte, Hintergründe, Fertigkeiten.
- * Erstentwurf (O-05) – Namen und Listen darf die SL jederzeit ändern.
+ * Data for character creation (02 §2, E-72): origins, backgrounds, skills.
+ * First draft (O-05) – the GM may change names and lists at any time.
  */
 import { RANK_THRESHOLDS, type WeaponType } from '@faden/rules'
 
-/** Fertigkeiten für Proben (01 §6). Eine geübte Fertigkeit gibt +FERTIGKEIT_BONUS auf passende Proben. */
+/** Skills for checks (01 §6). A trained skill gives +FERTIGKEIT_BONUS on matching checks. */
 export const SKILLS = [
   { id: 'athletik', name: 'Athletik', hint: 'Klettern, Springen, Schwimmen, Kraftakte' },
   { id: 'heimlichkeit', name: 'Heimlichkeit', hint: 'Schleichen, Verstecken' },
@@ -22,7 +22,7 @@ export const SKILLS = [
 export type SkillId = (typeof SKILLS)[number]['id']
 export const SKILL_BONUS = 10
 
-/** Herkunft (Kampagnenregel: mindestens eine Figur pro Seite). */
+/** Origin (campaign rule: at least one character per side). */
 export const ORIGINS = [
   { id: 'wunsch', name: 'Wunschgeboren (Elyndra)', aptitude: 'wish', skill: 'lore_wunsch' },
   { id: 'wille', name: 'Willensgeboren (Durnmark)', aptitude: 'will', skill: 'lore_wille' },
@@ -41,10 +41,10 @@ export const BACKGROUNDS = [
 ] as const
 export type BackgroundId = (typeof BACKGROUNDS)[number]['id']
 
-/** Grundklassen der Erschaffung. */
+/** Base classes of creation. */
 export const BASE_CLASSES = ['rekrut', 'novize'] as const
 
-/** Startwaffe je Waffenart (Rang E); Magie lernt man als Zauber (E-121), dafür gibt es einen Heiltrank. */
+/** Starting weapon per weapon type (rank E); magic is learned as spells (E-121), so there is a healing potion instead. */
 export const START_WEAPON: Partial<Record<WeaponType, string>> = {
   sword: 'eisenschwert',
   lance: 'eisenlanze',
@@ -57,8 +57,8 @@ export const START_WEAPON: Partial<Record<WeaponType, string>> = {
 }
 
 /** Rang-EP-Schwellen (02 §6): E 0, D 20, C 50, B 100, A 170, S 260. */
-/** Rang-EP-Schwellen (02 §6); dieselben wie RANK_THRESHOLDS im Regelkern. */
+/** Rank EP thresholds (02 §6); the same as RANK_THRESHOLDS in the rules core. */
 export const RANK_EXP = RANK_THRESHOLDS
 
-/** Klassen-EP bis zur Meisterung je Klassenstufe (02 §7). */
+/** Class EP up to mastery per class tier (02 §7). */
 export const MASTERY_NEED = { base: 10, beginner: 20, specialist: 40, advanced: 60, master: 80, lore: 999 } as const

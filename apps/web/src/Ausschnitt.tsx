@@ -1,6 +1,6 @@
 /**
- * Krit-Ausschnitt (E-107): Aus dem Porträt (oder einer eigenen Nahaufnahme) einen Kreis oder ein Quadrat
- * ausschneiden, auf den die Krit-Einblendung zoomt. Gespeichert wird nur der Ausschnitt im Spielstand.
+ * Crit crop (E-107): cut a circle or a square out of the portrait (or a separate close-up)
+ * that the crit overlay zooms to. Only the crop is stored in the game state.
  */
 import { useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react'
 import type { Crop, Command, GameState } from '@faden/game'
@@ -10,7 +10,7 @@ import { useKeyLayer } from './hooks/useKeyLayer.ts'
 import { useDialogFocus } from './hooks/useDialogFocus.ts'
 import { dialogueCropKey } from '@faden/shared'
 
-/** Hintergrund-Stil, der genau den Ausschnitt zeigt; ohne Ausschnitt: oberer Bildteil (Gesicht bei Ganzkörperbildern). */
+/** Background style that shows exactly the crop; without a crop: upper part of the image (the face on full-body images). */
 export function cropStyle(url: string, a: Crop | null | undefined): CSSProperties {
   if (!a) return { backgroundImage: `url("${url}")`, backgroundSize: '260% auto', backgroundPosition: '50% 4%', backgroundRepeat: 'no-repeat' }
   return {
@@ -21,7 +21,7 @@ export function cropStyle(url: string, a: Crop | null | undefined): CSSPropertie
   }
 }
 
-/** Welches Bild nutzt die Krit-Einblendung? Nahaufnahme vor Porträt; dazu der Ausschnitt dieses Bildes. */
+/** Which image does the crit overlay use? Close-up before portrait; plus the crop of that image. */
 export function critImage(base: string, images: Record<string, number>, gameState: Pick<GameState, 'crops'>) {
   const crit = `krit_${base}`
   const key = images[crit] ? crit : images[base] ? base : null
@@ -30,8 +30,8 @@ export function critImage(base: string, images: Record<string, number>, gameStat
 }
 
 /**
- * Gesicht im Kampfgespräch (E-137): das Porträt wie auf der Marke, nicht die Krit-Nahaufnahme.
- * Eigener Ausschnitt unter `gespraech_<basis>`; ohne ihn der obere Bildteil. Ohne Porträt: die Nahaufnahme.
+ * Face in the combat dialogue (E-137): the portrait as on the marker, not the crit close-up.
+ * Own crop under `gespraech_<basis>`; without it the upper part of the image. Without a portrait: the close-up.
  */
 export function dialogueImage(base: string, images: Record<string, number>, gameState: Pick<GameState, 'crops'>) {
   if (!images[base]) {
@@ -47,7 +47,7 @@ export function dialogueImage(base: string, images: Record<string, number>, game
   }
 }
 
-/** Dialog: Rahmen ziehen, Größe ändern, Form wählen; rechts die Vorschau wie in der Einblendung. */
+/** Dialog: drag the frame, resize it, pick the shape; on the right the preview as in the overlay. */
 export function CropPicker({
   url,
   start,
@@ -64,7 +64,7 @@ export function CropPicker({
   const imageRef = useRef<HTMLImageElement>(null)
   const [measure, setMeasure] = useState<{ w: number; h: number } | null>(null)
   const [form, setForm] = useState<Crop['form']>(start?.form ?? 'circle')
-  // Rahmen in Anzeige-Pixeln: Mittelpunkt und Kantenlänge
+  // Frame in display pixels: center and edge length
   const [r, setR] = useState<{ cx: number; cy: number; g: number } | null>(null)
   const drag = useRef<{ x: number; y: number; cx: number; cy: number } | null>(null)
 
@@ -179,8 +179,8 @@ export function CropPicker({
 }
 
 /**
- * Verwaltung für eine Figur bzw. Gegnervorlage (Werkstatt und Bogen): Nahaufnahme hochladen/entfernen,
- * Ausschnitt wählen. `basis` ist der Porträt-Schlüssel („figur_ysolde“, „gegner_soldat“).
+ * Management for a character or enemy template (workshop and sheet): upload/remove close-up,
+ * choose the crop. `basis` is the portrait key ("figur_ysolde", "gegner_soldat").
  */
 export function CritImageManager({
   base: base,
@@ -199,7 +199,7 @@ export function CritImageManager({
   const [faceOpen, setFaceOpen] = useState(false)
   const k = critImage(base, images, gameState)
   const near = `krit_${base}`
-  // Gesicht im Kampfgespräch (E-137): nur mit Porträt einstellbar
+  // Face in the combat dialogue (E-137): only adjustable with a portrait
   const g = images[base] ? dialogueImage(base, images, gameState) : null
   return (
     <div className="krit-verwaltung">

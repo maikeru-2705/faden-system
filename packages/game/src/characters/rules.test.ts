@@ -13,7 +13,7 @@ import { type Command } from '../commands/types.ts'
 import { hitStatuses } from '../combat/attack.ts'
 import { apply, build } from '../reducer/index.ts'
 
-// Spieldaten + eine kleine Testkarte mit schwachen Gegnern
+// Game data + a small test map with weak enemies
 const c = loadContent({
   ...coreWithCharacters(),
   maps: [
@@ -82,13 +82,13 @@ const mira = (): Creation => ({
   talents: ['sword', 'bow'],
 })
 
-describe('Erschaffung prüfen (02 §2)', () => {
-  it('eine gültige Figur hat keine Probleme; Startwerte aus Grundlinie + Punkten', () => {
+describe('Check creation (02 §2)', () => {
+  it('a valid character has no problems; starting values from baseline + points', () => {
     expect(checkCreation(c, mira())).toEqual([])
     expect(startValues(mira())).toMatchObject({ hp: 22, str: 7, spd: 7, dex: 6, def: 6, mag: 4 })
   })
 
-  it('meldet jede verletzte Grenze', () => {
+  it('reports every violated limit', () => {
     const p = (e: Partial<Creation>) => checkCreation(c, { ...mira(), ...e }).join(' | ')
     expect(p({ name: ' ' })).toMatch(/Namen/)
     expect(p({ points: { ...mira().points, str: 5, hp: 0 } })).toMatch(/0 bis 4/)
@@ -103,17 +103,17 @@ describe('Erschaffung prüfen (02 §2)', () => {
   })
 })
 
-describe('Einreichen und Freigeben (E-69)', () => {
-  it('Spieler reicht ein, SL gibt zurück, Spieler überarbeitet, SL gibt frei', () => {
+describe('Submitting and releasing (E-69)', () => {
+  it('player submits, GM returns it, player revises, GM releases', () => {
     let { state: gameState } = game([[ANNA, { type: 'submit_character', creation: mira() }]])
     const f = gameState.characters.sf_mira_falk!
     expect(f).toMatchObject({ owner: 'p1', status: 'submitted' })
-    // Ben darf Annas Figur nicht ändern
+    // Ben may not change Anna's character
     expect(attempt(gameState, BEN, { type: 'submit_character', character: f.id, creation: mira() })).toMatchObject({
       ok: false,
       error: 'Das ist nicht deine Figur.',
     })
-    // Nur die SL gibt zurück
+    // Only the GM returns
     expect(attempt(gameState, ANNA, { type: 'return_character', character: f.id, comment: 'x' }).ok).toBe(false)
     ;({ state: gameState } = game([[GM_ROLE, { type: 'return_character', character: f.id, comment: 'Bitte mehr Hintergrund.' }]], seededRng(1), gameState))
     expect(gameState.characters[f.id]).toMatchObject({ status: 'returned', comment: 'Bitte mehr Hintergrund.' })
@@ -129,13 +129,13 @@ describe('Einreichen und Freigeben (E-69)', () => {
     expect(free).toMatchObject({ status: 'released', level: 1, exp: 0, classId: 'rekrut', inventory: ['eisenschwert'] })
     expect(free.stats).toEqual(startValues(mira()))
     expect(gameState.assignment[f.id]).toBe('p1')
-    // Als Figur der Spieldaten: Anlagen mit Herkunftsbonus (+1 Wille), Ränge E
+    // As a character of the game data: aptitudes with origin bonus (+1 will), ranks E
     const chr = withCharacters(c, gameState.characters).characters.get(f.id)!
     expect(chr.aptitudes.will).toBe(5)
     expect(chr.ranks.sword).toBe('E')
   })
 
-  it('Freitext-Fähigkeit: die SL ordnet bei der Freigabe eine vorhandene zu', () => {
+  it('free-text ability: the GM assigns an existing one on release', () => {
     const { state: gameState } = game([
       [ANNA, { type: 'submit_character', creation: { ...mira(), personal: null, personalText: 'Sieht im Dunkeln.' } }],
       [GM_ROLE, { type: 'release_character', character: 'sf_mira_falk', personal: 'wachsam' }],
@@ -149,15 +149,15 @@ const released = (): Array<[Actor, Command]> => [
   [GM_ROLE, { type: 'release_character', character: 'sf_mira_falk' }],
 ]
 
-describe('Im Kampf: EP, Rang-EP, Aufstieg (02 §5–§7)', () => {
-  it('ohne Angabe kämpfen die freigegebenen Spielerfiguren, nicht die Erben', () => {
+describe('In combat: XP, rank XP, level-up (02 §5–§7)', () => {
+  it('without specification the released player characters fight, not the heirs', () => {
     const { state: gameState } = game([...released(), [GM_ROLE, { type: 'start_encounter', encounter: 'uebung' }]])
     const characters = Object.values(gameState.units).filter((e) => e.side === 'player')
     expect(characters.map((e) => e.id)).toEqual(['figur:sf_mira_falk'])
     expect(characters[0]!.playerId).toBe('p1')
   })
 
-  it('Schlagabtausch mit Schaden gibt EP und Rang-EP (Talent +2, Hauptwaffe +1); 100 EP → Aufstieg', () => {
+  it('exchange of blows with damage gives XP and rank XP (talent +2, main weapon +1); 100 XP → level-up', () => {
     const { state: gameState } = game([
       ...released(),
       [GM_ROLE, { type: 'grant_exp', characters: ['sf_mira_falk'], amount: 95 }],
@@ -182,26 +182,26 @@ describe('Im Kampf: EP, Rang-EP, Aufstieg (02 §5–§7)', () => {
     expect(f).toMatchObject({ level: 2, exp: 5 })
     const g = (ev[1] as Extract<GameEvent, { type: 'character/leveled_up' }>).gains
     expect(f.stats.str).toBe(gameState.characters.sf_mira_falk!.stats.str + g.str)
-    // max. HP der Einheit steigt mit
+    // max HP of the unit rises with it
     expect(laterOn.units['figur:sf_mira_falk']!.maxHp).toBe(gameState.units['figur:sf_mira_falk']!.maxHp + g.hp)
-    // Mindestgewinn: mindestens 2 Werte (bis zu 3 Neuwürfe)
+    // Minimum gain: at least 2 values (up to 3 rerolls)
     expect(Object.values(g).filter((n) => n > 0).length).toBeGreaterThanOrEqual(2)
   })
 
-  it('echter Angriff über den Befehl: irgendwann trifft Mira und bekommt EP', () => {
+  it('real attack via the command: at some point Mira hits and gets XP', () => {
     let { state: gameState } = game([...released(), [GM_ROLE, { type: 'start_encounter', encounter: 'uebung' }]])
     let ep = 0
     for (let i = 0; i < 15 && ep === 0; i++) {
       const r = executeCommand(c, gameState, ANNA, { type: 'attack', id: 'figur:sf_mira_falk', target: 'g1' }, seededRng(100 + i))
       if (!r.ok) throw new Error(r.error)
       ep = r.events.filter((e) => e.type === 'character/progress').length
-      // Zug zurückgeben, HP auffüllen, nochmal
+      // Give the turn back, refill HP, try again
       gameState = apply(gameState, { type: 'gm/unit', id: 'figur:sf_mira_falk', patch: { hasActed: false } })
     }
     expect(ep).toBe(1)
   })
 
-  it('wer nicht mitkämpft, bekommt beim Beenden die Hälfte des Schnitts', () => {
+  it('whoever does not fight along gets half of the average on ending', () => {
     const ben: Creation = { ...mira(), name: 'Ben Ruß', talents: ['axe', 'lance'] }
     let { state: gameState } = game([
       ...released(),
@@ -216,8 +216,8 @@ describe('Im Kampf: EP, Rang-EP, Aufstieg (02 §5–§7)', () => {
   })
 })
 
-describe('Lager: Klassenwechsel und Inventar (E-73)', () => {
-  it('Bewegungsränge können wie Waffenränge trainiert werden', () => {
+describe('Camp: class change and inventory (E-73)', () => {
+  it('movement ranks can be trained like weapon ranks', () => {
     const { state: gameState } = game([
       ...released(),
       [GM_ROLE, { type: 'training', character: 'sf_mira_falk', kind: 'cavalry', amount: 20 }],
@@ -227,12 +227,12 @@ describe('Lager: Klassenwechsel und Inventar (E-73)', () => {
     expect(gameState.characters.sf_mira_falk!.rankExp.flier).toBe(10)
   })
 
-  it('Klassen sind erst mit Stufe und Rang frei; die SL darf trotzdem; nicht während einer Begegnung', () => {
+  it('classes only unlock with level and rank; the GM may anyway; not during an encounter', () => {
     let { state: gameState } = game(released())
     const f = () => gameState.characters.sf_mira_falk!
     expect(classUnlocked(c, f(), 'klingenlaeufer')).toEqual({ free: false, reason: 'ab Stufe 5' })
     expect(attempt(gameState, ANNA, { type: 'change_class', character: 'sf_mira_falk', classId: 'klingenlaeufer' })).toMatchObject({ ok: false })
-    // Stufe 5 und Rang D im Schwert
+    // Level 5 and rank D in sword
     ;({ state: gameState } = game(
       [
         [GM_ROLE, { type: 'grant_exp', characters: ['sf_mira_falk'], amount: 400 }],
@@ -246,10 +246,10 @@ describe('Lager: Klassenwechsel und Inventar (E-73)', () => {
     expect(classUnlocked(c, f(), 'jaeger')).toMatchObject({ free: false, reason: expect.stringMatching(/Rang D in Bogen/) })
     ;({ state: gameState } = game([[ANNA, { type: 'change_class', character: 'sf_mira_falk', classId: 'klingenlaeufer' }]], seededRng(1), gameState))
     expect(f().classId).toBe('klingenlaeufer')
-    // SL darf auch gesperrte Klassen setzen
+    // GM may also set locked classes
     ;({ state: gameState } = game([[GM_ROLE, { type: 'change_class', character: 'sf_mira_falk', classId: 'jaeger' }]], seededRng(1), gameState))
     expect(f().classId).toBe('jaeger')
-    // Nicht im Kampf
+    // Not in combat
     ;({ state: gameState } = game([[GM_ROLE, { type: 'start_encounter', encounter: 'uebung' }]], seededRng(1), gameState))
     expect(attempt(gameState, ANNA, { type: 'change_class', character: 'sf_mira_falk', classId: 'klingenlaeufer' })).toMatchObject({
       ok: false,
@@ -257,7 +257,7 @@ describe('Lager: Klassenwechsel und Inventar (E-73)', () => {
     })
   })
 
-  it('Inventar: ablegen in den Konvoi, nehmen, ausrüsten; mindestens 1, höchstens 5', () => {
+  it('Inventory: put down into the convoy, take, equip; at least 1, at most 5', () => {
     let { state: gameState } = game([...released(), [GM_ROLE, { type: 'give_item', character: 'sf_mira_falk', item: 'eisenbogen' }]])
     expect(gameState.characters.sf_mira_falk!.inventory).toEqual(['eisenschwert', 'eisenbogen'])
     ;({ state: gameState } = game([[ANNA, { type: 'inventory', character: 'sf_mira_falk', action: 'equip', index: 1 }]], seededRng(1), gameState))
@@ -273,7 +273,7 @@ describe('Lager: Klassenwechsel und Inventar (E-73)', () => {
     })
   })
 
-  it('Rückgängig: Stand ohne das letzte Ereignis ist der Stand davor', () => {
+  it('Rückgängig (undo): state without the last event is the state before', () => {
     const { all: all } = game([...released(), [GM_ROLE, { type: 'grant_exp', characters: ['sf_mira_falk'], amount: 150 }]])
     const before = build(all.slice(0, -1))
     const withoutLevelUp = build(all.slice(0, -2))
@@ -283,7 +283,7 @@ describe('Lager: Klassenwechsel und Inventar (E-73)', () => {
   })
 })
 
-describe('Fähigkeiten und Kampfkünste lernen und ausrüsten (E-111, E-112)', () => {
+describe('Learning and equipping abilities and combat arts (E-111, E-112)', () => {
   const learned = (all: GameEvent[]) => all.filter((e): e is Extract<GameEvent, { type: 'character/learned' }> => e.type === 'character/learned')
   const strike: Extract<GameEvent, { type: 'combat' }> = {
     type: 'combat',
@@ -297,7 +297,7 @@ describe('Fähigkeiten und Kampfkünste lernen und ausrüsten (E-111, E-112)', (
     durability: 0,
   }
 
-  it('Rang D und C im Training: Künste und Waffenrang-Fähigkeit werden gelernt und gemeldet; ohne Wahl automatisch ausgerüstet', () => {
+  it('rank D and C in training: arts and weapon rank ability are learned and reported; automatically equipped without a choice', () => {
     let { state: gameState, all: all } = game([...released(), [GM_ROLE, { type: 'training', character: 'sf_mira_falk', kind: 'sword', amount: 20 }]])
     expect(learned(all)).toEqual([expect.objectContaining({ arts: ['zornesschlag', 'nebelschlitzer'], reason: 'Training im Lager' })])
     let chr = withCharacters(c, gameState.characters).characters.get('sf_mira_falk')!
@@ -315,13 +315,13 @@ describe('Fähigkeiten und Kampfkünste lernen und ausrüsten (E-111, E-112)', (
     expect(isNew[0]!.abilities).toContain('rang_schwert_c')
     expect(isNew[0]!.arts).toEqual(['tiefer_fall', 'ruestungsriss', 'tigerhieb'])
     chr = withCharacters(c, gameState.characters).characters.get('sf_mira_falk')!
-    expect(chr.combatArts[0]).toBe('tiefer_fall') // höchster Rang zuerst
+    expect(chr.combatArts[0]).toBe('tiefer_fall') // highest rank first
     expect(chr.equipped).toContain('rang_schwert_c')
-    // Persönliche und Klassenfähigkeit gelten immer und belegen keinen Slot
+    // Personal and class ability always apply and occupy no slot
     expect(characterLearned(c, gameState.characters.sf_mira_falk!).abilities).not.toContain('ruhige_hand')
   })
 
-  it('Ausrüsten: nur Gelerntes, keine Doppelten; Spieler nur im Lager, die SL immer; Neues füllt freie Slots', () => {
+  it('Equip: only what is learned, no duplicates; players only at camp, the GM always; new things fill free slots', () => {
     let { state: gameState } = game([
       ...released(),
       [GM_ROLE, { type: 'training', character: 'sf_mira_falk', kind: 'sword', amount: 20 }],
@@ -338,7 +338,7 @@ describe('Fähigkeiten und Kampfkünste lernen und ausrüsten (E-111, E-112)', (
       gameState,
     ))
     expect(withCharacters(c, gameState.characters).characters.get('sf_mira_falk')!.combatArts).toEqual(['schweifschuss'])
-    // Neu Gelerntes kommt in die freien Slots dazu
+    // Newly learned things are added to the free slots
     ;({ state: gameState } = game(
       [
         [GM_ROLE, { type: 'training', character: 'sf_mira_falk', kind: 'sword', amount: 20 }],
@@ -349,13 +349,13 @@ describe('Fähigkeiten und Kampfkünste lernen und ausrüsten (E-111, E-112)', (
     ))
     expect(gameState.characters.sf_mira_falk!.equipped!.arts).toEqual(['schweifschuss', 'tiefer_fall', 'ruestungsriss'])
     expect(gameState.characters.sf_mira_falk!.equipped!.abilities).toContain('rang_schwert_c')
-    // Während einer Begegnung nur die SL
+    // During an encounter only the GM
     ;({ state: gameState } = game([[GM_ROLE, { type: 'start_encounter', encounter: 'uebung' }]], seededRng(1), gameState))
     expect(off({ arts: ['zornesschlag'] })).toMatchObject({ ok: false, error: expect.stringMatching(/Lager/) })
     expect(off({ arts: ['zornesschlag'] }, GM_ROLE)).toMatchObject({ ok: true })
   })
 
-  it('Ausgerüstete Kunst ist im Angriff nutzbar, abgelegte nicht', () => {
+  it('Equipped art is usable in an attack, a put-away one is not', () => {
     let { state: gameState } = game([
       ...released(),
       [GM_ROLE, { type: 'training', character: 'sf_mira_falk', kind: 'sword', amount: 20 }],
@@ -372,7 +372,7 @@ describe('Fähigkeiten und Kampfkünste lernen und ausrüsten (E-111, E-112)', (
     })
   })
 
-  it('Die SL verleiht und entzieht; Klassenfähigkeiten nicht; Spieler dürfen es nicht; Lore gilt ohne Slot', () => {
+  it('The GM grants and withdraws; class abilities not; players may not; lore applies without a slot', () => {
     let { state: gameState, all: all } = game([
       ...released(),
       [GM_ROLE, { type: 'grant_ability', character: 'sf_mira_falk', kind: 'ability', id: 'crescendo' }],
@@ -396,7 +396,7 @@ describe('Fähigkeiten und Kampfkünste lernen und ausrüsten (E-111, E-112)', (
       gameState,
     ))
     expect(characterLearned(c, gameState.characters.sf_mira_falk!).arts).toContain('rasender_sturm')
-    // Entziehen wirkt auch auf Abgeleitetes (Rang)
+    // Withdrawing also affects derived things (rank)
     ;({ state: gameState } = game(
       [
         [GM_ROLE, { type: 'training', character: 'sf_mira_falk', kind: 'sword', amount: 20 }],
@@ -411,7 +411,7 @@ describe('Fähigkeiten und Kampfkünste lernen und ausrüsten (E-111, E-112)', (
     expect(g.abilities).not.toContain('crescendo')
   })
 
-  it('Meisterung nach genug Klassen-EP wird gemeldet und bleibt nach dem Klassenwechsel', () => {
+  it('Mastery after enough class XP is reported and remains after the class change', () => {
     let { state: gameState } = game([...released(), [GM_ROLE, { type: 'start_encounter', encounter: 'uebung' }]])
     const all: GameEvent[] = []
     for (let i = 0; i < 10; i++) {
@@ -432,10 +432,10 @@ describe('Fähigkeiten und Kampfkünste lernen und ausrüsten (E-111, E-112)', (
   })
 })
 
-describe('Erben: Slots, Verleihen, Entziehen (E-115)', () => {
+describe('Heirs: slots, granting, withdrawing (E-115)', () => {
   const ysolde = (gameState: GameState) => withCharacters(c, gameState.characters, gameState.heirSlots).characters.get('ysolde')!
 
-  it('ohne Wahl gelten die Slots aus den Daten; die SL und der zugeteilte Spieler rüsten um, andere nicht', () => {
+  it('without a choice the slots from the data apply; the GM and the assigned player re-equip, others do not', () => {
     expect(ysolde(emptyState()).equipped).toEqual(c.characters.get('ysolde')!.equipped)
     let { state: gameState } = game([[GM_ROLE, { type: 'assign', character: 'ysolde', player: 'p1', playerName: 'Anna' }]])
     const choice: Command = {
@@ -448,11 +448,11 @@ describe('Erben: Slots, Verleihen, Entziehen (E-115)', () => {
     ;({ state: gameState } = game([[ANNA, choice]], seededRng(1), gameState))
     expect(ysolde(gameState).equipped).toEqual(['rang_wunschmagie_b', 'lied_des_mutes'])
     expect(ysolde(gameState).combatArts).toEqual(['tiefer_fall'])
-    // Nicht Gelerntes geht nicht
+    // Not learned things do not work
     expect(attempt(gameState, GM_ROLE, { ...choice, abilities: ['rang_axt_d'] } as Command).ok).toBe(false)
   })
 
-  it('Verleihen hält die Slots fest, legt Neues in freie Slots; Entziehen nimmt es wieder heraus', () => {
+  it('Granting records the slots, puts new things into free slots; withdrawing takes it out again', () => {
     let { state: gameState, all: all } = game([
       [GM_ROLE, { type: 'equip_abilities', character: 'ysolde', abilities: ['lied_des_mutes'], arts: [] }],
       [GM_ROLE, { type: 'grant_ability', character: 'ysolde', kind: 'ability', id: 'crescendo' }],
@@ -465,17 +465,17 @@ describe('Erben: Slots, Verleihen, Entziehen (E-115)', () => {
       gameState,
     ))
     expect(ysolde(gameState).equipped).toEqual(['lied_des_mutes'])
-    // Ohne eigene Wahl: die Daten-Slots werden beim Verleihen festgehalten (volle Slots bleiben voll)
+    // Without a choice of its own: the data slots are recorded on granting (full slots stay full)
     ;({ state: gameState, all: all } = game([[GM_ROLE, { type: 'grant_ability', character: 'bram', kind: 'art', id: 'rasender_hieb' }]]))
     expect(all.map((e) => e.type)).toEqual(['character/equipped', 'character/granted', 'character/learned'])
     expect(withCharacters(c, gameState.characters, gameState.heirSlots).characters.get('bram')!.combatArts).toEqual(c.characters.get('bram')!.combatArts)
-    // Spieler dürfen nicht verleihen
+    // Players may not grant
     expect(attempt(gameState, ANNA, { type: 'grant_ability', character: 'bram', kind: 'art', id: 'rasender_hieb' }).ok).toBe(false)
   })
 })
 
-describe('Kampfkunst mit Zurückstoßen (Rammbock, Stoßfaust)', () => {
-  it('stößt das Ziel 1 Feld vom Angreifer weg, wenn frei; sonst bleibt es stehen', () => {
+describe('Combat art with knockback (Rammbock, Stoßfaust)', () => {
+  it('pushes the target 1 tile away from the attacker if free; otherwise it stays put', () => {
     let { state: gameState } = game([...released(), [GM_ROLE, { type: 'start_encounter', encounter: 'uebung' }]])
     gameState = apply(gameState, { type: 'gm/unit', id: 'figur:sf_mira_falk', patch: { x: 0, y: 0 } })
     const cc = withCharacters(c, gameState.characters)
@@ -485,7 +485,7 @@ describe('Kampfkunst mit Zurückstoßen (Rammbock, Stoßfaust)', () => {
     const g1 = gameState.units.g1!
     expect(hitStatuses(cc, gameState, g1, gameState.units['figur:sf_mira_falk']!, hits, 1)).toMatchObject({ x: 2, y: 0 })
     expect(hitStatuses(cc, gameState, g1, gameState.units['figur:sf_mira_falk']!, hits, 0)).not.toHaveProperty('x')
-    // Feld dahinter besetzt → kein Stoß
+    // Tile behind occupied → no knockback
     const taken = apply(gameState, { type: 'gm/unit', id: 'figur:sf_mira_falk', patch: { x: 2, y: 0 } })
     expect(hitStatuses(cc, taken, g1, { ...taken.units['figur:sf_mira_falk']!, x: 0, y: 0 }, hits, 1)).not.toHaveProperty('x')
   })

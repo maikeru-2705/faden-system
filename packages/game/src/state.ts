@@ -1,6 +1,6 @@
 /**
- * Spielzustand einer laufenden Begegnung – Phase 4, Meilenstein 1.
- * Reine Daten (JSON-serialisierbar); verändert wird er nur über Ereignisse (events.ts).
+ * Game state of a running encounter – phase 4, milestone 1.
+ * Plain data (JSON-serializable); only changed through events (events.ts).
  */
 import type { DownedState } from '@faden/rules'
 import type { CharacterState, SlotChoice } from './characters/rules.ts'
@@ -14,146 +14,146 @@ export type Source = { kind: 'character'; id: string } | { kind: 'enemy'; templa
 export interface UnitState {
   id: string
   name: string
-  /** Kurzzeichen für die Marke auf der Karte (wie in Kampfkarten.md). */
+  /** Abbreviation for the marker on the map (as in Kampfkarten.md). */
   abbreviation: string
   source: Source
   side: Side
-  /** Auf der Karte? (false: Verstärkung noch nicht da, gefallen oder zurückgezogen) */
+  /** On the map? (false: reinforcement not yet here, fallen or retreated) */
   active: boolean
   x: number
   y: number
   hp: number
   maxHp: number
-  /** Ausgerüstete Waffe (ID). */
+  /** Equipped weapon (ID). */
   weapon: string
-  /** Haltbarkeit je Waffe (nur für Kampftechniken, E-13). */
+  /** Durability per weapon (only for combat arts, E-13). */
   durability: Record<string, number>
   torpor: number
   downed: DownedState | null
-  /** Durch Heilen am Boden schon einmal aufgestanden (1× pro Kampf, 01 §5.1). */
+  /** Has already stood up once after being healed on the ground (once per fight, 01 §5.1). */
   stoodUpUsed: boolean
   hasMoved: boolean
   hasActed: boolean
-  /** In diesem Zug verbrauchte Bewegung. */
+  /** Movement used this turn. */
   moved: number
-  /** Schlüssel der letzten Aktionen („waffe:…“, „kunst:…“, „keine“) – für „vorhersehbar“ (04 §3). */
+  /** Keys of the last actions ("waffe:…", "kunst:…", "keine") – for "predictable" (04 §3). */
   actions: string[]
-  /** Spieler, der die Einheit steuert (null = SL). */
+  /** Player who controls the unit (null = GM). */
   playerId: string | null
-  /** Was mit der Einheit zuletzt passiert ist, für die Anzeige (gefallen, zurückgezogen …). */
+  /** What last happened to the unit, for display (fallen, retreated …). */
   status: 'ready' | 'fallen' | 'retreated' | 'awaiting_deployment'
-  /** Verhalten aus der Begegnung (Gegner, E-79). Fehlt es: angreifen. */
+  /** Behavior from the encounter (enemies, E-79). Missing: attack. */
   behavior?: 'attack' | 'hold' | 'guard_area' | 'ignore'
-  /** Startfeld (für „bereich_bewachen“). */
+  /** Start tile (for "bereich_bewachen"). */
   start?: [number, number]
-  /** Verstärkung: ab welcher Runde, ggf. mit Bedingung (E-80). */
+  /** Reinforcement: from which round, possibly with a condition (E-80). */
   use?: { round: number; condition?: string }
-  /** Inventar während der Begegnung (Waffen und Gegenstände; Tauschen ändert es). Fehlt es: aus den Daten. */
+  /** Inventory during the encounter (weapons and items; swapping changes it). Missing: from the data. */
   inventory?: string[]
-  /** Verbleibende Ladungen der Gegenstände im Inventar. */
+  /** Remaining charges of the items in the inventory. */
   charges?: Record<string, number>
-  /** Trägt diese Einheit gerade (Retten, 01 §3.2)? */
+  /** Is this unit currently carrying someone (rescue, 01 §3.2)? */
   carries?: string | null
-  /** Wird diese Einheit getragen? (Sie ist dann nicht auf der Karte.) */
+  /** Is this unit being carried? (It is then not on the map.) */
   carriedBy?: string | null
-  /** Zeitlich begrenzte Zustände (E-98/E-99). */
+  /** Time-limited statuses (E-98/E-99). */
   statuses?: StatusEntry[]
-  /** Restbewegung nach der Aktion (Canto, E-99). */
+  /** Remaining movement after the action (Canto, E-99). */
   rest?: number
-  /** Feld vor dem Ziehen, solange der Zug noch zurückgenommen werden darf (E-109). */
+  /** Tile before moving, as long as the move may still be undone (E-109). */
   before?: [number, number] | null
-  /** Handlungen je Phase (Bosse, E-99) und davon noch übrig nach der ersten. */
+  /** Actions per phase (bosses, E-99) and how many of them are left after the first. */
   turnsPerPhase?: number
   turnsLeft?: number
-  /** Genutzte aktive Fähigkeiten dieser Begegnung (E-97): Anzahl und Runde des letzten Einsatzes. */
+  /** Active abilities used in this encounter (E-97): count and round of the last use. */
   uses?: Record<string, { count: number; round: number }>
-  /** Besiegte Gegner in dieser Begegnung („Beschleunigen“, E-123). */
+  /** Enemies defeated in this encounter ("Beschleunigen", E-123). */
   victories?: number
-  /** Auren mit Chance („Regieanweisung“, E-123): beim letzten Wurf zu Beginn der eigenen Phase ausgelöst. */
+  /** Auras with a chance ("Regieanweisung", E-123): triggered at the last roll at the start of the own phase. */
   auraActive?: boolean
-  /** Barriere (E-124): übrige Kreise, Punkte des äußeren, Punkte je Kreis, versiegelt. */
+  /** Barrier (E-124): circles left, points of the outer one, points per circle, sealed. */
   barrier?: { circles: number; points: number; max: number; sealed: boolean }
-  /** Steht überall zugleich (E-124). */
+  /** Stands everywhere at once (E-124). */
   everywhere?: boolean
-  /** Nummer in der Gegnerliste der Begegnung (für ihre Kampfgespräche, E-133). Die Texte selbst stehen nicht im Stand. */
+  /** Number in the encounter's enemy list (for their combat dialogues, E-133). The texts themselves are not in the state. */
   enemyNo?: number
 }
 
 export interface GameState {
-  /** Zähler der angewendeten Ereignisse. */
+  /** Counter of applied events. */
   seq: number
   encounter: string | null
   map: string | null
   round: number
   phase: Side
   units: Record<string, UnitState>
-  /** Erbe (Figur-ID) → Spieler-ID. Gilt auch zwischen Begegnungen. */
+  /** Heir (character ID) → player ID. Also applies between encounters. */
   assignment: Record<string, string | null>
   rules: {
-    /** One-Shot: kein Rückzug, stattdessen Erstarrung 4 (04 §11). */
+    /** One-shot: no retreat, torpor 4 instead (04 §11). */
     noRetreat: boolean
   }
-  /** Spielerfiguren (Entwürfe und freigegebene, E-69/E-70). */
+  /** Player characters (drafts and released ones, E-69/E-70). */
   characters: Record<string, CharacterState>
-  /** Erben (E-115): belegte Slots, Verliehenes und Entzogenes. Fehlt: wie in den Daten. */
+  /** Heirs (E-115): occupied slots, granted and withdrawn. Missing: as in the data. */
   heirSlots?: Record<string, SlotChoice>
-  /** Gemeinsamer Vorrat der Gruppe. */
+  /** The group's shared stock. */
   konvoi: string[]
-  /** EP je Spielerfigur in der laufenden Begegnung (für nicht eingesetzte Figuren, 02 §7). */
+  /** XP per player character in the running encounter (for characters not deployed, 02 §7). */
   encounterExp: Record<string, number>
-  /** Geöffnete Türen, Truhen, umgelegte Hebel dieser Begegnung ("x,y"). */
+  /** Opened doors, chests, flipped levers of this encounter ("x,y"). */
   opened: string[]
-  /** Kristallwolken dieser Begegnung (E-98). Fehlt: keine. */
+  /** Crystal clouds of this encounter (E-98). Missing: none. */
   clouds?: Cloud[]
-  /** Gerade gezeigte Szene (E-102): an = Spieler-IDs, null = alle. */
+  /** Scene currently shown (E-102): an = player IDs, null = everyone. */
   scene?: { id: string; on: string[] | null } | null
-  /** Offene Proben, die die SL angefordert hat (E-103). */
+  /** Open checks requested by the GM (E-103). */
   checkRequests?: CheckRequest[]
-  /** Aufstellung vor dem Kampf (E-104): Felder der Startzone; fehlt = der Kampf läuft. */
+  /** Setup before the fight (E-104): tiles of the start zone; missing = the fight is running. */
   deployment?: string[] | null
-  /** Zielansage zu Kampfbeginn (E-125): Sieg und Niederlage für alle, bis jemand sie schließt. */
+  /** Target announcement at fight start (E-125): victory and defeat for everyone until someone closes it. */
   targetAnnouncement?: boolean
   /**
-   * Ausgang der Begegnung (E-138): Sieg oder Niederlage steht fest. Die Karte ist gesperrt, alle sehen die
-   * Einblendung, bis die SL die Begegnung abschließt. auto = von selbst erkannt (Siegbedingung bzw. kein Held mehr).
+   * Outcome of the encounter (E-138): victory or defeat is decided. The map is locked, everyone sees the
+   * overlay until the GM closes the encounter. auto = detected automatically (victory condition or no hero left).
    */
   outcome?: Outcome | null
-  /** Die SL hat einen erkannten Ausgang zurückgenommen (E-138): in dieser Begegnung nicht mehr von selbst. */
+  /** The GM has undone a detected outcome (E-138): no longer detected automatically in this encounter. */
   outcomeOff?: boolean
-  /** Angekündigte Gambits (E-124): für alle sichtbar, bis die SL sie ausführt oder verwirft. */
+  /** Announced gambits (E-124): visible to everyone until the GM executes or discards them. */
   announcements?: Announcement[]
-  /** Bildausschnitte für die Krit-Einblendung (E-107), je Bildschlüssel; `gespraech_<basis>` = Gesicht im Kampfgespräch (E-137). */
+  /** Image crops for the crit overlay (E-107), per image key; `gespraech_<basis>` = face in the combat dialogue (E-137). */
   crops?: Record<string, Crop>
   /**
-   * Erkundung (E-132): Die Gruppe steht auf einer Erkundungskarte. Bleibt während eines Kampfs auf derselben
-   * Karte bestehen; nach dem Kampf geht es dort weiter. Fehlt: keine Erkundung.
+   * Exploration (E-132): the group is on an exploration map. Persists during a fight on the same
+   * map; after the fight it continues there. Missing: no exploration.
    */
   exploration?: Exploration | null
-  /** Kampfgespräche dieser Begegnung, die schon liefen („Gegner-ID|Figur-ID“, E-133). */
+  /** Combat dialogues of this encounter that have already run ("enemy ID|character ID", E-133). */
   dialoguesHeld?: string[]
 }
 
-/** Erkundung (E-132): Karte, aufgedeckte Bereiche (Zonen der Art „bereich“), Bewegung gesperrt? */
+/** Exploration (E-132): map, revealed areas (zones of kind "bereich"), movement locked? */
 export interface Exploration {
   map: string
   revealed: string[]
   locked: boolean
 }
 
-/** Spontaner Kampf auf einer Erkundungskarte ohne vorbereitete Begegnung (E-132). */
+/** Spontaneous fight on an exploration map without a prepared encounter (E-132). */
 export const SPONTANEOUS = 'spontan'
 
-/** Ausgang einer Begegnung (E-138). grund: die erfüllte Bedingung o. Ä., für die Einblendung. */
+/** Outcome of an encounter (E-138). grund: the fulfilled condition or similar, for the overlay. */
 export interface Outcome {
   kind: 'victory' | 'defeat'
   reason?: string
   auto?: boolean
 }
 
-/** Erkundung ohne laufenden Kampf (E-132): Figuren bewegen sich frei, ohne Züge. */
+/** Exploration without a running fight (E-132): characters move freely, without turns. */
 export const exploredFree = (s: GameState): boolean => !!s.exploration && !s.encounter
 
-/** Ein angekündigtes Gambit (E-124): Wer, welche Fähigkeit, welche Option (Richtung oder Feld) und die Felder. */
+/** An announced gambit (E-124): who, which ability, which option (direction or tile) and the tiles. */
 export interface Announcement {
   id: string
   from: string
@@ -163,7 +163,7 @@ export interface Announcement {
   round: number
 }
 
-/** Ausschnitt eines Bildes (E-107): Lage und Größe als Anteil von Breite und Höhe (0–1), Form. */
+/** Crop of an image (E-107): position and size as a fraction of width and height (0–1), shape. */
 export interface Crop {
   x: number
   y: number
@@ -172,11 +172,11 @@ export interface Crop {
   form: 'circle' | 'square'
 }
 
-/** Eine angeforderte Probe (E-103): Der Spieler der Figur würfelt sie selbst. */
+/** A requested check (E-103): the character's player rolls it themselves. */
 export interface CheckRequest {
   id: string
   character: string
-  /** Spieler, der würfeln soll (null = SL). */
+  /** Player who is to roll (null = GM). */
   player: string | null
   value: string
   difficulty: 'easy' | 'normal' | 'hard' | 'very_hard' | 'heroic'
@@ -201,10 +201,10 @@ export const emptyState = (): GameState => ({
   clouds: [],
 })
 
-/** Eine Einheit ist auf der Karte und kann handeln (nicht am Boden, nicht handlungsunfähig). */
+/** A unit is on the map and can act (not on the ground, not incapacitated). */
 export const canAct = (e: UnitState): boolean => e.active && e.downed === null && e.torpor < 4 && !hasStatus(e, 'incapacitated')
 
-/** Vorhersehbar: die letzten beiden Aktionen nutzten dieselbe Waffe bzw. Kunst (04 §3). */
+/** Predictable: the last two actions used the same weapon or art (04 §3). */
 export function isPredictable(e: UnitState): boolean {
   const n = e.actions.length
   if (n < 2) return false
@@ -212,7 +212,7 @@ export function isPredictable(e: UnitState): boolean {
   return a !== 'keine' && a === e.actions[n - 2]
 }
 
-/** Felder, die von Einheiten belegt sind (auch am Boden: der Körper blockiert das Feld). */
+/** Tiles occupied by units (also on the ground: the body blocks the tile). */
 export function occupancy(gameState: GameState, except?: string) {
   const player = new Set<string>()
   const enemy = new Set<string>()

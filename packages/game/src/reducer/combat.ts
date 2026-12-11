@@ -74,7 +74,7 @@ export const isCombatEvent = (ev: GameEvent): ev is CombatEvent => TYPES.has(ev.
 export function applyCombatEvent(s: GameState, ev: CombatEvent): GameState {
   switch (ev.type) {
     case 'unit/moved':
-      // Nach der Aktion: Restbewegung (Canto) verbraucht
+      // After the action: remaining movement (Canto) used up
       return withUnit(s, ev.id, (e) => ({
         ...e,
         x: ev.x,
@@ -115,7 +115,7 @@ export function applyCombatEvent(s: GameState, ev: CombatEvent): GameState {
           ...(f.x !== undefined && f.y !== undefined ? { x: f.x, y: f.y } : {}),
         }))
       }
-      // Siege zählen (E-123): wer im Kampf auf 0 HP fällt, zählt für die andere Seite des Kampfs
+      // Count victories (E-123): whoever falls to 0 HP in the fight counts for the other side of the fight
       for (const f of ev.follow) {
         const before = s.units[f.id]
         if (!before || before.hp <= 0 || f.hp > 0) continue
@@ -147,7 +147,7 @@ export function applyCombatEvent(s: GameState, ev: CombatEvent): GameState {
     case 'phase/changed': {
       const units: Record<string, UnitState> = {}
       for (const e of Object.values(s.units)) {
-        // Zustände, die mit der endenden Phase auslaufen, fallen weg; Restbewegung verfällt
+        // Statuses that expire with the ending phase drop out; remaining movement lapses
         const statuses = afterPhaseEnd(e.statuses, s.round, s.phase)
         const base = { ...e, ...(statuses !== e.statuses ? { statuses: statuses } : {}), ...(e.rest ? { rest: 0 } : {}) }
         units[e.id] =
@@ -157,7 +157,7 @@ export function applyCombatEvent(s: GameState, ev: CombatEvent): GameState {
         const e = units[b.id]
         if (e) units[b.id] = { ...e, downed: b.downedState, torpor: b.torpor, active: b.active, status: b.status }
       }
-      // Kristallwolken lösen sich nach ihrer letzten Runde auf
+      // Crystal clouds dissolve after their last round
       const clouds = s.clouds?.filter((w) => w.untilRound >= ev.round)
       return { ...s, phase: ev.phase, round: ev.round, units: units, ...(s.clouds ? { clouds: clouds } : {}) }
     }
@@ -192,7 +192,7 @@ export function applyCombatEvent(s: GameState, ev: CombatEvent): GameState {
       return next
     }
     case 'action/effect': {
-      // Wer wirkt, hat gehandelt; Nutzung zählen (E-97). Danach die Änderungen (auch an sich selbst).
+      // Whoever casts has acted; count the use (E-97). Then the changes (also to themselves).
       let next = withUnit(s, ev.from, (e) => ({
         ...e,
         hasActed: true,
@@ -231,7 +231,7 @@ export function applyCombatEvent(s: GameState, ev: CombatEvent): GameState {
       return next
     }
     case 'unit/swapped': {
-      // Nach dem Tauschen lässt sich der Zug nicht mehr zurücknehmen
+      // After swapping, the move can no longer be undone
       const next = withUnit(s, ev.a, (e) => ({ ...e, inventory: ev.inventoryA, charges: ev.chargesA, weapon: ev.weaponA, before: null }))
       return withUnit(next, ev.b, (e) => ({ ...e, inventory: ev.inventoryB, charges: ev.chargesB, weapon: ev.weaponB, before: null }))
     }
@@ -270,7 +270,7 @@ export function applyCombatEvent(s: GameState, ev: CombatEvent): GameState {
         durability: ev.charges ? e.durability : { ...e.durability, [ev.item]: e.durability[ev.item] ?? 0 },
       }))
     case 'action/used':
-      // Nutzung zählen (E-97); verbraucht = es war die Aktion der Einheit
+      // Count the use (E-97); used up = it was the unit's action
       return withUnit(s, ev.from, (e) => ({
         ...e,
         ...(ev.used ? { hasActed: true, actions: rememberAction(e, `aktion:${ev.ability}`) } : {}),

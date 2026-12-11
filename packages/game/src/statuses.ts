@@ -1,6 +1,6 @@
 /**
- * Zeitlich begrenzte Zustände von Einheiten (E-98/E-99): festgesetzt, handlungsunfähig, beschwert, markiert,
- * gestärkt, Tiergestalt. Erstarrung bleibt ein eigener Zähler (04 §1).
+ * Time-limited statuses of units (E-98/E-99): immobilized, incapacitated, burdened, marked,
+ * empowered, beast form. Torpor remains a separate counter (04 §1).
  */
 import type { Side, GameState } from './state.ts'
 
@@ -8,9 +8,9 @@ export type StatusKind = 'rooted' | 'incapacitated' | 'burdened' | 'marked' | 'e
 
 export interface StatusEntry {
   kind: StatusKind
-  /** Endet am Ende dieser Phase. Fehlt: bis er aufgehoben wird. */
+  /** Ends at the end of this phase. Missing: until removed. */
   until?: { round: number; phase: Side }
-  /** Wer ihn verursacht hat (Name, für Protokoll und Hinweiskarte). */
+  /** Who caused it (name, for the log and the hint card). */
   source?: string
 }
 
@@ -32,19 +32,19 @@ export const STATUS_TEXT: Record<StatusKind, string> = {
 
 export const hasStatus = (e: { statuses?: StatusEntry[] }, kind: StatusKind): boolean => !!e.statuses?.some((z) => z.kind === kind)
 
-/** Ende der nächsten eigenen Phase einer Seite (Reihenfolge je Runde: Spieler, dann Gegner). */
+/** End of a side's next own phase (order per round: players, then enemies). */
 export function nextPhaseEnd(gameState: Pick<GameState, 'round' | 'phase'>, side: Side): { round: number; phase: Side } {
   if (gameState.phase === side) return { round: gameState.round + 1, phase: side }
   return { round: side === 'enemy' ? gameState.round : gameState.round + 1, phase: side }
 }
 
-/** Ende der laufenden Phase. */
+/** End of the current phase. */
 export const thisPhaseEnd = (gameState: Pick<GameState, 'round' | 'phase'>) => ({ round: gameState.round, phase: gameState.phase })
 
-/** Ordnungszahl einer Phase (Spieler vor Gegner je Runde). */
+/** Ordinal of a phase (players before enemies each round). */
 const order = (b: { round: number; phase: Side }) => b.round * 2 + (b.phase === 'enemy' ? 1 : 0)
 
-/** Setzt einen Zustand (ersetzt einen gleichartigen; die spätere Dauer gewinnt, „ohne Ende“ schlägt alles). */
+/** Sets a status (replaces one of the same kind; the later duration wins, "no end" beats everything). */
 export function withStatus(list: StatusEntry[] | undefined, isNew: StatusEntry): StatusEntry[] {
   const old = (list ?? []).find((z) => z.kind === isNew.kind)
   let until = isNew.until
@@ -53,7 +53,7 @@ export function withStatus(list: StatusEntry[] | undefined, isNew: StatusEntry):
   return [...(list ?? []).filter((z) => z.kind !== isNew.kind), entry]
 }
 
-/** Zustände nach dem Ende der Phase (runde, phase): abgelaufene fallen weg. */
+/** Statuses after the end of the phase (runde, phase): expired ones drop out. */
 export function afterPhaseEnd(list: StatusEntry[] | undefined, round: number, phase: Side): StatusEntry[] | undefined {
   if (!list?.length) return list
   return list.filter((z) => !z.until || order(z.until) > order({ round: round, phase }))

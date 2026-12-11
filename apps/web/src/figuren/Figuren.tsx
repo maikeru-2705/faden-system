@@ -1,6 +1,6 @@
 /**
- * Ansicht „Figuren“. Spieler: eigene Figuren, der eigene Erbe (E-115), Erschaffung, Bogen.
- * SL: alles an einem Ort nach Kategorien (E-136) – Spielerfiguren, Erben, Begleiter, NSCs und Gegnervorlagen.
+ * "Figuren" view. Player: own characters, own heir (E-115), creation, sheet.
+ * GM: everything in one place by category (E-136) – player characters, heirs, companions, NPCs and enemy templates.
  */
 import { useEffect, useState } from 'react'
 import { checkCreation, type Command, type CharacterState, type GameState } from '@faden/game'
@@ -26,7 +26,7 @@ export function Characters(props: {
   return <PlayerCharacters {...props} />
 }
 
-/** Spielerfigur im Detail: Prüfen/Freigeben, Überarbeiten oder Bogen (für Spieler und SL). */
+/** Player character in detail: review/release, rework or sheet (for players and GM). */
 export function PlayerCharacterView({
   f,
   state: gameState,
@@ -77,13 +77,13 @@ function PlayerCharacters({
   const isGm = false
   const all = Object.values(gameState.characters)
   const visible = isGm ? all : [...all.filter((f) => f.owner === me.id), ...all.filter((f) => f.owner !== me.id && f.status === 'released')]
-  // Erben (E-115): Spieler sehen den, den sie spielen; die SL pflegt sie im FigurenEditor (E-136, Abschnitt „Im Spiel“)
+  // Heirs (E-115): players see the one they play; the GM maintains them in the character editor (E-136, section "Im Spiel")
   const heirs = isGm ? [] : [...content.characters.values()].filter((x) => !gameState.characters[x.id] && gameState.assignment[x.id] === me.id)
   const isHeir = (id: string | null) => !!id && heirs.some((x) => x.id === id)
   const [selection, setSelection] = useState<string | null>(visible[0]?.id ?? heirs[0]?.id ?? null)
   const [isNew, setIsNew] = useState(false)
   const [, setEdit] = useState(false)
-  /** IDs vor dem Einreichen einer neuen Figur – die neue wird gewählt, sobald sie vom Server kommt. */
+  /** IDs before submitting a new character – the new one is selected as soon as it comes from the server. */
   const [waitForNew, setWaitForNew] = useState<Set<string> | null>(null)
   useEffect(() => {
     if (!waitForNew) return
@@ -93,7 +93,7 @@ function PlayerCharacters({
       setWaitForNew(null)
     }
   }, [gameState.characters, waitForNew, isGm, me.id])
-  // Ohne (gültige) Auswahl: die erste eigene bzw. sichtbare Figur zeigen
+  // Without a (valid) selection: show the first own or visible character
   const selected = selection && (gameState.characters[selection] || isHeir(selection)) ? selection : (visible[0]?.id ?? heirs[0]?.id ?? null)
   const f = selected ? gameState.characters[selected] : undefined
   const c = contentFor(gameState)

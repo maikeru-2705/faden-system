@@ -1,6 +1,6 @@
 /**
- * Vorhersage und Schlagabtausch – docs/specs/01-kernregeln.md §2.1, §2.2;
- * Fähigkeiten und Kampfkünste – docs/specs/03-waffen-gegenstaende-faehigkeiten.md §5, §6.
+ * Forecast and exchange of blows – docs/specs/01-kernregeln.md §2.1, §2.2;
+ * Abilities and combat arts – docs/specs/03-waffen-gegenstaende-faehigkeiten.md §5, §6.
  */
 import { clamp, floor, rollD100, type Rng } from '@faden/shared'
 import {
@@ -19,37 +19,37 @@ import {
 import { evaluateSkills, type CombatArt, type EvaluatedSkills, type ProcEffect, type Status } from './skills.ts'
 import type { CombatBonus, CombatUnit, DamageKind, Weapon } from './types.ts'
 
-/** Nachsetzen ab diesem AT-Vorsprung (E-10, 01 §2.1). */
+/** Follow-up from this AT lead (E-10, 01 §2.1). */
 export const FOLLOW_UP_THRESHOLD = 4
-/** Krit-Schaden = Schaden × 3 → Zuschlag +2 (Multiplikatoren werden addiert). */
+/** Crit damage = damage × 3 → surcharge +2 (multipliers are added). */
 export const CRIT_BONUS = 2
 
 export interface SideForecast {
-  /** Schaden eines normalen Treffers (ohne Krit, ohne Schwert-Nachsetzbonus). */
+  /** Damage of a normal hit (without crit, without the sword follow-up bonus). */
   damage: number
   hit: number
   crit: number
-  /** 1 oder 2 (Nachsetzen). */
+  /** 1 or 2 (follow-up). */
   attacks: 1 | 2
-  /** Schläge des ersten Angriffs (mehrere bei Techniken wie Astra). Nachsetzen nach einer Technik ist 1 Schlag ohne sie. */
+  /** Strikes of the first attack (several for techniques like Astra). A follow-up after a technique is 1 strike without it. */
   strikes: number
-  /** Nachsetzen nach einer Kampftechnik: ohne deren Boni. Fehlt: wie der erste Angriff. */
+  /** Follow-up after a combat technique: without its bonuses. Missing: same as the first attack. */
   sequence?: { damage: number; hit: number; crit: number }
-  /** Auslöser der Kampftechnik: Angriff + atk mit dieser Chance. */
+  /** Combat technique trigger: attack + atk with this chance. */
   artProc?: { chance: number; atk: number }
   effectiveness: 1 | 2 | 3
-  /** Zustände, die ein Treffer dieser Seite auslösen kann, mit Chance (E-95). Fehlt: keine. */
+  /** Statuses a hit from this side can trigger, with chance (E-95). Missing: none. */
   status?: StatusChance[]
 }
 
 export interface StatusChance {
   status: Status
   levels: number
-  /** Chance in % je Treffer. */
+  /** Chance in % per hit. */
   chance: number
 }
 
-/** Chance eines Zustands gegen ein Ziel (E-95): Basis + ⌊(Mag − Res) / 2⌋, minus Schutz; immun → null. */
+/** Chance of a status against a target (E-95): base + ⌊(Mag − Res) / 2⌋, minus protection; immune → null. */
 export function statusChance(
   source: { stats: { mag: number } },
   target: { stats: { res: number } },
@@ -65,33 +65,33 @@ export function statusChance(
 
 export interface Forecast {
   attacker: SideForecast
-  /** null = kein Gegenangriff möglich (Reichweite, Stab, keine Waffe, Fähigkeit, Kampfkunst). */
+  /** null = no counterattack possible (range, staff, no weapon, ability, combat art). */
   defender: SideForecast | null
-  /** Eingesetzte Kampfkunst (für Haltbarkeitskosten). */
+  /** Combat art used (for durability costs). */
   kind?: { id: string; uses: number }
 }
 
 export interface CombatOptions {
-  /** Kampftechnik des Angreifers: ihre Boni gelten für den ersten Angriff; Nachsetzen bleibt möglich. */
+  /** Attacker's combat technique: its bonuses apply to the first attack; a follow-up remains possible. */
   kind?: CombatArt
 }
 
 interface Prepared {
   unit: CombatUnit
-  /** Dieselbe Einheit ohne Mt/Treffer/Krit/Effektivität der Technik (fürs Nachsetzen). */
+  /** The same unit without the technique's Mt/hit/crit/effectiveness (for the follow-up). */
   plain?: CombatUnit
   skills: EvaluatedSkills
   kind: CombatArt | undefined
 }
 
 interface SideCalc extends SideForecast {
-  /** Für Auslöser, die die Verteidigung halbieren. */
+  /** For triggers that halve the defense. */
   atk: number
   prot: number
   minDamage: number
-  /** Körperlos beim Ziel: jeder Schaden halbiert. */
+  /** Incorporeal on the target: all damage is halved. */
   half: boolean
-  /** Schadensanteil je Schlag in % (Mehrfachschläge). */
+  /** Damage share per strike in % (multi-strikes). */
   percent: number
 }
 
@@ -140,19 +140,19 @@ export const inRange = (u: CombatUnit, distance: number): boolean => canAttackWi
 
 function side(a: Prepared, d0: Prepared): SideCalc {
   const w = a.unit.weapon
-  // „gelaende_ignorieren“: Geländeboni des Ziels zählen nicht
+  // "ignore_terrain": the target's terrain bonuses do not count
   const d: Prepared = a.skills.rules.ignoreTerrain ? { ...d0, unit: withoutTerrain(d0.unit) } : d0
   if (!canAttackWith(w)) throw new Error(`${a.unit.name} kann nicht angreifen`)
   const kind: DamageKind = w.damage
   const targetTags = d.unit.tags.filter((t) => !d.skills.rules.effectivenessProtection.includes(t))
   const eff = effectiveness(w, targetTags)
   const atk = attackStatValue(a.unit, w) + w.mt * eff + (a.unit.bonus?.atk ?? 0)
-  // „gegen_abwehr“: trifft gegen den niedrigeren Wert von Schutz und Abwehr (E-54)
+  // "against_resistance": hits against the lower of defense and resistance (E-54)
   const fullProt = a.skills.rules.againstResistance ? Math.min(protection(d.unit, 'physical'), protection(d.unit, 'magical')) : protection(d.unit, kind)
   const prot = a.kind?.halveDefense ? floor(fullProt / 2) : fullProt
   const minDamage = Math.max(minDamageOf(w), a.kind?.minDamage ?? 0)
   const percent = a.kind?.strikes?.percent ?? 100
-  // Körperlos: physischer Schaden halbiert (E-99)
+  // Incorporeal: physical damage halved (E-99)
   const half = d.skills.rules.incorporeal && kind === 'physical'
   const threshold = a.skills.rules.followUpThreshold ?? FOLLOW_UP_THRESHOLD
   const doubles = a.skills.rules.guaranteedFollowUp || attackSpeed(a.unit) - attackSpeed(d.unit) >= threshold
@@ -204,7 +204,7 @@ function forecastPrepared(A: Prepared, D: Prepared, distance: number) {
   }
   const counterBlocked = A.skills.rules.noCounterForEnemy || A.kind?.noCounter === true
   const attacker = side(A, D)
-  // Nachsetzen nach einer Kampftechnik: ohne deren Boni
+  // Follow-up after a combat technique: without its bonuses
   const sequence = A.plain && attacker.attacks === 2 ? side({ unit: A.plain, skills: A.skills, kind: undefined }, D) : null
   return {
     attacker,
@@ -231,15 +231,15 @@ export interface Strike {
   hit: boolean
   critRoll: number | null
   crit: boolean
-  /** Ausgelöste Fähigkeiten (beider Seiten) bei diesem Schlag. */
+  /** Abilities triggered (of both sides) on this strike. */
   procs: ProcEffect[]
   damage: number
-  /** Heilung des Schlagenden durch „heilen_schaden“. */
+  /** Healing of the striker through "heal_from_damage". */
   healed: number
-  /** Auslöser der Kampftechnik hat gegriffen (Angriff + n). */
+  /** Combat technique trigger took effect (attack + n). */
   artProc?: boolean
   targetHpAfter: number
-  /** Ausgelöste Zustände beim Ziel (E-95). Fehlt: keine. */
+  /** Statuses triggered on the target (E-95). Missing: none. */
   status?: Array<{ status: Status; levels: number }>
 }
 
@@ -260,10 +260,10 @@ const OFFENSIVE: ReadonlySet<ProcEffect> = new Set([
 ])
 
 /**
- * Löst einen Schlagabtausch auf: Angriff → Gegenangriff → Nachsetzen (nach dem Gegenangriff).
- * Echter Treffer (E-04): Treffer, wenn W100 ≤ Trefferchance.
- * Reihenfolge der Würfe je Treffer: Treffer → Auslöser des Schlagenden (in Datenreihenfolge)
- * → Krit (entfällt bei „krit_garantiert“) → Auslöser des Getroffenen.
+ * Resolves an exchange of blows: attack → counterattack → follow-up (after the counterattack).
+ * Real hit (E-04): hit if d100 ≤ hit chance.
+ * Order of rolls per hit: hit → trigger of the striker (in data order)
+ * → crit (skipped with "guaranteed_crit") → trigger of the one hit.
  */
 export function resolveCombat(attacker: CombatUnit, defender: CombatUnit, distance: number, rng: Rng, opts: CombatOptions = {}): CombatResult {
   const A = prepare(attacker, defender, distance, true, opts.kind)
@@ -349,7 +349,7 @@ export function resolveCombat(attacker: CombatUnit, defender: CombatUnit, distan
         hp[step.by] += healed
       }
     }
-    // Zustände (E-95): je Treffer ein Wurf pro möglichem Zustand, nur wenn das Ziel steht
+    // Statuses (E-95): one roll per possible status per hit, only if the target is standing
     const status: Array<{ status: Status; levels: number }> = []
     if (hit && hp[target] > 0) for (const z of s.status ?? []) if (rollD100(rng) <= z.chance) status.push({ status: z.status, levels: z.levels })
     strikes.push({
@@ -379,11 +379,11 @@ export function resolveCombat(attacker: CombatUnit, defender: CombatUnit, distan
   }
 }
 
-// ── Gambits: Flächenangriffe (E-96) ──────────────────────────────────────────
+// ── Gambits: area attacks (E-96) ──────────────────────────────────────────
 export interface GambitDef {
-  /** Macht (fehlt: kein Schaden, nur Zustand). */
+  /** Power (missing: no damage, status only). */
   mt?: number
-  /** Grund-Treffer. */
+  /** Base hit. */
   hit: number
   damageType: DamageKind
   status?: { status: Status; base: number; levels?: number }
@@ -391,15 +391,15 @@ export interface GambitDef {
 
 export interface GambitForecast {
   hit: number
-  /** null = kein Schaden. */
+  /** null = no damage. */
   damage: number | null
   status: StatusChance | null
 }
 
 /**
- * Vorhersage eines Gambits gegen ein Ziel (E-96): kein Gegenangriff, kein Nachsetzen, keine Krits.
- * Treffer = Grund + Dex − Ausweichen des Ziels (wie ein magischer Angriff ohne Waffe);
- * Schaden = Mt + Str bzw. Mag − Def bzw. Res (Körperlos halbiert physischen Schaden).
+ * Forecast of a gambit against a target (E-96): no counterattack, no follow-up, no crits.
+ * Hit = base + Dex − avoid of the target (like a magic attack without a weapon);
+ * damage = Mt + Str or Mag − Def or Res (incorporeal halves physical damage).
  */
 export function gambitForecast(a: CombatUnit, d: CombatUnit, g: GambitDef): GambitForecast {
   const skills = evaluateSkills(d.effects ?? [], d.stats, {

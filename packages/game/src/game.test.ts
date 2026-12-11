@@ -13,14 +13,14 @@ import { attackForecast } from './combat/attack.ts'
 import { apply, build } from './reducer/index.ts'
 
 const c = loadCoreContent()
-/** Würfel: jeder W100 eine 100 (Auslöser mit Chance greifen nie) bzw. eine 1 (greifen immer). */
+/** Dice: every d100 a 100 (triggers with a chance never fire) or a 1 (always fire). */
 const NEVER = () => 100
 const ALWAYS = () => 1
 const GM_ROLE: Actor = { role: 'gm', name: 'SL' }
 const ANNA: Actor = { role: 'player', id: 'p1', name: 'Anna' }
 const BEN: Actor = { role: 'player', id: 'p2', name: 'Ben' }
 
-/** Führt Befehle nacheinander aus und gibt Stand und alle Ereignisse zurück; wirft bei Fehlern. */
+/** Runs commands one after another and returns the state and all events; throws on errors. */
 function game(commands: Array<[Actor, Command]>, rng = seededRng(1), start: GameState = emptyState()) {
   let gameState = start
   const all: GameEvent[] = []
@@ -42,8 +42,8 @@ const act1: Array<[Actor, Command]> = [
   ],
 ]
 
-describe('Begegnung starten', () => {
-  it('stellt Erben in die Startzone und Gegner auf ihre Felder', () => {
+describe('Start an encounter', () => {
+  it('puts heirs into the start zone and enemies on their tiles', () => {
     const { state: gameState } = game(act1)
     expect(gameState.encounter).toBe('oneshot_akt1_geschriebene')
     expect(gameState.round).toBe(1)
@@ -57,16 +57,16 @@ describe('Begegnung starten', () => {
     expect(gameState.rules.noRetreat).toBe(true)
   })
 
-  it('nur die SL darf Begegnungen starten und zuteilen', () => {
+  it('only the GM may start and assign encounters', () => {
     const r = executeCommand(c, emptyState(), ANNA, { type: 'start_encounter', encounter: 'oneshot_akt1_geschriebene' }, seededRng(1))
     expect(r).toEqual({ ok: false, error: 'Das darf nur die Spielleitung.' })
   })
 })
 
-describe('Bewegen', () => {
-  it('erreichbare Felder ja, unerreichbare nein, fremde Einheiten nein', () => {
+describe('Move', () => {
+  it('reachable tiles yes, unreachable no, other units no', () => {
     const { state: gameState } = game(act1)
-    // Ysolde (Mov 5) von [0,9]: [5,9] ist erreichbar, [10,9] nicht
+    // Ysolde (Mov 5) from [0,9]: [5,9] is reachable, [10,9] is not
     expect(moveRange(c, gameState, 'figur:ysolde').has('5,9')).toBe(true)
     expect(executeCommand(c, gameState, ANNA, { type: 'move', id: 'figur:ysolde', x: 10, y: 9 }, seededRng(1))).toMatchObject({ ok: false })
     expect(executeCommand(c, gameState, BEN, { type: 'move', id: 'figur:ysolde', x: 5, y: 9 }, seededRng(1))).toEqual({
@@ -75,25 +75,25 @@ describe('Bewegen', () => {
     })
     const after = game([[ANNA, { type: 'move', id: 'figur:ysolde', x: 5, y: 9 }]], seededRng(1), gameState).state
     expect(after.units['figur:ysolde']).toMatchObject({ x: 5, y: 9, hasMoved: true, moved: 5 })
-    // [3,9] ist von Tavi besetzt (Startzone) – dort darf niemand stehen bleiben
+    // [3,9] is occupied by Tavi (start zone) – nobody may stop there
     expect(moveRange(c, gameState, 'figur:ysolde').has('3,9')).toBe(false)
     expect(executeCommand(c, after, ANNA, { type: 'move', id: 'figur:ysolde', x: 4, y: 9 }, seededRng(1))).toMatchObject({ ok: false })
   })
 
-  it('Gegner blockieren Felder', () => {
+  it('Enemies block tiles', () => {
     const { state: gameState } = game(act1)
-    // Osric steht auf [6,9]; dahinter [7,9] ist für Ysolde nicht erreichbar, weil der Weg über die Brücke blockiert ist
+    // Osric stands on [6,9]; behind him [7,9] is not reachable for Ysolde because the way over the bridge is blocked
     expect(moveRange(c, gameState, 'figur:ysolde').has('7,9')).toBe(false)
   })
 })
 
-describe('Angreifen', () => {
-  it('Ysolde greift Osric an: Ereignis mit Würfeln, HP sinken, Ysolde hat gehandelt', () => {
+describe('Attack', () => {
+  it('Ysolde attacks Osric: event with dice, HP drop, Ysolde has acted', () => {
     const { state: gameState } = game([...act1, [ANNA, { type: 'move', id: 'figur:ysolde', x: 4, y: 9 }]])
     const osric = Object.values(gameState.units).find((e) => e.name === 'Osric')!
     const fc = attackForecast(c, gameState, 'figur:ysolde', osric.id)
     expect(typeof fc).toBe('object')
-    // Treffer 1, Krit 99 → Morgenlicht (effektiv gegen Geschriebene) trifft
+    // Hit 1, crit 99 → Morgenlicht (effective against written ones) hits
     const r = executeCommand(c, gameState, ANNA, { type: 'attack', id: 'figur:ysolde', target: osric.id }, scriptedRng([1, 99, 99, 1, 99, 99, 99, 99]))
     expect(r.ok).toBe(true)
     if (!r.ok) return
@@ -104,22 +104,22 @@ describe('Angreifen', () => {
     expect(after.units[osric.id]!.hp).toBeLessThan(osric.hp)
   })
 
-  it('außer Reichweite gibt einen klaren Fehler', () => {
+  it('out of range gives a clear error', () => {
     const { state: gameState } = game(act1)
     const executioner = Object.values(gameState.units).find((e) => e.source.kind === 'enemy' && e.source.template === 'vollstrecker')!
     const r = executeCommand(c, gameState, ANNA, { type: 'attack', id: 'figur:ysolde', target: executioner.id }, seededRng(1))
     expect(r.ok).toBe(false)
   })
 
-  it('Angriffsbereich deckt Bewegung plus Reichweite ab', () => {
+  it('attack area covers movement plus range', () => {
     const { state: gameState } = game(act1)
     const area = attackRange(c, gameState, 'figur:ysolde')
-    expect(area.has('6,9')).toBe(true) // Osric: in Reichweite nach Bewegung
+    expect(area.has('6,9')).toBe(true) // Osric: in range after movement
   })
 })
 
-describe('Vorhersehbar und Kampfkünste', () => {
-  it('zweimal dieselbe Waffe macht vorhersehbar, Warten setzt zurück', () => {
+describe('Predictable and combat arts', () => {
+  it('the same weapon twice makes predictable, waiting resets', () => {
     let s = game(act1).state
     s = apply(s, { type: 'gm/unit', id: 'figur:ysolde', patch: {} })
     const e = s.units['figur:ysolde']!
@@ -128,7 +128,7 @@ describe('Vorhersehbar und Kampfkünste', () => {
     expect(isPredictable({ ...e, actions: ['waffe:morgenlicht', 'kunst:leuchtfunke'] })).toBe(false)
   })
 
-  it('Kampfkunst kostet Haltbarkeit', () => {
+  it('combat art costs durability', () => {
     const { state: gameState } = game([...act1, [ANNA, { type: 'move', id: 'figur:ysolde', x: 4, y: 9 }]])
     const osric = Object.values(gameState.units).find((e) => e.name === 'Osric')!
     const r = executeCommand(
@@ -146,8 +146,8 @@ describe('Vorhersehbar und Kampfkünste', () => {
   })
 })
 
-describe('Phasen, Am Boden, Heilen', () => {
-  it('Phasenwechsel setzt die Züge der neuen Seite zurück und zählt Runden', () => {
+describe('Phases, on the ground, healing', () => {
+  it('phase change resets the turns of the new side and counts rounds', () => {
     let { state: gameState } = game([...act1, [ANNA, { type: 'wait', id: 'figur:ysolde' }]])
     expect(gameState.units['figur:ysolde']!.hasActed).toBe(true)
     gameState = game([[ANNA, { type: 'end_phase' }]], seededRng(1), gameState).state
@@ -158,9 +158,9 @@ describe('Phasen, Am Boden, Heilen', () => {
     expect(gameState.units['figur:ysolde']!.hasActed).toBe(false)
   })
 
-  it('One-Shot: Countdown läuft ab → kein Rückzug, sondern Erstarrung 4; Heilen erst nach Wachrütteln', () => {
+  it('One-shot: countdown runs out → no retreat but torpor 4; healing only after being shaken awake', () => {
     let { state: gameState } = game(act1)
-    // SL legt Bram zu Boden (Countdown 2) direkt neben Tavi
+    // GM puts Bram on the ground (countdown 2) right next to Tavi
     gameState = game(
       [
         [GM_ROLE, { type: 'gm_unit', id: 'figur:bram', patch: { hp: 0, downed: { kind: 'countdown', remaining: 2, carried: false }, x: 1, y: 9 } }],
@@ -169,7 +169,7 @@ describe('Phasen, Am Boden, Heilen', () => {
       seededRng(1),
       gameState,
     ).state
-    // zwei Spielerphasen: Countdown 2 → 1 → 0
+    // two player phases: countdown 2 → 1 → 0
     for (let i = 0; i < 4; i++) gameState = game([[GM_ROLE, { type: 'end_phase' }]], seededRng(1), gameState).state
     const bram = gameState.units['figur:bram']!
     expect(bram).toMatchObject({ active: true, torpor: 4 })
@@ -190,7 +190,7 @@ describe('Phasen, Am Boden, Heilen', () => {
     expect(gameState.units['figur:bram']!.hp).toBeGreaterThan(20)
   })
 
-  it('Stand lässt sich aus den Ereignissen neu aufbauen (Rückgängig)', () => {
+  it('state can be rebuilt from the events (Rückgängig, undo)', () => {
     const { state: gameState, all: all } = game([...act1, [ANNA, { type: 'move', id: 'figur:ysolde', x: 5, y: 9 }]])
     const withoutLast = build(all.slice(0, -1))
     expect(withoutLast.units['figur:ysolde']).toMatchObject({ x: 0, y: 9, hasMoved: false })
@@ -198,13 +198,13 @@ describe('Phasen, Am Boden, Heilen', () => {
   })
 })
 
-describe('Proben und Chat', () => {
-  it('Probe würfelt und meldet die Chance', () => {
+describe('Checks and chat', () => {
+  it('check rolls and reports the chance', () => {
     const r = executeCommand(c, emptyState(), ANNA, { type: 'check', who: 'Ysolde', value: 'Wunsch', number: 31, difficulty: 'hard' }, scriptedRng([50]))
     expect(r).toMatchObject({ ok: true, events: [{ type: 'check', chance: 72, roll: 50, success: true }] })
   })
 
-  it('Chat: leere Nachrichten werden abgelehnt; Spieler dürfen nur an die SL oder flüsternd schreiben (E-103)', () => {
+  it('Chat: empty messages are rejected; players may only write to the GM or whispering (E-103)', () => {
     expect(executeCommand(c, emptyState(), ANNA, { type: 'chat', text: '  ' }, seededRng(1)).ok).toBe(false)
     expect(executeCommand(c, emptyState(), ANNA, { type: 'chat', text: 'hi', gmOnly: true }, seededRng(1))).toMatchObject({
       ok: true,
@@ -217,7 +217,7 @@ describe('Proben und Chat', () => {
   })
 })
 
-describe('Heilen: Ziele und Grund (Stab)', () => {
+describe('Healing: targets and reason (staff)', () => {
   const start = () =>
     game([
       ...act1,
@@ -225,15 +225,15 @@ describe('Heilen: Ziele und Grund (Stab)', () => {
       [GM_ROLE, { type: 'gm_unit', id: 'figur:bram', patch: { x: 3, y: 9 } }],
       [GM_ROLE, { type: 'gm_unit', id: 'figur:ysolde', patch: { x: 8, y: 9 } }],
     ]).state
-  it('niemand verwundet → Grund statt Ziele', () => {
+  it('nobody wounded → reason instead of targets', () => {
     const r = healTargetsOf(c, start(), 'figur:tavi')
     expect(r).toMatchObject({ hasStaff: true, targets: [], reason: 'Niemand ist verwundet.' })
   })
-  it('nur der Heiler selbst verwundet → Stäbe heilen nur andere', () => {
+  it('only the healer themselves wounded → staves only heal others', () => {
     const s = game([[GM_ROLE, { type: 'gm_unit', id: 'figur:tavi', patch: { hp: 10 } }]], seededRng(1), start()).state
     expect(healTargetsOf(c, s, 'figur:tavi').reason).toMatch(/nur andere/)
   })
-  it('Verwundete außer Reichweite → Grund nennt Entfernung; in Reichweite → Ziele', () => {
+  it('wounded out of range → reason names the distance; in range → targets', () => {
     let s = game([[GM_ROLE, { type: 'gm_unit', id: 'figur:ysolde', patch: { hp: 10 } }]], seededRng(1), start()).state
     expect(healTargetsOf(c, s, 'figur:tavi').reason).toMatch(/Ysolde.*6 Felder entfernt/)
     expect(staffRange(c, s, 'figur:tavi').size).toBeGreaterThan(0)
@@ -242,19 +242,19 @@ describe('Heilen: Ziele und Grund (Stab)', () => {
     expect(r.reason).toBeNull()
     expect(r.targets.map((z) => `${z.staff}:${z.target.name}`)).toEqual(expect.arrayContaining(['genesung:Bram', 'fernheilung:Bram']))
   })
-  it('ohne Stab: kein Heilen-Eintrag', () => {
+  it('without a staff: no healing entry', () => {
     expect(healTargetsOf(c, start(), 'figur:bram').hasStaff).toBe(false)
   })
 })
 
-describe('Zauber (E-121): gelernt über den Rang, Nutzungen je Begegnung', () => {
+describe('Spells (E-121): learned via rank, uses per encounter', () => {
   const start = () =>
     game([
       ...act1,
       [GM_ROLE, { type: 'gm_unit', id: 'figur:tavi', patch: { x: 2, y: 9 } }],
       [GM_ROLE, { type: 'gm_unit', id: 'figur:bram', patch: { x: 3, y: 9, hp: 5 } }],
     ]).state
-  it('Tavi kennt Angriffs- und Heilzauber seiner Ränge, ohne sie im Inventar zu tragen', () => {
+  it('Tavi knows attack and healing spells of his ranks without carrying them in the inventory', () => {
     const s = start()
     const tavi = s.units['figur:tavi']!
     expect(tavi.inventory).toEqual(['heiltrank'])
@@ -263,7 +263,7 @@ describe('Zauber (E-121): gelernt über den Rang, Nutzungen je Begegnung', () =>
     expect(weaponsOf(c, tavi)).not.toContain('erstes_licht')
     expect(tavi.durability.genesung).toBe(3)
   })
-  it('Heilen kostet eine Nutzung; aufgebraucht → nicht mehr wählbar', () => {
+  it('healing costs one use; used up → no longer selectable', () => {
     let s = start()
     for (let i = 0; i < 3; i++) {
       s = game([[GM_ROLE, { type: 'heal', id: 'figur:tavi', target: 'figur:bram', staff: 'genesung' }]], NEVER, s).state
@@ -284,7 +284,7 @@ describe('Zauber (E-121): gelernt über den Rang, Nutzungen je Begegnung', () =>
     expect(r.ok).toBe(false)
     expect(healTargetsOf(c, s, 'figur:tavi').targets.map((z) => z.staff)).not.toContain('genesung')
   })
-  it('nach dem Kampf sind die Nutzungen wieder voll (zählen nicht zum Kapitel)', () => {
+  it('after the fight the uses are full again (they do not count toward the chapter)', () => {
     let s = game([[GM_ROLE, { type: 'heal', id: 'figur:tavi', target: 'figur:bram', staff: 'genesung' }]], NEVER, start()).state
     expect(s.units['figur:tavi']!.durability.genesung).toBe(2)
     s = game(
@@ -299,8 +299,8 @@ describe('Zauber (E-121): gelernt über den Rang, Nutzungen je Begegnung', () =>
   })
 })
 
-describe('Persönliche Linien (E-123)', () => {
-  it('Stufenfähigkeiten: ab 20 die erste, ab 35 die stärkere statt ihrer', () => {
+describe('Personal lines (E-123)', () => {
+  it('level abilities: from 20 the first, from 35 the stronger one instead of it', () => {
     expect(levelAbilities(c, { personal: 'gnadenlicht', level: 19 })).toEqual([])
     expect(levelAbilities(c, { personal: 'gnadenlicht', level: 20 })).toEqual(['gabe_des_glaubens'])
     expect(levelAbilities(c, { personal: 'gnadenlicht', level: 38 })).toEqual(['gabe_des_glaubens_plus'])
@@ -316,7 +316,7 @@ describe('Persönliche Linien (E-123)', () => {
       ],
       rng,
     ).state
-  it('Regieanweisung: gewürfelt bei Kampfbeginn; gelingt der Wurf, wirkt sie mit dem Dramatischen Effekt+ auf Verbündete bis 2 Felder', () => {
+  it('Regieanweisung: rolled at fight start; if the roll succeeds, it works with Dramatischer Effekt+ on allies within 2 tiles', () => {
     const an = near(ALWAYS)
     expect(an.units['figur:ysolde']!.auraActive).toBe(true)
     expect(combatUnit(c, an, 'figur:tavi').bonus).toMatchObject({ critAvoid: 10, crit: 10 })
@@ -324,7 +324,7 @@ describe('Persönliche Linien (E-123)', () => {
     expect(off.units['figur:ysolde']!.auraActive).toBe(false)
     expect(combatUnit(c, off, 'figur:tavi').bonus?.critAvoid ?? 0).toBe(0)
   })
-  it('Gnadenlicht und Gabe des Glaubens+: mit Glück keine Nutzung und +30 HP, sonst normal', () => {
+  it('Gnadenlicht and Gabe des Glaubens+: with luck no use and +30 HP, otherwise normal', () => {
     const s = near(NEVER)
     const withValue = game([[GM_ROLE, { type: 'heal', id: 'figur:tavi', target: 'figur:bram', staff: 'heilung' }]], ALWAYS, s)
     const without = game([[GM_ROLE, { type: 'heal', id: 'figur:tavi', target: 'figur:bram', staff: 'heilung' }]], NEVER, s)
@@ -335,7 +335,7 @@ describe('Persönliche Linien (E-123)', () => {
     expect(Math.min(68, 5 + h(without).amount + 30)).toBe(h(withValue).hpAfter)
     expect(withValue.state.units['figur:tavi']!.durability.heilung).toBe(6)
   })
-  it('Beschleunigen+: Siege zählen, Spd +2 je Sieg', () => {
+  it('Beschleunigen+: victories count, Spd +2 per victory', () => {
     const s = game([...act1, [GM_ROLE, { type: 'gm_unit', id: 'figur:nima', patch: { x: 2, y: 9 } }]], NEVER).state
     const before = combatUnit(c, s, 'figur:nima').stats.spd
     const target = Object.values(s.units).find((e) => e.side === 'enemy' && e.active)!
@@ -355,10 +355,10 @@ describe('Persönliche Linien (E-123)', () => {
   })
 })
 
-describe('Omnis (E-124): Kreise, überall, angekündigte Seiten', () => {
+describe('Omnis (E-124): circles, everywhere, announced sides', () => {
   const act3 = () => game([[GM_ROLE, { type: 'start_encounter', encounter: 'oneshot_akt3_omnis', startZone: 'insel_2' }]], NEVER).state
   const omnisId = (s: GameState) => Object.values(s.units).find((e) => e.source.kind === 'enemy' && e.source.template === 'omnis')!.id
-  it('steht mit 6 versiegelten Kreisen an der Naht; Angriffe von jedem Feld, ohne Gegenangriff, ohne HP-Verlust', () => {
+  it('stands with 6 sealed circles at the seam; attacks from every tile, without counterattack, without HP loss', () => {
     const s = act3()
     const o = s.units[omnisId(s)]!
     expect(o.barrier).toMatchObject({ circles: 6, points: 30, sealed: true })
@@ -368,7 +368,7 @@ describe('Omnis (E-124): Kreise, überall, angekündigte Seiten', () => {
     expect(r.state.units[o.id]!.hp).toBe(o.hp)
     expect(r.state.units[o.id]!.barrier).toMatchObject({ circles: 6, points: 30 })
   })
-  it('nach der Wende: Schaden trifft den äußeren Kreis, ein Satz bricht einen ganz', () => {
+  it('after the turning point: damage hits the outer circle, one sentence breaks one completely', () => {
     let s = act3()
     const id = omnisId(s)
     s = game([[GM_ROLE, { type: 'open_barrier', id }]], NEVER, s).state
@@ -379,7 +379,7 @@ describe('Omnis (E-124): Kreise, überall, angekündigte Seiten', () => {
     s = game([[GM_ROLE, { type: 'break_circle', id, reason: 'Ysolde spricht ihren Satz' }]], NEVER, s).state
     expect(s.units[id]!.barrier!.circles).toBe(before - 1)
   })
-  it('Insel 5 zählt erst, wenn alle Kreise gebrochen sind', () => {
+  it('Island 5 only counts once all circles are broken', () => {
     let s = act3()
     const id = omnisId(s)
     const insel5 = c.maps.get('momentinseln')!.zones.find((z) => z.id === 'insel_5')!.tiles
@@ -389,7 +389,7 @@ describe('Omnis (E-124): Kreise, überall, angekündigte Seiten', () => {
     for (let i = 0; i < 6; i++) s = game([[GM_ROLE, { type: 'break_circle', id }]], NEVER, s).state
     expect(victoryState(c, s)!.fulfilled).toBe(true)
   })
-  it('Seite ankündigen: Felder für alle; ausgeführt trifft sie dort, auch wenn das Ziel weggezogen ist', () => {
+  it('Announce a side: tiles for everyone; executed it hits there, even if the target has moved away', () => {
     let s = act3()
     const id = omnisId(s)
     const nima = s.units['figur:nima']!

@@ -12,13 +12,13 @@ const ABBREVIATIONS: Record<string, string> = {
   gewissheitswaechter: 'GW',
   herold_der_stille: 'HS',
 }
-/** Kürzel einer Gegnervorlage für die Marke auf der Karte. */
+/** Abbreviation of an enemy template for the marker on the map. */
 export const abbreviationOf = (template: string) => ABBREVIATIONS[template] ?? template.slice(0, 2).toUpperCase()
 
-// ── Begegnung aufbauen ───────────────────────────────────────────────────────
+// ── Setting up an encounter ───────────────────────────────────────────────
 /**
- * Wer kämpft mit (E-74)? Ohne Angabe: alle freigegebenen Spielerfiguren; gibt es keine, die vorgefertigten Figuren (Erben).
- * Begleiter (Lio, Jorin) nimmt die SL von Hand dazu (E-129).
+ * Who fights (E-74)? Without specification: all released player characters; if there are none, the prefabricated characters (heirs).
+ * Companions (Lio, Jorin) are added by the GM by hand (E-129).
  */
 export function defaultParticipants(c: Content, gameState: GameState): string[] {
   const pcs = Object.values(gameState.characters)
@@ -28,7 +28,7 @@ export function defaultParticipants(c: Content, gameState: GameState): string[] 
   return [...c.characters.values()].filter((f) => !gameState.characters[f.id] && !f.companion).map((f) => f.id)
 }
 
-/** Grundgerüst einer Einheit. */
+/** Basic frame of a unit. */
 function baseUnit(
   id: string,
   name: string,
@@ -65,7 +65,7 @@ function baseUnit(
   }
 }
 
-/** Heldeneinheiten auf die Felder (Begegnung oder Erkundung, E-132); Kapitel (E-100) und Wunden zählen. */
+/** Hero units onto the tiles (encounter or exploration, E-132); chapter (E-100) and wounds count. */
 export function heroUnits(c: Content, gameState: GameState, ids: string[], tiles: Array<[number, number]>): UnitState[] | string {
   if (ids.length === 0) return 'Niemand kämpft mit: erst eine Figur freigeben oder Teilnehmer wählen.'
   if (ids.length > tiles.length) return `Die Startzone hat nur ${tiles.length} Felder für ${ids.length} Figuren.`
@@ -78,12 +78,12 @@ export function heroUnits(c: Content, gameState: GameState, ids: string[], tiles
     const u = characterUnit(c, f.id)
     const firstWeapon = defaultWeapon(c, f) ?? f.inventory[0]!
     const e = baseUnit(`figur:${f.id}`, f.name.split(' ')[0]!, f.name[0]!, 'player', tile[0], tile[1], u.stats.hp, firstWeapon, { kind: 'character', id: f.id })
-    // Waffen im Inventar und gelernte Zauber (Nutzungen je Begegnung, E-121)
+    // Weapons in the inventory and learned spells (uses per encounter, E-121)
     for (const wid of characterWeapons(c, f)) e.durability[wid] = c.weapons.get(wid)?.uses ?? 0
-    // Inventar und Ladungen leben während der Begegnung an der Einheit (Tauschen, Verbrauch)
+    // Inventory and charges live on the unit during the encounter (swapping, consumption)
     e.inventory = [...f.inventory]
     const pc = gameState.characters[f.id]
-    // Kapitel (E-100): HP und Haltbarkeit seit dem letzten Lager (Erstarrung endet mit dem Kampf, E-128); Wunden senken max HP
+    // Chapter (E-100): HP and durability since the last camp (torpor ends with the fight, E-128); wounds lower max HP
     if (pc?.chapter) {
       e.maxHp = maxHpWithWoundsOf(e.maxHp, pc.chapter.wounds)
       e.hp = Math.max(1, Math.min(e.maxHp, pc.chapter.hp))
@@ -102,7 +102,7 @@ export function heroUnits(c: Content, gameState: GameState, ids: string[], tiles
   })
 }
 
-/** Gegnereinheit aus einer Vorlage (Begegnung, Marke auf der Erkundungskarte). */
+/** Enemy unit from a template (encounter, marker on the exploration map). */
 export function enemyUnitOf(c: Content, id: string, template: string, level: number, x: number, y: number, name: string): UnitState {
   const g = c.enemies.get(template)!
   const step = [...g.line].reverse().find((l) => l.fromLevel <= level) ?? g.line[0]!
@@ -114,7 +114,7 @@ export function enemyUnitOf(c: Content, id: string, template: string, level: num
   return e
 }
 
-/** Nächste freie Gegner-ID und Namensnummern, wenn schon Einheiten auf der Karte stehen (E-132). */
+/** Next free enemy ID and name numbers when units are already on the map (E-132). */
 function enemyCounter(gameState: GameState) {
   let idx = 1
   const counter: Record<string, number> = {}
@@ -126,7 +126,7 @@ function enemyCounter(gameState: GameState) {
   return { idx, counter: counter }
 }
 
-/** Die Gegner einer Begegnung (samt Verstärkung). Mit stand: IDs und Nummern nach den schon vorhandenen (E-132). */
+/** The enemies of an encounter (including reinforcements). With a game state: IDs and numbers after the existing ones (E-132). */
 export function encounterEnemies(c: Content, encounterId: string, gameState?: GameState): UnitState[] {
   const b = c.encounters.get(encounterId)!
   const map = c.maps.get(b.map)!
@@ -163,7 +163,7 @@ export function encounterEnemies(c: Content, encounterId: string, gameState?: Ga
   return units
 }
 
-/** Neue Marke aus einer Gegnervorlage (E-132), mit fortlaufender ID und Nummer. */
+/** New marker from an enemy template (E-132), with consecutive ID and number. */
 export function newMarker(c: Content, gameState: GameState, template: string, level: number, x: number, y: number, name?: string): UnitState {
   const z = enemyCounter(gameState)
   return enemyUnitOf(c, `g${z.idx}`, template, level, x, y, name ?? `${c.enemies.get(template)!.name} ${(z.counter[template] ?? 0) + 1}`)
@@ -176,7 +176,7 @@ export function encounterUnits(c: Content, gameState: GameState, encounterId: st
   const zoneId = startZone ?? b.startZones[0]!
   const zone = map.zones.find((z) => z.id === zoneId)
   if (!zone || !b.startZones.includes(zoneId)) return `Startzone ${zoneId} passt nicht zu dieser Begegnung.`
-  // Teilnehmer in die Startzone
+  // Participants into the start zone
   const heroes = heroUnits(c, gameState, participants ?? defaultParticipants(c, gameState), zone.tiles)
   if (typeof heroes === 'string') return heroes
   return [...heroes, ...encounterEnemies(c, encounterId)]

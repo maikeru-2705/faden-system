@@ -15,7 +15,7 @@ const core = coreWithCharacters()
 const soldier = (core.enemies as Array<{ id: string; abilities: string[] }>).find((g) => g.id === 'geschriebener_soldat')!
 const c = loadContent({
   ...core,
-  // Testfähigkeit: Heilung zu Beginn der eigenen Phase (seit E-117 nicht mehr im Kern)
+  // Test ability: healing at the start of the own phase (no longer in the core since E-117)
   abilities: [
     ...core.abilities,
     {
@@ -113,22 +113,22 @@ function game(commands: Command[], start: GameState = emptyState(), rng = seeded
 }
 const enemyId = (s: GameState, name: string) => Object.values(s.units).find((e) => e.name === name)!.id
 
-describe('Auren (E-83)', () => {
-  it('„Gleichtakt“: benachbarte Geschriebene bekommen Treffer +5, entfernte nicht, sich selbst nie', () => {
+describe('Auras (E-83)', () => {
+  it('"Gleichtakt": adjacent written ones get hit +5, distant ones do not, themselves never', () => {
     const { state: gameState } = game([{ type: 'start_encounter', encounter: 'aura', participants: ['bram'] }])
     const [a, b, ranged] = ['g1', 'g2', 'g3'].map((id) => gameState.units[id]!)
     expect(aurasBonus(c, gameState, a!.id, combatUnit(c, gameState, a!.id).tags).hit).toBe(5)
     expect(aurasBonus(c, gameState, ranged!.id, combatUnit(c, gameState, ranged!.id).tags).hit ?? 0).toBe(0)
-    // Wird der Nachbar besiegt, fällt die Aura weg
+    // If the neighbor is defeated, the aura is gone
     const without = apply(gameState, { type: 'gm/unit', id: b!.id, patch: { active: false, status: 'fallen' } })
     expect(aurasBonus(c, without, a!.id, combatUnit(c, without, a!.id).tags).hit ?? 0).toBe(0)
-    // und steckt in der Kampfeinheit (also in Vorhersage und Kampf)
+    // and is part of the combat unit (so in forecast and fight)
     expect(combatUnit(c, gameState, a!.id).bonus?.hit).toBe((combatUnit(c, without, a!.id).bonus?.hit ?? 0) + 5)
   })
 })
 
-describe('Phasen-Effekte und Verstärkung (E-80, E-83)', () => {
-  it('„Erneuerung“ heilt zu Beginn der eigenen Phase 10 % der max HP', () => {
+describe('Phase effects and reinforcements (E-80, E-83)', () => {
+  it('"Erneuerung" heals 10 % of max HP at the start of the own phase', () => {
     let { state: gameState } = game([{ type: 'start_encounter', encounter: 'heilung', participants: ['bram'] }])
     gameState = apply(gameState, { type: 'gm/unit', id: 'g1', patch: { hp: 1 } })
     const max = gameState.units.g1!.maxHp
@@ -138,7 +138,7 @@ describe('Phasen-Effekte und Verstärkung (E-80, E-83)', () => {
     expect(r.state.units.g1!.hp).toBe(1 + Math.floor(max / 10))
   })
 
-  it('Verstärkung ohne Bedingung kommt zu Beginn der Gegnerphase ihrer Runde, auf freie Felder; mit Bedingung bleibt sie bei der SL', () => {
+  it('reinforcement without a condition arrives at the start of the enemy phase of its round, on free tiles; with a condition it stays with the GM', () => {
     const start = game([{ type: 'start_encounter', encounter: 'heilung', participants: ['bram'] }]).state
     const wait = Object.values(start.units).filter((e) => e.status === 'awaiting_deployment')
     expect(wait).toHaveLength(4)
@@ -147,20 +147,20 @@ describe('Phasen-Effekte und Verstärkung (E-80, E-83)', () => {
     expect(an.units).toHaveLength(2)
     const tiles = an.units.map((x) => `${x.x},${x.y}`)
     expect(tiles[0]).toBe('8,4')
-    expect(new Set(tiles).size).toBe(2) // zweite Einheit auf ein anderes Feld
-    expect(tiles[1]).not.toBe('9,4') // Mauer ist nicht betretbar
+    expect(new Set(tiles).size).toBe(2) // second unit on a different tile
+    expect(tiles[1]).not.toBe('9,4') // wall is not enterable
     const stillThere = Object.values(r.state.units).filter((e) => e.status === 'awaiting_deployment')
     expect(stillThere.map((e) => e.use)).toEqual(expect.arrayContaining([{ round: 1, condition: 'wenn jemand das Tor öffnet' }, { round: 3 }]))
   })
 })
 
-describe('Gegnerphase: Vorschläge (E-78, E-79)', () => {
+describe('Enemy phase: suggestions (E-78, E-79)', () => {
   const enemyPhase = () => {
     const s = game([{ type: 'start_encounter', encounter: 'ki', participants: ['bram', 'ysolde'] }]).state
     return game([{ type: 'end_phase' }], s).state
   }
 
-  it('je nach Verhalten: angreifen, halten, ignorieren, Bereich bewachen, vorrücken', () => {
+  it('depending on behavior: attack, hold, ignore, guard area, advance', () => {
     const s = enemyPhase()
     const v = (name: string) => enemySuggestion(c, s, enemyId(s, name))!
     expect(v('Angreifer').attack).not.toBeNull()
@@ -169,17 +169,17 @@ describe('Gegnerphase: Vorschläge (E-78, E-79)', () => {
     expect(v('Zuschauer')).toMatchObject({ attack: null, text: 'greift nicht ein' })
     expect(v('Wache')).toMatchObject({ attack: null, tile: [9, 3], text: 'bewacht seinen Bereich' })
     const runner = v('Läufer')
-    expect(runner.tile[0]).toBeLessThan(9) // rückt näher
+    expect(runner.tile[0]).toBeLessThan(9) // moves closer
   })
 
-  it('Gegner greifen niemanden am Boden an', () => {
+  it('enemies do not attack anyone on the ground', () => {
     let s = enemyPhase()
     for (const id of ['figur:bram', 'figur:ysolde'])
       s = apply(s, { type: 'gm/unit', id, patch: { downed: { kind: 'countdown', remaining: 2, carried: false }, hp: 0 } })
     expect(enemySuggestion(c, s, enemyId(s, 'Angreifer'))!.attack).toBeNull()
   })
 
-  it('„Alle ausführen“ zieht jeden offenen Gegner genau einmal; „Rückgängig“ geht Ereignis für Ereignis zurück', () => {
+  it('"Alle ausführen" moves every open enemy exactly once; "Rückgängig" goes back event by event', () => {
     const s = enemyPhase()
     expect(openEnemies(s)).toHaveLength(5)
     const r = executeCommand(c, s, GM_ROLE, { type: 'enemy_turn' }, seededRng(9))
@@ -189,19 +189,19 @@ describe('Gegnerphase: Vorschläge (E-78, E-79)', () => {
     expect(openEnemies(after)).toHaveLength(0)
     expect(r.events.filter((e) => e.type === 'combat').length).toBeGreaterThanOrEqual(1)
     expect(executeCommand(c, after, GM_ROLE, { type: 'enemy_turn' }, seededRng(1))).toMatchObject({ ok: false })
-    // nur in der Gegnerphase, nur die SL
+    // only in the enemy phase, only the GM
     expect(
       executeCommand(c, game([{ type: 'start_encounter', encounter: 'ki', participants: ['bram'] }]).state, GM_ROLE, { type: 'enemy_turn' }, seededRng(1)),
     ).toMatchObject({ ok: false, error: expect.stringMatching(/Gegnerphase/) })
     expect(executeCommand(c, s, { role: 'player', id: 'p1', name: 'P' }, { type: 'enemy_turn' }, seededRng(1)).ok).toBe(false)
-    // Reducer ist rein: ohne die letzten Ereignisse wieder der Stand davor
+    // Reducer is pure: without the last events, the state is as before
     const all = [...game([{ type: 'start_encounter', encounter: 'ki', participants: ['bram', 'ysolde'] }, { type: 'end_phase' }]).all, ...r.events]
     expect(build(all.slice(0, -r.events.length)).units).toEqual(s.units)
   })
 })
 
-describe('Siegbedingungen (E-84)', () => {
-  it('Standard „alle besiegen“ zählt erstarrte mit; „besiegen“ nur die Vorlage; Feld erreichen mit Frist; Überleben', async () => {
+describe('Victory conditions (E-84)', () => {
+  it('default "alle besiegen" (defeat all) counts torpid ones; "besiegen" (defeat) only the template; reach a tile with a deadline; survive', async () => {
     const { victoryState } = await import('../encounter/victory.ts')
     const c2 = loadContent({
       ...core,
@@ -270,12 +270,12 @@ describe('Siegbedingungen (E-84)', () => {
       if (!r.ok) throw new Error(r.error)
       return r.events.reduce(apply, emptyState())
     }
-    // Standard
+    // Default
     let d = start('d')
     expect(victoryState(c2, d)!.rows).toEqual([{ text: 'Alle Gegner besiegen', progress: '0/1 besiegt', fulfilled: false }])
     d = apply(d, { type: 'gm/unit', id: 'g1', patch: { torpor: 4 } })
     expect(victoryState(c2, d)!.fulfilled).toBe(true)
-    // Mehrere Bedingungen
+    // Several conditions
     let s = start('s')
     const st = victoryState(c2, s)!
     expect(st.rows.map((z) => z.text)).toEqual([
@@ -288,7 +288,7 @@ describe('Siegbedingungen (E-84)', () => {
     expect(victoryState(c2, s)!.rows[0]).toMatchObject({ progress: '1/2 dort · Runde 1/2', fulfilled: false })
     s = apply(s, { type: 'gm/unit', id: 'figur:ysolde', patch: { x: 5, y: 1 } })
     expect(victoryState(c2, s)!.rows[0]!.fulfilled).toBe(true)
-    // Frist vorbei → nicht mehr erfüllt; „besiegen“ gilt nur für die Vorlage
+    // Deadline over → no longer fulfilled; "besiegen" (defeat) only applies to the template
     s = { ...s, round: 3 }
     expect(victoryState(c2, s)!.rows[0]!.fulfilled).toBe(false)
     s = apply(s, { type: 'gm/unit', id: 'g1', patch: { active: false, status: 'fallen' } })
@@ -298,7 +298,7 @@ describe('Siegbedingungen (E-84)', () => {
     expect(victoryState(c2, { ...s, round: 4 })!.rows[2]!.fulfilled).toBe(true)
   })
 
-  it('ungültige Siegbedingungen meldet die Prüfung', () => {
+  it('the check reports invalid victory conditions', () => {
     expect(() =>
       loadContent({
         ...core,

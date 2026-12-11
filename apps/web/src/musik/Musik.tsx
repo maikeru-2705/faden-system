@@ -1,4 +1,4 @@
-/** Musikleiste (alle) und Musik-Fenster (SL) – E-75 bis E-77. */
+/** Music bar (everyone) and music window (GM) – E-75 to E-77. */
 import { useRef, useEffect, useMemo, useState } from 'react'
 import type { MusicAction, MusicTrack, Repeat } from '@faden/game'
 import { api } from '../api.ts'
@@ -121,7 +121,7 @@ function MusicWindow({
   const [status, setStatus] = useState<string[]>([])
   const [position, setPosition] = useState(0)
   const [remove, setRemove] = useState<string | null>(null)
-  /** Während des Ziehens nur lokal anzeigen; gesprungen wird beim Loslassen (sonst ein Befehl pro Zwischenwert). */
+  /** While dragging only show locally; the jump happens on release (otherwise one command per intermediate value). */
   const [drag, setDrag] = useState<number | null>(null)
   const release = () => {
     if (drag === null) return
@@ -304,7 +304,7 @@ function MusicWindow({
   )
 }
 
-/** Länge einer Audiodatei im Browser messen (für den automatischen nächsten Titel). */
+/** Measure the length of an audio file in the browser (for the automatic next track). */
 function length(file: File): Promise<number> {
   return new Promise((resolve) => {
     const url = URL.createObjectURL(file)

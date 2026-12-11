@@ -1,4 +1,4 @@
-/** Kleine Helfer für die HTTP-API des Servers. */
+/** Small helpers for the server HTTP API. */
 import type { CritAnimations, CritAnimationsResponse, ImportStatus } from '@faden/shared'
 
 export interface Me {
@@ -11,7 +11,7 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
-    /** Einzelne Prüffehler (Werkstatt). */
+    /** Individual validation errors (workshop). */
     public problemList: string[] = [],
   ) {
     super(message)
@@ -58,7 +58,7 @@ export const api = {
   acceptInvitation: (token: string, name?: string) => request<Me>('POST', '/api/invitation', { token, ...(name ? { name } : {}) }),
   invitePlayer: (name: string) => request<{ id: string; name: string; path: string }>('POST', '/api/gm/players', { name }),
   revokePlayer: (id: string) => request<{ ok: true }>('POST', `/api/gm/players/${encodeURIComponent(id)}/widerrufen`, {}),
-  /** Werkstatt: mehrere Karten/Begegnungen auf einmal speichern (`daten: null` = löschen). */
+  /** Workshop: save several maps/encounters at once (`daten: null` = delete). */
   saveContent: (
     changes: Array<{
       kind: 'maps' | 'encounters' | 'scenes' | 'abilities' | 'combatArts' | 'characters' | 'enemies' | 'categories'
@@ -66,7 +66,7 @@ export const api = {
       data: unknown | null
     }>,
   ) => request<{ ok: true }>('POST', '/api/gm/content', { changes: changes }),
-  /** Austausch (E-141): Inhalte als Datei herunterladen (Abhängigkeiten kommen von selbst mit). */
+  /** Exchange (E-141): download content as a file (dependencies come along automatically). */
   exportContent: async (selection: Array<{ kind: string; id: string }> | undefined, images: boolean): Promise<{ blob: Blob; name: string }> => {
     const res = await fetch('/api/gm/content/export', {
       method: 'POST',
@@ -81,13 +81,13 @@ export const api = {
     const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'faden-content.json'
     return { blob: await res.blob(), name }
   },
-  /** Austausch (E-141): ohne `uebernehmen` nur Vorschau und Prüfung. */
+  /** Exchange (E-141): without `uebernehmen` only preview and validation. */
   importContent: (file: unknown, selection?: string[], take = false) =>
     request<ImportResponse>('POST', '/api/gm/content/import', { file: file, ...(selection ? { selection: selection } : {}), take: take }),
   deleteScene: (id: string) => request<{ ok: true }>('DELETE', `/api/gm/scenes/${encodeURIComponent(id)}`),
   deleteMap: (id: string) => request<{ ok: true }>('DELETE', `/api/gm/maps/${encodeURIComponent(id)}`),
   deleteEncounter: (id: string) => request<{ ok: true }>('DELETE', `/api/gm/encounters/${encodeURIComponent(id)}`),
-  /** Musik hochladen (Rohdaten, E-75). Der Server prüft das Format selbst. */
+  /** Upload music (raw data, E-75). The server checks the format itself. */
   uploadMusic: async (file: File, name: string, list: string, duration: number) => {
     const q = new URLSearchParams({ name, list, duration: String(Math.round(duration * 10) / 10) })
     const res = await fetch(`/api/gm/music?${q}`, {
@@ -102,7 +102,7 @@ export const api = {
   },
   changeMusic: (id: string, p: { name?: string; list?: string; pos?: number }) => request<{ ok: true }>('POST', `/api/gm/music/${encodeURIComponent(id)}`, p),
   deleteMusic: (id: string) => request<{ ok: true }>('DELETE', `/api/gm/music/${encodeURIComponent(id)}`),
-  /** Bild für die Kampfszene (E-81). Schlüssel „figur_<id>“ oder „gegner_<vorlage>“. */
+  /** Image for the combat scene (E-81). Key "figur_<id>" or "gegner_<vorlage>". */
   uploadImage: async (key: string, file: File) => {
     const res = await fetch(`/api/images/${encodeURIComponent(key)}`, {
       method: 'PUT',

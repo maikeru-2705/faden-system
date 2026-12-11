@@ -1,9 +1,9 @@
 /**
- * Waffen-Moves (Presets aus der Werkstatt) für jeden Schlag der Kampfszene:
- * Der Kämpfer tritt vor, die Waffe führt den Hieb, Stoß oder Schuss aus. Bogen und Magie schicken ein Geschoss
- * von seiner Position zum Ziel. Beim Krit derselbe Move größer: weiter Schwung mit Leuchtspur, Sturm, Kamerafahrt.
- * Der Einschlag fällt genau auf den Treffer der Szene, damit Zahl, Blitz und Bewegung zusammenpassen.
- * Alles in Prozent der Bühne bzw. des Kämpfers und nur über transform/opacity.
+ * Weapon moves (presets from the workshop) for every strike of the combat scene:
+ * The fighter steps forward, the weapon performs the slash, thrust or shot. Bow and magic send a projectile
+ * from its position to the target. On a crit the same move bigger: wide swing with light trail, charge, camera move.
+ * The impact lands exactly on the hit of the scene so that number, flash and motion match.
+ * Everything in percent of the stage or the fighter and only via transform/opacity.
  */
 import { useEffect, useState, type CSSProperties } from 'react'
 import type { WeaponType } from '@faden/rules'
@@ -16,17 +16,17 @@ export function critImageUrl(id: string, images: CritAnimationImage[]) {
   return image ? `/api/crit-animations/images/${encodeURIComponent(id)}?v=${image.v}` : ''
 }
 
-/** Stile, bei denen ein Geschoss fliegt; der Kämpfer bleibt dabei stehen. */
+/** Styles in which a projectile flies; the fighter stays in place. */
 export const RANGED_STYLES: ReadonlySet<CritStyle> = new Set(['arrow', 'projectile', 'beam', 'explosion'])
 
-/** Nahkampf-Moves, die auf Abstand (ab 2 Feldern) zum Wurf werden; Fäuste wirft man nicht. */
+/** Melee moves that become a throw at a distance (from 2 tiles); fists are not thrown. */
 const THROW_STYLES: ReadonlySet<CritStyle> = new Set(['slash', 'thrust', 'quick'])
 
 export function isThrown(style: CritStyle, dist: number) {
   return dist >= 2 && THROW_STYLES.has(style)
 }
 
-/** Move des Kämpfers: eigenes Preset der Waffe, sonst das der Waffenart, sonst der Standard. */
+/** Move of the fighter: the weapon's own preset, otherwise that of the weapon type, otherwise the default. */
 export function presetOf(
   weaponIdOf: string,
   kind: WeaponType,
@@ -35,12 +35,12 @@ export function presetOf(
   return p.weapons[weaponIdOf] ?? p.types[kind] ?? CRIT_DEFAULTS[kind] ?? { style: 'slash' }
 }
 
-/** Klassen für den Körper beim Krit: Sturm bzw. Sprung zum Ziel, die Waffe übernimmt den Hieb. */
+/** Classes for the body on a crit: charge or leap to the target, the weapon takes over the strike. */
 export function critAttackClass(style: CritStyle) {
   return `krit-angriff stil-${style}`
 }
 
-/** Eingebaute Waffe, wenn kein Bild hochgeladen ist. Griff bei (0, 0), Klinge nach oben. */
+/** Built-in weapon when no image is uploaded. Handle at (0, 0), blade pointing up. */
 function WeaponIcon({ kind: kind }: { kind: WeaponType }) {
   switch (kind) {
     case 'sword':
@@ -93,7 +93,7 @@ function WeaponIcon({ kind: kind }: { kind: WeaponType }) {
         </svg>
       )
     default:
-      // Zauberbuch
+      // Spell book
       return (
         <svg viewBox="-50 -50 100 100" className="mitte">
           <path
@@ -111,7 +111,7 @@ function WeaponIcon({ kind: kind }: { kind: WeaponType }) {
 
 export type WeaponMode = 'normal' | 'crit' | 'rest'
 
-/** Waffe in der Hand des Kämpfers; das Bild lässt sich in der Werkstatt drehen, verschieben und skalieren. */
+/** Weapon in the fighter's hand; the image can be rotated, moved and scaled in the workshop. */
 export function WeaponInHand({
   preset,
   kind: kind,
@@ -144,7 +144,7 @@ export function WeaponInHand({
   )
 }
 
-/** Geschoss von Kämpfer zu Ziel (Pfeil, Kugel, Strahl, Feuerball); fliegt genau bis zum Treffer. */
+/** Projectile from fighter to target (arrow, orb, beam, fireball); flies exactly up to the hit. */
 export function Projectile({
   style: style,
   from: from,
@@ -164,17 +164,17 @@ export function Projectile({
   )
 }
 
-/** Krit-Einschlag am Ziel: Explosion (Feuerball) bzw. großer Schnitt (Nahkampf). */
+/** Crit impact on the target: explosion (fireball) or big slash (melee). */
 export function CritImpact({ style: style, target: target, kind: kind }: { style: CritStyle; target: 'left' | 'right'; kind: WeaponType }) {
   if (style === 'explosion') return <div className={`krit-explosion ${target} art-farbe-${kind}`} aria-hidden="true" />
   if (RANGED_STYLES.has(style)) return null
   return <div className={`krit-schnitt ${target} stil-${style}`} aria-hidden="true" />
 }
 
-/** Vorgeladene Waffenbilder; die Referenz hält sie im Cache des Browsers. */
+/** Preloaded weapon images; the reference keeps them in the browser cache. */
 const preloaded = new Map<string, HTMLImageElement>()
 
-/** Bilder der Presets vorladen, damit der erste Schlag nicht auf das Bild wartet. */
+/** Preload the preset images so the first strike does not wait for the image. */
 export function usePreloadCritImages(presets: Array<CritPreset | undefined>, images: CritAnimationImage[]) {
   const key = [...new Set(presets.map((p) => (p?.imageId ? critImageUrl(p.imageId, images) : '')).filter(Boolean))].sort().join('|')
   useEffect(() => {
@@ -192,8 +192,8 @@ export function usePreloadCritImages(presets: Array<CritPreset | undefined>, ima
 type PreviewPart = 'ready' | 'windup' | 'hits' | 'charge' | 'crit' | 'critHit'
 
 /**
- * Vorschau in der Werkstatt: dieselbe Mini-Bühne mit denselben Klassen wie die Kampfszene.
- * In Ruhe hält der Kämpfer die Waffe (Lage live einstellbar); „Abspielen“ zeigt einen normalen Schlag, dann den Krit.
+ * Preview in the workshop: the same mini stage with the same classes as the combat scene.
+ * At rest the fighter holds the weapon (position adjustable live); “Abspielen” shows a normal strike, then the crit.
  */
 export function CritPreview({
   preset,

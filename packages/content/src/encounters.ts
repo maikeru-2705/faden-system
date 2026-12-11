@@ -1,5 +1,5 @@
 /**
- * Karten und Begegnungen: Bewegungsraster für den Regelkern, Begegnungsbudget (08 §5).
+ * Maps and encounters: movement grid for the rules core, encounter budget (08 §5).
  */
 import type { MovementGrid, MovementType } from '@faden/rules'
 import type { Content } from './registry.ts'
@@ -11,14 +11,14 @@ const get = <T>(map: ReadonlyMap<string, T>, id: string, kind: string): T => {
   return v
 }
 
-/** Gelände eines Felds. */
+/** Terrain of a cell. */
 export function terrainAt(c: Content, k: GameMap, x: number, y: number): Terrain | undefined {
   const ch = k.rows[y]?.[x]
   if (ch === undefined) return undefined
   return c.terrain.get(k.legend[ch]!)
 }
 
-/** Bewegungsraster einer Karte für `reachableCells` (01 §4.2). */
+/** Movement grid of a map for `reachableCells` (01 §4.2). */
 export function movementGrid(c: Content, mapId: string): MovementGrid {
   const k = get(c.maps, mapId, 'Karte')
   return {
@@ -28,21 +28,21 @@ export function movementGrid(c: Content, mapId: string): MovementGrid {
   }
 }
 
-/** Rollenfaktor für die Kampfkraft (08 §5). */
+/** Role factor for combat power (08 §5). */
 export const ROLE_FACTOR = { footsoldier: 0.7, standard: 1, elite: 1.5, boss: 3 } as const
 
-/** Richtwerte des Verhältnisses Gegnerkraft / Gruppenkraft (08 §5). */
+/** Guide values for the ratio of enemy power / party power (08 §5). */
 export const DIFFICULTY_TARGET = { easy: 0.8, medium: 1.2, hard: 1.6, boss: 2.0 } as const
 
 /**
- * Begegnungsbudget: Summe (Stufe × Rollenfaktor) aller Gegner inkl. Verstärkung
- * geteilt durch die Summe der Heldenstufen (Begleiter zählen halb).
+ * Encounter budget: sum of (level × role factor) over all enemies incl. reinforcements
+ * divided by the sum of the hero levels (companions count half).
  */
 export function encounterBudget(c: Content, encounterId: string, heroLevels: number[], companionLevels: number[] = []) {
   return budgetOf(c, get(c.encounters, encounterId, 'Begegnung'), heroLevels, companionLevels)
 }
 
-/** Wie `begegnungsBudget`, aber für eine (noch nicht gespeicherte) Begegnung. Unbekannte Vorlagen zählen 0. */
+/** Like `begegnungsBudget`, but for an encounter that is not saved yet. Unknown templates count 0. */
 export function budgetOf(c: Content, b: Pick<Encounter, 'enemies' | 'reinforcement'>, heroLevels: number[], companionLevels: number[] = []) {
   const power = (template: string, level: number, count = 1) => {
     const g = c.enemies.get(template)

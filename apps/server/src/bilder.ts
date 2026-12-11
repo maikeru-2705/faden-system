@@ -1,7 +1,7 @@
 /**
- * Bilder für die Kampfszene (E-81): je Figur bzw. Gegnervorlage ein Bild in daten/bilder/.
- * Schlüssel: „figur_<id>“, „gegner_<vorlage>“, „karte_<id>“ (Kartenbild, E-105) oder „szene_<id>“ (E-102)
- * – zugleich Dateiname, daher nur a–z, 0–9, _.
+ * Images for the battle scene (E-81): one image per character or enemy template in daten/bilder/.
+ * Keys: "figur_<id>", "gegner_<vorlage>", "karte_<id>" (map image, E-105) or "szene_<id>" (E-102)
+ * – also the file name, hence only a–z, 0–9, _.
  */
 import { createReadStream, existsSync, mkdirSync, readdirSync, renameSync, statSync, unlinkSync } from 'node:fs'
 import { open } from 'node:fs/promises'
@@ -17,7 +17,7 @@ export const IMAGE_KEY = UPLOAD_KEY
 const FORMATE = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' } as const
 type Extension = keyof typeof FORMATE
 
-/** Format am Dateianfang (SVG bewusst nicht: könnte Skripte enthalten). */
+/** Format at the start of the file (deliberately not SVG: it could contain scripts). */
 export function detectImage(k: Buffer): Extension | null {
   if (k.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'png'
   if (k[0] === 0xff && k[1] === 0xd8 && k[2] === 0xff) return 'jpg'
@@ -34,7 +34,7 @@ export class ImageService {
     mkdirSync(dir, { recursive: true })
   }
 
-  /** Schlüssel → Version (Änderungszeit), damit Browser ein neues Bild neu laden. */
+  /** Key → version (modification time), so browsers reload a new image. */
   list(): Record<string, number> {
     const out: Record<string, number> = {}
     for (const f of readdirSync(this.dir)) {

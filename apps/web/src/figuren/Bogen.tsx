@@ -1,4 +1,4 @@
-/** Figurenbogen (06 M2): Werte, Kampfwerte, Ränge, Fähigkeiten, Inventar, Klassenwechsel, SL-Werkzeuge. */
+/** Character sheet (06 M2): stats, combat stats, ranks, abilities, inventory, class change, GM tools. */
 import { useState } from 'react'
 import { api } from '../api.ts'
 import { CritImageManager } from '../Ausschnitt.tsx'
@@ -195,8 +195,8 @@ export function Sheet({
 }
 
 /**
- * Fähigkeiten und Kampftechniken (E-111): persönlich und Klasse gelten immer; aus dem Gelernten
- * belegt man im Lager 5 Fähigkeiten- und 3 Kunst-Slots. Die SL kann verleihen und entziehen.
+ * Abilities and combat arts (E-111): personal and class always apply; from the learned ones
+ * one fills 5 ability and 3 art slots in camp. The GM can grant and revoke.
  */
 export function Abilities({
   c,
@@ -341,7 +341,7 @@ export function Abilities({
   )
 }
 
-/** SL: eine Fähigkeit oder Kampfkunst verleihen (Story, Lore, eigene aus der Werkstatt). */
+/** GM: grant an ability or combat art (story, lore, custom ones from the workshop). */
 function Grant({ c, character: character, off: off }: { c: Content; character: string; off: (b: Command) => Promise<void> }) {
   const [value, setValue] = useState('')
   const abilities = [...c.abilities.values()].filter((x) => x.source !== 'class' && x.id !== 'eigene').sort((a, b) => a.name.localeCompare(b.name, 'de'))
@@ -632,7 +632,7 @@ function GmTools({ c, f, camp: camp, off: off }: { c: Content; f: CharacterState
   )
 }
 
-/** Unterschied als farbige Marke: grün = steigt, rot = sinkt. */
+/** Difference as a colored tag: green = rises, red = falls. */
 function Delta({ d, unit: unit = '' }: { d: number; unit?: string }) {
   if (d === 0) return <span className="delta gleich">–</span>
   return (
@@ -644,7 +644,7 @@ function Delta({ d, unit: unit = '' }: { d: number; unit?: string }) {
   )
 }
 
-/** Vorher/Nachher beim Klassenwechsel: Werte (mit Klassenboden), Grenzen und Wachstum (persönlich + Klasse). */
+/** Before/after on class change: stats (with class floor), caps and growth (personal + class). */
 function ClassComparison({ f, current: current, target: target }: { f: CharacterState; current: CharClass; target: CharClass }) {
   const laterOn = withClassFloor(f.stats, target)
   const shown = (stats: typeof f.stats, k: CharClass, st: (typeof STAT_KEYS)[number]) => Math.min(stats[st] + (k.modifiers[st] ?? 0), classCap(k, st))
@@ -716,7 +716,7 @@ function ClassComparison({ f, current: current, target: target }: { f: Character
   )
 }
 
-/** Porträt der Figur: für Kampfszene und Marke (E-81); Besitzer und SL können es selbst setzen (E-94). */
+/** Portrait of the character: for combat scene and marker (E-81); owner and GM can set it themselves (E-94). */
 function Portrait({ f, image: image, may: may, message: message }: { f: Props['f']; image?: number; may: boolean; message: (t: string | null) => void }) {
   const key = characterImageKey(f.id)
   return (

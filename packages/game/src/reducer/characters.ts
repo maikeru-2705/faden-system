@@ -89,7 +89,7 @@ export function applyCharacterEvent(s: GameState, ev: CharacterEvent): GameState
         for (const k of Object.keys(stats) as (keyof Stats)[]) stats[k] += ev.gains[k]
         return { ...f, level: ev.level, exp: Math.max(0, f.exp - 100), stats: stats }
       })
-      // Mitten im Kampf: max. HP steigen sofort mit
+      // Mid-fight: max HP rises immediately
       next = withUnit(next, `figur:${ev.character}`, (e) => ({ ...e, maxHp: e.maxHp + ev.gains.hp, hp: e.downed ? e.hp : e.hp + ev.gains.hp }))
       return next
     }

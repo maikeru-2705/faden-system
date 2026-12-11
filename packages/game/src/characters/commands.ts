@@ -1,5 +1,5 @@
 /**
- * Befehle rund um Spielerfiguren (Meilenstein 2b) und der automatische Fortschritt nach Kämpfen.
+ * Commands around player characters (milestone 2b) and the automatic progress after fights.
  */
 import type { Rng } from '@faden/shared'
 import {
@@ -72,8 +72,8 @@ export const CHARACTER_COMMANDS: ReadonlySet<string> = new Set([
 ])
 
 /**
- * Hängt „figur/gelernt“ an, wenn die Ereignisse der Figur etwas Neues beibringen (E-112):
- * Rang erreicht, Meisterung geschafft, Klasse gewechselt (Klassenkünste), verliehen.
+ * Appends "figur/gelernt" when the character's events teach it something new (E-112):
+ * rank reached, mastery achieved, class changed (class arts), granted.
  */
 export function withLearning(c: Content, f: CharacterState, events: GameEvent[], reason: string): GameEvent[] {
   const before = characterLearned(c, f)
@@ -88,8 +88,8 @@ export function withLearning(c: Content, f: CharacterState, events: GameEvent[],
 }
 
 /**
- * Verleihen bzw. Entziehen bei einem Erben (E-115). Haben die Slots noch keine eigene Wahl,
- * wird zuerst die aus den Daten festgehalten, damit Neues in freie Slots rücken kann.
+ * Granting or withdrawing for an heir (E-115). If the slots do not yet have a choice of their own,
+ * the one from the data is recorded first so that new things can move into free slots.
  */
 function grantToHeir(c: Content, gameState: GameState, id: string, ev: GameEvent & { type: 'character/granted' }): GameEvent[] {
   const base = c.characters.get(id)!
@@ -116,7 +116,7 @@ function grantToHeir(c: Content, gameState: GameState, id: string, ev: GameEvent
   return out
 }
 
-/** Neue, lesbare ID aus dem Namen (sf_ = Spielerfigur). */
+/** New, readable ID from the name (sf_ = player character). */
 export function characterIdFrom(name: string, assigned: Iterable<string>): string {
   const base =
     'sf_' +
@@ -139,8 +139,8 @@ export function characterIdFrom(name: string, assigned: Iterable<string>): strin
 const mayEditCharacter = (actor: Actor, f: CharacterState) => actor.role === 'gm' || f.owner === actor.id
 
 /**
- * EP, Rang-EP und Klassen-EP gutschreiben; danach so viele Stufenaufstiege würfeln, wie die EP hergeben.
- * Gibt die Ereignisse zurück (Fortschritt, dann Aufstiege).
+ * Credit XP, rank XP and class XP; then roll as many level-ups as the XP allow.
+ * Returns the events (progress, then level-ups).
  */
 export function progress(
   c: Content,
@@ -162,7 +162,7 @@ export function progress(
   return withLearning(c, f, out, reason)
 }
 
-/** Spielerfigur hinter einer Einheit (nur freigegebene). */
+/** Player character behind a unit (released ones only). */
 const characterOfUnit = (gameState: GameState, unitId: string): CharacterState | undefined => {
   const e = gameState.units[unitId]
   if (!e || e.source.kind !== 'character') return undefined
@@ -170,7 +170,7 @@ const characterOfUnit = (gameState: GameState, unitId: string): CharacterState |
   return f?.status === 'released' ? f : undefined
 }
 
-/** Fortschritt nach einem Schlagabtausch (02 §6, §7): für jede beteiligte Spielerfigur, die Schaden gemacht hat. */
+/** Progress after an exchange of blows (02 §6, §7): for each involved player character who dealt damage. */
 export function combatProgress(c: Content, gameState: GameState, combat: Extract<GameEvent, { type: 'combat' }>, rng: Rng): GameEvent[] {
   const out: GameEvent[] = []
   for (const [role, ownId, enemyId] of [
@@ -188,7 +188,7 @@ export function combatProgress(c: Content, gameState: GameState, combat: Extract
     const enemyRole = enemy.source.kind === 'enemy' ? (c.enemies.get(enemy.source.template)?.role ?? 'standard') : 'standard'
     let ep = defeated ? expForDefeat(f.level, enemyLevelOf, enemyRole) : expForExchange(f.level, enemyLevelOf)
     ep *= expFactor(c, f)
-    // Waffe der Figur in diesem Schlagabtausch
+    // Weapon of the character in this exchange of blows
     const weapon = role === 'attacker' ? combat.weapon : gameState.units[ownId]!.weapon
     const kind = c.weapons.get(weapon)?.kind
     const rankExp: Partial<Record<WeaponType | MovementRankType, number>> = {}
@@ -204,7 +204,7 @@ export function combatProgress(c: Content, gameState: GameState, combat: Extract
   return out
 }
 
-/** Fortschritt nach einer Heilung (02 §7: 15 EP, +5 ab 10 geheilten HP). */
+/** Progress after a healing (02 §7: 15 XP, +5 from 10 healed HP). */
 export function healProgress(c: Content, gameState: GameState, healing: Extract<GameEvent, { type: 'healing' }>, rng: Rng): GameEvent[] {
   const f = characterOfUnit(gameState, healing.from)
   if (!f) return []
@@ -213,7 +213,7 @@ export function healProgress(c: Content, gameState: GameState, healing: Extract<
   return progress(c, f, { exp: expForSupport(healing.amount) * expFactor(c, f), rankExp: rankExp, classExp: 1 }, `heilt ${target?.name ?? ''}`.trim(), rng)
 }
 
-/** Nicht eingesetzte Figuren: die Hälfte der durchschnittlichen EP der Kämpfenden (02 §7). */
+/** Characters not deployed: half of the average XP of the fighters (02 §7). */
 export function idleProgress(c: Content, gameState: GameState, rng: Rng): GameEvent[] {
   const involved = new Set(
     Object.values(gameState.units)
@@ -230,7 +230,7 @@ export function idleProgress(c: Content, gameState: GameState, rng: Rng): GameEv
     .flatMap((f) => progress(c, f, { exp: half }, 'nicht eingesetzt (halber Schnitt)', rng))
 }
 
-// ── Befehle ──────────────────────────────────────────────────────────────────
+// ── Commands ──────────────────────────────────────────────────────────────────
 
 export function characterCommand(c: Content, gameState: GameState, actor: Actor, b: CharacterCommand, rng: Rng): Result {
   const gm = actor.role === 'gm'
@@ -399,7 +399,7 @@ export function characterCommand(c: Content, gameState: GameState, actor: Actor,
       let name: string
       let g: Slots
       if (isHeir(c, gameState, b.character)) {
-        // Erben (E-115): die SL, oder wer den Erben spielt
+        // Heirs (E-115): the GM, or whoever plays the heir
         if (!gm && gameState.assignment[b.character] !== (actor as { id: string }).id) return fail('Das ist nicht deine Figur.')
         const base = c.characters.get(b.character)!
         name = base.name

@@ -1,20 +1,20 @@
 /**
- * Lio und Jorin – die Begleiter der Kampagne (E-05, 04 §8, E-129).
- * Quelle: Vault `NPCs/Lio.md`, `NPCs/Jorin Hald.md`. Werte, Klassenwege und Stufenplan sind eigen.
+ * Lio and Jorin – the companions of the campaign (E-05, 04 §8, E-129).
+ * Source: vault `NPCs/Lio.md`, `NPCs/Jorin Hald.md`. Stats, class paths and level plan are original.
  *
- * Begleiter haben die Stufe der Gruppe und zählen im Budget halb (08 §5).
- * Die Figuren selbst (Arc 1, Stufe 3) liegen seit E-135 in `inhalte/figuren/`; `begleiterStufen` sind
- * die Stände an den Arc-Grenzen und im Finale. Was sich je Stand ändert, steht im Eintrag;
- * Basis, Wachstum, Anlagen und persönliche Linie bleiben gleich.
+ * Companions have the party's level and count half in the budget (08 §5).
+ * The characters themselves (arc 1, level 3) have lived in `inhalte/figuren/` since E-135; `begleiterStufen` are
+ * the stages at the arc boundaries and in the finale. What changes per stage is in the entry;
+ * base, growth, aptitudes and personal line stay the same.
  */
 import type { z } from 'zod'
 import type { CharacterSchema } from '../schemas.ts'
 
 type In = z.input<typeof CharacterSchema>
 
-/** Ein Stand im Stufenplan: was sich gegenüber dem Grundeintrag ändert. */
+/** One stage in the level plan: what changes compared to the base entry. */
 export type CompanionState = Pick<In, 'level' | 'path' | 'ranks' | 'inventory' | 'combatArts'> & Partial<Pick<In, 'weapon' | 'equipped'>> & {
-  /** Überschrift im Bogen, z. B. „Arc 2 (Beginn)“. */
+  /** Heading on the sheet, e.g. "Arc 2 (Beginn)". */
   when: string
 }
 
@@ -43,7 +43,7 @@ export const companionLevels: Record<string, CompanionState[]> = {
   ],
 }
 
-/** Ein Begleiter (aus inhalte/figuren) auf einem Stand des Stufenplans (für Bögen, Tests und die SL). */
+/** A companion (from inhalte/figuren) at a stage of the level plan (for sheets, tests and the GM). */
 export function companionsOn(base: In, gameState: CompanionState): In {
   const { when: _when, ...rest } = gameState
   return { ...base, ...rest }

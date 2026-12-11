@@ -43,8 +43,8 @@ const heroIds = (s: GameState) =>
     .map((e) => e.id)
 const away = (ids: string[]): Array<[Actor, Command]> => ids.map((id) => [GM_ROLE, { type: 'gm_unit', id, patch: { active: false, hp: 0 } }])
 
-describe('Sieg und Niederlage (E-138)', () => {
-  it('Siegbedingung erfüllt: der Sieg steht von selbst fest; dann geht auf der Karte nichts mehr, bis die SL abschließt', () => {
+describe('Victory and defeat (E-138)', () => {
+  it('victory condition fulfilled: victory is decided on its own; then nothing works on the map until the GM closes', () => {
     let s = start()
     const ids = enemyIds(s)
     s = game(away(ids.slice(0, -1)), s).state
@@ -61,13 +61,13 @@ describe('Sieg und Niederlage (E-138)', () => {
     expect(end.state.outcome).toBeNull()
   })
 
-  it('kein Held steht mehr: Niederlage von selbst', () => {
+  it('no hero stands any more: defeat on its own', () => {
     const s = start()
     const r = game(away(heroIds(s)), s)
     expect(r.state.outcome).toMatchObject({ kind: 'defeat', auto: true })
   })
 
-  it('SL ruft aus, nimmt zurück (dann nicht mehr von selbst) und bricht ohne Ausgang ab', () => {
+  it('GM declares, undoes (then no longer on its own) and aborts without an outcome', () => {
     let s = start()
     expect(attempt(s, ANNA, { type: 'encounter_outcome', kind: 'victory' })).toMatchObject({ ok: false })
     s = game([[GM_ROLE, { type: 'encounter_outcome', kind: 'defeat', reason: 'Die Brücke ist gefallen.' }]], s).state
@@ -75,7 +75,7 @@ describe('Sieg und Niederlage (E-138)', () => {
     s = game([[GM_ROLE, { type: 'encounter_outcome', kind: null }]], s).state
     expect(s.outcome).toBeNull()
     expect(s.outcomeOff).toBe(true)
-    // zurückgenommen: alle Gegner weg, aber kein automatischer Sieg mehr
+    // undone: all enemies gone, but no automatic victory any more
     s = game(away(enemyIds(s)), s).state
     expect(s.outcome).toBeNull()
     const end = game([[GM_ROLE, { type: 'end_encounter' }]], s)

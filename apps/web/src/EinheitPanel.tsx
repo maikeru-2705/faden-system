@@ -1,4 +1,4 @@
-/** Seitenleiste: gewählte Einheit, ihre Aktionen und die Vorhersage. */
+/** Side panel: selected unit, its actions and the forecast. */
 import { useState } from 'react'
 import { manhattan, type Forecast } from '@faden/rules'
 import {
@@ -26,7 +26,7 @@ interface Props {
   controllable: boolean
   command: (b: Command) => Promise<string | null>
   message: (t: string | null) => void
-  /** Statusbild öffnen (E-116). */
+  /** Open status screen (E-116). */
   details?: () => void
 }
 
@@ -50,7 +50,7 @@ export function UnitPanel({
   const fc: Forecast | string | null =
     targetUnitOf && targetUnitOf.side !== e.side ? attackForecast(c, gameState, e.id, targetUnitOf.id, e.weapon, art || undefined) : null
   const may = controllable && canAct(e) && !e.hasActed
-  // Erkundung (E-132): keine Kampfbefehle
+  // Exploration (E-132): no combat commands
   const free = exploredFree(gameState)
 
   const execute = async (b: Command) => {
@@ -59,7 +59,7 @@ export function UnitPanel({
     if (!f) setArt('')
   }
 
-  // Heilen und Wachrütteln: mögliche Ziele
+  // Heal and wake up: possible targets
   const allies = Object.values(gameState.units).filter((u) => u.active && u.side === e.side && u.id !== e.id)
   const heal = healTargetsOf(c, gameState, e.id)
   const healTargets = heal.targets
@@ -198,7 +198,7 @@ export function ForecastBox({ fc, a, d, art: art }: { fc: Forecast; a: UnitState
     </div>
   )
   const df = fc.defender
-  // Der Technik-Bonus gilt nur im ersten Schlag – das Nachsetzen zeigt seinen eigenen Wert
+  // The technique bonus only applies to the first strike – the follow-up shows its own value
   const damage = (s: typeof fc.attacker) =>
     `${s.damage}${s.strikes > 1 ? ` ×${s.strikes}` : ''}${s.attacks === 2 ? (s.sequence && s.sequence.damage !== s.damage ? ` (+${s.sequence.damage})` : ' (+)') : ''}`
   const hits = (s: typeof fc.attacker) => `${s.hit} %${s.attacks === 2 && s.sequence && s.sequence.hit !== s.hit ? ` / ${s.sequence.hit} %` : ''}`

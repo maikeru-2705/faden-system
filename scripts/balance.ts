@@ -1,5 +1,5 @@
 /**
- * Balance-Bericht: Durchschnittsfiguren jeder spielbaren Klasse gegen Standard-Gegner derselben Stufe.
+ * Balance report: average characters of every playable class against standard enemies of the same level.
  * Ausgabe: docs/balance/bericht.md
  *
  * Aufruf: npm run balance
@@ -26,7 +26,7 @@ import { scriptContent } from './inhalte.ts'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const c = scriptContent()
 
-// ── Annahmen ────────────────────────────────────────────────────────────────
+// ── Assumptions ─────────────────────────────────────────────────
 const st = (hp: number, str: number, mag: number, spd: number, dex: number, def: number, res: number, lck: number, cha: number): Stats => ({
   hp,
   str,
@@ -38,9 +38,9 @@ const st = (hp: number, str: number, mag: number, spd: number, dex: number, def:
   lck,
   cha,
 })
-/** Persönliche Werte Stufe 1 (02 §2: Grundlinie HP 18 / sonst 4, +12 Punkte). */
+/** Personal stats at level 1 (02 §2: baseline HP 18 / otherwise 4, +12 points). */
 const BASE = { phys: st(22, 7, 4, 7, 6, 6, 4, 4, 4), mag: st(20, 4, 8, 6, 5, 4, 7, 5, 4) }
-/** Persönliches Wachstum (350 % verteilt, 02 §2, E-51). */
+/** Personal growth (350 % distributed, 02 §2, E-51). */
 const GROWTH = { phys: st(80, 55, 5, 50, 45, 40, 20, 35, 20), mag: st(60, 5, 60, 40, 40, 20, 50, 45, 30) }
 
 const CHECK_LEVEL: Record<CharClass['level'], number> = { base: 1, beginner: 10, specialist: 25, advanced: 38, master: 45, lore: 1 }
@@ -76,7 +76,7 @@ interface Duel {
   hit: number
   dmg: number
   attacks: number
-  /** Schlagabtausche, bis das Ziel fällt (alle Angriffe treffen, kein Krit); Infinity = nie. */
+  /** Exchanges of blows until the target falls (all attacks hit, no crit); Infinity = never. */
   exchanges: number
 }
 
@@ -176,8 +176,8 @@ out()
 if (flags.length === 0) out('Keine.')
 else for (const fl of flags) out(`- ${fl}`)
 
-// ── Erben (One-Shot) ─────────────────────────────────────────────────────────
-/** One-Shot-Gegner mit ihrer Stufe in den Begegnungen (08 §5: Fußvolk −3, Standard ±0, Elite +2…3, Boss +5). */
+// ── Heirs (one-shot) ──────────────────────────────────────────────────
+/** One-shot enemies with their level in the encounters (08 §5: footmen −3, standard ±0, elite +2…3, boss +5). */
 const HEIR_ENEMIES: Array<[string, number]> = [
   ['geschriebener_soldat', 35],
   ['geschriebener_brecher', 36],
@@ -186,7 +186,7 @@ const HEIR_ENEMIES: Array<[string, number]> = [
   ['herold_der_stille', 43],
 ]
 out()
-// Begleiter (Lio, Jorin, E-129) haben Stufen der Kampagne, nicht des One-Shots
+// Companions (Lio, Jorin, E-129) have campaign levels, not one-shot ones
 const heirCharacters = [...c.characters.values()].filter((f) => !f.companion)
 out('## Erben (One-Shot) gegen die Gegner des One-Shots')
 out()

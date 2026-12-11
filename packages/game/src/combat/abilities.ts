@@ -1,8 +1,8 @@
 /**
- * Aktive Fähigkeiten mit echter Wirkung (E-98): Singen, Heilende Hand, Tiergestalt, Wort der Ruhe,
- * Tröstende Hand, Vorbestimmter Schlag. Jede Fähigkeit beschreibt ihre Ziele und was sie bewirkt;
- * das Ergebnis ist ein Ereignis „aktion/wirkung“ mit allen Änderungen und Würfen.
- * Nutzungen und Abklingzeiten (E-97) prüft `faehigkeitFrei`.
+ * Active abilities with real effect (E-98): Singen, Heilende Hand, Tiergestalt, Wort der Ruhe,
+ * Tröstende Hand, Vorbestimmter Schlag. Each ability describes its targets and what it does;
+ * the result is an "aktion/wirkung" event with all changes and rolls.
+ * Uses and cooldowns (E-97) are checked by `faehigkeitFrei`.
  */
 import { rollD100, type Rng } from '@faden/shared'
 import { downed, gambitForecast, manhattan } from '@faden/rules'
@@ -19,20 +19,20 @@ export type Change = EffectEvent['changes'][number]
 
 export interface AbilityTarget {
   id: string
-  /** Für die Auswahlliste, z. B. „Bram (34/71)“ oder „Nima – Erstarrung +1: 64 %“. */
+  /** For the selection list, e.g. "Bram (34/71)" or "Nima – Erstarrung +1: 64 %". */
   text: string
-  /** Gambit (E-96): betroffene Felder und Vorhersage je Ziel. */
+  /** Gambit (E-96): affected tiles and forecast per target. */
   tiles?: string[]
   preview?: Array<{ id: string; name: string; hit: number; damage: number | null; status: string | null; kind?: string; chance?: number }>
-  /** Erwarteter Nutzen für die Gegner-KI (E-98). */
+  /** Expected benefit for the enemy AI (E-98). */
   value?: number
 }
 
-/** Gewicht eines Zustands für die Gegner-KI (in „HP Schaden“). */
+/** Weight of a status for the enemy AI (in "HP damage"). */
 export const STATUS_VALUE: Record<string, number> = { torpor: 10, rooted: 6, incapacitated: 15, burdened: 5, knockback: 2, marked: 6 }
 
 interface Handler {
-  /** 'selbst' = keine Zielwahl. */
+  /** 'selbst' = no target choice. */
   targets: (c: Content, gameState: GameState, e: UnitState) => AbilityTarget[] | 'self'
   effect: (c: Content, gameState: GameState, e: UnitState, target: UnitState | null, rng: Rng) => Omit<EffectEvent, 'type' | 'from' | 'ability'>
 }
@@ -42,11 +42,11 @@ const enemy = (gameState: GameState, e: UnitState) => Object.values(gameState.un
 const inRangeOf = (e: UnitState, u: UnitState, min: number, max: number) => manhattan(e, u) >= min && manhattan(e, u) <= max
 const hp = (u: UnitState) => `${u.hp}/${u.maxHp}`
 
-/** Effekte eines bestimmten Typs aus den Fähigkeiten der Einheit. */
+/** Effects of a given type from the unit's abilities. */
 const effects = <T extends string>(c: Content, gameState: GameState, id: string, type: T) =>
   (combatUnit(c, gameState, id).effects ?? []).filter((x): x is Extract<typeof x, { type: T }> => x.type === type)
 
-/** Heilt eine Einheit (nicht über max HP); mit Fürsorge heilt der Heiler sich um `selbstProzent` mit. */
+/** Heals a unit (not above max HP); with care the healer also heals themselves for `selbstProzent`. */
 function heal(c: Content, gameState: GameState, e: UnitState, target: UnitState, amount: number): Change[] {
   const isNew = Math.min(target.maxHp, target.hp + amount)
   const out: Change[] = [{ id: target.id, hp: isNew }]
@@ -59,7 +59,7 @@ function heal(c: Content, gameState: GameState, e: UnitState, target: UnitState,
 }
 
 const HANDLER: Record<string, Handler> = {
-  /** Singen (Lied): Nachbar, der schon gehandelt hat, darf noch einmal; Zusätze aus Mamas Lied und Erstem Lied. */
+  /** Singen (song): a neighbor who has already acted may act once more; additions from "Mamas Lied" and "Erstes Lied". */
   lied: {
     targets: (c, gameState, e) =>
       allies(gameState, e)
@@ -82,7 +82,7 @@ const HANDLER: Record<string, Handler> = {
       return { target: z!.id, changes: [a], text: parts.join(', ') }
     },
   },
-  /** Heilende Hand: Nachbar heilt 10 + ⌊Mag/3⌋, ohne Stab. */
+  /** Heilende Hand: neighbor heals 10 + ⌊Mag/3⌋, without a staff. */
   heilende_hand: {
     targets: (_c, gameState, e) =>
       allies(gameState, e)
@@ -94,7 +94,7 @@ const HANDLER: Record<string, Handler> = {
       return { target: z!.id, changes: changes, text: `${z!.name} heilt um ${changes[0]!.hp! - z!.hp} HP` }
     },
   },
-  /** Wort der Ruhe: wie ein Zustandsstab, Reichweite 1–6, Erstarrung +1 (Basis 70). */
+  /** Wort der Ruhe: like a status staff, range 1–6, torpor +1 (base 70). */
   wort_der_ruhe: {
     targets: (c, gameState, e) =>
       enemy(gameState, e)
@@ -115,7 +115,7 @@ const HANDLER: Record<string, Handler> = {
       }
     },
   },
-  /** Tröstende Hand: ein Geschriebener in 1–3 Feldern heilt 15 HP (nicht der Gewissheitswächter). */
+  /** Tröstende Hand: a written one (Geschriebener) within 1–3 tiles heals 15 HP (not the Gewissheitswächter). */
   troestende_hand: {
     targets: (c, gameState, e) =>
       allies(gameState, e)
@@ -129,7 +129,7 @@ const HANDLER: Record<string, Handler> = {
       return { target: z!.id, changes: changes, text: `${z!.name} heilt um ${changes[0]!.hp! - z!.hp} HP` }
     },
   },
-  /** Vorbestimmter Schlag: markiert ein Ziel in 1–6 Feldern bis zum Ende seiner nächsten Phase. */
+  /** Vorbestimmter Schlag: marks a target within 1–6 tiles until the end of its next phase. */
   vorbestimmter_schlag: {
     targets: (_c, gameState, e) =>
       enemy(gameState, e)
@@ -143,26 +143,26 @@ const HANDLER: Record<string, Handler> = {
   },
 }
 
-/** Hat die Einheit eine Fähigkeit mit dieser Aktion? */
+/** Does the unit have an ability with this action? */
 function hasAction(c: Content, gameState: GameState, id: string, action: string): boolean {
   return effects(c, gameState, id, 'action').some((fx) => fx.action === action)
 }
 
-/** Aktionen, die nicht in den Kampf gehören oder schon anders eingebaut sind. */
+/** Actions that do not belong in combat or are already built in differently. */
 const NOT_IN_COMBAT = new Set(['herdfeuer', 'schloss_oeffnen'])
 
-/** Gambit-Effekt einer Fähigkeit (E-96). */
+/** Gambit effect of an ability (E-96). */
 export function gambitOf(c: Content, ability: string): GambitEffect | undefined {
   return c.abilities.get(ability)?.effects.find((x) => x.type === 'gambit') as GambitEffect | undefined
 }
 
-/** Hat eine Fähigkeit eine echte Wirkung in der Engine (eigene Wirkung oder Gambit)? */
+/** Does an ability have a real effect in the engine (own effect or gambit)? */
 export function hasEffect(c: Content, ability: string): boolean {
   const action = actionOf(c, ability)
   return (!!action && action in HANDLER) || !!gambitOf(c, ability)
 }
 
-/** Optionen eines Gambits mit Vorschau (nur solche mit Zielen; Wolken auch ohne). */
+/** Options of a gambit with preview (only those with targets; clouds also without). */
 function gambitList(c: Content, gameState: GameState, e: UnitState, g: GambitEffect): AbilityTarget[] {
   const map = gameState.map ? c.maps.get(gameState.map) : undefined
   if (!map) return []
@@ -199,7 +199,7 @@ function gambitList(c: Content, gameState: GameState, e: UnitState, g: GambitEff
   return out
 }
 
-/** Gambit ausführen: je Ziel ein Treffer-Wurf, Schaden, dann ggf. ein Zustands-Wurf (E-96). */
+/** Execute a gambit: one hit roll per target, damage, then possibly a status roll (E-96). */
 function gambitEffect(
   c: Content,
   gameState: GameState,
@@ -248,15 +248,15 @@ function gambitEffect(
   }
 }
 
-/** Optionen eines Gambits zum Ankündigen (E-124): wie beim Einsetzen, mit Feldern. */
+/** Options of a gambit for announcing (E-124): as when using it, with tiles. */
 export function gambitAnnounceable(c: Content, gameState: GameState, e: UnitState, ability: string): AbilityTarget[] {
   const g = gambitOf(c, ability)
   return g ? gambitList(c, gameState, e, g) : []
 }
 
 /**
- * Angekündigtes Gambit ausführen (E-124): auf den angekündigten Feldern, auch wenn das Ziel inzwischen weggezogen ist.
- * Nutzung und Abklingzeit zählen wie beim Einsetzen.
+ * Execute an announced gambit (E-124): on the announced tiles, even if the target has since moved away.
+ * Use and cooldown count as when using it.
  */
 export function resolveAnnounced(c: Content, gameState: GameState, e: UnitState, ability: string, option: string, rng: Rng): EffectEvent | string {
   const g = gambitOf(c, ability)
@@ -264,13 +264,13 @@ export function resolveAnnounced(c: Content, gameState: GameState, e: UnitState,
   return { type: 'action/effect', from: e.id, ability: ability, ...gambitEffect(c, gameState, e, g, option, rng) }
 }
 
-/** Aktion (Schlüssel) einer Fähigkeit. */
+/** Action (key) of an ability. */
 export function actionOf(c: Content, ability: string): string | undefined {
   const fx = c.abilities.get(ability)?.effects.find((x) => x.type === 'action')
   return fx && fx.type === 'action' ? fx.action : undefined
 }
 
-/** Nutzungen und Abklingzeit (E-97): null = frei, sonst der Grund. */
+/** Uses and cooldown (E-97): null = free, otherwise the reason. */
 export function abilityAvailable(c: Content, gameState: GameState, e: UnitState, ability: string): string | null {
   const f = c.abilities.get(ability)
   if (!f?.use) return null
@@ -285,14 +285,14 @@ export interface ActiveAbility {
   id: string
   name: string
   action: string
-  /** Hat eine automatische Wirkung (sonst: ansagen, die SL handhabt sie). */
+  /** Has an automatic effect (otherwise: announce, the GM handles it). */
   automatic: boolean
-  /** null = frei, sonst Grund (verbraucht, Abklingzeit). */
+  /** null = free, otherwise reason (used up, cooldown). */
   locked: string | null
   targets: AbilityTarget[] | 'self'
 }
 
-/** Aktive Fähigkeiten der Einheit für Befehlsmenü und Seitenleiste. */
+/** Active abilities of the unit for the command menu and sidebar. */
 export function activeAbilities(c: Content, gameState: GameState, id: string): ActiveAbility[] {
   const e = gameState.units[id]
   if (!e) return []
@@ -315,7 +315,7 @@ export function activeAbilities(c: Content, gameState: GameState, id: string): A
   return out
 }
 
-/** Führt eine Fähigkeit mit Wirkung aus (Prüfungen auf Steuern/Handeln macht der Aufrufer). */
+/** Executes an ability with effect (checks for control/acting are done by the caller). */
 export function useAbility(c: Content, gameState: GameState, e: UnitState, ability: string, targetId: string | undefined, rng: Rng): EffectEvent | string {
   const action = actionOf(c, ability)
   const h = action ? HANDLER[action] : undefined

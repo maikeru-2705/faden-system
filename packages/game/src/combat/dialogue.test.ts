@@ -9,7 +9,7 @@ import { type Actor } from '../result.ts'
 import { type Command } from '../commands/types.ts'
 import { apply } from '../reducer/index.ts'
 
-// Kampfgespräche (E-133): Vorlage mit allgemeinem Gespräch und einem mit Bram; die Begegnung ersetzt das mit Bram
+// Combat dialogues (E-133): template with a general dialogue and one with Bram; the encounter replaces the one with Bram
 const core = coreWithCharacters()
 const c = loadContent({
   ...core,
@@ -100,8 +100,8 @@ const fresh = (s: GameState, ...ids: string[]): GameState => ({
   ),
 })
 
-describe('Kampfgespräche (E-133)', () => {
-  it('vor dem ersten Kampf: das Gespräch der Begegnung mit Bram ersetzt das der Vorlage; danach nicht noch einmal', () => {
+describe('Combat dialogues (E-133)', () => {
+  it('before the first fight: the dialogue of the encounter with Bram replaces that of the template; not again afterwards', () => {
     let s = start()
     const r = run(s, { type: 'attack', id: B, target: 'g1' })
     const g = dialogue(r.ev)!
@@ -119,15 +119,15 @@ describe('Kampfgespräche (E-133)', () => {
     expect(dialogue(run(s, { type: 'attack', id: B, target: 'g1' }).ev)).toBeUndefined()
   })
 
-  it('der zweite Gegner nutzt die Vorlage: mit Bram das besondere, sonst das allgemeine (leere Zeilen fallen weg)', () => {
+  it('the second enemy uses the template: with Bram the special one, otherwise the general one (empty lines are dropped)', () => {
     const s = start()
     const bramDaneben: GameState = { ...s, units: { ...s.units, [B]: { ...s.units[B]!, x: 2, y: 1 } } }
     expect(dialogue(run(bramDaneben, { type: 'attack', id: B, target: 'g2' }).ev)!.rows).toEqual([{ speaker: 'enemy', text: 'Vorlage für Bram.' }])
-    // Ysolde steht bei [0,1] neben g2 bei [1,1]
+    // Ysolde stands at [0,1] next to g2 at [1,1]
     expect(dialogue(run(s, { type: 'attack', id: Y, target: 'g2' }).ev)!.rows).toEqual([{ speaker: 'enemy', text: 'Das Drehbuch kennt dich.' }])
   })
 
-  it('auch wenn der Gegner angreift; eine neue Begegnung beginnt wieder von vorn', () => {
+  it('also when the enemy attacks; a new encounter starts over', () => {
     let s = start()
     s = { ...s, phase: 'enemy' }
     const r = run(s, { type: 'attack', id: 'g2', target: Y })

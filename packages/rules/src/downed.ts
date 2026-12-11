@@ -1,5 +1,5 @@
 /**
- * Null HP: Am Boden, Rettungs-Countdown, Todesproben, Wunden – docs/specs/01-kernregeln.md §5.
+ * Zero HP: downed, rescue countdown, death checks, wounds – docs/specs/01-kernregeln.md §5.
  */
 import { floor } from '@faden/shared'
 import type { ProbeResult } from './probe.ts'
@@ -18,7 +18,7 @@ export function downed(atDeathPoint: boolean): DownedState {
   return atDeathPoint ? { kind: 'death_checks', successes: 0, failures: 0, carried: false } : { kind: 'countdown', remaining: RESCUE_COUNTDOWN, carried: false }
 }
 
-/** Zu Beginn jeder Phase der eigenen Seite (Normalfall). Getragene Einheiten zählen nicht herunter. */
+/** At the start of each phase of the own side (normal case). Carried units do not count down. */
 export function tickCountdown(s: Extract<DownedState, { kind: 'countdown' }>) {
   if (s.carried) return { state: s, outcome: 'still_down' as const }
   const remaining = s.remaining - 1
@@ -28,7 +28,7 @@ export function tickCountdown(s: Extract<DownedState, { kind: 'countdown' }>) {
   }
 }
 
-/** Eine Todesprobe auswerten (Wille-Probe, Normal). Patzer zählt doppelt, großer Erfolg = aufstehen. */
+/** Evaluate one death check (will check, normal). A fumble counts double, a great success = get up. */
 export function applyDeathCheck(
   s: Extract<DownedState, { kind: 'death_checks' }>,
   r: Pick<ProbeResult, 'success' | 'great' | 'fumble'>,
@@ -38,7 +38,7 @@ export function applyDeathCheck(
   return { state: next, outcome: resolveDeathChecks(next) }
 }
 
-/** Treffer auf eine Einheit am Boden am Todespunkt: 1 Misserfolg, Krit 2. */
+/** Hit on a downed unit at the death point: 1 failure, crit 2. */
 export function hitWhileDown(s: Extract<DownedState, { kind: 'death_checks' }>, crit: boolean) {
   const next = { ...s, failures: s.failures + (crit ? 2 : 1) }
   return { state: next, outcome: resolveDeathChecks(next) }
@@ -50,7 +50,7 @@ function resolveDeathChecks(s: Extract<DownedState, { kind: 'death_checks' }>): 
   return 'still_down'
 }
 
-/** Max HP unter Wunden: −20 % je Wunde (abgerundet). */
+/** Max HP under wounds: −20 % per wound (rounded down). */
 export function maxHpWithWounds(maxHp: number, wounds: number): number {
   return maxHp - floor(maxHp * WOUND_HP_FACTOR * Math.min(wounds, MAX_WOUNDS))
 }

@@ -1,6 +1,6 @@
 /**
- * Lädt und prüft die Spieldaten: Zod-Schemas + Referenzprüfung (Muster aus ttrpg-aldgrove, src/content/).
- * Fehler werden gesammelt und gemeinsam geworfen, damit man alle auf einmal sieht.
+ * Loads and validates the game data: Zod schemas + reference check (pattern from ttrpg-aldgrove, src/content/).
+ * Errors are collected and thrown together so that all of them show up at once.
  */
 import { items as itemsData } from './data/gegenstaende.ts'
 import { abilities as abilitiesData } from './data/faehigkeiten.ts'
@@ -47,7 +47,7 @@ import { RANKS, STAT_KEYS, type Rank } from '@faden/rules'
 export interface Content {
   classes: ReadonlyMap<string, CharClass>
   weapons: ReadonlyMap<string, WeaponDef>
-  /** Gegenstände ohne Waffe (Verbrauch, Schlüssel, Dietrich). */
+  /** Items that are not weapons (consumables, keys, lockpick). */
   items: ReadonlyMap<string, Item>
   terrain: ReadonlyMap<string, Terrain>
   enemies: ReadonlyMap<string, Enemy>
@@ -57,7 +57,7 @@ export interface Content {
   maps: ReadonlyMap<string, GameMap>
   encounters: ReadonlyMap<string, Encounter>
   scenes: ReadonlyMap<string, Scene>
-  /** Kategorien der SL für Figuren und Gegnervorlagen (E-136). */
+  /** GM categories for characters and enemy templates (E-136). */
   categories: ReadonlyMap<string, Category>
 }
 
@@ -114,14 +114,14 @@ export function loadContent(raw: RawContent): Content {
   const encounters = parseAll('Begegnung', EncounterSchema, raw.encounters ?? [], problems)
   const scenes = parseAll('Szene', SceneSchema, raw.scenes ?? [], problems)
   const categories = parseAll('Kategorie', CategorySchema, raw.categories ?? [], problems)
-  // Kategorien (E-136): muss es geben und zur Art passen
+  // Categories (E-136): must exist and match the kind
   const checkCategory = (who: string, k: string, kind: 'character' | 'template') => {
     const cat = categories.get(k)
     if (!cat) problems.push(`${who}: Kategorie ${k} gibt es nicht`)
     else if (cat.kind !== kind) problems.push(`${who}: Kategorie ${cat.name} ist für ${cat.kind === 'character' ? 'Figuren' : 'Gegnervorlagen'}`)
   }
   for (const g of enemy.values()) checkCategory(`Gegner ${g.id}`, g.category, 'template')
-  // Beschwörungen (E-135): die gerufene Vorlage muss es geben
+  // Summons (E-135): the summoned template must exist
   for (const g of enemy.values())
     for (const fid of g.abilities)
       for (const fx of abilities.get(fid)?.effects ?? [])
@@ -129,7 +129,7 @@ export function loadContent(raw: RawContent): Content {
           problems.push(`Gegner ${g.id}: ${fid} ruft ${fx.summon.template}, diese Vorlage gibt es nicht`)
   for (const f of characters.values()) checkCategory(`Figur ${f.id}`, f.category, 'character')
 
-  // Fähigkeiten der Klassen
+  // Class abilities
   for (const k of classes.values()) {
     for (const [tile, fid] of [
       ['ability', k.ability],
@@ -137,12 +137,12 @@ export function loadContent(raw: RawContent): Content {
     ] as const) {
       if (fid && !abilities.has(fid)) problems.push(`Klasse ${k.id}: unbekannte ${tile} ${fid}`)
     }
-    // Anfänger haben keine Klassenfähigkeit; jede spielbare Klasse hat eine Meisterung oder eine Meisterungs-Technik
+    // Beginners have no class ability; every playable class has a mastery or a mastery technique
     if (k.playable && !k.mastery && !k.masterArt) problems.push(`Klasse ${k.id}: spielbare Klasse ohne Meisterung`)
     if (k.masterArt && !combatArts.has(k.masterArt)) problems.push(`Klasse ${k.id}: unbekannte Meisterungs-Technik ${k.masterArt}`)
   }
   for (const g of items.values()) if (g.ability && !abilities.has(g.ability)) problems.push(`Gegenstand ${g.id}: unbekannte Fähigkeit ${g.ability}`)
-  // Kampftechniken: je physischer Waffenart mindestens eine je Rang D/C/B/A (E-47, E-117); Klassentechniken mit bekannter Klasse (E-113)
+  // Combat techniques: at least one per rank D/C/B/A for each physical weapon type (E-47, E-117); class techniques with a known class (E-113)
   for (const kind of ['sword', 'lance', 'axe', 'bow', 'fist'] as const) {
     for (const rankValue of ['D', 'C', 'B', 'A'] as const) {
       if (![...combatArts.values()].some((k) => k.kind === kind && k.rank === rankValue && !k.classId && !k.masteryOnly))
@@ -177,7 +177,7 @@ export function loadContent(raw: RawContent): Content {
       }
     }
   }
-  // Erreichbarkeit aus den Grundklassen
+  // Reachability from the base classes
   const reached = new Set([...classes.values()].filter((k) => k.level === 'base').map((k) => k.id))
   let grew = true
   while (grew) {
@@ -238,7 +238,7 @@ export function loadContent(raw: RawContent): Content {
     const aptitudes = Object.values(f.aptitudes)
     if (aptitudes.reduce((a, b) => a + b, 0) !== E.aptitudeSum) p(`Anlagen ergeben nicht ${E.aptitudeSum}`)
     if (aptitudes.some((a) => a < E.aptitudeMin || a > E.aptitudeMax)) p(`Anlagen außerhalb ${E.aptitudeMin}–${E.aptitudeMax}`)
-    // Fähigkeiten, Waffen, Künste
+    // Abilities, weapons, arts
     for (const fid of [f.personal, ...f.extraAbilities]) if (!abilities.has(fid)) p(`unbekannte Fähigkeit ${fid}`)
     for (const wid of f.inventory) {
       if (items.has(wid)) continue
@@ -276,13 +276,13 @@ export function loadContent(raw: RawContent): Content {
     }
   }
 
-  // Karten: Legende verweist auf bekannte Gelände
+  // Maps: legend refers to known terrain
   for (const k of maps.values()) {
     for (const [ch, gid] of Object.entries(k.legend)) if (!terrain.has(gid)) problems.push(`Karte ${k.id}: Zeichen „${ch}“ → unbekanntes Gelände ${gid}`)
     for (const o of k.objects)
       if (o.content && !items.has(o.content) && !weapons.has(o.content)) problems.push(`Karte ${k.id}: ${o.name} enthält Unbekanntes (${o.content})`)
   }
-  // Kampfgespräche (E-133): je Held höchstens eines, und höchstens ein allgemeines
+  // Battle dialogues (E-133): at most one per hero, and at most one general one
   const duplicate = (where: string, gs: ReadonlyArray<{ withValue?: string | undefined }> | undefined) => {
     const key = (gs ?? []).map((g) => g.withValue ?? '')
     const d = key.find((x, i) => key.indexOf(x) !== i)
@@ -290,7 +290,7 @@ export function loadContent(raw: RawContent): Content {
   }
   for (const g of enemy.values()) duplicate(`Gegner ${g.id}`, g.dialogues)
   for (const b of encounters.values()) b.enemies.forEach((g, i) => duplicate(`Begegnung ${b.id}, Gegner ${i + 1}`, g.dialogues))
-  // Begegnungen: Karte, Zonen, Gegner auf betretbaren, freien Feldern
+  // Encounters: map, zones, enemies on passable, free cells
   for (const b of encounters.values()) {
     const p = (msg: string) => problems.push(`Begegnung ${b.id}: ${msg}`)
     const k = maps.get(b.map)
@@ -346,12 +346,12 @@ export function loadContent(raw: RawContent): Content {
   }
 }
 
-/** Präfix eigener Fähigkeiten und Kampftechniken aus der Werkstatt (E-114). */
+/** Prefix of custom abilities and combat techniques from the workshop (E-114). */
 export const OWN_PREFIX = 'eigen_'
 
 /**
- * Kerndaten plus Inhalte aus der Werkstatt (E-66, E-114, E-135): Karten, Begegnungen, Szenen, Figuren, Gegnervorlagen und
- * Kategorien kommen ganz aus den Dateien; eigene Fähigkeiten und Kampftechniken kommen zu den eingebauten dazu.
+ * Core data plus content from the workshop (E-66, E-114, E-135): maps, encounters, scenes, characters, enemy templates and
+ * categories come entirely from the files; custom abilities and combat techniques are added to the built-in ones.
  */
 export function withOwnContent(
   core: RawContent,
@@ -379,13 +379,13 @@ export function withOwnContent(
   }
 }
 
-/** Nur die eigenen (Werkstatt-)Einträge einer Liste. */
+/** Only the custom (workshop) entries of a list. */
 export const own = <T extends { id: string }>(m: ReadonlyMap<string, T>): T[] => [...m.values()].filter((x) => x.id.startsWith(OWN_PREFIX))
 
 /**
- * Die mitgelieferten Regeldaten: Klassen, Waffen, Gegenstände, Gelände, Fähigkeiten, Kampftechniken.
- * Karten, Begegnungen, Szenen, Figuren, Gegnervorlagen und Kategorien liegen als Dateien in `inhalte/` (E-66, E-135).
- * Browser-tauglich; in Node lädt `loadCoreContent` aus `@faden/content/dateien` alles zusammen.
+ * The bundled rules data: classes, weapons, items, terrain, abilities, combat techniques.
+ * Maps, encounters, scenes, characters, enemy templates and categories live as files in `inhalte/` (E-66, E-135).
+ * Browser-safe; in Node, `loadCoreContent` from `@faden/content/dateien` loads everything together.
  */
 export function coreData(): RawContent {
   return {

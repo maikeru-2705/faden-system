@@ -1,4 +1,4 @@
-/** Spieldaten im Browser (dieselben wie auf dem Server) und kleine Anzeige-Helfer. */
+/** Game data in the browser (the same as on the server) and small display helpers. */
 import { ContentError, coreData, loadContent, withOwnContent, type Content, CHECK_DIFFICULTY_LABEL } from '@faden/content'
 import {
   withCharacters,
@@ -13,16 +13,16 @@ import {
 } from '@faden/game'
 
 /**
- * Klassen, Waffen usw. sind eingebaut; Karten und Begegnungen kommen live vom Server (E-66),
- * denn die SL kann sie in der Werkstatt ändern. `content` ist eine Live-Bindung: nach
- * `inhaltSetzen` sehen alle Module den neuen Stand.
+ * Classes, weapons etc. are built in; maps and encounters come live from the server (E-66),
+ * because the GM can change them in the workshop. `content` is a live binding: after
+ * `inhaltSetzen` all modules see the new state.
  */
 const CORE = coreData()
 export let content: Content = loadContent(withOwnContent(CORE, {}))
-/** Spieldaten inkl. freigegebener Spielerfiguren dieses Stands (für alle Regel-Aufrufe mit Spielstand). */
+/** Game data incl. released player characters of this state (for all rule calls with game state). */
 /** `basis`: pass the content object a memo depends on (it is replaced as a whole when new content arrives). */
 export const contentFor = (s: GameState, base: Content = content): Content => withCharacters(base, s.characters, s.heirSlots)
-/** Helden für Kampfgespräche (E-133): Erben, Begleiter und freigegebene Spielerfiguren. */
+/** Heroes for combat dialogues (E-133): heirs, companions and released player characters. */
 export const heroOptions = (s: GameState) => [...contentFor(s).characters.values()].map((f) => ({ id: f.id, name: f.name }))
 
 type OwnContent = {
@@ -35,12 +35,12 @@ type OwnContent = {
   enemies?: unknown[]
   categories?: unknown[]
 }
-/** Zuletzt geladene eigene Inhalte der Werkstatt (für die Prüfung von Entwürfen). */
+/** Most recently loaded custom workshop content (for validating drafts). */
 let own: OwnContent = { maps: [], encounters: [] }
 
 /**
- * Prüft einen Entwurf der Werkstatt mit denselben Regeln wie der Server, bevor er gespeichert wird.
- * Liefert die Probleme, die diesen Eintrag betreffen (leer = passt).
+ * Validates a workshop draft with the same rules as the server before it is saved.
+ * Returns the problems concerning this entry (empty = fine).
  */
 export function checkDraft(kind: 'characters' | 'enemies', data: { id: string }): string[] {
   const old = (own[kind] ?? []).filter((x) => (x as { id?: string }).id !== data.id)
@@ -59,13 +59,13 @@ export function setContent(contentData: OwnContent) {
   try {
     content = loadContent(withOwnContent(CORE, contentData))
   } catch (err) {
-    // Lieber mit dem alten Stand weiterspielen als die Seite abstürzen lassen
+    // Better keep playing with the old state than crash the page
     console.error('Karten/Begegnungen vom Server sind fehlerhaft, alter Stand bleibt:', err)
   }
 }
 
 export const weaponName = (id: string) => content.weapons.get(id)?.name ?? id
-/** Zusatz hinter einer Waffe in Auswahllisten: Nutzungen eines Zaubers (E-121) bzw. Haltbarkeit. */
+/** Suffix after a weapon in selection lists: uses of a spell (E-121) or durability. */
 export function weaponExtra(e: { durability: Record<string, number>; source: { kind: string } }, id: string): string {
   const w = content.weapons.get(id)
   if (!w || w.uses <= 0) return ''
@@ -78,7 +78,7 @@ const name = (s: GameState, id: string) => s.units[id]?.name ?? id
 
 export { hitStatus }
 
-/** Ein Protokolleintrag als deutscher Satz. */
+/** A log entry as a German sentence. */
 export function describe(e: StoredEvent, s: GameState): string {
   const ev: GameEvent = e.event
   switch (ev.type) {
@@ -290,12 +290,12 @@ export function describe(e: StoredEvent, s: GameState): string {
   }
 }
 
-/** „A, B und C“ */
+/** "A, B und C" */
 export const listWords = (t: string[]) => (t.length <= 1 ? (t[0] ?? '') : `${t.slice(0, -1).join(', ')} und ${t.at(-1)}`)
 
 const fname = (s: GameState, id: string) => s.characters[id]?.creation.name ?? content.characters.get(id)?.name.split(' ')[0] ?? id
 
-/** Farbe und Muster je Gelände (Farbsprache der Kampfkarten). */
+/** Color and pattern per terrain (color language of the combat maps). */
 export const TERRAIN_STYLE: Record<string, { fill: string; label: string }> = {
   ebene: { fill: 'var(--t-ebene)', label: '' },
   beet: { fill: 'var(--t-beet)', label: '' },

@@ -9,7 +9,7 @@ import { type Actor } from './result.ts'
 import { type Command } from './commands/types.ts'
 import { apply } from './reducer/index.ts'
 
-// Gang: Spalte 5 ist Mauer bis auf eine geschlossene Tür bei [5,1]; rechts davon der verdeckte Bereich „ost“
+// Corridor: column 5 is a wall except for one closed door at [5,1]; to the right of it the hidden area "ost"
 const core = coreWithCharacters()
 const c = loadContent({
   ...core,
@@ -92,8 +92,8 @@ function explore(): GameState {
   return s
 }
 
-describe('Erkundung (E-132)', () => {
-  it('beginnt nur auf Erkundungskarten; die Helden stehen in der Startzone, ohne Begegnung', () => {
+describe('Exploration (E-132)', () => {
+  it('begins only on exploration maps; the heroes stand in the start zone, without an encounter', () => {
     expect(attempt(emptyState(), { type: 'start_exploration', map: 'arena' })).toMatchObject({ ok: false })
     const s = explore()
     expect(s.encounter).toBeNull()
@@ -105,35 +105,35 @@ describe('Erkundung (E-132)', () => {
     expect(attempt(s, { type: 'start_exploration', map: 'gang' })).toMatchObject({ ok: false })
   })
 
-  it('frei ziehen ohne Züge: Wände, Türen und verdeckte Bereiche sperren; nur die eigene Figur', () => {
+  it('move freely without turns: walls, doors and hidden areas block; only the own character', () => {
     let s = explore()
     expect(attempt(s, { type: 'explore_move', id: Y, x: 2, y: 2 }, P1)).toMatchObject({ ok: false })
     expect(attempt(s, { type: 'explore_move', id: B, x: 7, y: 0 }, P1)).toMatchObject({ ok: false })
     s = run(s, { type: 'explore_move', id: B, x: 4, y: 3 }, P1)
     s = run(s, { type: 'explore_move', id: B, x: 4, y: 1 }, P1)
     expect(s.units[B]).toMatchObject({ x: 4, y: 1, hasMoved: false })
-    // Tür öffnen: danach darf Bram gleich weiter (keine Züge)
+    // Open door: afterwards Bram may continue right away (no turns)
     s = run(s, { type: 'interact', id: B, x: 5, y: 1 }, P1)
     expect(s.units[B]!.hasActed).toBe(false)
     s = run(s, { type: 'explore_move', id: B, x: 5, y: 1 }, P1)
-    // Der Bereich ist noch verdeckt: Spieler kommen nicht hinein, die SL schon
+    // The area is still hidden: players cannot enter, the GM can
     expect(hiddenTiles(c, s).has('6,1')).toBe(true)
     expect(explorationRange(c, s, B).has('6,1')).toBe(false)
     expect(explorationRange(c, s, B, true).has('6,1')).toBe(true)
     s = run(s, { type: 'reveal_area', area: 'ost', revealed: true })
     s = run(s, { type: 'explore_move', id: B, x: 9, y: 3 }, P1)
     expect(s.units[B]).toMatchObject({ x: 9, y: 3 })
-    // Kein Kampf außerhalb des Kampfs
+    // No fight outside of combat
     expect(attempt(s, { type: 'wait', id: B }, P1)).toMatchObject({ ok: false, error: 'Das geht nur im Kampf.' })
     expect(attempt(s, { type: 'end_phase' })).toMatchObject({ ok: false })
-    // SL hält die Bewegung an
+    // GM stops the movement
     s = run(s, { type: 'lock_exploration', on: true })
     expect(attempt(s, { type: 'explore_move', id: B, x: 8, y: 3 }, P1)).toMatchObject({ ok: false })
     s = run(s, { type: 'explore_move', id: B, x: 8, y: 3 })
     expect(s.units[B]).toMatchObject({ x: 8, y: 3 })
   })
 
-  it('Kampf hier: Begegnung der Karte plus Marken, alle bleiben stehen; Hinterhalt beginnt mit der Gegnerphase', () => {
+  it('Fight here: the encounter of the map plus markers, everyone stays put; ambush begins with the enemy phase', () => {
     let s = explore()
     expect(attempt(s, { type: 'combat_here', starts: 'player' })).toMatchObject({ ok: false })
     s = run(s, { type: 'place_marker', template: 'geschriebener_soldat', level: 2, x: 3, y: 3 })
@@ -150,7 +150,7 @@ describe('Erkundung (E-132)', () => {
     expect(enemy).toHaveLength(2)
     expect(new Set(enemy.map((e) => e.id)).size).toBe(2)
     expect(enemy.find((e) => e.id !== marker.id)).toMatchObject({ x: 8, y: 2 })
-    // Gekämpft wird im Bereich: er ist jetzt aufgedeckt
+    // Fighting takes place in the area: it is now revealed
     expect(s.exploration!.revealed).toContain('ost')
     expect(attempt(s, { type: 'explore_move', id: B, x: 1, y: 1 })).toMatchObject({ ok: false })
     expect(attempt(s, { type: 'end_exploration' })).toMatchObject({ ok: false })
@@ -159,13 +159,13 @@ describe('Erkundung (E-132)', () => {
     expect(s.round).toBe(1)
   })
 
-  it('nach dem Kampf geht die Erkundung weiter: Positionen und HP bleiben, Besiegte sind weg, Erstarrung endet', () => {
+  it('after the fight the exploration continues: positions and HP stay, the defeated are gone, torpor ends', () => {
     let s = explore()
     s = run(s, { type: 'place_marker', template: 'geschriebener_soldat', level: 1, x: 3, y: 3 })
     s = run(s, { type: 'place_marker', template: 'geschriebener_soldat', level: 1, x: 3, y: 0 })
     s = run(s, { type: 'combat_here', starts: 'player' })
     expect(s.encounter).toBe(SPONTANEOUS)
-    // Spontan: keine Zielansage, es geht sofort los
+    // Spontaneous: no target announcement, it starts right away
     expect(s.targetAnnouncement).toBe(false)
     const [g1, g2] = Object.values(s.units).filter((e) => e.side === 'enemy')
     s = change(s, g1!.id, { active: false, status: 'fallen', hp: 0 })
@@ -178,7 +178,7 @@ describe('Erkundung (E-132)', () => {
     expect(s.units[g2!.id]).toMatchObject({ x: 3, y: 0, active: true })
     expect(s.units[B]).toMatchObject({ x: 2, y: 2, hp: 5, torpor: 0, hasMoved: false, hasActed: false })
     expect(s.characters).toEqual({})
-    // Marke entfernen, Lager: volle HP auf der Karte
+    // Remove marker, camp: full HP on the map
     s = run(s, { type: 'remove_marker', id: g2!.id })
     expect(s.units[g2!.id]).toBeUndefined()
     s = run(s, { type: 'make_camp' })
@@ -186,7 +186,7 @@ describe('Erkundung (E-132)', () => {
     expect(s.units[B]!.hp).toBeGreaterThan(5)
   })
 
-  it('Erkundung beenden: das Kapitel merkt sich HP der freigegebenen Figuren; Karte und Einheiten sind weg', () => {
+  it('End exploration: the chapter remembers HP of the released characters; map and units are gone', () => {
     let s = explore()
     s = run(s, { type: 'place_marker', character: 'tavi', x: 2, y: 0 })
     expect(s.units['figur:tavi']).toMatchObject({ x: 2, y: 0, side: 'player' })
@@ -197,17 +197,17 @@ describe('Erkundung (E-132)', () => {
   })
 })
 
-describe('Nebel für Spieler (E-132)', () => {
-  it('verdeckte Felder werden „unbekannt“, Objekte darauf fallen weg; nach dem Aufdecken ist alles da', () => {
+describe('Fog for players (E-132)', () => {
+  it('hidden tiles become "unbekannt" (unknown), objects on them are dropped; after revealing everything is there', () => {
     const k = c.maps.get('gang')!
     const n = mapInFog(k, [], new Set(['start']))
     expect(n.rows[0]).toBe('.....#????')
     expect(n.legend['?']).toBe('unbekannt')
     expect(n.zones.find((z) => z.id === 'ost')!.name).toBe('Verdeckt')
-    expect(n.objects).toHaveLength(1) // Tür bei [5,1] liegt außerhalb des Bereichs
+    expect(n.objects).toHaveLength(1) // door at [5,1] lies outside the area
     expect(mapInFog(k, ['ost'])).toBe(k)
     expect(mapInFog(c.maps.get('arena')!, [])).toBe(c.maps.get('arena'))
-    // Die maskierte Karte lädt (wie im Browser)
+    // The masked map loads (as in the browser)
     expect(() => loadContent({ ...core, maps: [n], encounters: [] })).not.toThrow()
   })
 })

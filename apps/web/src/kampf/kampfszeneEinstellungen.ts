@@ -31,13 +31,13 @@ type Patch = Partial<Omit<CombatSceneSettings, 'attackEffects' | 'critParts'>> &
 const KEY = 'faden_combat_scene_settings'
 const OLD_KEY = 'faden_combat_scene_speed'
 const OPTIONS: readonly AttackEffect[] = ['weapon', 'slash', 'thrust', 'arrow', 'magic', 'pulse', 'off']
-/** Krit-Einblendung (Porträt, Schriftzug); muss zur Dauer in kampfszene.css passen. */
+/** Crit overlay (portrait, lettering); must match the duration in kampfszene.css. */
 export const CRIT_CUTIN_MS = 900
-/** Aufladen (Aura, Glanz) vor dem Krit-Move. */
+/** Charge-up (aura, glow) before the crit move. */
 export const CRIT_CHARGE_MS = 360
-/** Krit-Move bis zum Einschlag: Bewegung bzw. Geschossflug enden genau hier (Treffer, Zahl, Blitz). */
+/** Crit move up to the impact: motion or projectile flight ends exactly here (hit, number, flash). */
 export const CRIT_HIT_MS = 300
-/** Krit-Move vom Start bis zum nächsten Schlag (Einschlag plus Nachwirkung). */
+/** Crit move from the start to the next strike (impact plus aftermath). */
 export const CRIT_STRIKE_MS = 1150
 const DEFAULTS: CombatSceneSettings = {
   attackSpeed: 1,
@@ -127,7 +127,7 @@ export function setCombatSceneSettings(patch: Patch) {
   try {
     localStorage.setItem(KEY, JSON.stringify(settings))
   } catch {
-    /* Nur browserlokal; die aktuelle Sitzung behält den Wert. */
+    /* Browser-local only; the current session keeps the value. */
   }
   listener.forEach((h) => h(settings))
 }
@@ -141,7 +141,7 @@ export function resetCombatSceneSettings() {
   try {
     localStorage.setItem(KEY, JSON.stringify(settings))
   } catch {
-    /* Nur browserlokal; die aktuelle Sitzung behält den Wert. */
+    /* Browser-local only; the current session keeps the value. */
   }
   listener.forEach((h) => h(settings))
 }

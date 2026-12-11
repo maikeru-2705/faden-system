@@ -1,8 +1,8 @@
 /**
  * Waffen – docs/specs/03-waffen-gegenstaende-faehigkeiten.md (eigene Startwerte).
  * Stufen je Art: Bronze (E) → Eisen (E) → Stahl (D) → Silber (B) → Meister (A), dazu Sonderwaffen.
- * Haltbarkeit (hb) zählt nur für Kampfkünste (E-13). Magie sind Zauber (E-121): gelernt über den Rang,
- * hb = Nutzungen je Begegnung, jeder Angriff oder jede Heilung kostet eine.
+ * Durability (hb) only counts for combat arts (E-13). Magic means spells (E-121): learned through rank,
+ * hb = uses per encounter, each attack or heal costs one.
  */
 import type { z } from 'zod'
 import type { WeaponSchema } from '../schemas.ts'
@@ -71,9 +71,9 @@ export const weapons: In[] = [
     ['meisterfaust', 'Meisterfaust', 11, 90, 20, 4, 15, 'A'],
   ]),
 
-  // ── Wunschmagie (Angriffsmagie, Zauber E-121): Licht, Bilder, Möglichkeit ─
+  // ── Wish magic (attack magic, spells E-121): light, images, possibility ─
   // hb = Nutzungen je Begegnung.
-  // Nur die starken Zauber (ab Rang B) sind effektiv gegen Geschriebene (E-53).
+  // Only the strong spells (from rank B) are effective against the Geschriebene (E-53).
   ...row('wish_magic', zauber12, [
     ['funke', 'Funke', 4, 90, 0, 3, 12, 'E'],
     ['lichtstrahl', 'Lichtstrahl', 7, 85, 5, 5, 8, 'D'],
@@ -84,7 +84,7 @@ export const weapons: In[] = [
   ]),
 
   // ── Willensmagie (Angriffsmagie, Zauber E-121): Feuer, Bann, Kraft ───────
-  // Nur die starken Zauber (ab Rang B) sind effektiv gegen die Leere (E-53).
+  // Only the strong spells (from rank B) are effective against the Leere (E-53).
   ...row('will_magic', zauber12, [
     ['glut', 'Glut', 5, 85, 0, 4, 12, 'E'],
     ['flamme', 'Flamme', 8, 80, 0, 6, 8, 'D'],
@@ -95,7 +95,7 @@ export const weapons: In[] = [
   ]),
 
   // ── Beistehmagie (Heilzauber, E-121): Rang Stab; Heilung = Macht + ⌊Mag / 3⌋ ─
-  // Heilen nur andere.
+  // Heal others only.
   { id: 'heilung', name: 'Heilung', kind: 'staff', mt: 10, hit: 0, crit: 0, wt: 0, uses: 6, rank: 'E', range: [1, 1], damageType: 'magical', spell: true, origin: 'Heal (FE3H)', description: 'Heilt einen benachbarten Verbündeten.' },
   { id: 'genesung', name: 'Genesung', kind: 'staff', mt: 20, hit: 0, crit: 0, wt: 0, uses: 3, rank: 'C', range: [1, 1], damageType: 'magical', spell: true, origin: 'Recover (FE3H)', description: 'Heilt einen benachbarten Verbündeten stark.' },
   { id: 'fernheilung', name: 'Fernheilung', kind: 'staff', mt: 8, hit: 0, crit: 0, wt: 0, uses: 3, rank: 'B', range: [1, 3], damageType: 'magical', spell: true, origin: 'Physic (FE3H)', description: 'Heilt einen Verbündeten bis 3 Felder entfernt.' },
@@ -112,7 +112,7 @@ export const weapons: In[] = [
   { id: 'dolchpaar', name: 'Dolchpaar', kind: 'sword', mt: 5, hit: 100, crit: 10, wt: 2, uses: 25, rank: 'C', range: [1, 2], damageType: 'physical', description: 'Zwei leichte Dolche, auch zum Werfen.' },
 
   // ── Tiergestalt (Druidenlinie, E-119) ─────────────────────────────────────
-  // ── Natürliche Waffen der Lore-Gegner ────────────────────────────────────
+  // ── Natural weapons of the lore enemies ────────────────────────────────────
   { id: 'leere_haende', name: 'Leere Hände', kind: 'fist', mt: 3, hit: 80, crit: 0, wt: 0, uses: 0, rank: 'E', ...phys1, natural: true, description: 'Wunschlose greifen nach dem, was sie verloren haben.' },
   { id: 'sog', name: 'Sog', kind: 'will_magic', mt: 6, hit: 80, crit: 0, wt: 0, uses: 0, rank: 'E', ...mag12, natural: true, description: 'Wunschbrunnen und Traumfresser ziehen Wünsche heraus.' },
   { id: 'stiller_dolch', name: 'Stiller Dolch', kind: 'sword', mt: 4, hit: 95, crit: 10, wt: 2, uses: 20, rank: 'E', range: [1, 2], damageType: 'physical', natural: true, description: 'Waffe der Stillen Hände, auch zum Werfen.' },

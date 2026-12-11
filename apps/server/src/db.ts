@@ -1,12 +1,12 @@
 /**
- * Persistenz mit dem in Node eingebauten SQLite (node:sqlite) – eine Datei, keine nativen Pakete (E-62).
+ * Persistence with the SQLite built into Node (node:sqlite) – one file, no native packages (E-62).
  */
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { createRequire } from 'node:module'
 import type { DatabaseSync as DatabaseSyncTyp } from 'node:sqlite'
 
-// node:sqlite zur Laufzeit laden: Vite (Tests) kennt das neue Modul noch nicht und würde den Import umschreiben.
+// Load node:sqlite at runtime: Vite (tests) does not know the new module yet and would rewrite the import.
 const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as typeof import('node:sqlite')
 import type { GameEvent, StoredEvent, MusicTrack } from '@faden/game'
 import { CONTENT_KINDS, emptyContent, type ContentKind, type ContentFiles } from '@faden/content/dateien'
@@ -167,7 +167,7 @@ export interface CorruptEvent {
 export class Database {
   readonly db: DatabaseSyncTyp
 
-  /** Konsistente Kopie der Datenbank in eine Datei (E-101), auch während des Spiels. */
+  /** Consistent copy of the database into a file (E-101), also during the game. */
   backup(target: string) {
     this.db.prepare('VACUUM INTO ?').run(target)
   }
@@ -211,7 +211,7 @@ export class Database {
     return tables.some(({ name }) => (this.db.prepare(`SELECT COUNT(*) AS n FROM "${name}"`).get() as { n: number }).n > 0)
   }
 
-  // ── Konfiguration ──
+  // ── Configuration ──
   config(key: string): string | undefined {
     const r = this.db.prepare('SELECT value FROM config WHERE name = ?').get(key) as { value: string } | undefined
     return r?.value
@@ -220,7 +220,7 @@ export class Database {
     this.db.prepare('INSERT INTO config (name, value) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value').run(key, value)
   }
 
-  // ── Musik (E-75) ──
+  // ── Music (E-75) ──
   musicList(): MusicTrack[] {
     return this.db.prepare('SELECT id, name, list, duration, pos, mime, size FROM music_tracks ORDER BY list, pos, name').all() as unknown as MusicTrack[]
   }
@@ -240,7 +240,7 @@ export class Database {
     return Number(this.db.prepare('DELETE FROM music_tracks WHERE id = ?').run(id).changes) > 0
   }
 
-  // ── Spieler ──
+  // ── Players ──
   createPlayer(id: string, name: string, tokenHash: string) {
     this.db.prepare('INSERT INTO players (id, name, token_hash, created) VALUES (?, ?, ?, ?)').run(id, name, tokenHash, new Date().toISOString())
   }
@@ -265,7 +265,7 @@ export class Database {
     this.db.prepare("DELETE FROM sessions WHERE role = 'player' AND player_id = ?").run(id)
   }
 
-  // ── Sitzungen ──
+  // ── Sessions ──
   createSession(idHash: string, role: 'gm' | 'player', playerId: string | null, days: number) {
     const now = new Date()
     const flow = new Date(now.getTime() + days * 86_400_000)
@@ -286,7 +286,7 @@ export class Database {
     this.db.prepare('DELETE FROM sessions WHERE id_hash = ?').run(idHash)
   }
 
-  // ── Ereignisse ──
+  // ── Events ──
   appendEvent(from: string, e: GameEvent): StoredEvent {
     return this.appendEvents(from, [e], null)[0]!
   }
@@ -354,8 +354,8 @@ export class Database {
     return 0
   }
 
-  // ── Inhalte (E-141) ──
-  /** Alle Inhalte, je Art nach ID sortiert. */
+  // ── Content (E-141) ──
+  /** All content, sorted by ID within each kind. */
   loadContentRows(): ContentFiles {
     const out = emptyContent()
     const rows = this.db.prepare('SELECT kind, json FROM content ORDER BY kind, id').all() as Array<{ kind: string; json: string }>
@@ -365,7 +365,7 @@ export class Database {
   contentCount(): number {
     return (this.db.prepare('SELECT COUNT(*) AS n FROM content').get() as { n: number }).n
   }
-  /** Schreibt Änderungen in einem Zug (daten null = löschen): ganz oder gar nicht. */
+  /** Writes changes in one go (daten null = delete): all or nothing. */
   writeContent(changes: Array<{ kind: ContentKind; id: string; data: unknown | null }>) {
     const now = new Date().toISOString()
     const set = this.db.prepare(

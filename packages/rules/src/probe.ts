@@ -1,5 +1,5 @@
 /**
- * Proben außerhalb des Kampfs – docs/specs/01-kernregeln.md §6.
+ * Checks outside combat – docs/specs/01-kernregeln.md §6.
  */
 import { clamp, floor, rollD100, type Rng } from '@faden/shared'
 
@@ -13,14 +13,14 @@ export const DIFFICULTY = {
 export type Difficulty = keyof typeof DIFFICULTY
 
 export interface ProbeInput {
-  /** Basiswert oder mentaler Wert. */
+  /** Base value or mental value. */
   value: number
   difficulty: Difficulty
-  /** 0, 10 (geübt) oder 20 (Experte). */
+  /** 0, 10 (practiced) or 20 (expert). */
   skill?: number
-  /** +10 je Helfer, höchstens +20. */
+  /** +10 per helper, at most +20. */
   helpers?: number
-  /** Situationsboni, z. B. Ungeschriebene +20 gegen Erstarrung. */
+  /** Situational bonuses, e.g. the Unwritten's +20 against torpor. */
   bonus?: number
 }
 

@@ -1,4 +1,4 @@
-/** Werkstatt: Szenen und Handouts vorbereiten (E-102). Gespeichert in der Datenbank (E-141), Bilder in daten/bilder/. */
+/** Workshop: prepare scenes and handouts (E-102). Stored in the database (E-141), images in daten/bilder/. */
 import { useEffect, useMemo, useState } from 'react'
 import type { Scene } from '@faden/content'
 import { api, ApiError } from '../api.ts'

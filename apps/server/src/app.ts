@@ -1,6 +1,6 @@
 /**
- * Der Server: Anmeldung (SL-Passwort, Einladungslinks), Live-Spiel über WebSocket, Auslieferung der Web-App.
- * Spezifikation: docs/specs/05, Plan: docs/plaene/phase-4-meilenstein-1.md
+ * The server: login (GM password, invitation links), live game over WebSocket, serving the web app.
+ * Specification: docs/specs/05, plan: docs/plaene/phase-4-meilenstein-1.md
  */
 import { createReadStream, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -37,7 +37,7 @@ export interface SkippedContent {
 }
 
 /**
- * Inhalte aus der Datenbank (E-141), geprüft wie beim Speichern.
+ * Content from the database (E-141), validated as when saving.
  *
  * If the stored content as a whole does not load (e.g. an item from an older version clashes with a built-in
  * ID), the game must still start: every item that loads is kept, the others are skipped and reported through
@@ -93,23 +93,23 @@ const LOG_LENGTH = 300
 export interface Options {
   db: Database
   /**
-   * Inhalte zum Start. Fehlt: aus der Datenbank (E-141), so startet der Server. Tests geben hier Testdaten
-   * mit; Änderungen aus der Werkstatt landen immer in der Datenbank.
+   * Content at startup. If missing: from the database (E-141), which is how the server starts. Tests pass test data
+   * here; changes from the workshop always end up in the database.
    */
   content?: Content
-  /** Ordner für hochgeladene Musik (E-75). Ohne ihn gibt es keine Musik. */
+  /** Folder for uploaded music (E-75). Without it there is no music. */
   musicDir?: string
-  /** Ordner für Bilder der Kampfszene (E-81). */
+  /** Folder for images of the battle scene (E-81). */
   imageDir?: string
-  /** Eigene Klangdateien (E-92), z. B. daten/klaenge. */
+  /** Custom sound files (E-92), e.g. daten/klaenge. */
   soundsDir?: string
-  /** Gemeinsame kritische Animationen und deren Grafiken. */
+  /** Shared crit animations and their graphics. */
   critAnimationsDir?: string
-  /** Ordner der gebauten Web-App (apps/web/dist); fehlt er, liefert der Server nur die API. */
+  /** Folder of the built web app (apps/web/dist); if it is missing, the server serves only the API. */
   webRoot?: string
-  /** Cookies immer mit „Secure“ (hinter HTTPS, z. B. Tailscale Funnel). */
+  /** Always set cookies with "Secure" (behind HTTPS, e.g. Tailscale Funnel). */
   secureCookies?: boolean
-  /** Öffentliche Adresse(n), z. B. https://pc.tailnet.ts.net – zusätzlich zum Host-Header als Ursprung erlaubt. */
+  /** Public address(es), e.g. https://pc.tailnet.ts.net – allowed as an origin in addition to the Host header. */
   origins?: string[]
   logger?: boolean
   /**
@@ -148,7 +148,7 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
   await app.register(fastifyRateLimit, { global: false })
   await app.register(fastifyWebsocket, { options: { maxPayload: 64 * 1024 } })
 
-  // ── Sicherheits-Header und Origin-Prüfung ──────────────────────────────────
+  // ── Security headers and origin check ──────────────────────────────────
   app.addHook('onSend', async (_req, reply) => {
     reply.header('X-Content-Type-Options', 'nosniff')
     reply.header('Referrer-Policy', 'no-referrer')
@@ -176,7 +176,7 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
   })
 
   // ── Sitzungen ──────────────────────────────────────────────────────────────
-  // Hinter Tailscale Funnel (HTTPS) startet man mit FADEN_SECURE=1; lokal (http://localhost) ohne.
+  // Behind Tailscale Funnel (HTTPS) start with FADEN_SECURE=1; locally (http://localhost) without it.
   const isSecure = () => opt.secureCookies === true
   const startSession = (_req: FastifyRequest, reply: FastifyReply, role: 'gm' | 'player', playerId: string | null) => {
     const id = secretValue()
@@ -252,7 +252,7 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
     }
   }
 
-  // ── Musik (E-75 bis E-77) ──────────────────────────────────────────────────
+  // ── Music (E-75 to E-77) ──────────────────────────────────────────────────
   const musicData = () => (music ? { status: music.status, title: music.trackTitle(), now: Date.now() } : null)
   const music = opt.musicDir
     ? new MusicService(db, opt.musicDir, () => {
@@ -261,14 +261,14 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
     : null
   app.addHook('onClose', async () => music?.end())
 
-  // ── Bilder für die Kampfszene (E-81) ───────────────────────────────────────
+  // ── Images for the battle scene (E-81) ───────────────────────────────────────
   const images = opt.imageDir
     ? new ImageService(opt.imageDir, () => {
         for (const v of connections) send(v, { type: 'images', images: images!.list() })
       })
     : null
 
-  // ── Inhalte: Karten und Begegnungen (E-66, E-68) ───────────────────────────
+  // ── Content: maps and encounters (E-66, E-68) ───────────────────────────
   const rawContent = (): ContentFiles => ({
     maps: [...content.maps.values()],
     encounters: [...content.encounters.values()],
@@ -279,7 +279,7 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
     enemies: [...content.enemies.values()],
     categories: [...content.categories.values()],
   })
-  /** Spieler sehen keine SL-Notizen (E-68) und nur die Szene, die ihnen gerade gezeigt wird (E-102). */
+  /** Players see no GM notes (E-68) and only the scene currently shown to them (E-102). */
   const contentFor = (
     me: Me,
   ): {
@@ -294,8 +294,8 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
   } => {
     const maps = [...content.maps.values()]
     const encounters = [...content.encounters.values()]
-    // Eigene Fähigkeiten und Künste brauchen alle (Bogen, Vorhersage); sie sind keine SL-Geheimnisse
-    // Werte der Erben und Gegner aus der Werkstatt ebenso (Statusbild, Vorhersage, Bögen)
+    // Everyone needs custom abilities and arts (arc, prediction); they are not GM secrets
+    // The same goes for heir and enemy values from the workshop (status image, prediction, arcs)
     const rules = {
       abilities: own(content.abilities),
       combatArts: own(content.combatArts),
@@ -308,7 +308,7 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
       gameState.scene && (gameState.scene.on === null || (me.id !== null && gameState.scene.on.includes(me.id)))
         ? content.scenes.get(gameState.scene.id)
         : undefined
-    // Erkundungskarten im Nebel (E-132): Zonen, auf die Begegnungen verweisen, bleiben
+    // Exploration maps in fog (E-132): zones that encounters refer to stay
     const needed = new Set(
       encounters.flatMap((b) => [
         ...b.startZones,
@@ -319,7 +319,7 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
     const revealed = (id: string) => (gameState.exploration?.map === id ? gameState.exploration.revealed : [])
     return {
       ...rules,
-      // Kampfgespräche (E-133) erfahren Spieler erst, wenn sie laufen
+      // Players only learn about battle dialogue (E-133) once it is running
       enemies: rules.enemies.map((g) => ({ ...(g as object), dialogues: [] })),
       scenes: shown ? [{ ...shown, note: undefined }] : [],
       maps: maps
@@ -329,7 +329,7 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
           template: undefined,
           templateAlignment: undefined,
           objects: k.objects.map(({ hint: _h, ...o }) => o),
-          // Zonen bleiben (Begegnungen verweisen darauf), nur die SL-Hinweise fallen weg
+          // Zones stay (encounters refer to them), only the GM hints are dropped
           zones: k.zones.map(({ hint: _h, ...z }) => z),
         })),
       encounters: encounters.map((b) => ({
@@ -345,8 +345,8 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
     for (const v of connections) send(v, { type: 'content', content: contentFor(v.me) })
   }
   /**
-   * Prüft alle Inhalte mit den Änderungen (`daten: null` = löschen). Nur wenn alles passt, werden die
-   * Dateien geschrieben und alle Verbindungen bekommen den neuen Stand.
+   * Validates all content with the changes (`daten: null` = delete). Only if everything fits are the
+   * files written and all connections given the new state.
    */
   type Change = { kind: ContentKind; id: string; data: unknown | null }
   type Result = { ok: true } | { ok: false; code: number; error: string; problems?: string[] }
@@ -368,7 +368,7 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
       if (typeof id !== 'string' || !ID_PATTERN.test(id)) return { ok: false, code: 400, error: 'Ungültige ID: nur a–z, 0–9 und _ (höchstens 60 Zeichen).' }
       if ((kind === 'abilities' || kind === 'combatArts') && !id.startsWith(OWN_PREFIX))
         return { ok: false, code: 400, error: `Eigene Fähigkeiten und Künste beginnen mit „${OWN_PREFIX}“; eingebaute lassen sich nicht ändern.` }
-      // Erben und Gegner: nicht, solange sie in der laufenden Begegnung stehen (Werte, HP, Waffen gelten ab Kampfbeginn)
+      // Heirs and enemies: not while they are in the running encounter (values, HP, weapons apply from the start of the fight)
       if (
         (kind === 'characters' || kind === 'enemies') &&
         gameState.encounter &&
@@ -419,7 +419,7 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
       throw err
     }
     if (checkOnly) return { ok: true }
-    // In die Datenbank (E-141): geprüft und normalisiert, alle Änderungen in einem Zug
+    // Into the database (E-141): validated and normalized, all changes in one go
     db.writeContent(
       changes.map(({ kind: kind, id, data: data }) => ({ kind: kind, id, data: data === null ? null : (isNew[kind] as ReadonlyMap<string, unknown>).get(id) })),
     )
@@ -498,8 +498,8 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
     return { id, name: sp.name, path: `/invite/${token}` }
   })
 
-  // ── Musik: Hochladen, Ändern, Abrufen ──────────────────────────────────────
-  // Rohdaten (audio/*) als Strom an den Handler; die Größe begrenzt der Musikdienst selbst.
+  // ── Music: upload, change, fetch ──────────────────────────────────────
+  // Raw data (audio/*) streamed to the handler; the music service limits the size itself.
   app.addContentTypeParser(/^audio\//, (_req, payload, done) => done(null, payload))
   app.put('/api/gm/music', { preHandler: gmOnly, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
     if (!music) return reply.code(503).send({ error: 'Musik ist nicht eingerichtet.' })
@@ -518,7 +518,7 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
     if (!music) return reply.code(503).send({ error: 'Musik ist nicht eingerichtet.' })
     return music.remove((req.params as { id: string }).id) ? { ok: true } : reply.code(404).send({ error: 'Diesen Titel gibt es nicht.' })
   })
-  /** Abruf für alle Angemeldeten, mit Range (Springen im Titel). */
+  /** Fetch for everyone logged in, with Range (seeking within the track). */
   app.get('/api/music/:id', async (req, reply) => {
     if (!meFrom(req)) return reply.code(401).send({ error: 'Nicht angemeldet.' })
     const d = music?.file((req.params as { id: string }).id)
@@ -541,9 +541,9 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
     return reply.send(music!.stream(d.path))
   })
 
-  // ── Bilder: Hochladen, Löschen, Abrufen (E-81) ─────────────────────────────
+  // ── Images: upload, delete, fetch (E-81) ─────────────────────────────
   app.addContentTypeParser(/^image\//, (_req, payload, done) => done(null, payload))
-  /** SL darf jedes Bild setzen, Spieler nur das Porträt ihrer eigenen Figur (E-94). */
+  /** The GM may set any image, players only the portrait of their own character (E-94). */
   const mayEditImage = (req: FastifyRequest, key: string) => {
     const me = meFrom(req)
     if (!me) return false
@@ -644,7 +644,7 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
     return reply.send(sounds!.stream(d.path))
   })
 
-  // ── Sicherung (E-101) ───────────────────────────────────────────────────────
+  // ── Backup (E-101) ───────────────────────────────────────────────────────
   app.get('/api/gm/backup', { preHandler: gmOnly }, async (_req, reply) => {
     const dir = mkdtempSync(join(tmpdir(), 'faden-sicherung-'))
     const file = join(dir, 'faden.db')
@@ -659,18 +659,18 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
     return reply.send(stream)
   })
 
-  // ── Werkstatt (nur SL) ─────────────────────────────────────────────────────
+  // ── Workshop (GM only) ─────────────────────────────────────────────────────
   const LARGE = { bodyLimit: 512 * 1024 }
   const answer = (reply: FastifyReply, e: Result) =>
     e.ok ? { ok: true } : reply.code(e.code).send({ error: e.error, ...(e.problems ? { problems: e.problems } : {}) })
 
-  /** Mehrere Änderungen auf einmal, z. B. Karte vergrößern und ihre Begegnungen mitverschieben. */
+  /** Several changes at once, e.g. enlarge a map and shift its encounters along with it. */
   app.post('/api/gm/content', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
     const { changes: changes } = (req.body ?? {}) as { changes?: unknown }
     if (!Array.isArray(changes)) return reply.code(400).send({ error: 'aenderungen fehlt.' })
     return answer(reply, changeContent(changes as Change[]))
   })
-  // ── Austausch (E-141): Export als Datei, Import mit Vorschau ─────────────────
+  // ── Exchange (E-141): export as a file, import with preview ─────────────────
   app.post('/api/gm/content/export', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
     const { selection: selection, images: withImages } = (req.body ?? {}) as { selection?: unknown; images?: unknown }
     const selected = Array.isArray(selection)
@@ -691,8 +691,8 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
     return reply.send(JSON.stringify(file))
   })
   /**
-   * Import: erst „pruefen“ (Vorschau: neu, vorhanden, unverändert; Prüfung wie beim Speichern), dann „uebernehmen“
-   * mit der Auswahl. Vorhandenes wird nur ersetzt, wenn es ausgewählt ist. Bilder kommen mit ihren Einträgen.
+   * Import: first "pruefen" (preview: new, existing, unchanged; validated as when saving), then "uebernehmen"
+   * with the selection. Existing items are replaced only if selected. Images come with their entries.
    */
   app.post('/api/gm/content/import', { bodyLimit: 200 * 1024 * 1024, preHandler: gmOnly }, async (req, reply) => {
     const { file: file, take: take, selection: selection } = (req.body ?? {}) as { file?: unknown; take?: unknown; selection?: unknown }
@@ -703,7 +703,7 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
       const status: ImportStatus = !existing ? 'new' : JSON.stringify({ ...existing }) === JSON.stringify({ ...e.data }) ? 'same' : 'existing'
       return { kind: e.kind, id: e.id, name: displayName(e.data, e.id), status, images: imageKey(e).filter((k) => read.images[k]).length }
     })
-    // Standard: Neues ja, Vorhandenes nur auf Wunsch, Unverändertes nie
+    // Default: new items yes, existing ones only on request, unchanged ones never
     const selected = new Set(Array.isArray(selection) ? (selection as string[]) : preview.filter((v) => v.status === 'new').map((v) => `${v.kind}:${v.id}`))
     const changes = read.entries
       .filter((e) => selected.has(`${e.kind}:${e.id}`) && preview.find((v) => v.kind === e.kind && v.id === e.id)!.status !== 'same')
@@ -713,7 +713,7 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
     if (!changes.length) return reply.code(400).send({ error: 'Nichts zu übernehmen.' })
     const r = changeContent(changes, { atMost: 5000 })
     if (!r.ok) return answer(reply, r)
-    // Bilder der übernommenen Einträge
+    // Images of the imported entries
     const error: string[] = []
     if (images)
       for (const e of changes)
@@ -762,7 +762,7 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
     return answer(reply, changeContent([{ kind: 'encounters', id, data: null }]))
   })
 
-  // ── WebSocket: das Live-Spiel ──────────────────────────────────────────────
+  // ── WebSocket: the live game ──────────────────────────────────────────────
   // Heartbeat: a connection that did not answer the last ping is gone (phone asleep, network switched);
   // dropping it keeps the presence list honest and frees the socket.
   const heartbeat = setInterval(() => {
@@ -807,7 +807,7 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
         return send(v, { type: 'error', text: 'Nachricht nicht lesbar.' })
       }
       const request = typeof msgText.request === 'string' ? msgText.request : undefined
-      // aktuelle Rechte (Link kann inzwischen widerrufen sein)
+      // current permissions (the link may have been revoked meanwhile)
       const current = meFrom(req)
       if (!current) {
         socket.close(4401, 'nicht angemeldet')
@@ -865,16 +865,16 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
       gameState = nextOf
       events.push(...isNew)
       if (events.length > 5000) events = events.slice(-LOG_LENGTH)
-      // Zielansage geschlossen (E-125): Musik der Begegnung starten
+      // Target announcement closed (E-125): start the encounter's music
       if (music && isNew.some((e) => e.event.type === 'target/announcement_cleared')) {
         const m = gameState.encounter ? content.encounters.get(gameState.encounter)?.music : undefined
         const f = m && (m.title || m.list) ? music.startEncounter(m) : null
         if (f) app.log.warn(f)
       }
-      // Kampf auf der Erkundungskarte (E-132): die laufende Musik merken
+      // Fight on the exploration map (E-132): remember the running music
       if (music && gameState.exploration && isNew.some((e) => e.event.type === 'encounter/started')) music.rememberPreCombat()
-      // Begegnung beendet (E-125): auch die Musik der Begegnung für alle stoppen.
-      // Auf der Erkundungskarte (E-132): Hatte der Kampf eigene Musik, läuft danach wieder die von vorher; sonst läuft sie einfach weiter.
+      // Encounter ended (E-125): also stop the encounter's music for everyone.
+      // On the exploration map (E-132): if the fight had its own music, the previous music resumes afterwards; otherwise it simply keeps playing.
       if (music && isNew.some((e) => e.event.type === 'encounter/ended')) {
         if (!gameState.exploration) music.action({ kind: 'stop' })
         else {
@@ -882,8 +882,8 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
           if (m && (m.title || m.list)) music.resumePreCombat()
         }
       }
-      // Szene gezeigt/beendet: zuerst den passenden Inhalt schicken (nur Berechtigte bekommen den Text, E-102)
-      // Erkundung (E-132): Bereich aufgedeckt, Erkundung begonnen/beendet – die Spieler bekommen die Karte neu
+      // Scene shown/ended: send the matching content first (only those entitled get the text, E-102)
+      // Exploration (E-132): area uncovered, exploration started/ended – players get the map again
       const fog = (t: string) =>
         t.startsWith('scene/') ||
         t.startsWith('area/') ||
@@ -904,7 +904,7 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
           if (w === v && request) send(w, { type: 'ok', request: request })
           continue
         }
-        // Wer nichts davon sehen darf, bekommt auch keine (leere) Nachricht.
+        // Anyone who may not see any of it also gets no (empty) message.
         if (list.length === 0 && w !== v) continue
         send(w, { type: 'events', list: list, ...answer })
       }
@@ -926,11 +926,11 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
 
   // ── Web-App ────────────────────────────────────────────────────────────────
   if (opt.webRoot && existsSync(opt.webRoot)) {
-    // wildcard: Dateien werden pro Anfrage gesucht, ein neuer Build braucht also keinen Neustart
+    // wildcard: files are looked up per request, so a new build needs no restart
     await app.register(fastifyStatic, { root: opt.webRoot, wildcard: true })
     app.setNotFoundHandler((req, reply) => {
       const path = req.url.split('?')[0]!
-      // Fehlende Assets nie als HTML ausliefern (sonst lädt ein veralteter Tab eine leere Seite)
+      // Never serve missing assets as HTML (otherwise an outdated tab loads an empty page)
       const spaRoute = !path.startsWith('/api') && !path.startsWith('/ws') && !path.startsWith('/assets/') && !/\.[a-z0-9]+$/i.test(path)
       if (req.method === 'GET' && spaRoute) return reply.sendFile('index.html')
       return reply.code(404).send({ error: 'Nicht gefunden.' })
@@ -940,7 +940,7 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
   return app
 }
 
-/** SL-Passwort setzen (Kommandozeile oder erster Start). */
+/** Set the GM password (command line or first start). */
 export async function setGmPassword(db: Database, password: string) {
   if (password.length < 10) throw new Error('Das SL-Passwort braucht mindestens 10 Zeichen.')
   db.setConfig(CONFIG.gmPassword, await passwordHash(password))

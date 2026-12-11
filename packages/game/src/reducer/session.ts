@@ -61,19 +61,19 @@ export function applySessionEvent(s: GameState, ev: SessionEvent): GameState {
         rules: { noRetreat: ev.noRetreat },
         encounterExp: {},
         dialoguesHeld: [],
-        // Auf der Erkundungskarte bleiben geöffnete Türen offen (E-132)
+        // On the exploration map, opened doors stay open (E-132)
         opened: s.exploration ? s.opened : [],
         ...(s.exploration && ev.reveal?.length ? { exploration: { ...s.exploration, revealed: [...new Set([...s.exploration.revealed, ...ev.reveal])] } } : {}),
         clouds: [],
         deployment: ev.deployment ?? null,
-        // Ohne Aufstellung beginnt der Kampf sofort: dann gleich die Zielansage (E-125)
-        // Spontaner Kampf auf der Erkundungskarte (E-132): kein Ziel anzusagen, es geht sofort los
+        // Without a setup phase the fight starts immediately: then the target announcement right away (E-125)
+        // Spontaneous fight on the exploration map (E-132): no goal to announce, it starts right away
         targetAnnouncement: !ev.deployment && ev.encounter !== SPONTANEOUS,
       }
     case 'encounter/outcome':
       return { ...s, outcome: ev.outcome, ...(ev.outcome ? {} : { outcomeOff: true }) }
     case 'encounter/ended': {
-      // Kapitel (E-100): Inventar, Ladungen, HP, Haltbarkeit bleiben; Rückzug = 1 Wunde und 1 HP; am Boden = 1 HP
+      // Chapter (E-100): inventory, charges, HP, durability stay; retreat = 1 wound and 1 HP; on the ground = 1 HP
       const characters = chapterFromUnits(s)
       const end = {
         ...s,
@@ -89,7 +89,7 @@ export function applySessionEvent(s: GameState, ev: SessionEvent): GameState {
         outcomeOff: false,
       }
       if (s.exploration) {
-        // Zurück in die Erkundung auf derselben Karte (E-132): Helden bleiben stehen, wer noch steht, auch
+        // Back to exploration on the same map (E-132): heroes stay put, as does whoever is still standing
         const units: Record<string, UnitState> = {}
         for (const e of Object.values(s.units)) {
           const remains = e.side === 'player' ? e.status !== 'awaiting_deployment' : e.active && e.status === 'ready' && e.torpor < 4
@@ -129,7 +129,7 @@ export function applySessionEvent(s: GameState, ev: SessionEvent): GameState {
         const { chapter: _gone, ...rest } = f
         characters[id] = rest
       }
-      // Auf der Erkundungskarte (E-132): Die Helden dort sind wieder voll
+      // On the exploration map (E-132): the heroes there are fully restored
       const units = { ...s.units }
       for (const [id, hp] of Object.entries(ev.hp ?? {})) if (units[id]) units[id] = { ...units[id]!, hp, maxHp: hp, torpor: 0 }
       return { ...s, characters: characters, units: units }

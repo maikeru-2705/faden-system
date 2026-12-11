@@ -10,3 +10,4 @@ docs/regelwerk/
 docs/balance/
 docs/boegen/
 docs/rechner/
+*.tsbuildinfo

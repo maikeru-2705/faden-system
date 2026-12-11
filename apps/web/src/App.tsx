@@ -1,4 +1,4 @@
-/** Einstieg: Einladung annehmen, SL-Anmeldung oder Spiel. */
+/** Entry point: accept an invitation, GM login or game. */
 import { useEffect, useState } from 'react'
 import { api, type Me } from './api.ts'
 import { Game } from './Spiel.tsx'
@@ -25,8 +25,8 @@ export function App() {
 
 function GamePage() {
   const game = useGame()
-  // Erst wenn der Server den Stand samt Protokoll geschickt hat: sonst hielte die Oberfläche das ganze
-  // Protokoll für „gerade passiert“ und spielte alle alten Kämpfe als Szenen ab.
+  // Only once the server has sent the state including the log: otherwise the UI would take the whole
+  // log for "just happened" and play all old fights as scenes.
   if (!game.me) return <div className="mitte">Verbinde …</div>
   return <Game game={game} />
 }
@@ -44,7 +44,7 @@ function Invitation({ token }: { token: string }) {
           setRunning(true)
           try {
             await api.acceptInvitation(token, name.trim() || undefined)
-            // Token nicht in der Adresszeile oder im Verlauf stehen lassen
+            // Do not leave the token in the address bar or the history
             history.replaceState(null, '', '/')
             location.reload()
           } catch (err) {

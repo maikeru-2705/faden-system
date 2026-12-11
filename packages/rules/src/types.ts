@@ -1,6 +1,6 @@
 /**
- * Grundtypen des Regelkerns. Spezifikation: docs/specs/01-kernregeln.md
- * Bezeichner im Code sind englisch, Spielbegriffe (Werte, Arten) deutsch wie im Regelwerk.
+ * Basic types of the rules core. Specification: docs/specs/01-kernregeln.md
+ * Identifiers in code are English, game terms (stats, types) German as in the rulebook.
  */
 
 import type { SkillEffect } from './skills.ts'
@@ -24,7 +24,7 @@ export type WeaponType = (typeof WEAPON_TYPES)[number]
 export const RANKS = ['E', 'D', 'C', 'B', 'A', 'S'] as const
 export type Rank = (typeof RANKS)[number]
 
-/** Kumulierte Rang-EP (02 §6). */
+/** Cumulative rank EP (02 §6). */
 export const RANK_THRESHOLDS: Record<Rank, number> = { E: 0, D: 20, C: 50, B: 100, A: 170, S: 260 }
 
 export type DamageKind = 'physical' | 'magical'
@@ -33,22 +33,22 @@ export interface Weapon {
   id: string
   name: string
   type: WeaponType
-  /** Macht; bei Stäben die Stab-Basis der Heilung. */
+  /** Power; for staves the staff base of the healing. */
   mt: number
   hit: number
   crit: number
   wt: number
-  /** Reichweite [min, max] in Feldern. */
+  /** Range [min, max] in tiles. */
   range: readonly [number, number]
   damage: DamageKind
   effectiveAgainst: readonly string[]
   superEffectiveAgainst: readonly string[]
   /**
-   * Welcher Wert den Angriff trägt. Standard: Str (physisch) bzw. Mag (magisch).
-   * 'str_dex' = ⌊(Str + Dex) / 2⌋, z. B. Nimas Seelenklinge (E-60).
+   * Which stat carries the attack. Default: Str (physical) or Mag (magic).
+   * 'str_dex' = ⌊(Str + Dex) / 2⌋, e.g. Nima's Seelenklinge (E-60).
    */
   attackStat?: 'str' | 'mag' | 'dex' | 'str_dex'
-  /** Überschreibt die Eigenschaft der Waffenart (03 §2). */
+  /** Overrides the weapon type's property (03 §2). */
   minDamage?: number
   followUpBonus?: number
 }
@@ -59,7 +59,7 @@ export interface TerrainBonus {
   res: number
 }
 
-/** Direkte Boni auf Kampfwerte (Fähigkeiten, Unterstützung, „Das Drehbuch kennt dich“ …). */
+/** Direct bonuses to combat stats (abilities, support, "Das Drehbuch kennt dich" …). */
 export interface CombatBonus {
   atk: number
   prot: number
@@ -72,23 +72,23 @@ export interface CombatBonus {
 
 export interface CombatUnit {
   name: string
-  /** Angezeigte Werte = persönlich + Klassenmodifikator. `hp` ist der aktuelle Stand. */
+  /** Displayed stats = personal + class modifier. `hp` is the current value. */
   stats: Stats
   maxHp?: number
   bldBonus?: number
-  /** Gewicht aktiver Ausrüstung (Schild …) zusätzlich zur Waffe. */
+  /** Weight of active equipment (shield …) in addition to the weapon. */
   equipmentWeight?: number
   weapon: Weapon | null
   movement: MovementType
   tags: readonly string[]
   terrain?: TerrainBonus
   bonus?: Partial<CombatBonus>
-  /** Fähigkeiten (Klasse, Meisterung, persönlich, Lore). `werte`-Effekte sind schon in `stats` enthalten. */
+  /** Abilities (class, mastery, personal, lore). `werte` effects are already included in `stats`. */
   effects?: readonly SkillEffect[]
-  /** In diesem Zug gegangene Felder (für Bedingungen wie „bewegtMin“). */
+  /** Tiles moved this turn (for conditions like "bewegtMin"). */
   moved?: number
-  /** Hat zweimal hintereinander dieselbe Waffe/Kunst genutzt (04 §3). */
+  /** Used the same weapon/art twice in a row (04 §3). */
   predictable?: boolean
-  /** Zustandsschutz aus Auren anderer Einheiten (E-95, Laterne). */
+  /** Status protection from auras of other units (E-95, Laterne). */
   statusProtection?: { minus: number; immune: readonly string[] }
 }

@@ -3,8 +3,8 @@ import { critTimings, readCombatSceneSettings, setCombatSceneSettings, resetComb
 
 afterEach(resetCombatSceneSettings)
 
-describe('persönliche Kampfszenen-Einstellungen', () => {
-  it('speichert Angriffseffekte je Waffenart und Krit-Teile unabhängig', () => {
+describe('personal combat scene settings', () => {
+  it('stores attack effects per weapon type and crit parts independently', () => {
     setCombatSceneSettings({
       attackEffects: { sword: 'slash', bow: 'off' },
       critParts: { cutin: false },
@@ -16,13 +16,13 @@ describe('persönliche Kampfszenen-Einstellungen', () => {
     })
   })
 
-  it('begrenzt tempos auf den unterstützten Bereich', () => {
+  it('clamps tempos to the supported range', () => {
     setCombatSceneSettings({ attackSpeed: 0.1, critSpeed: 4 })
 
     expect(readCombatSceneSettings()).toMatchObject({ attackSpeed: 0.6, critSpeed: 1.6 })
   })
 
-  it('startet den Krit-Move vor dem Treffer und taktet den Einschlag ans Ende', () => {
+  it('starts the crit move before the hit and times the impact at the end', () => {
     expect(critTimings(1500, 1)).toEqual({ animationStart: 1500, hits: 1800, nextStrike: 2650 })
     expect(critTimings(1500, 0.5).hits).toBeGreaterThan(critTimings(1500, 1).hits)
   })

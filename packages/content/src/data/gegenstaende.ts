@@ -1,5 +1,5 @@
 /**
- * Gegenstände ohne Waffe (03 §7): Verbrauch, Schlüssel, Dietrich, Talisman. Belegen je einen der 5 Inventarplätze.
+ * Items that are not weapons (03 §7): consumables, keys, lockpick, talisman. Each takes one of the 5 inventory slots.
  */
 import type { z } from 'zod'
 import type { ItemSchema } from '../schemas.ts'

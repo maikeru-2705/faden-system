@@ -1,4 +1,4 @@
-/** Szenen und Handouts im Spiel (E-102): Karte mit Bild und Text, einklappbar. */
+/** Scenes and handouts in the game (E-102): card with image and text, collapsible. */
 import { useEffect, useState } from 'react'
 import type { Scene } from '@faden/content'
 import type { GameState } from '@faden/game'
@@ -30,7 +30,7 @@ export function SceneCard({ scene: scene, image: image, hint: hint, onSmall: onS
   )
 }
 
-/** Die gerade gezeigte Szene für alle, denen sie gezeigt wird; die SL sieht, an wen sie geht. */
+/** The currently shown scene for everyone it is shown to; the GM sees who it goes to. */
 export function SceneDisplay({
   state: gameState,
   images: images,

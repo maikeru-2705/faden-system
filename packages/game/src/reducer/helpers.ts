@@ -10,7 +10,7 @@ export const withUnit = (s: GameState, id: string, f: (e: UnitState) => UnitStat
 
 export const rememberAction = (e: UnitState, key: string): string[] => [...e.actions, key].slice(-2)
 
-/** Einheit für die Erkundung (E-132): alles, was nur im Kampf gilt, zurückgesetzt; HP bleiben. */
+/** Unit for exploration (E-132): everything that only applies in combat is reset; HP stay. */
 export function freshUnit(e: UnitState): UnitState {
   return {
     ...e,
@@ -33,7 +33,7 @@ export function freshUnit(e: UnitState): UnitState {
   }
 }
 
-/** Kapitel (E-100) aus den Spielereinheiten: HP, Haltbarkeit, Inventar; Rückzug = 1 Wunde. Erstarrung endet mit dem Kampf (E-128). */
+/** Chapter (E-100) from the player units: HP, durability, inventory; retreat = 1 wound. Torpor ends with the fight (E-128). */
 export function chapterFromUnits(s: GameState): GameState['characters'] {
   const characters = { ...s.characters }
   for (const e of Object.values(s.units)) {
@@ -53,7 +53,7 @@ export function chapterFromUnits(s: GameState): GameState['characters'] {
   return characters
 }
 
-/** Slots einer Spielerfigur ändern – oder, wenn es keine ist, die eines Erben (E-115). */
+/** Change the slots of a player character – or, if it is not one, those of an heir (E-115). */
 export function withSlots(s: GameState, id: string, f: <T extends SlotChoice>(old: T) => T): GameState {
   if (s.characters[id]) return withCharacter(s, id, f)
   return { ...s, heirSlots: { ...s.heirSlots, [id]: f(s.heirSlots?.[id] ?? {}) } }

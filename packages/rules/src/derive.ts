@@ -1,10 +1,10 @@
 /**
- * Abgeleitete Kampfwerte – docs/specs/01-kernregeln.md §1.2, §2.
+ * Derived combat values – docs/specs/01-kernregeln.md §1.2, §2.
  */
 import { floor } from '@faden/shared'
 import type { CombatBonus, CombatUnit, MentalStats, Stats, Weapon, WeaponType } from './types.ts'
 
-/** Eigenschaften der Waffenarten (03 §2). Einzelne Waffen können sie überschreiben. */
+/** Properties of the weapon types (03 §2). Individual weapons can override them. */
 export const WEAPON_TYPE_TRAITS: Partial<Record<WeaponType, { minDamage?: number; followUpBonus?: number }>> = {
   sword: { followUpBonus: 0.2 },
   axe: { minDamage: 5 },
@@ -12,7 +12,7 @@ export const WEAPON_TYPE_TRAITS: Partial<Record<WeaponType, { minDamage?: number
 
 const bonus = (u: CombatUnit, key: keyof CombatBonus): number => u.bonus?.[key] ?? 0
 
-/** Flieger bekommen keine Geländeboni (01 §4.1). */
+/** Fliers get no terrain bonuses (01 §4.1). */
 const terrainOf = (u: CombatUnit) => (u.movement === 'flier' || !u.terrain ? { avoid: 0, def: 0, res: 0 } : u.terrain)
 
 export const isMagic = (w: Weapon | null): boolean => w?.damage === 'magical'
@@ -21,7 +21,7 @@ export const canAttackWith = (w: Weapon | null): w is Weapon => w !== null && w.
 export const minDamageOf = (w: Weapon): number => w.minDamage ?? WEAPON_TYPE_TRAITS[w.type]?.minDamage ?? 0
 export const followUpBonusOf = (w: Weapon): number => w.followUpBonus ?? WEAPON_TYPE_TRAITS[w.type]?.followUpBonus ?? 0
 
-/** Bld = ⌊Str / 5⌋ + Bld-Boni, mindestens 0. */
+/** Bld = ⌊Str / 5⌋ + Bld bonuses, at least 0. */
 export function build(u: CombatUnit): number {
   return Math.max(0, floor(u.stats.str / 5) + (u.bldBonus ?? 0))
 }
@@ -31,19 +31,19 @@ export function excessWeight(u: CombatUnit): number {
   return Math.max(0, total - build(u))
 }
 
-/** AT = max(0, Spd − Gewichtsüberschuss) + Boni. */
+/** AT = max(0, Spd − weight excess) + bonuses. */
 export function attackSpeed(u: CombatUnit): number {
   return Math.max(0, u.stats.spd - excessWeight(u)) + bonus(u, 'as')
 }
 
-/** Effektivitätsfaktor auf Mt: 3 (super), 2 (effektiv) oder 1. Nicht stapelbar. */
+/** Effectiveness factor on Mt: 3 (super), 2 (effective) or 1. Does not stack. */
 export function effectiveness(w: Weapon, defenderTags: readonly string[]): 1 | 2 | 3 {
   if (w.superEffectiveAgainst.some((t) => defenderTags.includes(t))) return 3
   if (w.effectiveAgainst.some((t) => defenderTags.includes(t))) return 2
   return 1
 }
 
-/** Der Wert, der den Angriff einer Waffe trägt (Str, Mag oder eine Waffen-Eigenschaft). */
+/** The value that carries a weapon's attack (Str, Mag or a weapon property). */
 export function attackStatValue(u: CombatUnit, w: Weapon): number {
   switch (w.attackStat ?? (isMagic(w) ? 'mag' : 'str')) {
     case 'mag':
@@ -57,7 +57,7 @@ export function attackStatValue(u: CombatUnit, w: Weapon): number {
   }
 }
 
-/** Angriff = Angriffswert (meist Str bzw. Mag) + Mt × Effektivität + Boni. */
+/** Attack = attack value (usually Str or Mag) + Mt × effectiveness + bonuses. */
 export function attackPower(u: CombatUnit, defender?: CombatUnit): number {
   const w = u.weapon
   if (!canAttackWith(w)) return 0
@@ -66,13 +66,13 @@ export function attackPower(u: CombatUnit, defender?: CombatUnit): number {
   return base + w.mt * eff + bonus(u, 'atk')
 }
 
-/** Schutz (gegen physisch) bzw. Abwehr (gegen magisch), inkl. Gelände. */
+/** Defense (against physical) or resistance (against magic), including terrain. */
 export function protection(u: CombatUnit, against: 'physical' | 'magical'): number {
   const t = terrainOf(u)
   return against === 'physical' ? u.stats.def + t.def + bonus(u, 'prot') : u.stats.res + t.res + bonus(u, 'prot')
 }
 
-/** Treffer: physisch Hit + Dex, magisch Hit + ⌊(Dex + Lck) / 2⌋. */
+/** Hit: physical Hit + Dex, magic Hit + ⌊(Dex + Lck) / 2⌋. */
 export function hitRate(u: CombatUnit): number {
   const w = u.weapon
   if (!canAttackWith(w)) return 0
@@ -80,29 +80,29 @@ export function hitRate(u: CombatUnit): number {
   return w.hit + skill + bonus(u, 'hit')
 }
 
-/** Ausweichen = AT + ⌊Lck / 2⌋ + Geländebonus + Boni (gegen physisch und magisch; E-49). */
+/** Avoid = AT + ⌊Lck / 2⌋ + terrain bonus + bonuses (against physical and magic; E-49). */
 export function avoid(u: CombatUnit): number {
   return attackSpeed(u) + floor(u.stats.lck / 2) + terrainOf(u).avoid + bonus(u, 'avoid')
 }
 
-/** Krit = Waffen-Krit + ⌊(Dex + Lck) / 2⌋ + Boni. */
+/** Crit = weapon crit + ⌊(Dex + Lck) / 2⌋ + bonuses. */
 export function critRate(u: CombatUnit): number {
   const w = u.weapon
   if (!canAttackWith(w)) return 0
   return w.crit + floor((u.stats.dex + u.stats.lck) / 2) + bonus(u, 'crit')
 }
 
-/** Krit-Ausweichen = Lck + Boni. */
+/** Crit avoid = Lck + bonuses. */
 export function critAvoid(u: CombatUnit): number {
   return u.stats.lck + bonus(u, 'critAvoid')
 }
 
-/** Heilung = Stab-Basis + ⌊Mag / 3⌋. */
+/** Healing = staff base + ⌊Mag / 3⌋. */
 export function healAmount(u: CombatUnit, staff: Weapon): number {
   return staff.mt + floor(u.stats.mag / 3)
 }
 
-/** Mentale Werte (01 §1.3). */
+/** Mental values (01 §1.3). */
 export function mentalStats(aptitude: MentalStats, classBonus: MentalStats, s: Stats): MentalStats {
   return {
     knowledge: aptitude.knowledge + classBonus.knowledge + floor((s.mag + s.dex) / 3),

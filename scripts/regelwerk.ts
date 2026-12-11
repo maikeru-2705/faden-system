@@ -1,5 +1,5 @@
 /**
- * Erzeugt das lesbare Regelwerk aus den Spieldaten (E-21): docs/regelwerk/*.md
+ * Generates the readable rulebook from the game data (E-21): docs/regelwerk/*.md
  * Aufruf: npm run regelwerk
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -46,7 +46,7 @@ const statList = (rec: Partial<Record<string, number>>) =>
   STAT_KEYS.filter((k) => rec[k])
     .map((k) => `${STAT_NAME[k]} ${signed(rec[k]!)}`)
     .join(', ') || '–'
-/** Spielfeld-Effekte und reine Regeltexte (ohne Effekte) setzt die Plattform um. */
+/** Battlefield effects and pure rule texts (without effects) are implemented by the platform. */
 const isBoardSkill = (f: Ability) => f.effects.length === 0 || f.effects.map(toEffect).some(isBoardEffect)
 const skillText = (fid: string) => {
   const f = c.abilities.get(fid)!
@@ -137,7 +137,7 @@ const weaponsOf = (k: CharClass) =>
   writeFileSync(resolve(dir, 'waffen.md'), out.join('\n') + '\n', 'utf8')
 }
 
-// ── Gelände ──────────────────────────────────────────────────────────────────
+// ── Terrain ──────────────────────────────────────────────────────────────────
 {
   const out: string[] = [HEADER('Gelände')]
   out.push('1 Feld = 3 m (E-31). Kosten je Bewegungsart; – = nicht betretbar. Flieger bekommen keine Geländeboni.\n')
@@ -156,7 +156,7 @@ const weaponsOf = (k: CharClass) =>
 {
   const out: string[] = [HEADER('Gegnervorlagen')]
   out.push('Wert auf Stufe L = Basis + ⌊(L − 1) × Wachstum / 100⌋ + Klassenmodifikator. Fertige Werte je Stufe: `docs/balance/bericht.md`.\n')
-  // nach den Kategorien der SL (E-136), in ihrer Reihenfolge
+  // by the categories of the GM (E-136), in their order
   const cats = [...c.categories.values()].filter((k) => k.kind === 'template').sort((a, b) => a.order - b.order || a.name.localeCompare(b.name))
   for (const cat of cats) {
     const list = [...c.enemies.values()].filter((g) => g.category === cat.id)
@@ -179,7 +179,7 @@ const weaponsOf = (k: CharClass) =>
   writeFileSync(resolve(dir, 'gegner.md'), out.join('\n'), 'utf8')
 }
 
-// ── Fähigkeiten ──────────────────────────────────────────────────────────────
+// ── Abilities ──────────────────────────────────────────────────────────────
 {
   const SOURCE: Record<Ability['source'], string> = {
     class: 'Klassenfähigkeiten',

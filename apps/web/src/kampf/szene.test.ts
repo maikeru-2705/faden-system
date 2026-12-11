@@ -24,14 +24,14 @@ const combat = (attacker: string, defender: string) =>
     strikes: [{ by: 'attacker', hit: true, crit: false, damage: 5, targetHpAfter: 20, followUp: false, procs: [] }],
   }) as never
 
-describe('Kampfszene: Seiten (E-91)', () => {
-  it('Spielerphase: Verbündete links, ihr Schlag geht von links aus', () => {
+describe('combat scene: sides (E-91)', () => {
+  it('player phase: allies on the left, their strike comes from the left', () => {
     const s = sceneOff(combat('hero', 'foe'), 1, gameState('player'), {})!
     expect(s.left.side).toBe('player')
     expect(s.right.side).toBe('enemy')
     expect(s.strikes[0]!.from).toBe('left')
   })
-  it('Gegnerphase: Gegner links', () => {
+  it('enemy phase: enemies on the left', () => {
     const s = sceneOff(combat('foe', 'hero'), 1, gameState('enemy'), {})!
     expect(s.left.side).toBe('enemy')
     expect(s.strikes[0]!.from).toBe('left')

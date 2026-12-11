@@ -23,7 +23,7 @@ describe('Szenen (E-102)', () => {
   })
 
   const cookie = (r: { cookies: Array<{ name: string; value: string }> }) => `${COOKIE}=${r.cookies.find((c) => c.name === COOKIE)!.value}`
-  /** Verbinden, das Willkommen abwarten und die Szenen darin zurückgeben. */
+  /** Connect, wait for the welcome and return the scenes in it. */
   const scenesAtWelcome = (c: string) =>
     new Promise<Array<{ id: string; text: string; note?: string }>>((resolve, reject) => {
       const ws = new WebSocket(base.replace('http', 'ws') + '/ws', { headers: { cookie: c } })
@@ -99,14 +99,14 @@ describe('Szenen (E-102)', () => {
     expect(forAnna[0]!.note).toBeUndefined()
     expect(await scenesAtWelcome(ben.c)).toEqual([])
     expect((await scenesAtWelcome(gm)).map((s) => s.note)).toEqual(['geheim'])
-    // Gezeigte Szene lässt sich nicht löschen; nach dem Beenden schon
+    // A shown scene cannot be deleted; after it ends it can
     expect((await app.inject({ method: 'DELETE', url: '/api/gm/scenes/brief', headers: { cookie: gm } })).statusCode).toBe(409)
     await command(gm, { type: 'end_scene' })
     expect(await scenesAtWelcome(anna.c)).toEqual([])
     expect((await app.inject({ method: 'DELETE', url: '/api/gm/scenes/brief', headers: { cookie: gm } })).statusCode).toBe(200)
   })
 
-  it('Flüstern sehen nur Absender, Empfänger und SL; „nur an die SL“ sieht kein anderer Spieler (E-103)', async () => {
+  it('only sender, recipient and GM see whispers; no other player sees "GM only" (E-103)', async () => {
     const gm = cookie(await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
     const invite = async (name: string) => {
       const r = (await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name }, headers: { cookie: gm } })).json() as {

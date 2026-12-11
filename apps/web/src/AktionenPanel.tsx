@@ -1,6 +1,6 @@
 /**
- * Weitere Aktionen der gewählten Einheit (2c-3a): Gegenstände, Tauschen, Retten/Absetzen, Interagieren,
- * Fähigkeiten mit Typ „Aktion“. Erscheint im Einheiten-Reiter unter Angriff/Heilen/Warten.
+ * More actions of the selected unit (2c-3a): items, trade, rescue/drop, interact,
+ * abilities of type "action". Appears in the unit tab below attack/heal/wait.
  */
 import { useState } from 'react'
 import { manhattan } from '@faden/rules'
@@ -177,7 +177,7 @@ export function ActionsPanel({ state: gameState, e, may: may, execute: execute }
   )
 }
 
-/** Tauschen ist frei: vor der Aktion, beliebig oft. */
+/** Trading is free: before the action, any number of times. */
 function Swap({
   state: gameState,
   e,

@@ -1,10 +1,10 @@
 /**
  * Kampftechniken – docs/specs/03-waffen-gegenstaende-faehigkeiten.md §5 (E-117).
- * `herkunft` hält die Quelle von Name und Werten fest.
- * Gelernt beim Erreichen des Waffenrangs, nach Stufe: Grund (Hb 2) auf D, Effektiv/Krit auf C,
- * Auslöser und magische auf B, schwere (Mt +12) auf A und S. Astra lernt man nur mit der Meisterung der Klingenheiligen.
- * Regeln: Der Bonus einer Technik gilt nur für den ersten Schlag; Nachsetzen ist erlaubt (normaler Schlag),
- * außer bei „kein Nachsetzen“. Stäbe und Magie haben keine Kampftechniken.
+ * `herkunft` records the source of name and values.
+ * Learned on reaching the weapon rank, by tier: basic (Hb 2) at D, effective/crit at C,
+ * trigger and magical at B, heavy (Mt +12) at A and S. Astra is only learned with the Klingenheilige mastery.
+ * Rules: a technique's bonus only applies to the first strike; following up is allowed (normal strike),
+ * except for "no follow-up". Staves and magic have no combat techniques.
  */
 import type { z } from 'zod'
 import type { CombatArtSchema } from '../schemas.ts'

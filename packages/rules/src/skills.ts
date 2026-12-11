@@ -1,67 +1,67 @@
 /**
- * Fähigkeiten und Kampfkünste – docs/specs/03-waffen-gegenstaende-faehigkeiten.md §5, §6.
+ * Abilities and combat arts – docs/specs/03-waffen-gegenstaende-faehigkeiten.md §5, §6.
  *
- * Effekte sind Daten. Der Regelkern wertet alles aus, was innerhalb eines Schlagabtauschs
- * entschieden werden kann (Werte, Kampfboni, Regeln, Auslöser). Effekte, die das Spielfeld
- * brauchen (Auren, Phasenbeginn, Bewegung, Aktionen), wertet die Plattform aus (Phase 4).
+ * Effects are data. The rules core evaluates everything that can be decided inside an exchange
+ * of blows (stats, combat bonuses, rules, triggers). Effects that need the battlefield
+ * (auras, phase start, movement, actions) are evaluated by the platform (phase 4).
  */
 import { floor } from '@faden/shared'
 import type { CombatBonus, MentalStats, StatKey, Stats, WeaponType } from './types.ts'
 
 // ── Bedingungen ──────────────────────────────────────────────────────────────
 export interface Condition {
-  /** true = nur wenn die Einheit angreift, false = nur wenn sie verteidigt. */
+  /** true = only when the unit attacks, false = only when it defends. */
   initiated?: boolean
-  /** Eigene ausgerüstete Waffenart. */
+  /** Own equipped weapon type. */
   weaponType?: readonly WeaponType[]
-  /** Waffenart des Gegners. */
+  /** Enemy's weapon type. */
   enemyWeaponType?: readonly WeaponType[]
-  /** Eigene HP unter x % der max HP. */
+  /** Own HP below x % of max HP. */
   hpBelowPercent?: number
-  /** Eigene HP voll. */
+  /** Own HP full. */
   hpFull?: boolean
-  /** Eigene HP mindestens x % der max HP („Standhaft“). */
+  /** Own HP at least x % of max HP ("Standhaft"). */
   hpFromPercent?: number
-  /** Entfernung zum Gegner mindestens. */
+  /** Distance to the enemy at least. */
   distanceMin?: number
-  /** Ziel trägt einen dieser Tags. */
+  /** Target carries one of these tags. */
   targetTags?: readonly string[]
-  /** In diesem Zug mindestens so viele Felder bewegt. */
+  /** Moved at least this many tiles this turn. */
   movedMin?: number
-  /** Ziel hat zweimal hintereinander dieselbe Waffe/Kunst genutzt („Das Drehbuch kennt dich“, 04 §3). */
+  /** Target used the same weapon/art twice in a row ("Das Drehbuch kennt dich", 04 §3). */
   targetPredictable?: boolean
-  /** Die Einheit selbst hat zweimal hintereinander dieselbe Waffe/Kunst genutzt. */
+  /** The unit itself used the same weapon/art twice in a row. */
   selfPredictable?: boolean
-  /** Mit (true) bzw. ohne (false) Kampftechnik angreifen. */
+  /** Attack with (true) or without (false) a combat technique. */
   withArt?: boolean
 }
 
-// ── Effekte ──────────────────────────────────────────────────────────────────
+// ── Effects ──────────────────────────────────────────────────
 export type ProcEffect =
-  | 'second_strike' // zusätzlicher Schlag mit halbem Schaden
-  | 'halve_damage' // erlittenen Schaden halbieren (Verteidigung)
-  | 'halve_defense' // Schutz/Abwehr des Ziels halbieren
-  | 'damage_plus_50' // Schadensmultiplikator +0,5
+  | 'second_strike' // extra strike with half damage
+  | 'halve_damage' // halve damage taken (defense)
+  | 'halve_defense' // halve the target's defense/resistance
+  | 'damage_plus_50' // damage multiplier +0.5
   | 'guaranteed_crit'
-  | 'heal_from_damage' // Anwender heilt um den verursachten Schaden
-  | 'damage_plus_30' // Schadensmultiplikator +0,3 („×1,3“)
-  | 'survive' // tödlicher Treffer: überlebt mit 1 HP (Verteidigung, „Knapp davongekommen“)
+  | 'heal_from_damage' // user heals by the damage dealt
+  | 'damage_plus_30' // damage multiplier +0.3 ("×1.3")
+  | 'survive' // lethal hit: survives with 1 HP (defense, "Knapp davongekommen")
 
-/** Zustände, die ein Treffer auslösen kann (E-95); „zurueckstossen“ wirkt sofort. */
+/** Statuses a hit can trigger (E-95); "zurueckstossen" takes effect immediately. */
 export type Status = 'torpor' | 'rooted' | 'incapacitated' | 'burdened' | 'knockback'
 
 export type RuleEffect =
   | { rule: 'guaranteed_follow_up' }
   | { rule: 'follow_up_threshold'; value: number }
   | { rule: 'no_enemy_counter' }
-  | { rule: 'against_resistance' } // trifft gegen den niedrigeren Wert von Schutz und Abwehr
-  | { rule: 'sturdy' } // bei vollen HP überlebt die Einheit einen tödlichen Schlag mit 1 HP (1× pro Kampf)
+  | { rule: 'against_resistance' } // hits against the lower of defense and resistance
+  | { rule: 'sturdy' } // at full HP the unit survives a lethal blow with 1 HP (once per combat)
   | { rule: 'effectiveness_protection'; tags: readonly string[] }
-  | { rule: 'incorporeal' } // physischer Schaden halbiert (E-99)
-  | { rule: 'immovable' } // immun gegen festgesetzt und Zurückstoßen (E-99)
-  | { rule: 'crit_damage_plus'; value: number } // kritischer Treffer: Schaden + wert („Verheerende Techniken“)
-  | { rule: 'ignore_terrain' } // Geländeboni des Gegners zählen nicht („Schattenklinge“)
-  | { rule: 'damage_taken_percent'; value: number } // erlittener Schaden × wert % („Wächterpflicht“: 90)
+  | { rule: 'incorporeal' } // physical damage halved (E-99)
+  | { rule: 'immovable' } // immune to rooted and knockback (E-99)
+  | { rule: 'crit_damage_plus'; value: number } // critical hit: damage + value ("Verheerende Techniken")
+  | { rule: 'ignore_terrain' } // terrain bonuses of the enemy do not count ("Schattenklinge")
+  | { rule: 'damage_taken_percent'; value: number } // damage taken × value % ("Wächterpflicht": 90)
 
 export type SkillEffect =
   | { type: 'stats'; stats: Partial<Stats> }
@@ -70,36 +70,36 @@ export type SkillEffect =
   | ({ type: 'rule'; condition?: Condition } & RuleEffect)
   | { type: 'trigger'; chance: { value: StatKey; factor: number } | { fixed: number }; effect: ProcEffect; condition?: Condition }
   /**
-   * Heilbonus; `selbstProzent`: der Heiler heilt sich um diesen Anteil mit (Fürsorge).
-   * `chance`: gilt nur, wenn der Wurf gelingt („Gabe des Glaubens“); `kostenlos`: Heilzauber verbraucht dann keine Nutzung („Gnadenlicht“).
+   * Healing bonus; `selbstProzent`: the healer also heals themselves by this share (Fürsorge).
+   * `chance`: applies only if the roll succeeds ("Gabe des Glaubens"); `kostenlos`: the healing spell then uses no charge ("Gnadenlicht").
    */
   | { type: 'healing'; plus: number; selfPercent?: number; chance?: Chance; free?: boolean }
-  /** Zusatz zum Singen (Mamas Lied, Erstes Lied, E-98). */
+  /** Extra for singing (Mamas Lied, Erstes Lied, E-98). */
   | { type: 'song'; torporMinus?: number; strengthen?: boolean }
   | { type: 'range'; weaponType: readonly WeaponType[]; plus: number }
   | { type: 'check'; bonus: number; against: string }
-  /** Beim Treffer: Zustand mit Chance = Basis + ⌊(Mag − Res des Ziels) / 2⌋ (E-95); `fest`: Basis gilt unverändert. */
+  /** On hit: status with chance = base + ⌊(target's Mag − Res) / 2⌋ (E-95); `fest`: base applies unchanged. */
   | { type: 'on_hit'; status: Status; levels?: number; base: number; fixed?: boolean; condition?: Condition }
-  /** Zustandschancen gegen diese Einheit − minus; gegen `immun` gar nicht (Ungeschrieben, Laterne). */
+  /** Status chances against this unit − minus; against `immun` not at all (Ungeschrieben, Laterne). */
   | { type: 'status_protection'; minus?: number; immune?: readonly Status[] }
-  // ── Spielfeld-Effekte: Plattform, Phase 4 ──
+  // ── Battlefield effects: platform, phase 4 ──
   | {
       type: 'aura'
       radius: number
       target: 'allies' | 'enemy'
       bonus: Partial<CombatBonus>
       targetTags?: readonly string[]
-      /** Mov-Änderung im Radius (Gewissheit, Hohl). */
+      /** Mov change in the radius (Gewissheit, Hohl). */
       mov?: number
-      /** Wertänderung im Radius („Bindung“, „Barriere“, „Mutiger Beistand“); die Plattform rechnet sie ein. */
+      /** Stat change in the radius ("Bindung", "Barriere", "Mutiger Beistand"); the platform factors it in. */
       stats?: Partial<Stats>
-      /** Zustandsschutz im Radius (Laterne); `selbst`: wirkt auch auf die Quelle. */
+      /** Status protection in the radius (Laterne); `selbst`: also affects the source. */
       protection?: { minus?: number; immune?: readonly Status[] }
       self?: boolean
-      /** Wirkt nur, wenn der Wurf zu Beginn der eigenen Phase gelingt; gilt bis zur nächsten („Regieanweisung“, E-123). */
+      /** Applies only if the roll at the start of the own phase succeeds; lasts until the next ("Regieanweisung", E-123). */
       chance?: Chance
     }
-  /** Je besiegtem Gegner in dieser Begegnung („Beschleunigen“, „Teufelsglück“), höchstens `max` je Wert. */
+  /** Per defeated enemy in this encounter ("Beschleunigen", "Teufelsglück"), at most `max` per stat. */
   | { type: 'per_victory'; stats: Partial<Stats>; max: number }
   | { type: 'movement'; mov?: number; remainingMove?: number; klettern?: boolean }
   | {
@@ -107,15 +107,15 @@ export type SkillEffect =
       healPercent?: number
       torporMinus?: number
       radius?: number
-      /** Zu Beginn der eigenen (Standard) oder der gegnerischen Phase (E-98). */
+      /** At the start of the own phase (default) or the enemy phase (E-98). */
       when?: 'own' | 'opposing'
-      /** Zustand für Einheiten im Radius (Sog, Gewicht der Gewissheit), mit Chance (E-95). */
+      /** Status for units in the radius (Sog, Gewicht der Gewissheit), with chance (E-95). */
       status?: { status: Status; base: number; levels?: number }
       target?: 'allies' | 'enemy'
-      /** Ruft Einheiten herbei (Ruf der Leere): `anzahl`, in geraden Runden `anzahlGerade`. */
+      /** Summons units (Ruf der Leere): `anzahl`, in even rounds `anzahlGerade`. */
       summon?: { template: string; count: number; countEven?: number }
     }
-  /** Flächenangriff (E-96): Form und Größe auf dem Raster; Schaden/Zustand je Ziel; `wolke` hinterlässt eine Kristallwolke. */
+  /** Area attack (E-96): shape and size on the grid; damage/status per target; `wolke` leaves a crystal cloud. */
   | {
       type: 'gambit'
       form: 'line' | 'cone' | 'circle' | 'square'
@@ -133,55 +133,55 @@ export type SkillEffect =
   | { type: 'action'; action: string }
   | { type: 'exp'; percent: number }
 
-/** Chance eines Auslösers: Wert × Faktor oder fest (in %). */
+/** Chance of a trigger: value × factor or fixed (in %). */
 export type Chance = { value: StatKey; factor: number } | { fixed: number }
 
-/** Effekttypen, die der Regelkern im Schlagabtausch selbst auswertet. */
+/** Effect types the rules core evaluates itself in the exchange of blows. */
 export const COMBAT_EVALUATED: ReadonlySet<SkillEffect['type']> = new Set(['combat', 'rule', 'trigger', 'range', 'on_hit', 'status_protection'])
-/** Effekttypen, die die Plattform (Phase 4) oder andere Teile des Regelkerns auswerten. */
+/** Effect types the platform (phase 4) or other parts of the rules core evaluate. */
 export const isBoardEffect = (e: SkillEffect): boolean =>
   ['aura', 'movement', 'phase', 'after_combat', 'action', 'exp', 'song', 'gambit', 'per_victory'].includes(e.type)
 
-// ── Kampfkünste ──────────────────────────────────────────────────────────────
+// ── Combat arts ──────────────────────────────────────────────────────────────
 export interface CombatArt {
   id: string
   name: string
   weaponType: WeaponType
-  /** Haltbarkeitskosten. */
+  /** Durability costs. */
   uses: number
   mt?: number
   hit?: number
   crit?: number
-  /** Reichweite + n (beide Grenzen bleiben, Maximum steigt). */
+  /** Range + n (both limits stay, maximum rises). */
   rangePlus?: number
   effectiveAgainst?: readonly string[]
-  /** Zwei Schläge direkt hintereinander. */
+  /** Two strikes directly in a row. */
   brave?: boolean
-  /** Ziel kann nicht kontern. */
+  /** Target cannot counter. */
   noCounter?: boolean
   halveDefense?: boolean
   healDamage?: boolean
-  /** Spielfeld: Ziel n Felder zurückstoßen (die Plattform setzt es um). */
+  /** Battlefield: push the target back n tiles (the platform implements it). */
   knockback?: number
-  /** Boni für den ganzen Kampf („Ausw. +10 im Kampf“, „Schutz +7 im Kampf“). */
+  /** Bonuses for the whole combat ("Avoid +10 in combat", "Def +7 in combat"). */
   bonus?: Partial<CombatBonus>
-  /** Kein Nachsetzen mit dieser Technik. */
+  /** No follow-up with this technique. */
   noFollowUp?: boolean
-  /** Mehrere Schläge mit je `prozent` % Schaden (Astra 5 × 50 %); ersetzt `mutig`. */
+  /** Several strikes with `prozent` % damage each (Astra 5 × 50 %); replaces `mutig`. */
   strikes?: { count: number; percent: number }
-  /** Magischer Angriff (Mag gegen Res). */
+  /** Magic attack (Mag against Res). */
   magical?: boolean
-  /** Mindestschaden je Schlag. */
+  /** Minimum damage per strike. */
   minDamage?: number
-  /** Auslöser: Angriff + atk mit Chance ⌊Wert / teiler⌋ % („Flammenhieb“). */
+  /** Trigger: attack + atk with chance ⌊value / divisor⌋ % ("Flammenhieb"). */
   proc?: { value: StatKey; divisor: number; atk: number }
 }
 
-// ── Kontext und Auswertung ───────────────────────────────────────────────────
+// ── Context and evaluation ───────────────────────────────────────────────────
 export interface SideContext {
   initiated: boolean
   distance: number
-  /** Felder, die die Einheit in diesem Zug gegangen ist. */
+  /** Tiles the unit moved this turn. */
   moved: number
   ownHp: number
   ownMaxHp: number
@@ -190,7 +190,7 @@ export interface SideContext {
   enemyTags: readonly string[]
   enemyPredictable: boolean
   ownPredictable: boolean
-  /** Greift mit einer Kampftechnik an. */
+  /** Attacks with a combat technique. */
   kind?: boolean
 }
 
@@ -220,11 +220,11 @@ export interface ActiveRules {
   effectivenessProtection: string[]
   incorporeal: boolean
   immovable: boolean
-  /** Zusatzschaden bei kritischen Treffern. */
+  /** Extra damage on critical hits. */
   critDamagePlus: number
-  /** Geländeboni des Gegners ignorieren. */
+  /** Ignore the enemy's terrain bonuses. */
   ignoreTerrain: boolean
-  /** Erlittener Schaden in % (100 = normal). */
+  /** Damage taken in % (100 = normal). */
   damageTakenPct: number
 }
 
@@ -246,9 +246,9 @@ export interface EvaluatedSkills {
   rules: ActiveRules
   procs: ActiveProc[]
   rangePlus: number
-  /** Zustände, die Treffer dieser Einheit auslösen können. */
+  /** Statuses that hits by this unit can trigger. */
   onHit: OnHitStatus[]
-  /** Schutz dieser Einheit gegen Zustände. */
+  /** This unit's protection against statuses. */
   protection: { minus: number; immune: Status[] }
 }
 
@@ -257,8 +257,8 @@ const addInto = <K extends string>(target: Partial<Record<K, number>>, add: Part
 }
 
 /**
- * Wertet alle kampfrelevanten Effekte einer Einheit im gegebenen Kontext aus.
- * `werte`-Effekte sind dauerhaft und stecken schon in den angezeigten Werten (siehe passiveStats).
+ * Evaluates all combat-relevant effects of a unit in the given context.
+ * `werte` effects are permanent and already included in the displayed stats (see passiveStats).
  */
 export function evaluateSkills(effects: readonly SkillEffect[], baseStats: Stats, x: SideContext): EvaluatedSkills {
   const out: EvaluatedSkills = {
@@ -319,30 +319,30 @@ export function evaluateSkills(effects: readonly SkillEffect[], baseStats: Stats
         }
         break
       default:
-        break // Spielfeld-, Proben- und Heilungseffekte: nicht im Schlagabtausch
+        break // battlefield, check and healing effects: not in the exchange of blows
     }
   }
   return out
 }
 
-/** Summe der festen Heilungsboni (03 §6); Boni mit Chance würfelt die Plattform. */
+/** Sum of the fixed healing bonuses (03 §6); bonuses with chance are rolled by the platform. */
 export const healingBonus = (effects: readonly SkillEffect[]): number => effects.reduce((sum, e) => (e.type === 'healing' && !e.chance ? sum + e.plus : sum), 0)
 
-/** Chance in % für einen Auslöser mit diesen Grundwerten. */
+/** Chance in % for a trigger with these base values. */
 export const chanceOf = (c: Chance, stats: Stats): number => Math.max(0, Math.min(100, 'fixed' in c ? c.fixed : floor(stats[c.value] * c.factor)))
 
-/** Summe der Probenboni gegen etwas Bestimmtes, z. B. 'erstarrung' (04 §9). */
+/** Sum of the check bonuses against something specific, e.g. 'erstarrung' (04 §9). */
 export const probeBonus = (effects: readonly SkillEffect[], against: string): number =>
   effects.reduce((sum, e) => (e.type === 'check' && e.against === against ? sum + e.bonus : sum), 0)
 
-/** Dauerhafte Wertänderungen (`werte`) aller Fähigkeiten, für den Charakterbogen. */
+/** Permanent stat changes (`werte`) of all abilities, for the character sheet. */
 export function passiveStats(effects: readonly SkillEffect[]): Partial<Stats> {
   const out: Partial<Stats> = {}
   for (const e of effects) if (e.type === 'stats') addInto(out, e.stats)
   return out
 }
 
-/** Summe der mentalen Boni (`mental`). */
+/** Sum of the mental bonuses (`mental`). */
 export function passiveMental(effects: readonly SkillEffect[]): Partial<MentalStats> {
   const out: Partial<MentalStats> = {}
   for (const e of effects) if (e.type === 'mental') addInto(out, e.stats)

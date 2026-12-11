@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ContentError, loadContent, withOwnContent } from './registry.ts'
 import { coreWithCharacters } from './dateien.ts'
 
-// Kategorien der SL (E-136)
+// GM categories (E-136)
 const core = coreWithCharacters()
 const soldier = (core.enemies as Array<{ id: string }>).find((g) => g.id === 'soldat')!
 const bram = (core.characters as Array<{ id: string }>).find((f) => f.id === 'bram')!
@@ -21,27 +21,27 @@ const problemList = (f: () => unknown) => {
   }
 }
 
-describe('Kategorien (E-136)', () => {
-  it('werden geladen, mit Standardfarbe und -reihenfolge', () => {
+describe('Categories (E-136)', () => {
+  it('are loaded, with default color and order', () => {
     const c = load([{ ...soldier, category: 'menschen' }], [{ ...bram, category: 'erben' }])
     expect(c.categories.get('erben')).toMatchObject({ name: 'Erben', kind: 'character', color: '#8a8f98', order: 0 })
     expect(c.enemies.get('soldat')!.category).toBe('menschen')
     expect(c.characters.get('bram')!.category).toBe('erben')
   })
 
-  it('Kategorie muss es geben und zur Art passen', () => {
+  it('the category must exist and match the kind', () => {
     expect(problemList(() => load([{ ...soldier, category: 'doesnotexist' }], []))).toContain('Gegner soldat: Kategorie doesnotexist gibt es nicht')
     expect(problemList(() => load([{ ...soldier, category: 'erben' }], []))).toContain('Gegner soldat: Kategorie Erben ist für Figuren')
     expect(problemList(() => load([], [{ ...bram, category: 'menschen' }]))).toContain('Figur bram: Kategorie Menschen ist für Gegnervorlagen')
   })
 
-  it('Farbe muss #rrggbb sein', () => {
+  it('color must be #rrggbb', () => {
     expect(() => loadContent(withOwnContent(core, { categories: [{ id: 'x', name: 'X', kind: 'character', color: 'rot' }] }))).toThrow(ContentError)
   })
 })
 
-describe('Ohne Inhalte (E-135)', () => {
-  it('lädt auch ohne Figuren, Gegner und Kategorien', async () => {
+describe('Without content (E-135)', () => {
+  it('also loads without characters, enemies and categories', async () => {
     const { mkdtempSync } = await import('node:fs')
     const { tmpdir } = await import('node:os')
     const { join } = await import('node:path')

@@ -1,4 +1,4 @@
-/** Geführte Figurenerschaffung (02 §2, E-69 bis E-72). */
+/** Guided character creation (02 §2, E-69 to E-72). */
 import { useState } from 'react'
 import { CREATION, SKILLS, BASE_CLASSES, ORIGINS, BACKGROUNDS, personalLine } from '@faden/content'
 import { MENTAL_KEYS, STAT_KEYS, WEAPON_TYPES, type Stats, type WeaponType } from '@faden/rules'
@@ -21,7 +21,7 @@ const STEPS = ['Herkunft', 'Klasse', 'Werte', 'Wachstum', 'Anlagen', 'Fähigkeit
 const APTITUDE_NAME: Record<(typeof MENTAL_KEYS)[number], string> = { knowledge: 'Wissen', wisdom: 'Weisheit', will: 'Wille', wish: 'Wunsch' }
 const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0)
 
-/** Persönliche Fähigkeiten, die nicht schon einer vorgefertigten Figur gehören. */
+/** Personal abilities that do not already belong to a premade character. */
 const personalChoice = () => {
   const assigned = new Set([...content.characters.values()].map((f) => f.personal))
   return [...content.abilities.values()].filter((f) => f.source === 'personal' && !f.level && !f.notSelectable && f.id !== 'eigene' && !assigned.has(f.id))
@@ -344,7 +344,7 @@ function Rest({ value: value, unit: unit }: { value: number; unit: string }) {
   )
 }
 
-/** Zahlenfeld mit −/+. `onChange` bekommt eine Funktion „alter Wert → neuer Wert“, damit schnelle Klicks nicht verloren gehen. */
+/** Number field with −/+. `onChange` gets a function "old value → new value" so fast clicks are not lost. */
 export function NumberText({
   value: value,
   min,

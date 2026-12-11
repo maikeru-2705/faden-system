@@ -44,7 +44,7 @@ const VAULT = {
 
 type K = { id: string; rows: string[]; legend: Record<string, string>; objects: Array<{ name: string }>; zones: Array<{ id: string; name: string }> }
 
-describe('Erkundung: Nebel für Spieler (E-132)', () => {
+describe('Exploration: fog for players (E-132)', () => {
   let app: FastifyInstance
   let base: string
 
@@ -133,7 +133,7 @@ describe('Erkundung: Nebel für Spieler (E-132)', () => {
     expect(inTreasury(await stateAtWelcome(anna))).toHaveLength(1)
   })
 
-  it('verdeckte Felder kommen als „unbekannt“ ohne Objekte und Bereichsnamen; die SL sieht alles; Aufdecken zeigt es', async () => {
+  it('hidden fields arrive as "unknown" without objects and area names; the GM sees everything; uncovering reveals it', async () => {
     const gm = cookie(await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
     const r = (await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name: 'Anna' }, headers: { cookie: gm } })).json() as { path: string }
     const anna = cookie(await app.inject({ method: 'POST', url: '/api/invitation', payload: { token: r.path.split('/').pop() } }))

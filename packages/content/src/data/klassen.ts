@@ -1,8 +1,8 @@
 /**
- * Klassen – docs/specs/02-klassen-und-progression.md §4 (Arbeitsnamen, O-02).
+ * Classes – docs/specs/02-klassen-und-progression.md §4 (working names, O-02).
  *
- * Richtwerte der Klassenmodifikatoren (Summe ohne HP): Grund 0 · Anfänger ≈ 4 · Spezialist ≈ 12 ·
- * Fortgeschritten ≈ 20 · Meister ≈ 28. HP-Modifikator wächst mit (≈ 2 / 5 / 8 / 12).
+ * Guide values of the class modifiers (sum without HP): base 0 · beginner ≈ 4 · specialist ≈ 12 ·
+ * advanced ≈ 20 · master ≈ 28. The HP modifier grows along (≈ 2 / 5 / 8 / 12).
  * Mov: Infanterie 5, Gepanzert 4 (Meister 5), Beritten/Flieger 7 (ab Fortgeschritten 8).
  */
 import type { z } from 'zod'
@@ -27,7 +27,7 @@ const base: In[] = [
     description: 'Erste Schritte in Wunsch- oder Willensmagie oder in der Heilkunst.',
   },
 
-  // ── Anfänger (Lv 5, Rang D) ───────────────────────────────────────────────
+  // ── Beginners (Lv 5, rank D) ───────────────────────────────────────────────
   { id: 'klingenlaeufer', name: 'Klingenläufer', level: 'beginner', role: 'Schnelle Klinge', movementType: 'infantry', mov: 5, weapons: { main: ['sword'] }, modifiers: { hp: 1, spd: 2, dex: 1, lck: 1 }, growthRates: { spd: 10, dex: 5 }, from: ['rekrut'], description: 'Leicht gerüstet, schnell, setzt oft nach.' },
   { id: 'speertraeger', name: 'Speerträger', level: 'beginner', role: 'Front', movementType: 'infantry', mov: 5, weapons: { main: ['lance'] }, modifiers: { hp: 2, str: 1, def: 2, dex: 1 }, growthRates: { hp: 5, def: 5 }, from: ['rekrut'], description: 'Hält die Linie; Grundlage für Wächter, Reiter und Flieger.' },
   { id: 'axtkaempfer', name: 'Axtkämpfer', level: 'beginner', role: 'Wucht', movementType: 'infantry', mov: 5, weapons: { main: ['axe'] }, modifiers: { hp: 3, str: 3, def: 1, spd: -1, dex: 1 }, growthRates: { hp: 10, str: 10, spd: -5 }, from: ['rekrut'], description: 'Viel HP, harte Treffer, trifft unsicher.' },
@@ -78,7 +78,7 @@ const base: In[] = [
   { id: 'weltenweber', name: 'Weltenweber', level: 'master', role: 'Magie (Wunsch)', movementType: 'infantry', mov: 5, weapons: { main: ['wish_magic'], beside: ['staff'] }, modifiers: { hp: 11, mag: 12, dex: 3, def: 2, res: 8, lck: 5 }, growthRates: { mag: 15, res: 10 }, mentalBonus: { knowledge: 3, wish: 3 }, from: ['wunschwirker', 'sternenleser'], description: 'Webt an der Geschichte selbst.' },
   { id: 'flammenherz', name: 'Flammenherz', level: 'master', role: 'Magie (Wille) + Nahkampf', movementType: 'infantry', mov: 5, weapons: { main: ['will_magic'], beside: ['axe'] }, modifiers: { hp: 14, str: 5, mag: 11, def: 9, res: 4 }, growthRates: { mag: 15, def: 10 }, mentalBonus: { will: 3 }, from: ['willensschmied'], description: 'Das Herz der Ewigen Flamme.' },
 
-  // ── Lore-Klassen (nicht spielbar) ─────────────────────────────────────────
+  // ── Lore classes (not playable) ─────────────────────────────────────────
   { id: 'lore_wunschlos', name: 'Wunschloser', level: 'lore', role: 'Lore-Gegner', movementType: 'infantry', mov: 4, weapons: { main: ['fist', 'will_magic'] }, tags: ['hollow'], playable: false, description: 'Menschen, denen die Wunschräuber die Wünsche genommen haben.' },
   { id: 'lore_willenlos', name: 'Willenloser', level: 'lore', role: 'Lore-Gegner', movementType: 'infantry', mov: 5, weapons: { main: ['lance', 'axe', 'sword'] }, tags: ['broken'], playable: false, description: 'Menschen, deren Wille gebrochen wurde; gehorchen dem Befehlshaber.' },
   { id: 'lore_willenlos_gepanzert', name: 'Eiserner Willenloser', level: 'lore', role: 'Lore-Gegner', movementType: 'armored', mov: 4, weapons: { main: ['lance', 'axe'] }, bldBonus: 2, tags: ['broken'], playable: false, description: 'In Rüstung gegossener Gehorsam.' },
@@ -91,7 +91,7 @@ const base: In[] = [
   { id: 'lore_tier', name: 'Tier', level: 'lore', role: 'Tiergestalt', movementType: 'beast', mov: 5, weapons: { main: ['fist'] }, playable: false, description: 'Tiergestalt der Erben (04 §7). Werte je Tier folgen in Phase 3.' },
 ]
 
-/** Klassen mit Vorbild, Klassenfähigkeit, Meisterung und Kampftechnik-Slots (Zuordnung in faehigkeiten.ts, E-117). */
+/** Classes with model, class ability, mastery and combat technique slots (assignment in faehigkeiten.ts, E-117). */
 export const classes: In[] = base.map((k) => {
   const f = CLASS_ABILITIES[k.id]
   if (!f) return k

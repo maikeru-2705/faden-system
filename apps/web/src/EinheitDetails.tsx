@@ -1,8 +1,8 @@
 /**
- * Statusbildschirm einer Einheit während der Begegnung (E-116), aufgeteilt in Seiten:
- * 1 Übersicht (Statuswerte mit Gesamtwert, Kampfwerte, Ausgerüstet und Inventar, Fähigkeitslevel, Fähigkeiten, Zustand),
- * 2 Techniken und Magie (Kampftechniken, Angriffsmagie, Beistehmagie), 3 Klassenübersicht, 4 Steckbrief, 5 Wichtiges.
- * Nur ansehen, nichts ändern. ← → (oder 1–5) blättern; Esc und „R“ schließen (in Spiel.tsx).
+ * Status screen of a unit during the encounter (E-116), split into pages:
+ * 1 overview (stats with total value, combat stats, equipped and inventory, ability level, abilities, status),
+ * 2 techniques and magic (combat arts, offensive magic, support magic), 3 class overview, 4 profile, 5 key items.
+ * View only, no changes. ← → (or 1–5) to page; Esc and "R" close (in Spiel.tsx).
  */
 import { useState } from 'react'
 import {
@@ -120,24 +120,24 @@ const bonuses = (b: Partial<CombatBonus>) =>
     .map(([k, v]) => `${BONUS_NAME[k]} ${vz(v)}`)
     .join(', ')
 
-/** Wirkung, die gerade auf der Einheit liegt (für „Stärkungen“ und „Schwächungen“). */
+/** Effect currently on the unit (for "buffs" and "debuffs"). */
 interface EffectDef {
   name: string
   text: string
   good: boolean
   duration?: string
-  /** Stufen mit Markierung der aktuellen (Erstarrung). */
+  /** Levels with the current one marked (torpor). */
   levels?: Array<{ text: string; active: boolean }>
   tooltip?: string
 }
 
-/** Fähigkeiten-IDs einer Einheit: Figur (persönlich, Klasse, ausgerüstet) bzw. Gegnervorlage. */
+/** Ability IDs of a unit: character (personal, class, equipped) or enemy template. */
 export function abilitiesOf(c: Content, e: UnitState): string[] {
   if (e.source.kind === 'character') return c.characters.has(e.source.id) ? characterAbilities(c, e.source.id, e.inventory) : []
   return c.enemies.get(e.source.template)?.abilities ?? []
 }
 
-/** Aktuelle Klasse und Stufe der Einheit. */
+/** Current class and level of the unit. */
 function classAndLevel(c: Content, e: UnitState): { classId: CharClass | undefined; level: number } {
   if (e.source.kind === 'character') {
     const f = c.characters.get(e.source.id)
@@ -149,14 +149,14 @@ function classAndLevel(c: Content, e: UnitState): { classId: CharClass | undefin
   return { classId: step ? c.classes.get(step.classId) : undefined, level: q.level }
 }
 
-/** Einheit ohne Spielzustand (ohne Gelände, Auren, Zustände) – Vergleichsbasis für die Boni. */
+/** Unit without game state (no terrain, auras, statuses) – comparison baseline for the bonuses. */
 function reason(c: Content, e: UnitState, weapon: string): CombatUnit {
   return e.source.kind === 'character'
     ? characterUnit(c, e.source.id, { weapon: weapon, ...(e.inventory ? { inventory: e.inventory } : {}) })
     : enemyUnit(c, e.source.template, e.source.level, { weapon: weapon })
 }
 
-/** Auren anderer Einheiten auf dieser Einheit, je Quelle (vgl. `aurenWirkung`). */
+/** Auras of other units on this unit, per source (cf. `aurenWirkung`). */
 function auras(c: Content, gameState: GameState, e: UnitState): EffectDef[] {
   const tags = combatUnit(c, gameState, e.id).tags
   const out: EffectDef[] = []
@@ -256,7 +256,7 @@ export function UnitDetails({ state: gameState, e, images: images, close: close 
   const movement = MOVEMENT[now.movement]
   const armored = now.movement === 'armored' || now.tags.includes('armored')
   const enemy = e.source.kind === 'enemy' ? c.enemies.get(e.source.template) : undefined
-  // Art der Einheit (Tags), ohne Doppel zu Bewegung, Rüstung und Familie
+  // Kind of unit (tags), without duplicates of movement, armor and family
   const family = enemy ? FAMILY_NAME[enemy.family]!.slice(0, 6) : ''
   const kinds = [...new Set(now.tags.filter((t) => TAG_NAME[t] && t !== 'armored' && t !== now.movement && (!family || !TAG_NAME[t]!.startsWith(family))))]
 
@@ -337,7 +337,7 @@ export function UnitDetails({ state: gameState, e, images: images, close: close 
   )
 }
 
-// ── Seite 1: Übersicht ───────────────────────────────────────────────────────
+// ── Page 1: Overview ───────────────────────────────────────────────────────
 
 function Overview({
   c,
@@ -392,7 +392,7 @@ function Overview({
   })
   const personal = fx.filter((x) => x.source === 'personal')
   const rest = fx.filter((x) => x.source !== 'personal')
-  // Persönliche Linie (E-123): die Stufenfähigkeiten mit ihrer Stufe, gelernt und ausgerüstet
+  // Personal line (E-123): the level abilities with their level, learned and equipped
   const { level: ownLevel } = classAndLevel(c, e)
   const line = personal[0] ? personalLine(c, personal[0].id).slice(1) : []
   const inventory = inventoryOf(c, e).map((id, i) => {
@@ -556,7 +556,7 @@ function abilityRow(x: { id: string; name: string; source: string; text: string;
   )
 }
 
-/** Werte einer Waffe in einer Zeile; Zauber mit Nutzungen, Waffen mit Haltbarkeit. */
+/** Values of a weapon in one line; spells with uses, weapons with durability. */
 function weaponRow(c: Content, e: UnitState, id: string): string {
   const w = c.weapons.get(id)
   if (!w) return ''
@@ -566,7 +566,7 @@ function weaponRow(c: Content, e: UnitState, id: string): string {
   return [`${WEAPON_TYPE_NAME[w.kind]} ${w.rank}`, ...stats, `Rw ${w.range[0] === w.range[1] ? w.range[0] : w.range.join('–')}`, hb].filter(Boolean).join(' · ')
 }
 
-/** Waffenränge: Figuren aus den Daten (E nur in Waffenarten der Klasse), Gegner keine. */
+/** Weapon ranks: characters from the data (E only in weapon types of the class), enemies none. */
 function ranksOfUnit(c: Content, e: UnitState, classId: CharClass | undefined) {
   if (e.source.kind !== 'character') return []
   const f = c.characters.get(e.source.id)
@@ -590,7 +590,7 @@ function movementRanksOfUnit(gameState: GameState, e: UnitState) {
   return MOVEMENT_RANK_TYPES.map((kind) => ({ kind: kind, name: name[kind], rank: rankOf(f.rankExp[kind] ?? 0) }))
 }
 
-// ── Seite 2: Kampftechniken, Angriffsmagie, Beistehmagie ─────────────────────
+// ── Page 2: Combat arts, offensive magic, support magic ─────────────────────
 
 function TechniqueAndMagic({ c, e, now: now }: { c: Content; e: UnitState; now: CombatUnit }) {
   const weapon = c.weapons.get(e.weapon)
@@ -598,7 +598,7 @@ function TechniqueAndMagic({ c, e, now: now }: { c: Content; e: UnitState; now: 
     const k = c.combatArts.get(id)
     return k ? [{ id, name: k.name, kind: k.kind, rank: k.rank, text: artInfo(c, id), fits: k.kind === weapon?.kind }] : []
   })
-  // Zauber: Figuren lernen sie über den Rang (auch aufgebrauchte zeigen), Gegner führen sie über ihre Linie
+  // Spells: characters learn them via rank (also show used-up ones), enemies carry them via their line
   const f = e.source.kind === 'character' ? c.characters.get(e.source.id) : undefined
   const spell = f
     ? spellsOf(c, f)
@@ -663,7 +663,7 @@ function TechniqueAndMagic({ c, e, now: now }: { c: Content; e: UnitState; now: 
   )
 }
 
-// ── Seite 3: Klassenübersicht ────────────────────────────────────────────────
+// ── Page 3: Class overview ────────────────────────────────────────────────
 
 function Classes({ c, state: gameState, e, classId: classId }: { c: Content; state: GameState; e: UnitState; classId: CharClass | undefined }) {
   let lines: Array<{ k: CharClass; status: string }> = []
@@ -739,7 +739,7 @@ function Classes({ c, state: gameState, e, classId: classId }: { c: Content; sta
   )
 }
 
-// ── Seite 4: Steckbrief ──────────────────────────────────────────────────────
+// ── Page 4: Profile ──────────────────────────────────────────────────────
 
 function ProfilePage({ c, state: gameState, e }: { c: Content; state: GameState; e: UnitState }) {
   const empty = '—'
@@ -835,7 +835,7 @@ function ProfilePage({ c, state: gameState, e }: { c: Content; state: GameState;
   )
 }
 
-// ── Seite 5: Wichtige Gegenstände ────────────────────────────────────────────
+// ── Page 5: Key items ────────────────────────────────────────────
 
 function Essentials({ c, e }: { c: Content; e: UnitState }) {
   const f = e.source.kind === 'character' ? c.characters.get(e.source.id) : undefined

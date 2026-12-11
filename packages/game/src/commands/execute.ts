@@ -1,6 +1,6 @@
 /**
- * Befehle: Wer darf was, und was folgt daraus? Ergebnis sind Ereignisse (mit allen Würfen) oder ein Fehler.
- * Der Server ruft das auf; der Browser darf es für Vorschauen nutzen, verbindlich ist der Server.
+ * Commands: who may do what, and what follows from it? The result is events (with all dice rolls) or an error.
+ * The server calls this; the browser may use it for previews, but the server is authoritative.
  */
 import { rollD100, type Rng, isUnitImageKey, imageCharacter } from '@faden/shared'
 import { chanceOf, healAmount, healingBonus, manhattan, probeChance, rollProbe } from '@faden/rules'
@@ -25,8 +25,8 @@ import { attack } from '../combat/attack.ts'
 import { abilityName, changePhase } from '../encounter/phases.ts'
 import { apply } from '../reducer/index.ts'
 
-// ── Befehl ausführen ─────────────────────────────────────────────────────────
-/** Was geht, wenn der Ausgang feststeht (E-138): nur noch abschließen, zurücknehmen und was nichts auf der Karte ändert. */
+// ── Execute a command ───────────────────────────────────────────────────────
+/** What is still allowed once the outcome is decided (E-138): only closing, undoing, and whatever changes nothing on the map. */
 const AFTER_OUTCOME = new Set<Command['type']>([
   'end_encounter',
   'encounter_outcome',
@@ -49,7 +49,7 @@ export function executeCommand(contentData: Content, gameState: GameState, actor
     )
   const r = commandRaw(contentData, gameState, actor, b, rng)
   if (!r.ok || b.type === 'encounter_outcome') return r
-  // Sieg oder Niederlage von selbst erkennen (E-138)
+  // Detect victory or defeat automatically (E-138)
   let isNew = gameState
   for (const ev of r.events) isNew = apply(isNew, ev)
   const a = checkOutcome(withCharacters(contentData, isNew.characters, isNew.heirSlots), isNew)
@@ -57,10 +57,10 @@ export function executeCommand(contentData: Content, gameState: GameState, actor
 }
 
 function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b: Command, rng: Rng): Result {
-  // Freigegebene Spielerfiguren gehören ab hier zu den Spieldaten (E-70)
+  // Released player characters count as game data from here on (E-70)
   const c = withCharacters(contentData, gameState.characters, gameState.heirSlots)
   const gmOnly = () => (actor.role === 'gm' ? null : fail('Das darf nur die Spielleitung.'))
-  // Erkundung ohne Kampf (E-132): keine Züge, keine Angriffe – nur freie Handlungen
+  // Exploration without combat (E-132): no turns, no attacks – only free actions
   if (
     exploredFree(gameState) &&
     'id' in b &&
@@ -79,7 +79,7 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
       const units = encounterUnits(c, gameState, b.encounter, b.startZone, b.participants)
       if (typeof units === 'string') return fail(units)
       const enc = c.encounters.get(b.encounter)!
-      // Aufstellung (E-104): Startfelder der gewählten Zone; die Spieler stellen um, die SL beginnt den Kampf
+      // Setup (E-104): start tiles of the chosen zone; the players rearrange, the GM starts the fight
       const zone = c.maps.get(enc.map)!.zones.find((z) => z.id === (b.startZone ?? enc.startZones[0]))
       const deployment = b.deployment && zone ? zone.tiles.map(([x, y]) => `${x},${y}`) : undefined
       const start: GameEvent = {
@@ -91,7 +91,7 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
         ...(deployment ? { deployment: deployment } : {}),
         ...(b.starts === 'enemy' ? { starts: 'enemy' as const } : {}),
       }
-      // Ohne Aufstellung beginnt der Kampf sofort: Auren mit Chance für die erste Phase (E-123)
+      // Without a setup phase the fight starts immediately: auras with a chance for the first phase (E-123)
       const auras = deployment ? null : auraRolls(c, apply(gameState, start), b.starts ?? 'player', rng)
       return ok(start, ...(auras ? [auras] : []))
     }
@@ -106,7 +106,7 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
       return ok({ type: 'unit/deployed', id: e.id, x: b.x, y: b.y, ...(here ? { swap: { id: here.id, x: e.x, y: e.y } } : {}) })
     }
     case 'image_crop': {
-      // SL: jedes Bild; Spieler: nur Porträt/Nahaufnahme der eigenen Figur (wie beim Hochladen, E-94)
+      // GM: any image; player: only portrait/close-up of their own character (as when uploading, E-94)
       if (!isUnitImageKey(b.key)) return fail('Ausschnitte gibt es nur für Figuren- und Gegnerbilder.')
       const owner = imageCharacter(b.key)
       if (actor.role !== 'gm' && (!owner || gameState.characters[owner]?.owner !== actor.id)) return fail('Nur das Bild deiner eigenen Figur.')
@@ -256,7 +256,7 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
       if (cost === undefined) return fail('Dieses Feld ist nicht erreichbar.')
       const cloud = cloudAt(gameState, b.x, b.y)
       const enters = cloud && cloudAt(gameState, e.x, e.y)?.id !== cloud.id
-      // Wer eine Wolke betritt, hat gewürfelt: dieser Zug lässt sich nicht zurücknehmen
+      // Whoever enters a cloud has rolled: this turn cannot be undone
       const moved: GameEvent = { type: 'unit/moved', id: e.id, x: b.x, y: b.y, cost: cost, ...(enters ? { final: true } : {}) }
       return ok(moved, ...(enters ? cloudRoll(c, apply(gameState, moved), cloud, { ...e, x: b.x, y: b.y }, rng, 'betreten') : []))
     }
@@ -294,7 +294,7 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
       if (target.downed && target.stoodUpUsed) return fail(`${target.name} ist in diesem Kampf schon einmal durch Heilen aufgestanden.`)
       if (!target.downed && target.hp >= target.maxHp) return fail(`${target.name} hat volle HP.`)
       const healer = combatUnit(c, gameState, e.id, staff.id)
-      // Heil-Fähigkeiten mit Chance (E-123): Bonus bzw. kostenloser Heilzauber
+      // Healing abilities with a chance (E-123): bonus or free healing spell
       const triggered: string[] = []
       let extra = 0
       let free = false
@@ -310,7 +310,7 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
       }
       const amount = healAmount(healer, toWeapon(staff)) + healingBonus(healer.effects ?? []) + extra
       const hpAfter = Math.min(target.maxHp, target.hp + amount)
-      // Fürsorge: Wer heilt, heilt sich um einen Anteil mit
+      // Care: a healer also heals themselves for a share of it
       const self = (healer.effects ?? []).reduce((m, fx) => (fx.type === 'healing' ? Math.max(m, fx.selfPercent ?? 0) : m), 0)
       const plus = self && target.id !== e.id ? Math.floor(((hpAfter - target.hp) * self) / 100) : 0
       const healing: Extract<GameEvent, { type: 'healing' }> = {
@@ -418,7 +418,7 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
       const out: GameEvent[] = []
       // Once the encounter is decided (e.g. the last hero falls), the remaining enemies stop; what happened so far stays
       enemy: for (const id of ids) {
-        // Bosse mit mehreren Zügen (E-99): bei „Alle ausführen“ alle Züge, sonst einen
+        // Bosses with several turns (E-99): on "Alle ausführen" (execute all) all turns, otherwise one
         const turns = b.id ? 1 : (s.units[id]?.turnsPerPhase ?? 1)
         for (let turn = 0; turn < turns; turn++) {
           const v = enemySuggestion(c, s, id)

@@ -28,7 +28,7 @@ describe('Eigene Klangdateien (E-92)', () => {
     return `${COOKIE}=${r.cookies.find((c) => c.name === COOKIE)!.value}`
   }
 
-  it('listet passende Dateien mit Klangname und Variante, nur für Angemeldete; alte deutsche Dateinamen gelten weiter', async () => {
+  it('lists matching files with sound name and variant, only for logged-in users; old German file names still work', async () => {
     expect((await app.inject({ url: '/api/sounds' })).statusCode).toBe(401)
     const list = (await app.inject({ url: '/api/sounds', headers: { cookie: await gm() } })).json() as Array<{ file: string; sound: string }>
     expect(list.map((k) => `${k.sound}:${k.file}`).sort()).toEqual([
@@ -39,7 +39,7 @@ describe('Eigene Klangdateien (E-92)', () => {
     ])
   })
 
-  it('liefert nur gelistete Dateien mit passendem Typ', async () => {
+  it('serves only listed files with a matching type', async () => {
     const c = await gm()
     const r = await app.inject({ url: '/api/sounds/treffer.ogg', headers: { cookie: c } })
     expect(r.statusCode).toBe(200)
@@ -48,7 +48,7 @@ describe('Eigene Klangdateien (E-92)', () => {
     expect((await app.inject({ url: '/api/sounds/..%2F..%2Fgeheim.ogg', headers: { cookie: c } })).statusCode).toBe(404)
   })
 
-  it('SL kann Klangdateien hochladen, ersetzen und zur Synthese zurücksetzen', async () => {
+  it('the GM can upload and replace sound files and reset them to synthesis', async () => {
     const c = await gm()
     const invitation = await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name: 'Anna' }, headers: { cookie: c } })
     const token = (invitation.json() as { path: string }).path.split('/').pop()!

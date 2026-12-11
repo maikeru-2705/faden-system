@@ -1,5 +1,5 @@
 /**
- * Baut den Vorhersage-Rechner (tools/rechner) zu einer einzelnen HTML-Datei: docs/rechner/vorhersage.html
+ * Builds the forecast calculator (tools/rechner) into a single HTML file: docs/rechner/vorhersage.html
  * Aufruf: npm run rechner
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -18,7 +18,7 @@ const result = await build({
   write: false,
   platform: 'browser',
   legalComments: 'none',
-  // Inhalte aus der Datenbank (E-141) fest einbauen
+  // Bake in the content from the database (E-141)
   define: { __CONTENT__: JSON.stringify(scriptContentFiles()) },
 })
 const js = result.outputFiles[0]!.text.replace(/<\/script/gi, '<\\/script')

@@ -1,6 +1,6 @@
 /**
- * Erkundung (E-132): Die Gruppe zieht frei über eine Erkundungskarte, ohne Züge. Die SL deckt Bereiche auf,
- * setzt Marken und beginnt den Kampf dort, wo alle gerade stehen; danach geht die Erkundung weiter.
+ * Exploration (E-132): the group moves freely across an exploration map, without turns. The GM reveals areas,
+ * places markers and starts the fight where everyone is currently standing; afterwards the exploration continues.
  */
 import { reachableCells, type MovementType } from '@faden/rules'
 import { characterUnit, movementGrid, terrainAt, type Content, type GameMap } from '@faden/content'
@@ -35,21 +35,21 @@ export const EXPLORATION_COMMANDS: ReadonlySet<string> = new Set([
   'end_exploration',
 ])
 
-/** Was Einheiten während der freien Erkundung tun dürfen (alles andere ist Kampf). */
+/** What units may do during free exploration (everything else is combat). */
 export const ALLOWED_IN_EXPLORATION: ReadonlySet<string> = new Set(['interact', 'use_item', 'swap', 'unit_item', 'switch_weapon'])
 
 const k = (x: number, y: number) => `${x},${y}`
 
-/** Felder der noch verdeckten Bereiche der laufenden Erkundung ("x,y"). */
+/** Tiles of the still hidden areas of the running exploration ("x,y"). */
 export function hiddenTiles(c: Content, gameState: GameState): Set<string> {
   const map = gameState.exploration ? c.maps.get(gameState.exploration.map) : undefined
   return map && gameState.exploration ? hiddenTilesMap(map, gameState.exploration.revealed) : new Set()
 }
 
 /**
- * Erkundungskarte, wie Spieler sie sehen (E-132): verdeckte Felder als „unbekannt“, ohne Objekte darauf;
- * verdeckte Bereiche heißen nur „Verdeckt“, andere Zonen zeigen nur sichtbare Felder.
- * `gebraucht`: Zonen, auf die Begegnungen verweisen (bleiben in jedem Fall).
+ * Exploration map as players see it (E-132): hidden tiles as "unknown", without objects on them;
+ * hidden areas are just called "Verdeckt", other zones show only visible tiles.
+ * `gebraucht`: zones that encounters refer to (kept in any case).
  */
 export function mapInFog(map: GameMap, revealed: readonly string[], needed: ReadonlySet<string> = new Set()): GameMap {
   if (map.kind !== 'exploration') return map
@@ -79,8 +79,8 @@ export function mapInFog(map: GameMap, revealed: readonly string[], needed: Read
 }
 
 /**
- * Wohin kann die Einheit frei ziehen (E-132)? Wände, Abgründe, geschlossene Türen und die andere Seite sperren;
- * Spieler können nicht in verdeckte Bereiche (die SL schon).
+ * Where can the unit move freely (E-132)? Walls, chasms, closed doors and the other side block;
+ * players cannot enter hidden areas (the GM can).
  */
 export function explorationRange(c: Content, gameState: GameState, id: string, asGm = false): Map<string, number> {
   const e = gameState.units[id]
@@ -104,7 +104,7 @@ function movementType(c: Content, gameState: GameState, id: string): MovementTyp
   }
 }
 
-/** Ist das Feld frei und begehbar (zu Fuß oder fliegend)? */
+/** Is the tile free and walkable (on foot or flying)? */
 function tileFree(c: Content, gameState: GameState, mapId: string, x: number, y: number): boolean {
   const map = c.maps.get(mapId)
   if (!map) return false
@@ -114,7 +114,7 @@ function tileFree(c: Content, gameState: GameState, mapId: string, x: number, y:
   return !Object.values(gameState.units).some((u) => u.active && u.x === x && u.y === y)
 }
 
-/** Nächstes freies Feld (Breitensuche), falls das gewünschte besetzt ist. */
+/** Nearest free tile (breadth-first search) if the desired one is occupied. */
 function nextFree(c: Content, gameState: GameState, mapId: string, x: number, y: number, occupied: Set<string>): [number, number] | null {
   const map = c.maps.get(mapId)!
   const h = map.rows.length
@@ -209,7 +209,7 @@ export function explorationCommand(c: Content, gameState: GameState, actor: Acto
         if (enc.map !== mapId) return fail('Diese Begegnung gehört zu einer anderen Karte.')
         const occupied = new Set(units.filter((e) => e.active).map((e) => k(e.x, e.y)))
         for (const g of encounterEnemies(c, b.encounter, gameState)) {
-          // Steht dort schon jemand, rückt der Gegner aufs nächste freie Feld
+          // If someone already stands there, the enemy moves to the nearest free tile
           if (g.active) {
             const f = nextFree(c, gameState, mapId, g.x, g.y, occupied)
             if (!f) continue
@@ -223,7 +223,7 @@ export function explorationCommand(c: Content, gameState: GameState, actor: Acto
       }
       if (!units.some((e) => e.active && e.side === 'enemy')) return fail('Keine Gegner auf der Karte: erst Marken setzen oder eine Begegnung wählen.')
       if (!units.some((e) => e.active && e.side === 'player')) return fail('Keine Helden auf der Karte.')
-      // Bereiche, in denen gekämpft wird, deckt der Kampf auf
+      // Areas in which the fight takes place are revealed by the fight
       const hidden = hiddenTiles(c, gameState)
       const map = c.maps.get(mapId)!
       const reveal = map.zones
@@ -249,7 +249,7 @@ export function explorationCommand(c: Content, gameState: GameState, actor: Acto
   }
 }
 
-/** Volle HP der Helden auf der Erkundungskarte nach dem Lager (E-132). */
+/** Full HP of the heroes on the exploration map after camp (E-132). */
 export function campHp(c: Content, gameState: GameState): Record<string, number> | undefined {
   if (!gameState.exploration) return undefined
   const hp: Record<string, number> = {}

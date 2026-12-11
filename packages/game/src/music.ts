@@ -1,15 +1,15 @@
 /**
- * Musik am Tisch (E-75 bis E-77): gemeinsamer Abspielzustand. Kein Spielstand – steht nicht im Protokoll.
+ * Music at the table (E-75 to E-77): shared playback state. Not game state – not in the log.
  */
 
 export interface MusicTrack {
   id: string
   name: string
-  /** Liste, z. B. „Kampf“, „Boss“, „Erkundung“. */
+  /** Playlist, e.g. "Kampf" (combat), "Boss", "Erkundung" (exploration). */
   list: string
-  /** Länge in Sekunden (beim Hochladen im Browser gemessen; 0 = unbekannt). */
+  /** Length in seconds (measured in the browser on upload; 0 = unknown). */
   duration: number
-  /** Reihenfolge innerhalb der Liste. */
+  /** Order within the playlist. */
   pos: number
   mime: string
   size: number
@@ -18,11 +18,11 @@ export interface MusicTrack {
 export type Repeat = 'list' | 'title' | 'off'
 
 export interface MusicState {
-  /** Laufender oder pausierter Titel. */
+  /** Currently playing or paused track. */
   title: string | null
-  /** Serverzeit in ms, zu der der Titel bei Position 0 gestartet wäre. null = pausiert/gestoppt. */
+  /** Server time in ms at which the track would have started at position 0. null = paused/stopped. */
   start: number | null
-  /** Position in Sekunden, solange pausiert. */
+  /** Position in seconds while paused. */
   position: number
   repeat: Repeat
   random: boolean
@@ -30,7 +30,7 @@ export interface MusicState {
 
 export const silentMusic = (): MusicState => ({ title: null, start: null, position: 0, repeat: 'list', random: false })
 
-/** Position in Sekunden zur Serverzeit `jetzt` (ms). */
+/** Position in seconds at server time `jetzt` (ms). */
 export function musicPosition(z: MusicState, now: number): number {
   return z.start === null ? z.position : Math.max(0, (now - z.start) / 1000)
 }
@@ -45,7 +45,7 @@ export type MusicAction =
   | { kind: 'repeat'; mode: Repeat }
   | { kind: 'shuffle'; on: boolean }
 
-/** Was nach dem Ende eines Titels kommt (null = Schluss). `zufall` bekommt eine Zahl 0–1 von außen. */
+/** What comes after a track ends (null = stop). `zufall` receives a number 0–1 from outside. */
 export function nextTrack(
   list: MusicTrack[],
   current: MusicTrack,

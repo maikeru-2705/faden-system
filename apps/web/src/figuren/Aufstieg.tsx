@@ -1,6 +1,6 @@
 /**
- * Aufstiegsanzeige für alle am Tisch (06 M2): erscheint, wenn ein `figur/aufstieg` live eintrifft.
- * Neu Gelerntes (E-112) steht mit im Aufstieg derselben Figur oder bekommt eine eigene Anzeige (z. B. nach Training).
+ * Level-up display for everyone at the table (06 M2): appears when a `figur/aufstieg` arrives live.
+ * Newly learned things (E-112) are part of the level-up of the same character or get their own display (e.g. after training).
  */
 import { useEffect, useRef, useState } from 'react'
 import { STAT_KEYS, type Stats } from '@faden/rules'
@@ -16,7 +16,7 @@ interface Display {
   name: string
   level: number
   classId: string
-  /** Fehlt bei reinem Lernen (ohne Aufstieg). */
+  /** Missing for pure learning (without a level-up). */
   gains?: Stats
   stats?: Stats
   learned: string[]
@@ -30,12 +30,12 @@ export function LevelUp({ log: log, state: gameState }: { log: StoredEvent[]; st
 
   useEffect(() => {
     const last = log.at(-1)?.seq ?? 0
-    // Beim ersten Laden nichts zeigen: nur, was ab jetzt live passiert
+    // Show nothing on first load: only what happens live from now on
     if (seen.current === null) {
       seen.current = last
       return
     }
-    // Nach „Zurücknehmen“ ist das Protokoll kürzer: dort weiterzählen
+    // After "take back" the log is shorter: continue counting from there
     if (last < seen.current) seen.current = last
     const isNew = log.filter((e) => e.seq > seen.current! && (e.event.type === 'character/leveled_up' || e.event.type === 'character/learned'))
     seen.current = Math.max(seen.current, last)
@@ -55,14 +55,14 @@ export function LevelUp({ log: log, state: gameState }: { log: StoredEvent[]; st
       if (e.event.type === 'character/learned') {
         const ev = e.event as Ev<'character/learned'>
         const names = [...ev.abilities.map((id) => content.abilities.get(id)?.name ?? id), ...ev.arts.map((id) => `Technik: ${artName(id)}`)]
-        // Gehört zum letzten Aufstieg derselben Figur in diesem Schub
+        // Belongs to the last level-up of the same character in this batch
         const add = [...show].reverse().find((a) => a.character === ev.character && a.gains)
         if (add) add.learned.push(...names)
         else show.push({ ...base, learned: names })
         continue
       }
       const ev = e.event as Ev<'character/leveled_up'>
-      // Werte zum Zeitpunkt dieses Aufstiegs: aktueller Stand minus alle späteren Aufstiege derselben Figur
+      // Stats at the time of this level-up: current state minus all later level-ups of the same character
       const stats = { ...(f?.stats ?? ev.gains) }
       for (const later of log) {
         const x = later.event

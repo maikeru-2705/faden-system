@@ -29,11 +29,11 @@ const unit = (name: string, over: Partial<CombatUnit> = {}): CombatUnit => ({
 })
 const withFx = (u: CombatUnit, ...effects: SkillEffect[]): CombatUnit => ({ ...u, effects })
 
-describe('Kampfboni mit Bedingungen', () => {
+describe('combat bonuses with conditions', () => {
   const a = unit('A')
   const d = unit('D')
 
-  it('gilt nur beim Angreifen', () => {
+  it('applies only when attacking', () => {
     const fx: SkillEffect = { type: 'combat', bonus: { atk: 3 }, condition: { initiated: true } }
     expect(forecast(withFx(a, fx), d, 1).attacker.damage).toBe(15 + 5 + 3 - 5)
     expect(forecast(d, withFx(a, fx), 1).defender!.damage).toBe(15)
@@ -46,7 +46,7 @@ describe('Kampfboni mit Bedingungen', () => {
     expect(forecast(injured, d, 1).attacker.crit - forecast(full, d, 1).attacker.crit).toBe(20)
   })
 
-  it('„Das Drehbuch kennt dich“ nur gegen Vorhersehbare', () => {
+  it('"Das Drehbuch kennt dich" only against the predictable', () => {
     const fx: SkillEffect = { type: 'combat', bonus: { hit: 30, crit: 10 }, condition: { targetPredictable: true } }
     const g = withFx({ ...a, stats: stats({ dex: 0 }) }, fx)
     const nimble = unit('D', { stats: stats({ spd: 30 }) })
@@ -57,7 +57,7 @@ describe('Kampfboni mit Bedingungen', () => {
 })
 
 describe('Regeln', () => {
-  it('Nachsetzen garantiert und gesenkte Schwelle', () => {
+  it('guaranteed follow-up and lowered threshold', () => {
     const slow = unit('L', { stats: stats({ spd: 5 }) })
     const d = unit('D')
     expect(forecast(slow, d, 1).attacker.attacks).toBe(1)
@@ -78,7 +78,7 @@ describe('Regeln', () => {
     expect(forecast(a, d, 1).attacker.damage).toBe(20 - 2)
   })
 
-  it('Effektivitätsschutz', () => {
+  it('effectiveness protection', () => {
     const tab = unit('R', { tags: ['cavalry'], movement: 'cavalry' })
     const spear = unit('S', { weapon: lance })
     expect(forecast(spear, tab, 1).attacker.effectiveness).toBe(2)
@@ -86,13 +86,13 @@ describe('Regeln', () => {
     expect(forecast(spear, shielded, 1).attacker.effectiveness).toBe(1)
   })
 
-  it('unverwüstlich: überlebt bei vollen HP mit 1 HP', () => {
+  it('sturdy: survives at full HP with 1 HP', () => {
     const d = withFx(unit('D', { stats: stats({ hp: 10 }) }), { type: 'rule', rule: 'sturdy' })
-    // A trifft (1, Krit 99) → D bleibt bei 1 HP; Gegenangriff verfehlt (99); gleiches AT → kein Nachsetzen
+    // A hits (1, crit 99) → D stays at 1 HP; counterattack misses (99); same AT → no follow-up
     const r = resolveCombat(unit('A'), d, 1, scriptedRng([1, 99, 99]))
     expect(r.strikes[0]!.targetHpAfter).toBe(1)
     expect(r.defenderHp).toBe(1)
-    // Nicht bei angeschlagenen HP
+    // Not at reduced HP
     const battered = { ...d, stats: stats({ hp: 9 }), maxHp: 10 }
     expect(resolveCombat(unit('A'), battered, 1, scriptedRng([1, 99])).defenderHp).toBe(0)
   })
@@ -104,18 +104,18 @@ describe('Regeln', () => {
   })
 })
 
-describe('Auslöser', () => {
+describe('triggers', () => {
   const a = unit('A')
   const d = unit('D', { stats: stats({ hp: 60, spd: 10 }) })
 
   it('zweiter Schlag addiert halben Schaden', () => {
     const fx: SkillEffect = { type: 'trigger', chance: { value: 'dex', factor: 1 }, effect: 'second_strike' }
-    // Treffer 1, Auslöser 5 (≤ 10), Krit 99; Gegenangriff verfehlt (99)
+    // Hit 1, trigger 5 (≤ 10), crit 99; counterattack misses (99)
     const r = resolveCombat(withFx(a, fx), d, 1, scriptedRng([1, 5, 99, 99]))
     expect(r.strikes[0]).toMatchObject({ procs: ['second_strike'], damage: 15 + 7 })
   })
 
-  it('krit garantiert ersetzt den Krit-Wurf', () => {
+  it('guaranteed crit replaces the crit roll', () => {
     const fx: SkillEffect = { type: 'trigger', chance: { value: 'dex', factor: 1 }, effect: 'guaranteed_crit' }
     const r = resolveCombat(withFx(a, fx), d, 1, scriptedRng([1, 1, 99]))
     expect(r.strikes[0]).toMatchObject({ crit: true, critRoll: null, damage: 45 })
@@ -127,7 +127,7 @@ describe('Auslöser', () => {
     expect(r.strikes[0]).toMatchObject({ procs: ['halve_damage'], damage: 7 })
   })
 
-  it('heilen um den Schaden', () => {
+  it('heals by the damage', () => {
     const fx: SkillEffect = { type: 'trigger', chance: { value: 'mag', factor: 1 }, effect: 'heal_from_damage' }
     const injured = withFx({ ...a, stats: stats({ hp: 20, mag: 50 }), maxHp: 40 }, fx)
     const r = resolveCombat(injured, d, 1, scriptedRng([1, 1, 99, 99]))
@@ -136,13 +136,13 @@ describe('Auslöser', () => {
   })
 })
 
-describe('Kampfkünste', () => {
+describe('combat arts', () => {
   const doubleStrike: CombatArt = { id: 'doppelhieb', name: 'Doppelhieb', weaponType: 'sword', uses: 4, mt: -2, brave: true }
   const shieldBreaker: CombatArt = { id: 'schildbrecher', name: 'Schildbrecher', weaponType: 'lance', uses: 3, mt: 2, noCounter: true }
   const fast = unit('A', { stats: stats({ spd: 20 }) })
   const d = unit('D', { stats: stats({ hp: 60 }) })
 
-  it('mutig: zwei Schläge, danach Nachsetzen ohne die Technik', () => {
+  it('mutig: two strikes, then follow-up without the technique', () => {
     const fc = forecast(fast, d, 1, { kind: doubleStrike })
     expect(fc.attacker).toMatchObject({ strikes: 2, attacks: 2, damage: 15 + 3 - 5, sequence: { damage: 15 + 5 - 5 } })
     expect(fc.kind).toEqual({ id: 'doppelhieb', uses: 4 })
@@ -153,16 +153,16 @@ describe('Kampfkünste', () => {
       ['defender', false],
       ['attacker', true],
     ])
-    // Nachsetzen mit dem Schwert: Schaden × 1,2, ohne Technik-Mt
+    // Follow-up with the sword: damage × 1.2, without technique Mt
     expect(r.strikes[3]!.damage).toBe(Math.floor(15 * 1.2))
   })
 
-  it('Mehrfachschläge mit Prozentschaden (Astra) und kein Nachsetzen', () => {
+  it('multi-strikes with percent damage (Astra) and no follow-up', () => {
     const astra: CombatArt = { id: 'astra', name: 'Astra', weaponType: 'sword', uses: 5, strikes: { count: 5, percent: 50 }, noFollowUp: true }
     expect(forecast(fast, d, 1, { kind: astra }).attacker).toMatchObject({ strikes: 5, attacks: 1, damage: Math.floor((15 + 5 - 5) / 2) })
   })
 
-  it('Kampfboni der Technik gelten im ganzen Kampf', () => {
+  it('technique combat bonuses apply for the whole combat', () => {
     const fog: CombatArt = { id: 'nebel', name: 'Nebelschlitzer', weaponType: 'sword', uses: 2, mt: 3, bonus: { avoid: 10 } }
     const without = forecast(unit('A'), d, 1).defender!.hit
     expect(forecast(unit('A'), d, 1, { kind: fog }).defender!.hit).toBe(without - 10)
@@ -175,7 +175,7 @@ describe('Kampfkünste', () => {
     expect(forecast(a, target, 1, { kind: hex }).attacker.damage).toBe(20 + 5 + 7 - 5)
   })
 
-  it('Auslöser der Technik: Angriff + n mit Chance Wert / teiler', () => {
+  it('technique trigger: attack + n with chance value / divisor', () => {
     const flame: CombatArt = { id: 'flamme', name: 'Flammenhieb', weaponType: 'sword', uses: 5, mt: 7, proc: { value: 'str', divisor: 2, atk: 5 } }
     const fc = forecast(unit('A'), d, 1, { kind: flame })
     expect(fc.attacker.artProc).toEqual({ chance: 7, atk: 5 })
@@ -183,7 +183,7 @@ describe('Kampfkünste', () => {
     expect(r.strikes[0]).toMatchObject({ artProc: true, damage: 15 + 5 + 7 + 5 - 5 })
   })
 
-  it('Bedingung „mit Kampftechnik“ und Krit-Zusatzschaden', () => {
+  it('condition "with combat technique" and crit bonus damage', () => {
     const fx: SkillEffect[] = [
       { type: 'combat', bonus: { hit: 10 }, condition: { withArt: true } },
       { type: 'rule', rule: 'crit_damage_plus', value: 6 },
@@ -199,13 +199,13 @@ describe('Kampfkünste', () => {
     expect(forecast(unit('A', { weapon: lance }), d, 1, { kind: shieldBreaker }).defender).toBeNull()
   })
 
-  it('falsche Waffenart wird abgelehnt', () => {
+  it('wrong weapon type is rejected', () => {
     expect(() => forecast(unit('A'), d, 1, { kind: shieldBreaker })).toThrow()
   })
 })
 
-describe('Passive Werte und Proben', () => {
-  it('summiert Werte- und Probenboni', () => {
+describe('passive values and checks', () => {
+  it('sums stat and check bonuses', () => {
     const fx: SkillEffect[] = [
       { type: 'stats', stats: { lck: 3 } },
       { type: 'stats', stats: { lck: 2, hp: 5 } },

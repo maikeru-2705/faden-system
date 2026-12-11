@@ -1,9 +1,9 @@
 /**
- * Kampfgespräch (E-133): Vor dem ersten Kampf eines Helden mit einem Gegner spricht man – wie in Fire Emblem.
- * Gesicht neben der Sprechblase: Helden links, Gegner rechts; mit jedem Sprecher wechselt die Seite.
- * Klick, Enter oder Leertaste: Text ganz zeigen bzw. weiter; Esc überspringt das Gespräch.
- * Die Kampfszene wartet, bis das Gespräch vorbei ist. Gesicht = Porträt wie auf der Marke (E-137);
- * spricht dieselbe Figur weiter, bleibt die Blase stehen und nur der Text wechselt.
+ * Combat dialogue (E-133): before a hero's first fight with an enemy they talk – as in Fire Emblem.
+ * Face next to the speech bubble: heroes on the left, enemies on the right; the side changes with each speaker.
+ * Click, Enter or Space: show the full text or advance; Esc skips the dialogue.
+ * The combat scene waits until the dialogue is over. Face = portrait as on the token (E-137);
+ * if the same character keeps speaking, the bubble stays and only the text changes.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { UnitState, StoredEvent, GameState } from '@faden/game'
@@ -32,7 +32,7 @@ function speaker(e: UnitState | undefined, images: Record<string, number>, gameS
   return { name: e.name, abbreviation: e.abbreviation, side: e.side, image: dialogueImage(imageKey(e), images, gameState) }
 }
 
-/** Neue Gespräche aus dem Protokoll in eine Schlange (nur was ab jetzt live passiert). */
+/** New dialogues from the log into a queue (only what happens live from now on). */
 export function useCombatDialogues(log: StoredEvent[], gameState: GameState, images: Record<string, number>) {
   const seen = useRef<number | null>(null)
   const [queue, setQueue] = useState<RunningDialogue[]>([])
@@ -66,7 +66,7 @@ export function CombatDialogue({ dialogue: dialogue, done: done }: { dialogue: R
   const line = dialogue.rows[i]!
   const whole = visible >= line.text.length
 
-  // Schreibmaschine: Buchstabe für Buchstabe (ohne Bewegung: sofort ganz)
+  // Typewriter: letter by letter (without motion: all at once)
   useEffect(() => {
     if (reduced()) return setVisible(line.text.length)
     setVisible(0)
@@ -96,7 +96,7 @@ export function CombatDialogue({ dialogue: dialogue, done: done }: { dialogue: R
   )
 
   const side = line.who.side === 'player' ? 'links' : 'rechts'
-  // Erste Zeile dieses Sprechers in Folge: solange er spricht, bleibt die Blase (kein neues Hereinfahren)
+  // First line of this speaker in a row: while they speak, the bubble stays (no new slide-in)
   let run = i
   while (run > 0 && dialogue.rows[run - 1]!.who === line.who) run--
   return (

@@ -12,7 +12,7 @@ import { Database } from './db.ts'
 const PASSWORD = 'ein-sicheres-sl-passwort'
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(200, 3)])
 
-describe('Porträt der eigenen Figur (E-94)', () => {
+describe('Portrait of their own character (E-94)', () => {
   let app: FastifyInstance
   let dir: string
   let base: string
@@ -32,7 +32,7 @@ describe('Porträt der eigenen Figur (E-94)', () => {
   const high = (c: string, key: string) =>
     app.inject({ method: 'PUT', url: `/api/images/${key}`, payload: PNG, headers: { cookie: c, 'content-type': 'image/png' } })
 
-  it('Spieler setzen nur das Bild ihrer eigenen Figur; die SL alles', async () => {
+  it('players set only the image of their own character; the GM anything', async () => {
     const gm = cookie(await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
     const invite = async (name: string) => {
       const { path: path } = (await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name }, headers: { cookie: gm } })).json() as {
@@ -43,7 +43,7 @@ describe('Porträt der eigenen Figur (E-94)', () => {
     const anna = await invite('Anna')
     const ben = await invite('Ben')
 
-    // Anna reicht eine Figur ein und wartet, bis sie im Stand steht
+    // Anna submits a character and waits until it is in the game state
     const ws = new WebSocket(base.replace('http', 'ws') + '/ws', { headers: { cookie: anna } })
     const characterId = await new Promise<string>((resolve, reject) => {
       ws.on('message', (raw: Buffer) => {

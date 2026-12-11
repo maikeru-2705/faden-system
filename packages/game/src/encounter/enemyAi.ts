@@ -1,6 +1,6 @@
 /**
- * Vorschläge für die Gegnerphase (E-78, E-79): Zug und Ziel je Gegner nach seinem Verhalten.
- * Rein und deterministisch – dieselbe Funktion zeigt der Browser als Vorschau und führt der Server aus.
+ * Suggestions for the enemy phase (E-78, E-79): move and target per enemy according to its behavior.
+ * Pure and deterministic – the same function is shown by the browser as a preview and executed by the server.
  */
 import { manhattan, type Forecast } from '@faden/rules'
 import type { Content } from '@faden/content'
@@ -12,26 +12,26 @@ import { apply } from '../reducer/index.ts'
 
 export interface Suggestion {
   id: string
-  /** Zielfeld (gleich dem aktuellen = stehen bleiben). */
+  /** Target tile (equal to the current one = stay put). */
   tile: [number, number]
   cost: number
   attack: { target: string; weapon: string; fc: Forecast } | null
-  /** Statt anzugreifen: eine Fähigkeit einsetzen (E-98). */
+  /** Instead of attacking: use an ability (E-98). */
   ability?: { id: string; target?: string }
-  /** Kurze Begründung für die SL. */
+  /** Short reasoning for the GM. */
   text: string
 }
 
-/** Radius um den Startpunkt für „bereich_bewachen“. */
+/** Radius around the start point for "bereich_bewachen". */
 export const GUARD_RANGE = 3
 
-/** Erwarteter Schaden einer Seite (Treffer- und Krit-Chance eingerechnet). */
+/** Expected damage of a side (hit and crit chance included). */
 function expected(s: Forecast['attacker']): number {
   const perStrike = s.damage * (1 + (2 * s.crit) / 100)
   return (s.hit / 100) * perStrike * s.attacks * s.strikes
 }
 
-/** Die Gegner, die in dieser Phase noch handeln können (in fester Reihenfolge). */
+/** The enemies that can still act in this phase (in fixed order). */
 export function openEnemies(gameState: GameState): UnitState[] {
   return Object.values(gameState.units)
     .filter((e) => e.side === 'enemy' && canAct(e) && !e.hasActed)
@@ -55,7 +55,7 @@ export function enemySuggestion(c: Content, gameState: GameState, id: string): S
   const targets = Object.values(gameState.units).filter((u) => u.active && u.side === 'player' && !u.downed)
   if (targets.length === 0) return { ...stay, text: 'kein Ziel' }
 
-  // Alle Angriffe aus allen erreichbaren Feldern bewerten
+  // Evaluate all attacks from all reachable tiles
   let bestOne: { value: number; v: Suggestion } | null = null
   for (const { tile: tile, cost: cost } of tiles) {
     const moved = tile[0] === e.x && tile[1] === e.y ? gameState : apply(gameState, { type: 'unit/moved', id, x: tile[0], y: tile[1], cost: cost })
@@ -83,7 +83,7 @@ export function enemySuggestion(c: Content, gameState: GameState, id: string): S
       }
     }
   }
-  // Fähigkeiten (E-98): von jedem Feld aus bewerten; besser als der beste Angriff → einsetzen
+  // Abilities (E-98): evaluate from every tile; better than the best attack → use
   for (const { tile: tile, cost: cost } of tiles) {
     const moved = tile[0] === e.x && tile[1] === e.y ? gameState : apply(gameState, { type: 'unit/moved', id, x: tile[0], y: tile[1], cost: cost })
     for (const a of activeAbilities(c, moved, id)) {
@@ -99,7 +99,7 @@ export function enemySuggestion(c: Content, gameState: GameState, id: string): S
   if (bestOne) return bestOne.v
   if (behavior === 'hold') return { ...stay, text: 'hält die Stellung (niemand in Reichweite)' }
 
-  // Kein Angriff möglich: auf das nächste Ziel zurücken (bei „bereich_bewachen“ nur, wenn es nahe am Bereich ist)
+  // No attack possible: move toward the nearest target (with "bereich_bewachen" only if it is near the area)
   const gap = ([x, y]: [number, number]) => Math.min(...targets.map((z) => manhattan({ x, y }, z)))
   if (behavior === 'guard_area' && Math.min(...targets.map((z) => manhattan(z, { x: start[0], y: start[1] }))) > GUARD_RANGE * 2) {
     return { ...stay, text: 'bewacht seinen Bereich' }

@@ -1,5 +1,5 @@
 /**
- * Aus Daten werden Kampfeinheiten für den Regelkern.
+ * Turns data into combat units for the rules core.
  */
 import { floor } from '@faden/shared'
 import {
@@ -20,7 +20,7 @@ import {
 import type { Content } from './registry.ts'
 import { CAP, LEVEL_FROM, type Effect, type Character, type Enemy, type CombatArtDef, type CharClass, type WeaponDef } from './schemas.ts'
 
-/** Datenformat → Regelkern. Nur die Regel-Variante braucht eine echte Umformung. */
+/** Data format → rules core. Only the rules variant needs a real transformation. */
 export function toEffect(e: Effect): SkillEffect {
   if (e.type !== 'rule') return e
   const b = e.condition ? { condition: e.condition } : {}
@@ -77,32 +77,32 @@ const get = <T>(map: ReadonlyMap<string, T>, id: string, kind: string): T => {
   return v
 }
 
-/** Klassenobergrenze eines Werts (Richtwert der Klassenstufe, HP ×2, plus Abweichung der Klasse). */
+/** Class cap of a stat (guide value of the class tier, HP ×2, plus the class's deviation). */
 export function classCap(k: CharClass, stat: (typeof STAT_KEYS)[number]): number {
   const base = CAP[k.level] * (stat === 'hp' ? 2 : 1)
   return k.caps[stat] ?? base
 }
 
-/** Angezeigte Werte = persönlich + Klassenmodifikator, begrenzt auf die Klassenobergrenze (02 §1, §5). */
+/** Displayed stats = personal + class modifier, capped at the class cap (02 §1, §5). */
 export function displayedStats(personal: Stats, k: CharClass): Stats {
   const out = { ...personal }
   for (const s of STAT_KEYS) out[s] = Math.min(personal[s] + (k.modifiers[s] ?? 0), classCap(k, s))
   return out
 }
 
-/** Bewegungs-Tags einer Klasse (für Effektivität). */
+/** Movement tags of a class (for effectiveness). */
 export const movementTags = (k: CharClass): string[] => [k.movementType, ...k.tags]
 
 export interface UnitOptions {
   terrain?: CombatUnit['terrain']
   weapon?: string
-  /** Fähigkeiten, die in diesem Kampf nicht gelten (z. B. „ich_vergebe_dir“, wenn man mit dem Herold spricht). */
+  /** Abilities that do not apply in this fight (e.g. "ich_vergebe_dir" when talking to the herald). */
   withoutAbilities?: readonly string[]
-  /** Inventar im Spiel (für Talismane); ohne Angabe das der Figur. */
+  /** Inventory in play (for talismans); defaults to the character's. */
   inventory?: readonly string[]
 }
 
-/** Effekte zu Fähigkeits-IDs (unbekannte IDs werfen). */
+/** Effects for ability IDs (unknown IDs throw). */
 export function effectsFor(c: Content, ids: readonly string[]): SkillEffect[] {
   return ids.flatMap((id) => get(c.abilities, id, 'Fähigkeit').effects.map(toEffect))
 }
@@ -133,7 +133,7 @@ export function unitFromClass(
   }
 }
 
-/** Gegnervorlage auf Stufe L: Basis + ⌊(L − 1) × Wachstum / 100⌋, Klasse und Waffe aus der Linie. */
+/** Enemy template at level L: base + ⌊(L − 1) × growth / 100⌋, class and weapon from the line. */
 export function enemyUnit(c: Content, enemyId: string, level: number, opts: UnitOptions = {}): CombatUnit {
   const g: Enemy = get(c.enemies, enemyId, 'Gegner')
   const step = [...g.line].reverse().find((s) => s.fromLevel <= level) ?? g.line[0]!
@@ -148,16 +148,16 @@ export function enemyUnit(c: Content, enemyId: string, level: number, opts: Unit
 
 // ── Figuren ──────────────────────────────────────────────────────────────────
 
-/** Aktive Klasse einer Figur auf einer Stufe: die letzte Klasse des Pfads, deren Mindeststufe erreicht ist. */
+/** Active class of a character at a level: the last class of the path whose minimum level is reached. */
 function classAtLevel(c: Content, path: readonly string[], level: number): CharClass {
   const id = [...path].reverse().find((kid) => LEVEL_FROM[get(c.classes, kid, 'Klasse').level] <= level) ?? path[0]!
   return get(c.classes, id, 'Klasse')
 }
 
 /**
- * Persönliche Werte einer Figur auf ihrer Stufe (Erwartungswert, ohne Würfel):
- * Basis + Σ (persönliches Wachstum + Wachstum der jeweils aktiven Klasse) über alle Aufstiege.
- * Für vorgefertigte Figuren (Erben, NSCs); Spielerfiguren würfeln ihre Aufstiege.
+ * Personal stats of a character at its level (expected value, no dice):
+ * base + Σ (personal growth + growth of the respective active class) over all level-ups.
+ * For premade characters (heirs, NPCs); player characters roll their level-ups.
  */
 export function characterPersonalStats(c: Content, characterId: string): Stats {
   const f = get(c.characters, characterId, 'Figur')
@@ -173,7 +173,7 @@ export function characterPersonalStats(c: Content, characterId: string): Stats {
 }
 
 type Data = Pick<Content, 'classes' | 'abilities' | 'combatArts'>
-/** Lore-Fähigkeiten gelten immer und belegen keinen Slot (E-118). */
+/** Lore abilities always apply and take no slot (E-118). */
 const isLore = (c: Pick<Content, 'abilities'>, id: string) => c.abilities.get(id)?.source === 'lore'
 type CharacterPart = Pick<Character, 'path' | 'ranks' | 'extraAbilities'> & Partial<Pick<Character, 'personal' | 'level'>>
 const rankReached = (f: Pick<Character, 'ranks'>, kind: WeaponType, rankValue: Rank) => {
@@ -182,8 +182,8 @@ const rankReached = (f: Pick<Character, 'ranks'>, kind: WeaponType, rankValue: R
 }
 
 /**
- * Gelernte Fähigkeiten einer Figur (E-111), ohne persönliche und Klassenfähigkeit:
- * Meisterungen der früheren Klassen, Waffenrang-Fähigkeiten (höchster Rang zuerst), Zusatz.
+ * Learned abilities of a character (E-111), without personal and class ability:
+ * masteries of the earlier classes, weapon rank abilities (highest rank first), extras.
  */
 export function learnedAbilities(c: Data, f: CharacterPart): string[] {
   const masteries = f.path.slice(0, -1).flatMap((kid) => c.classes.get(kid)?.mastery ?? [])
@@ -194,7 +194,7 @@ export function learnedAbilities(c: Data, f: CharacterPart): string[] {
   return [...new Set([...levelAbilities(c, f), ...f.extraAbilities.filter((id) => !isLore(c, id)), ...masteries, ...rankValue])]
 }
 
-/** Stufenfähigkeiten der persönlichen Linie (E-123): je Linie die höchste erreichte; neueste zuerst. */
+/** Level abilities of the personal line (E-123): the highest reached per line; newest first. */
 export function levelAbilities(c: Data, f: Partial<Pick<Character, 'personal' | 'level'>>): string[] {
   if (!f.personal || f.level === undefined) return []
   const line = [...c.abilities.values()].filter((s) => s.level?.from === f.personal).sort((a, b) => b.level!.startAt - a.level!.startAt)
@@ -202,15 +202,15 @@ export function levelAbilities(c: Data, f: Partial<Pick<Character, 'personal' | 
   return reached ? [reached.id] : []
 }
 
-/** Die ganze persönliche Linie: Grundfähigkeit und Stufenfähigkeiten aufsteigend (für Bogen und Erschaffung). */
+/** The whole personal line: base ability and level abilities ascending (for the sheet and creation). */
 export function personalLine(c: Data, personal: string): Array<{ id: string; startAt: number | null }> {
   const levels = [...c.abilities.values()].filter((s) => s.level?.from === personal).sort((a, b) => a.level!.startAt - b.level!.startAt)
   return [{ id: personal, startAt: null }, ...levels.map((s) => ({ id: s.id, startAt: s.level!.startAt }))]
 }
 
 /**
- * Gelernte Kampftechniken (E-111, E-117): nach Waffenrang (höchster zuerst), Klassentechniken nur in ihrer Klasse,
- * dazu die Techniken gemeisterter Klassen (`meisterKunst`; ohne Angabe: die früheren Klassen des Pfads).
+ * Learned combat techniques (E-111, E-117): by weapon rank (highest first), class techniques only in their class,
+ * plus the techniques of mastered classes (`meisterKunst`; by default: the earlier classes of the path).
  */
 export function learnedArts(c: Data, f: Pick<Character, 'path' | 'ranks'>, mastered: readonly string[] = f.path.slice(0, -1)): string[] {
   const active = f.path.at(-1)
@@ -222,7 +222,7 @@ export function learnedArts(c: Data, f: Pick<Character, 'path' | 'ranks'>, maste
   return [...new Set([...master, ...rankValue])]
 }
 
-/** Wirksame Fähigkeiten einer Figur: persönlich, Klassenfähigkeit und die ausgerüsteten (ohne Angabe: alle gelernten). */
+/** Effective abilities of a character: personal, class ability and the equipped ones (by default: all learned). */
 export function characterAbilities(c: Content, characterId: string, inventory?: readonly string[]): string[] {
   const f = get(c.characters, characterId, 'Figur')
   const classId = get(c.classes, f.path.at(-1)!, 'Klasse').ability
@@ -238,7 +238,7 @@ export function characterAbilities(c: Content, characterId: string, inventory?: 
   ]
 }
 
-/** Fähigkeiten der Talismane im Inventar (Brams Laterne): gelten, solange man sie trägt. */
+/** Abilities of the talismans in the inventory (Bram's lantern): apply while carried. */
 export function talismanAbilities(c: Pick<Content, 'items'>, inventory: readonly string[]): string[] {
   return inventory.flatMap((id) => {
     const g = c.items.get(id)
@@ -247,8 +247,8 @@ export function talismanAbilities(c: Pick<Content, 'items'>, inventory: readonly
 }
 
 /**
- * Gelernte Zauber einer Figur (E-121): alle Zauber, deren Rang die Figur erreicht hat – in Waffenarten ihrer Klasse
- * oder mit Rang über E. Angriffsmagie zuerst, je Art nach Rang.
+ * Learned spells of a character (E-121): all spells whose rank the character has reached – in weapon types of its class
+ * or with rank above E. Attack magic first, per type by rank.
  */
 export function spellsOf(c: Pick<Content, 'weapons' | 'classes'>, f: Pick<Character, 'ranks' | 'path'>): string[] {
   const k = c.classes.get(f.path.at(-1) ?? '')
@@ -259,7 +259,7 @@ export function spellsOf(c: Pick<Content, 'weapons' | 'classes'>, f: Pick<Charac
     .map((w) => w.id)
 }
 
-/** Alle Waffen einer Figur: Inventar und gelernte Zauber (ohne Doppelte). */
+/** All weapons of a character: inventory and learned spells (without duplicates). */
 export function characterWeapons(
   c: Pick<Content, 'weapons' | 'classes'>,
   f: Pick<Character, 'ranks' | 'path' | 'inventory'>,
@@ -268,7 +268,7 @@ export function characterWeapons(
   return [...new Set([...inventory.filter((id) => c.weapons.has(id)), ...spellsOf(c, f)])]
 }
 
-/** Standardwaffe: erste Angriffswaffe im Inventar, sonst der stärkste Angriffszauber, sonst irgendeine Waffe. */
+/** Default weapon: first attack weapon in the inventory, else the strongest attack spell, else any weapon. */
 export function defaultWeapon(
   c: Pick<Content, 'weapons' | 'classes'>,
   f: Pick<Character, 'ranks' | 'path' | 'inventory' | 'weapon'>,
@@ -280,7 +280,7 @@ export function defaultWeapon(
   return attack.find((id) => inventory.includes(id)) ?? attack.at(-1) ?? all[0] ?? null
 }
 
-/** Kampfeinheit einer Figur; ohne Angabe ist die Standardwaffe ausgerüstet (erste Waffe im Inventar, sonst ein Zauber). */
+/** Combat unit of a character; by default the default weapon is equipped (first weapon in the inventory, else a spell). */
 export function characterUnit(c: Content, characterId: string, opts: UnitOptions = {}): CombatUnit {
   const f = get(c.characters, characterId, 'Figur')
   const weapon = opts.weapon ?? defaultWeapon(c, f, opts.inventory ?? f.inventory)
@@ -290,7 +290,7 @@ export function characterUnit(c: Content, characterId: string, opts: UnitOptions
   })
 }
 
-/** Mentale Werte einer Figur (01 §1.3) inkl. Klassen-Mentalbonus und `mental`-Effekten der Fähigkeiten. */
+/** Mental stats of a character (01 §1.3) incl. class mental bonus and `mental` effects of abilities. */
 export function characterMental(c: Content, characterId: string): MentalStats {
   const f = get(c.characters, characterId, 'Figur')
   const k = get(c.classes, f.path.at(-1)!, 'Klasse')

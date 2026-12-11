@@ -1,6 +1,6 @@
 /**
- * Werkzeuge der Werkstatt als reine Funktionen (E-67): malen, Rechteck, Füllen, Größe ändern,
- * Zonen, Objekte. Sie ändern nichts, sondern geben eine neue Karte zurück (gut für Rückgängig).
+ * Workshop tools as pure functions (E-67): paint, rectangle, fill, resize,
+ * zones, objects. They change nothing but return a new map (good for undo).
  */
 import { DEFAULT_LEGEND, type Encounter, type GameMap } from '@faden/content'
 
@@ -12,10 +12,10 @@ export const widthOf = (k: GameMap) => k.rows[0]?.length ?? 0
 export const heightOf = (k: GameMap) => k.rows.length
 export const onField = (k: GameMap, [x, y]: Tile) => x >= 0 && y >= 0 && x < widthOf(k) && y < heightOf(k)
 
-/** Reserve-Zeichen, falls eine Geländeart nicht in der Standardlegende steht. */
+/** Spare characters in case a terrain type is not in the default legend. */
 const RESERVE = 'ABCDEGHIJKLMNOPQUVXYZabcdefghijklmopqtuvyz0123456789+*=%&$!?<>^'
 
-/** Liefert das Zeichen für eine Geländeart und ergänzt die Legende, falls nötig. */
+/** Returns the character for a terrain type and extends the legend if necessary. */
 export function charFor(k: GameMap, terrain: string): { map: GameMap; char: string } {
   const existing = Object.entries(k.legend).find(([, g]) => g === terrain)?.[0]
   if (existing) return { map: k, char: existing }
@@ -30,7 +30,7 @@ export const terrainAt = (k: GameMap, [x, y]: Tile): string | undefined => {
   return ch === undefined ? undefined : k.legend[ch]
 }
 
-/** Setzt die Felder auf ein Gelände. Felder außerhalb werden ignoriert. */
+/** Sets the tiles to a terrain. Tiles outside are ignored. */
 export function paint(k: GameMap, tiles: Tile[], terrain: string): GameMap {
   const { map: map, char: char } = charFor(k, terrain)
   const lines = map.rows.map((z) => [...z])
@@ -53,7 +53,7 @@ export function rectTiles([x1, y1]: Tile, [x2, y2]: Tile): Tile[] {
   return out
 }
 
-/** Alle zusammenhängenden Felder (4er-Nachbarschaft) mit demselben Gelände wie das Startfeld. */
+/** All connected tiles (4-neighborhood) with the same terrain as the start tile. */
 export function fillTiles(k: GameMap, start: Tile): Tile[] {
   if (!onField(k, start)) return []
   const target = k.rows[start[1]]![start[0]]
@@ -71,7 +71,7 @@ export function fillTiles(k: GameMap, start: Tile): Tile[] {
   return out
 }
 
-/** Ränder ändern: positive Zahl = so viele Reihen/Spalten anfügen, negative = abschneiden. */
+/** Change the edges: positive number = add that many rows/columns, negative = crop. */
 export interface Edges {
   top: number
   bottom: number
@@ -112,7 +112,7 @@ export function resize(k: GameMap, r: Edges, fillTerrain: string): GameMap {
   }
 }
 
-/** Verschiebt die Gegner einer Begegnung mit der Karte. Was danach außerhalb liegt, fällt weg (und wird gemeldet). */
+/** Moves the enemies of an encounter along with the map. Whatever ends up outside is dropped (and reported). */
 export function moveEncounter(b: Encounter, dx: number, dy: number, width: number, height: number): { encounter: Encounter; removed: string[] } {
   const inside = ([x, y]: Tile) => x >= 0 && y >= 0 && x < width && y < height
   const removed: string[] = []
@@ -123,7 +123,7 @@ export function moveEncounter(b: Encounter, dx: number, dy: number, width: numbe
   return { encounter: { ...b, enemies: enemy, reinforcement: reinforcement }, removed: removed }
 }
 
-/** Nimmt ein Feld in die Zone auf oder wieder heraus. */
+/** Adds a tile to the zone or removes it again. */
 export function toggleZoneTile(k: GameMap, zoneId: string, [x, y]: Tile): GameMap {
   if (!onField(k, [x, y])) return k
   return {
@@ -136,7 +136,7 @@ export function toggleZoneTile(k: GameMap, zoneId: string, [x, y]: Tile): GameMa
   }
 }
 
-/** Setzt ein Objekt auf das Feld oder entfernt das, das dort liegt. */
+/** Places an object on the tile or removes the one that is there. */
 export function toggleObject(k: GameMap, tile: Tile, isNew: Omit<MapObject, 'tile'>): GameMap {
   if (!onField(k, tile)) return k
   const here = k.objects.findIndex((o) => o.tile[0] === tile[0] && o.tile[1] === tile[1])
@@ -150,7 +150,7 @@ export function emptyMap(id: string, name: string, width: number, height: number
   return { ...map, rows: Array.from({ length: height }, () => char.repeat(width)) }
 }
 
-/** ID aus einem Namen: klein, Umlaute ausgeschrieben, nur a–z, 0–9, _. Hängt _2, _3 … an, falls vergeben. */
+/** ID from a name: lowercase, umlauts spelled out, only a–z, 0–9, _. Appends _2, _3 … if taken. */
 export function idFromName(name: string, assigned: Iterable<string>): string {
   const base =
     name

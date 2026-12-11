@@ -1,7 +1,7 @@
 /**
- * Inhalte austauschen (E-141): Export als eine JSON-Datei (optional mit Bildern), Import mit Vorschau.
- * Abhängigkeiten kommen von selbst mit: eine Begegnung bringt ihre Karte und Gegnervorlagen, Figuren und
- * Vorlagen ihre Kategorie und eigenen Fähigkeiten/Techniken, Beschwörer die gerufene Vorlage.
+ * Exchanging content (E-141): export as one JSON file (optionally with images), import with preview.
+ * Dependencies come along automatically: an encounter brings its map and enemy templates, characters and
+ * templates their category and custom abilities/techniques, summoners the summoned template.
  */
 import { OWN_PREFIX, type Content } from '@faden/content'
 import { ID_PATTERN, CONTENT_KINDS, LEGACY_KIND_DIRS, emptyContent, type ContentKind, type ContentFiles } from '@faden/content/dateien'
@@ -19,7 +19,7 @@ export interface Exchange {
   version: number
   created: string
   content: ContentFiles
-  /** Bildschlüssel → data-URL (base64). */
+  /** Image key → data URL (base64). */
   images?: Record<string, string>
 }
 
@@ -30,7 +30,7 @@ export interface Entry {
 
 const key = (e: Entry) => `${e.kind}:${e.id}`
 
-/** Alle Texte in einem Wert (tief), um Verweise zu finden. */
+/** All strings in a value (deep), to find references. */
 function texts(x: unknown, out = new Set<string>()): Set<string> {
   if (typeof x === 'string') out.add(x)
   else if (Array.isArray(x)) for (const y of x) texts(y, out)
@@ -38,7 +38,7 @@ function texts(x: unknown, out = new Set<string>()): Set<string> {
   return out
 }
 
-/** Auswahl plus alles, was sie braucht. */
+/** Selection plus everything it needs. */
 export function withDependencies(c: Content, selection: Entry[]): Entry[] {
   const inside = new Map<string, Entry>()
   const open = [...selection]
@@ -53,7 +53,7 @@ export function withDependencies(c: Content, selection: Entry[]): Entry[] {
     if (inside.has(key(e))) continue
     const x = (c[e.kind] as ReadonlyMap<string, unknown>).get(e.id) as Record<string, unknown> | undefined
     if (!x) continue
-    // Eingebaute Fähigkeiten und Techniken gehören zum System, nicht in den Austausch
+    // Built-in abilities and techniques belong to the system, not to the exchange
     if ((e.kind === 'abilities' || e.kind === 'combatArts') && !e.id.startsWith(OWN_PREFIX)) continue
     inside.set(key(e), e)
     const t = texts(x)
@@ -76,7 +76,7 @@ export function withDependencies(c: Content, selection: Entry[]): Entry[] {
   return [...inside.values()].sort((a, b) => CONTENT_KINDS.indexOf(a.kind) - CONTENT_KINDS.indexOf(b.kind) || a.id.localeCompare(b.id))
 }
 
-/** Alles, was die SL angelegt hat (eingebaute Fähigkeiten/Techniken nicht). */
+/** Everything the GM created (not built-in abilities/techniques). */
 export function allEntries(c: Content): Entry[] {
   return CONTENT_KINDS.flatMap((kind) =>
     [...(c[kind] as ReadonlyMap<string, { id: string }>).keys()]
@@ -85,7 +85,7 @@ export function allEntries(c: Content): Entry[] {
   )
 }
 
-/** Bildschlüssel, die zu einem Eintrag gehören. */
+/** Image keys that belong to an entry. */
 export function imageKey(e: Entry): string[] {
   switch (e.kind) {
     case 'characters':
@@ -110,7 +110,7 @@ export function exportContent(c: Content, entries: Entry[]): Exchange {
   return { format: EXCHANGE_FORMAT, version: EXCHANGE_VERSION, created: new Date().toISOString(), content: content }
 }
 
-/** Prüft die Hülle einer Austauschdatei; gibt die Einträge mit Daten zurück oder einen Fehlertext. */
+/** Checks the envelope of an exchange file; returns the entries with data or an error text. */
 export function readExchange(raw: unknown): { entries: Array<Entry & { data: Record<string, unknown> }>; images: Record<string, string> } | string {
   const a = raw as Partial<Exchange> | null
   if (!a || typeof a !== 'object' || (a.format !== EXCHANGE_FORMAT && a.format !== LEGACY_EXCHANGE_FORMAT)) return 'Das ist keine Inhalte-Datei der Plattform.'
@@ -145,7 +145,7 @@ function fromVersion1(content: Record<string, unknown>): Partial<ContentFiles> {
   return out as Partial<ContentFiles>
 }
 
-/** data-URL → Bytes (nur Bilder). */
+/** Data URL → bytes (images only). */
 export function dataUrlBytes(url: string): Buffer | null {
   const m = /^data:image\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/=]+)$/.exec(url)
   return m ? Buffer.from(m[2]!, 'base64') : null

@@ -4,7 +4,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
-// Schriften (E-121): Cinzel für Titel und Namen, Alegreya Sans für Text und Zahlen – lokal gebündelt
+// Fonts (E-121): Cinzel for titles and names, Alegreya Sans for text and numbers – bundled locally
 import '@fontsource/cinzel/latin-600.css'
 import '@fontsource/cinzel/latin-700.css'
 import '@fontsource/alegreya-sans/latin-400.css'

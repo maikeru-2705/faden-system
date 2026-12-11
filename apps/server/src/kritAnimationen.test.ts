@@ -41,7 +41,7 @@ describe('Geteilte kritische Animationen', () => {
     return `${COOKIE}=${loggedIn.cookies.find((c) => c.name === COOKIE)!.value}`
   }
 
-  it('teilt veröffentlichte Animationen mit Spielern und erlaubt Änderungen nur der SL', async () => {
+  it('shares published animations with players and allows changes only by the GM', async () => {
     expect((await app.inject({ url: '/api/crit-animations' })).statusCode).toBe(401)
     const gmCookieValue = await gm()
     const playerCookie = await player(gmCookieValue)
@@ -69,7 +69,7 @@ describe('Geteilte kritische Animationen', () => {
     expect(readdirSync(dir)).toContain('presets.json')
   })
 
-  it('prüft Bildsignaturen und verhindert das Löschen verwendeter Grafiken', async () => {
+  it('checks image signatures and prevents deleting graphics that are in use', async () => {
     const cookie = await gm()
     const image = (id: string, bytes: Buffer) =>
       app.inject({

@@ -15,7 +15,7 @@ import { type Command } from '../commands/types.ts'
 import { checkCanAct } from '../commands/permissions.ts'
 import { apply } from '../reducer/index.ts'
 
-/** Vorhersage für einen geplanten Angriff (für die Anzeige im Browser und die Prüfung im Server). */
+/** Forecast for a planned attack (for display in the browser and checking on the server). */
 export function attackForecast(c: Content, gameState: GameState, id: string, target: string, weapon?: string, art?: string): Forecast | string {
   const e = gameState.units[id]
   const z = gameState.units[target]
@@ -59,7 +59,7 @@ export function attack(c: Content, gameState: GameState, actor: Actor, b: Extrac
   const attacker = withoutCounter(z) ? { ...a, effects: [...(a.effects ?? []), NO_COUNTER] } : a
   const dist = combatDistance(c, gameState, e, z, wid)
   const r = resolveCombat(attacker, d, dist, rng, kind ? { kind: kind } : {})
-  // Barriere (E-124): das Ziel verliert keine HP; der Schaden trifft den äußeren Kreis (versiegelt: gar nichts)
+  // Barrier (E-124): the target loses no HP; the damage hits the outer circle (sealed: nothing at all)
   const barrier = z.barrier
     ? barrierHit(
         z,
@@ -78,7 +78,7 @@ export function attack(c: Content, gameState: GameState, actor: Actor, b: Extrac
           ? { id: u.id, hp: 0, downed: null, fallen: true }
           : { id: u.id, hp: 0, downed: u.downed ?? downed(false), fallen: false }
     const strikesList = r.strikes.filter((s) => (s.by === 'attacker') === (u.id === z.id))
-    // Kampfkunst mit Zurückstoßen (Rammbock, Stoßfaust …): wirkt, wenn ein Schlag des Angreifers trifft
+    // Combat art with knockback (Rammbock, Stoßfaust …): takes effect when a blow of the attacker hits
     const thrust = u.id === z.id && kind?.knockback && strikesList.some((s) => s.hit) ? kind.knockback : 0
     return hp > 0 ? { ...base, ...hitStatuses(c, gameState, u, u.id === e.id ? z : e, strikesList, thrust) } : base
   }
@@ -91,21 +91,21 @@ export function attack(c: Content, gameState: GameState, actor: Actor, b: Extrac
     weapon: wid,
     strikes: r.strikes,
     follow: [sequence(e, r.attackerHp), sequence(z, r.defenderHp)],
-    // Kampfkunst kostet Haltbarkeit; ein Zauber der Figur eine Nutzung (E-121)
+    // Combat art costs durability; a character's spell one use (E-121)
     durability: (kind?.uses ?? 0) + (c.weapons.get(wid)?.spell && e.source.kind === 'character' && (c.weapons.get(wid)?.uses ?? 0) > 0 ? 1 : 0),
   }
-  // Fällt jemand, der eine Einheit trägt, landet die getragene auf dem nächsten freien Feld
+  // If someone carrying a unit falls, the carried one lands on the nearest free tile
   const fall = dropCarried(c, apply(gameState, combat), [e.id, z.id])
   const rest = r.attackerHp > 0 ? remainingAfterAction(c, e) : []
-  // Kampfgespräch (E-133): beim ersten Kampf dieses Paares, vor dem Kampf
+  // Combat dialogue (E-133): at the first fight of this pair, before the fight
   const dialogue = combatDialogue(c, gameState, e, z)
   return ok(...(dialogue ? [dialogue] : []), combat, ...(barrier ? [barrier] : []), ...fall, ...rest, ...combatProgress(c, gameState, combat, rng))
 }
 
-/** Schaden gegen eine Barriere (E-124): äußerer Kreis verliert Punkte, ein leerer zerbricht (Überschuss verfällt). */
+/** Damage against a barrier (E-124): outer circle loses points, an empty one breaks (excess is lost). */
 /**
- * Kampfgespräch für dieses Paar (E-133): eines mit genau diesem Helden vor dem allgemeinen; die Begegnung ersetzt
- * die Vorlage mit gleichem `mit`. Nur beim ersten Kampf des Paares in dieser Begegnung.
+ * Combat dialogue for this pair (E-133): one with exactly this hero before the general one; the encounter replaces
+ * the template's one with the same `withValue`. Only at the pair's first fight in this encounter.
  */
 export function combatDialogue(c: Content, gameState: GameState, a: UnitState, b: UnitState): Extract<GameEvent, { type: 'dialogue/shown' }> | null {
   const hero = [a, b].find((u) => u.side === 'player' && u.source.kind === 'character')
@@ -133,14 +133,14 @@ function barrierHit(z: UnitState, damage: number): Extract<GameEvent, { type: 'b
 }
 
 /**
- * Was die Treffer eines Schlagabtauschs bei einem Ziel auslösen (E-95): Erstarrung, Zustände bis zum Ende seiner
- * nächsten Phase, Zurückstoßen (1 Feld vom Schlagenden weg, wenn frei und betretbar; Abgrund → Sturz, 04 §10).
+ * What the hits of an exchange of blows trigger on a target (E-95): torpor, statuses until the end of its
+ * next phase, knockback (1 tile away from the striker if free and enterable; chasm → fall, 04 §10).
  */
 export function hitStatuses(c: Content, gameState: GameState, target: UnitState, from: UnitState, strikesList: Strike[], artPush = 0): Partial<CombatSequence> {
   const out: Partial<CombatSequence> = {}
   let torpor = target.torpor
   let statuses = target.statuses
-  // Kampfkunst-Stoß; „Unverrückbar“ hält stand (die Zustands-Stöße prüft schon der Regelkern)
+  // Combat-art knockback; "Unverrückbar" holds firm (the status knockbacks are already checked by the rules core)
   let pushed = artPush > 0 && !(combatUnit(c, gameState, target.id).effects ?? []).some((fx) => fx.type === 'rule' && fx.rule === 'immovable')
   for (const s of strikesList) {
     for (const z of s.status ?? []) {
@@ -165,7 +165,7 @@ export function hitStatuses(c: Content, gameState: GameState, target: UnitState,
       const kind = combatUnit(c, gameState, target.id).movement
       if (grid.costAt(x, y, kind) !== null) Object.assign(out, { x, y })
       else if (terrainAt(c, c.maps.get(gameState.map)!, x, y)?.id === 'abgrund') {
-        // Sturz in den Abgrund: Spielerseite geht zu Boden, Gegner fallen
+        // Fall into the chasm: player side goes to the ground, enemies fall
         Object.assign(out, { x, y, hp: 0, ...(target.side === 'enemy' ? { fallen: true } : { downed: target.downed ?? downed(false) }) })
       }
     }

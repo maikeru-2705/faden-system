@@ -1,7 +1,7 @@
 /**
- * Zoomen und Verschieben einer SVG-Karte über die viewBox (E-89): Mausrad zoomt um den Zeiger,
- * Ziehen verschiebt (Maus oder ein Finger), zwei Finger zoomen. Ein Klick nach dem Ziehen wird verschluckt,
- * damit Ziehen nicht aus Versehen eine Einheit bewegt.
+ * Zooming and panning an SVG map via the viewBox (E-89): mouse wheel zooms around the pointer,
+ * dragging pans (mouse or one finger), two fingers zoom. A click after dragging is swallowed,
+ * so that dragging does not accidentally move a unit.
  */
 import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 
@@ -13,11 +13,11 @@ interface Box {
 }
 
 export interface ViewOptions {
-  /** Welche Maustaste verschiebt: 'links' (Spielkarte) oder 'mitte' (Editor, links malt). Touch verschiebt immer. */
+  /** Which mouse button pans: 'links' (game map) or 'mitte' (editor, left paints). Touch always pans. */
   dragWith?: 'left' | 'middle'
-  /** Kleinste sichtbare Breite in SVG-Einheiten (stärkster Zoom). */
+  /** Smallest visible width in SVG units (strongest zoom). */
   minWidth?: number
-  /** Verschiebt ein einzelner Finger die Karte? Im Editor malt er stattdessen; dann verschieben nur zwei Finger. */
+  /** Does a single finger pan the map? In the editor it paints instead; then only two fingers pan. */
   oneFingerDrag?: boolean
 }
 
@@ -30,10 +30,10 @@ export function useMapView(width: number, height: number, opt: ViewOptions = {})
   const moved = useRef(false)
   const minBreite = opt.minWidth ?? Math.min(width, 240)
 
-  // Neue Karte → ganz zeigen
+  // New map → show it whole
   useEffect(() => setBox({ x: 0, y: 0, w: width, h: height }), [width, height])
 
-  /** SVG-Einheiten pro Bildschirmpixel (bei „meet“ die größere der beiden Achsen). */
+  /** SVG units per screen pixel (with "meet" the larger of the two axes). */
   const scale = useCallback((b: Box) => {
     const r = svgRef.current?.getBoundingClientRect()
     if (!r || r.width === 0) return 1
@@ -44,7 +44,7 @@ export function useMapView(width: number, height: number, opt: ViewOptions = {})
     (b: Box): Box => {
       const w = Math.max(minBreite, Math.min(width * 1.25, b.w))
       const h = (w * height) / width
-      // Mindestens ein Viertel der Karte bleibt sichtbar
+      // At least a quarter of the map stays visible
       const x = Math.max(-w * 0.75, Math.min(width - w * 0.25, b.x))
       const y = Math.max(-h * 0.75, Math.min(height - h * 0.25, b.y))
       return { x, y, w, h }
@@ -52,7 +52,7 @@ export function useMapView(width: number, height: number, opt: ViewOptions = {})
     [width, height, minBreite],
   )
 
-  /** Bildschirmpunkt → SVG-Koordinate. */
+  /** Screen point → SVG coordinate. */
   const svgPoint = useCallback((clientX: number, clientY: number) => {
     const svg = svgRef.current
     if (!svg) return { x: 0, y: 0 }
@@ -72,7 +72,7 @@ export function useMapView(width: number, height: number, opt: ViewOptions = {})
     [limit],
   )
 
-  // Mausrad: nicht passiv, damit die Seite nicht scrollt
+  // Mouse wheel: not passive, so the page does not scroll
   useEffect(() => {
     const svg = svgRef.current
     if (!svg) return
@@ -131,7 +131,7 @@ export function useMapView(width: number, height: number, opt: ViewOptions = {})
       pointers.current.delete(e.pointerId)
       start.current = null
     },
-    /** Nach dem Ziehen keinen Klick auslösen. */
+    /** Do not trigger a click after dragging. */
     onClickCapture: (e: React.MouseEvent) => {
       if (moved.current) {
         e.stopPropagation()
@@ -150,7 +150,7 @@ export function useMapView(width: number, height: number, opt: ViewOptions = {})
     fit: () => setBox({ x: 0, y: 0, w: width, h: height }),
     svgPoint: svgPoint,
     handler,
-    /** Wie viele Zeiger gerade drücken (zwei Finger = Zoomen, nicht malen). */
+    /** How many pointers are currently pressed (two fingers = zoom, not paint). */
     pointerCount: () => pointers.current.size,
   }
 }

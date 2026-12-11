@@ -1,6 +1,6 @@
 /**
- * Eigene Klangdateien (E-92): Dateien in `daten/klaenge/` ersetzen die synthetischen Klangeffekte.
- * Die SL kann Klangdateien über Einstellungen hochladen; bestehende Dateien im Datenordner bleiben kompatibel.
+ * Custom sound files (E-92): files in `daten/klaenge/` replace the synthetic sound effects.
+ * The GM can upload sound files via settings; existing files in the data folder stay compatible.
  */
 import { createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, statSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
@@ -15,7 +15,7 @@ export { SOUND_NAMES, type SoundName } from '@faden/shared'
 export interface SoundFile {
   file: string
   sound: string
-  /** Änderungszeit, damit der Browser nach dem Austausch neu lädt. */
+  /** Modification time, so the browser reloads after the replacement. */
   v: number
 }
 
@@ -39,7 +39,7 @@ export class SoundService {
     )
   }
 
-  /** Nur Dateien aus der Liste (kein Pfad von außen). */
+  /** Only files from the list (no path from outside). */
   file(name: string): { path: string; mime: string; size: number } | undefined {
     const entry = this.list().find((k) => k.file === name)
     if (!entry) return undefined

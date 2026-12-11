@@ -1,5 +1,5 @@
 /**
- * Angeforderte Proben (E-103): Chance aus den Werten der Figur, gleich für Anzeige und Wurf.
+ * Requested checks (E-103): chance from the character's values, the same for display and roll.
  */
 import { probeChance } from '@faden/rules'
 import { SKILL_BONUS, SKILLS, characterUnit, characterMental, type Content } from '@faden/content'

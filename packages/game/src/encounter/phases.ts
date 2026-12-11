@@ -12,11 +12,11 @@ import { type UnitState, type Side, type GameState } from '../state.ts'
 import { apply } from '../reducer/index.ts'
 
 /**
- * Phasenwechsel: Spielerphase → Gegnerphase → (Runde + 1) Spielerphase.
- * Zu Beginn der neuen Phase läuft der Rettungs-Countdown der Einheiten dieser Seite (01 §5.1).
+ * Phase change: player phase → enemy phase → (round + 1) player phase.
+ * At the start of the new phase the rescue countdown of this side's units runs (01 §5.1).
  */
 export function changePhase(c: Content, gameState: GameState, rng: Rng): GameEvent[] {
-  // Vorbestimmter Schlag (E-98): Wer markiert ist und sich in dieser Phase höchstens 1 Feld bewegt hat, nimmt 30 % seiner max HP
+  // Vorbestimmter Schlag (E-98): whoever is marked and has moved at most 1 tile in this phase takes 30 % of their max HP
   const hit = Object.values(gameState.units)
     .filter((e) => e.active && e.side === gameState.phase && !e.downed && hasStatus(e, 'marked') && e.moved <= 1)
     .map((e) => {
@@ -32,7 +32,7 @@ export function changePhase(c: Content, gameState: GameState, rng: Rng): GameEve
   const before: GameEvent[] = hit.length ? [{ type: 'phase/effects', changes: hit }] : []
   const after = before.length ? apply(gameState, before[0]!) : gameState
   const change = changePhaseWithoutMarker(c, after)
-  // Danach: Wolken, Phasen-Wirkungen mit Zustand, Beschwörungen (E-98)
+  // Then: clouds, phase effects with status, summonings (E-98)
   const afterwards = change.reduce((s, ev) => apply(s, ev), after)
   return [...before, ...change, ...phaseStart(c, afterwards, afterwards.phase, rng)]
 }
@@ -48,19 +48,19 @@ function changePhaseWithoutMarker(c: Content, gameState: GameState): GameEvent[]
     let active = true
     let status: UnitState['status'] = e.status
     if (statusEntry.kind === 'countdown') {
-      if (statusEntry.remaining <= 0) continue // liegt schon (One-Shot, Erstarrung 4)
+      if (statusEntry.remaining <= 0) continue // already down (one-shot, torpor 4)
       const t = tickCountdown(statusEntry)
       statusEntry = t.state
       if (t.outcome === 'retreat') {
         if (gameState.rules.noRetreat) {
-          torpor = 4 // One-Shot: kein Rückzug, die Stille nimmt den Erben (04 §11)
+          torpor = 4 // One-shot: no retreat, the Silence takes the heir (04 §11)
         } else {
           active = false
           status = 'retreated'
         }
       }
     } else {
-      // Todesproben (Todespunkt) würfelt im Meilenstein 1 die SL von Hand (Probe-Befehl) und setzt das Ergebnis.
+      // Death checks (death point): in milestone 1 the GM rolls these by hand (check command) and sets the result.
       continue
     }
     isDowned.push({ id: e.id, downedState: statusEntry, torpor, active, status })
@@ -78,8 +78,8 @@ function changePhaseWithoutMarker(c: Content, gameState: GameState): GameEvent[]
 }
 
 /**
- * Phasen-Effekte zu Beginn der Phase einer Seite (E-83): Heilen in % (ohne Radius: sich selbst; mit Radius:
- * Verbündete darin) und Erstarrung −1 für Verbündete im Radius. Einheiten am Boden wirken nicht und werden nicht geheilt.
+ * Phase effects at the start of a side's phase (E-83): healing in % (without radius: self; with radius:
+ * allies within it) and torpor −1 for allies in the radius. Units on the ground have no effect and are not healed.
  */
 export function phaseEffects(c: Content, gameState: GameState, side: Side): Array<{ id: string; hp: number; torpor: number; reason: string }> {
   const hp = new Map<string, number>()
@@ -122,8 +122,8 @@ export function phaseEffects(c: Content, gameState: GameState, side: Side): Arra
 }
 
 /**
- * Verstärkung ohne Bedingung erscheint zu Beginn der Gegnerphase ihrer Runde (E-80) – auf ihrem Feld,
- * sonst auf dem nächsten freien, für sie betretbaren Feld.
+ * Reinforcements without a condition appear at the start of the enemy phase of their round (E-80) – on their tile,
+ * otherwise on the nearest free tile they can enter.
  */
 export function reinforcementArrival(c: Content, gameState: GameState, round: number): Array<{ id: string; x: number; y: number }> {
   if (!gameState.map) return []
@@ -150,13 +150,13 @@ export function reinforcementArrival(c: Content, gameState: GameState, round: nu
           if (!target && free(x, y)) target = [x, y]
       }
     }
-    if (!target) continue // kein Platz: bleibt bei der SL
+    if (!target) continue // no room: stays with the GM
     occupied.add(`${target[0]},${target[1]}`)
     out.push({ id: e.id, x: target[0], y: target[1] })
   }
   return out
 }
 
-/** Name der Fähigkeit, zu der ein Effekt gehört (für das Protokoll). */
+/** Name of the ability an effect belongs to (for the log). */
 export const abilityName = (c: Content, fx: SkillEffect): string =>
   [...c.abilities.values()].find((f) => f.effects.some((x) => JSON.stringify(x) === JSON.stringify(fx)))?.name ?? 'Fähigkeit'

@@ -7,7 +7,7 @@ import { Database } from './db.ts'
 
 const PASSWORD = 'ein-sicheres-sl-passwort'
 
-describe('Kampfgespräche: erst beim Kampf für Spieler (E-133)', () => {
+describe('Battle dialogue: only visible to players during the fight (E-133)', () => {
   let app: FastifyInstance
   let base: string
 
@@ -37,7 +37,7 @@ describe('Kampfgespräche: erst beim Kampf für Spieler (E-133)', () => {
       },
     )
 
-  it('Spieler bekommen die Texte weder mit der Vorlage noch mit der Begegnung; die SL schon', async () => {
+  it('players get the texts neither with the template nor with the encounter; the GM does', async () => {
     const gm = cookie(await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
     const r = (await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name: 'Anna' }, headers: { cookie: gm } })).json() as { path: string }
     const anna = cookie(await app.inject({ method: 'POST', url: '/api/invitation', payload: { token: r.path.split('/').pop() } }))

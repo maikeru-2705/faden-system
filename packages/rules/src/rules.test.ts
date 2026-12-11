@@ -21,20 +21,20 @@ const s = (v: number, over: Partial<Stats> = {}): Stats => ({
 })
 
 describe('Proben (01 §6)', () => {
-  it('trifft die Skala-Beispiele der Spezifikation', () => {
+  it('hits the scale examples of the specification', () => {
     expect(probeChance({ value: 8, difficulty: 'normal' })).toBe(46)
     expect(probeChance({ value: 8, difficulty: 'easy' })).toBe(76)
     expect(probeChance({ value: 30, difficulty: 'normal' })).toBe(90)
     expect(probeChance({ value: 30, difficulty: 'heroic' })).toBe(30)
   })
 
-  it('begrenzt auf 5–95 und Hilfe auf +20', () => {
+  it('caps at 5–95 and help at +20', () => {
     expect(probeChance({ value: 50, difficulty: 'easy' })).toBe(95)
     expect(probeChance({ value: 0, difficulty: 'heroic' })).toBe(5)
     expect(probeChance({ value: 10, difficulty: 'normal', helpers: 5 })).toBe(70)
   })
 
-  it('wertet großen Erfolg und Patzer aus', () => {
+  it('evaluates great success and fumble', () => {
     expect(rollProbe(60, scriptedRng([6]))).toMatchObject({ success: true, great: true })
     expect(rollProbe(95, scriptedRng([96]))).toMatchObject({ success: false, fumble: true })
     expect(rollProbe(60, scriptedRng([61]))).toMatchObject({ success: false, fumble: false })
@@ -42,11 +42,11 @@ describe('Proben (01 §6)', () => {
 })
 
 describe('Stufenaufstieg (02 §5)', () => {
-  it('über 100 % ist sicher, Rest wird gewürfelt, Obergrenze gilt', () => {
+  it('above 100 % is certain, the rest is rolled, the cap applies', () => {
     const r = levelUp(
       { growth: s(0, { hp: 150, str: 40 }), personal: s(10), maxPersonal: s(99, { str: 10 }) },
-      // hp-Rest 50: Wurf 30 → +1; str 40: Wurf 1 → +1, aber Obergrenze.
-      // Nur 1 Wert steigt → Mindestgewinn würfelt 3-mal neu (insgesamt 4 Versuche).
+      // hp remainder 50: roll 30 → +1; str 40: roll 1 → +1, but cap.
+      // Only 1 stat rises → minimum gain rerolls 3 times (4 attempts in total).
       scriptedRng([30, 1, 30, 1, 30, 1, 30, 1]),
     )
     expect(r.gains.hp).toBe(2)
@@ -54,21 +54,21 @@ describe('Stufenaufstieg (02 §5)', () => {
     expect(r.attempts).toBe(4)
   })
 
-  it('würfelt neu, wenn weniger als 2 Werte steigen', () => {
+  it('rerolls if fewer than 2 stats rise', () => {
     const growth = s(0, { str: 50, spd: 50 })
-    // Versuch 1: str 99 (nein), spd 99 (nein) → Versuch 2: str 10 (ja), spd 10 (ja)
+    // Attempt 1: str 99 (no), spd 99 (no) → attempt 2: str 10 (yes), spd 10 (yes)
     const r = levelUp({ growth, personal: s(5), maxPersonal: s(99) }, scriptedRng([99, 99, 10, 10]))
     expect(r.attempts).toBe(2)
     expect(r.gains.str + r.gains.spd).toBe(2)
   })
 
-  it('Erwartungswert für Balance', () => {
+  it('expected value for balance', () => {
     expect(expectedStats(s(5), s(40), 10).str).toBe(9)
   })
 })
 
 describe('Erfahrung (02 §7)', () => {
-  it('rechnet die Formeln', () => {
+  it('calculates the formulas', () => {
     expect(expForExchange(10, 10)).toBe(10)
     expect(expForExchange(10, 30)).toBe(30)
     expect(expForExchange(30, 10)).toBe(1)
@@ -77,13 +77,13 @@ describe('Erfahrung (02 §7)', () => {
     expect(expForDefeat(30, 10)).toBe(5)
   })
 
-  it('steigt über mehrere Stufen auf', () => {
+  it('levels up over several levels', () => {
     expect(applyExp(4, 90, 130)).toEqual({ level: 6, exp: 20, levelsGained: 2 })
   })
 })
 
 describe('Bewegung (01 §4)', () => {
-  // 5×1-Streifen: Ebene, Wald, Ebene, Ebene, Ebene
+  // 5×1 strip: plain, forest, plain, plain, plain
   const grid: MovementGrid = {
     width: 5,
     height: 1,
@@ -98,13 +98,13 @@ describe('Bewegung (01 §4)', () => {
     expect(reachableCells(grid, start, 4, 'flier').get('4,0')).toBe(4)
   })
 
-  it('Gegner blockieren, Verbündete sind kein Ziel', () => {
+  it('enemies block, allies are not a target', () => {
     const occ = { enemies: new Set(['2,0']), allies: new Set(['1,0']) }
     const r = reachableCells(grid, { x: 0, y: 0 }, 5, 'infantry', occ)
     expect([...r.keys()]).toEqual(['0,0'])
   })
 
-  it('Angriffsbereich aus Reichweite', () => {
+  it('attack range from range', () => {
     const cells = attackCells({ width: 5, height: 5 }, ['2,2'], [2, 2])
     expect(cells.size).toBe(8)
     expect(cells.has('2,2')).toBe(false)
@@ -112,7 +112,7 @@ describe('Bewegung (01 §4)', () => {
 })
 
 describe('Am Boden (01 §5)', () => {
-  it('Countdown läuft in 2 Phasen ab, getragen nicht', () => {
+  it('countdown runs over 2 phases, carried does not', () => {
     const st = downed(false)
     if (st.kind !== 'countdown') throw new Error()
     const a = tickCountdown(st)
@@ -121,7 +121,7 @@ describe('Am Boden (01 §5)', () => {
     expect(tickCountdown({ ...st, carried: true }).outcome).toBe('still_down')
   })
 
-  it('Todesproben: 3 Misserfolge = Tod, Patzer zählt doppelt, Treffer zählen', () => {
+  it('death checks: 3 failures = death, fumble counts double, hits count', () => {
     const st = downed(true)
     if (st.kind !== 'death_checks') throw new Error()
     const a = applyDeathCheck(st, { success: false, great: false, fumble: true })

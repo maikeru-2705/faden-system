@@ -1,15 +1,15 @@
 /**
- * Startet den Server.
- *   FADEN_PORT        Port (Standard 8080)
- *   FADEN_HOST        Adresse (Standard 127.0.0.1 – nur lokal; Tailscale Funnel leitet dorthin weiter)
- *   FADEN_DB          Pfad der Datenbank (Standard ./data/faden.db; früher FADEN_DATEN)
- *   FADEN_SECURE=1    Cookies immer mit „Secure“ (hinter HTTPS)
- *   FADEN_ORIGINS     öffentliche Adresse(n), kommagetrennt, z. B. https://pc.tailnet.ts.net (früher FADEN_URSPRUNG)
- *   FADEN_CONTENT_DIR alter Inhalte-Ordner (<art>/<id>.json), einmalig in die Datenbank übernehmen (E-141; früher FADEN_INHALTE)
- *   FADEN_TRUST_PROXY Proxys, deren X-Forwarded-For gilt (Standard loopback; "false" = keiner)
+ * Starts the server.
+ *   FADEN_PORT        Port (default 8080)
+ *   FADEN_HOST        Address (default 127.0.0.1 – local only; Tailscale Funnel forwards there)
+ *   FADEN_DB          Path of the database (default ./data/faden.db; formerly FADEN_DATEN)
+ *   FADEN_SECURE=1    Always set cookies with "Secure" (behind HTTPS)
+ *   FADEN_ORIGINS     public address(es), comma-separated, e.g. https://pc.tailnet.ts.net (formerly FADEN_URSPRUNG)
+ *   FADEN_CONTENT_DIR old content folder (<art>/<id>.json), imported into the database once (E-141; formerly FADEN_INHALTE)
+ *   FADEN_TRUST_PROXY proxies whose X-Forwarded-For is trusted (default loopback; "false" = none)
  *
- * Alle Inhalte (Karten, Begegnungen, Figuren, Gegner …) liegen in der Datenbank, Bilder und Musik daneben –
- * der Ordner `data/` ist alles, was eine Runde ausmacht. Ein älterer Ordner `daten/` wird weiter benutzt (dataPaths.ts).
+ * All content (maps, encounters, characters, enemies …) lives in the database, with images and music next to it –
+ * the `data/` folder is everything a game consists of. An older `daten/` folder is still used (dataPaths.ts).
  */
 import { resolve, dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -28,14 +28,14 @@ for (const dir of paths.legacyNames)
   )
 const db = new Database(paths.dbPath)
 
-// Einmaliger Umzug (E-141): alte Inhalte-Ordner in die Datenbank
+// One-time migration (E-141): old content folders into the database
 const migration = migrateContentFiles(db, paths.legacyContentDirs)
 if (migration.kind === 'migrated') console.log(`Inhalte in die Datenbank übernommen: ${migration.count} Einträge aus ${migration.sources.join(', ')}`)
 if (migration.kind === 'error') console.error(`Inhalte NICHT übernommen (${migration.sources.join(', ')}):\n  ${migration.problems.join('\n  ')}`)
 
 const app = await buildApp({
   db,
-  // Musik liegt neben der Datenbank (E-75), nicht im Repo
+  // Music lives next to the database (E-75), not in the repo
   musicDir: paths.musicDir,
   imageDir: paths.imageDir,
   soundsDir: paths.soundsDir,

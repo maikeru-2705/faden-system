@@ -1,4 +1,4 @@
-/** Regelkern für den Rechner, plus ein echter Zufallsstart aus dem Browser. */
+/** Rules core for the calculator, plus a real random start from the browser. */
 import { seededRng, type Rng } from '@faden/shared'
 
 export {
@@ -13,7 +13,7 @@ export {
   type SkillEffect,
 } from '@faden/rules'
 
-/** Neuer Zufallsgenerator mit einem Seed aus crypto.getRandomValues. */
+/** New random generator with a seed from crypto.getRandomValues. */
 export function seededRngFromCrypto(): Rng {
   const buf = new Uint32Array(1)
   globalThis.crypto.getRandomValues(buf)

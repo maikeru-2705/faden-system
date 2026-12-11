@@ -1,6 +1,6 @@
 /**
- * Inhalte für die Skripte (E-141): aus der Datenbank (`data/faden.db` bzw. FADEN_DB; ältere Ordner `daten/` gelten weiter), wie der Server sie sieht.
- * Ist dort nichts (frischer Klon), rechnen die Skripte mit den Testdaten – mit Hinweis.
+ * Content for the scripts (E-141): from the database (`data/faden.db` or FADEN_DB; older `daten/` folders still apply), as the server sees it.
+ * If there is nothing (fresh clone), the scripts calculate with the test data – with a notice.
  */
 import { existsSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'

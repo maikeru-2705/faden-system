@@ -1,4 +1,4 @@
-/** Werkzeuge der Spielleitung: Einladungen, Zuteilung, Begegnungen, Phasen, Eingriffe. */
+/** Game master tools: invitations, assignment, encounters, phases, interventions. */
 import { useEffect, useState } from 'react'
 import {
   thisPhaseEnd,
@@ -28,7 +28,7 @@ import { Symbol } from './Symbol.tsx'
 type Area = 'round' | 'exploration' | 'eingreifen' | 'encounter' | 'scene' | 'player'
 
 interface Props {
-  /** Musik der Szene starten (E-102). */
+  /** Start the scene music (E-102). */
   musicCommand?: (a: MusicAction) => Promise<string | null>
   state: GameState
   presence: Presence
@@ -38,7 +38,7 @@ interface Props {
   message: (t: string | null) => void
   relocate: boolean
   setRelocate: (v: boolean) => void
-  /** Nächster Klick auf ein Kartenfeld setzt eine Marke (E-132); null = aus. */
+  /** Next click on a map tile places a marker (E-132); null = off. */
   placing: ((x: number, y: number) => void) | null
   setPlacing: (f: ((x: number, y: number) => void) | null) => void
 }
@@ -69,7 +69,7 @@ export function GmPanel({
   const participants = (participantChoice ?? defaultParticipants(c, gameState)).filter((id) => c.characters.has(id))
   const zoneTiles = b ? (content.maps.get(b.map)?.zones.find((z) => z.id === zone)?.tiles.length ?? 0) : 0
 
-  // Unterreiter (E-88): während der Runde zuerst „Runde“, sonst „Begegnung“ bzw. „Spieler“, solange niemand eingeladen ist
+  // Subtabs (E-88): during the round "Runde" first, otherwise "Begegnung" or "Spieler" as long as nobody is invited
   const [area, setArea] = useState<Area>(() =>
     gameState.encounter ? 'round' : gameState.exploration ? 'exploration' : presence.player.length ? 'encounter' : 'player',
   )
@@ -465,7 +465,7 @@ export function GmPanel({
   )
 }
 
-/** Kreise einer Barriere (E-124): Anzeige, Siegel lösen (die Wende), Kreis brechen (ein gesprochener Satz). */
+/** Circles of a barrier (E-124): display, release seals (the turn), break a circle (a spoken sentence). */
 function BarrierTool({ e, state: gameState, execute: execute }: { e: UnitState; state: GameState; execute: (b: Command) => Promise<void> | void }) {
   const b = e.barrier!
   const total = content.enemies.get(e.source.kind === 'enemy' ? e.source.template : '')?.barrier?.circles ?? b.circles
@@ -498,7 +498,7 @@ function BarrierTool({ e, state: gameState, execute: execute }: { e: UnitState; 
   )
 }
 
-/** Gambit ankündigen (E-124): Die Felder leuchten für alle, bis die SL die Seite ausführt. */
+/** Announce a gambit (E-124): the tiles glow for everyone until the GM executes the side. */
 function Announce({ e, state: gameState, execute: execute }: { e: UnitState; state: GameState; execute: (b: Command) => Promise<void> | void }) {
   const c = contentFor(gameState)
   const gambits = [...c.abilities.values()]
@@ -528,7 +528,7 @@ function Announce({ e, state: gameState, execute: execute }: { e: UnitState; sta
   )
 }
 
-/** Angekündigte Seiten (E-124): ausführen (in der Phase der Einheit) oder verwerfen. */
+/** Announced sides (E-124): execute (in the phase of the unit) or discard. */
 function Announcements({ state: gameState, execute: execute }: { state: GameState; execute: (b: Command) => Promise<void> | void }) {
   return (
     <>
@@ -561,7 +561,7 @@ function Announcements({ state: gameState, execute: execute }: { state: GameStat
   )
 }
 
-/** Gegnerphase (E-78): Vorschlag je Gegner, einzeln oder alle ausführen. Von Hand ziehen geht weiterhin. */
+/** Enemy phase (E-78): proposal per enemy, execute individually or all. Dragging by hand still works. */
 function EnemyTurn({ state: gameState, execute: execute }: { state: GameState; execute: (b: Command) => Promise<void> | void }) {
   const [running, setRunning] = useState(false)
   const c = contentFor(gameState)
@@ -604,8 +604,8 @@ function EnemyTurn({ state: gameState, execute: execute }: { state: GameState; e
 }
 
 /**
- * Sieg, Niederlage, Abbruch (E-138). Steht der Ausgang fest, sehen alle die Einblendung über der Karte;
- * „Abschließen“ beendet die Begegnung damit, „Weiterkämpfen“ nimmt ihn zurück (dann nicht mehr von selbst).
+ * Victory, defeat, abort (E-138). Once the outcome is set, everyone sees the overlay above the map;
+ * "Abschließen" ends the encounter with it, "Weiterkämpfen" takes it back (then no longer automatic).
  */
 function OutcomeControls({ state: gameState, execute: execute }: { state: GameState; execute: (b: Command) => void }) {
   const a = gameState.outcome
@@ -646,7 +646,7 @@ function OutcomeControls({ state: gameState, execute: execute }: { state: GameSt
   )
 }
 
-/** Sieg-Hinweis (E-80): Bedingung erfüllt, aber kein Ausgang (die SL hat ihn zurückgenommen, E-138). */
+/** Victory notice (E-80): condition met but no outcome (the GM took it back, E-138). */
 function Victory({ state: gameState, execute: execute }: { state: GameState; execute: (b: Command) => void }) {
   const s = victoryState(contentFor(gameState), gameState)
   if (!s?.fulfilled || gameState.outcome) return null
@@ -702,7 +702,7 @@ function Reinforcement({ state: gameState, execute: execute }: { state: GameStat
   )
 }
 
-/** Erkundung (E-132): beginnen, Bereiche aufdecken, Bewegung anhalten, Marken, Kampf hier beginnen, beenden. */
+/** Exploration (E-132): start, reveal areas, stop movement, markers, start combat here, end. */
 function ExplorationControls({
   state: gameState,
   execute: execute,
@@ -731,7 +731,7 @@ function ExplorationControls({
   const [combat, setCombat] = useState<string>(SPONTANEOUS)
   const [characterToAdd, setCharacterToAdd] = useState('')
   const [whoStarts, setWhoStarts] = useState<'player' | 'enemy'>('player')
-  // Platzieren beim Verlassen des Reiters beenden
+  // End placing when leaving the tab
   useEffect(() => () => setPlacing(null), [setPlacing])
 
   if (!gameState.exploration) {
@@ -983,7 +983,7 @@ function LinkBox({ url }: { url: string }) {
             setCopied(true)
             setTimeout(() => setCopied(false), 1500)
           } catch {
-            /* Feld ist markierbar */
+            /* Tile can be marked */
           }
         }}
       >
@@ -993,7 +993,7 @@ function LinkBox({ url }: { url: string }) {
   )
 }
 
-/** SL: einer Einheit in der Begegnung einen Gegenstand geben (z. B. den Erben im One-Shot). */
+/** GM: give an item to a unit in the encounter (e.g. the heir in the one-shot). */
 function GiveItem({ id, execute: execute }: { id: string; execute: (b: Command) => void }) {
   const [g, setG] = useState('heiltrank')
   return (
@@ -1016,7 +1016,7 @@ function GiveItem({ id, execute: execute }: { id: string; execute: (b: Command) 
   )
 }
 
-/** Szenen zeigen (E-102): Szene wählen, an alle oder einzelne Spieler, ggf. mit Musik. */
+/** Show scenes (E-102): choose a scene, to everyone or individual players, optionally with music. */
 function SceneControls({
   state: gameState,
   presence: presence,

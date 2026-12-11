@@ -1,8 +1,8 @@
 /**
- * Einmaliger Umzug (E-141): Inhalte aus Ordnern im alten Format (`<art>/<id>.json`, früher `inhalte/` im Repo)
- * in die Datenbank. Läuft nur, solange die Datenbank noch keine Inhalte hat und noch kein Umzug vermerkt ist.
- * Mehrere Quellen: spätere ersetzen frühere mit derselben ID. Passt etwas nicht, bleibt die Datenbank leer
- * und die Ordner unangetastet (die Probleme stehen im Log).
+ * One-time migration (E-141): content from folders in the old format (`<art>/<id>.json`, formerly `inhalte/` in the repo)
+ * into the database. Runs only while the database has no content yet and no migration is recorded.
+ * Multiple sources: later ones replace earlier ones with the same ID. If something does not fit, the database stays empty
+ * and the folders untouched (the problems are in the log).
  */
 import { existsSync } from 'node:fs'
 import { ContentError, coreData, loadContent, withOwnContent } from '@faden/content'

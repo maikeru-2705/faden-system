@@ -12,11 +12,11 @@ import { CONFIG, Database } from './db.ts'
 import { detectFormat, MAX_MUSIC_BYTES, MusicService } from './musik.ts'
 
 const PASSWORD = 'ein-sicheres-sl-passwort'
-/** Kleinste „MP3“: ID3-Kopf + etwas Inhalt. */
+/** Smallest "MP3": ID3 header + some content. */
 const MP3 = Buffer.concat([Buffer.from('ID3\x04\x00\x00\x00\x00\x00\x00', 'latin1'), Buffer.alloc(2000, 7)])
 
 describe('Formaterkennung (E-75)', () => {
-  it('erkennt die Formate am Dateianfang', () => {
+  it('recognizes the formats at the start of the file', () => {
     expect(detectFormat(MP3)?.mime).toBe('audio/mpeg')
     expect(detectFormat(Buffer.from([0xff, 0xfb, 0x90, 0x00]))?.mime).toBe('audio/mpeg')
     expect(detectFormat(Buffer.from('OggS\x00\x02', 'latin1'))?.mime).toBe('audio/ogg')
@@ -26,21 +26,21 @@ describe('Formaterkennung (E-75)', () => {
   })
 })
 
-describe('Nächster Titel', () => {
+describe('Next track', () => {
   const t = (id: string, list: string, pos: number): MusicTrack => ({ id, name: id, list: list, pos, duration: 60, mime: 'audio/mpeg', size: 1 })
   const list = [t('a', 'Kampf', 0), t('b', 'Kampf', 1), t('c', 'Kampf', 2), t('x', 'Lager', 0)]
-  it('bleibt in der Liste, springt am Ende an den Anfang; „aus“ hört auf; „titel“ wiederholt', () => {
+  it('stays in the list, jumps to the start at the end; "aus" stops; "titel" repeats', () => {
     expect(nextTrack(list, list[0]!, { repeat: 'list', random: false }, 0, true)?.id).toBe('b')
     expect(nextTrack(list, list[2]!, { repeat: 'list', random: false }, 0, true)?.id).toBe('a')
     expect(nextTrack(list, list[2]!, { repeat: 'off', random: false }, 0, true)).toBeNull()
     expect(nextTrack(list, list[1]!, { repeat: 'title', random: false }, 0, true)?.id).toBe('b')
-    // „Nächster“ von Hand wiederholt nicht denselben Titel
+    // "Next" by hand does not repeat the same track
     expect(nextTrack(list, list[1]!, { repeat: 'title', random: false }, 0, false)?.id).toBe('c')
     expect(nextTrack(list, list[0]!, { repeat: 'list', random: true }, 0.99, true)?.id).toBe('c')
   })
 })
 
-describe('Musik über Server und Verbindung', () => {
+describe('Music over server and connection', () => {
   let app: FastifyInstance
   let db: Database
   let dir: string
@@ -67,7 +67,7 @@ describe('Musik über Server und Verbindung', () => {
   const upload = (c: string, body: Buffer, type = 'audio/mpeg', q = 'name=Schlacht&list=Kampf&duration=120') =>
     app.inject({ method: 'PUT', url: `/api/gm/music?${q}`, payload: body, headers: { cookie: c, 'content-type': type } })
 
-  it('nur die SL lädt hoch; Format wird geprüft; nichts Ungültiges bleibt liegen', async () => {
+  it('only the GM uploads; the format is checked; nothing invalid is left behind', async () => {
     const s = await gm()
     const p = await player(s)
     expect((await upload(p, MP3)).statusCode).toBe(401)
@@ -81,7 +81,7 @@ describe('Musik über Server und Verbindung', () => {
     expect(readdirSync(dir)).toEqual([`${good.json().id}.mp3`])
   })
 
-  it('zu große Dateien werden abgewiesen', async () => {
+  it('files that are too large are rejected', async () => {
     const s = await gm()
     const big = Buffer.alloc(MAX_MUSIC_BYTES + 1024, 1)
     MP3.copy(big)
@@ -91,7 +91,7 @@ describe('Musik über Server und Verbindung', () => {
     expect(readdirSync(dir)).toEqual([])
   })
 
-  it('Abruf nur angemeldet, mit Range (206) für Spieler', async () => {
+  it('fetching only when logged in, with Range (206) for players', async () => {
     const s = await gm()
     const p = await player(s)
     const id = (await upload(s, MP3)).json().id as string
@@ -106,7 +106,7 @@ describe('Musik über Server und Verbindung', () => {
     expect((await app.inject({ url: '/api/music/../../geheim', headers: { cookie: p } })).statusCode).toBe(404)
   })
 
-  it('SL steuert Musik; alle bekommen Zustandsänderungen und Begegnungsende stoppt den Titel', async () => {
+  it('the GM controls music; everyone gets state changes and the end of an encounter stops the track', async () => {
     const s = await gm()
     const p = await player(s)
     const id = (await upload(s, MP3)).json().id as string
@@ -147,7 +147,7 @@ describe('Musik über Server und Verbindung', () => {
     b.ws.close()
   })
 
-  it('Erkundung (E-132): Kampfmusik endet mit dem Kampf, dann läuft die Musik von vorher; spontane Kämpfe lassen sie laufen', async () => {
+  it('Exploration (E-132): battle music ends with the fight, then the earlier music resumes; spontaneous fights let it keep playing', async () => {
     const s = await gm()
     const cave = (await upload(s, MP3)).json().id as string
     const boss = (await upload(s, MP3)).json().id as string
@@ -210,7 +210,7 @@ describe('Musik über Server und Verbindung', () => {
     expect(trackTitle()).toBe(boss)
     await command({ type: 'end_encounter' })
     expect(trackTitle()).toBe(cave)
-    // Spontan: keine eigene Musik, die Höhlenmusik läuft einfach weiter
+    // Spontaneous: no music of its own, the cave music simply keeps playing
     await command({ type: 'place_marker', template: 'geschriebener_soldat', level: 1, x: 4, y: 0 })
     await command({ type: 'combat_here', starts: 'enemy' })
     await command({ type: 'end_encounter' })
@@ -228,7 +228,7 @@ describe('Musikdienst: Ablauf', () => {
     return { d, db, messages: () => messages }
   }
 
-  it('springt am Titelende automatisch zum nächsten der Liste', async () => {
+  it('automatically jumps to the next track in the list at the end of a track', async () => {
     const { d } = service()
     const a = (await d.upload(Readable.from([MP3]), { name: 'A', list: 'Kampf', duration: 0.05 })) as MusicTrack
     const b = (await d.upload(Readable.from([MP3]), { name: 'B', list: 'Kampf', duration: 60 })) as MusicTrack
@@ -239,7 +239,7 @@ describe('Musikdienst: Ablauf', () => {
     d.end()
   })
 
-  it('Pause merkt die Position, Fortsetzen macht dort weiter; Löschen des laufenden Titels stoppt', async () => {
+  it('pause remembers the position, resuming continues there; deleting the running track stops it', async () => {
     const { d } = service()
     const a = (await d.upload(Readable.from([MP3]), { name: 'A', list: 'Lager', duration: 300 })) as MusicTrack
     d.action({ kind: 'play', title: a.id })
@@ -254,7 +254,7 @@ describe('Musikdienst: Ablauf', () => {
     d.end()
   })
 
-  it('Musik einer Begegnung (E-125): fester Titel in Schleife, sonst der erste der Liste', async () => {
+  it('Music of an encounter (E-125): fixed track on loop, otherwise the first of the list', async () => {
     const { d } = service()
     const a = (await d.upload(Readable.from([MP3]), { name: 'A', list: 'Boss', duration: 300 })) as MusicTrack
     const b = (await d.upload(Readable.from([MP3]), { name: 'B', list: 'Boss', duration: 300 })) as MusicTrack
@@ -266,7 +266,7 @@ describe('Musikdienst: Ablauf', () => {
     d.end()
   })
 
-  it('Erkundung (E-132): Musik vor dem Kampf merken und danach dort fortsetzen', async () => {
+  it('Exploration (E-132): remember the music before the fight and continue it afterwards', async () => {
     const { d } = service()
     const a = (await d.upload(Readable.from([MP3]), { name: 'Höhle', list: 'Erkundung', duration: 300 })) as MusicTrack
     const b = (await d.upload(Readable.from([MP3]), { name: 'Kampf', list: 'Boss', duration: 300 })) as MusicTrack
@@ -278,7 +278,7 @@ describe('Musikdienst: Ablauf', () => {
     expect(d.resumePreCombat()).toBeNull()
     expect(d.status).toMatchObject({ title: a.id, repeat: 'list' })
     expect(Date.now() - d.status.start!).toBeGreaterThanOrEqual(42000 - 50)
-    // Lief vorher nichts, ist nach dem Kampf Stille
+    // If nothing was playing before, there is silence after the fight
     d.action({ kind: 'stop' })
     d.rememberPreCombat()
     d.startEncounter({ title: b.id })
@@ -287,7 +287,7 @@ describe('Musikdienst: Ablauf', () => {
     d.end()
   })
 
-  it('der Zustand übersteht einen Neustart', async () => {
+  it('the state survives a restart', async () => {
     const db = new Database(':memory:')
     const dir = mkdtempSync(join(tmpdir(), 'faden-musik-'))
     const d1 = new MusicService(db, dir, () => {})

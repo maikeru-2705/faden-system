@@ -1,6 +1,6 @@
 /**
- * Bewegungsbereich und Angriffsbereich – docs/specs/01-kernregeln.md §3.2, §4.
- * Gitter mit orthogonaler Bewegung, Kosten je Bewegungsart.
+ * Movement range and attack range – docs/specs/01-kernregeln.md §3.2, §4.
+ * Grid with orthogonal movement, costs per movement type.
  */
 import type { MovementType } from './types.ts'
 
@@ -12,14 +12,14 @@ export interface Cell {
 export interface MovementGrid {
   width: number
   height: number
-  /** Kosten zum Betreten des Felds für diese Bewegungsart; null = nicht betretbar. */
+  /** Cost to enter the tile for this movement type; null = not enterable. */
   costAt(x: number, y: number, movement: MovementType): number | null
 }
 
 export interface Occupancy {
-  /** Felder mit Gegnern: nicht betretbar. */
+  /** Tiles with enemies: not enterable. */
   enemies: ReadonlySet<string>
-  /** Felder mit Verbündeten: durchziehbar, aber nicht als Ziel. */
+  /** Tiles with allies: passable, but not as a destination. */
   allies: ReadonlySet<string>
 }
 
@@ -34,8 +34,8 @@ const NEIGHBOURS = [
 ] as const
 
 /**
- * Alle Felder, auf denen die Einheit ihren Zug beenden kann, mit verbrauchten Bewegungspunkten.
- * Dijkstra über die Geländekosten.
+ * All tiles on which the unit can end its move, with movement points spent.
+ * Dijkstra over the terrain costs.
  */
 export function reachableCells(
   grid: MovementGrid,
@@ -68,7 +68,7 @@ export function reachableCells(
   return spent
 }
 
-/** Felder, die von den erreichbaren Feldern aus mit der Reichweite [min, max] angegriffen werden können. */
+/** Tiles that can be attacked from the reachable tiles with range [min, max]. */
 export function attackCells(grid: Pick<MovementGrid, 'width' | 'height'>, standCells: Iterable<string>, range: readonly [number, number]): Set<string> {
   const out = new Set<string>()
   for (const k of standCells) {
@@ -87,5 +87,5 @@ export function attackCells(grid: Pick<MovementGrid, 'width' | 'height'>, standC
   return out
 }
 
-/** Restbewegung (Canto) für Beritten und Flieger (01 §4.1). */
+/** Remaining movement (Canto) for mounted units and fliers (01 §4.1). */
 export const hasCanto = (movement: MovementType): boolean => movement === 'cavalry' || movement === 'flier'

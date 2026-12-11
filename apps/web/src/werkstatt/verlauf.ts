@@ -1,4 +1,4 @@
-/** Rückgängig/Wiederholen für die Werkstatt. Ein Pinselstrich ist ein Schritt (setzen + ersetzen). */
+/** Undo/redo for the workshop. One brush stroke is one step (push + replace). */
 import { useCallback, useState } from 'react'
 
 const MAX = 200
@@ -12,7 +12,7 @@ interface Status<T> {
 export function useHistory<T>(start: T) {
   const [z, setZ] = useState<Status<T>>({ before: [], now: start, afterwards: [] })
 
-  /** Neuer Schritt. */
+  /** New step. */
   const set = useCallback((f: (old: T) => T) => {
     setZ((z) => {
       const isNew = f(z.now)
@@ -20,7 +20,7 @@ export function useHistory<T>(start: T) {
       return { before: [...z.before, z.now].slice(-MAX), now: isNew, afterwards: [] }
     })
   }, [])
-  /** Ändert den aktuellen Schritt, ohne einen neuen anzulegen (z. B. weitermalen beim Ziehen). */
+  /** Changes the current step without creating a new one (e.g. continued painting while dragging). */
   const replace = useCallback((f: (old: T) => T) => setZ((z) => ({ ...z, now: f(z.now) })), [])
   const undoStep = useCallback(
     () => setZ((z) => (z.before.length ? { before: z.before.slice(0, -1), now: z.before.at(-1)!, afterwards: [z.now, ...z.afterwards] } : z)),
@@ -30,7 +30,7 @@ export function useHistory<T>(start: T) {
     () => setZ((z) => (z.afterwards.length ? { before: [...z.before, z.now], now: z.afterwards[0]!, afterwards: z.afterwards.slice(1) } : z)),
     [],
   )
-  /** Neuer Anfang ohne Verlauf (nach Laden oder Speichern). */
+  /** Fresh start without history (after loading or saving). */
   const reset = useCallback((value: T) => setZ({ before: [], now: value, afterwards: [] }), [])
 
   return {

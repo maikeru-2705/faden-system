@@ -4,13 +4,13 @@ import { moveEncounter, fillTiles, terrainAt, resize, idFromName, emptyMap, pain
 
 const base = () => emptyMap('test', 'Test', 4, 3)
 
-describe('Werkstatt-Werkzeuge', () => {
-  it('leere Karte ist gültig', () => {
+describe('workshop tools', () => {
+  it('empty map is valid', () => {
     expect(MapSchema.safeParse(base()).success).toBe(true)
     expect(base().rows).toEqual(['....', '....', '....'])
   })
 
-  it('malen setzt Felder und nutzt die Standardlegende', () => {
+  it('painting sets tiles and uses the default legend', () => {
     const k = paint(
       base(),
       [
@@ -24,12 +24,12 @@ describe('Werkstatt-Werkzeuge', () => {
     expect(terrainAt(k, [3, 2])).toBe('mauer')
   })
 
-  it('malen ohne Änderung gibt dieselbe Karte zurück (kein leerer Rückgängig-Schritt)', () => {
+  it('painting without a change returns the same map (no empty undo step)', () => {
     const k = base()
     expect(paint(k, [[0, 0]], 'ebene')).toBe(k)
   })
 
-  it('fehlt eine Geländeart in der Legende, kommt ein freies Zeichen dazu', () => {
+  it('if a terrain type is missing from the legend, a free character is added', () => {
     const k = { ...base(), legend: { '.': 'ebene' } }
     const { map: map, char: char } = charFor(k, 'wald')
     expect(char).toBe('W')
@@ -38,7 +38,7 @@ describe('Werkstatt-Werkzeuge', () => {
     expect(second.char).not.toBe('W')
   })
 
-  it('Rechteck in beliebiger Richtung', () => {
+  it('rectangle in any direction', () => {
     expect(rectTiles([2, 1], [1, 0])).toEqual([
       [1, 0],
       [2, 0],
@@ -47,7 +47,7 @@ describe('Werkstatt-Werkzeuge', () => {
     ])
   })
 
-  it('Füllen bleibt innerhalb der zusammenhängenden Fläche', () => {
+  it('fill stays within the connected area', () => {
     let k = paint(
       base(),
       [
@@ -56,14 +56,14 @@ describe('Werkstatt-Werkzeuge', () => {
         [1, 2],
       ],
       'mauer',
-    ) // Wand in Spalte 1
+    ) // wall in column 1
     const tiles = fillTiles(k, [0, 0])
     expect(tiles).toHaveLength(3)
     k = paint(k, tiles, 'abgrund')
     expect(k.rows).toEqual(['~#..', '~#..', '~#..'])
   })
 
-  it('Größe ändern: oben/links anfügen verschiebt Zonen und Objekte, abschneiden entfernt sie', () => {
+  it('resizing: adding at top/left shifts zones and objects, cropping removes them', () => {
     let k = base()
     k = {
       ...k,
@@ -95,7 +95,7 @@ describe('Werkstatt-Werkzeuge', () => {
     expect(() => resize(k, { top: 0, bottom: -3, left: 0, rechts: 0 }, 'ebene')).toThrow(/mindestens/)
   })
 
-  it('Begegnung verschiebt sich mit; was herausfällt, wird gemeldet', () => {
+  it('encounter moves along; whatever falls out is reported', () => {
     const b = {
       enemies: [
         { template: 'a', level: 1, tile: [0, 0], behavior: 'attack' },
@@ -109,7 +109,7 @@ describe('Werkstatt-Werkzeuge', () => {
     expect(encounter.reinforcement[0]!.tiles).toEqual([])
   })
 
-  it('Zonenfeld an/aus und Objekt setzen/entfernen', () => {
+  it('zone tile on/off and place/remove object', () => {
     let k: GameMap = { ...base(), zones: [{ id: 'z', name: 'Z', kind: 'start', tiles: [[0, 0]] }] }
     k = toggleZoneTile(k, 'z', [1, 1])
     expect(k.zones[0]!.tiles).toEqual([
@@ -124,7 +124,7 @@ describe('Werkstatt-Werkzeuge', () => {
     expect(k.objects).toHaveLength(0)
   })
 
-  it('IDs aus Namen', () => {
+  it('IDs from names', () => {
     expect(idFromName('Die Träumergärten!', [])).toBe('die_traeumergaerten')
     expect(idFromName('Feste Varnholt', ['feste_varnholt'])).toBe('feste_varnholt_2')
     expect(idFromName('???', [])).toBe('neu')

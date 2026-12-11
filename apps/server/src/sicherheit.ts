@@ -1,5 +1,5 @@
 /**
- * Passwörter, Einladungs-Token, Sitzungs-IDs – nur Bordmittel von Node (E-61).
+ * Passwords, invitation tokens, session IDs – using only Node's built-in tools (E-61).
  */
 import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
@@ -7,7 +7,7 @@ import { promisify } from 'node:util'
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number, opts: object) => Promise<Buffer>
 const SCRYPT = { N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }
 
-/** Passwort-Hash im Format scrypt$salt$hash (base64url). */
+/** Password hash in the format scrypt$salt$hash (base64url). */
 export async function passwordHash(password: string): Promise<string> {
   const salt = randomBytes(16)
   const hash = await scrypt(password, salt, 32, SCRYPT)
@@ -22,10 +22,10 @@ export async function verifyPassword(password: string, saved: string): Promise<b
   return isValue.length === target.length && timingSafeEqual(isValue, target)
 }
 
-/** Zufälliges Geheimnis (Einladung, Sitzung): 32 Byte, URL-tauglich. */
+/** Random secret (invitation, session): 32 bytes, URL-safe. */
 export const secretValue = (): string => randomBytes(32).toString('base64url')
 
-/** Gespeichert wird nur der SHA-256-Hash eines Geheimnisses. */
+/** Only the SHA-256 hash of a secret is stored. */
 export const secretHash = (value: string): string => createHash('sha256').update(value).digest('base64url')
 
 export const shortId = (): string => randomBytes(6).toString('base64url')

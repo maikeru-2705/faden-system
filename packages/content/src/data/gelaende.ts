@@ -1,6 +1,6 @@
 /**
- * Geländetypen – docs/specs/01-kernregeln.md §4.2 (Startwerte).
- * Kosten: infanterie / gepanzert / beritten / flier / tier; null = nicht betretbar.
+ * Terrain types – docs/specs/01-kernregeln.md §4.2 (starting values).
+ * Costs: infanterie / gepanzert / beritten / flier / tier; null = impassable.
  */
 import type { z } from 'zod'
 import type { TerrainSchema } from '../schemas.ts'
@@ -17,8 +17,8 @@ const k = (inf: number | null, arm: number | null, cav: number | null, fl: numbe
 const none = { avoid: 0, def: 0, res: 0 }
 
 export const terrain: In[] = [
-  // Verdeckte Felder einer Erkundungskarte (E-132): So sehen Spieler, was die SL noch nicht aufgedeckt hat.
-  // Betreten sperrt die Engine über die Bereiche (verdeckteFelder), nicht über die Kosten.
+  // Hidden cells of an exploration map (E-132): this is how players see what the GM has not revealed yet.
+  // The engine blocks entering via the areas (verdeckteFelder), not via the costs.
   { id: 'unbekannt', name: 'Unbekannt', category: 'ground', cost: k(1, 1, 1, 1), bonus: none, hint: 'Noch nicht aufgedeckt.' },
   { id: 'ebene', name: 'Ebene', category: 'ground', cost: k(1, 1, 1, 1), bonus: none, hint: 'Auch Straße, Boden, Brücke.' },
   { id: 'wald', name: 'Wald', category: 'cover', cost: k(2, 2, 3, 1), bonus: { avoid: 20, def: 0, res: 0 } },

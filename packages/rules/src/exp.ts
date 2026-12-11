@@ -1,5 +1,5 @@
 /**
- * Erfahrung – docs/specs/02-klassen-und-progression.md §7 (Erstentwurf, E-35: Startwerte).
+ * Experience – docs/specs/02-klassen-und-progression.md §7 (first draft, E-35: starting values).
  */
 export const EXP_PER_LEVEL = 100
 
@@ -18,7 +18,7 @@ export function expForSupport(healed: number): number {
   return 15 + (healed >= 10 ? 5 : 0)
 }
 
-/** EP auf den Stand bringen: gibt neue Stufe und Rest-EP zurück. */
+/** Bring EP up to date: returns the new level and remaining EP. */
 export function applyExp(level: number, exp: number, gained: number, maxLevel = 99) {
   let total = exp + gained
   let lvl = level

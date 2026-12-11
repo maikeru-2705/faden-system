@@ -1,7 +1,7 @@
 /**
- * Einblendung „Sieg“ / „Niederlage“ über der Karte (E-138), wie in Fire Emblem: ein Band fährt über die Karte,
- * der Schriftzug baut sich auf. Solange sie steht, ist die Karte gesperrt. Nur die SL schließt sie: Klick auf die
- * Einblendung oder „Abschließen“ im SL-Reiter beendet die Begegnung.
+ * "Victory" / "Defeat" overlay above the map (E-138), as in Fire Emblem: a band sweeps across the map,
+ * the lettering builds up. While it is shown, the map is locked. Only the GM closes it: clicking the
+ * overlay or "Abschließen" in the GM tab ends the encounter.
  */
 import type { Outcome } from '@faden/game'
 
@@ -16,7 +16,7 @@ export function OutcomeOverlay({ outcome: outcome, isGm: isGm, finish: finish }:
       tabIndex={isGm ? 0 : undefined}
       onClick={isGm ? finish : undefined}
       onKeyDown={isGm ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), finish()) : undefined}
-      // Klicks und Mausrad nicht an die Karte durchreichen
+      // Do not pass clicks and mouse wheel through to the map
       onPointerDown={(e) => e.stopPropagation()}
       onWheel={(e) => e.stopPropagation()}
     >

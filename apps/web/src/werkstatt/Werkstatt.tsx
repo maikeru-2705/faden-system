@@ -1,4 +1,4 @@
-/** Werkstatt der SL: Karten, Begegnungen, Szenen, Fähigkeiten, Bilder, Austausch (Meilenstein 2a, E-114, E-141). Figuren und Gegner pflegt die SL in „Figuren“ (E-136). */
+/** Workshop of the GM: maps, encounters, scenes, abilities, images, exchange (milestone 2a, E-114, E-141). The GM maintains characters and enemies in “Figuren” (E-136). */
 import { useState } from 'react'
 import { EncounterEditor } from './BegegnungsEditor.tsx'
 import { MapEditor } from './KartenEditor.tsx'

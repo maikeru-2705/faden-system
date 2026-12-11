@@ -5,8 +5,8 @@ export const CRIT_STYLES = ['slash', 'thrust', 'quick', 'projectile', 'beam', 'e
 export type CritStyle = (typeof CRIT_STYLES)[number]
 
 /**
- * Lage eines hochgeladenen Waffenbilds in der Hand: Drehung in Grad, Verschiebung in Prozent der Bildgröße
- * (x nach vorn, y nach unten), Größe in Prozent. So passt jedes Bild zum Schwung, egal wie es gezeichnet ist.
+ * Position of an uploaded weapon image in the hand: rotation in degrees, offset in percent of the image size
+ * (x forward, y down), size in percent. This makes any image fit the swing, however it was drawn.
  */
 export interface CritImagePlacement {
   rotation: number

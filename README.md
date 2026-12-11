@@ -54,25 +54,25 @@ npm run regelwerk  # schreibt docs/regelwerk/*.md aus den Daten
 npm run boegen     # schreibt docs/boegen/*.md (Werteblöcke für den Vault)
 npm run rechner    # baut docs/rechner/vorhersage.html (Vorhersage-Rechner)
 
-npm run sl-passwort -- "…"  # SL-Passwort setzen (einmalig)
+npm run gm-password -- "…"  # SL-Passwort setzen (einmalig)
 npm start          # Web-App bauen + Server auf http://127.0.0.1:8080
 npm run web:dev    # Entwicklung: Vite mit Hot Reload (Server separat: npm run server)
 ```
 
 Hosting über Tailscale Funnel, Einladen und Spielablauf: [`docs/anleitung-plattform.md`](docs/anleitung-plattform.md).
 
-**Eigene Daten neben dem Code** (alles in `daten/`, nicht im Repo, beim Sichern mitkopieren). Das Repo enthält keine Inhalte – eine frisch geklonte Plattform startet leer (E-141):
-- `daten/faden.db`: Spielstand und alle Inhalte (Karten, Begegnungen, Szenen, Figuren, Gegner, Kategorien). Weitergeben über **Werkstatt → Austausch** (Export/Import als Datei).
-- `daten/musik/`: Musik, hochgeladen im Spiel über „Musik …“ (SL).
-- `daten/bilder/`: Bilder für Kampfszene und Marken, hochgeladen in **Werkstatt → Bilder** (SL).
-- `daten/klaenge/`: **eigene Klangeffekte**. Dateien einfach hineinlegen, z. B. `treffer.ogg`, `krit-2.mp3`, `phase_gegner.wav`, dann Seite neu laden. Alle Namen und Tipps: [`docs/eigene-klaenge.md`](docs/eigene-klaenge.md).
+**Eigene Daten neben dem Code** (alles in `data/`, nicht im Repo, beim Sichern mitkopieren; ein älteres `daten/` gilt weiter). Das Repo enthält keine Inhalte – eine frisch geklonte Plattform startet leer (E-141):
+- `data/faden.db`: Spielstand und alle Inhalte (Karten, Begegnungen, Szenen, Figuren, Gegner, Kategorien). Weitergeben über **Werkstatt → Austausch** (Export/Import als Datei).
+- `data/music/`: Musik, hochgeladen im Spiel über „Musik …“ (SL).
+- `data/images/`: Bilder für Kampfszene und Marken, hochgeladen in **Werkstatt → Bilder** (SL).
+- `data/sounds/`: **eigene Klangeffekte**. Dateien einfach hineinlegen, z. B. `hit.ogg`, `crit-2.mp3`, `phase_enemy.wav`, dann Seite neu laden. Alle Namen und Tipps: [`docs/eigene-klaenge.md`](docs/eigene-klaenge.md).
 
-**Erzeugte Dokumente** (nicht im Repo, weil sie von den Inhalten in `daten/faden.db` abhängen; bei Bedarf lokal erzeugen):
+**Erzeugte Dokumente** (nicht im Repo, weil sie von den Inhalten in `data/faden.db` abhängen; bei Bedarf lokal erzeugen):
 - **Regelwerk:** `npm run regelwerk` → `docs/regelwerk/` (Klassen, Waffen, Gelände, Gegner, Fähigkeiten, Kampfkünste)
 - **Balance:** `npm run balance` → `docs/balance/bericht.md`
 - **Werteblöcke für den Vault:** `npm run boegen` → `docs/boegen/`
 - **Vorhersage-Rechner** für den Papier-Playtest: `npm run rechner` baut `tools/rechner/` → `docs/rechner/vorhersage.html`
-- Karten, Begegnungen, Figuren und Gegner baut man in der Plattform (Werkstatt, Figuren). Die Skripte lesen sie aus `daten/faden.db` (ohne Inhalte: die Testdaten). Regelzahlen stehen in `packages/content/src/data/*.ts`, danach `npm run regelwerk` und `npm run balance` neu laufen lassen.
+- Karten, Begegnungen, Figuren und Gegner baut man in der Plattform (Werkstatt, Figuren). Die Skripte lesen sie aus `data/faden.db` (ohne Inhalte: die Testdaten). Regelzahlen stehen in `packages/content/src/data/*.ts`, danach `npm run regelwerk` und `npm run balance` neu laufen lassen.
 
 ## Arbeitsweise
 - Sprache: Deutsch (Regeln, UI, Doku).

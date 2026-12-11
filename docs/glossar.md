@@ -2,7 +2,7 @@
 
 > **Zweck:** Der Code (Bezeichner, Dateinamen, Kommentare, gespeicherte JSON-Schlüssel, Ereignis- und Befehlstypen, Tabellen) ist englisch; die Oberfläche, die Inhalte und die Doku bleiben deutsch. Diese Tabelle legt fest, welcher englische Bezeichner zu welchem Spielbegriff gehört, damit derselbe Begriff überall gleich heißt.
 >
-> **Status:** Umgesetzt für Bezeichner, gespeicherte Daten, Ereignisse, Befehle und Tabellen (Phase 3, Stufe B). Noch deutsch: Routen (`/api/sl/…`), CSS-Klassen, Schlüssel im Browser-Speicher, Datei- und Ordnernamen (Stufe C).
+> **Status:** Umgesetzt für Bezeichner, gespeicherte Daten, Ereignisse, Befehle und Tabellen (Phase 3, Stufe B). Ebenso Routen, Cookie, Browser-Speicher, Laufzeitordner und Umgebungsvariablen (Stufe C). Noch deutsch: CSS-Klassen, Quelldateinamen und Kommentare.
 
 ## Regeln
 
@@ -152,7 +152,12 @@
 | Steckbrief | `profile` |
 | Freigeben / Einreichen | `release` / `submit` |
 | Sichern (Backup) / Umzug (Migration) | `backup` / `migration` |
-| Laufzeitordner `daten/` | `data/` (Stufe C; `daten/` wird dann weiter gelesen, wenn `data/` fehlt). Bis dahin bleiben `daten/` und seine Unterordner `musik/`, `bilder/`, `klaenge/`, `krit-animationen/`. |
+| Laufzeitordner `daten/` mit `musik/`, `bilder/`, `klaenge/`, `krit-animationen/` | `data/` mit `music/`, `images/`, `sounds/`, `crit-animations/`. Jeder alte Ordner wird weiter benutzt, solange es den neuen nicht gibt (`apps/server/src/dataPaths.ts`); umbenennen bei beendetem Server. |
+| Umgebungsvariablen `FADEN_DATEN`, `FADEN_URSPRUNG`, `FADEN_INHALTE` | `FADEN_DB`, `FADEN_ORIGINS`, `FADEN_CONTENT_DIR` (die alten gelten weiter) |
+| `npm run sl-passwort` | `npm run gm-password` (der alte Befehl geht weiter) |
+| Routen `/api/sl/…`, `/api/bilder`, `/einladung/<token>` | `/api/gm/…`, `/api/images`, `/invite/<token>` (alte Einladungslinks gehen weiter) |
+| Sitzungs-Cookie `faden_sitzung` | `faden_session` (das alte wird übernommen) |
+| Austauschdatei `faden-inhalte-….json` | `faden-content-….json` (alte lassen sich importieren) |
 | Klangnamen | `combat_start`, `objective`, `strike` (`strike_sword` …), `hit`, `crit`, `crit_callout`, `crit_charge`, `miss`, `fall`, `phase_player`, `phase_enemy`, `menu`, `select`, `back`, `step`, `heal`, `door`, `reinforcement`, `hint`, `level_up`, `victory`, `defeat` (`packages/shared/src/sounds.ts`; alte Dateinamen wie `treffer.ogg` gelten weiter) |
 | Krit-Stile | `slash`, `thrust`, `quick`, `projectile`, `beam`, `explosion`, `arrow`, `punch` |
 | Angriffseffekt der Kampfszene | `weapon`, `slash`, `thrust`, `arrow`, `magic`, `pulse`, `off` |

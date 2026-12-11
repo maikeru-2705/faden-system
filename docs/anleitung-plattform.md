@@ -11,12 +11,12 @@ Voraussetzung: **Node.js 22.13 oder neuer** (die Datenbank ist das eingebaute `n
 ```sh
 cd faden-system
 npm install
-npm run sl-passwort -- "ein langes Passwort"   # mindestens 10 Zeichen, in Anführungszeichen
+npm run gm-password -- "ein langes Passwort"   # mindestens 10 Zeichen, in Anführungszeichen
 ```
 
-Das Passwort steht danach nur als scrypt-Hash in `daten/faden.db`. Ändern: denselben Befehl noch einmal.
+Das Passwort steht danach nur als scrypt-Hash in `data/faden.db`. Ändern: denselben Befehl noch einmal.
 
-**Alles Eigene liegt in `daten/`** (E-141): die Datenbank `faden.db` mit Spielstand, Karten, Begegnungen, Szenen, Figuren, Gegnern und Kategorien, daneben `bilder/`, `musik/`, `klaenge/`. Im Repo selbst stehen keine Inhalte; eine frisch geklonte Plattform startet leer. Inhalte von anderen holst du über **Werkstatt → Austausch** (§9).
+**Alles Eigene liegt in `data/`** (E-141): die Datenbank `faden.db` mit Spielstand, Karten, Begegnungen, Szenen, Figuren, Gegnern und Kategorien, daneben `images/`, `music/`, `sounds/` und `crit-animations/`. Eine ältere Installation mit `daten/` (und `bilder/`, `musik/` …) läuft unverändert weiter; wer mag, benennt die Ordner bei beendetem Server um. Im Repo selbst stehen keine Inhalte; eine frisch geklonte Plattform startet leer. Inhalte von anderen holst du über **Werkstatt → Austausch** (§9).
 
 Hattest du noch Inhalte im alten Ordner `inhalte/` (vor E-141), übernimmt der Server sie beim ersten Start einmalig in die Datenbank – aus `daten/inhalte-alt/`, aus `inhalte/` im Repo oder aus dem Ordner in `FADEN_INHALTE`. Das Log sagt, wie viele Einträge es waren.
 
@@ -41,11 +41,11 @@ Funnel macht den lokalen Server unter einer festen HTTPS-Adresse im Internet err
 3. Im ersten Terminal den Server so starten (PowerShell; Adresse aus Schritt 2 einsetzen):
    ```powershell
    $env:FADEN_SECURE = '1'
-   $env:FADEN_URSPRUNG = 'https://mein-pc.tailabc123.ts.net'
+   $env:FADEN_ORIGINS = 'https://mein-pc.tailabc123.ts.net'
    npm start
    ```
    - `FADEN_SECURE=1` – Cookies nur über HTTPS.
-   - `FADEN_URSPRUNG` – die öffentliche Adresse; der Server weist Anfragen von allen anderen Seiten ab.
+   - `FADEN_ORIGINS` – die öffentliche Adresse; der Server weist Anfragen von allen anderen Seiten ab.
 4. Selbst unter der `ts.net`-Adresse anmelden (nicht über `127.0.0.1`, sonst gelten die Cookies für die falsche Adresse).
 
 Der Server lauscht weiterhin nur auf `127.0.0.1`; von außen kommt man ausschließlich über Funnel an ihn heran.
@@ -204,7 +204,7 @@ Bei jedem Angriff erscheint für alle eine kurze Kampfszene. Sie öffnet sich au
   - Am schönsten wirken Bilder mit durchsichtigem Hintergrund. Aquarelle auf Weiß werden zu den Rändern hin weich ausgeblendet.
   - **Krit-Nahaufnahme (E-107):** Unter jedem Bild **Ausschnitt …**: einen Kreis oder ein Quadrat auf das Gesicht ziehen (Größe mit Regler oder Mausrad). Auf genau diesen Ausschnitt zoomt die Einblendung „Kritisch!“. Wer ein eigenes Nahaufnahme-Bild hat, lädt es mit **Nahaufnahme hochladen** hoch; dann nutzt die Einblendung dieses Bild (auch mit Ausschnitt). Ohne Ausschnitt nimmt sie den oberen Teil des Bildes.
   - **Gesicht im Kampfgespräch (E-137):** darunter, ebenfalls mit **Ausschnitt …**. Es nimmt immer das Porträt (nicht die Nahaufnahme); ohne Ausschnitt den oberen Teil des Bildes.
-  - Die Bilder liegen in `daten/bilder/` (beim Sichern mitkopieren).
+  - Die Bilder liegen in `data/images/` (beim Sichern mitkopieren).
 
 ### Eigene Klangeffekte
 
@@ -230,7 +230,7 @@ Ausführlich mit Tipps: [Eigene Klangeffekte](eigene-klaenge.md). Der Browser er
 | `sieg` | Sieg steht fest (E-138) |
 | `niederlage` | Niederlage steht fest (E-138) |
 
-Freie Klänge gibt es z. B. auf freesound.org oder opengameart.org (Lizenz beachten, CC0 ist am einfachsten). Die Dateien gehören nicht ins Repo (`daten/` ist ausgenommen); beim Sichern den Ordner mitnehmen.
+Freie Klänge gibt es z. B. auf freesound.org oder opengameart.org (Lizenz beachten, CC0 ist am einfachsten). Die Dateien gehören nicht ins Repo (`data/` ist ausgenommen); beim Sichern den Ordner mitnehmen.
 
 ## 8. Musik
 
@@ -241,7 +241,7 @@ Oben in der Kopfzeile sieht jeder den laufenden Titel und hat einen eigenen **La
 **SL: Musik … (rechts in der Kopfzeile)**
 1. **Hochladen:** Liste wählen oder eintippen (z. B. Kampf, Boss, Erkundung, Lager), dann Dateien auswählen (mehrere gehen auf einmal).
    - Formate: MP3, OGG/Opus, M4A, WAV, FLAC, je bis 60 MB.
-   - Die Dateien liegen in `daten/musik/` auf deinem PC (nicht im Repo; beim Sichern mitkopieren).
+   - Die Dateien liegen in `data/music/` auf deinem PC (nicht im Repo; beim Sichern mitkopieren).
 2. **▶** neben einem Titel spielt ihn für alle ab. Wer später dazukommt, hört an derselben Stelle mit.
 3. Am Ende eines Titels geht es in derselben Liste weiter:
    - **Liste wiederholen** fängt nach dem letzten Titel wieder vorne an.
@@ -255,7 +255,7 @@ Tipp: Für einen Kampf die Liste „Kampf“ anspielen. Beim Wechsel zu einem an
 
 ## 9. Werkstatt: Karten und Begegnungen bauen
 
-Oben rechts **Werkstatt** (nur für die SL): Karten, Begegnungen, Szenen, Fähigkeiten, Bilder und Austausch. Figuren, NSCs und Gegnervorlagen pflegst du in **Figuren** (§6). Was du speicherst, landet in der Datenbank (`daten/faden.db`, E-141). Wer gerade spielt, sieht Änderungen sofort. Löschen lässt sich nicht rückgängig machen – wer unsicher ist, exportiert vorher (siehe **Austausch**).
+Oben rechts **Werkstatt** (nur für die SL): Karten, Begegnungen, Szenen, Fähigkeiten, Bilder und Austausch. Figuren, NSCs und Gegnervorlagen pflegst du in **Figuren** (§6). Was du speicherst, landet in der Datenbank (`data/faden.db`, E-141). Wer gerade spielt, sieht Änderungen sofort. Löschen lässt sich nicht rückgängig machen – wer unsicher ist, exportiert vorher (siehe **Austausch**).
 
 **Karten**
 1. **Neue Karte …** → Name, Breite, Höhe (Felder à 3 m), Grundgelände. Die ID wird zum Dateinamen und lässt sich später nicht ändern.
@@ -295,15 +295,15 @@ Spieler sehen weder Sonderregeln noch Notizen (E-68).
 
 ## 10. Sichern
 
-Schnell zwischendurch: **SL → Spieler → Sicherung herunterladen** (eine Kopie des Spielstands, auch während des Spiels). Alles liegt in `daten/` (`faden.db` plus `faden.db-wal` / `-shm`, solange der Server läuft). Nach der Session den Server mit Strg+C beenden und den Ordner `daten/` kopieren – darin liegt alles: Spielstand, Karten, Begegnungen, Szenen, Figuren, Gegner, Kategorien (E-141), dazu Musik, Bilder und eigene Klänge.
+Schnell zwischendurch: **SL → Spieler → Sicherung herunterladen** (eine Kopie des Spielstands, auch während des Spiels). Alles liegt in `data/` (`faden.db` plus `faden.db-wal` / `-shm`, solange der Server läuft). Nach der Session den Server mit Strg+C beenden und den Ordner `data/` kopieren – darin liegt alles: Spielstand, Karten, Begegnungen, Szenen, Figuren, Gegner, Kategorien (E-141), dazu Musik, Bilder und eigene Klänge.
 
-**Auf einen anderen PC umziehen:** dort das Repo klonen, `npm install`, dann bei beendetem Server den ganzen Ordner `daten/` hinüberkopieren (oder nur `faden.db` plus `bilder/`, `musik/`, `klaenge/`). Das SL-Passwort steckt in der Datenbank und zieht mit. Nur Inhalte ohne Spielstand weitergeben: **Werkstatt → Austausch** (§9).
+**Auf einen anderen PC umziehen:** dort das Repo klonen, `npm install`, dann bei beendetem Server den ganzen Ordner `data/` hinüberkopieren (oder nur `faden.db` plus `bilder/`, `musik/`, `klaenge/`). Das SL-Passwort steckt in der Datenbank und zieht mit. Nur Inhalte ohne Spielstand weitergeben: **Werkstatt → Austausch** (§9).
 
 ## 11. Wenn etwas hakt
 
 | Problem | Lösung |
 |---|---|
-| „Fremder Ursprung.“ | `FADEN_URSPRUNG` fehlt oder stimmt nicht genau mit der Adresse in der Adresszeile überein (mit `https://`, ohne `/` am Ende). |
+| „Fremder Ursprung.“ | `FADEN_ORIGINS` fehlt oder stimmt nicht genau mit der Adresse in der Adresszeile überein (mit `https://`, ohne `/` am Ende). |
 | Anmeldung klappt, aber man fliegt sofort wieder raus | Über `http://…` statt `https://…` geöffnet, während `FADEN_SECURE=1` gesetzt ist. |
 | `EADDRINUSE` beim Start | Ein alter Server läuft noch. Terminal schließen oder den `node`-Prozess beenden; anderer Port: `$env:FADEN_PORT = '8081'` (dann auch `tailscale funnel 8081`). |
 | Keine Musik zu hören | Einmal auf **🔊 Ton an** klicken; Lautstärke/Stumm in der Kopfzeile prüfen. |

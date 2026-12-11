@@ -8,6 +8,7 @@ import { content, heroOptions } from '../../lib/content.ts'
 import { DialoguesEditor } from './DialoguesEditor.tsx'
 import { TerrainTiles, mapImageUrl, PatternDefs, Grid, Z } from '../game/map/MapGraphics.tsx'
 import { ZONE_COLOR } from './MapEditor.tsx'
+import { ROLE_NAME } from '../game/UnitDetails.tsx'
 import { useHistory } from './useHistory.ts'
 import { useMapView } from '../game/map/useMapView.ts'
 import { Symbol } from '../../components/Symbol.tsx'
@@ -397,7 +398,7 @@ export function EncounterEditor({
                     <strong className={target && Math.abs(budget.ratio - target) > 0.25 ? 'warn' : ''}>
                       {Number.isFinite(budget.ratio) ? budget.ratio.toFixed(2) : '–'}
                     </strong>
-                    {target && ` (Ziel ${b.difficulty}: ≈ ${target.toFixed(1)})`}
+                    {target && ` (Ziel ${DIFFICULTIES.find(([s]) => s === b.difficulty)?.[1] ?? b.difficulty}: ≈ ${target.toFixed(1)})`}
                   </p>
                 </div>
               )}
@@ -436,7 +437,7 @@ export function EncounterEditor({
                       <select value={template} onChange={(e) => setTemplate(e.target.value)}>
                         {[...content.enemies.values()].map((g) => (
                           <option key={g.id} value={g.id}>
-                            {g.name} ({g.role})
+                            {g.name} ({ROLE_NAME[g.role] ?? g.role})
                           </option>
                         ))}
                       </select>
@@ -599,7 +600,7 @@ function EnemyFields({ g, set: set, state: gameState }: { g: Enemy; set: (g: Ene
           <select value={g.template} onChange={(e) => set({ ...g, template: e.target.value })}>
             {[...content.enemies.values()].map((x) => (
               <option key={x.id} value={x.id}>
-                {x.name} ({x.role})
+                {x.name} ({ROLE_NAME[x.role] ?? x.role})
               </option>
             ))}
           </select>

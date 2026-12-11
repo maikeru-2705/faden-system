@@ -2,6 +2,8 @@
  * Workshop: custom abilities and combat arts (E-114). Stored in the database (E-141),
  * IDs with “eigen_”. Built-in ones can only be viewed and copied. The GM grants them on the character sheet.
  */
+import { MENTAL_LABEL } from '@faden/content'
+import type { MentalKey } from '@faden/rules'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { OWN_PREFIX, enemyUnit, RULES, PROC_EFFECTS, toArt, STATUSES, type Effect, type Ability, type CombatArtDef } from '@faden/content'
 import { forecast, MENTAL_KEYS, RANKS, STAT_KEYS, WEAPON_TYPES, type WeaponType } from '@faden/rules'
@@ -169,7 +171,7 @@ export function effectText(e: Effect): string {
         .join(', ')
     case 'mental':
       return Object.entries(e.stats)
-        .map(([k, v]) => `${k[0]!.toUpperCase() + k.slice(1)} ${signed(v)}`)
+        .map(([k, v]) => `${MENTAL_LABEL[k as MentalKey] ?? k} ${signed(v)}`)
         .join(', ')
     case 'rule':
       return (

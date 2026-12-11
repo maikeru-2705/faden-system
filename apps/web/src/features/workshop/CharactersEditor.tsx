@@ -7,6 +7,7 @@
  * small cards with search. The draft is validated while typing with the same rules as on save.
  * Heirs additionally have “In game”: the sheet in the running game (occupy slots, grant, revoke).
  */
+import { MENTAL_LABEL } from '@faden/content'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   classCap,
@@ -737,7 +738,7 @@ function Tile({ title: trackTitle, children, wide: wide, help: helpText }: { tit
   )
 }
 
-function GameMap({ title: trackTitle, children, hint: hint }: { title: string; children: ReactNode; hint?: string }) {
+function Card({ title: trackTitle, children, hint: hint }: { title: string; children: ReactNode; hint?: string }) {
   return (
     <fieldset className="workshop-card">
       <legend>{trackTitle}</legend>
@@ -956,7 +957,7 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
   if (currentSection === 'base')
     return (
       <div className="workshop-form">
-        <GameMap title="Grunddaten">
+        <Card title="Grunddaten">
           <div className="tile-raster">
             <Tile title="Name">
               <input value={f.name} onChange={(e) => set('name', e.target.value)} />
@@ -977,14 +978,14 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
               <textarea rows={3} value={f.description} onChange={(e) => set('description', e.target.value)} />
             </Tile>
           </div>
-        </GameMap>
+        </Card>
       </div>
     )
 
   if (currentSection === 'class')
     return (
       <div className="workshop-form">
-        <GameMap
+        <Card
           title="Klassenweg"
           hint="In der Reihenfolge, in der die Figur die Klassen durchlaufen hat. Die letzte ist aktiv; alle davor gelten als gemeistert."
         >
@@ -1023,9 +1024,9 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
             )
           })()}
           <p className="hint small">Ändert man eine Klasse, fallen die danach weg: Jede Stufe zeigt nur, was auf die vorige folgen kann.</p>
-        </GameMap>
+        </Card>
 
-        <GameMap
+        <Card
           title="Werte"
           hint="Basis auf Stufe 1 und Wachstum; der Wert auf der Stufe ergibt sich entlang des Klassenwegs (Erwartungswert, wie bei den Erben üblich)."
         >
@@ -1038,14 +1039,14 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
           />
           <div className="tile-raster narrow">
             {MENTAL.map((m) => (
-              <Tile key={m} title={`Anlage ${m[0]!.toUpperCase() + m.slice(1)}`}>
+              <Tile key={m} title={`Anlage ${MENTAL_LABEL[m]}`}>
                 <input type="number" min={0} max={10} value={f.aptitudes[m]} onChange={(e) => set('aptitudes', { ...f.aptitudes, [m]: num(e.target.value) })} />
               </Tile>
             ))}
           </div>
-        </GameMap>
+        </Card>
 
-        <GameMap
+        <Card
           title="Waffenränge"
           hint="Bestimmen Waffen, Kampftechniken, Waffenrang-Fähigkeiten und Zauber (Magie und Stab). Golden: Waffenarten, die die aktive Klasse führen kann."
         >
@@ -1072,14 +1073,14 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
               </Tile>
             ))}
           </div>
-        </GameMap>
+        </Card>
       </div>
     )
 
   if (currentSection === 'weapons')
     return (
       <div className="workshop-form">
-        <GameMap
+        <Card
           title="Inventar"
           hint={`Höchstens 5 Dinge. Die erste Waffe ist zu Kampfbeginn ausgerüstet, wenn unten nichts anderes steht. ${active ? `${active.name} führt: ${[...wieldable].map((a) => WEAPON_TYPE_NAME[a]).join(', ')}.` : ''}`}
         >
@@ -1164,8 +1165,8 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
               </button>
             </div>
           )}
-        </GameMap>
-        <GameMap title="Zu Kampfbeginn">
+        </Card>
+        <Card title="Zu Kampfbeginn">
           <Tile title="Ausgerüstete Waffe">
             <select value={f.weapon ?? ''} onChange={(e) => setF({ ...f, weapon: e.target.value || undefined } as Character)}>
               <option value="">erste Waffe im Inventar</option>
@@ -1182,14 +1183,14 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
               ? `Gelernte Zauber (über die Ränge, nicht im Inventar): ${spell.map(name).join(', ')}.`
               : 'Keine Zauber: Die kommen über Ränge in Magie oder Stab.'}
           </p>
-        </GameMap>
+        </Card>
       </div>
     )
 
   if (currentSection === 'abilities')
     return (
       <div className="workshop-form">
-        <GameMap
+        <Card
           title="Persönlich"
           hint="Gilt immer. Die Stufen der persönlichen Linie (ab 20 und 35) lernt der Erbe von selbst; man belegt sie unten wie andere Fähigkeiten."
         >
@@ -1203,8 +1204,8 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
               ))}
           </select>
           {personal && <p className="hint">{personal.description}</p>}
-        </GameMap>
-        <GameMap
+        </Card>
+        <Card
           title={`Ausgerüstet (${SLOTS.abilities} Plätze)`}
           hint="Aus allem, was der Erbe gelernt hat: Meisterungen des Klassenwegs, Waffenrang-Fähigkeiten, die persönliche Linie."
         >
@@ -1218,8 +1219,8 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
             max={SLOTS.abilities}
             empty="Noch nichts gelernt: Meisterungen kommen aus dem Klassenweg, Waffenrang-Fähigkeiten aus den Rängen."
           />
-        </GameMap>
-        <GameMap title={`Kampftechniken (${artMax} Plätze)`} hint="Gelernt über die Waffenränge (ab D) und die Klasse.">
+        </Card>
+        <Card title={`Kampftechniken (${artMax} Plätze)`} hint="Gelernt über die Waffenränge (ab D) und die Klasse.">
           <ChipSelect
             options={arts.map((id) => {
               const k = c.combatArts.get(id)
@@ -1230,8 +1231,8 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
             max={artMax}
             empty="Keine Kampftechniken gelernt (ab Waffenrang D)."
           />
-        </GameMap>
-        <GameMap title="Lore und Zusatz" hint="Lore-Fähigkeiten gelten immer (z. B. Unberechenbar); Meisterungen hier kommen zu den gelernten dazu.">
+        </Card>
+        <Card title="Lore und Zusatz" hint="Lore-Fähigkeiten gelten immer (z. B. Unberechenbar); Meisterungen hier kommen zu den gelernten dazu.">
           <ChipSelect
             options={[...c.abilities.values()]
               .filter((x) => x.source === 'lore' || x.source === 'mastery')
@@ -1239,13 +1240,13 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
             selected={f.extraAbilities}
             set={(ids) => set('extraAbilities', ids)}
           />
-        </GameMap>
+        </Card>
       </div>
     )
 
   return (
     <div className="workshop-form">
-      <GameMap title="Steckbrief" hint="Erscheint im Statusbild (Seiten 4 und 5). Alles freiwillig.">
+      <Card title="Steckbrief" hint="Erscheint im Statusbild (Seiten 4 und 5). Alles freiwillig.">
         <div className="tile-raster">
           <Tile title="Alter">
             <input value={sb.age ?? ''} onChange={(e) => setSb({ age: e.target.value || undefined })} />
@@ -1266,8 +1267,8 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
             <input value={sb.quote ?? ''} onChange={(e) => setSb({ quote: e.target.value || undefined })} />
           </Tile>
         </div>
-      </GameMap>
-      <GameMap title="Vorlieben">
+      </Card>
+      <Card title="Vorlieben">
         <div className="tile-raster">
           <Tile title="Mag" wide help="Mit Komma getrennt">
             <input defaultValue={sb.mag.join(', ')} onBlur={(e) => setSb({ mag: list(e.target.value) })} />
@@ -1279,21 +1280,21 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
             <input defaultValue={sb.interests.join(', ')} onBlur={(e) => setSb({ interests: list(e.target.value) })} />
           </Tile>
         </div>
-      </GameMap>
-      <GameMap title="Geschichte">
+      </Card>
+      <Card title="Geschichte">
         <LineList
           rows={sb.story.map((g) => [g.when, g.text])}
           title={['Wann', 'Was']}
           set={(z) => setSb({ story: z.map(([when, text]) => ({ when: when, text })) })}
         />
-      </GameMap>
-      <GameMap title="Wichtige Gegenstände">
+      </Card>
+      <Card title="Wichtige Gegenstände">
         <LineList
           rows={sb.important.map((g) => [g.name, g.text])}
           title={['Name', 'Beschreibung']}
           set={(z) => setSb({ important: z.map(([name, text]) => ({ name, text })) })}
         />
-      </GameMap>
+      </Card>
     </div>
   )
 }
@@ -1430,7 +1431,7 @@ function HeirPreview({ f, image: image }: { f: Character; image?: number }) {
         <dl className="details-stats">
           {MENTAL.map((x) => (
             <div key={x}>
-              <dt>{x[0]!.toUpperCase() + x.slice(1)}</dt>
+              <dt>{MENTAL_LABEL[x]}</dt>
               <dd>{m[x]}</dd>
             </div>
           ))}
@@ -1489,7 +1490,7 @@ function EnemyForm({ g, setG, section: currentSection, state: gameState }: { g: 
   if (currentSection === 'stats')
     return (
       <div className="workshop-form">
-        <GameMap
+        <Card
           title="Werte"
           hint="Wert auf Stufe n = Basis + ⌊(n − 1) × Wachstum ÷ 100⌋, gedeckelt durch die Klasse. Die Vorschau rechts zeigt eine Stufe deiner Wahl."
         >
@@ -1499,14 +1500,14 @@ function EnemyForm({ g, setG, section: currentSection, state: gameState }: { g: 
             setBase={(k, v) => set('base', { ...g.base, [k]: v })}
             setGrowthRates={(k, v) => set('growthRates', { ...g.growthRates, [k]: v })}
           />
-        </GameMap>
+        </Card>
       </div>
     )
 
   if (currentSection === 'line')
     return (
       <div className="workshop-form">
-        <GameMap title="Klassen und Waffen je Stufe" hint="Ab welcher Stufe der Vorlage welche Klasse und Waffe gilt (aufsteigend).">
+        <Card title="Klassen und Waffen je Stufe" hint="Ab welcher Stufe der Vorlage welche Klasse und Waffe gilt (aufsteigend).">
           <table className="line-editor">
             <thead>
               <tr>
@@ -1600,26 +1601,26 @@ function EnemyForm({ g, setG, section: currentSection, state: gameState }: { g: 
             <Symbol name="plus" /> Stufe anhängen
           </button>
           <p className="hint small">Die Waffenliste zeigt nur, was die gewählte Klasse führen kann (und natürliche Waffen).</p>
-        </GameMap>
+        </Card>
       </div>
     )
 
   if (currentSection === 'dialogues')
     return (
       <div className="workshop-form">
-        <GameMap
+        <Card
           title="Kampfgespräche"
           hint="Wie in Fire Emblem: Vor dem ersten Kampf mit einem Helden erscheint das Gesicht mit Sprechblase. Gilt überall, wo diese Vorlage kämpft; in einer Begegnung lässt es sich je Gegner ersetzen."
         >
           <DialoguesEditor value={g.dialogues} set={(gs) => set('dialogues', gs)} characters={heroOptions(gameState)} enemyName={g.name} />
-        </GameMap>
+        </Card>
       </div>
     )
 
   if (currentSection === 'abilities')
     return (
       <div className="workshop-form">
-        <GameMap title="Fähigkeiten" hint="Gelten auf jeder Stufe der Vorlage.">
+        <Card title="Fähigkeiten" hint="Gelten auf jeder Stufe der Vorlage.">
           <label className="line-row">
             <input type="checkbox" checked={allAbilities} onChange={(e) => setAll(e.target.checked)} /> auch Fähigkeiten von Figuren anbieten
           </label>
@@ -1630,13 +1631,13 @@ function EnemyForm({ g, setG, section: currentSection, state: gameState }: { g: 
             selected={g.abilities}
             set={(ids) => set('abilities', ids)}
           />
-        </GameMap>
+        </Card>
       </div>
     )
 
   return (
     <div className="workshop-form">
-      <GameMap title="Grunddaten">
+      <Card title="Grunddaten">
         <div className="tile-raster">
           <Tile title="Name">
             <input value={g.name} onChange={(e) => set('name', e.target.value)} />
@@ -1678,7 +1679,7 @@ function EnemyForm({ g, setG, section: currentSection, state: gameState }: { g: 
             <textarea rows={3} value={g.description} onChange={(e) => set('description', e.target.value)} />
           </Tile>
         </div>
-      </GameMap>
+      </Card>
     </div>
   )
 }

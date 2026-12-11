@@ -20,7 +20,7 @@ export class ApiError extends Error {
 
 async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
   const res = await fetch(path, {
-    method: method,
+    method,
     credentials: 'same-origin',
     headers: body !== undefined ? { 'content-type': 'application/json' } : {},
     body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -53,7 +53,7 @@ export interface ImportResponse {
 export const api = {
   me: () => request<Me>('GET', '/api/me'),
   status: () => request<{ gmSetUp: boolean }>('GET', '/api/status'),
-  gmLogin: (password: string) => request<Me>('POST', '/api/gm/login', { password: password }),
+  gmLogin: (password: string) => request<Me>('POST', '/api/gm/login', { password }),
   logout: () => request<{ ok: true }>('POST', '/api/logout', {}),
   acceptInvitation: (token: string, name?: string) => request<Me>('POST', '/api/invitation', { token, ...(name ? { name } : {}) }),
   invitePlayer: (name: string) => request<{ id: string; name: string; path: string }>('POST', '/api/gm/players', { name }),
@@ -65,14 +65,14 @@ export const api = {
       id: string
       data: unknown | null
     }>,
-  ) => request<{ ok: true }>('POST', '/api/gm/content', { changes: changes }),
+  ) => request<{ ok: true }>('POST', '/api/gm/content', { changes }),
   /** Exchange (E-141): download content as a file (dependencies come along automatically). */
   exportContent: async (selection: Array<{ kind: string; id: string }> | undefined, images: boolean): Promise<{ blob: Blob; name: string }> => {
     const res = await fetch('/api/gm/content/export', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ selection: selection, images: images }),
+      body: JSON.stringify({ selection, images }),
     })
     if (!res.ok) {
       const json = (await res.json().catch(() => ({}))) as { error?: string }
@@ -83,7 +83,7 @@ export const api = {
   },
   /** Exchange (E-141): without `uebernehmen` only preview and validation. */
   importContent: (file: unknown, selection?: string[], take = false) =>
-    request<ImportResponse>('POST', '/api/gm/content/import', { file: file, ...(selection ? { selection: selection } : {}), take: take }),
+    request<ImportResponse>('POST', '/api/gm/content/import', { file, ...(selection ? { selection } : {}), take }),
   deleteScene: (id: string) => request<{ ok: true }>('DELETE', `/api/gm/scenes/${encodeURIComponent(id)}`),
   deleteMap: (id: string) => request<{ ok: true }>('DELETE', `/api/gm/maps/${encodeURIComponent(id)}`),
   deleteEncounter: (id: string) => request<{ ok: true }>('DELETE', `/api/gm/encounters/${encodeURIComponent(id)}`),

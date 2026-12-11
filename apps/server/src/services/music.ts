@@ -63,14 +63,14 @@ export class MusicService {
     const t = this.trackTitle().find((x) => x.id === id)
     if (!t) return undefined
     const path = join(this.dir, `${id}.${detectExtension(t.mime)}`)
-    return existsSync(path) ? { path: path, mime: t.mime, size: statSync(path).size } : undefined
+    return existsSync(path) ? { path, mime: t.mime, size: statSync(path).size } : undefined
   }
 
   /** Upload: stream into a temp file, limit the size, check the format, then accept. */
   async upload(stream: Readable, meta: { name: string; list: string; duration: number }): Promise<MusicTrack | string> {
     const id = shortId() + shortId()
     const tmp = join(this.dir, `${id}.upload`)
-    const { size: size, tooLarge } = await streamToFile(stream, tmp, MAX_MUSIC_BYTES)
+    const { size, tooLarge } = await streamToFile(stream, tmp, MAX_MUSIC_BYTES)
     const away = () => existsSync(tmp) && unlinkSync(tmp)
     if (tooLarge) return `Die Datei ist größer als ${MAX_MUSIC_BYTES / 1024 / 1024} MB.`
     if (size === 0) return (away(), 'Die Datei ist leer.')
@@ -86,11 +86,11 @@ export class MusicService {
     const t: MusicTrack = {
       id,
       name: meta.name.trim().slice(0, 80) || 'Ohne Titel',
-      list: list,
+      list,
       duration: Number.isFinite(meta.duration) && meta.duration > 0 && meta.duration < 24 * 3600 ? meta.duration : 0,
       pos,
       mime: format.mime,
-      size: size,
+      size,
     }
     this.db.createMusic(t)
     this.changed()

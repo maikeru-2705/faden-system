@@ -44,7 +44,7 @@ export class SoundService {
     const entry = this.list().find((k) => k.file === name)
     if (!entry) return undefined
     const path = join(this.dir, entry.file)
-    return { path: path, mime: MIME[entry.file.split('.').pop()!.toLowerCase()]!, size: statSync(path).size }
+    return { path, mime: MIME[entry.file.split('.').pop()!.toLowerCase()]!, size: statSync(path).size }
   }
 
   stream(path: string) {
@@ -93,7 +93,7 @@ export class SoundService {
   }
 
   private removeQuietly(sound: string) {
-    for (const { file: file } of this.list().filter((k) => k.sound === sound)) unlinkSync(join(this.dir, file))
+    for (const { file } of this.list().filter((k) => k.sound === sound)) unlinkSync(join(this.dir, file))
   }
 }
 

@@ -109,7 +109,7 @@ function game(commands: Command[], start: GameState = emptyState(), rng = seeded
     for (const e of r.events) gameState = apply(gameState, e)
     all.push(...r.events)
   }
-  return { state: gameState, all: all }
+  return { state: gameState, all }
 }
 const enemyId = (s: GameState, name: string) => Object.values(s.units).find((e) => e.name === name)!.id
 

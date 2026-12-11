@@ -262,10 +262,10 @@ export function loadContent(raw: RawContent): Content {
     }
     if (f.combatArts.length > artSlotsOf(active)) p(`mehr als ${artSlotsOf(active)} Kampftechniken ausgerüstet`)
     if (f.equipped) {
-      const learned = new Set(learnedAbilities({ classes: classes, abilities: abilities, combatArts: combatArts }, f))
+      const learned = new Set(learnedAbilities({ classes, abilities, combatArts }, f))
       for (const fid of f.equipped) if (!learned.has(fid)) p(`ausgerüstete Fähigkeit ${fid} ist nicht gelernt`)
       if (new Set(f.equipped).size !== f.equipped.length) p('eine Fähigkeit ist doppelt ausgerüstet')
-    } else if (learnedAbilities({ classes: classes, abilities: abilities, combatArts: combatArts }, f).length > SLOTS.abilities) {
+    } else if (learnedAbilities({ classes, abilities, combatArts }, f).length > SLOTS.abilities) {
       p(`mehr als ${SLOTS.abilities} gelernte Fähigkeiten – \`ausgeruestet\` angeben`)
     }
     if (active) {
@@ -331,18 +331,18 @@ export function loadContent(raw: RawContent): Content {
 
   if (problems.length > 0) throw new ContentError(problems)
   return {
-    classes: classes,
-    weapons: weapons,
-    items: items,
-    terrain: terrain,
+    classes,
+    weapons,
+    items,
+    terrain,
     enemies: enemy,
-    abilities: abilities,
-    combatArts: combatArts,
-    characters: characters,
-    maps: maps,
-    encounters: encounters,
-    scenes: scenes,
-    categories: categories,
+    abilities,
+    combatArts,
+    characters,
+    maps,
+    encounters,
+    scenes,
+    categories,
   }
 }
 

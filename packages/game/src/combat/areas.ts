@@ -167,7 +167,7 @@ export function phaseStart(c: Content, gameState: GameState, side: Side, rng: Rn
         if (!tile) break
         const level = q.source.kind === 'enemy' ? Math.max(1, q.source.level - 8) : 10
         const unit = summonedUnit(c, s, fx.summon.template, level, tile[0], tile[1], q.side)
-        const ev: GameEvent = { type: 'unit/appeared', unit: unit, source: q.name }
+        const ev: GameEvent = { type: 'unit/appeared', unit, source: q.name }
         out.push(ev)
         s = { ...s, units: { ...s.units, [unit.id]: unit } }
       }
@@ -189,7 +189,7 @@ export function statusChanceOf(c: Content, gameState: GameState, from: string, t
     }
     if (fx.type === 'rule' && fx.rule === 'immovable') immovable = true
   }
-  return statusChance(a, z, { status: status, base: base, fixed: false }, protection, immovable)
+  return statusChance(a, z, { status, base, fixed: false }, protection, immovable)
 }
 
 function freeNeighbour(c: Content, gameState: GameState, q: UnitState, template: string): [number, number] | null {
@@ -229,15 +229,15 @@ function summonedUnit(c: Content, gameState: GameState, template: string, level:
     id: `r${nr}`,
     name: `${g.name} ${same}`,
     abbreviation: template.slice(0, 2).toUpperCase(),
-    source: { kind: 'enemy', template: template, level: level },
-    side: side,
+    source: { kind: 'enemy', template, level },
+    side,
     active: true,
     x,
     y,
     hp,
     maxHp: hp,
     weapon: step.weapon,
-    durability: durability,
+    durability,
     torpor: 0,
     downed: null,
     stoodUpUsed: false,
@@ -273,9 +273,9 @@ export function auraRolls(c: Content, gameState: GameState, side: Side, rng: Rng
       continue
     }
     const roll = rollD100(rng)
-    rolls.push({ id: q.id, ability: abilityWith(c, best.fx), roll: roll, chance: best.chance, active: roll <= best.chance })
+    rolls.push({ id: q.id, ability: abilityWith(c, best.fx), roll, chance: best.chance, active: roll <= best.chance })
   }
-  return rolls.length ? { type: 'aura/rolled', rolls: rolls } : null
+  return rolls.length ? { type: 'aura/rolled', rolls } : null
 }
 
 /** Name of the ability an effect belongs to. */

@@ -98,7 +98,7 @@ const commands = [
       .object({ x: z.number().finite(), y: z.number().finite(), w: z.number().finite(), h: z.number().finite(), form: z.enum(['circle', 'square']) })
       .nullable(),
   }),
-  c('request_check', { character: id, value: id, difficulty: difficulty, skill: id.optional(), bonus: int.optional(), note: text(500).optional() }),
+  c('request_check', { character: id, value: id, difficulty, skill: id.optional(), bonus: int.optional(), note: text(500).optional() }),
   c('cancel_check', { id }),
   c('end_encounter', {}),
   c('encounter_outcome', { kind: z.enum(['victory', 'defeat']).nullable(), reason: text(500).optional() }),
@@ -119,7 +119,7 @@ const commands = [
     who: id,
     value: id,
     number: int,
-    difficulty: difficulty,
+    difficulty,
     skill: int.optional(),
     helper: int.optional(),
     bonus: int.optional(),
@@ -129,7 +129,7 @@ const commands = [
   c('chat', { text: text(4000), gmOnly: z.boolean().optional(), on: ids.optional(), toNames: z.array(text(80)).max(200).optional() }),
   c('enemy_turn', { id: id.optional() }),
   // Characters
-  c('submit_character', { character: id.optional(), creation: creation }),
+  c('submit_character', { character: id.optional(), creation }),
   c('return_character', { character: id, comment: text(2000) }),
   c('release_character', { character: id, personal: id.optional() }),
   c('delete_character', { character: id }),

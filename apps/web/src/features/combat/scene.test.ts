@@ -7,7 +7,7 @@ const unit = (id: string, side: 'player' | 'enemy'): UnitState =>
     id,
     name: id,
     abbreviation: id.slice(0, 2),
-    side: side,
+    side,
     hp: 20,
     maxHp: 30,
     weapon: 'eisenschwert',
@@ -18,8 +18,8 @@ const gameState = (phase: 'player' | 'enemy') => ({ phase, units: { hero: unit('
 const combat = (attacker: string, defender: string) =>
   ({
     type: 'combat',
-    attacker: attacker,
-    defender: defender,
+    attacker,
+    defender,
     weapon: 'eisenschwert',
     strikes: [{ by: 'attacker', hit: true, crit: false, damage: 5, targetHpAfter: 20, followUp: false, procs: [] }],
   }) as never

@@ -16,7 +16,7 @@ interface Props {
 
 const name = (id: string) => content.items.get(id)?.name ?? content.weapons.get(id)?.name ?? id
 
-export function ActionsPanel({ state: gameState, e, may: may, execute: execute }: Props) {
+export function ActionsPanel({ state: gameState, e, may, execute }: Props) {
   const c = contentFor(gameState)
   const inv = inventoryOf(c, e)
   const neighbours = Object.values(gameState.units).filter((u) => u.active && u.side === e.side && u.id !== e.id && manhattan(u, e) === 1)
@@ -181,9 +181,9 @@ export function ActionsPanel({ state: gameState, e, may: may, execute: execute }
 function Swap({
   state: gameState,
   e,
-  withValue: withValue,
-  may: may,
-  execute: execute,
+  withValue,
+  may,
+  execute,
 }: {
   state: GameState
   e: UnitState
@@ -247,9 +247,9 @@ function Swap({
 function AbilityButton({
   state: gameState,
   e,
-  ability: ability,
-  may: may,
-  execute: execute,
+  ability,
+  may,
+  execute,
 }: {
   state: GameState
   e: UnitState
@@ -280,10 +280,7 @@ function AbilityButton({
         <label className="check">
           <input type="checkbox" checked={used} onChange={(ev) => setUsed(ev.target.checked)} /> Aktion
         </label>
-        <button
-          disabled={!may && used}
-          onClick={() => execute({ type: 'use_ability', id: e.id, ability: ability, ...(target ? { target: target } : {}), used: used })}
-        >
+        <button disabled={!may && used} onClick={() => execute({ type: 'use_ability', id: e.id, ability, ...(target ? { target } : {}), used })}>
           Einsetzen
         </button>
       </div>

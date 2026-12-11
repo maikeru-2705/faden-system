@@ -47,7 +47,7 @@ export function chapterFromUnits(s: GameState): GameState['characters'] {
       ...f,
       inventory: e.inventory.length ? e.inventory : f.inventory,
       charges: { ...(e.charges ?? {}) },
-      chapter: { hp, durability: { ...e.durability }, torpor: 0, wounds: wounds },
+      chapter: { hp, durability: { ...e.durability }, torpor: 0, wounds },
     }
   }
   return characters

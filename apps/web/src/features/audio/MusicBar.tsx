@@ -17,7 +17,7 @@ interface Props {
   message: (t: string | null) => void
 }
 
-export function MusicBar({ music: music, clockOffset: clockOffset, isGm: isGm, musicCommand: musicCommand, message: message }: Props) {
+export function MusicBar({ music, clockOffset, isGm, musicCommand, message }: Props) {
   const w = useMusicPlayback(music, clockOffset)
   const [open, setOpen] = useState(false)
   if (!music) return null
@@ -99,14 +99,14 @@ export function MusicBar({ music: music, clockOffset: clockOffset, isGm: isGm, m
 }
 
 function MusicWindow({
-  music: music,
-  statusPosition: statusPosition,
+  music,
+  statusPosition,
   title: trackTitle,
-  running: running,
-  off: off,
-  close: close,
-  repeat: repeat,
-  random: random,
+  running,
+  off,
+  close,
+  repeat,
+  random,
 }: {
   music: MusicData
   statusPosition: () => number

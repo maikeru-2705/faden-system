@@ -144,7 +144,7 @@ describe('what players can see', () => {
       personal: 'ruhige_hand',
       talents: ['sword', 'bow'],
     }
-    const r = await a.command({ type: 'submit_character', creation: creation })
+    const r = await a.command({ type: 'submit_character', creation })
     expect(r.type).toBe('events')
     // Anna sees her draft, Ben does not (not even as an event)
     const annaState = (await (await server.connect(anna.cookie)).next('welcome')).state as { characters: Record<string, unknown> }
@@ -216,7 +216,7 @@ describe('editing content during a fight', () => {
     const gm = await server.connect(gmCookie)
     await gm.next('welcome')
     const encounter = 'oneshot_akt1_geschriebene'
-    const r = await gm.command({ type: 'start_encounter', encounter: encounter, startZone: 'brueckenkopf_west', participants: ['bram', 'nima'] })
+    const r = await gm.command({ type: 'start_encounter', encounter, startZone: 'brueckenkopf_west', participants: ['bram', 'nima'] })
     expect(r.type).toBe('events')
     const gameState = (await stateOf()) as unknown as { map: string }
     const put = (url: string, payload: unknown) => server!.app.inject({ method: 'PUT', url, payload: payload as object, headers: { cookie: gmCookie } })

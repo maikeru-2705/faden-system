@@ -73,13 +73,13 @@ export function applyCharacterEvent(s: GameState, ev: CharacterEvent): GameState
     case 'character/deleted': {
       const { [ev.character]: _gone, ...rest } = s.characters
       const { [ev.character]: _z, ...assignment } = s.assignment
-      return { ...s, characters: rest, assignment: assignment }
+      return { ...s, characters: rest, assignment }
     }
     case 'character/progress': {
       const next = withCharacter(s, ev.character, (f) => {
         const rankExp = { ...f.rankExp }
         for (const [kind, n] of Object.entries(ev.rankExp) as [WeaponType | MovementRankType, number][]) rankExp[kind] = (rankExp[kind] ?? 0) + n
-        return { ...f, exp: f.exp + ev.exp, rankExp: rankExp, classExp: { ...f.classExp, [f.classId]: (f.classExp[f.classId] ?? 0) + ev.classExp } }
+        return { ...f, exp: f.exp + ev.exp, rankExp, classExp: { ...f.classExp, [f.classId]: (f.classExp[f.classId] ?? 0) + ev.classExp } }
       })
       return next.encounter ? { ...next, encounterExp: { ...next.encounterExp, [ev.character]: (next.encounterExp[ev.character] ?? 0) + ev.exp } } : next
     }
@@ -87,7 +87,7 @@ export function applyCharacterEvent(s: GameState, ev: CharacterEvent): GameState
       let next = withCharacter(s, ev.character, (f) => {
         const stats = { ...f.stats }
         for (const k of Object.keys(stats) as (keyof Stats)[]) stats[k] += ev.gains[k]
-        return { ...f, level: ev.level, exp: Math.max(0, f.exp - 100), stats: stats }
+        return { ...f, level: ev.level, exp: Math.max(0, f.exp - 100), stats }
       })
       // Mid-fight: max HP rises immediately
       next = withUnit(next, `figur:${ev.character}`, (e) => ({ ...e, maxHp: e.maxHp + ev.gains.hp, hp: e.downed ? e.hp : e.hp + ev.gains.hp }))

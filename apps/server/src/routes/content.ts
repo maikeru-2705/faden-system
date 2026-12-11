@@ -37,13 +37,13 @@ export function registerContentRoutes(ctx: ServerContext) {
 
   /** Several changes at once, e.g. enlarge a map and shift its encounters along with it. */
   app.post('/api/gm/content', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
-    const { changes: changes } = (req.body ?? {}) as { changes?: unknown }
+    const { changes } = (req.body ?? {}) as { changes?: unknown }
     if (!Array.isArray(changes)) return reply.code(400).send({ error: 'aenderungen fehlt.' })
     return answer(reply, changeContent(changes as Change[]))
   })
   // ── Exchange (E-141): export as a file, import with preview ─────────────────
   app.post('/api/gm/content/export', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
-    const { selection: selection, images: withImages } = (req.body ?? {}) as { selection?: unknown; images?: unknown }
+    const { selection, images: withImages } = (req.body ?? {}) as { selection?: unknown; images?: unknown }
     const selected = Array.isArray(selection)
       ? (selection as Entry[]).filter((e) => e && (CONTENT_KINDS as readonly string[]).includes(e.kind) && typeof e.id === 'string')
       : allEntries(store.content)
@@ -66,7 +66,7 @@ export function registerContentRoutes(ctx: ServerContext) {
    * with the selection. Existing items are replaced only if selected. Images come with their entries.
    */
   app.post('/api/gm/content/import', { bodyLimit: 200 * 1024 * 1024, preHandler: gmOnly }, async (req, reply) => {
-    const { file: file, take: take, selection: selection } = (req.body ?? {}) as { file?: unknown; take?: unknown; selection?: unknown }
+    const { file, take, selection } = (req.body ?? {}) as { file?: unknown; take?: unknown; selection?: unknown }
     const read = readExchange(file)
     if (typeof read === 'string') return reply.code(400).send({ error: read })
     const preview = read.entries.map((e) => {
@@ -80,7 +80,7 @@ export function registerContentRoutes(ctx: ServerContext) {
       .filter((e) => selected.has(`${e.kind}:${e.id}`) && preview.find((v) => v.kind === e.kind && v.id === e.id)!.status !== 'same')
       .map((e) => ({ kind: e.kind, id: e.id, data: e.data }))
     const check = changes.length ? changeContent(changes, { atMost: 5000, checkOnly: true }) : ({ ok: true } as Result)
-    if (take !== true) return { preview: preview, selection: [...selected], check: check }
+    if (take !== true) return { preview, selection: [...selected], check }
     if (!changes.length) return reply.code(400).send({ error: 'Nichts zu übernehmen.' })
     const r = changeContent(changes, { atMost: 5000 })
     if (!r.ok) return answer(reply, r)

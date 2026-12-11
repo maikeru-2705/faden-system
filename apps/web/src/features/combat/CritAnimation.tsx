@@ -41,7 +41,7 @@ export function critAttackClass(style: CritStyle) {
 }
 
 /** Built-in weapon when no image is uploaded. Handle at (0, 0), blade pointing up. */
-function WeaponIcon({ kind: kind }: { kind: WeaponType }) {
+function WeaponIcon({ kind }: { kind: WeaponType }) {
   switch (kind) {
     case 'sword':
       return (
@@ -114,10 +114,10 @@ export type WeaponMode = 'normal' | 'crit' | 'rest'
 /** Weapon in the fighter's hand; the image can be rotated, moved and scaled in the workshop. */
 export function WeaponInHand({
   preset,
-  kind: kind,
-  images: images,
-  mode: mode,
-  roll: roll = false,
+  kind,
+  images,
+  mode,
+  roll = false,
 }: {
   preset: CritPreset
   kind: WeaponType
@@ -148,17 +148,7 @@ export function WeaponInHand({
 }
 
 /** Projectile from fighter to target (arrow, orb, beam, fireball); flies exactly up to the hit. */
-export function Projectile({
-  style: style,
-  from: from,
-  kind: kind,
-  crit: crit,
-}: {
-  style: CritStyle
-  from: 'left' | 'right'
-  kind: WeaponType
-  crit: boolean
-}) {
+export function Projectile({ style, from, kind, crit }: { style: CritStyle; from: 'left' | 'right'; kind: WeaponType; crit: boolean }) {
   if (!RANGED_STYLES.has(style)) return null
   return (
     <div className={`missile ${crit ? 'crit-missile' : ''} style-${style} from-${from} kind-color-${kind}`} aria-hidden="true">
@@ -168,7 +158,7 @@ export function Projectile({
 }
 
 /** Crit impact on the target: explosion (fireball) or big slash (melee). */
-export function CritImpact({ style: style, target: target, kind: kind }: { style: CritStyle; target: 'left' | 'right'; kind: WeaponType }) {
+export function CritImpact({ style, target, kind }: { style: CritStyle; target: 'left' | 'right'; kind: WeaponType }) {
   if (style === 'explosion') return <div className={`crit-explosion ${target} kind-color-${kind}`} aria-hidden="true" />
   if (RANGED_STYLES.has(style)) return null
   return <div className={`crit-cut ${target} style-${style}`} aria-hidden="true" />
@@ -200,10 +190,10 @@ type PreviewPart = 'ready' | 'windup' | 'hits' | 'charge' | 'crit' | 'critHit'
  */
 export function CritPreview({
   preset,
-  kind: kind,
-  images: images,
+  kind,
+  images,
   start,
-  roll: roll = false,
+  roll = false,
 }: {
   preset: CritPreset
   kind: WeaponType

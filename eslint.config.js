@@ -18,6 +18,9 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-expressions': ['error', { allowShortCircuit: true, allowTernary: true }],
       // `let { a, b } = …` where only one of them is reassigned is fine.
       'prefer-const': ['error', { destructuring: 'all' }],
+      // `{ a: a }` is noise; the rename to English left many of these behind.
+      'no-useless-rename': 'error',
+      'object-shorthand': ['error', 'properties'],
     },
   },
   {

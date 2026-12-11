@@ -8,11 +8,11 @@ import { Symbol } from '../../components/Symbol.tsx'
 type Line = Dialogue['rows'][number]
 
 export function DialoguesEditor({
-  value: value,
-  set: set,
-  characters: characters,
-  enemyName: enemyName,
-  hint: hint,
+  value,
+  set,
+  characters,
+  enemyName,
+  hint,
 }: {
   value: Dialogue[]
   set: (g: Dialogue[]) => void

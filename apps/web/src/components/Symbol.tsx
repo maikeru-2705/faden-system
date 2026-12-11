@@ -59,7 +59,7 @@ const PATHS = {
 
 export type SymbolName = keyof typeof PATHS
 
-export function Symbol({ name, title: trackTitle, size: size = 18 }: { name: SymbolName; title?: string; size?: number }) {
+export function Symbol({ name, title: trackTitle, size = 18 }: { name: SymbolName; title?: string; size?: number }) {
   return (
     <svg
       className="symbol-svg"

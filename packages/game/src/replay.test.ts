@@ -43,14 +43,14 @@ function heroTurn(state: GameState, id: string): Command[] {
           { type: 'wait', id },
         ],
       }
-    const moved = x === hero.x && y === hero.y ? state : apply(state, { type: 'unit/moved', id, x, y, cost: cost })
+    const moved = x === hero.x && y === hero.y ? state : apply(state, { type: 'unit/moved', id, x, y, cost })
     for (const target of enemies) {
       for (const weapon of weaponsOf(c, hero)) {
         const fc = attackForecast(c, moved, id, target.id, weapon)
         if (typeof fc === 'string') continue
         const value = (fc.attacker.damage * fc.attacker.attacks * fc.attacker.hit) / 100
         if (value > best.value) {
-          const attack: Command = { type: 'attack', id, target: target.id, weapon: weapon }
+          const attack: Command = { type: 'attack', id, target: target.id, weapon }
           best = { value, commands: moved === state ? [attack] : [{ type: 'move', id, x, y }, attack] }
         }
       }

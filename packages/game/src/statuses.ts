@@ -49,12 +49,12 @@ export function withStatus(list: StatusEntry[] | undefined, isNew: StatusEntry):
   const old = (list ?? []).find((z) => z.kind === isNew.kind)
   let until = isNew.until
   if (old) until = !old.until || !isNew.until ? undefined : order(old.until) >= order(isNew.until) ? old.until : isNew.until
-  const entry: StatusEntry = { kind: isNew.kind, ...(isNew.source ? { source: isNew.source } : {}), ...(until ? { until: until } : {}) }
+  const entry: StatusEntry = { kind: isNew.kind, ...(isNew.source ? { source: isNew.source } : {}), ...(until ? { until } : {}) }
   return [...(list ?? []).filter((z) => z.kind !== isNew.kind), entry]
 }
 
 /** Statuses after the end of the phase (runde, phase): expired ones drop out. */
 export function afterPhaseEnd(list: StatusEntry[] | undefined, round: number, phase: Side): StatusEntry[] | undefined {
   if (!list?.length) return list
-  return list.filter((z) => !z.until || order(z.until) > order({ round: round, phase }))
+  return list.filter((z) => !z.until || order(z.until) > order({ round, phase }))
 }

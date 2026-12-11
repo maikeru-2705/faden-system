@@ -48,7 +48,7 @@ export class ImageService {
     if (!IMAGE_KEY.test(key)) return undefined
     for (const e of Object.keys(FORMATE) as Extension[]) {
       const path = join(this.dir, `${key}.${e}`)
-      if (existsSync(path)) return { path: path, mime: FORMATE[e], size: statSync(path).size }
+      if (existsSync(path)) return { path, mime: FORMATE[e], size: statSync(path).size }
     }
     return undefined
   }

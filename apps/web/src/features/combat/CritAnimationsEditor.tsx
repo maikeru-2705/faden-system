@@ -89,7 +89,7 @@ export function CritAnimationsEditor() {
       if (!weaponIdOf) return old
       return { ...old, weapons: { ...old.weapons, [weaponIdOf]: preset } }
     })
-    setPreview((v) => (v.target === target ? v : { target: target, id: 0 }))
+    setPreview((v) => (v.target === target ? v : { target, id: 0 }))
     setError(null)
   }
 
@@ -98,7 +98,7 @@ export function CritAnimationsEditor() {
     setData((old) => {
       const weapons = { ...old.weapons }
       delete weapons[weaponIdOf]
-      return { ...old, weapons: weapons }
+      return { ...old, weapons }
     })
   }
 
@@ -193,7 +193,7 @@ export function CritAnimationsEditor() {
   const placementSliders = (preset: CritPreset, target: 'type' | 'weapon') => {
     const placement = { ...CRIT_IMAGE_PLACEMENT_DEFAULT, ...preset.imagePlacement }
     return (
-      <fieldset className="crit-placement" onFocus={() => setPreview((v) => (v.target === target ? v : { target: target, id: 0 }))}>
+      <fieldset className="crit-placement" onFocus={() => setPreview((v) => (v.target === target ? v : { target, id: 0 }))}>
         <legend>
           Lage in der Hand <span className="hint small">(Griff auf den pinken Drehpunkt legen, Klinge nach oben)</span>
         </legend>

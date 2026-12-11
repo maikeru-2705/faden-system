@@ -77,7 +77,7 @@ export function applySessionEvent(s: GameState, ev: SessionEvent): GameState {
       const characters = chapterFromUnits(s)
       const end = {
         ...s,
-        characters: characters,
+        characters,
         encounter: null,
         round: 0,
         phase: 'player' as const,
@@ -95,7 +95,7 @@ export function applySessionEvent(s: GameState, ev: SessionEvent): GameState {
           const remains = e.side === 'player' ? e.status !== 'awaiting_deployment' : e.active && e.status === 'ready' && e.torpor < 4
           if (remains) units[e.id] = freshUnit(e)
         }
-        return { ...end, units: units }
+        return { ...end, units }
       }
       return { ...end, map: null, units: {}, opened: [] }
     }
@@ -109,7 +109,7 @@ export function applySessionEvent(s: GameState, ev: SessionEvent): GameState {
       const crops = { ...s.crops }
       if (ev.crop) crops[ev.key] = ev.crop
       else delete crops[ev.key]
-      return { ...s, crops: crops }
+      return { ...s, crops }
     }
     case 'combat/started':
       return { ...s, deployment: null, targetAnnouncement: true }
@@ -132,13 +132,13 @@ export function applySessionEvent(s: GameState, ev: SessionEvent): GameState {
       // On the exploration map (E-132): the heroes there are fully restored
       const units = { ...s.units }
       for (const [id, hp] of Object.entries(ev.hp ?? {})) if (units[id]) units[id] = { ...units[id]!, hp, maxHp: hp, torpor: 0 }
-      return { ...s, characters: characters, units: units }
+      return { ...s, characters, units }
     }
     case 'assignment/set': {
       const units = { ...s.units }
       const id = `figur:${ev.character}`
       if (units[id]) units[id] = { ...units[id]!, playerId: ev.player }
-      return { ...s, assignment: { ...s.assignment, [ev.character]: ev.player }, units: units }
+      return { ...s, assignment: { ...s.assignment, [ev.character]: ev.player }, units }
     }
     case 'check':
       return ev.request ? { ...s, checkRequests: (s.checkRequests ?? []).filter((a) => a.id !== ev.request) } : s

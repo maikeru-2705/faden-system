@@ -117,13 +117,13 @@ function startClass() {
   const weapon = [...content.weapons.values()]
     .filter((w) => w.kind === kind && !w.natural && !w.spell)
     .sort((a, b) => RANKS.indexOf(a.rank) - RANKS.indexOf(b.rank))[0]
-  return { classId: classId, kind: kind, weapon: weapon }
+  return { classId, kind, weapon }
 }
 
 /** Empty character that already satisfies the creation rules (12 points, 350 % growth, aptitudes 16). */
 function emptyCharacter(k: Category): Character {
   const E = CREATION
-  const { classId: classId, kind: kind, weapon: weapon } = startClass()
+  const { classId, kind, weapon } = startClass()
   const base = Object.fromEntries(
     STAT_KEYS.map((s) => [s, s === 'hp' ? E.baseline.hp : E.baseline.other + (['str', 'mag', 'spd', 'dex', 'def', 'res'].includes(s) ? 2 : 0)]),
   ) as Character['base']
@@ -138,9 +138,9 @@ function emptyCharacter(k: Category): Character {
     description: '',
     path: [classId.id],
     level: 1,
-    base: base,
-    growthRates: growthRates,
-    aptitudes: aptitudes,
+    base,
+    growthRates,
+    aptitudes,
     personal: personal?.id ?? '',
     extraAbilities: [],
     ranks: { [kind]: weapon?.rank ?? 'E' },
@@ -152,7 +152,7 @@ function emptyCharacter(k: Category): Character {
 /** Empty enemy template: stats like a freshly created character, one tier of the line. */
 function emptyEnemy(k: Category): Enemy {
   const f = emptyCharacter(k)
-  const { classId: classId, weapon: weapon } = startClass()
+  const { classId, weapon } = startClass()
   return {
     id: '',
     name: '',
@@ -178,12 +178,12 @@ const list = (v: string) =>
     .filter(Boolean)
 
 export function CharactersEditor({
-  contentVersion: contentVersion,
+  contentVersion,
   state: gameState,
-  me: me,
-  command: command,
-  images: images,
-  playerNames: playerNames,
+  me,
+  command,
+  images,
+  playerNames,
 }: {
   contentVersion: number
   state: GameState
@@ -290,7 +290,7 @@ export function CharactersEditor({
     if (!checked.success)
       return setMessage({ text: 'Die Eingaben passen noch nicht.', problems: checked.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`) })
     try {
-      await api.saveContent([{ kind: kind, id: nid, data: checked.data }])
+      await api.saveContent([{ kind, id: nid, data: checked.data }])
       setIsNew(false)
       setId(nid)
       setMessage({ text: `Gespeichert („${nid}“). Gilt ab der nächsten Begegnung.`, good: true })
@@ -308,7 +308,7 @@ export function CharactersEditor({
   const remove = async () => {
     if (!current) return
     try {
-      await api.saveContent([{ kind: kind, id: current.id, data: null }])
+      await api.saveContent([{ kind, id: current.id, data: null }])
       setId(null)
       setMessage({ text: `„${current.name}“ gelöscht.`, good: true })
     } catch (err) {
@@ -385,7 +385,7 @@ export function CharactersEditor({
             </ul>
           )}
         </div>
-        {groups.map(({ k, entries: entries, total: total }) => (
+        {groups.map(({ k, entries, total }) => (
           <div key={k.id} className="category-group" style={{ '--category': k.color } as CSSProperties}>
             <div className="category-header">
               <button className="category-toggle" aria-expanded={!closed.has(k.id)} onClick={() => toggle(k.id)}>
@@ -599,7 +599,7 @@ export function CharactersEditor({
 // ── Building blocks ────────────────────────────────────────────────────────────────
 
 /** Choose the category of a character or template (only categories of the same kind). */
-function CategorySelect({ kind: kind, value: value, set: set }: { kind: Category['kind']; value: string; set: (k: string) => void }) {
+function CategorySelect({ kind, value, set }: { kind: Category['kind']; value: string; set: (k: string) => void }) {
   const fitting = categoriesSorted().filter((k) => k.kind === kind)
   return (
     <select value={value} onChange={(e) => set(e.target.value)}>
@@ -614,24 +614,12 @@ function CategorySelect({ kind: kind, value: value, set: set }: { kind: Category
 }
 
 /** Create or change a category: name, kind (only while empty), color, order, delete (only when empty). */
-function CategoryForm({
-  k,
-  count: count,
-  all: all,
-  done: done,
-  report: report,
-}: {
-  k: Category | null
-  count: number
-  all: Category[]
-  done: () => void
-  report: (m: Notice) => void
-}) {
+function CategoryForm({ k, count, all, done, report }: { k: Category | null; count: number; all: Category[]; done: () => void; report: (m: Notice) => void }) {
   const [name, setName] = useState(k?.name ?? '')
   const [kind, setKind] = useState<Category['kind']>(k?.kind ?? 'template')
   const [color, setColor] = useState(k?.color ?? '#8a8f98')
   const error = (err: unknown) => report({ text: (err as Error).message, problems: err instanceof ApiError ? err.problemList : undefined })
-  const data = (x: Category, order = x.order) => ({ name: x.name, kind: x.kind, color: x.color, order: order })
+  const data = (x: Category, order = x.order) => ({ name: x.name, kind: x.kind, color: x.color, order })
   const save = async () => {
     if (!name.trim()) return report({ text: 'Bitte einen Namen für die Kategorie eingeben.' })
     const id =
@@ -642,7 +630,7 @@ function CategoryForm({
       )
     const order = k?.order ?? Math.max(0, ...all.map((x) => x.order)) + 1
     try {
-      await api.saveContent([{ kind: 'categories', id, data: { name: name.trim(), kind: kind, color: color, order: order } }])
+      await api.saveContent([{ kind: 'categories', id, data: { name: name.trim(), kind, color, order } }])
       report({ text: k ? `Kategorie „${name.trim()}“ gespeichert.` : `Kategorie „${name.trim()}“ angelegt.`, good: true })
       done()
     } catch (err) {
@@ -728,7 +716,7 @@ function CategoryForm({
   )
 }
 
-function Tile({ title: trackTitle, children, wide: wide, help: helpText }: { title: string; children: ReactNode; wide?: boolean; help?: string }) {
+function Tile({ title: trackTitle, children, wide, help: helpText }: { title: string; children: ReactNode; wide?: boolean; help?: string }) {
   return (
     <label className={wide ? 'wide' : ''}>
       {trackTitle}
@@ -738,7 +726,7 @@ function Tile({ title: trackTitle, children, wide: wide, help: helpText }: { tit
   )
 }
 
-function Card({ title: trackTitle, children, hint: hint }: { title: string; children: ReactNode; hint?: string }) {
+function Card({ title: trackTitle, children, hint }: { title: string; children: ReactNode; hint?: string }) {
   return (
     <fieldset className="workshop-card">
       <legend>{trackTitle}</legend>
@@ -750,12 +738,12 @@ function Card({ title: trackTitle, children, hint: hint }: { title: string; chil
 
 /** Table of the nine stats: base and growth (same for heirs and enemies). */
 function StatsTable({
-  base: base,
-  growthRates: growthRates,
-  setBase: setBase,
-  setGrowthRates: setGrowthRates,
-  result: result,
-  limit: limit,
+  base,
+  growthRates,
+  setBase,
+  setGrowthRates,
+  result,
+  limit,
 }: {
   base: Record<string, number>
   growthRates: Record<string, number>
@@ -832,12 +820,12 @@ type Option = { id: string; name: string; text?: string; marker?: string }
  * that shows matching entries to add (Enter takes the first). Replaces the long checkbox lists.
  */
 function ChipSelect({
-  options: options,
-  selected: selected,
-  set: set,
+  options,
+  selected,
+  set,
   max,
-  empty: empty,
-  placeholder: placeholder,
+  empty,
+  placeholder,
 }: {
   options: Option[]
   selected: readonly string[]
@@ -1285,7 +1273,7 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
         <LineList
           rows={sb.story.map((g) => [g.when, g.text])}
           title={['Wann', 'Was']}
-          set={(z) => setSb({ story: z.map(([when, text]) => ({ when: when, text })) })}
+          set={(z) => setSb({ story: z.map(([when, text]) => ({ when, text })) })}
         />
       </Card>
       <Card title="Wichtige Gegenstände">
@@ -1312,7 +1300,7 @@ const SOURCE_NAME: Record<string, string> = {
 function LineList({
   rows: lines,
   title: trackTitle,
-  set: set,
+  set,
 }: {
   rows: Array<[string, string]>
   title: [string, string]
@@ -1401,7 +1389,7 @@ function CombatPreview({ u, mov }: { u: CombatUnit; mov?: number }) {
   )
 }
 
-function HeirPreview({ f, image: image }: { f: Character; image?: number }) {
+function HeirPreview({ f, image }: { f: Character; image?: number }) {
   let contentData: ReactNode
   try {
     const c = withCharacter(f)

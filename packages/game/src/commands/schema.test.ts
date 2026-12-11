@@ -16,7 +16,7 @@ describe('parseCommand', () => {
     { type: 'training', character: 'bram', kind: 'cavalry', amount: 10 },
     { type: 'submit_character', creation: emptyCreation() },
   ])('accepts $typ', (command) => {
-    expect(parseCommand(command)).toEqual({ ok: true, command: command })
+    expect(parseCommand(command)).toEqual({ ok: true, command })
   })
 
   it.each([

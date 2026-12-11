@@ -14,12 +14,12 @@ type Bonus = Extract<Fx, { type: 'combat' }>['bonus']
 type Cond = Extract<Fx, { type: 'combat' }>['condition']
 
 const f = (id: string, name: string, source: In['source'], description: string, ...effects: Fx[]): In => ({
-  id, name, source: source, description: description, effects: effects,
+  id, name, source, description, effects,
 })
 /** Ability with model and name source. */
 const wpn = (en: string, name: 'übersetzt' | '3H' | 'FW' = 'übersetzt') => (s: In): In => ({ ...s, origin: `FW (${en}), Name ${name}` })
-const combat = (bonus: Bonus, condition?: Cond): Fx => ({ type: 'combat', bonus, ...(condition ? { condition: condition } : {}) })
-const withValue = (...weaponType: WeaponType[]) => ({ weaponType: weaponType })
+const combat = (bonus: Bonus, condition?: Cond): Fx => ({ type: 'combat', bonus, ...(condition ? { condition } : {}) })
+const withValue = (...weaponType: WeaponType[]) => ({ weaponType })
 const ATTACK = { initiated: true }
 const DEFENDED = { initiated: false }
 const MAGIC: WeaponType[] = ['wish_magic', 'will_magic']
@@ -109,8 +109,8 @@ const RANK_ID_PART: Record<WeaponType, string> = {
 }
 const rf = (kind: WeaponType, rankValue: 'D' | 'C' | 'B' | 'A' | 'S', name: string, text: string, origin: string, ...effects: Fx[]): In => ({
   ...f(`rang_${RANK_ID_PART[kind]}_${rankValue.toLowerCase()}`, name, 'weapon_rank', text, ...effects),
-  weaponRank: { kind: kind, rank: rankValue },
-  origin: origin,
+  weaponRank: { kind, rank: rankValue },
+  origin,
 })
 const WEAPON_RANK: Array<['D' | 'C' | 'B' | 'A' | 'S', Bonus]> = [
   ['D', { hit: 3 }],
@@ -145,7 +145,7 @@ const weaponRank: In[] = (Object.keys(KIND_NAME) as WeaponType[]).flatMap((kind)
 
 // ── Personal abilities (chosen at creation, 02 §2; lines, E-123) ──
 /** Level ability of a personal line: from level 20 or 35, goes into the slots. */
-const startAt = (from: string, level: number) => (s: In): In => ({ ...s, level: { from: from, startAt: level } })
+const startAt = (from: string, level: number) => (s: In): In => ({ ...s, level: { from, startAt: level } })
 /** Old personal ability: stays for existing characters but is no longer selectable. */
 const old = (s: In): In => ({ ...s, notSelectable: true })
 const P = 'personal'

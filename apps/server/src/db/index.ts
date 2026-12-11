@@ -299,7 +299,7 @@ export class Database {
     try {
       for (const e of events) {
         const r = insert.run(time, from, JSON.stringify(e), commandId)
-        stored.push({ seq: Number(r.lastInsertRowid), time: time, from: from, event: e })
+        stored.push({ seq: Number(r.lastInsertRowid), time, from, event: e })
       }
       this.db.exec('COMMIT')
     } catch (err) {

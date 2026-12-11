@@ -55,12 +55,12 @@ export function useCombatDialogues(log: StoredEvent[], gameState: GameState, ima
     setQueue((s) => [...s, ...dialogues])
   }, [log, gameState, images])
   const further = useCallback(() => setQueue((s) => s.slice(1)), [])
-  return { current: queue[0] ?? null, further: further }
+  return { current: queue[0] ?? null, further }
 }
 
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export function CombatDialogue({ dialogue: dialogue, done: done }: { dialogue: RunningDialogue; done: () => void }) {
+export function CombatDialogue({ dialogue, done }: { dialogue: RunningDialogue; done: () => void }) {
   const [i, setI] = useState(0)
   const [visible, setVisible] = useState(0)
   const line = dialogue.rows[i]!

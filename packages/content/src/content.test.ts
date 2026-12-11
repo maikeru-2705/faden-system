@@ -13,11 +13,7 @@ import { enemyUnit, characterUnit, characterAbilities, learnedAbilities, learned
 
 // Heirs, companions, enemy templates and categories have lived in inhalte/ since E-135
 type Entry = { id: string; growthRates: Record<string, number> } & Record<string, unknown>
-const {
-  characters: heirs,
-  enemies: enemy,
-  categories: categories,
-} = loadContentFiles() as unknown as { characters: Entry[]; enemies: Entry[]; categories: unknown[] }
+const { characters: heirs, enemies: enemy, categories } = loadContentFiles() as unknown as { characters: Entry[]; enemies: Entry[]; categories: unknown[] }
 
 describe('Core data', () => {
   const c = loadCoreContent()
@@ -127,7 +123,7 @@ describe('Abilities and combat arts', () => {
   it('an equipped ability that is not learned is a data error', () => {
     const raw = coreWithCharacters()
     const characters = (raw.characters as Array<Record<string, unknown>>).map((f) => (f.id === 'bram' ? { ...f, equipped: ['crescendo'] } : f))
-    expect(() => loadContent({ ...raw, characters: characters })).toThrow(/crescendo ist nicht gelernt/)
+    expect(() => loadContent({ ...raw, characters })).toThrow(/crescendo ist nicht gelernt/)
   })
 
   it('class ability takes effect: Klingentänzer mercenary has crit +3 with a sword', () => {
@@ -157,11 +153,11 @@ describe('Reference check', () => {
   it('reports unknown predecessors, weapons and wrong weapon types', () => {
     const broken = {
       classes: [...classes, { ...classes[2]!, id: 'kaputt', from: ['does_not_exist'] }],
-      weapons: weapons,
-      terrain: terrain,
-      abilities: abilities,
-      combatArts: combatArts,
-      categories: categories,
+      weapons,
+      terrain,
+      abilities,
+      combatArts,
+      categories,
       enemies: [...enemy, { ...enemy[0]!, id: 'falsch', line: [{ fromLevel: 1, classId: 'rekrut', weapon: 'funke' }] }],
     }
     try {
@@ -241,13 +237,13 @@ describe('Heirs (one-shot, E-52)', () => {
     const broken = { ...heirs[0]!, id: 'kaputt', growthRates: { ...heirs[0]!.growthRates, cha: 95 } }
     expect(() =>
       loadContent({
-        classes: classes,
-        weapons: weapons,
-        terrain: terrain,
+        classes,
+        weapons,
+        terrain,
         enemies: enemy,
-        abilities: abilities,
-        combatArts: combatArts,
-        categories: categories,
+        abilities,
+        combatArts,
+        categories,
         characters: [broken],
       }),
     ).toThrow(/Wachstum/)
@@ -295,18 +291,18 @@ describe('Maps and encounters (one-shot)', () => {
   })
 
   it('reports enemies on impassable cells', () => {
-    const { maps: maps, encounters: encounters } = loadContentFiles()
+    const { maps, encounters } = loadContentFiles()
     const broken = { ...(encounters[0] as object), id: 'kaputt', enemies: [{ template: 'geschriebener_soldat', level: 35, tile: [0, 0] as [number, number] }] }
     expect(() =>
       loadContent({
-        classes: classes,
-        weapons: weapons,
-        terrain: terrain,
+        classes,
+        weapons,
+        terrain,
         enemies: enemy,
-        abilities: abilities,
-        combatArts: combatArts,
-        categories: categories,
-        maps: maps,
+        abilities,
+        combatArts,
+        categories,
+        maps,
         encounters: [broken],
       }),
     ).toThrow(/nicht betretbar/)
@@ -338,7 +334,7 @@ describe('Companions Lio and Jorin (E-129)', () => {
     for (const gameState of states) {
       it(`${id} auf Stufe ${gameState.level} (${gameState.when}) ist regelgerecht`, () => {
         const characters = (raw.characters as Array<{ id: string }>).map((f) => (f.id === id ? companionsOn(f as never, gameState) : f))
-        const c = loadContent({ ...raw, characters: characters })
+        const c = loadContent({ ...raw, characters })
         expect(c.characters.get(id)!.level).toBe(gameState.level)
         expect(c.characters.get(id)!.companion).toBe(true)
         expect(characterAbilities(c, id)).toContain('halt_der_ersten')

@@ -22,22 +22,22 @@ afterEach(async () => {
 
 const fixturesInDb = (db: Database) => {
   const t = loadContentFiles()
-  db.writeContent(CONTENT_KINDS.flatMap((kind) => (t[kind] as Array<{ id: string }>).map((x) => ({ kind: kind, id: x.id, data: x }))))
+  db.writeContent(CONTENT_KINDS.flatMap((kind) => (t[kind] as Array<{ id: string }>).map((x) => ({ kind, id: x.id, data: x }))))
 }
 async function round(db: Database, imageDir?: string) {
   await setGmPassword(db, PASSWORD)
-  const app = await buildApp({ db, ...(imageDir ? { imageDir: imageDir } : {}) })
+  const app = await buildApp({ db, ...(imageDir ? { imageDir } : {}) })
   open.push(app)
   const r = await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } })
   const gm = `${COOKIE}=${r.cookies.find((c) => c.name === COOKIE)!.value}`
-  return { app, gm: gm }
+  return { app, gm }
 }
 
 describe('Content in the database (E-141)', () => {
   it('a fresh server starts empty; stored content survives a restart', async () => {
     const path = join(mkdtempSync(join(tmpdir(), 'faden-db-')), 'faden.db')
     const db1 = new Database(path)
-    const { app, gm: gm } = await round(db1)
+    const { app, gm } = await round(db1)
     const map = { name: 'Wiese', legend: { '.': 'ebene' }, rows: ['..', '..'], zones: [], description: '' }
     expect((await app.inject({ method: 'PUT', url: '/api/gm/maps/wiese', payload: map, headers: { cookie: gm } })).statusCode).toBe(200)
     await app.close()
@@ -87,19 +87,19 @@ describe('Exchange: export and import (E-141)', () => {
     const b = await round(new Database(':memory:'), targetImages)
     const imp = (payload: object) => b.app.inject({ method: 'POST', url: '/api/gm/content/import', payload, headers: { cookie: b.gm } })
     expect((await imp({ file: { format: 'etwas' } })).statusCode).toBe(400)
-    const preview = (await imp({ file: file })).json()
+    const preview = (await imp({ file })).json()
     expect(preview.preview.every((v: { status: string }) => v.status === 'new')).toBe(true)
     expect(preview.check.ok).toBe(true)
     expect(readdirSync(targetImages)).toEqual([])
-    const taken = await imp({ file: file, take: true })
+    const taken = await imp({ file, take: true })
     expect(taken.statusCode).toBe(200)
     expect(taken.json()).toMatchObject({ ok: true, taken: preview.preview.length, imageError: [] })
     expect(readdirSync(targetImages)).toEqual(['karte_traeumergaerten.png'])
 
     // Once more: all the same, nothing to do
-    const again = (await imp({ file: file })).json()
+    const again = (await imp({ file })).json()
     expect(again.preview.every((v: { status: string }) => v.status === 'same')).toBe(true)
-    expect((await imp({ file: file, take: true })).statusCode).toBe(400)
+    expect((await imp({ file, take: true })).statusCode).toBe(400)
 
     // Changed map: "existing", replaced only if selected
     const changed = structuredClone(file)

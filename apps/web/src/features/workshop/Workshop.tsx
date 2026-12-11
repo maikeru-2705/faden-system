@@ -10,12 +10,12 @@ import type { MusicData } from '../../lib/useGame.ts'
 import type { Command, GameState } from '@faden/game'
 
 export function Workshop({
-  contentVersion: contentVersion,
-  startInGame: startInGame,
+  contentVersion,
+  startInGame,
   state: gameState,
-  images: images,
-  music: music,
-  command: command,
+  images,
+  music,
+  command,
 }: {
   contentVersion: number
   startInGame: (encounter: string) => void

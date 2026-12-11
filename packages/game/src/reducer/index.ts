@@ -23,7 +23,7 @@ function withoutTurns(s: GameState): GameState {
       units[id] = { ...e, hasMoved: false, hasActed: false, moved: 0, before: null }
     } else units[id] = e
   }
-  return changed ? { ...s, units: units } : s
+  return changed ? { ...s, units } : s
 }
 
 /**

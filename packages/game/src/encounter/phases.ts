@@ -65,7 +65,7 @@ function changePhaseWithoutMarker(c: Content, gameState: GameState): GameEvent[]
     }
     isDowned.push({ id: e.id, downedState: statusEntry, torpor, active, status })
   }
-  const out: GameEvent[] = [{ type: 'phase/changed', phase, round: round, downed: isDowned }]
+  const out: GameEvent[] = [{ type: 'phase/changed', phase, round, downed: isDowned }]
   const afterChange = apply(gameState, out[0]!)
   const effects = phaseEffects(c, afterChange, phase)
   if (effects.length) out.push({ type: 'phase/effects', changes: effects })

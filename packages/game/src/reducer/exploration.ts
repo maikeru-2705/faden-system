@@ -48,7 +48,7 @@ export function applyExplorationEvent(s: GameState, ev: ExplorationEvent): GameS
       return { ...s, units: { ...s.units, [ev.unit.id]: ev.unit } }
     case 'marker/removed': {
       const { [ev.id]: _gone, ...units } = s.units
-      return { ...s, units: units }
+      return { ...s, units }
     }
     case 'exploration/ended':
       return { ...s, characters: chapterFromUnits(s), encounter: null, map: null, round: 0, units: {}, opened: [], clouds: [], exploration: null }

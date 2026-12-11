@@ -31,7 +31,7 @@ describe('workshop tools', () => {
 
   it('if a terrain type is missing from the legend, a free character is added', () => {
     const k = { ...base(), legend: { '.': 'ebene' } }
-    const { map: map, char: char } = charFor(k, 'wald')
+    const { map, char } = charFor(k, 'wald')
     expect(char).toBe('W')
     expect(map.legend.W).toBe('wald')
     const second = charFor({ ...k, legend: { '.': 'ebene', W: 'mauer' } }, 'wald')
@@ -103,7 +103,7 @@ describe('workshop tools', () => {
       ],
       reinforcement: [{ round: 2, template: 'a', level: 1, count: 1, tiles: [[3, 0]] }],
     } as unknown as Encounter
-    const { encounter: encounter, removed: removed } = moveEncounter(b, 1, 0, 4, 3)
+    const { encounter, removed } = moveEncounter(b, 1, 0, 4, 3)
     expect(encounter.enemies.map((g) => g.tile)).toEqual([[1, 0]])
     expect(removed).toEqual(['Bert'])
     expect(encounter.reinforcement[0]!.tiles).toEqual([])

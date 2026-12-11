@@ -12,7 +12,7 @@ const k = (inf: number | null, arm: number | null, cav: number | null, fl: numbe
   armored: arm,
   cavalry: cav,
   flier: fl,
-  beast: beast,
+  beast,
 })
 const none = { avoid: 0, def: 0, res: 0 }
 

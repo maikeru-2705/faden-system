@@ -15,7 +15,7 @@ type SoundFile = { file: string; sound: string; v: number }
 
 const soundLabel = (name: string) => SOUND_LABELS[name as SoundName] ?? name
 
-export function Settings({ open: open, isGm: isGm, close: close }: { open: boolean; isGm: boolean; close: () => void }) {
+export function Settings({ open, isGm, close }: { open: boolean; isGm: boolean; close: () => void }) {
   const [setting, setSetting] = useState<SoundFile[]>([])
   const [sound, setSound] = useState<SoundSelect>('hit')
   const [message, setMessage] = useState<string | null>(null)

@@ -7,9 +7,9 @@ import { CHECK_DIFFICULTY_LABEL } from '@faden/content'
 
 export function CheckRequests({
   state: gameState,
-  me: me,
-  command: command,
-  message: message,
+  me,
+  command,
+  message,
 }: {
   state: GameState
   me: Me

@@ -148,7 +148,7 @@ export function useMapView(width: number, height: number, opt: ViewOptions = {})
     zoomIn: () => zoom(1 / 1.3),
     zoomOut: () => zoom(1.3),
     fit: () => setBox({ x: 0, y: 0, w: width, h: height }),
-    svgPoint: svgPoint,
+    svgPoint,
     handler,
     /** How many pointers are currently pressed (two fingers = zoom, not paint). */
     pointerCount: () => pointers.current.size,

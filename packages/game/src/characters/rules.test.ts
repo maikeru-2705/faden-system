@@ -66,7 +66,7 @@ function game(commands: Array<[Actor, Command]>, rng = seededRng(7), start: Game
     for (const e of r.events) gameState = apply(gameState, e)
     all.push(...r.events)
   }
-  return { state: gameState, all: all }
+  return { state: gameState, all }
 }
 const attempt = (gameState: GameState, a: Actor, b: Command) => executeCommand(c, gameState, a, b, seededRng(1))
 
@@ -274,7 +274,7 @@ describe('Camp: class change and inventory (E-73)', () => {
   })
 
   it('Rückgängig (undo): state without the last event is the state before', () => {
-    const { all: all } = game([...released(), [GM_ROLE, { type: 'grant_exp', characters: ['sf_mira_falk'], amount: 150 }]])
+    const { all } = game([...released(), [GM_ROLE, { type: 'grant_exp', characters: ['sf_mira_falk'], amount: 150 }]])
     const before = build(all.slice(0, -1))
     const withoutLevelUp = build(all.slice(0, -2))
     expect(before.characters.sf_mira_falk!.level).toBe(1)
@@ -298,11 +298,11 @@ describe('Learning and equipping abilities and combat arts (E-111, E-112)', () =
   }
 
   it('rank D and C in training: arts and weapon rank ability are learned and reported; automatically equipped without a choice', () => {
-    let { state: gameState, all: all } = game([...released(), [GM_ROLE, { type: 'training', character: 'sf_mira_falk', kind: 'sword', amount: 20 }]])
+    let { state: gameState, all } = game([...released(), [GM_ROLE, { type: 'training', character: 'sf_mira_falk', kind: 'sword', amount: 20 }]])
     expect(learned(all)).toEqual([expect.objectContaining({ arts: ['zornesschlag', 'nebelschlitzer'], reason: 'Training im Lager' })])
     let chr = withCharacters(c, gameState.characters).characters.get('sf_mira_falk')!
     expect(chr.combatArts).toEqual(['zornesschlag', 'nebelschlitzer'])
-    ;({ state: gameState, all: all } = game(
+    ;({ state: gameState, all } = game(
       [
         [GM_ROLE, { type: 'training', character: 'sf_mira_falk', kind: 'sword', amount: 20 }],
         [GM_ROLE, { type: 'training', character: 'sf_mira_falk', kind: 'sword', amount: 10 }],
@@ -373,10 +373,7 @@ describe('Learning and equipping abilities and combat arts (E-111, E-112)', () =
   })
 
   it('The GM grants and withdraws; class abilities not; players may not; lore applies without a slot', () => {
-    let { state: gameState, all: all } = game([
-      ...released(),
-      [GM_ROLE, { type: 'grant_ability', character: 'sf_mira_falk', kind: 'ability', id: 'crescendo' }],
-    ])
+    let { state: gameState, all } = game([...released(), [GM_ROLE, { type: 'grant_ability', character: 'sf_mira_falk', kind: 'ability', id: 'crescendo' }]])
     expect(learned(all)).toEqual([expect.objectContaining({ abilities: ['crescendo'] })])
     expect(withCharacters(c, gameState.characters).characters.get('sf_mira_falk')!.equipped).toContain('crescendo')
     ;({ state: gameState } = game(
@@ -453,7 +450,7 @@ describe('Heirs: slots, granting, withdrawing (E-115)', () => {
   })
 
   it('Granting records the slots, puts new things into free slots; withdrawing takes it out again', () => {
-    let { state: gameState, all: all } = game([
+    let { state: gameState, all } = game([
       [GM_ROLE, { type: 'equip_abilities', character: 'ysolde', abilities: ['lied_des_mutes'], arts: [] }],
       [GM_ROLE, { type: 'grant_ability', character: 'ysolde', kind: 'ability', id: 'crescendo' }],
     ])
@@ -466,7 +463,7 @@ describe('Heirs: slots, granting, withdrawing (E-115)', () => {
     ))
     expect(ysolde(gameState).equipped).toEqual(['lied_des_mutes'])
     // Without a choice of its own: the data slots are recorded on granting (full slots stay full)
-    ;({ state: gameState, all: all } = game([[GM_ROLE, { type: 'grant_ability', character: 'bram', kind: 'art', id: 'rasender_hieb' }]]))
+    ;({ state: gameState, all } = game([[GM_ROLE, { type: 'grant_ability', character: 'bram', kind: 'art', id: 'rasender_hieb' }]]))
     expect(all.map((e) => e.type)).toEqual(['character/equipped', 'character/granted', 'character/learned'])
     expect(withCharacters(c, gameState.characters, gameState.heirSlots).characters.get('bram')!.combatArts).toEqual(c.characters.get('bram')!.combatArts)
     // Players may not grant

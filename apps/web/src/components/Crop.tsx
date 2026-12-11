@@ -26,7 +26,7 @@ export function critImage(base: string, images: Record<string, number>, gameStat
   const crit = `krit_${base}`
   const key = images[crit] ? crit : images[base] ? base : null
   if (!key) return null
-  return { key: key, url: `/api/images/${key}?v=${images[key]}`, crop: gameState.crops?.[key] ?? null }
+  return { key, url: `/api/images/${key}?v=${images[key]}`, crop: gameState.crops?.[key] ?? null }
 }
 
 /**
@@ -43,7 +43,7 @@ export function dialogueImage(base: string, images: Record<string, number>, game
     key: base,
     url: `/api/images/${base}?v=${images[base]}`,
     crop: gameState.crops?.[cropKey] ?? null,
-    cropKey: cropKey,
+    cropKey,
   }
 }
 
@@ -51,8 +51,8 @@ export function dialogueImage(base: string, images: Record<string, number>, game
 export function CropPicker({
   url,
   start,
-  save: save,
-  close: close,
+  save,
+  close,
   title: trackTitle = 'Krit-Ausschnitt',
 }: {
   url: string
@@ -183,11 +183,11 @@ export function CropPicker({
  * choose the crop. `basis` is the portrait key ("figur_ysolde", "gegner_soldat").
  */
 export function CritImageManager({
-  base: base,
-  images: images,
+  base,
+  images,
   state: gameState,
-  command: command,
-  message: message,
+  command,
+  message,
 }: {
   base: string
   images: Record<string, number>

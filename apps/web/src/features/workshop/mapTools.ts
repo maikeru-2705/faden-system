@@ -22,7 +22,7 @@ export function charFor(k: GameMap, terrain: string): { map: GameMap; char: stri
   const standardValue = Object.entries(DEFAULT_LEGEND).find(([, g]) => g === terrain)?.[0]
   const char = standardValue && !(standardValue in k.legend) ? standardValue : [...RESERVE].find((c) => !(c in k.legend))
   if (!char) throw new Error('Die Legende ist voll.')
-  return { map: { ...k, legend: { ...k.legend, [char]: terrain } }, char: char }
+  return { map: { ...k, legend: { ...k.legend, [char]: terrain } }, char }
 }
 
 export const terrainAt = (k: GameMap, [x, y]: Tile): string | undefined => {
@@ -32,7 +32,7 @@ export const terrainAt = (k: GameMap, [x, y]: Tile): string | undefined => {
 
 /** Sets the tiles to a terrain. Tiles outside are ignored. */
 export function paint(k: GameMap, tiles: Tile[], terrain: string): GameMap {
-  const { map: map, char: char } = charFor(k, terrain)
+  const { map, char } = charFor(k, terrain)
   const lines = map.rows.map((z) => [...z])
   let changed = false
   for (const f of tiles) {
@@ -80,7 +80,7 @@ export interface Edges {
 }
 
 export function resize(k: GameMap, r: Edges, fillTerrain: string): GameMap {
-  const { map: map, char: char } = charFor(k, fillTerrain)
+  const { map, char } = charFor(k, fillTerrain)
   const oldWidth = widthOf(map)
   const newWidth = oldWidth + r.left + r.right
   const newHeight = heightOf(map) + r.top + r.bottom
@@ -120,7 +120,7 @@ export function moveEncounter(b: Encounter, dx: number, dy: number, width: numbe
     .map((g) => ({ ...g, tile: [g.tile[0] + dx, g.tile[1] + dy] as Tile }))
     .filter((g) => (inside(g.tile) ? true : (removed.push(g.name ?? g.template), false)))
   const reinforcement = b.reinforcement.map((v) => ({ ...v, tiles: v.tiles.map(([x, y]) => [x + dx, y + dy] as Tile).filter(inside) }))
-  return { encounter: { ...b, enemies: enemy, reinforcement: reinforcement }, removed: removed }
+  return { encounter: { ...b, enemies: enemy, reinforcement }, removed }
 }
 
 /** Adds a tile to the zone or removes it again. */
@@ -141,12 +141,12 @@ export function toggleObject(k: GameMap, tile: Tile, isNew: Omit<MapObject, 'til
   if (!onField(k, tile)) return k
   const here = k.objects.findIndex((o) => o.tile[0] === tile[0] && o.tile[1] === tile[1])
   if (here >= 0) return { ...k, objects: k.objects.filter((_, i) => i !== here) }
-  return { ...k, objects: [...k.objects, { ...isNew, tile: tile }] }
+  return { ...k, objects: [...k.objects, { ...isNew, tile }] }
 }
 
 export function emptyMap(id: string, name: string, width: number, height: number, terrain = 'ebene'): GameMap {
   const empty: GameMap = { id, name, kind: 'combat', tileMeters: 3, legend: { ...DEFAULT_LEGEND }, rows: ['.'], objects: [], zones: [], description: '' }
-  const { map: map, char: char } = charFor(empty, terrain)
+  const { map, char } = charFor(empty, terrain)
   return { ...map, rows: Array.from({ length: height }, () => char.repeat(width)) }
 }
 

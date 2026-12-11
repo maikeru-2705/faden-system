@@ -56,13 +56,13 @@ export function registerGameSocket(ctx: ServerContext) {
       socket.close(4401, 'nicht angemeldet')
       return
     }
-    const v: Connection = { socket, me: me }
+    const v: Connection = { socket, me }
     connections.add(v)
     alive.set(socket, true)
     socket.on('pong', () => alive.set(socket, true))
     send(v, {
       type: 'welcome',
-      me: me,
+      me,
       state: stateFor(me),
       events: logFor(me),
       content: contentFor(me),
@@ -93,26 +93,26 @@ export function registerGameSocket(ctx: ServerContext) {
         return send(v, { type: 'pong', ...(typeof t === 'number' ? { t } : {}), now: Date.now() })
       }
       if (msgText.type === 'music') {
-        if (current.role !== 'gm') return send(v, { type: 'error', text: 'Die Musik steuert die Spielleitung.', request: request })
-        if (!music) return send(v, { type: 'error', text: 'Musik ist nicht eingerichtet.', request: request })
+        if (current.role !== 'gm') return send(v, { type: 'error', text: 'Die Musik steuert die Spielleitung.', request })
+        if (!music) return send(v, { type: 'error', text: 'Musik ist nicht eingerichtet.', request })
         const f = music.action((msgText as { action?: MusicAction }).action as MusicAction)
-        return send(v, f ? { type: 'error', text: f, request: request } : { type: 'ok', request: request })
+        return send(v, f ? { type: 'error', text: f, request } : { type: 'ok', request })
       }
       if (msgText.type === 'undo') {
-        if (current.role !== 'gm') return send(v, { type: 'error', text: 'Nur die Spielleitung kann zurücknehmen.', request: request })
-        if (db.undoLastCommand() === 0) return send(v, { type: 'error', text: 'Nichts zum Zurücknehmen.', request: request })
+        if (current.role !== 'gm') return send(v, { type: 'error', text: 'Nur die Spielleitung kann zurücknehmen.', request })
+        if (db.undoLastCommand() === 0) return send(v, { type: 'error', text: 'Nichts zum Zurücknehmen.', request })
         replayLog()
         // Undo can hide areas or a scene again: content first, then the state
         sendContent()
         sendState()
-        if (request) send(v, { type: 'ok', request: request })
+        if (request) send(v, { type: 'ok', request })
         return
       }
       if (msgText.type !== 'command' || typeof msgText.command !== 'object' || msgText.command === null) {
-        return send(v, { type: 'error', text: 'Unbekannte Nachricht.', request: request })
+        return send(v, { type: 'error', text: 'Unbekannte Nachricht.', request })
       }
       const checked = parseCommand(msgText.command)
-      if (!checked.ok) return send(v, { type: 'error', text: checked.error, request: request })
+      if (!checked.ok) return send(v, { type: 'error', text: checked.error, request })
       const command = checked.command
       const actor: Actor = current.role === 'gm' ? { role: 'gm', name: current.name } : { role: 'player', id: current.id!, name: current.name }
       let result
@@ -120,18 +120,18 @@ export function registerGameSocket(ctx: ServerContext) {
         result = executeCommand(store.content, session.state, actor, command, seededRng(randomInt(2 ** 32)))
       } catch (err) {
         app.log.warn(err)
-        return send(v, { type: 'error', text: 'Dieser Befehl ist ungültig.', request: request })
+        return send(v, { type: 'error', text: 'Dieser Befehl ist ungültig.', request })
       }
-      if (!result) return send(v, { type: 'error', text: 'Unbekannter Befehl.', request: request })
-      if (!result.ok) return send(v, { type: 'error', text: result.error, request: request })
+      if (!result) return send(v, { type: 'error', text: 'Unbekannter Befehl.', request })
+      if (!result.ok) return send(v, { type: 'error', text: result.error, request })
       // Apply in memory first: only a command whose events all apply cleanly is stored, in one transaction
       const encounterBefore = session.state.encounter
       let nextOf = session.state
       try {
         for (const ev of result.events) nextOf = apply(nextOf, ev)
       } catch (err) {
-        app.log.error({ err, command: command }, 'command produced events that cannot be applied; nothing stored')
-        return send(v, { type: 'error', text: 'Dieser Befehl ließ sich nicht anwenden; es wurde nichts gespeichert.', request: request })
+        app.log.error({ err, command }, 'command produced events that cannot be applied; nothing stored')
+        return send(v, { type: 'error', text: 'Dieser Befehl ließ sich nicht anwenden; es wurde nichts gespeichert.', request })
       }
       const isNew = db.appendEvents(current.name, result.events, randomUUID())
       const stateBefore = session.state
@@ -165,7 +165,7 @@ export function registerGameSocket(ctx: ServerContext) {
         (t === 'encounter/started' && !!session.state.exploration)
       if (isNew.some((e) => fog(e.event.type))) sendContent()
       for (const w of connections) {
-        const answer = w === v && request ? { request: request } : {}
+        const answer = w === v && request ? { request } : {}
         if (w.me.role === 'gm') {
           send(w, { type: 'events', list: isNew, ...answer })
           continue
@@ -174,12 +174,12 @@ export function registerGameSocket(ctx: ServerContext) {
         // Applying only what the player may see must land on what they may see; otherwise send the whole state
         if (!clientStaysInSync(projectStateFor(w.me, stateBefore, store.content), list, stateFor(w.me))) {
           send(w, { type: 'state', state: stateFor(w.me), events: logFor(w.me) })
-          if (w === v && request) send(w, { type: 'ok', request: request })
+          if (w === v && request) send(w, { type: 'ok', request })
           continue
         }
         // Anyone who may not see any of it also gets no (empty) message.
         if (list.length === 0 && w !== v) continue
-        send(w, { type: 'events', list: list, ...answer })
+        send(w, { type: 'events', list, ...answer })
       }
     }
     socket.on('message', (raw: Buffer) => {

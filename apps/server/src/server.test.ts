@@ -16,7 +16,7 @@ let db: Database
 /** Test data (E-141) into the database; the workshop reads and writes there. */
 const fixturesInDb = () => {
   const t = loadContentFiles()
-  db.writeContent(CONTENT_KINDS.flatMap((kind) => (t[kind] as Array<{ id: string }>).map((x) => ({ kind: kind, id: x.id, data: x }))))
+  db.writeContent(CONTENT_KINDS.flatMap((kind) => (t[kind] as Array<{ id: string }>).map((x) => ({ kind, id: x.id, data: x }))))
 }
 /** An entry from the database (or undefined). */
 const fromDb = (kind: (typeof CONTENT_KINDS)[number], id: string) =>
@@ -85,7 +85,7 @@ function nextOne(ws: WebSocket, type: string): Promise<Record<string, unknown>> 
   const p = buffer.get(ws)!
   const i = p.findIndex((m) => m.type === type)
   if (i >= 0) return Promise.resolve(p.splice(i, 1)[0]!)
-  return new Promise((resolve) => waiter.get(ws)!.push({ type: type, resolve }))
+  return new Promise((resolve) => waiter.get(ws)!.push({ type, resolve }))
 }
 
 describe('Login of the GM', () => {
@@ -151,7 +151,7 @@ describe('Einladungen', () => {
 
   it('accepting a link → logged in as player, name can be changed', async () => {
     const gm = await gmLogin()
-    const { path: path } = await invitePlayerRoute(gm, 'Anna')
+    const { path } = await invitePlayerRoute(gm, 'Anna')
     expect(path).toMatch(/^\/invite\/[A-Za-z0-9_-]{40,}$/)
     const res = await acceptInvitation(path, 'Anna K.')
     expect(res.statusCode).toBe(200)
@@ -161,7 +161,7 @@ describe('Einladungen', () => {
 
   it('the token is not stored in plain text', async () => {
     const gm = await gmLogin()
-    const { path: path } = await invitePlayerRoute(gm, 'Anna')
+    const { path } = await invitePlayerRoute(gm, 'Anna')
     const token = path.split('/').pop()!
     const lines = db.db.prepare('SELECT token_hash FROM players').all() as Array<{ token_hash: string }>
     expect(lines[0]!.token_hash).not.toBe(token)
@@ -169,7 +169,7 @@ describe('Einladungen', () => {
 
   it('revoking ends sessions and invalidates the link; a new link works again', async () => {
     const gm = await gmLogin()
-    const { id, path: path } = await invitePlayerRoute(gm, 'Ben')
+    const { id, path } = await invitePlayerRoute(gm, 'Ben')
     const session = cookieFrom(await acceptInvitation(path))
     await app.inject({ method: 'POST', url: `/api/gm/players/${id}/revoke`, headers: { cookie: gm } })
     expect((await app.inject({ method: 'GET', url: '/api/me', headers: { cookie: session } })).statusCode).toBe(401)
@@ -193,7 +193,7 @@ describe('Live game over WebSocket', () => {
 
   it('GM starts an encounter, player moves their heir, both see the events', async () => {
     const gm = await gmLogin()
-    const { id, path: path } = await invitePlayerRoute(gm, 'Anna')
+    const { id, path } = await invitePlayerRoute(gm, 'Anna')
     const playerCookie = cookieFrom(await acceptInvitation(path))
 
     const gmWs = await connect(gm)
@@ -252,7 +252,7 @@ describe('Live game over WebSocket', () => {
 
   it('players do not see hidden GM messages', async () => {
     const gm = await gmLogin()
-    const { path: path } = await invitePlayerRoute(gm, 'Anna')
+    const { path } = await invitePlayerRoute(gm, 'Anna')
     const playerCookie = cookieFrom(await acceptInvitation(path))
     const gmWs = await connect(gm)
     await nextOne(gmWs, 'welcome')
@@ -478,7 +478,7 @@ describe('Player characters over WebSocket (2b)', () => {
   it('player submits, GM releases, both see the character; reconnecting restores it', async () => {
     const { emptyCreation } = await import('@faden/game')
     const gm = await gmLogin()
-    const { path: path } = await invitePlayerRoute(gm, 'Cara')
+    const { path } = await invitePlayerRoute(gm, 'Cara')
     const player = cookieFrom(await acceptInvitation(path))
     const gmWs = await connect(gm)
     await nextOne(gmWs, 'welcome')
@@ -491,7 +491,7 @@ describe('Player characters over WebSocket (2b)', () => {
       personal: 'ruhige_hand',
       talents: ['sword', 'bow'],
     }
-    playerWs.send(JSON.stringify({ type: 'command', command: { type: 'submit_character', creation: creation }, request: 'e1' }))
+    playerWs.send(JSON.stringify({ type: 'command', command: { type: 'submit_character', creation }, request: 'e1' }))
     expect(await nextOne(playerWs, 'events')).toMatchObject({ request: 'e1' })
     await nextOne(gmWs, 'events')
     gmWs.send(JSON.stringify({ type: 'command', command: { type: 'release_character', character: 'sf_cara_wend' } }))
@@ -523,7 +523,7 @@ describe('Workshop: custom abilities and combat arts (E-114)', () => {
     const w = await buildApp({ db })
     try {
       const gm = cookieFrom(await w.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
-      const save = (changes: unknown[]) => w.inject({ method: 'POST', url: '/api/gm/content', headers: { cookie: gm }, payload: { changes: changes } })
+      const save = (changes: unknown[]) => w.inject({ method: 'POST', url: '/api/gm/content', headers: { cookie: gm }, payload: { changes } })
       const ability = { name: 'Lied der Laterne', source: 'lore', description: 'Res +2.', effects: [{ type: 'stats', stats: { res: 2 } }] }
       const art = { name: 'Funkenhieb', kind: 'sword', rank: 'C', uses: 3, mt: 2, description: 'Ein Hieb voller Funken.' }
       expect(
@@ -559,7 +559,7 @@ describe('Workshop: characters, enemies and categories (E-122, E-135, E-136)', (
     const w = await buildApp({ db })
     try {
       const gm = cookieFrom(await w.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
-      const save = (changes: unknown[]) => w.inject({ method: 'POST', url: '/api/gm/content', headers: { cookie: gm }, payload: { changes: changes } })
+      const save = (changes: unknown[]) => w.inject({ method: 'POST', url: '/api/gm/content', headers: { cookie: gm }, payload: { changes } })
       const tavi = { ...base.characters.get('tavi')!, level: 40, profile: { ...base.characters.get('tavi')!.profile!, birthday: '3. Sternmond' } }
       expect((await save([{ kind: 'characters', id: 'tavi', data: tavi }])).statusCode).toBe(200)
       expect(fromDb('characters', 'tavi')).toBeDefined()

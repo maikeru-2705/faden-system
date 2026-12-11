@@ -9,15 +9,7 @@ import { SceneCard } from '../game/Scenes.tsx'
 
 const empty = (): Scene => ({ id: '', title: '', text: '' })
 
-export function ScenesEditor({
-  contentVersion: contentVersion,
-  images: images,
-  music: music,
-}: {
-  contentVersion: number
-  images: Record<string, number>
-  music: MusicData | null
-}) {
+export function ScenesEditor({ contentVersion, images, music }: { contentVersion: number; images: Record<string, number>; music: MusicData | null }) {
   // The content object is replaced as a whole when new content arrives (the inhaltVersion prop re-renders us)
   const current = content
   const ids = useMemo(() => [...current.scenes.keys()], [current])
@@ -41,7 +33,7 @@ export function ScenesEditor({
     const sid = isNew ? idFromName(s.title, ids) : s.id
     try {
       const data = { ...s, id: sid, ...(s.music ? {} : { music: undefined }), ...(s.note ? {} : { note: undefined }) }
-      await api.saveContent([{ kind: 'scenes', id: sid, data: data }])
+      await api.saveContent([{ kind: 'scenes', id: sid, data }])
       setIsNew(false)
       setId(sid)
       setS(data)

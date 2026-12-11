@@ -35,11 +35,11 @@ export function useHistory<T>(start: T) {
 
   return {
     value: z.now,
-    set: set,
-    replace: replace,
+    set,
+    replace,
     undo: undoStep,
-    repeat: repeat,
-    reset: reset,
+    repeat,
+    reset,
     canUndo: z.before.length > 0,
     canRedo: z.afterwards.length > 0,
   }

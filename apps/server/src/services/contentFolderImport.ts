@@ -33,17 +33,17 @@ export function migrateContentFiles(db: Database, candidates: Array<string | und
       together[kind] = [...(together[kind] as Array<{ id: string }>).filter((x) => !ids.has(x.id)), ...isNew]
     }
   }
-  if (readErrors.length) return { kind: 'error', problems: readErrors, sources: sources }
+  if (readErrors.length) return { kind: 'error', problems: readErrors, sources }
   try {
     const c = loadContent(withOwnContent(coreData(), together))
     const changes = CONTENT_KINDS.flatMap((kind) =>
-      (together[kind] as Array<{ id: string }>).map((x) => ({ kind: kind, id: x.id, data: (c[kind] as ReadonlyMap<string, unknown>).get(x.id) ?? x })),
+      (together[kind] as Array<{ id: string }>).map((x) => ({ kind, id: x.id, data: (c[kind] as ReadonlyMap<string, unknown>).get(x.id) ?? x })),
     )
     db.writeContent(changes)
-    db.setConfig(CONFIG.contentMigrated, JSON.stringify({ time: new Date().toISOString(), sources: sources }))
-    return { kind: 'migrated', count: changes.length, sources: sources }
+    db.setConfig(CONFIG.contentMigrated, JSON.stringify({ time: new Date().toISOString(), sources }))
+    return { kind: 'migrated', count: changes.length, sources }
   } catch (err) {
-    if (err instanceof ContentError) return { kind: 'error', problems: err.problems, sources: sources }
+    if (err instanceof ContentError) return { kind: 'error', problems: err.problems, sources }
     throw err
   }
 }

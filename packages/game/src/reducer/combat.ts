@@ -149,7 +149,7 @@ export function applyCombatEvent(s: GameState, ev: CombatEvent): GameState {
       for (const e of Object.values(s.units)) {
         // Statuses that expire with the ending phase drop out; remaining movement lapses
         const statuses = afterPhaseEnd(e.statuses, s.round, s.phase)
-        const base = { ...e, ...(statuses !== e.statuses ? { statuses: statuses } : {}), ...(e.rest ? { rest: 0 } : {}) }
+        const base = { ...e, ...(statuses !== e.statuses ? { statuses } : {}), ...(e.rest ? { rest: 0 } : {}) }
         units[e.id] =
           e.side === ev.phase ? { ...base, hasMoved: false, hasActed: false, moved: 0, ...(e.turnsPerPhase ? { turnsLeft: e.turnsPerPhase - 1 } : {}) } : base
       }
@@ -159,7 +159,7 @@ export function applyCombatEvent(s: GameState, ev: CombatEvent): GameState {
       }
       // Crystal clouds dissolve after their last round
       const clouds = s.clouds?.filter((w) => w.untilRound >= ev.round)
-      return { ...s, phase: ev.phase, round: ev.round, units: units, ...(s.clouds ? { clouds: clouds } : {}) }
+      return { ...s, phase: ev.phase, round: ev.round, units, ...(s.clouds ? { clouds } : {}) }
     }
     case 'unit/appeared': {
       return { ...s, units: { ...s.units, [ev.unit.id]: ev.unit } }
@@ -220,7 +220,7 @@ export function applyCombatEvent(s: GameState, ev: CombatEvent): GameState {
           inventory = inventory.filter((_, j) => j !== i)
           delete charges[ev.item]
         }
-        return { ...e, inventory: inventory, charges: charges, hasActed: true, actions: rememberAction(e, 'keine') }
+        return { ...e, inventory, charges, hasActed: true, actions: rememberAction(e, 'keine') }
       })
       next = withUnit(next, ev.target, (e) => ({
         ...e,
@@ -257,7 +257,7 @@ export function applyCombatEvent(s: GameState, ev: CombatEvent): GameState {
           }
         }
         if (ev.item && ev.into === 'inventory') inventory = [...inventory, ev.item]
-        return { ...e, inventory: inventory, charges: charges, hasActed: true, actions: rememberAction(e, 'keine') }
+        return { ...e, inventory, charges, hasActed: true, actions: rememberAction(e, 'keine') }
       })
       if (ev.item && ev.into === 'konvoi') next = { ...next, konvoi: [...next.konvoi, ev.item] }
       return next

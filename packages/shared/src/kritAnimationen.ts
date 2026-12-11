@@ -104,5 +104,5 @@ export function validateCritAnimations(value: unknown): { animations: CritAnimat
     if (!checked) return { error: `Ungültiges Preset für Waffe ${id}.` }
     weapons[id] = checked
   }
-  return { animations: { types: types, weapons: weapons } }
+  return { animations: { types, weapons } }
 }

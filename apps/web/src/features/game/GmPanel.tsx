@@ -45,16 +45,16 @@ interface Props {
 
 export function GmPanel({
   state: gameState,
-  presence: presence,
-  selection: selection,
-  command: command,
+  presence,
+  selection,
+  command,
   undo: undoStep,
-  message: message,
-  relocate: relocate,
-  setRelocate: setRelocate,
-  musicCommand: musicCommand,
-  placing: placing,
-  setPlacing: setPlacing,
+  message,
+  relocate,
+  setRelocate,
+  musicCommand,
+  placing,
+  setPlacing,
 }: Props) {
   const [name, setName] = useState('')
   const [left, setLeft] = useState<Record<string, string>>({})
@@ -330,9 +330,7 @@ export function GmPanel({
             <button
               className="primary"
               disabled={!!gameState.exploration}
-              onClick={() =>
-                execute({ type: 'start_encounter', encounter: encounter, startZone: zone, participants: participants, deployment: withDeployment })
-              }
+              onClick={() => execute({ type: 'start_encounter', encounter, startZone: zone, participants, deployment: withDeployment })}
             >
               {gameState.encounter ? 'Neu starten' : 'Starten'}
             </button>
@@ -418,7 +416,7 @@ export function GmPanel({
                       patch: {
                         statuses: ev.target.checked
                           ? withStatus(selection.statuses, {
-                              kind: kind,
+                              kind,
                               source: 'SL',
                               until: kind === 'empowered' ? thisPhaseEnd(gameState) : nextPhaseEnd(gameState, selection.side),
                             })
@@ -464,7 +462,7 @@ export function GmPanel({
 }
 
 /** Circles of a barrier (E-124): display, release seals (the turn), break a circle (a spoken sentence). */
-function BarrierTool({ e, state: gameState, execute: execute }: { e: UnitState; state: GameState; execute: (b: Command) => Promise<void> | void }) {
+function BarrierTool({ e, state: gameState, execute }: { e: UnitState; state: GameState; execute: (b: Command) => Promise<void> | void }) {
   const b = e.barrier!
   const total = content.enemies.get(e.source.kind === 'enemy' ? e.source.template : '')?.barrier?.circles ?? b.circles
   const heirs = Object.values(gameState.units).filter((u) => u.side === 'player' && u.active)
@@ -497,7 +495,7 @@ function BarrierTool({ e, state: gameState, execute: execute }: { e: UnitState; 
 }
 
 /** Announce a gambit (E-124): the tiles glow for everyone until the GM executes the side. */
-function Announce({ e, state: gameState, execute: execute }: { e: UnitState; state: GameState; execute: (b: Command) => Promise<void> | void }) {
+function Announce({ e, state: gameState, execute }: { e: UnitState; state: GameState; execute: (b: Command) => Promise<void> | void }) {
   const c = contentFor(gameState)
   const gambits = [...c.abilities.values()]
     .filter((f) => f.effects.some((x) => x.type === 'gambit'))
@@ -527,7 +525,7 @@ function Announce({ e, state: gameState, execute: execute }: { e: UnitState; sta
 }
 
 /** Announced sides (E-124): execute (in the phase of the unit) or discard. */
-function Announcements({ state: gameState, execute: execute }: { state: GameState; execute: (b: Command) => Promise<void> | void }) {
+function Announcements({ state: gameState, execute }: { state: GameState; execute: (b: Command) => Promise<void> | void }) {
   return (
     <>
       <h2>Angekündigt</h2>
@@ -560,7 +558,7 @@ function Announcements({ state: gameState, execute: execute }: { state: GameStat
 }
 
 /** Enemy phase (E-78): proposal per enemy, execute individually or all. Dragging by hand still works. */
-function EnemyTurn({ state: gameState, execute: execute }: { state: GameState; execute: (b: Command) => Promise<void> | void }) {
+function EnemyTurn({ state: gameState, execute }: { state: GameState; execute: (b: Command) => Promise<void> | void }) {
   const [running, setRunning] = useState(false)
   const c = contentFor(gameState)
   const open = openEnemies(gameState)
@@ -605,7 +603,7 @@ function EnemyTurn({ state: gameState, execute: execute }: { state: GameState; e
  * Victory, defeat, abort (E-138). Once the outcome is set, everyone sees the overlay above the map;
  * "Abschließen" ends the encounter with it, "Weiterkämpfen" takes it back (then no longer automatic).
  */
-function OutcomeControls({ state: gameState, execute: execute }: { state: GameState; execute: (b: Command) => void }) {
+function OutcomeControls({ state: gameState, execute }: { state: GameState; execute: (b: Command) => void }) {
   const a = gameState.outcome
   if (a)
     return (
@@ -645,7 +643,7 @@ function OutcomeControls({ state: gameState, execute: execute }: { state: GameSt
 }
 
 /** Victory notice (E-80): condition met but no outcome (the GM took it back, E-138). */
-function Victory({ state: gameState, execute: execute }: { state: GameState; execute: (b: Command) => void }) {
+function Victory({ state: gameState, execute }: { state: GameState; execute: (b: Command) => void }) {
   const s = victoryState(contentFor(gameState), gameState)
   if (!s?.fulfilled || gameState.outcome) return null
   const b = gameState.encounter ? content.encounters.get(gameState.encounter) : undefined
@@ -679,7 +677,7 @@ function Victory({ state: gameState, execute: execute }: { state: GameState; exe
   )
 }
 
-function Reinforcement({ state: gameState, execute: execute }: { state: GameState; execute: (b: Command) => void }) {
+function Reinforcement({ state: gameState, execute }: { state: GameState; execute: (b: Command) => void }) {
   const waitingOnes = Object.values(gameState.units).filter((e) => !e.active && e.status === 'awaiting_deployment')
   if (waitingOnes.length === 0) return null
   return (
@@ -703,11 +701,11 @@ function Reinforcement({ state: gameState, execute: execute }: { state: GameStat
 /** Exploration (E-132): start, reveal areas, stop movement, markers, start combat here, end. */
 function ExplorationControls({
   state: gameState,
-  execute: execute,
-  participants: participants,
-  setParticipants: setParticipants,
-  placing: placing,
-  setPlacing: setPlacing,
+  execute,
+  participants,
+  setParticipants,
+  placing,
+  setPlacing,
 }: {
   state: GameState
   execute: (b: Command) => Promise<void> | void
@@ -783,7 +781,7 @@ function ExplorationControls({
               <button
                 className="primary"
                 disabled={!!gameState.encounter || !zone}
-                onClick={() => execute({ type: 'start_exploration', map: mapId, ...(zone ? { startZone: zone.id } : {}), participants: participants })}
+                onClick={() => execute({ type: 'start_exploration', map: mapId, ...(zone ? { startZone: zone.id } : {}), participants })}
               >
                 Erkundung beginnen
               </button>
@@ -867,8 +865,8 @@ function ExplorationControls({
                     : (x: number, y: number) =>
                         void execute({
                           type: 'place_marker',
-                          template: template,
-                          level: level,
+                          template,
+                          level,
                           x,
                           y,
                           ...(markerName.trim() ? { name: markerName.trim() } : {}),
@@ -992,7 +990,7 @@ function LinkBox({ url }: { url: string }) {
 }
 
 /** GM: give an item to a unit in the encounter (e.g. the heir in the one-shot). */
-function GiveItem({ id, execute: execute }: { id: string; execute: (b: Command) => void }) {
+function GiveItem({ id, execute }: { id: string; execute: (b: Command) => void }) {
   const [g, setG] = useState('heiltrank')
   return (
     <form
@@ -1017,9 +1015,9 @@ function GiveItem({ id, execute: execute }: { id: string; execute: (b: Command) 
 /** Show scenes (E-102): choose a scene, to everyone or individual players, optionally with music. */
 function SceneControls({
   state: gameState,
-  presence: presence,
-  execute: execute,
-  musicCommand: musicCommand,
+  presence,
+  execute,
+  musicCommand,
 }: {
   state: GameState
   presence: Presence
@@ -1076,7 +1074,7 @@ function SceneControls({
         <button
           className="primary"
           onClick={async () => {
-            await execute({ type: 'show_scene', scene: scene, ...(an.length ? { on: an } : {}) })
+            await execute({ type: 'show_scene', scene, ...(an.length ? { on: an } : {}) })
             if (s?.music && musicCommand) await musicCommand({ kind: 'play', title: s.music })
           }}
         >

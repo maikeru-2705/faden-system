@@ -44,8 +44,8 @@ import { isUnitImageKey } from '@faden/shared'
 type Tab = 'unit' | 'log' | 'gm'
 type View = 'game' | 'characters' | 'workshop'
 
-export function Game({ game: game }: { game: GameStatus }) {
-  const { state: gameState, me: me, command: command } = game
+export function Game({ game }: { game: GameStatus }) {
+  const { state: gameState, me, command } = game
   const [selection, setSelection] = useState<string | null>(null)
   /** Exploration: last dragged character, so the bar offers doors and chests next to it. */
   const [last, setLast] = useState<string | null>(null)
@@ -535,7 +535,7 @@ export function Game({ game: game }: { game: GameStatus }) {
 }
 
 /** User menu in the header: name, role, log out. */
-function UserMenu({ name, role: role, settings: settings }: { name: string; role: string; settings: () => void }) {
+function UserMenu({ name, role, settings }: { name: string; role: string; settings: () => void }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -654,10 +654,10 @@ function useHits(log: StoredEvent[], until: number | null) {
 /** Exploration (E-132): notice, lock and doors/chests/levers next to the selected character. */
 function ExplorationBar({
   state: gameState,
-  selected: selected,
-  isGm: isGm,
-  command: command,
-  message: message,
+  selected,
+  isGm,
+  command,
+  message,
 }: {
   state: GameStatus['state']
   selected: UnitState | null

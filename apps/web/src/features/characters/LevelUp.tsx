@@ -24,7 +24,7 @@ interface Display {
 
 type Ev<T extends string> = Extract<StoredEvent['event'], { type: T }>
 
-export function LevelUp({ log: log, state: gameState }: { log: StoredEvent[]; state: GameState }) {
+export function LevelUp({ log, state: gameState }: { log: StoredEvent[]; state: GameState }) {
   const seen = useRef<number | null>(null)
   const [queue, setQueue] = useState<Display[]>([])
 
@@ -69,7 +69,7 @@ export function LevelUp({ log: log, state: gameState }: { log: StoredEvent[]; st
         if (later.seq <= e.seq || x.type !== 'character/leveled_up' || x.character !== ev.character) continue
         for (const k of STAT_KEYS) stats[k] -= x.gains[k]
       }
-      show.push({ ...base, level: ev.level, gains: ev.gains, stats: stats, learned: [] })
+      show.push({ ...base, level: ev.level, gains: ev.gains, stats, learned: [] })
     }
     setQueue((s) => [...s, ...show])
   }, [log, gameState])

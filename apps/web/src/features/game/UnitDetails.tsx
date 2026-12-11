@@ -152,8 +152,8 @@ function classAndLevel(c: Content, e: UnitState): { classId: CharClass | undefin
 /** Unit without game state (no terrain, auras, statuses) – comparison baseline for the bonuses. */
 function reason(c: Content, e: UnitState, weapon: string): CombatUnit {
   return e.source.kind === 'character'
-    ? characterUnit(c, e.source.id, { weapon: weapon, ...(e.inventory ? { inventory: e.inventory } : {}) })
-    : enemyUnit(c, e.source.template, e.source.level, { weapon: weapon })
+    ? characterUnit(c, e.source.id, { weapon, ...(e.inventory ? { inventory: e.inventory } : {}) })
+    : enemyUnit(c, e.source.template, e.source.level, { weapon })
 }
 
 /** Auras of other units on this unit, per source (cf. `aurenWirkung`). */
@@ -232,7 +232,7 @@ interface Props {
   close: () => void
 }
 
-export function UnitDetails({ state: gameState, e, images: images, close: close }: Props) {
+export function UnitDetails({ state: gameState, e, images, close }: Props) {
   const [side, setSide] = useState(0)
   // Side panel: uses arrows and 1–5, everything else (Esc, R) goes on to the game screen
   useKeyLayer(
@@ -250,7 +250,7 @@ export function UnitDetails({ state: gameState, e, images: images, close: close 
   const c = contentFor(gameState)
   const now = combatUnit(c, gameState, e.id)
   const base = reason(c, e, e.weapon)
-  const { classId: classId, level: level } = classAndLevel(c, e)
+  const { classId, level } = classAndLevel(c, e)
   const fid = e.source.kind === 'character' ? e.source.id : null
   const image = fid ? images[characterImageKey(fid)] : undefined
   const movement = MOVEMENT[now.movement]
@@ -343,9 +343,9 @@ function Overview({
   c,
   state: gameState,
   e,
-  now: now,
-  base: base,
-  classId: classId,
+  now,
+  base,
+  classId,
 }: {
   c: Content
   state: GameState
@@ -388,7 +388,7 @@ function Overview({
       : x.use?.cooldown && n
         ? `zuletzt Runde ${n.round}`
         : null
-    return [{ id, name: x.name, source: x.level ? 'persoenlich_stufe' : x.source, text: x.description, use: use }]
+    return [{ id, name: x.name, source: x.level ? 'persoenlich_stufe' : x.source, text: x.description, use }]
   })
   const personal = fx.filter((x) => x.source === 'personal')
   const rest = fx.filter((x) => x.source !== 'personal')
@@ -574,7 +574,7 @@ function ranksOfUnit(c: Content, e: UnitState, classId: CharClass | undefined) {
   const classKinds = new Set<string>([...(classId?.weapons.main ?? []), ...(classId?.weapons.beside ?? [])])
   return (Object.entries(f.ranks) as Array<[keyof typeof WEAPON_TYPE_NAME, string]>)
     .filter(([kind, rankValue]) => rankValue !== 'E' || classKinds.has(kind))
-    .map(([kind, rankValue]) => ({ kind: kind, rank: rankValue }))
+    .map(([kind, rankValue]) => ({ kind, rank: rankValue }))
 }
 
 function movementRanksOfUnit(gameState: GameState, e: UnitState) {
@@ -587,12 +587,12 @@ function movementRanksOfUnit(gameState: GameState, e: UnitState) {
     cavalry: 'Reiten',
     flier: 'Fliegen',
   }
-  return MOVEMENT_RANK_TYPES.map((kind) => ({ kind: kind, name: name[kind], rank: rankOf(f.rankExp[kind] ?? 0) }))
+  return MOVEMENT_RANK_TYPES.map((kind) => ({ kind, name: name[kind], rank: rankOf(f.rankExp[kind] ?? 0) }))
 }
 
 // ── Page 2: Combat arts, offensive magic, support magic ─────────────────────
 
-function TechniqueAndMagic({ c, e, now: now }: { c: Content; e: UnitState; now: CombatUnit }) {
+function TechniqueAndMagic({ c, e, now }: { c: Content; e: UnitState; now: CombatUnit }) {
   const weapon = c.weapons.get(e.weapon)
   const arts = artsOf(c, e).flatMap((id) => {
     const k = c.combatArts.get(id)
@@ -665,7 +665,7 @@ function TechniqueAndMagic({ c, e, now: now }: { c: Content; e: UnitState; now: 
 
 // ── Page 3: Class overview ────────────────────────────────────────────────
 
-function Classes({ c, state: gameState, e, classId: classId }: { c: Content; state: GameState; e: UnitState; classId: CharClass | undefined }) {
+function Classes({ c, state: gameState, e, classId }: { c: Content; state: GameState; e: UnitState; classId: CharClass | undefined }) {
   let lines: Array<{ k: CharClass; status: string }> = []
   if (e.source.kind === 'character') {
     const id = e.source.id

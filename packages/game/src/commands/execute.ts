@@ -86,9 +86,9 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
         type: 'encounter/started',
         encounter: b.encounter,
         map: enc.map,
-        units: units,
+        units,
         noRetreat: b.encounter.startsWith('oneshot'),
-        ...(deployment ? { deployment: deployment } : {}),
+        ...(deployment ? { deployment } : {}),
         ...(b.starts === 'enemy' ? { starts: 'enemy' as const } : {}),
       }
       // Without a setup phase the fight starts immediately: auras with a chance for the first phase (E-123)
@@ -193,7 +193,7 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
         request: {
           id: `pa${gameState.seq}`,
           character: b.character,
-          player: player,
+          player,
           value: b.value,
           difficulty: b.difficulty,
           ...(b.skill ? { skill: b.skill } : {}),
@@ -236,7 +236,7 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
       if (!gameState.encounter) return fail('Es läuft keine Begegnung.')
       if (b.kind === null) return gameState.outcome ? ok({ type: 'encounter/outcome', outcome: null }) : fail('Es steht noch kein Ausgang fest.')
       const reason = b.reason?.trim().slice(0, 200)
-      return ok({ type: 'encounter/outcome', outcome: { kind: b.kind, ...(reason ? { reason: reason } : {}) } })
+      return ok({ type: 'encounter/outcome', outcome: { kind: b.kind, ...(reason ? { reason } : {}) } })
     }
     case 'assign': {
       const no = gmOnly()
@@ -257,7 +257,7 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
       const cloud = cloudAt(gameState, b.x, b.y)
       const enters = cloud && cloudAt(gameState, e.x, e.y)?.id !== cloud.id
       // Whoever enters a cloud has rolled: this turn cannot be undone
-      const moved: GameEvent = { type: 'unit/moved', id: e.id, x: b.x, y: b.y, cost: cost, ...(enters ? { final: true } : {}) }
+      const moved: GameEvent = { type: 'unit/moved', id: e.id, x: b.x, y: b.y, cost, ...(enters ? { final: true } : {}) }
       return ok(moved, ...(enters ? cloudRoll(c, apply(gameState, moved), cloud, { ...e, x: b.x, y: b.y }, rng, 'betreten') : []))
     }
     case 'undo_turn': {
@@ -319,10 +319,10 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
         target: target.id,
         staff: staff.id,
         amount: hpAfter - target.hp,
-        hpAfter: hpAfter,
+        hpAfter,
         standsUp: target.downed !== null,
         ...(staff.spell && staff.uses > 0 && e.source.kind === 'character' && !free ? { consumption: 1 } : {}),
-        ...(triggered.length ? { triggered: triggered } : {}),
+        ...(triggered.length ? { triggered } : {}),
         ...(plus > 0 && e.hp < e.maxHp ? { selfHpAfter: Math.min(e.maxHp, e.hp + plus) } : {}),
       }
       return ok(healing, ...remainingAfterAction(c, e), ...healProgress(c, gameState, healing, rng))

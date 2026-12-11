@@ -84,7 +84,7 @@ export function withLearning(c: Content, f: CharacterState, events: GameEvent[],
   const arts = laterOn.arts.filter((id) => !before.arts.includes(id))
   if (!abilities.length && !arts.length) return events
   const artSlots = artSlotsOf(c.classes.get(s.characters[f.id]!.classId))
-  return [...events, { type: 'character/learned', character: f.id, abilities: abilities, arts: arts, reason: reason, artSlots: artSlots }]
+  return [...events, { type: 'character/learned', character: f.id, abilities, arts, reason, artSlots }]
 }
 
 /**
@@ -108,8 +108,8 @@ function grantToHeir(c: Content, gameState: GameState, id: string, ev: GameEvent
     out.push({
       type: 'character/learned',
       character: id,
-      abilities: abilities,
-      arts: arts,
+      abilities,
+      arts,
       reason: 'von der SL verliehen',
       artSlots: artSlotsOf(c.classes.get(base.path.at(-1)!)),
     })
@@ -150,14 +150,14 @@ export function progress(
   rng: Rng,
 ): GameEvent[] {
   const ep = Math.max(0, Math.round(gain.exp))
-  const out: GameEvent[] = [{ type: 'character/progress', character: f.id, exp: ep, rankExp: gain.rankExp ?? {}, classExp: gain.classExp ?? 0, reason: reason }]
+  const out: GameEvent[] = [{ type: 'character/progress', character: f.id, exp: ep, rankExp: gain.rankExp ?? {}, classExp: gain.classExp ?? 0, reason }]
   let act: CharacterState = { ...f, exp: f.exp + ep }
   while (act.exp >= 100 && act.level < 99) {
-    const { gains: gains, attempts: attemptsList } = rollLevelUp(c, act, rng)
+    const { gains, attempts: attemptsList } = rollLevelUp(c, act, rng)
     const stats = { ...act.stats }
     for (const k of Object.keys(stats) as (keyof Stats)[]) stats[k] += gains[k]
-    act = { ...act, level: act.level + 1, exp: act.exp - 100, stats: stats }
-    out.push({ type: 'character/leveled_up', character: f.id, level: act.level, gains: gains, attempts: attemptsList })
+    act = { ...act, level: act.level + 1, exp: act.exp - 100, stats }
+    out.push({ type: 'character/leveled_up', character: f.id, level: act.level, gains, attempts: attemptsList })
   }
   return withLearning(c, f, out, reason)
 }
@@ -199,7 +199,7 @@ export function combatProgress(c: Content, gameState: GameState, combat: Extract
     const movementType = c.classes.get(f.classId)?.movementType
     if (movementType && MOVEMENT_RANK_TYPES.includes(movementType as MovementRankType)) rankExp[movementType as MovementRankType] = 1
     const reason = defeated ? `${enemy.name} besiegt` : `Schlagabtausch mit ${enemy.name}`
-    out.push(...progress(c, f, { exp: ep, rankExp: rankExp, classExp: 1 }, reason, rng))
+    out.push(...progress(c, f, { exp: ep, rankExp, classExp: 1 }, reason, rng))
   }
   return out
 }
@@ -210,7 +210,7 @@ export function healProgress(c: Content, gameState: GameState, healing: Extract<
   if (!f) return []
   const target = gameState.units[healing.target]
   const rankExp = { staff: 1 + (f.creation.talents.includes('staff') ? 2 : 0) + (c.classes.get(f.classId)?.weapons.main.includes('staff') ? 1 : 0) }
-  return progress(c, f, { exp: expForSupport(healing.amount) * expFactor(c, f), rankExp: rankExp, classExp: 1 }, `heilt ${target?.name ?? ''}`.trim(), rng)
+  return progress(c, f, { exp: expForSupport(healing.amount) * expFactor(c, f), rankExp, classExp: 1 }, `heilt ${target?.name ?? ''}`.trim(), rng)
 }
 
 /** Characters not deployed: half of the average XP of the fighters (02 §7). */

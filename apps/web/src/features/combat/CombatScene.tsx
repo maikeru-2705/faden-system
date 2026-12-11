@@ -112,7 +112,7 @@ export function sceneOff(
       hpStart: Math.min(u.maxHp, before(who, u)),
       maxHp: u.maxHp,
       weapon: w?.name ?? weaponId,
-      weaponId: weaponId,
+      weaponId,
       kind: w?.kind ?? 'fist',
     }
   }
@@ -150,12 +150,12 @@ const END_MS = 520
 const OUT_MS = 340
 
 export function CombatScene({
-  log: log,
+  log,
   state: gameState,
-  images: images,
-  critAnimations: critAnimations,
-  paused: paused = false,
-  shownUntil: shownUntil,
+  images,
+  critAnimations,
+  paused = false,
+  shownUntil,
 }: {
   log: StoredEvent[]
   state: GameState
@@ -229,13 +229,13 @@ const movePreset = (k: Fighter, p: CritAnimationsResponse): CritPreset => preset
 type Phase = { i: number; part: 'start' | 'cutin' | 'charge' | 'windup' | 'critMove' | 'hits' | 'end' | 'exit' }
 
 function Stage({
-  scene: scene,
-  done: done,
-  more: more,
-  setting: setting,
-  animations: animations,
-  critAnimations: critAnimations,
-  setSetting: setSetting,
+  scene,
+  done,
+  more,
+  setting,
+  animations,
+  critAnimations,
+  setSetting,
 }: {
   scene: Scene
   done: () => void
@@ -553,7 +553,7 @@ function Stage({
  * So shortly after loading, draw an invisible mini scene with all effects once.
  */
 const KINDS = ['sword', 'lance', 'axe', 'bow', 'fist', 'wish_magic', 'will_magic', 'staff'] as const
-export function ScenePrewarm({ image: image }: { image?: string | null }) {
+export function ScenePrewarm({ image }: { image?: string | null }) {
   const [an, setAn] = useState(false)
   useEffect(() => {
     if (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches) return

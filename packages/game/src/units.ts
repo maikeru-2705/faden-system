@@ -97,8 +97,7 @@ function baseUnitOf(c: Content, e: UnitState): CombatUnit {
   const talis = talismanAbilities(c, inventory)
   const key = e.source.kind === 'character' ? `f:${e.source.id}:${talis.join(',')}` : `g:${e.source.template}:${e.source.level}`
   let u = m.get(key)
-  if (!u)
-    m.set(key, (u = e.source.kind === 'character' ? characterUnit(c, e.source.id, { inventory: inventory }) : enemyUnit(c, e.source.template, e.source.level)))
+  if (!u) m.set(key, (u = e.source.kind === 'character' ? characterUnit(c, e.source.id, { inventory }) : enemyUnit(c, e.source.template, e.source.level)))
   return u
 }
 
@@ -304,12 +303,12 @@ export function healTargetsOf(
   const targets = area.flatMap(({ s, range: [min, max] }) =>
     wounded.filter((u) => manhattan(e, u) >= min && manhattan(e, u) <= max).map((u) => ({ staff: s, target: u })),
   )
-  if (targets.length) return { targets: targets, reason: null, hasStaff: true }
+  if (targets.length) return { targets, reason: null, hasStaff: true }
   const rw = area.map(({ s, range: [min, max] }) => `${c.weapons.get(s)?.name ?? s} ${min === max ? min : `${min}–${max}`}`).join(', ')
   const reason = wounded.length
     ? `Niemand Verwundetes in Reichweite (${rw}). Verwundet: ${wounded.map((u) => `${u.name} ${u.hp}/${u.maxHp}, ${manhattan(e, u)} Felder entfernt`).join('; ')}.`
     : e.hp < e.maxHp
       ? 'Stäbe und Heilzauber heilen nur andere, nicht den Heiler selbst. Sonst ist niemand verwundet.'
       : 'Niemand ist verwundet.'
-  return { targets: targets, reason: reason, hasStaff: true }
+  return { targets, reason, hasStaff: true }
 }

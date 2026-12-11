@@ -133,7 +133,7 @@ function prepare(u: CombatUnit, enemy: CombatUnit, distance: number, initiated: 
         }
       : reason
   }
-  return { unit: { ...u, weapon, bonus }, ...(plain ? { plain } : {}), skills, kind: kind }
+  return { unit: { ...u, weapon, bonus }, ...(plain ? { plain } : {}), skills, kind }
 }
 
 export const inRange = (u: CombatUnit, distance: number): boolean => canAttackWith(u.weapon) && distance >= u.weapon.range[0] && distance <= u.weapon.range[1]
@@ -176,8 +176,8 @@ function side(a: Prepared, d0: Prepared): SideCalc {
     atk,
     prot,
     minDamage,
-    half: half,
-    percent: percent,
+    half,
+    percent,
   }
 }
 
@@ -186,7 +186,7 @@ function withoutTerrain(u: CombatUnit): CombatUnit {
   return rest
 }
 
-const publicSide = ({ damage, hit, crit, attacks, strikes, effectiveness, status, artProc: artProc }: SideCalc, sequence?: SideCalc | null): SideForecast => ({
+const publicSide = ({ damage, hit, crit, attacks, strikes, effectiveness, status, artProc }: SideCalc, sequence?: SideCalc | null): SideForecast => ({
   damage,
   hit,
   crit,
@@ -194,7 +194,7 @@ const publicSide = ({ damage, hit, crit, attacks, strikes, effectiveness, status
   strikes,
   effectiveness,
   ...(status?.length ? { status } : {}),
-  ...(artProc ? { artProc: artProc } : {}),
+  ...(artProc ? { artProc } : {}),
   ...(sequence ? { sequence: { damage: sequence.damage, hit: sequence.hit, crit: sequence.crit } } : {}),
 })
 
@@ -208,7 +208,7 @@ function forecastPrepared(A: Prepared, D: Prepared, distance: number) {
   const sequence = A.plain && attacker.attacks === 2 ? side({ unit: A.plain, skills: A.skills, kind: undefined }, D) : null
   return {
     attacker,
-    sequence: sequence,
+    sequence,
     defender: !counterBlocked && inRange(D.unit, distance) ? side(D, A) : null,
   }
 }
@@ -361,7 +361,7 @@ export function resolveCombat(attacker: CombatUnit, defender: CombatUnit, distan
       procs,
       damage,
       healed,
-      ...(artProc ? { artProc: artProc } : {}),
+      ...(artProc ? { artProc } : {}),
       targetHpAfter: hp[target],
       ...(status.length ? { status } : {}),
     })

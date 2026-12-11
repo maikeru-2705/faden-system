@@ -66,7 +66,7 @@ export function mapInFog(map: GameMap, revealed: readonly string[], needed: Read
       continue
     }
     const tiles = z.tiles.filter(([x, y]) => !hidden.has(k(x, y)))
-    if (tiles.length) zones.push({ ...z, tiles: tiles })
+    if (tiles.length) zones.push({ ...z, tiles })
     else if (needed.has(z.id)) zones.push(z)
   }
   return {
@@ -74,7 +74,7 @@ export function mapInFog(map: GameMap, revealed: readonly string[], needed: Read
     legend: { ...map.legend, [char]: 'unbekannt' },
     rows: lines,
     objects: map.objects.filter((o) => !hidden.has(k(o.tile[0], o.tile[1]))),
-    zones: zones,
+    zones,
   }
 }
 
@@ -234,10 +234,10 @@ export function explorationCommand(c: Content, gameState: GameState, actor: Acto
         type: 'encounter/started',
         encounter: b.encounter ?? SPONTANEOUS,
         map: mapId,
-        units: units,
+        units,
         noRetreat: false,
         ...(b.starts === 'enemy' ? { starts: 'enemy' as const } : {}),
-        ...(reveal.length ? { reveal: reveal } : {}),
+        ...(reveal.length ? { reveal } : {}),
       }
       const auras = auraRolls(c, apply(gameState, start), b.starts, rng)
       return ok(start, ...(auras ? [auras] : []))

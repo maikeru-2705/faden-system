@@ -21,7 +21,7 @@ function game(commands: Array<[Actor, Command]>, start: GameState = emptyState()
     for (const e of r.events) gameState = apply(gameState, e)
     all.push(...r.events)
   }
-  return { state: gameState, all: all }
+  return { state: gameState, all }
 }
 const attempt = (s: GameState, a: Actor, b: Command) => executeCommand(c, s, a, b, seededRng(1))
 

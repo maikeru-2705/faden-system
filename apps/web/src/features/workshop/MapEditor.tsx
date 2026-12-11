@@ -79,7 +79,7 @@ interface EditorState {
   offset: { dx: number; dy: number }
 }
 
-export function MapEditor({ images: images }: { contentVersion: number; images: Record<string, number> }) {
+export function MapEditor({ images }: { contentVersion: number; images: Record<string, number> }) {
   // The content object is replaced as a whole when new content arrives (the inhaltVersion prop re-renders us)
   const current = content
   const ids = useMemo(() => [...current.maps.keys()], [current])
@@ -283,7 +283,7 @@ export function MapEditor({ images: images }: { contentVersion: number; images: 
       setIsNew(false)
       setId(map.id)
       setSavedJson(JSON.stringify(map))
-      history.reset({ map: map, offset: { dx: 0, dy: 0 } })
+      history.reset({ map, offset: { dx: 0, dy: 0 } })
       setMessage({
         text: `Gespeichert: Karte „${map.id}“${changes.length > 1 ? ` und ${changes.length - 1} Begegnung(en)` : ''}.`,
         problems: removed.length ? removed.map((e) => `entfernt, lag außerhalb: ${e}`) : undefined,
@@ -652,7 +652,7 @@ export function MapEditor({ images: images }: { contentVersion: number; images: 
   )
 }
 
-function ZoneLayer({ map: map, active: active }: { map: GameMap; active: string | null }) {
+function ZoneLayer({ map, active }: { map: GameMap; active: string | null }) {
   return (
     <g pointerEvents="none">
       {map.zones.map((z) => (
@@ -672,10 +672,10 @@ function ZoneLayer({ map: map, active: active }: { map: GameMap; active: string 
 }
 
 function ZoneList({
-  map: map,
-  active: active,
-  setActive: setActive,
-  change: change,
+  map,
+  active,
+  setActive,
+  change,
 }: {
   map: GameMap
   active: string | null
@@ -748,7 +748,7 @@ function ZoneList({
             name,
             map.zones.map((z) => z.id),
           )
-          change((k) => ({ ...k, zones: [...k.zones, { id, name: name.trim(), kind: kind, tiles: [] }] }))
+          change((k) => ({ ...k, zones: [...k.zones, { id, name: name.trim(), kind, tiles: [] }] }))
           setActive(id)
           setName('')
         }}
@@ -768,7 +768,7 @@ function ZoneList({
   )
 }
 
-function NewMap({ ids, onCreate: onCreate }: { ids: string[]; onCreate: (k: GameMap) => void }) {
+function NewMap({ ids, onCreate }: { ids: string[]; onCreate: (k: GameMap) => void }) {
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
   const [width, setWidth] = useState(20)
@@ -824,7 +824,7 @@ function NewMap({ ids, onCreate: onCreate }: { ids: string[]; onCreate: (k: Game
   )
 }
 
-function Resize({ onApply: onApply }: { onApply: (r: Edges, fill: string) => void }) {
+function Resize({ onApply }: { onApply: (r: Edges, fill: string) => void }) {
   const [r, setR] = useState<Edges>({ top: 0, bottom: 0, left: 0, right: 0 })
   const [fill, setFill] = useState('abgrund')
   const tile = (k: keyof Edges, label: string) => (
@@ -872,8 +872,8 @@ function Resize({ onApply: onApply }: { onApply: (r: Edges, fill: string) => voi
 
 function TemplateSliders({
   a,
-  set: set,
-  fit: fit,
+  set,
+  fit,
 }: {
   a: NonNullable<GameMap['templateAlignment']>
   set: (a: NonNullable<GameMap['templateAlignment']>) => void
@@ -906,7 +906,7 @@ function TemplateSliders({
   )
 }
 
-function MapDelete({ id, onDeleted: onDeleted, setMessage: setMessage }: { id: string; onDeleted: () => void; setMessage: (m: { text: string }) => void }) {
+function MapDelete({ id, onDeleted, setMessage }: { id: string; onDeleted: () => void; setMessage: (m: { text: string }) => void }) {
   const [secure, setSecure] = useState(false)
   if (!secure)
     return (
@@ -939,11 +939,11 @@ function MapDelete({ id, onDeleted: onDeleted, setMessage: setMessage }: { id: s
 
 /** Painted map image (E-105): sits below the grid in the game; the terrain colors are toned down above it. */
 function MapImage({
-  map: map,
-  images: images,
-  isNew: isNew,
-  change: change,
-  setMessage: setMessage,
+  map,
+  images,
+  isNew,
+  change,
+  setMessage,
 }: {
   map: GameMap
   images: Record<string, number>

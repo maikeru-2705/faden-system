@@ -30,7 +30,7 @@ function game(commands: Array<[Actor, Command]>, rng = seededRng(1), start: Game
     for (const e of r.events) gameState = apply(gameState, e)
     all.push(...r.events)
   }
-  return { state: gameState, all: all }
+  return { state: gameState, all }
 }
 
 const act1: Array<[Actor, Command]> = [
@@ -191,7 +191,7 @@ describe('Phases, on the ground, healing', () => {
   })
 
   it('state can be rebuilt from the events (Rückgängig, undo)', () => {
-    const { state: gameState, all: all } = game([...act1, [ANNA, { type: 'move', id: 'figur:ysolde', x: 5, y: 9 }]])
+    const { state: gameState, all } = game([...act1, [ANNA, { type: 'move', id: 'figur:ysolde', x: 5, y: 9 }]])
     const withoutLast = build(all.slice(0, -1))
     expect(withoutLast.units['figur:ysolde']).toMatchObject({ x: 0, y: 9, hasMoved: false })
     expect(build(all)).toEqual(gameState)

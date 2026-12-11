@@ -60,20 +60,7 @@ export function attackable(gameState: GameState, e: UnitState): UnitState[] {
   })
 }
 
-export function CommandMenu({
-  state: gameState,
-  e,
-  mode: mode,
-  setMode: setMode,
-  target: target,
-  setTarget: setTarget,
-  command: command,
-  message: message,
-  close: close,
-  more: more,
-  details,
-  setPreview: setPreview,
-}: Props) {
+export function CommandMenu({ state: gameState, e, mode, setMode, target, setTarget, command, message, close, more, details, setPreview }: Props) {
   const c = contentFor(gameState)
   const [weapon, setWeapon] = useState(e.weapon)
   const [art, setArt] = useState('')
@@ -103,7 +90,7 @@ export function CommandMenu({
   const allies = Object.values(gameState.units).filter((u) => u.active && u.side === e.side && u.id !== e.id)
   // Heal (staff): always appears when the unit carries a staff; without a target greyed out with a reason
   const heal = healTargetsOf(c, gameState, e.id)
-  const healTargets = heal.targets.map(({ staff: staff, target: u }) => ({ staff: staff, u }))
+  const healTargets = heal.targets.map(({ staff, target: u }) => ({ staff, u }))
   const neighbours = allies.filter((u) => manhattan(e, u) === 1)
   const items = inventoryOf(c, e).filter((id) => c.items.get(id)?.kind === 'consumable')
   const map = gameState.map ? c.maps.get(gameState.map) : undefined
@@ -187,10 +174,10 @@ export function CommandMenu({
             disabled={typeof fc === 'string'}
             onClick={async () => {
               if (weapon !== e.weapon) {
-                const f = await command({ type: 'switch_weapon', id: e.id, weapon: weapon })
+                const f = await command({ type: 'switch_weapon', id: e.id, weapon })
                 if (f) return message(f)
               }
-              await execute({ type: 'attack', id: e.id, target: targetUnit.id, weapon: weapon, ...(art ? { art: art } : {}) })
+              await execute({ type: 'attack', id: e.id, target: targetUnit.id, weapon, ...(art ? { art } : {}) })
               setTarget(null)
             }}
           >
@@ -296,10 +283,10 @@ export function CommandMenu({
   if (mode !== 'menu') {
     const list: Array<{ key: string; text: string; b: Command }> =
       mode === 'heal'
-        ? healTargets.map(({ staff: staff, u }) => ({
+        ? healTargets.map(({ staff, u }) => ({
             key: staff + u.id,
             text: `${u.name} (${u.hp}/${u.maxHp}${u.downed ? ', am Boden' : ''}) · ${weaponName(staff)}${weaponExtra(e, staff)}`,
-            b: { type: 'heal', id: e.id, target: u.id, staff: staff },
+            b: { type: 'heal', id: e.id, target: u.id, staff },
           }))
         : mode === 'item'
           ? items.flatMap((id) => {

@@ -22,7 +22,7 @@ interface Props {
   image?: number
 }
 
-export function HeirSheet({ c, state: gameState, id, isGm: isGm, playing: playing, playerName: playerName, command: command, image: image }: Props) {
+export function HeirSheet({ c, state: gameState, id, isGm, playing, playerName, command, image }: Props) {
   const d = heirSheetData(c, id, gameState.heirSlots?.[id])
   const [message, setMessage] = useState<string | null>(null)
   const off = async (b: Command) => setMessage(await command(b))

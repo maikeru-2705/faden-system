@@ -37,7 +37,7 @@ export function contentFromDatabase(db: Database, onSkipped?: (skipped: SkippedC
     }
   }
   // Items can depend on each other (an encounter on a map): repeat until a pass accepts nothing new
-  let rest = CONTENT_KINDS.flatMap((kind) => (content[kind] as unknown[]).map((item) => ({ kind: kind, item })))
+  let rest = CONTENT_KINDS.flatMap((kind) => (content[kind] as unknown[]).map((item) => ({ kind, item })))
   let last = new Map<unknown, string[]>()
   for (let progress = true; progress && rest.length;) {
     progress = false
@@ -55,7 +55,7 @@ export function contentFromDatabase(db: Database, onSkipped?: (skipped: SkippedC
     }
     rest = next
   }
-  onSkipped?.(rest.map(({ kind: kind, item }) => ({ kind: kind, id: String((item as { id?: unknown }).id), problems: last.get(item) ?? [] })))
+  onSkipped?.(rest.map(({ kind, item }) => ({ kind, id: String((item as { id?: unknown }).id), problems: last.get(item) ?? [] })))
   return loadContent(withOwnContent(coreData(), accepted))
 }
 
@@ -85,7 +85,7 @@ export function checkContentChanges(content: Content, gameState: GameState, chan
     enemies: raw.enemies as Array<{ id: string }>,
     categories: raw.categories as Array<{ id: string }>,
   }
-  for (const { kind: kind, id, data: data } of changes) {
+  for (const { kind, id, data } of changes) {
     if (!(CONTENT_KINDS as readonly string[]).includes(kind)) return { ok: false, code: 400, error: 'Unbekannte Inhaltsart.' }
     if (typeof id !== 'string' || !ID_PATTERN.test(id)) return { ok: false, code: 400, error: 'Ungültige ID: nur a–z, 0–9 und _ (höchstens 60 Zeichen).' }
     if ((kind === 'abilities' || kind === 'combatArts') && !id.startsWith(OWN_PREFIX))

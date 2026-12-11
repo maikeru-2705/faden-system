@@ -28,9 +28,9 @@ const personalChoice = () => {
 }
 
 export function Creation({
-  draft: draft,
-  command: command,
-  done: done,
+  draft,
+  command,
+  done,
 }: {
   draft?: CharacterState
   command: (b: Command) => Promise<string | null>
@@ -336,7 +336,7 @@ export function Creation({
   )
 }
 
-function Rest({ value: value, unit: unit }: { value: number; unit: string }) {
+function Rest({ value, unit }: { value: number; unit: string }) {
   return (
     <p className={value === 0 ? 'rest ok' : 'rest'} role="status">
       {value === 0 ? 'Alles verteilt.' : value > 0 ? `Noch ${value} ${unit} zu verteilen.` : `${-value} ${unit} zu viel.`}
@@ -346,10 +346,10 @@ function Rest({ value: value, unit: unit }: { value: number; unit: string }) {
 
 /** Number field with −/+. `onChange` gets a function "old value → new value" so fast clicks are not lost. */
 export function NumberText({
-  value: value,
+  value,
   min,
   max,
-  step: step = 1,
+  step = 1,
   onChange,
   label,
 }: {

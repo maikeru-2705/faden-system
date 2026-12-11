@@ -10,7 +10,7 @@ const categories = [
   { id: 'erben', name: 'Erben', kind: 'character' },
   { id: 'menschen', name: 'Menschen', kind: 'template', color: '#a07040', order: 3 },
 ]
-const load = (enemy: unknown[], characters: unknown[]) => loadContent(withOwnContent(core, { categories: categories, enemies: enemy, characters: characters }))
+const load = (enemy: unknown[], characters: unknown[]) => loadContent(withOwnContent(core, { categories, enemies: enemy, characters }))
 const problemList = (f: () => unknown) => {
   try {
     f()

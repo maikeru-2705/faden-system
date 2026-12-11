@@ -11,7 +11,7 @@ type In = z.input<typeof WeaponSchema>
 type Line = [id: string, name: string, mt: number, hit: number, crit: number, wt: number, hb: number, rankValue: In['rank']]
 
 const row = (kind: In['kind'], base: Omit<In, 'id' | 'name' | 'kind' | 'mt' | 'hit' | 'crit' | 'wt' | 'uses' | 'rank'>, lines: Line[]): In[] =>
-  lines.map(([id, name, mt, hit, crit, wt, hb, rankValue]) => ({ id, name, kind: kind, mt, hit, crit: crit, wt, uses: hb, rank: rankValue, ...base }))
+  lines.map(([id, name, mt, hit, crit, wt, hb, rankValue]) => ({ id, name, kind, mt, hit, crit, wt, uses: hb, rank: rankValue, ...base }))
 
 const phys1 = { range: [1, 1] as [number, number], damageType: 'physical' as const }
 const mag12 = { range: [1, 2] as [number, number], damageType: 'magical' as const }

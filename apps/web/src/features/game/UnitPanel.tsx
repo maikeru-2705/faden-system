@@ -30,16 +30,7 @@ interface Props {
   details?: () => void
 }
 
-export function UnitPanel({
-  state: gameState,
-  unit: e,
-  target: target,
-  setTarget: setTarget,
-  controllable: controllable,
-  command: command,
-  message: message,
-  details,
-}: Props) {
+export function UnitPanel({ state: gameState, unit: e, target, setTarget, controllable, command, message, details }: Props) {
   const [art, setArt] = useState('')
   const c = contentFor(gameState)
   const weapon = content.weapons.get(e.weapon)
@@ -151,7 +142,7 @@ export function UnitPanel({
               <button
                 className="primary"
                 disabled={!may}
-                onClick={() => execute({ type: 'attack', id: e.id, target: targetUnitOf.id, ...(art ? { art: art } : {}) }).then(() => setTarget(null))}
+                onClick={() => execute({ type: 'attack', id: e.id, target: targetUnitOf.id, ...(art ? { art } : {}) }).then(() => setTarget(null))}
               >
                 {art ? `${artName(art)} einsetzen` : 'Angreifen'}
               </button>
@@ -189,7 +180,7 @@ export function UnitPanel({
   )
 }
 
-export function ForecastBox({ fc, a, d, art: art }: { fc: Forecast; a: UnitState; d: UnitState; art: string | null }) {
+export function ForecastBox({ fc, a, d, art }: { fc: Forecast; a: UnitState; d: UnitState; art: string | null }) {
   const line = (label: string, l: string, r: string) => (
     <div className="fc-line-row">
       <span className="fc-l">{l}</span>

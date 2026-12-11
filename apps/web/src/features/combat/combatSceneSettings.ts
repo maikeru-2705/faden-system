@@ -78,7 +78,7 @@ function read(): CombatSceneSettings {
     return {
       attackSpeed: limitSpeed(v?.attackSpeed ?? old?.attack),
       critSpeed: limitSpeed(v?.critSpeed ?? old?.crit),
-      attackEffects: attackEffects,
+      attackEffects,
       critParts: {
         cutin: v?.critParts?.cutin === false ? false : true,
         charge: v?.critParts?.charge === false ? false : true,

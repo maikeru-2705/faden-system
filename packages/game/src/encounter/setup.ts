@@ -43,15 +43,15 @@ function baseUnit(
   return {
     id,
     name,
-    abbreviation: abbreviation,
-    source: source,
-    side: side,
+    abbreviation,
+    source,
+    side,
     active: true,
     x,
     y,
     hp,
     maxHp: hp,
-    weapon: weapon,
+    weapon,
     durability: {},
     torpor: 0,
     downed: null,
@@ -107,7 +107,7 @@ export function enemyUnitOf(c: Content, id: string, template: string, level: num
   const g = c.enemies.get(template)!
   const step = [...g.line].reverse().find((l) => l.fromLevel <= level) ?? g.line[0]!
   const hp = enemyUnit(c, template, level).stats.hp
-  const e = baseUnit(id, name, abbreviationOf(template), 'enemy', x, y, hp, step.weapon, { kind: 'enemy', template: template, level: level })
+  const e = baseUnit(id, name, abbreviationOf(template), 'enemy', x, y, hp, step.weapon, { kind: 'enemy', template, level })
   for (const wid of new Set(g.line.map((l) => l.weapon))) e.durability[wid] = c.weapons.get(wid)?.uses ?? 0
   if (g.barrier) e.barrier = { circles: g.barrier.circles, points: g.barrier.points, max: g.barrier.points, sealed: g.barrier.sealed }
   if (g.everywhere) e.everywhere = true
@@ -123,7 +123,7 @@ function enemyCounter(gameState: GameState) {
     if (m) idx = Math.max(idx, Number(m[1]) + 1)
     if (e.source.kind === 'enemy') counter[e.source.template] = (counter[e.source.template] ?? 0) + 1
   }
-  return { idx, counter: counter }
+  return { idx, counter }
 }
 
 /** The enemies of an encounter (including reinforcements). With a game state: IDs and numbers after the existing ones (E-132). */

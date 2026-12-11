@@ -14,8 +14,8 @@ interface Entry {
 
 export function ImagesEditor({
   state: gameState,
-  images: images,
-  command: command,
+  images,
+  command,
 }: {
   state: GameState
   images: Record<string, number>

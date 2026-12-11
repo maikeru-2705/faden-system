@@ -161,9 +161,7 @@ export async function createContext(opt: Options) {
     const isNew = checked.next
     if (checkOnly) return { ok: true }
     // Into the database (E-141): validated and normalized, all changes in one go
-    db.writeContent(
-      changes.map(({ kind: kind, id, data: data }) => ({ kind: kind, id, data: data === null ? null : (isNew[kind] as ReadonlyMap<string, unknown>).get(id) })),
-    )
+    db.writeContent(changes.map(({ kind, id, data }) => ({ kind, id, data: data === null ? null : (isNew[kind] as ReadonlyMap<string, unknown>).get(id) })))
     store.content = isNew
     sendContent()
     return { ok: true }

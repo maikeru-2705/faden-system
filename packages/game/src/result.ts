@@ -6,6 +6,6 @@ export type Actor = { role: 'gm'; name: string } | { role: 'player'; id: string;
 
 export type Result = { ok: true; events: GameEvent[] } | { ok: false; error: string }
 
-export const ok = (...events: GameEvent[]): Result => ({ ok: true, events: events })
+export const ok = (...events: GameEvent[]): Result => ({ ok: true, events })
 /** A refused command; the text is shown to the person who issued it. */
 export const fail = (reason: string): Result => ({ ok: false, error: reason })

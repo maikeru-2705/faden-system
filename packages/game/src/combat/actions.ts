@@ -109,7 +109,7 @@ export function possibleSupports(
     if (!z.active || z.id === e.id || z.side !== e.side || manhattan(e, z) !== 1) continue
     for (const kind of Object.keys(SUPPORT_NAMES) as Support[]) {
       const f = supportTiles(c, gameState, e, z, kind)
-      if (typeof f !== 'string') out.push({ kind: kind, target: z, tiles: f })
+      if (typeof f !== 'string') out.push({ kind, target: z, tiles: f })
     }
   }
   return out
@@ -235,7 +235,7 @@ export function actionCommand(c: Content, gameState: GameState, actor: Actor, b:
         if (z.torpor <= 0 && w.heal === undefined) return fail(`${z.name} ist nicht erstarrt.`)
         first = Math.max(0, z.torpor - w.torpor)
       }
-      return ok({ type: 'item/used', from: e.id, target: z.id, item: g.id, rest, hpAfter: hp, torporAfter: first, standsUp: standsUp })
+      return ok({ type: 'item/used', from: e.id, target: z.id, item: g.id, rest, hpAfter: hp, torporAfter: first, standsUp })
     }
 
     case 'swap': {
@@ -304,7 +304,7 @@ export function actionCommand(c: Content, gameState: GameState, actor: Actor, b:
       if (!z) return fail('Dieses Ziel gibt es nicht.')
       const tiles = supportTiles(c, gameState, e, z, b.kind)
       if (typeof tiles === 'string') return fail(`${SUPPORT_NAMES[b.kind]}: ${tiles}`)
-      const relocated: GameEvent = { type: 'unit/relocated', from: e.id, target: z.id, kind: b.kind, tiles: tiles }
+      const relocated: GameEvent = { type: 'unit/relocated', from: e.id, target: z.id, kind: b.kind, tiles }
       // Whoever enters a cloud in the process rolls as when moving
       let after = apply(gameState, relocated)
       const clouds: GameEvent[] = []
@@ -356,7 +356,7 @@ export function actionCommand(c: Content, gameState: GameState, actor: Actor, b:
         x: b.x,
         y: b.y,
         kind: o.kind,
-        ...(used ? { used: used } : {}),
+        ...(used ? { used } : {}),
       }
       if (o.kind === 'chest' && o.content) {
         const place = inventoryOf(c, e).length - (used && used.rest <= 0 ? 1 : 0) < MAX_INVENTORY
@@ -395,7 +395,7 @@ export function actionCommand(c: Content, gameState: GameState, actor: Actor, b:
       const locked = abilityAvailable(c, gameState, e, b.ability)
       if (locked) return fail(`${c.abilities.get(b.ability)!.name}: ${locked}.`)
       if (b.target && !gameState.units[b.target]) return fail('Dieses Ziel gibt es nicht.')
-      return ok({ type: 'action/used', from: e.id, ability: b.ability, ...(b.target ? { target: b.target } : {}), used: used })
+      return ok({ type: 'action/used', from: e.id, ability: b.ability, ...(b.target ? { target: b.target } : {}), used })
     }
   }
 }

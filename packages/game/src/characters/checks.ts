@@ -27,5 +27,5 @@ export function requestedCheck(c: Content, gameState: GameState, a: CheckRequest
   const chance = probeChance({ value: num, difficulty: a.difficulty, skill: practiced ? SKILL_BONUS : 0, helpers: 0, bonus: a.bonus ?? 0 })
   const skill = a.skill ? SKILLS.find((x) => x.id === a.skill)?.name : undefined
   const note = [skill ? `${skill}${practiced ? ' (geübt)' : ''}` : '', a.note ?? ''].filter(Boolean).join(' · ')
-  return { who: f.name.split(' ')[0]!, statName: STAT_LABELS[a.value] ?? a.value, number: num, chance, practiced: practiced, note: note }
+  return { who: f.name.split(' ')[0]!, statName: STAT_LABELS[a.value] ?? a.value, number: num, chance, practiced, note }
 }

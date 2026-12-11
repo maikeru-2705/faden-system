@@ -30,9 +30,9 @@ export function Characters(props: {
 export function PlayerCharacterView({
   f,
   state: gameState,
-  me: me,
-  command: command,
-  images: images,
+  me,
+  command,
+  images,
 }: {
   f: CharacterState
   state: GameState
@@ -63,10 +63,10 @@ export function PlayerCharacterView({
 
 function PlayerCharacters({
   state: gameState,
-  me: me,
-  command: command,
-  images: images,
-  playerNames: playerNames,
+  me,
+  command,
+  images,
+  playerNames,
 }: {
   state: GameState
   me: Me
@@ -212,10 +212,10 @@ function PlayerCharacters({
 
 function Check({
   f,
-  isGm: isGm,
-  isOwner: isOwner,
-  command: command,
-  edit: edit,
+  isGm,
+  isOwner,
+  command,
+  edit,
 }: {
   f: CharacterState
   isGm: boolean
@@ -268,7 +268,7 @@ function Check({
             <button
               className="primary"
               disabled={problemList.length > 0}
-              onClick={async () => setMessage(await command({ type: 'release_character', character: f.id, ...(personal ? { personal: personal } : {}) }))}
+              onClick={async () => setMessage(await command({ type: 'release_character', character: f.id, ...(personal ? { personal } : {}) }))}
             >
               Freigeben
             </button>
@@ -277,7 +277,7 @@ function Check({
             className="line-row"
             onSubmit={async (e) => {
               e.preventDefault()
-              setMessage(await command({ type: 'return_character', character: f.id, comment: comment }))
+              setMessage(await command({ type: 'return_character', character: f.id, comment }))
               setComment('')
             }}
           >

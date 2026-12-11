@@ -39,7 +39,7 @@ export function attackForecast(c: Content, gameState: GameState, id: string, tar
   const d = combatUnit(c, gameState, target)
   const attacker = withoutCounter(z) ? { ...a, effects: [...(a.effects ?? []), NO_COUNTER] } : a
   try {
-    return forecast(attacker, d, combatDistance(c, gameState, e, z, wid), kind ? { kind: kind } : {})
+    return forecast(attacker, d, combatDistance(c, gameState, e, z, wid), kind ? { kind } : {})
   } catch (err) {
     return (err as Error).message
   }
@@ -58,7 +58,7 @@ export function attack(c: Content, gameState: GameState, actor: Actor, b: Extrac
   const d = combatUnit(c, gameState, z.id)
   const attacker = withoutCounter(z) ? { ...a, effects: [...(a.effects ?? []), NO_COUNTER] } : a
   const dist = combatDistance(c, gameState, e, z, wid)
-  const r = resolveCombat(attacker, d, dist, rng, kind ? { kind: kind } : {})
+  const r = resolveCombat(attacker, d, dist, rng, kind ? { kind } : {})
   // Barrier (E-124): the target loses no HP; the damage hits the outer circle (sealed: nothing at all)
   const barrier = z.barrier
     ? barrierHit(
@@ -86,7 +86,7 @@ export function attack(c: Content, gameState: GameState, actor: Actor, b: Extrac
     type: 'combat',
     attacker: e.id,
     defender: z.id,
-    dist: dist,
+    dist,
     art: b.art ?? null,
     weapon: wid,
     strikes: r.strikes,
@@ -120,7 +120,7 @@ export function combatDialogue(c: Content, gameState: GameState, a: UnitState, b
   const g = find(character) ?? find(undefined)
   const lines = (g?.rows ?? []).filter((z) => z.text.trim()).map((z) => ({ speaker: z.speaker, text: z.text.trim() }))
   if (!lines.length) return null
-  return { type: 'dialogue/shown', enemies: enemy.id, hero: hero.id, key: key, rows: lines }
+  return { type: 'dialogue/shown', enemies: enemy.id, hero: hero.id, key, rows: lines }
 }
 
 function barrierHit(z: UnitState, damage: number): Extract<GameEvent, { type: 'barrier/hit' }> {
@@ -128,8 +128,8 @@ function barrierHit(z: UnitState, damage: number): Extract<GameEvent, { type: 'b
   if (b.sealed || b.circles <= 0) return { type: 'barrier/hit', id: z.id, damage: 0, circles: b.circles, points: b.points, broken: 0, sealed: b.sealed }
   const rest = b.points - damage
   return rest > 0
-    ? { type: 'barrier/hit', id: z.id, damage: damage, circles: b.circles, points: rest, broken: 0, sealed: false }
-    : { type: 'barrier/hit', id: z.id, damage: damage, circles: b.circles - 1, points: b.max, broken: 1, sealed: false }
+    ? { type: 'barrier/hit', id: z.id, damage, circles: b.circles, points: rest, broken: 0, sealed: false }
+    : { type: 'barrier/hit', id: z.id, damage, circles: b.circles - 1, points: b.max, broken: 1, sealed: false }
 }
 
 /**

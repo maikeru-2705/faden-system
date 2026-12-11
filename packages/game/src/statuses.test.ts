@@ -75,7 +75,7 @@ function game(commands: Command[], start: GameState = emptyState(), rng: Rng = s
     for (const e of r.events) gameState = apply(gameState, e)
     all.push(...r.events)
   }
-  return { state: gameState, all: all }
+  return { state: gameState, all }
 }
 const start = () => game([{ type: 'start_encounter', encounter: 'test', participants: ['ysolde', 'bram', 'nima', 'tavi'] }]).state
 const set = (s: GameState, id: string, x: number, y: number) => apply(s, { type: 'gm/unit', id, patch: { x, y } })
@@ -131,7 +131,7 @@ describe('Statuses with duration, Mov and auras (E-99)', () => {
     s = apply(s, { type: 'phase/changed', phase: 'enemy', round: 1, downed: [] })
     const until = nextPhaseEnd(s, 'player')
     expect(until).toEqual({ round: 2, phase: 'player' })
-    s = apply(s, { type: 'unit/status', id: 'figur:nima', statuses: [{ kind: 'rooted', until: until }] })
+    s = apply(s, { type: 'unit/status', id: 'figur:nima', statuses: [{ kind: 'rooted', until }] })
     expect(movOfUnit(c, s.units['figur:nima']!, s)).toBe(0)
     s = game([{ type: 'end_phase' }], s).state // → round 2, player phase
     expect(hasStatus(s.units['figur:nima']!, 'rooted')).toBe(true)

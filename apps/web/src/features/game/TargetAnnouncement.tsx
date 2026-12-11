@@ -10,7 +10,7 @@ import { useDialogFocus } from '../../hooks/useDialogFocus.ts'
 
 const DEFEAT_DEFAULT = 'Alle eure Figuren fallen.'
 
-export function TargetAnnouncement({ state: gameState, command: command }: { state: GameState; command: (b: Command) => Promise<string | null> }) {
+export function TargetAnnouncement({ state: gameState, command }: { state: GameState; command: (b: Command) => Promise<string | null> }) {
   const c = contentFor(gameState)
   const enc = gameState.encounter ? c.encounters.get(gameState.encounter) : undefined
   const victory = victoryState(c, gameState)

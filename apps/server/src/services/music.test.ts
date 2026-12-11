@@ -28,7 +28,7 @@ describe('Formaterkennung (E-75)', () => {
 })
 
 describe('Next track', () => {
-  const t = (id: string, list: string, pos: number): MusicTrack => ({ id, name: id, list: list, pos, duration: 60, mime: 'audio/mpeg', size: 1 })
+  const t = (id: string, list: string, pos: number): MusicTrack => ({ id, name: id, list, pos, duration: 60, mime: 'audio/mpeg', size: 1 })
   const list = [t('a', 'Kampf', 0), t('b', 'Kampf', 1), t('c', 'Kampf', 2), t('x', 'Lager', 0)]
   it('stays in the list, jumps to the start at the end; "aus" stops; "titel" repeats', () => {
     expect(nextTrack(list, list[0]!, { repeat: 'list', random: false }, 0, true)?.id).toBe('b')
@@ -125,7 +125,7 @@ describe('Music over server and connection', () => {
         const nextOne = (type: string) => {
           const i = buffer.findIndex((m) => m.type === type)
           if (i >= 0) return Promise.resolve(buffer.splice(i, 1)[0]!)
-          return new Promise<Record<string, unknown>>((f) => waiter.push({ type: type, f }))
+          return new Promise<Record<string, unknown>>((f) => waiter.push({ type, f }))
         }
         ws.once('open', () => resolve({ ws, next: nextOne }))
         ws.once('error', reject)
@@ -199,7 +199,7 @@ describe('Music over server and connection', () => {
           else resolve()
         }
         ws.on('message', f)
-        ws.send(JSON.stringify({ ...msgText, request: request }))
+        ws.send(JSON.stringify({ ...msgText, request }))
       })
     const command = (b: Record<string, unknown>) => send({ type: 'command', command: b })
     const trackTitle = () => (JSON.parse(db.config(CONFIG.musicState) ?? '{}') as { title: string | null }).title

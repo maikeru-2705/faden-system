@@ -5,7 +5,7 @@
  */
 import type { Outcome } from '@faden/game'
 
-export function OutcomeOverlay({ outcome: outcome, isGm: isGm, finish: finish }: { outcome: Outcome; isGm: boolean; finish: () => void }) {
+export function OutcomeOverlay({ outcome, isGm, finish }: { outcome: Outcome; isGm: boolean; finish: () => void }) {
   const victory = outcome.kind === 'victory'
   const trackTitle = victory ? 'Sieg' : 'Niederlage'
   return (

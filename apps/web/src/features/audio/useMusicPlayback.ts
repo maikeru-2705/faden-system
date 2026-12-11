@@ -84,7 +84,7 @@ export class Volume {
       const silent = ctx.createGain()
       const user = ctx.createGain()
       source.connect(fade).connect(silent).connect(user).connect(ctx.destination)
-      this.node = { fade: fade, silent: silent, user: user }
+      this.node = { fade, silent, user }
       this.audio.volume = 1
       clearInterval(this.ticker)
       this.apply()
@@ -115,7 +115,7 @@ export class Volume {
 
   private ramp(old: Ramp, after: number, ms: number): Ramp {
     const now = performance.now()
-    return { from: valueAt(old, now), after: after, t0: now, ms }
+    return { from: valueAt(old, now), after, t0: now, ms }
   }
 
   private apply() {
@@ -317,12 +317,12 @@ export function useMusicPlayback(music: MusicData | null, clockOffset: number) {
   return {
     title: trackTitle,
     running: !!status && status.start !== null && !!trackTitle,
-    blocked: blocked,
+    blocked,
     /** “Sound on”: needs a click, after which the browser may play. */
     tonAn: play,
-    volume: volume,
+    volume,
     setVolume: (v: number) => setVolumeRaw(Math.max(0, Math.min(1, v))),
-    muted: muted,
+    muted,
     setMuted: setMutedRaw,
     /** Current target position in seconds (stable between server updates, so intervals using it keep running). */
     position: target,

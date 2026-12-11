@@ -48,7 +48,7 @@ export function projectStateFor(viewer: Viewer, gameState: GameState, content: C
   for (const [id, u] of Object.entries(gameState.units)) if (unitVisible(u, hidden)) units[id] = u
   const characters: GameState['characters'] = {}
   for (const [id, f] of Object.entries(gameState.characters)) if (characterVisible(viewer, f)) characters[id] = f
-  return { ...gameState, units: units, characters: characters }
+  return { ...gameState, units, characters }
 }
 
 /**
@@ -67,7 +67,7 @@ export function projectEventFor(viewer: Viewer, e: StoredEvent, gameState: GameS
     case 'exploration/started': {
       const hidden = hiddenFields(gameState, content)
       const units = ev.units.filter((u) => unitVisible(u, hidden))
-      return units.length === ev.units.length ? e : { ...e, event: { ...ev, units: units } as GameEvent }
+      return units.length === ev.units.length ? e : { ...e, event: { ...ev, units } as GameEvent }
     }
     case 'marker/placed':
       return unitVisible(ev.unit, hiddenFields(gameState, content)) ? e : null
@@ -134,7 +134,7 @@ export function projectContentFor(
     enemies: [...content.enemies.values()],
     categories: [...content.categories.values()],
   }
-  if (me.role === 'gm') return { maps: maps, encounters: encounters, scenes: [...content.scenes.values()], ...rules }
+  if (me.role === 'gm') return { maps, encounters, scenes: [...content.scenes.values()], ...rules }
   const shown =
     gameState.scene && (gameState.scene.on === null || (me.id !== null && gameState.scene.on.includes(me.id)))
       ? content.scenes.get(gameState.scene.id)

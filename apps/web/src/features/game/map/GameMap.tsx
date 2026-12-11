@@ -102,20 +102,20 @@ export function GameMap(p: Props) {
 
 function MapSurface({
   state: gameState,
-  selection: selection,
-  areas: areas,
-  controllable: controllable,
-  onTile: onTile,
-  onUnit: onUnit,
-  images: images,
-  showThreat: showThreat,
-  setShowThreat: setShowThreat,
-  own: own,
-  menu: menu,
-  hits: hits,
-  preview: preview,
-  map: map,
-  isGm: isGm,
+  selection,
+  areas,
+  controllable,
+  onTile,
+  onUnit,
+  images,
+  showThreat,
+  setShowThreat,
+  own,
+  menu,
+  hits,
+  preview,
+  map,
+  isGm,
   overlay: overlayLayer,
 }: Props & { map: NonNullable<ReturnType<typeof content.maps.get>> }) {
   const width = map.rows[0]!.length
@@ -360,12 +360,12 @@ function overlay(k: string, classId: string, onTile: (x: number, y: number) => v
 /** Marker of a unit; slides when moving (CSS transition on transform). */
 function Marker({
   e,
-  selected: selected,
-  controllable: controllable,
-  image: image,
-  hits: hits,
+  selected,
+  controllable,
+  image,
+  hits,
   onClick,
-  fading: fading = false,
+  fading = false,
 }: {
   e: UnitState
   selected: boolean

@@ -20,7 +20,7 @@ export function PatternDefs() {
 }
 
 /** A tile with the color and pattern of its terrain. */
-function Tile({ x, y, terrain: terrain, onTile: onTile }: { x: number; y: number; terrain: string; onTile?: (x: number, y: number) => void }) {
+function Tile({ x, y, terrain, onTile }: { x: number; y: number; terrain: string; onTile?: (x: number, y: number) => void }) {
   const g = content.terrain.get(terrain)
   const style = TERRAIN_STYLE[g?.id ?? 'ebene'] ?? TERRAIN_STYLE.ebene!
   const hard = g && (g.cost.infantry ?? 0) >= 2
@@ -53,9 +53,9 @@ export const mapImageUrl = (map: GameMap, images: Record<string, number>) =>
  * the whole layer is skipped when map, handler and image are unchanged (pass a stable `onFeld`).
  */
 export const TerrainTiles = memo(function TerrainTiles({
-  map: map,
-  onTile: onTile,
-  image: image,
+  map,
+  onTile,
+  image,
 }: {
   map: GameMap
   onTile?: (x: number, y: number) => void
@@ -74,7 +74,7 @@ export const TerrainTiles = memo(function TerrainTiles({
   )
 })
 
-export const Grid = memo(function Grid({ width: width, height: height }: { width: number; height: number }) {
+export const Grid = memo(function Grid({ width, height }: { width: number; height: number }) {
   return (
     <g className="raster" pointerEvents="none">
       {Array.from({ length: width + 1 }, (_, i) => (

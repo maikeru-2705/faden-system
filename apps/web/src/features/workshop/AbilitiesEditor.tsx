@@ -27,7 +27,7 @@ type Entry = Ability | CombatArtDef
 function groupBy(xs: Entry[]): Array<{ key: string; title: string; hint?: string; entries: Entry[] }> {
   const m = new Map<string, { key: string; title: string; hint?: string; entries: Entry[] }>()
   const inward = (key: string, trackTitle: string, x: Entry, hint?: string) => {
-    if (!m.has(key)) m.set(key, { key, title: trackTitle, ...(hint ? { hint: hint } : {}), entries: [] })
+    if (!m.has(key)) m.set(key, { key, title: trackTitle, ...(hint ? { hint } : {}), entries: [] })
     m.get(key)!.entries.push(x)
   }
   for (const x of xs) {
@@ -258,7 +258,7 @@ function artData(k: CombatArtDef) {
   return out
 }
 
-export function AbilitiesEditor({ contentVersion: contentVersion }: { contentVersion: number }) {
+export function AbilitiesEditor({ contentVersion }: { contentVersion: number }) {
   const [kind, setKind] = useState<Kind>('abilities')
   const [search, setSearch] = useState('')
   const [group, setGroup] = useState<string | null>(null)
@@ -331,7 +331,7 @@ export function AbilitiesEditor({ contentVersion: contentVersion }: { contentVer
     const nid = isNew ? OWN_PREFIX + idFromName(current.name, assigned) : current.id
     const data = kind === 'abilities' ? { ...f, id: nid, ...(f.source === 'weapon_rank' ? {} : { weaponRank: undefined }) } : artData({ ...k, id: nid })
     try {
-      await api.saveContent([{ kind: kind, id: nid, data: data }])
+      await api.saveContent([{ kind, id: nid, data }])
       setIsNew(false)
       setId(nid)
       setMessage({ text: `Gespeichert: „${nid}“`, good: true })
@@ -341,7 +341,7 @@ export function AbilitiesEditor({ contentVersion: contentVersion }: { contentVer
   }
   const remove = async () => {
     try {
-      await api.saveContent([{ kind: kind, id: current.id, data: null }])
+      await api.saveContent([{ kind, id: current.id, data: null }])
       setId(null)
       setMessage({ text: 'Gelöscht. Wer sie hatte, verliert sie still.', good: true })
     } catch (err) {
@@ -569,7 +569,7 @@ function AbilityForm({ f, setF }: { f: Ability; setF: (f: Ability) => void }) {
 }
 
 /** Edit one effect: common kinds with fields, rare ones as JSON. */
-function EffectRow({ e, onChange, onDelete: onDelete }: { e: Effect; onChange: (e: Effect) => void; onDelete: () => void }) {
+function EffectRow({ e, onChange, onDelete }: { e: Effect; onChange: (e: Effect) => void; onDelete: () => void }) {
   const [json, setJson] = useState<string | null>(null)
   const num = (value: number | undefined, set: (n: number) => void, label: string) => (
     <label>
@@ -848,7 +848,7 @@ function ConditionFields({
   )
 }
 
-function WeaponSelect({ value: value, withoutStaff: withoutStaff, onChange }: { value: WeaponType; withoutStaff: boolean; onChange: (a: WeaponType) => void }) {
+function WeaponSelect({ value, withoutStaff, onChange }: { value: WeaponType; withoutStaff: boolean; onChange: (a: WeaponType) => void }) {
   return (
     <select value={value} onChange={(e) => onChange(e.target.value as WeaponType)} aria-label="Waffenart">
       {WEAPON_TYPES.filter((a) => !withoutStaff || !['staff', 'wish_magic', 'will_magic'].includes(a)).map((a) => (
@@ -860,7 +860,7 @@ function WeaponSelect({ value: value, withoutStaff: withoutStaff, onChange }: { 
   )
 }
 
-function RankSelect({ value: value, onChange }: { value: (typeof RANKS)[number]; onChange: (r: (typeof RANKS)[number]) => void }) {
+function RankSelect({ value, onChange }: { value: (typeof RANKS)[number]; onChange: (r: (typeof RANKS)[number]) => void }) {
   return (
     <select value={value} onChange={(e) => onChange(e.target.value as (typeof RANKS)[number])} aria-label="Rang">
       {RANKS.filter((r) => r !== 'E').map((r) => (

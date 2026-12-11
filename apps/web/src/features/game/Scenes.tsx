@@ -5,7 +5,7 @@ import type { GameState } from '@faden/game'
 import { content } from '../../lib/content.ts'
 import { Symbol } from '../../components/Symbol.tsx'
 
-export function SceneCard({ scene: scene, image: image, hint: hint, onSmall: onSmall }: { scene: Scene; image?: number; hint?: string; onSmall?: () => void }) {
+export function SceneCard({ scene, image, hint, onSmall }: { scene: Scene; image?: number; hint?: string; onSmall?: () => void }) {
   return (
     <article className="scenes-card" aria-label={`Szene: ${scene.title}`}>
       {image ? <img className="scenes-image" src={`/api/images/szene_${scene.id}?v=${image}`} alt="" /> : null}
@@ -33,9 +33,9 @@ export function SceneCard({ scene: scene, image: image, hint: hint, onSmall: onS
 /** The currently shown scene for everyone it is shown to; the GM sees who it goes to. */
 export function SceneDisplay({
   state: gameState,
-  images: images,
-  isGm: isGm,
-  names: names,
+  images,
+  isGm,
+  names,
 }: {
   state: GameState
   images: Record<string, number>

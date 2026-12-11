@@ -67,7 +67,7 @@ describe('Battle dialogue: only visible to players during the fight (E-133)', ()
       { kind: 'maps', id: 'gang', data: k },
       { kind: 'encounters', id: 'gang', data: b },
     ]
-    const answer = await app.inject({ method: 'POST', url: '/api/gm/content', payload: { changes: changes }, headers: { cookie: gm } })
+    const answer = await app.inject({ method: 'POST', url: '/api/gm/content', payload: { changes }, headers: { cookie: gm } })
     expect(answer.statusCode, answer.body).toBe(200)
 
     const forAnna = await welcome(anna)

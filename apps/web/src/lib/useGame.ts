@@ -275,30 +275,30 @@ export function useGame(): Game {
         clearTimeout(deadline)
         resolve(error)
       })
-      sock.send(JSON.stringify({ ...msgText, request: request }))
+      sock.send(JSON.stringify({ ...msgText, request }))
     })
   }, [])
 
   const command = useCallback((b: Command) => sendRequest({ type: 'command', command: b }), [sendRequest])
-  const musicCommand = useCallback((action: MusicAction) => sendRequest({ type: 'music', action: action }), [sendRequest])
+  const musicCommand = useCallback((action: MusicAction) => sendRequest({ type: 'music', action }), [sendRequest])
   const undoStep = useCallback(() => {
     void sendRequest({ type: 'undo' }).then((f) => f && setError(f))
   }, [sendRequest])
 
   return {
-    connected: connected,
-    me: me,
+    connected,
+    me,
     state: gameState,
-    log: log,
-    presence: presence,
-    error: error,
-    contentVersion: contentVersion,
-    music: music,
-    clockOffset: clockOffset,
-    musicCommand: musicCommand,
-    images: images,
-    critAnimations: critAnimations,
-    command: command,
+    log,
+    presence,
+    error,
+    contentVersion,
+    music,
+    clockOffset,
+    musicCommand,
+    images,
+    critAnimations,
+    command,
     undo: undoStep,
     clearError: () => setError(null),
   }

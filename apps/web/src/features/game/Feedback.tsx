@@ -108,7 +108,7 @@ interface Hint {
 }
 
 /** Edge notices at the top right: slide in, stay a few seconds, slide out. */
-export function EdgeHints({ log: log, state: gameState, myName: myName }: { log: StoredEvent[]; state: GameState; myName: string | undefined }) {
+export function EdgeHints({ log, state: gameState, myName }: { log: StoredEvent[]; state: GameState; myName: string | undefined }) {
   const seen = useRef<number | null>(null)
   const [list, setList] = useState<Hint[]>([])
   useEffect(() => {

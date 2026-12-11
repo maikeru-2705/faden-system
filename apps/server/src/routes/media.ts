@@ -45,7 +45,7 @@ export function registerMediaRoutes(ctx: ServerContext) {
         .code(206)
         .header('Content-Range', `bytes ${start}-${end}/${d.size}`)
         .header('Content-Length', end - start + 1)
-      return reply.send(music!.stream(d.path, { start, end: end }))
+      return reply.send(music!.stream(d.path, { start, end }))
     }
     reply.header('Content-Length', d.size)
     return reply.send(music!.stream(d.path))
@@ -96,18 +96,18 @@ export function registerMediaRoutes(ctx: ServerContext) {
   app.put('/api/gm/crit-animations', { preHandler: gmOnly, bodyLimit: 512 * 1024 }, async (req, reply) => {
     if (!critAnimations) return reply.code(503).send({ error: 'Kritische Animationen sind nicht eingerichtet.' })
     const error = await critAnimations.save(req.body)
-    return error ? reply.code(400).send({ error: error }) : { ok: true }
+    return error ? reply.code(400).send({ error }) : { ok: true }
   })
   app.put('/api/gm/crit-animations/images/:id', { preHandler: gmOnly, bodyLimit: Number.MAX_SAFE_INTEGER }, async (req, reply) => {
     if (!critAnimations) return reply.code(503).send({ error: 'Kritische Animationen sind nicht eingerichtet.' })
     if (!String(req.headers['content-type'] ?? '').startsWith('image/')) return reply.code(415).send({ error: 'Bitte ein Bild senden.' })
     const error = await critAnimations.saveImage((req.params as { id: string }).id, req.body as Readable)
-    return error ? reply.code(400).send({ error: error }) : { ok: true }
+    return error ? reply.code(400).send({ error }) : { ok: true }
   })
   app.delete('/api/gm/crit-animations/images/:id', { preHandler: gmOnly }, async (req, reply) => {
     if (!critAnimations) return reply.code(503).send({ error: 'Kritische Animationen sind nicht eingerichtet.' })
     const error = critAnimations.deleteImage((req.params as { id: string }).id)
-    return error ? reply.code(400).send({ error: error }) : { ok: true }
+    return error ? reply.code(400).send({ error }) : { ok: true }
   })
   app.get('/api/crit-animations', async (req, reply) => {
     if (!meFrom(req)) return reply.code(401).send({ error: 'Nicht angemeldet.' })

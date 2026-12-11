@@ -17,7 +17,7 @@ const GM_PASSWORD = 'ein-sicheres-sl-passwort'
 /** Fixture content (packages/content/fixtures) written into the database, as a GM would have built it. */
 export function writeFixtureContent(db: Database) {
   const t = loadContentFiles()
-  db.writeContent(CONTENT_KINDS.flatMap((kind) => (t[kind] as Array<{ id: string }>).map((x) => ({ kind: kind, id: x.id, data: x }))))
+  db.writeContent(CONTENT_KINDS.flatMap((kind) => (t[kind] as Array<{ id: string }>).map((x) => ({ kind, id: x.id, data: x }))))
 }
 
 export interface TestServer {
@@ -102,7 +102,7 @@ function connectClient(base: string, cookie: string): Promise<TestClient> {
     next: (type) => nextMatching((m) => m.type === type),
     command(command) {
       const request = `t${++requestCounter}`
-      client.send({ type: 'command', command: command, request: request })
+      client.send({ type: 'command', command, request })
       return nextMatching((m) => m.request === request && (m.type === 'events' || m.type === 'error'))
     },
     close: () => ws.terminate(),

@@ -26,16 +26,7 @@ const LEVEL_NAME: Record<string, string> = {
   master: 'Meister',
 }
 
-export function Sheet({
-  c,
-  state: gameState,
-  f,
-  isGm: isGm,
-  isOwner: isOwner,
-  command: command,
-  image: image,
-  images: images,
-}: Props & { image?: number; images: Record<string, number> }) {
+export function Sheet({ c, state: gameState, f, isGm, isOwner, command, image, images }: Props & { image?: number; images: Record<string, number> }) {
   const d = sheetData(c, f)
   const [message, setMessage] = useState<string | null>(null)
   const may = isGm || isOwner
@@ -201,11 +192,11 @@ export function Sheet({
 export function Abilities({
   c,
   d,
-  character: character,
-  may: may,
-  camp: camp,
-  isGm: isGm,
-  off: off,
+  character,
+  may,
+  camp,
+  isGm,
+  off,
 }: {
   c: Content
   d: AbilitiesData
@@ -255,7 +246,7 @@ export function Abilities({
             className="quiet small ability-drain"
             aria-label={`${x.name} entziehen`}
             title="Der Figur wegnehmen (rückgängig über „verleihen“)"
-            onClick={() => void off({ type: 'grant_ability', character: character, kind: kind === 'arts' ? 'art' : 'ability', id: x.id, revoke: true })}
+            onClick={() => void off({ type: 'grant_ability', character, kind: kind === 'arts' ? 'art' : 'ability', id: x.id, revoke: true })}
           >
             Entziehen
           </button>
@@ -324,7 +315,7 @@ export function Abilities({
             className="primary"
             disabled={tooMany}
             onClick={async () => {
-              await off({ type: 'equip_abilities', character: character, abilities: choice.abilities, arts: choice.arts })
+              await off({ type: 'equip_abilities', character, abilities: choice.abilities, arts: choice.arts })
               setChoice(null)
             }}
           >
@@ -342,7 +333,7 @@ export function Abilities({
 }
 
 /** GM: grant an ability or combat art (story, lore, custom ones from the workshop). */
-function Grant({ c, character: character, off: off }: { c: Content; character: string; off: (b: Command) => Promise<void> }) {
+function Grant({ c, character, off }: { c: Content; character: string; off: (b: Command) => Promise<void> }) {
   const [value, setValue] = useState('')
   const abilities = [...c.abilities.values()].filter((x) => x.source !== 'class' && x.id !== 'eigene').sort((a, b) => a.name.localeCompare(b.name, 'de'))
   const arts = [...c.combatArts.values()].sort((a, b) => a.name.localeCompare(b.name, 'de'))
@@ -352,7 +343,7 @@ function Grant({ c, character: character, off: off }: { c: Content; character: s
       onSubmit={(e) => {
         e.preventDefault()
         const [kind, id] = value.split(':') as ['ability' | 'art', string]
-        if (id) void off({ type: 'grant_ability', character: character, kind: kind, id }).then(() => setValue(''))
+        if (id) void off({ type: 'grant_ability', character, kind, id }).then(() => setValue(''))
       }}
     >
       <select value={value} onChange={(e) => setValue(e.target.value)} aria-label="Verleihen">
@@ -383,9 +374,9 @@ function Inventory({
   c,
   state: gameState,
   f,
-  may: may,
-  camp: camp,
-  off: off,
+  may,
+  camp,
+  off,
 }: {
   c: Content
   state: GameState
@@ -438,21 +429,7 @@ function Inventory({
   )
 }
 
-function ClassChange({
-  c,
-  f,
-  may: may,
-  camp: camp,
-  isGm: isGm,
-  off: off,
-}: {
-  c: Content
-  f: CharacterState
-  may: boolean
-  camp: boolean
-  isGm: boolean
-  off: (b: Command) => void
-}) {
+function ClassChange({ c, f, may, camp, isGm, off }: { c: Content; f: CharacterState; may: boolean; camp: boolean; isGm: boolean; off: (b: Command) => void }) {
   const [preview, setPreview] = useState<string | null>(null)
   const classes = [...c.classes.values()].filter((k) => k.level !== 'lore')
   const current = c.classes.get(f.classId)!
@@ -518,7 +495,7 @@ function ClassChange({
   )
 }
 
-function GmTools({ c, f, camp: camp, off: off }: { c: Content; f: CharacterState; camp: boolean; off: (b: Command) => void }) {
+function GmTools({ c, f, camp, off }: { c: Content; f: CharacterState; camp: boolean; off: (b: Command) => void }) {
   const [ep, setEp] = useState(20)
   const [reason, setReason] = useState('Meilenstein')
   const [kind, setKind] = useState<WeaponType | MovementRankType>(f.creation.talents[0] ?? 'sword')
@@ -535,7 +512,7 @@ function GmTools({ c, f, camp: camp, off: off }: { c: Content; f: CharacterState
         className="line-row"
         onSubmit={(e) => {
           e.preventDefault()
-          off({ type: 'grant_exp', characters: [f.id], amount: ep, reason: reason })
+          off({ type: 'grant_exp', characters: [f.id], amount: ep, reason })
         }}
       >
         <input type="number" min={1} max={1000} value={ep} onChange={(e) => setEp(Number(e.target.value) || 0)} aria-label="EP" className="narrow" />
@@ -546,7 +523,7 @@ function GmTools({ c, f, camp: camp, off: off }: { c: Content; f: CharacterState
         className="line-row"
         onSubmit={(e) => {
           e.preventDefault()
-          off({ type: 'training', character: f.id, kind: kind, amount: amount })
+          off({ type: 'training', character: f.id, kind, amount })
         }}
       >
         <select value={kind} onChange={(e) => setKind(e.target.value as WeaponType | MovementRankType)} aria-label="Waffen- oder Bewegungsart">
@@ -573,7 +550,7 @@ function GmTools({ c, f, camp: camp, off: off }: { c: Content; f: CharacterState
         className="line-row"
         onSubmit={(e) => {
           e.preventDefault()
-          off({ type: 'give_item', character: f.id, item: item })
+          off({ type: 'give_item', character: f.id, item })
         }}
       >
         <select value={item} onChange={(e) => setItem(e.target.value)} aria-label="Gegenstand">
@@ -633,7 +610,7 @@ function GmTools({ c, f, camp: camp, off: off }: { c: Content; f: CharacterState
 }
 
 /** Difference as a colored tag: green = rises, red = falls. */
-function Delta({ d, unit: unit = '' }: { d: number; unit?: string }) {
+function Delta({ d, unit = '' }: { d: number; unit?: string }) {
   if (d === 0) return <span className="delta equal">–</span>
   return (
     <span className={`delta ${d > 0 ? 'plus' : 'minus'}`}>
@@ -645,7 +622,7 @@ function Delta({ d, unit: unit = '' }: { d: number; unit?: string }) {
 }
 
 /** Before/after on class change: stats (with class floor), caps and growth (personal + class). */
-function ClassComparison({ f, current: current, target: target }: { f: CharacterState; current: CharClass; target: CharClass }) {
+function ClassComparison({ f, current, target }: { f: CharacterState; current: CharClass; target: CharClass }) {
   const laterOn = withClassFloor(f.stats, target)
   const shown = (stats: typeof f.stats, k: CharClass, st: (typeof STAT_KEYS)[number]) => Math.min(stats[st] + (k.modifiers[st] ?? 0), classCap(k, st))
   const growthRates = (k: CharClass, st: (typeof STAT_KEYS)[number]) => Math.max(0, f.creation.growthRates[st] + (k.growthRates[st] ?? 0))
@@ -717,7 +694,7 @@ function ClassComparison({ f, current: current, target: target }: { f: Character
 }
 
 /** Portrait of the character: for combat scene and marker (E-81); owner and GM can set it themselves (E-94). */
-function Portrait({ f, image: image, may: may, message: message }: { f: Props['f']; image?: number; may: boolean; message: (t: string | null) => void }) {
+function Portrait({ f, image, may, message }: { f: Props['f']; image?: number; may: boolean; message: (t: string | null) => void }) {
   const key = characterImageKey(f.id)
   return (
     <div className="portrait">

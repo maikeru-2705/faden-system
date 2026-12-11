@@ -50,15 +50,15 @@ export function enemySuggestion(c: Content, gameState: GameState, id: string): S
   const inArea = ([x, y]: [number, number]) => manhattan({ x, y }, { x: start[0], y: start[1] }) <= GUARD_RANGE
   const area = behavior === 'hold' || e.hasMoved ? new Map([[`${e.x},${e.y}`, 0]]) : moveRange(c, gameState, id)
   const tiles = [...area.entries()]
-    .map(([k, cost]) => ({ tile: k.split(',').map(Number) as [number, number], cost: cost }))
-    .filter(({ tile: tile }) => behavior !== 'guard_area' || inArea(tile))
+    .map(([k, cost]) => ({ tile: k.split(',').map(Number) as [number, number], cost }))
+    .filter(({ tile }) => behavior !== 'guard_area' || inArea(tile))
   const targets = Object.values(gameState.units).filter((u) => u.active && u.side === 'player' && !u.downed)
   if (targets.length === 0) return { ...stay, text: 'kein Ziel' }
 
   // Evaluate all attacks from all reachable tiles
   let bestOne: { value: number; v: Suggestion } | null = null
-  for (const { tile: tile, cost: cost } of tiles) {
-    const moved = tile[0] === e.x && tile[1] === e.y ? gameState : apply(gameState, { type: 'unit/moved', id, x: tile[0], y: tile[1], cost: cost })
+  for (const { tile, cost } of tiles) {
+    const moved = tile[0] === e.x && tile[1] === e.y ? gameState : apply(gameState, { type: 'unit/moved', id, x: tile[0], y: tile[1], cost })
     for (const z of targets) {
       for (const w of weaponsOf(c, e)) {
         const fc = attackForecast(c, moved, id, z.id, w)
@@ -70,11 +70,11 @@ export function enemySuggestion(c: Content, gameState: GameState, id: string): S
         if (!bestOne || value > bestOne.value) {
           const kind = fc.attacker.attacks === 2 ? ' ×2' : ''
           bestOne = {
-            value: value,
+            value,
             v: {
               id,
-              tile: tile,
-              cost: cost,
+              tile,
+              cost,
               attack: { target: z.id, weapon: w, fc },
               text: `greift ${z.name} an: ${fc.attacker.damage}${kind} Schaden, ${fc.attacker.hit} % Treffer${fc.attacker.crit ? `, ${fc.attacker.crit} % Krit` : ''}`,
             },
@@ -84,15 +84,15 @@ export function enemySuggestion(c: Content, gameState: GameState, id: string): S
     }
   }
   // Abilities (E-98): evaluate from every tile; better than the best attack → use
-  for (const { tile: tile, cost: cost } of tiles) {
-    const moved = tile[0] === e.x && tile[1] === e.y ? gameState : apply(gameState, { type: 'unit/moved', id, x: tile[0], y: tile[1], cost: cost })
+  for (const { tile, cost } of tiles) {
+    const moved = tile[0] === e.x && tile[1] === e.y ? gameState : apply(gameState, { type: 'unit/moved', id, x: tile[0], y: tile[1], cost })
     for (const a of activeAbilities(c, moved, id)) {
       if (!a.automatic || a.locked) continue
       const options = a.targets === 'self' ? [] : a.targets
       for (const o of options) {
         const value = (o.value ?? 0) - cost * 0.01
         if (value <= 0 || (bestOne && value <= bestOne.value)) continue
-        bestOne = { value: value, v: { id, tile: tile, cost: cost, attack: null, ability: { id: a.id, target: o.id }, text: `${a.name}: ${o.text}` } }
+        bestOne = { value, v: { id, tile, cost, attack: null, ability: { id: a.id, target: o.id }, text: `${a.name}: ${o.text}` } }
       }
     }
   }

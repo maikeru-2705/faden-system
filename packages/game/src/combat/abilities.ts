@@ -91,7 +91,7 @@ const HANDLER: Record<string, Handler> = {
     effect: (c, gameState, e, z) => {
       const amount = 10 + Math.floor(combatUnit(c, gameState, e.id).stats.mag / 3)
       const changes = heal(c, gameState, e, z!, amount)
-      return { target: z!.id, changes: changes, text: `${z!.name} heilt um ${changes[0]!.hp! - z!.hp} HP` }
+      return { target: z!.id, changes, text: `${z!.name} heilt um ${changes[0]!.hp! - z!.hp} HP` }
     },
   },
   /** Wort der Ruhe: like a status staff, range 1–6, torpor +1 (base 70). */
@@ -110,7 +110,7 @@ const HANDLER: Record<string, Handler> = {
       return {
         target: z!.id,
         changes: success ? [{ id: z!.id, torpor: Math.min(4, z!.torpor + 1) }] : [],
-        roll: { roll: roll, chance, success: success },
+        roll: { roll, chance, success },
         text: success ? `${z!.name}: Erstarrung ${Math.min(4, z!.torpor + 1)}` : `${z!.name} widersteht`,
       }
     },
@@ -126,7 +126,7 @@ const HANDLER: Record<string, Handler> = {
         .map((u) => ({ id: u.id, text: `${u.name} (${hp(u)})`, value: Math.min(15, u.maxHp - u.hp) })),
     effect: (c, gameState, e, z) => {
       const changes = heal(c, gameState, e, z!, 15)
-      return { target: z!.id, changes: changes, text: `${z!.name} heilt um ${changes[0]!.hp! - z!.hp} HP` }
+      return { target: z!.id, changes, text: `${z!.name} heilt um ${changes[0]!.hp! - z!.hp} HP` }
     },
   },
   /** Vorbestimmter Schlag: marks a target within 1–6 tiles until the end of its next phase. */
@@ -194,7 +194,7 @@ function gambitList(c: Content, gameState: GameState, e: UnitState, g: GambitEff
         : option === 'hier'
           ? 'um sich'
           : `um ${Object.values(gameState.units).find((u) => u.active && `${u.x},${u.y}` === option)?.name ?? option}`
-    out.push({ id: option, text: `${where}: ${targets.length} ${targets.length === 1 ? 'Ziel' : 'Ziele'}`, tiles: tiles, preview: preview, value: value })
+    out.push({ id: option, text: `${where}: ${targets.length} ${targets.length === 1 ? 'Ziel' : 'Ziele'}`, tiles, preview, value })
   }
   return out
 }
@@ -233,17 +233,17 @@ function gambitEffect(
       else change.statuses = withStatus(z.statuses, { kind: v.status.status as 'rooted', until: nextPhaseEnd(gameState, z.side), source: e.name })
     }
     if (Object.keys(change).length > 1) changes.push(change)
-    hits.push({ id: z.id, roll: roll, chance: v.hit, hit: hit, damage: damage, ...(status ? { status: status } : {}) })
+    hits.push({ id: z.id, roll, chance: v.hit, hit, damage, ...(status ? { status } : {}) })
   }
   const hitUnits = hits.filter((t) => t.hit).length
   const cloud = g.cloud
-    ? { id: `w${gameState.seq}`, tiles: tiles, untilRound: gameState.round + g.cloud.rounds - 1, base: g.cloud.base, sourceMag: a.stats.mag, source: e.name }
+    ? { id: `w${gameState.seq}`, tiles, untilRound: gameState.round + g.cloud.rounds - 1, base: g.cloud.base, sourceMag: a.stats.mag, source: e.name }
     : undefined
   return {
-    changes: changes,
-    tiles: tiles,
-    hits: hits,
-    ...(cloud ? { cloud: cloud } : {}),
+    changes,
+    tiles,
+    hits,
+    ...(cloud ? { cloud } : {}),
     text: cloud ? `eine Kristallwolke liegt auf ${tiles.length} Feldern (bis Ende Runde ${cloud.untilRound})` : `${hitUnits} von ${hits.length} getroffen`,
   }
 }
@@ -261,7 +261,7 @@ export function gambitAnnounceable(c: Content, gameState: GameState, e: UnitStat
 export function resolveAnnounced(c: Content, gameState: GameState, e: UnitState, ability: string, option: string, rng: Rng): EffectEvent | string {
   const g = gambitOf(c, ability)
   if (!g) return 'Nur Gambits lassen sich ankündigen.'
-  return { type: 'action/effect', from: e.id, ability: ability, ...gambitEffect(c, gameState, e, g, option, rng) }
+  return { type: 'action/effect', from: e.id, ability, ...gambitEffect(c, gameState, e, g, option, rng) }
 }
 
 /** Action (key) of an ability. */
@@ -306,7 +306,7 @@ export function activeAbilities(c: Content, gameState: GameState, id: string): A
     out.push({
       id: f.id,
       name: f.name,
-      action: action,
+      action,
       automatic: !!h || !!g,
       locked: abilityAvailable(c, gameState, e, f.id),
       targets: h ? h.targets(c, gameState, e) : g ? gambitList(c, gameState, e, g) : [],
@@ -326,7 +326,7 @@ export function useAbility(c: Content, gameState: GameState, e: UnitState, abili
   if (g) {
     if (!targetId) return 'Bitte Richtung oder Ziel wählen.'
     if (!gambitList(c, gameState, e, g).some((o) => o.id === targetId)) return 'Diese Richtung bzw. dieses Ziel ist nicht möglich.'
-    return { type: 'action/effect', from: e.id, ability: ability, ...gambitEffect(c, gameState, e, g, targetId, rng) }
+    return { type: 'action/effect', from: e.id, ability, ...gambitEffect(c, gameState, e, g, targetId, rng) }
   }
   if (!h) return 'Diese Fähigkeit hat keine automatische Wirkung.'
   const targets = h.targets(c, gameState, e)
@@ -336,5 +336,5 @@ export function useAbility(c: Content, gameState: GameState, e: UnitState, abili
     if (!targets.some((z) => z.id === targetId)) return 'Dieses Ziel ist nicht möglich (Reichweite, Zustand oder schon voll).'
     target = gameState.units[targetId]!
   }
-  return { type: 'action/effect', from: e.id, ability: ability, ...h.effect(c, gameState, e, target, rng) }
+  return { type: 'action/effect', from: e.id, ability, ...h.effect(c, gameState, e, target, rng) }
 }

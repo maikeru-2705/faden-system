@@ -18,7 +18,7 @@ export function registerPlayerRoutes(ctx: ServerContext) {
   app.get('/api/status', async () => ({ gmSetUp: db.config(CONFIG.gmPassword) !== undefined }))
 
   app.post('/api/gm/login', { config: { rateLimit: { max: 8, timeWindow: '1 minute' } } }, async (req, reply) => {
-    const { password: password } = (req.body ?? {}) as { password?: unknown }
+    const { password } = (req.body ?? {}) as { password?: unknown }
     const saved = db.config(CONFIG.gmPassword)
     if (!saved) return reply.code(409).send({ error: 'Es ist noch kein SL-Passwort eingerichtet. Siehe README: npm run sl-passwort.' })
     if (typeof password !== 'string' || !(await verifyPassword(password, saved))) {

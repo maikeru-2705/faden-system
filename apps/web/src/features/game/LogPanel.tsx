@@ -17,7 +17,7 @@ interface Props {
   presence: Presence
 }
 
-export function LogPanel({ state: gameState, log: log, me: me, command: command, message: message, presence: presence }: Props) {
+export function LogPanel({ state: gameState, log, me, command, message, presence }: Props) {
   const [text, setText] = useState('')
   /** '' = to everyone, 'gm' = GM only, otherwise player ID (whisper, E-103). */
   const [an, setAn] = useState('')
@@ -83,7 +83,7 @@ const STATS: Array<[string, string]> = [
   ['cha', 'Cha'],
 ]
 
-function CheckForm({ state: gameState, me: me, command: command, message: message }: Omit<Props, 'log' | 'presence'>) {
+function CheckForm({ state: gameState, me, command, message }: Omit<Props, 'log' | 'presence'>) {
   const c = contentFor(gameState)
   const own = [...c.characters.values()].filter((f) => me.role === 'gm' || gameState.assignment[f.id] === me.id)
   const [character, setCharacter] = useState(own[0]?.id ?? '')
@@ -159,7 +159,7 @@ function CheckForm({ state: gameState, me: me, command: command, message: messag
               who: c.characters.get(character)!.name.split(' ')[0]!,
               value: STATS.find(([k]) => k === value)![1],
               number: num,
-              difficulty: difficulty,
+              difficulty,
               bonus,
               ...(practiced ? { skill: SKILL_BONUS } : {}),
               ...(skill ? { note: SKILLS.find((f) => f.id === skill)!.name } : {}),
@@ -176,11 +176,11 @@ function CheckForm({ state: gameState, me: me, command: command, message: messag
             message(
               await command({
                 type: 'request_check',
-                character: character,
-                value: value,
-                difficulty: difficulty,
+                character,
+                value,
+                difficulty,
                 ...(bonus ? { bonus } : {}),
-                ...(skill ? { skill: skill } : {}),
+                ...(skill ? { skill } : {}),
               }),
             )
           }

@@ -43,7 +43,7 @@ export function withDependencies(c: Content, selection: Entry[]): Entry[] {
   const inside = new Map<string, Entry>()
   const open = [...selection]
   const add = (kind: ContentKind, id: string) => {
-    if ((c[kind] as ReadonlyMap<string, unknown>).has(id) && !inside.has(`${kind}:${id}`)) open.push({ kind: kind, id })
+    if ((c[kind] as ReadonlyMap<string, unknown>).has(id) && !inside.has(`${kind}:${id}`)) open.push({ kind, id })
   }
   const summoned = (fid: string) => {
     for (const fx of c.abilities.get(fid)?.effects ?? []) if (fx.type === 'phase' && fx.summon) add('enemies', fx.summon.template)
@@ -81,7 +81,7 @@ export function allEntries(c: Content): Entry[] {
   return CONTENT_KINDS.flatMap((kind) =>
     [...(c[kind] as ReadonlyMap<string, { id: string }>).keys()]
       .filter((id) => (kind !== 'abilities' && kind !== 'combatArts') || id.startsWith(OWN_PREFIX))
-      .map((id) => ({ kind: kind, id })),
+      .map((id) => ({ kind, id })),
   )
 }
 
@@ -107,7 +107,7 @@ export function exportContent(c: Content, entries: Entry[]): Exchange {
     const x = (c[e.kind] as ReadonlyMap<string, unknown>).get(e.id)
     if (x) content[e.kind].push(x)
   }
-  return { format: EXCHANGE_FORMAT, version: EXCHANGE_VERSION, created: new Date().toISOString(), content: content }
+  return { format: EXCHANGE_FORMAT, version: EXCHANGE_VERSION, created: new Date().toISOString(), content }
 }
 
 /** Checks the envelope of an exchange file; returns the entries with data or an error text. */
@@ -127,12 +127,12 @@ export function readExchange(raw: unknown): { entries: Array<Entry & { data: Rec
         return `Ein Eintrag in „${kind}“ hat keine gültige ID.`
       if ((kind === 'abilities' || kind === 'combatArts') && !id.startsWith(OWN_PREFIX))
         return `„${id}“: Eigene Fähigkeiten und Techniken beginnen mit „${OWN_PREFIX}“.`
-      entries.push({ kind: kind, id, data: data as Record<string, unknown> })
+      entries.push({ kind, id, data: data as Record<string, unknown> })
     }
   }
   const images: Record<string, string> = {}
   for (const [k, v] of Object.entries(a.images ?? {})) if (typeof v === 'string') images[k] = v
-  return { entries: entries, images: images }
+  return { entries, images }
 }
 
 /** Version 1 used German kinds (`karten` …) and fields. */

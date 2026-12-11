@@ -71,7 +71,7 @@ export const WeaponSchema = z.object({
   wt: z.number().int().min(0),
   range: z.tuple([z.number().int().min(1), z.number().int().min(1)]).refine(([a, b]) => a <= b, 'Reichweite min ≤ max'),
   uses: z.number().int().min(0),
-  rank: rank,
+  rank,
   damageType: z.enum(['physical', 'magical']),
   effectiveAgainst: z.array(z.string()).default([]),
   superEffectiveAgainst: z.array(z.string()).default([]),
@@ -97,7 +97,7 @@ export const ClassSchema = z.object({
   name: z.string(),
   level: z.enum(CLASS_TIERS),
   role: z.string(),
-  movementType: movementType,
+  movementType,
   mov: z.number().int().min(0),
   weapons: z.object({ main: z.array(weaponType).min(1), beside: z.array(weaponType).default([]) }),
   /** Class modifiers (flat, on personal stats). */
@@ -257,13 +257,13 @@ export const EffectSchema = z
   .discriminatedUnion('type', [
     z.object({ type: z.literal('stats'), stats: statsPartial }),
     z.object({ type: z.literal('mental'), stats: z.record(z.enum(MENTAL_KEYS), z.number().int()) }),
-    z.object({ type: z.literal('combat'), bonus: combatBonus, condition: condition }),
-    z.object({ type: z.literal('rule'), rule: z.enum(RULES), value: z.number().int().optional(), tags: z.array(z.string()).optional(), condition: condition }),
+    z.object({ type: z.literal('combat'), bonus: combatBonus, condition }),
+    z.object({ type: z.literal('rule'), rule: z.enum(RULES), value: z.number().int().optional(), tags: z.array(z.string()).optional(), condition }),
     z.object({
       type: z.literal('trigger'),
       chance: z.union([z.object({ value: statKey, factor: z.number().positive() }), z.object({ fixed: z.number().int().min(0).max(100) })]),
       effect: z.enum(PROC_EFFECTS),
-      condition: condition,
+      condition,
     }),
     z.object({
       type: z.literal('healing'),
@@ -294,7 +294,7 @@ export const EffectSchema = z
       levels: z.number().int().min(1).max(4).optional(),
       base: z.number().int().min(0).max(100),
       fixed: z.boolean().optional(),
-      condition: condition,
+      condition,
     }),
     z.object({ type: z.literal('status_protection'), minus: z.number().int().min(0).optional(), immune: z.array(statusSchema).optional() }),
     z.object({ type: z.literal('movement'), mov: z.number().int().optional(), remainingMove: z.number().int().optional(), klettern: z.boolean().optional() }),
@@ -345,7 +345,7 @@ export const AbilitySchema = z.object({
   description: z.string(),
   effects: z.array(EffectSchema).default([]),
   /** Only for quelle 'waffenrang'. */
-  weaponRank: z.object({ kind: weaponType, rank: rank }).optional(),
+  weaponRank: z.object({ kind: weaponType, rank }).optional(),
   /**
    * Level ability of a personal line (E-123): learned from level `ab` if the character has the
    * personal ability `von`; goes into the slots. A higher level of the same line replaces the lower one.
@@ -363,7 +363,7 @@ export const CombatArtSchema = z.object({
   name: z.string(),
   kind: weaponType.refine((a) => !['staff', 'wish_magic', 'will_magic'].includes(a), 'Stäbe und Magie haben keine Kampftechniken'),
   /** Learned on reaching this rank. */
-  rank: rank,
+  rank,
   /** Class art (E-113): only learned while the character has this class (and has reached the rank). */
   classId: id.optional(),
   uses: z.number().int().min(1),
@@ -508,7 +508,7 @@ export const MapSchema = z
       .array(
         z.object({
           name: z.string(),
-          tile: tile,
+          tile,
           kind: z.enum(['door', 'chest', 'lever', 'stairs', 'hatch', 'marking', 'item', 'line']),
           hint: z.string().optional(),
           /** Door: when closed it blocks the cell until someone opens it (interact). */
@@ -632,7 +632,7 @@ export const EncounterSchema = z.object({
       z.object({
         template: id,
         level: z.number().int().min(1),
-        tile: tile,
+        tile,
         name: z.string().optional(),
         behavior: z.enum(BEHAVIORS).default('attack'),
         note: z.string().optional(),

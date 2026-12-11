@@ -97,8 +97,8 @@ export function hasContent(folder: string): boolean {
  * For tests that bring their own maps but need the heirs and enemies of the one-shot.
  */
 export function coreWithCharacters(folder = FIXTURES_DIR): RawContent {
-  const { characters: characters, enemies: enemy, categories: categories } = loadContentFiles(folder)
-  return { ...coreData(), characters: characters, enemies: enemy, categories: categories }
+  const { characters, enemies: enemy, categories } = loadContentFiles(folder)
+  return { ...coreData(), characters, enemies: enemy, categories }
 }
 
 /** Core data + content of a folder (default: test data), validated. */

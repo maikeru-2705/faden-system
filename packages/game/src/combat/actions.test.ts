@@ -81,7 +81,7 @@ function game(commands: Command[], start: GameState = emptyState()) {
     for (const e of r.events) gameState = apply(gameState, e)
     all.push(...r.events)
   }
-  return { state: gameState, all: all }
+  return { state: gameState, all }
 }
 const attempt = (s: GameState, b: Command) => executeCommand(c, s, GM_ROLE, b, seededRng(1))
 const change = (s: GameState, id: string, p: Partial<UnitState>): GameState => ({
@@ -263,7 +263,7 @@ describe('Chapter, wounds and camp (E-33, E-100)', () => {
       },
     })
     run(GM_ROLE, { type: 'release_character', character: 'sf_pia' })
-    return { run: run, get: () => gameState, set: (s: GameState) => (gameState = s) }
+    return { run, get: () => gameState, set: (s: GameState) => (gameState = s) }
   }
 
   it('HP stay between encounters, torpor ends with the fight (E-128); camp restores everything', () => {

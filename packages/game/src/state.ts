@@ -220,5 +220,5 @@ export function occupancy(gameState: GameState, except?: string) {
     if (!e.active || e.id === except) continue
     ;(e.side === 'player' ? player : enemy).add(`${e.x},${e.y}`)
   }
-  return { player: player, enemies: enemy }
+  return { player, enemies: enemy }
 }

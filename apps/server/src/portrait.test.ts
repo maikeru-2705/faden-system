@@ -36,7 +36,7 @@ describe('Portrait of their own character (E-94)', () => {
   it('players set only the image of their own character; the GM anything', async () => {
     const gm = cookie(await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
     const invite = async (name: string) => {
-      const { path: path } = (await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name }, headers: { cookie: gm } })).json() as {
+      const { path } = (await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name }, headers: { cookie: gm } })).json() as {
         path: string
       }
       return cookie(await app.inject({ method: 'POST', url: '/api/invitation', payload: { token: path.split('/').pop() } }))

@@ -30,7 +30,7 @@ export function ExchangeEditor(_: { contentVersion: number }) {
   const groups = useMemo(
     () =>
       KINDS.map(([kind, trackTitle]) => ({
-        kind: kind,
+        kind,
         title: trackTitle,
         entries: [...(current[kind] as ReadonlyMap<string, { id: string; name?: string; title?: string }>).values()]
           .filter((x) => (kind !== 'abilities' && kind !== 'combatArts') || x.id.startsWith(OWN_PREFIX))

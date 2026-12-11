@@ -31,7 +31,7 @@ function read(): Setting {
     return {
       volume: typeof v?.volume === 'number' ? Math.max(0, Math.min(1, v.volume)) : 0.5,
       muted: !!v?.muted,
-      single: single,
+      single,
     }
   } catch {
     return { volume: 0.5, muted: false, single: {} }
@@ -216,7 +216,7 @@ function noiseSound(c: AudioContext, t0: number, o: Noise) {
 }
 
 const arpeggio = (c: AudioContext, t: number, freqs: number[], gap: number, duration: number, type: OscillatorType = 'triangle', volume = 0.18) =>
-  freqs.forEach((f, i) => tone(c, t, { type: type, f, start: i * gap, duration: duration, volume: volume, attack: 0.01 }))
+  freqs.forEach((f, i) => tone(c, t, { type, f, start: i * gap, duration, volume, attack: 0.01 }))
 
 const SOUNDS: Record<Exclude<Sound, 'strike'>, (c: AudioContext, t: number) => void> = {
   combat_start: (c, t) => {
@@ -292,7 +292,7 @@ const SOUNDS: Record<Exclude<Sound, 'strike'>, (c: AudioContext, t: number) => v
     // Brass fanfare: fifth, then major chord over timpani
     tone(c, t, { f: 98, until: 45, duration: 0.7, volume: 0.6 })
     const brass = (f: number, start: number, duration: number, l: number) =>
-      tone(c, t, { type: 'sawtooth', f, start, duration: duration, volume: l, attack: 0.04, filter: { type: 'lowpass', f: 1600, q: 1.2 } })
+      tone(c, t, { type: 'sawtooth', f, start, duration, volume: l, attack: 0.04, filter: { type: 'lowpass', f: 1600, q: 1.2 } })
     brass(196, 0, 0.22, 0.12)
     brass(294, 0.14, 0.22, 0.12)
     for (const f of [196, 247, 294, 392]) brass(f, 0.3, 1.1, 0.07)

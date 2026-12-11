@@ -166,7 +166,7 @@ function abilitiesData(
         : x.classId
           ? `Klasse ${c.classes.get(x.classId)?.name ?? x.classId}`
           : `${WEAPON_TYPE_NAME[x.kind]} ${x.rank}`
-    return { id, name: x?.name ?? id, description: artInfo(c, id), source: source, off: o.slots.arts.includes(id) }
+    return { id, name: x?.name ?? id, description: artInfo(c, id), source, off: o.slots.arts.includes(id) }
   })
   const loreIds = [...(o.lore ?? []), ...(o.choice.granted?.abilities ?? [])].filter((id) => c.abilities.get(id)?.source === 'lore')
   const more: Entry[] = [
@@ -183,7 +183,7 @@ function abilitiesData(
       return x ? [{ id: x.id, name: x.name, description: x.description, source: `Talisman: ${g!.name}`, off: true }] : []
     }),
   ]
-  return { personal: personal, classAbility: classAbility, more: more, artSlots: artSlotsOf(k), learned: learned, arts: arts }
+  return { personal, classAbility, more, artSlots: artSlotsOf(k), learned, arts }
 }
 
 /** Combat stats of a character from the game data (player character or heir). */
@@ -239,7 +239,7 @@ export function heirSheetData(c: Content, id: string, choice: SlotChoice = {}): 
   const learned = heirLearned(c, f, choice)
   const ranks = WEAPON_TYPES.flatMap((kind) => {
     const rankValue = f.ranks[kind]
-    return rankValue && rankValue !== 'E' ? [{ kind: kind, rank: rankValue, unlocking: unlocking(c, { classId: k.id }, kind, rankValue) }] : []
+    return rankValue && rankValue !== 'E' ? [{ kind, rank: rankValue, unlocking: unlocking(c, { classId: k.id }, kind, rankValue) }] : []
   })
   return {
     id,
@@ -249,7 +249,7 @@ export function heirSheetData(c: Content, id: string, choice: SlotChoice = {}): 
     classId: k.name,
     level: f.level,
     beastForm: f.beastForm ?? null,
-    stats: stats,
+    stats,
     combat: combatStats(
       c,
       id,
@@ -262,14 +262,14 @@ export function heirSheetData(c: Content, id: string, choice: SlotChoice = {}): 
       ['Wille', m.will],
       ['Wunsch', m.wish],
     ],
-    ranks: ranks,
+    ranks,
     inventory: f.inventory.map((x) => inventoryRow(c, x)),
     ...abilitiesData(c, {
       personal: f.personal,
       classId: k.id,
-      learned: learned,
+      learned,
       slots: heirEquipped(c, f, choice, learned),
-      choice: choice,
+      choice,
       lore: f.extraAbilities,
       inventory: f.inventory,
     }),
@@ -300,7 +300,7 @@ export function sheetData(c: Content, f: CharacterState): SheetData {
     const ep = f.rankExp[kind] ?? 0
     const rankValue = rankOf(ep)
     return {
-      kind: kind,
+      kind,
       rank: rankValue,
       exp: ep,
       next: thresholds.find((x) => x > ep) ?? null,
@@ -310,17 +310,10 @@ export function sheetData(c: Content, f: CharacterState): SheetData {
   })
   const movementRanks = MOVEMENT_RANK_TYPES.map((kind) => {
     const ep = f.rankExp[kind] ?? 0
-    return { kind: kind, rank: rankOf(ep), exp: ep, next: thresholds.find((x) => x > ep) ?? null }
+    return { kind, rank: rankOf(ep), exp: ep, next: thresholds.find((x) => x > ep) ?? null }
   })
   const g = characterLearned(c, f)
-  const {
-    personal: personal,
-    classAbility: classAbility,
-    more: more,
-    artSlots: artSlots,
-    learned: learned,
-    arts: arts,
-  } = abilitiesData(c, {
+  const { personal, classAbility, more, artSlots, learned, arts } = abilitiesData(c, {
     personal: f.creation.personal ?? 'eigene',
     ...(f.creation.personalText ? { personalText: f.creation.personalText } : {}),
     classId: f.classId,
@@ -341,20 +334,20 @@ export function sheetData(c: Content, f: CharacterState): SheetData {
     exp: f.exp,
     background: BACKGROUNDS.find((h) => h.id === f.creation.background)?.name ?? '',
     origin: ORIGINS.find((h) => h.id === f.creation.origin)?.name ?? '',
-    stats: stats,
-    combat: combat,
+    stats,
+    combat,
     mental,
     skills: skillsOf(f.creation).map((id) => SKILLS.find((x) => x.id === id)?.name ?? id),
-    ranks: ranks,
-    movementRanks: movementRanks,
-    abilities: abilities,
-    personal: personal,
-    classAbility: classAbility,
-    more: more,
-    artSlots: artSlots,
-    learned: learned,
-    arts: arts,
-    inventory: inventory,
+    ranks,
+    movementRanks,
+    abilities,
+    personal,
+    classAbility,
+    more,
+    artSlots,
+    learned,
+    arts,
+    inventory,
   }
 }
 

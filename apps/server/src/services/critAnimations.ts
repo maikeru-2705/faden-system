@@ -44,9 +44,9 @@ export class CritAnimationService {
 
   imageList(): CritAnimationImage[] {
     return readdirSync(this.dir)
-      .map((file) => ({ file: file, hits: FILE.exec(file) }))
+      .map((file) => ({ file, hits: FILE.exec(file) }))
       .filter((x): x is { file: string; hits: RegExpExecArray } => !!x.hits)
-      .map(({ file: file, hits: hits }) => ({
+      .map(({ file, hits }) => ({
         id: hits[1]!,
         v: Math.round(statSync(join(this.dir, file)).mtimeMs),
         mime: FORMATE[hits[2] as Extension],
@@ -58,7 +58,7 @@ export class CritAnimationService {
     if (!IMAGE_ID.test(id)) return undefined
     for (const [extension, mime] of Object.entries(FORMATE) as Array<[Extension, string]>) {
       const path = join(this.dir, `${id}.${extension}`)
-      if (existsSync(path)) return { path: path, mime, size: statSync(path).size }
+      if (existsSync(path)) return { path, mime, size: statSync(path).size }
     }
     return undefined
   }

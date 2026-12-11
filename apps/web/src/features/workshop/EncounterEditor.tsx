@@ -41,7 +41,7 @@ function emptyEncounter(id: string, name: string, map: string): Encounter {
     id,
     name,
     place: '',
-    map: map,
+    map,
     difficulty: 'medium',
     startZones: start.slice(0, 1),
     enemies: [],
@@ -54,9 +54,9 @@ function emptyEncounter(id: string, name: string, map: string): Encounter {
 }
 
 export function EncounterEditor({
-  startInGame: startInGame,
-  images: images,
-  music: music,
+  startInGame,
+  images,
+  music,
   state: gameState,
 }: {
   contentVersion: number
@@ -154,7 +154,7 @@ export function EncounterEditor({
       change((x) => ({ ...x, enemies: x.enemies.map((g, i) => (i === selected ? { ...g, tile: f } : g)) }))
       return
     }
-    change((x) => ({ ...x, enemies: [...x.enemies, { template: template, level: level, tile: f, behavior: behavior }] }))
+    change((x) => ({ ...x, enemies: [...x.enemies, { template, level, tile: f, behavior }] }))
   }
 
   const save = async () => {
@@ -589,7 +589,7 @@ export function EncounterEditor({
   )
 }
 
-function EnemyFields({ g, set: set, state: gameState }: { g: Enemy; set: (g: Enemy) => void; state: GameState }) {
+function EnemyFields({ g, set, state: gameState }: { g: Enemy; set: (g: Enemy) => void; state: GameState }) {
   const template = content.enemies.get(g.template)
   const ownName = g.name ?? template?.name ?? g.template
   return (
@@ -644,7 +644,7 @@ function EnemyFields({ g, set: set, state: gameState }: { g: Enemy; set: (g: Ene
   )
 }
 
-function ReinforcementList({ b, change: change }: { b: Encounter; change: (f: (b: Encounter) => Encounter, step?: boolean) => void }) {
+function ReinforcementList({ b, change }: { b: Encounter; change: (f: (b: Encounter) => Encounter, step?: boolean) => void }) {
   const map = content.maps.get(b.map)
   const zones = map?.zones ?? []
   const set = (i: number, v: Reinforcement, step = false) => change((x) => ({ ...x, reinforcement: x.reinforcement.map((y, j) => (j === i ? v : y)) }), step)
@@ -722,7 +722,7 @@ function ReinforcementList({ b, change: change }: { b: Encounter; change: (f: (b
   )
 }
 
-function NewEncounter({ ids, onCreate: onCreate }: { ids: string[]; onCreate: (b: Encounter) => void }) {
+function NewEncounter({ ids, onCreate }: { ids: string[]; onCreate: (b: Encounter) => void }) {
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
   const [map, setMap] = useState(() => [...content.maps.keys()][0] ?? '')
@@ -766,15 +766,7 @@ function NewEncounter({ ids, onCreate: onCreate }: { ids: string[]; onCreate: (b
   )
 }
 
-function EncounterDelete({
-  id,
-  onDeleted: onDeleted,
-  setMessage: setMessage,
-}: {
-  id: string
-  onDeleted: () => void
-  setMessage: (m: { text: string }) => void
-}) {
+function EncounterDelete({ id, onDeleted, setMessage }: { id: string; onDeleted: () => void; setMessage: (m: { text: string }) => void }) {
   const [secure, setSecure] = useState(false)
   if (!secure)
     return (
@@ -813,16 +805,16 @@ const VICTORY_KINDS: Array<[Victory['kind'], string]> = [
 ]
 
 /** Goal of the encounter (E-84): visible to everyone, checked automatically; one fulfilled condition is enough. */
-function VictoryEditor({ b, change: change }: { b: Encounter; change: (f: (b: Encounter) => Encounter, step?: boolean) => void }) {
+function VictoryEditor({ b, change }: { b: Encounter; change: (f: (b: Encounter) => Encounter, step?: boolean) => void }) {
   const map = content.maps.get(b.map)
   const templates = [...new Set([...b.enemies, ...b.reinforcement].map((g) => g.template))]
   const isNew = (kind: Victory['kind']): Victory =>
     kind === 'defeat_target'
-      ? { kind: kind, template: templates[0] ?? '' }
+      ? { kind, template: templates[0] ?? '' }
       : kind === 'reach_tile'
-        ? { kind: kind, zone: map?.zones.find((z) => z.kind === 'target')?.id ?? map?.zones[0]?.id ?? '', who: 'one' }
+        ? { kind, zone: map?.zones.find((z) => z.kind === 'target')?.id ?? map?.zones[0]?.id ?? '', who: 'one' }
         : kind === 'survive'
-          ? { kind: kind, rounds: 5 }
+          ? { kind, rounds: 5 }
           : { kind: 'defeat_all' }
   const set = (i: number, s: Victory) => change((x) => ({ ...x, victory: x.victory.map((y, j) => (j === i ? s : y)) }))
   return (

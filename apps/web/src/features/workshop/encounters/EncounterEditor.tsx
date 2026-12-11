@@ -1,14 +1,13 @@
 /** Encounter editor of the workshop (06 M4): map, enemies, reinforcements, start zones, budget. */
 import { useImages } from '../../../lib/gameContext.tsx'
 import { useEffect, useMemo, useState, type PointerEvent as RPointerEvent } from 'react'
-import { budgetOf, DIFFICULTY_TARGET, BEHAVIORS, type Encounter } from '@faden/content'
+import { budgetOf, DIFFICULTY_TARGET, BEHAVIORS, type Encounter, ENEMY_ROLE_LABEL } from '@faden/content'
 import { abbreviationOf, type GameState } from '@faden/game'
 import type { MusicData } from '../../../lib/useGame.ts'
 import { api, ApiError } from '../../../lib/api.ts'
 import { content } from '../../../lib/content.ts'
 import { TerrainTiles, mapImageUrl, PatternDefs, Grid, Z } from '../../game/map/MapGraphics.tsx'
 import { ZONE_COLOR } from '../maps/model.ts'
-import { ROLE_NAME } from '../../game/UnitDetails.tsx'
 import { useHistory } from '../useHistory.ts'
 import { useMapView } from '../../game/map/useMapView.ts'
 import { Icon } from '../../../components/Icon.tsx'
@@ -402,7 +401,7 @@ export function EncounterEditor({
                       <select value={template} onChange={(e) => setTemplate(e.target.value)}>
                         {[...content.enemies.values()].map((g) => (
                           <option key={g.id} value={g.id}>
-                            {g.name} ({ROLE_NAME[g.role] ?? g.role})
+                            {g.name} ({ENEMY_ROLE_LABEL[g.role] ?? g.role})
                           </option>
                         ))}
                       </select>

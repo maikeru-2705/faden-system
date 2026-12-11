@@ -24,7 +24,7 @@ export function groupBy(xs: Entry[]): Array<{ key: string; title: string; hint?:
     if (x.id.startsWith(OWN_PREFIX)) inward('eigen', 'Eigene', x, 'In der Werkstatt angelegt; änderbar.')
     else if ('source' in x) {
       if (x.source === 'personal' && x.notSelectable)
-        inward('persoenlich_alt', 'Persönlich · alte Fassung', x, 'Nicht mehr wählbar; bestehende Figuren behalten sie.')
+        inward('personal_old', 'Persönlich · alte Fassung', x, 'Nicht mehr wählbar; bestehende Figuren behalten sie.')
       else if (x.source === 'weapon_rank' && x.weaponRank) inward(`rang:${x.weaponRank.kind}`, `Waffenrang · ${WEAPON_TYPE_LABEL[x.weaponRank.kind]}`, x)
       else {
         const [trackTitle, hint] = SOURCE_TITLE[x.source] ?? [x.source, '']
@@ -44,7 +44,7 @@ export function groupBy(xs: Entry[]): Array<{ key: string; title: string; hint?:
     ...WEAPON_TYPES.map((a) => `rang:${a}`),
     ...WEAPON_TYPES.map((a) => `art:${a}`),
     'enemy',
-    'persoenlich_alt',
+    'personal_old',
   ]
   return [...m.values()]
     .map((g) => ({

@@ -9,7 +9,7 @@
  */
 import { useImages } from '../../../lib/gameContext.tsx'
 import { useEffect, useRef, useState } from 'react'
-import { CharacterSchema, EnemySchema, type Character, type Enemy, type Category } from '@faden/content'
+import { CharacterSchema, EnemySchema, type Character, type Enemy, type Category, ENEMY_ROLE_LABEL } from '@faden/content'
 import type { GameState } from '@faden/game'
 import type { CSSProperties } from 'react'
 import type { Me } from '../../../lib/api.ts'
@@ -18,7 +18,6 @@ import { Creation } from '../../characters/Creation.tsx'
 import { api, ApiError } from '../../../lib/api.ts'
 import { content, contentFor, checkDraft } from '../../../lib/content.ts'
 import { HeirSheet } from '../../characters/HeirSheet.tsx'
-import { ROLE_NAME } from '../../game/UnitDetails.tsx'
 import { Icon } from '../../../components/Icon.tsx'
 import { idFromName } from '../maps/mapTools.ts'
 import { characterImageKey } from '@faden/shared'
@@ -282,7 +281,7 @@ export function CharactersEditor({
                         <span className="ability-entry-text">
                           {'title' in x
                             ? [x.title, `Stufe ${x.level}`, content.classes.get(x.path.at(-1) ?? '')?.name].filter(Boolean).join(' · ')
-                            : `${ROLE_NAME[x.role]} · ${x.line.map((l) => content.classes.get(l.classId)?.name ?? l.classId).join(' → ')}`}
+                            : `${ENEMY_ROLE_LABEL[x.role]} · ${x.line.map((l) => content.classes.get(l.classId)?.name ?? l.classId).join(' → ')}`}
                         </span>
                       </button>
                     </li>

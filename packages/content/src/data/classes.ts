@@ -91,7 +91,7 @@ const base: In[] = [
   { id: 'lore_tier', name: 'Tier', level: 'lore', role: 'Tiergestalt', movementType: 'beast', mov: 5, weapons: { main: ['fist'] }, playable: false, description: 'Tiergestalt der Erben (04 §7). Werte je Tier folgen in Phase 3.' },
 ]
 
-/** Classes with model, class ability, mastery and combat technique slots (assignment in faehigkeiten.ts, E-117). */
+/** Classes with model, class ability, mastery and combat technique slots (assignment in abilities.ts, E-117). */
 export const classes: In[] = base.map((k) => {
   const f = CLASS_ABILITIES[k.id]
   if (!f) return k

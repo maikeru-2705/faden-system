@@ -31,7 +31,7 @@ type Patch = Partial<Omit<CombatSceneSettings, 'attackEffects' | 'critParts'>> &
 const KEY = 'faden_combat_scene_settings'
 const OLD_KEY = 'faden_combat_scene_speed'
 const OPTIONS: readonly AttackEffect[] = ['weapon', 'slash', 'thrust', 'arrow', 'magic', 'pulse', 'off']
-/** Crit overlay (portrait, lettering); must match the duration in kampfszene.css. */
+/** Crit overlay (portrait, lettering); must match the duration in combatScene.css. */
 export const CRIT_CUTIN_MS = 900
 /** Charge-up (aura, glow) before the crit move. */
 export const CRIT_CHARGE_MS = 360

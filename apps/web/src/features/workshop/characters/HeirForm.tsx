@@ -1,11 +1,21 @@
 /** Form for heirs and companions: base data, class and values, weapons, abilities, profile. */
 import { Icon } from '../../../components/Icon.tsx'
-import { type Character, learnedAbilities, learnedArts, SLOTS, spellsOf, MENTAL_LABEL, WEAPON_TYPE_LABEL } from '@faden/content'
+import {
+  type Character,
+  learnedAbilities,
+  learnedArts,
+  SLOTS,
+  spellsOf,
+  MENTAL_LABEL,
+  WEAPON_TYPE_LABEL,
+  CLASS_TIER_LABEL,
+  ABILITY_SOURCE_LABEL,
+} from '@faden/content'
 import { WEAPON_TYPES, type Rank, RANKS } from '@faden/rules'
 import { useState } from 'react'
 import { content } from '../../../lib/content.ts'
 import { Card, Tile, CategorySelect, num, StatsTable, ChipSelect, list } from './fields.tsx'
-import { Section, LEVEL_NAME, MENTAL, SOURCE_NAME } from './model.ts'
+import { Section, MENTAL } from './model.ts'
 import { previewStats } from './previews.tsx'
 
 // ── Heirs ────────────────────────────────────────────────────────────────────
@@ -72,7 +82,7 @@ export function HeirForm({ f, setF, section: currentSection }: { f: Character; s
                   <select value={kid} onChange={(e) => set('path', [...f.path.slice(0, i), e.target.value])} aria-label={`Klasse ${i + 1}`}>
                     {list.map((k) => (
                       <option key={k.id} value={k.id}>
-                        {k.name} ({LEVEL_NAME[k.level]})
+                        {k.name} ({CLASS_TIER_LABEL[k.level]})
                       </option>
                     ))}
                   </select>
@@ -285,7 +295,7 @@ export function HeirForm({ f, setF, section: currentSection }: { f: Character; s
           <ChipSelect
             options={learned.map((id) => {
               const x = c.abilities.get(id)
-              return { id, name: x?.name ?? id, text: x?.description ?? '', marker: x ? SOURCE_NAME[x.source] : '' }
+              return { id, name: x?.name ?? id, text: x?.description ?? '', marker: x ? ABILITY_SOURCE_LABEL[x.source] : '' }
             })}
             selected={(f.equipped ?? learned.slice(0, SLOTS.abilities)).filter((x) => learned.includes(x))}
             set={(ids) => set('equipped', ids)}
@@ -309,7 +319,7 @@ export function HeirForm({ f, setF, section: currentSection }: { f: Character; s
           <ChipSelect
             options={[...c.abilities.values()]
               .filter((x) => x.source === 'lore' || x.source === 'mastery')
-              .map((x) => ({ id: x.id, name: x.name, text: x.description, marker: SOURCE_NAME[x.source] }))}
+              .map((x) => ({ id: x.id, name: x.name, text: x.description, marker: ABILITY_SOURCE_LABEL[x.source] }))}
             selected={f.extraAbilities}
             set={(ids) => set('extraAbilities', ids)}
           />

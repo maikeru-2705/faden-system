@@ -1,13 +1,12 @@
 /** Form for enemy templates: role, family, growth steps per level and dialogue. */
 import { Icon } from '../../../components/Icon.tsx'
-import { type Enemy, WEAPON_TYPE_LABEL } from '@faden/content'
+import { type Enemy, WEAPON_TYPE_LABEL, ENEMY_FAMILY_LABEL, ENEMY_ROLE_LABEL, ABILITY_SOURCE_LABEL } from '@faden/content'
 import type { GameState } from '@faden/game'
 import { useState } from 'react'
 import { content, heroOptions } from '../../../lib/content.ts'
-import { FAMILY_NAME, ROLE_NAME } from '../../game/UnitDetails.tsx'
 import { DialoguesEditor } from '../DialoguesEditor.tsx'
 import { Card, StatsTable, num, ChipSelect, Tile, CategorySelect, list } from './fields.tsx'
-import { SOURCE_NAME, type Section } from './model.ts'
+import { type Section } from './model.ts'
 
 // ── Enemies ───────────────────────────────────────────────────────────────────
 export function EnemyForm({ g, setG, section: currentSection, state: gameState }: { g: Enemy; setG: (g: Enemy) => void; section: Section; state: GameState }) {
@@ -157,7 +156,7 @@ export function EnemyForm({ g, setG, section: currentSection, state: gameState }
           <ChipSelect
             options={[...c.abilities.values()]
               .filter((x) => allAbilities || x.source === 'enemy' || x.source === 'lore' || g.abilities.includes(x.id))
-              .map((x) => ({ id: x.id, name: x.name, text: x.description, marker: SOURCE_NAME[x.source] ?? x.source }))}
+              .map((x) => ({ id: x.id, name: x.name, text: x.description, marker: ABILITY_SOURCE_LABEL[x.source] ?? x.source }))}
             selected={g.abilities}
             set={(ids) => set('abilities', ids)}
           />
@@ -177,7 +176,7 @@ export function EnemyForm({ g, setG, section: currentSection, state: gameState }
           </Tile>
           <Tile title="Familie (Regeln)" help="Für Regeln wie „Tröstende Hand“ (heilt Geschriebene). Die Gruppierung in der Liste macht die Kategorie.">
             <select value={g.family} onChange={(e) => set('family', e.target.value as Enemy['family'])}>
-              {Object.entries(FAMILY_NAME).map(([k, n]) => (
+              {Object.entries(ENEMY_FAMILY_LABEL).map(([k, n]) => (
                 <option key={k} value={k}>
                   {n}
                 </option>
@@ -186,7 +185,7 @@ export function EnemyForm({ g, setG, section: currentSection, state: gameState }
           </Tile>
           <Tile title="Rolle">
             <select value={g.role} onChange={(e) => set('role', e.target.value as Enemy['role'])}>
-              {Object.entries(ROLE_NAME).map(([k, n]) => (
+              {Object.entries(ENEMY_ROLE_LABEL).map(([k, n]) => (
                 <option key={k} value={k}>
                   {n}
                 </option>

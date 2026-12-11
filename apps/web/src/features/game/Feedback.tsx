@@ -71,7 +71,7 @@ export function useEventSounds(log: StoredEvent[]) {
     if (last < seen.current) seen.current = last
     const isNew = log.filter((e) => e.seq > seen.current!)
     seen.current = Math.max(seen.current, last)
-    // Victory/defeat sound with their overlay (E-139, Spiel.tsx), not already here in the middle of the combat scene
+    // Victory/defeat sound with their overlay (E-139, Game.tsx), not already here in the middle of the combat scene
     const sounds = new Set(isNew.map((e) => EVENT_SOUND[e.event.type]).filter((k): k is Sound => !!k))
     // A phase change has its own sound in the banner; do not stack steps of the enemy phase
     let i = 0

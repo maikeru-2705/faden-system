@@ -3,7 +3,17 @@ import { useCommand } from '../../lib/gameContext.tsx'
 import { useState } from 'react'
 import { api } from '../../lib/api.ts'
 import { CritImageManager } from '../../components/Crop.tsx'
-import { classCap, CLASS_TIERS, SLOTS, LEVEL_FROM, type Content, type CharClass, MOVEMENT_RANK_LABEL, WEAPON_TYPE_LABEL } from '@faden/content'
+import {
+  classCap,
+  CLASS_TIERS,
+  SLOTS,
+  LEVEL_FROM,
+  type Content,
+  type CharClass,
+  MOVEMENT_RANK_LABEL,
+  WEAPON_TYPE_LABEL,
+  CLASS_TIER_LABEL,
+} from '@faden/content'
 import { MOVEMENT_RANK_TYPES, STAT_KEYS, WEAPON_TYPES, type MovementRankType, type WeaponType } from '@faden/rules'
 import { classUnlocked, withClassFloor, type Command, type CharacterState, type GameState } from '@faden/game'
 import { sheetData, sheetMarkdown, abilitySource, STAT_LABEL, type Entry, type AbilitiesData } from './sheetData.ts'
@@ -16,14 +26,6 @@ interface Props {
   f: CharacterState
   isGm: boolean
   isOwner: boolean
-}
-
-const LEVEL_NAME: Record<string, string> = {
-  base: 'Grund',
-  beginner: 'Anfänger',
-  specialist: 'Spezialist',
-  advanced: 'Fortgeschritten',
-  master: 'Meister',
 }
 
 export function Sheet({ c, state: gameState, f, isGm, isOwner, image }: Props & { image?: number }) {
@@ -437,7 +439,7 @@ function ClassChange({ c, f, may, camp, isGm, off }: { c: Content; f: CharacterS
     <section className="panel classes-panel">
       <h2>Klasse</h2>
       <p>
-        Aktuell: <strong>{current.name}</strong> ({LEVEL_NAME[current.level]}) · Klassen-EP {f.classExp[f.classId] ?? 0}
+        Aktuell: <strong>{current.name}</strong> ({CLASS_TIER_LABEL[current.level]}) · Klassen-EP {f.classExp[f.classId] ?? 0}
       </p>
       {target && (
         <div className="preview-class">
@@ -467,7 +469,7 @@ function ClassChange({ c, f, may, camp, isGm, off }: { c: Content; f: CharacterS
         return (
           <details key={level} open={LEVEL_FROM[level] <= f.level}>
             <summary>
-              {LEVEL_NAME[level]} (ab Stufe {LEVEL_FROM[level]})
+              {CLASS_TIER_LABEL[level]} (ab Stufe {LEVEL_FROM[level]})
             </summary>
             <ul className="list small">
               {list.map((k) => {

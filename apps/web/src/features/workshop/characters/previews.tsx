@@ -11,6 +11,8 @@ import {
   MENTAL_LABEL,
   enemyUnit,
   WEAPON_TYPE_LABEL,
+  ENEMY_FAMILY_LABEL,
+  ENEMY_ROLE_LABEL,
 } from '@faden/content'
 import { STAT_KEYS, type CombatUnit, attackPower, attackSpeed, hitRate, avoid, critRate, critAvoid, protection } from '@faden/rules'
 import { characterImageKey } from '@faden/shared'
@@ -18,7 +20,6 @@ import { useState, type ReactNode } from 'react'
 import { content } from '../../../lib/content.ts'
 import { STAT_LABEL } from '../../characters/sheetData.ts'
 import { MENTAL } from './model.ts'
-import { FAMILY_NAME, ROLE_NAME } from '../../game/UnitDetails.tsx'
 import { num } from './fields.tsx'
 
 /** Content with the draft instead of the saved entry (for the preview). */
@@ -166,7 +167,7 @@ export function EnemyPreview({ g }: { g: Enemy }) {
           <div>
             <strong>{g.name || 'Ohne Namen'}</strong>
             <span className="hint small">
-              {[FAMILY_NAME[g.family], ROLE_NAME[g.role], k?.name, c.weapons.get(step.weapon)?.name].filter(Boolean).join(' · ')}
+              {[ENEMY_FAMILY_LABEL[g.family], ENEMY_ROLE_LABEL[g.role], k?.name, c.weapons.get(step.weapon)?.name].filter(Boolean).join(' · ')}
             </span>
           </div>
         </div>

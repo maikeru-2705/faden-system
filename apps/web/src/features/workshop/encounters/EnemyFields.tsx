@@ -1,8 +1,7 @@
 /** Enemies of an encounter: the fields of one enemy and the list of reinforcements. */
-import { BEHAVIORS, type Encounter } from '@faden/content'
+import { BEHAVIORS, type Encounter, ENEMY_ROLE_LABEL } from '@faden/content'
 import type { GameState } from '@faden/game'
 import { content, heroOptions } from '../../../lib/content.ts'
-import { ROLE_NAME } from '../../game/UnitDetails.tsx'
 import { DialoguesEditor } from '../DialoguesEditor.tsx'
 import { Enemy, BEHAVIOR_NAME, Reinforcement } from './model.ts'
 
@@ -17,7 +16,7 @@ export function EnemyFields({ g, set, state: gameState }: { g: Enemy; set: (g: E
           <select value={g.template} onChange={(e) => set({ ...g, template: e.target.value })}>
             {[...content.enemies.values()].map((x) => (
               <option key={x.id} value={x.id}>
-                {x.name} ({ROLE_NAME[x.role] ?? x.role})
+                {x.name} ({ENEMY_ROLE_LABEL[x.role] ?? x.role})
               </option>
             ))}
           </select>

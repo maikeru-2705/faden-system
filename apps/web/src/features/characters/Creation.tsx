@@ -83,7 +83,7 @@ export function Creation({ draft, done }: { draft?: CharacterState; done: (id?: 
                 <legend>Herkunft</legend>
                 {ORIGINS.map((h) => (
                   <label key={h.id} className="check">
-                    <input type="radio" name="herkunft" checked={e.origin === h.id} onChange={() => set({ origin: h.id })} />
+                    <input type="radio" name="origin" checked={e.origin === h.id} onChange={() => set({ origin: h.id })} />
                     {h.name}{' '}
                     <span className="hint">
                       (+1 {APTITUDE_NAME[h.aptitude]}, Fertigkeit {SKILLS.find((f) => f.id === h.skill)?.name})
@@ -96,7 +96,7 @@ export function Creation({ draft, done }: { draft?: CharacterState; done: (id?: 
                 <legend>Hintergrund</legend>
                 {BACKGROUNDS.map((h) => (
                   <label key={h.id} className="check">
-                    <input type="radio" name="hintergrund" checked={e.background === h.id} onChange={() => set({ background: h.id })} />
+                    <input type="radio" name="background" checked={e.background === h.id} onChange={() => set({ background: h.id })} />
                     <span>
                       <strong>{h.name}</strong> – {h.description}{' '}
                       <span className="hint">({h.skills.map((f) => SKILLS.find((x) => x.id === f)?.name).join(', ')})</span>
@@ -119,7 +119,7 @@ export function Creation({ draft, done }: { draft?: CharacterState; done: (id?: 
                   const k = content.classes.get(id)!
                   return (
                     <label key={id} className="check">
-                      <input type="radio" name="grundklasse" checked={e.baseClass === id} onChange={() => set({ baseClass: id })} />
+                      <input type="radio" name="base-class" checked={e.baseClass === id} onChange={() => set({ baseClass: id })} />
                       <span>
                         <strong>{k.name}</strong> – {k.description}{' '}
                         <span className="hint">({[...k.weapons.main, ...k.weapons.beside].map((a) => WEAPON_TYPE_LABEL[a]).join(', ')})</span>
@@ -239,7 +239,7 @@ export function Creation({ draft, done }: { draft?: CharacterState; done: (id?: 
               </p>
               {personalChoice().map((f) => (
                 <label key={f.id} className="check">
-                  <input type="radio" name="persoenlich" checked={e.personal === f.id} onChange={() => set({ personal: f.id })} />
+                  <input type="radio" name="personal" checked={e.personal === f.id} onChange={() => set({ personal: f.id })} />
                   <span>
                     <strong>{f.name}</strong> – {f.description}
                     {personalLine(content, f.id)
@@ -253,7 +253,7 @@ export function Creation({ draft, done }: { draft?: CharacterState; done: (id?: 
                 </label>
               ))}
               <label className="check">
-                <input type="radio" name="persoenlich" checked={e.personal === null} onChange={() => set({ personal: null })} />
+                <input type="radio" name="personal" checked={e.personal === null} onChange={() => set({ personal: null })} />
                 <strong>Eigene Fähigkeit</strong>
               </label>
               {e.personal === null && (

@@ -176,7 +176,7 @@ describe('Reference check', () => {
     const files = loadContentFiles()
     const unitTags = new Set<string>([
       ...MOVEMENT_TYPES,
-      'torpid', // added in play to units with torpor (game/einheiten.ts)
+      'torpid', // added in play to units with torpor (game/units.ts)
       ...classes.flatMap((k) => k.tags ?? []),
       ...[...files.enemies, ...files.characters].flatMap((x) => (x as { tags?: string[] }).tags ?? []),
     ])

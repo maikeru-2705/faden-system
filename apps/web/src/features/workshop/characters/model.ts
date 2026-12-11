@@ -6,14 +6,6 @@ import { content } from '../../../lib/content.ts'
 export type Kind = 'characters' | 'enemies'
 export type Notice = { text: string; problems?: string[]; good?: boolean } | null
 export const MENTAL = ['knowledge', 'wisdom', 'will', 'wish'] as const
-export const LEVEL_NAME: Record<string, string> = {
-  base: 'Grund',
-  beginner: 'Anfänger',
-  specialist: 'Spezialist',
-  advanced: 'Fortgeschritten',
-  master: 'Meister',
-  lore: 'Lore',
-}
 export const HEIR_SECTIONS = [
   { id: 'base', name: 'Grunddaten' },
   { id: 'class', name: 'Klasse & Werte' },
@@ -108,12 +100,4 @@ export function emptyEnemy(k: Category): Enemy {
     dialogues: [],
     description: '',
   }
-}
-export const SOURCE_NAME: Record<string, string> = {
-  class: 'Klasse',
-  mastery: 'Meisterung',
-  weapon_rank: 'Waffenrang',
-  personal: 'Persönlich',
-  lore: 'Lore',
-  enemy: 'Gegner',
 }

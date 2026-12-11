@@ -2,7 +2,7 @@
  * German labels for code values (see docs/glossar.md). The UI and every message show these, never the key itself.
  */
 import type { Difficulty, MentalKey, MovementRankType, WeaponType } from '@faden/rules'
-import type { STATUSES } from './schemas.ts'
+import type { ABILITY_SOURCES, CLASS_TIERS, Enemy, STATUSES } from './schemas.ts'
 
 export const WEAPON_TYPE_LABEL: Record<WeaponType, string> = {
   sword: 'Schwert',
@@ -47,6 +47,38 @@ export const PROTECTABLE_STATUS_LABEL: Record<(typeof STATUSES)[number], string>
   burdened: 'Beschwert',
   knockback: 'Zurückstoßen',
 }
+
+/** Class tiers. */
+export const CLASS_TIER_LABEL: Record<(typeof CLASS_TIERS)[number], string> = {
+  base: 'Grund',
+  beginner: 'Anfänger',
+  specialist: 'Spezialist',
+  advanced: 'Fortgeschritten',
+  master: 'Meister',
+  lore: 'Lore',
+}
+
+/** Where an ability comes from. */
+export const ABILITY_SOURCE_LABEL: Record<(typeof ABILITY_SOURCES)[number], string> = {
+  class: 'Klasse',
+  mastery: 'Meisterung',
+  weapon_rank: 'Waffenrang',
+  personal: 'Persönlich',
+  lore: 'Lore',
+  enemy: 'Gegner',
+}
+
+export const ENEMY_FAMILY_LABEL: Record<Enemy['family'], string> = {
+  human: 'Mensch',
+  wishless: 'Wunschlose',
+  willless: 'Willenlose',
+  silent_hands: 'Stille Hände',
+  written: 'Geschriebene',
+  dream_eater: 'Traumfresser',
+  unique: 'Einzigartig',
+}
+
+export const ENEMY_ROLE_LABEL: Record<Enemy['role'], string> = { footsoldier: 'Fußvolk', standard: 'Standard', elite: 'Elite', boss: 'Boss' }
 
 /** Label of a weapon or movement rank type; unknown keys are shown as they are. */
 export const rankTypeLabel = (kind: string): string =>

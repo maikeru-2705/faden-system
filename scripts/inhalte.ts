@@ -7,7 +7,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { coreData, loadContent, withOwnContent, type Content } from '@faden/content'
 import { loadContentFiles, type ContentFiles } from '@faden/content/dateien'
-import { Database } from '../apps/server/src/db.ts'
+import { Database } from '../apps/server/src/db/index.ts'
 import { resolveDataPaths } from '../apps/server/src/dataPaths.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')

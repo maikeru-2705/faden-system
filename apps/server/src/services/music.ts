@@ -7,8 +7,8 @@ import { open } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Readable } from 'node:stream'
 import { musicPosition, nextTrack, silentMusic, type MusicAction, type MusicTrack, type MusicState } from '@faden/game'
-import { CONFIG, type Database } from './db.ts'
-import { shortId } from './sicherheit.ts'
+import { CONFIG, type Database } from '../db/index.ts'
+import { shortId } from '../security.ts'
 import { streamToFile } from './upload.ts'
 
 export const MAX_MUSIC_BYTES = 60 * 1024 * 1024

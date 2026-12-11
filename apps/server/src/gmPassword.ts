@@ -3,7 +3,7 @@
  */
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { Database } from './db.ts'
+import { Database } from './db/index.ts'
 import { setGmPassword } from './app.ts'
 import { resolveDataPaths } from './dataPaths.ts'
 

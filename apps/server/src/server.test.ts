@@ -4,7 +4,7 @@ import { WebSocket } from 'ws'
 import { loadCoreContent } from '@faden/content/dateien'
 import { CONTENT_KINDS, loadContentFiles } from '@faden/content/dateien'
 import { buildApp, COOKIE, LEGACY_COOKIE, contentFromDatabase, setGmPassword } from './app.ts'
-import { Database } from './db.ts'
+import { Database } from './db/index.ts'
 
 const content = loadCoreContent()
 const PASSWORD = 'ein-sicheres-sl-passwort'

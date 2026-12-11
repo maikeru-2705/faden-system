@@ -8,8 +8,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { Database } from './db.ts'
-import { migrateContentFiles } from './umzug.ts'
+import { Database } from './db/index.ts'
+import { migrateContentFiles } from './services/contentFolderImport.ts'
 import { startTestServer, type Message, type TestServer } from './test-utils.ts'
 
 type Units = Record<string, { x: number; y: number; hp: number; status?: string; use?: unknown; side: string }>

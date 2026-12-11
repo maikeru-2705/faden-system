@@ -4,9 +4,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { FastifyInstance } from 'fastify'
 import { loadCoreContent } from '@faden/content/dateien'
-import { buildApp, COOKIE, setGmPassword } from './app.ts'
-import { Database } from './db.ts'
-import { detectImage } from './bilder.ts'
+import { buildApp, COOKIE, setGmPassword } from '../app.ts'
+import { Database } from '../db/index.ts'
+import { detectImage } from './images.ts'
 
 const PASSWORD = 'ein-sicheres-sl-passwort'
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(200, 3)])

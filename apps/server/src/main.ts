@@ -14,9 +14,9 @@
 import { resolve, dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildApp } from './app.ts'
-import { CONFIG, Database } from './db.ts'
+import { CONFIG, Database } from './db/index.ts'
 import { env, resolveDataPaths } from './dataPaths.ts'
-import { migrateContentFiles } from './umzug.ts'
+import { migrateContentFiles } from './services/contentFolderImport.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const port = Number(process.env.FADEN_PORT ?? 8080)

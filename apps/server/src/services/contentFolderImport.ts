@@ -7,7 +7,7 @@
 import { existsSync } from 'node:fs'
 import { ContentError, coreData, loadContent, withOwnContent } from '@faden/content'
 import { hasContent, CONTENT_KINDS, loadContentFiles, emptyContent } from '@faden/content/dateien'
-import { CONFIG, type Database } from './db.ts'
+import { CONFIG, type Database } from '../db/index.ts'
 
 export type MigrationResult =
   { kind: 'nobody' } | { kind: 'migrated'; count: number; sources: string[] } | { kind: 'error'; problems: string[]; sources: string[] }

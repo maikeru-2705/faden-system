@@ -16,18 +16,18 @@ import { seededRng, type ImportStatus, imageCharacter } from '@faden/shared'
 import { ContentError, OWN_PREFIX, own, coreData, loadContent, withOwnContent, type Encounter, type Content, type GameMap, type Scene } from '@faden/content'
 
 import { ID_PATTERN, type ContentKind, type ContentFiles, CONTENT_KINDS, emptyContent } from '@faden/content/dateien'
-import { allEntries, displayName, readExchange, imageKey, dataUrlBytes, exportContent, withDependencies, type Entry } from './austausch.ts'
+import { allEntries, displayName, readExchange, imageKey, dataUrlBytes, exportContent, withDependencies, type Entry } from './services/exchange.ts'
 
 import { apply, executeCommand, mapInFog, emptyState, parseCommand, replayTolerant, type Actor, type StoredEvent, type GameState } from '@faden/game'
-import { CONFIG, Database } from './db.ts'
+import { CONFIG, Database } from './db/index.ts'
 import { clientStaysInSync, projectLogFor, projectStateFor } from './projection.ts'
-import { MusicService } from './musik.ts'
-import { ImageService, MAX_IMAGE_BYTES } from './bilder.ts'
-import { SoundService } from './klaenge.ts'
-import { CritAnimationService } from './kritAnimationen.ts'
+import { MusicService } from './services/music.ts'
+import { ImageService, MAX_IMAGE_BYTES } from './services/images.ts'
+import { SoundService } from './services/sounds.ts'
+import { CritAnimationService } from './services/critAnimations.ts'
 import { Readable } from 'node:stream'
 import type { MusicAction } from '@faden/game'
-import { secretValue, secretHash, shortId, passwordHash, verifyPassword } from './sicherheit.ts'
+import { secretValue, secretHash, shortId, passwordHash, verifyPassword } from './security.ts'
 
 /** A stored content item that did not load and was left out. */
 export interface SkippedContent {

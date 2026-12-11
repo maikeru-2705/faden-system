@@ -1,4 +1,4 @@
-/* ── Kampfszene (2c-2) ──────────────────────────────────────────────────────── */
+/* ── Combat scene (2c-2) ──────────────────────────────────────────────────────── */
 .scene-backdrop {
   position: fixed;
   inset: 0;
@@ -22,7 +22,7 @@
   color: #f2efe6;
   user-select: none;
 }
-/* Breiter als das Bild: Zoom und Schwenk der Kamera (Krit) zeigen nie das Ende des Bodens */
+/* Wider than the image: camera zoom and pan (crit) never show the end of the ground */
 .scene-ground {
   position: absolute;
   left: -40%;
@@ -33,7 +33,7 @@
   border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-/* Kämpfer */
+/* Fighters */
 .fighter {
   position: absolute;
   bottom: 24%;
@@ -58,7 +58,7 @@
   max-height: 100%;
   object-fit: contain;
   pointer-events: none;
-  /* Aquarell auf weißem Grund: Ränder weich ausblenden statt eines hellen Rechtecks */
+  /* Watercolor on a white background: fade the edges softly instead of a light rectangle */
   -webkit-mask-image: radial-gradient(ellipse 58% 66% at 50% 50%, #000 42%, transparent 88%);
   mask-image: radial-gradient(ellipse 58% 66% at 50% 50%, #000 42%, transparent 88%);
 }
@@ -81,9 +81,9 @@
 .fighter.enemy .silhouette {
   background: radial-gradient(circle at 35% 30%, #f29ab0, #a5364f 70%);
 }
-/* Angriff (E-93): ausholen (kurz zurück), vorstürmen, beim Einschlag stehen bleiben, zurückgehen.
-   Nahkampf stürmt weit vor, Fernkampf und Magie machen nur einen Schritt. Zwei gleiche Keyframes (a/b),
-   damit ein zweiter Schlag derselben Seite (Nachsetzen) die Bewegung neu startet. */
+/* Attack (E-93): wind up (briefly back), charge, stop at the impact, walk back.
+   Melee charges far forward, ranged and magic take only one step. Two identical keyframes (a/b),
+   so that a second strike of the same side (follow-up) restarts the movement. */
 .fighter.left {
   --r: 1;
 }
@@ -218,7 +218,7 @@
   }
 }
 
-/* Waffeneffekte am Ziel */
+/* Weapon effects at the target */
 .effect {
   position: absolute;
   top: 30%;
@@ -530,7 +530,7 @@
   }
 }
 
-/* Zahlen und Ansagen */
+/* Numbers and announcements */
 .number-pop {
   position: absolute;
   top: 16%;
@@ -597,7 +597,7 @@
   right: 10%;
 }
 
-/* Leisten unten */
+/* Bars at the bottom */
 .scene-strips {
   position: absolute;
   left: 0;
@@ -683,7 +683,7 @@
   border-color: rgba(255, 255, 255, 0.2);
 }
 
-/* Bewegung reduziert: keine Stöße und Blitze, nur Zahlen und Leisten */
+/* Reduced motion: no shoves and flashes, only numbers and bars */
 .calm .fighter,
 .calm .effect,
 .calm .crit-flash,
@@ -701,7 +701,7 @@
   }
 }
 
-/* Werkstatt: Bilder */
+/* Workshop: images */
 .images-raster {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -760,7 +760,7 @@
   font-size: 0.75rem;
 }
 
-/* ── Auftakt, Kamera, Krit-Einblendung (E-106) ─────────────────────────────── */
+/* ── Intro, camera, crit overlay (E-106) ─────────────────────────────── */
 .scene-camera {
   position: absolute;
   inset: 0;
@@ -783,7 +783,7 @@
   transform: scale(1.17) translateX(8%);
 }
 
-/* Zoom aus der Karte: die Szene wächst aus der Marke des Angreifers */
+/* Zoom out of the map: the scene grows out of the attacker's token */
 .scene-backdrop.intro {
   animation: scene-darken 520ms ease-out both;
 }
@@ -829,7 +829,7 @@
     opacity: 0;
   }
 }
-/* Abgang: zurück in die Karte */
+/* Exit: back into the map */
 .scene-backdrop.out {
   animation: scene-brighten 340ms ease-in both;
 }
@@ -881,7 +881,7 @@
 .speed-lines {
   will-change: transform, opacity;
 }
-/* Lichtschnitt auf der Horizontlinie (Oberkante des Bodens), von der Mitte zwischen den Kämpfern nach außen */
+/* Light cut on the horizon line (top edge of the ground), from the middle between the fighters outwards */
 .intro-cut {
   position: absolute;
   left: 0;
@@ -952,7 +952,7 @@
   }
 }
 
-/* Krit-Einblendung: Band mit Porträt und „Kritisch!“ */
+/* Crit overlay: band with portrait and “Kritisch!” */
 .crit-cutin {
   position: absolute;
   inset: 0;
@@ -1080,7 +1080,7 @@
 .calm .intro-flash {
   display: none;
 }
-/* Unsichtbare Mini-Szene zum Vorwärmen (E-106): klein, fast durchsichtig, nicht anklickbar */
+/* Invisible mini scene for prewarming (E-106): small, almost transparent, not clickable */
 .scene-backdrop.scene-prewarm {
   inset: auto;
   right: 0;
@@ -1097,7 +1097,7 @@
   width: 200px;
 }
 
-/* Gesicht in der Krit-Einblendung (E-107): Ausschnitt zoomt langsam heran */
+/* Face in the crit overlay (E-107): the crop slowly zooms in */
 .cutin-face {
   flex: none;
   height: 138%;
@@ -1150,10 +1150,10 @@
   }
 }
 
-/* ── Krit (E-108) ───────────────────────────────────────
-   Einblendung: Abdunkeln, Zierstreifen, deckendes Band mit Tempolinien, Gesicht fährt ein,
-   Glanz läuft darüber, Schriftzug knallt herein, weißer Blitz. Dann Aufladen, dann der Schlag
-   mit Strahlenkranz, Druckwelle und starkem Wackeln. Nur transform/opacity (ohne Grafikbeschleunigung billig). */
+/* ── Crit (E-108) ───────────────────────────────────────
+   Overlay: darken, decorative stripes, opaque band with speed lines, the face slides in,
+   a sheen runs across, the lettering slams in, white flash. Then charging, then the strike
+   with a ray burst, shockwave and strong shake. Only transform/opacity (cheap without GPU acceleration). */
 .from-left {
   --s: -1;
 }
@@ -1222,7 +1222,7 @@
     transform: skewY(-5deg) translateX(0) scaleY(0.02);
   }
 }
-/* Tempolinien im Band: waagrechte Striche, die durchrauschen */
+/* Speed lines in the band: horizontal strokes rushing through */
 .cutin-lines {
   position: absolute;
   inset: 0;
@@ -1271,7 +1271,7 @@
   );
 }
 
-/* Zierstreifen ober- und unterhalb, die in Gegenrichtung vorbeischießen */
+/* Decorative stripes above and below, shooting past in opposite directions */
 .cutin-stripe {
   position: absolute;
   left: -10%;
@@ -1327,7 +1327,7 @@
   }
 }
 
-/* Gesicht: deckend auf Weiß (Aquarell), fährt ein, zoomt langsam heran, Glanz läuft darüber */
+/* Face: opaque on white (watercolor), slides in, slowly zooms in, a sheen runs across */
 .cutin-face {
   position: relative;
   z-index: 1;
@@ -1374,8 +1374,8 @@
   }
 }
 
-/* Schriftzug knallt herein */
-/* Weiße Schrift, goldener Rand hinter den Buchstaben (paint-order), damit sie auch mit schmaler Schrift lesbar bleibt */
+/* The lettering slams in */
+/* White text, golden outline behind the letters (paint-order), so it stays readable with a thin font */
 .cutin-text {
   position: relative;
   z-index: 1;
@@ -1417,7 +1417,7 @@
     transform: skewY(5deg) scale(1.15);
   }
 }
-/* Weißer Blitz zum Schluss: Übergang ins Aufladen */
+/* White flash at the end: transition into charging */
 .cutin-white {
   position: absolute;
   inset: 0;
@@ -1439,7 +1439,7 @@
   }
 }
 
-/* Aufladen: Kamera auf den Angreifer, Aura, Glanzstern an der Waffe */
+/* Charging: camera on the attacker, aura, star glint on the weapon */
 .scene-camera.camera-on-left {
   transform: scale(1.16) translateX(9%);
   transition-duration: 300ms;
@@ -1547,7 +1547,7 @@
   }
 }
 
-/* Einschlag: Strahlenkranz, Druckwelle, kräftiges Wackeln, große Zahl */
+/* Impact: ray burst, shockwave, strong shake, large number */
 .crit-rays,
 .crit-wave {
   position: absolute;
@@ -1663,17 +1663,17 @@
   display: none;
 }
 
-/* ── Waffen-Moves (Presets) ───────────────────────────────────────────────────
-   Die Waffe führt den Schlag: Der Körper tritt nur vor (szene-angriff),
-   die Waffe schwingt bzw. stößt, Bogen und Magie schießen ein Geschoss.
-   Normal: 900 ms, Einschlag bei 36 % (330 ms, wie der Treffer). Krit: 820 ms, Einschlag bei 37 % (300 ms),
-   größerer Schwung mit Leuchtspur, Sturm bzw. Sprung zum Ziel, Kamerafahrt und Zoom-Stoß.
-   Größen in cqh/cqw (Höhe/Breite des Kämpfers), damit die Waffe mit der Bühne skaliert. */
+/* ── Weapon moves (presets) ───────────────────────────────────────────────────
+   The weapon leads the strike: the body only steps forward (scene-attack),
+   the weapon swings or thrusts, bow and magic shoot a projectile.
+   Normal: 900 ms, impact at 36 % (330 ms, like the hit). Crit: 820 ms, impact at 37 % (300 ms),
+   bigger swing with a light trail, charge or leap to the target, camera move and zoom punch.
+   Sizes in cqh/cqw (height/width of the fighter), so the weapon scales with the stage. */
 .fighter {
   container-type: size;
 }
 
-/* Körper beim Krit: Sturm/Sprung ohne Drehung, die Waffe übernimmt den Hieb */
+/* Body on a crit: charge/leap without rotation, the weapon does the blow */
 .fighter.crit-attack {
   --kw: 92%;
   z-index: 3;
@@ -1812,7 +1812,7 @@
   }
 }
 
-/* Waffe: Drehpunkt = Griff in der vorderen Hand; von rechts gespiegelt (scale), dadurch drehen beide Seiten nach vorn */
+/* Weapon: pivot = grip in the front hand; mirrored from the right (scale), so both sides rotate forwards */
 .weapon {
   position: absolute;
   left: calc(50% + var(--r) * 22%);
@@ -1852,7 +1852,7 @@
 .weapon.idle.style-punch .weapon-swing {
   rotate: 0deg;
 }
-/* Bildfläche: Griff bei 50 % / 92 %; Lage aus der Werkstatt (verschieben, drehen, skalieren) */
+/* Image area: grip at 50 % / 92 %; position from the workshop (move, rotate, scale) */
 .weapon-image {
   --g: var(--w-size, 1);
   position: absolute;
@@ -1927,7 +1927,7 @@
   animation-name: weapon-crit-ranged;
 }
 
-/* Normal: ausholen (22 %), Einschlag (36 %), stehen, wegstecken */
+/* Normal: wind up (22 %), impact (36 %), stand, put away */
 @keyframes weapon-strike {
   0% {
     rotate: -10deg;
@@ -2052,7 +2052,7 @@
     opacity: 0;
   }
 }
-/* Krit: weiter ausholen, harter Schwung, kurz im Einschlag stehen (Trefferstopp 37–47 %) */
+/* Crit: wind up further, hard swing, stand briefly at the impact (hit stop 37–47 %) */
 @keyframes weapon-crit-strike {
   0% {
     rotate: -20deg;
@@ -2202,7 +2202,7 @@
   }
 }
 
-/* Leuchtspur des Krit-Schwungs (dreht nicht mit, liegt um den Griff) */
+/* Light trail of the crit swing (does not rotate with it, lies around the grip) */
 .weapon.crit-weapon.style-slash::before,
 .weapon.crit-weapon.style-quick::before {
   content: '';
@@ -2245,7 +2245,7 @@
   }
 }
 
-/* Kamerafahrt beim Krit: vom Angreifer (Aufladen) beschleunigt zum Ziel, beim Einschlag ein Zoom-Stoß */
+/* Camera move on a crit: from the attacker (charging) accelerating to the target, a zoom punch at the impact */
 .scene-camera.camera-crit-storm.storm-to-right {
   transform: scale(1.16) translateX(9%);
   animation: crit-camera-to-right 300ms cubic-bezier(0.7, 0, 1, 0.55) both;
@@ -2292,7 +2292,7 @@
     transform: scale(1.17) translateX(8%);
   }
 }
-/* Tempolinien und Vignette während des Sturms */
+/* Speed lines and vignette during the charge */
 .crit-storm-lines {
   position: absolute;
   inset: -10%;
@@ -2326,7 +2326,7 @@
   }
 }
 
-/* Großer Schnitt am Ziel (Nahkampf-Krit) */
+/* Big slash at the target (melee crit) */
 .crit-cut {
   position: absolute;
   top: 46%;
@@ -2387,7 +2387,7 @@
   }
 }
 
-/* Geschoss: Strecke von der Vorderkante des Kämpfers bis zum Ziel; von rechts gespiegelt */
+/* Projectile: distance from the front edge of the fighter to the target; mirrored from the right */
 .kind-color-sword,
 .kind-color-lance,
 .kind-color-axe,
@@ -2526,7 +2526,7 @@
     scale: 1 1;
   }
 }
-/* Feuerball-Einschlag am Ziel */
+/* Fireball impact at the target */
 .crit-explosion {
   position: absolute;
   top: 46%;
@@ -2559,8 +2559,8 @@
   }
 }
 
-/* Wurf: Nahkampfwaffe auf Abstand (2 Felder). Ausholen, dann fliegt die Waffe bis zum Ziel (Treffer bei 36,7 % = 330 ms);
-   Lanzen mit der Spitze voran, Klingen und Äxte drehen sich. */
+/* Throw: melee weapon at a distance (2 tiles). Wind up, then the weapon flies to the target (hit at 36.7 % = 330 ms);
+   lances tip first, blades and axes spin. */
 .fighter.crit-attack.style-throw {
   animation-name: crit-move-ranged;
 }
@@ -2711,7 +2711,7 @@
   display: none;
 }
 
-/* Vorschau in der Werkstatt: dieselbe Bühne, kleiner */
+/* Preview in the workshop: the same stage, smaller */
 .scene.crit-preview-scene {
   width: min(560px, 100%);
   margin: 0 auto;
@@ -2724,7 +2724,7 @@
 .crit-preview-scene .number-pop {
   top: 10%;
 }
-/* Drehpunkt (Griff) in der Vorschau, damit sich ein Waffenbild passend ausrichten lässt */
+/* Pivot (grip) in the preview, so a weapon image can be aligned */
 .crit-preview-scene .weapon.idle::after {
   content: '';
   position: absolute;
@@ -2740,8 +2740,8 @@
   z-index: 3;
 }
 
-/* ── Kampfgespräch (E-133) ──────────────────────────────
-   Wie Fire Emblem: Gesicht neben der Sprechblase, Helden links, Gegner rechts. */
+/* ── Combat dialogue (E-133) ──────────────────────────────
+   Like Fire Emblem: face next to the speech bubble, heroes left, enemies right. */
 .dialogue-backdrop {
   position: fixed;
   inset: 0;
@@ -2814,7 +2814,7 @@
 .dialogue.enemy .dialogue-bubble {
   border-color: color-mix(in srgb, var(--enemy) 70%, #fff);
 }
-/* Zipfel zum Gesicht */
+/* Tail towards the face */
 .dialogue-bubble::before {
   content: '';
   position: absolute;

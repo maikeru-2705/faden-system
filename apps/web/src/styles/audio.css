@@ -1,0 +1,109 @@
+/* Music (E-75 to E-77) */
+.music-strip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  min-width: 0;
+}
+.music-title {
+  font-size: 0.85rem;
+  color: var(--muted);
+  max-width: 22ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 4px;
+}
+.music-title.running {
+  color: var(--ink);
+}
+button.symbol {
+  padding: 2px 8px;
+  min-width: 32px;
+  line-height: 1.4;
+}
+.music-strip > button {
+  border-color: transparent;
+  background: transparent;
+}
+.music-strip > button:hover:not(:disabled) {
+  border-color: var(--line);
+}
+input.volume {
+  width: 90px;
+  padding: 0;
+  accent-color: var(--gold);
+  border: 0;
+  background: transparent;
+}
+.tone-on {
+  background: var(--gold) !important;
+  color: #1b1405 !important;
+  border-color: var(--gold) !important;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tone-on {
+    animation: tone-pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes tone-pulse {
+    50% {
+      opacity: 0.7;
+    }
+  }
+}
+.music-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(10, 12, 18, 0.35);
+}
+.music-window {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(460px, 100%);
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+  overflow-y: auto;
+  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.3);
+}
+.music-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+  z-index: 1;
+}
+.music-header h2 {
+  font-size: 1.1rem;
+  color: var(--ink);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.music-now {
+  margin: 0;
+}
+.music-title-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 110px auto auto;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+.music-title-list li.active {
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+}
+.music-title-list input,
+.music-title-list select {
+  padding: 4px 6px;
+}

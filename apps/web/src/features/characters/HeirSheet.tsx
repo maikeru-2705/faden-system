@@ -28,15 +28,15 @@ export function HeirSheet({ c, state: gameState, id, isGm: isGm, playing: playin
   const off = async (b: Command) => setMessage(await command(b))
   return (
     <div className="bow">
-      <header className="bogen-kopf">
-        <div className="portraet">
-          <div className="portraet-bild">
+      <header className="sheet-header">
+        <div className="portrait">
+          <div className="portrait-image">
             {image ? <img src={`/api/images/${characterImageKey(id)}?v=${image}`} alt={`Bild von ${d.name}`} /> : <span>{d.name[0] ?? '?'}</span>}
           </div>
         </div>
-        <div className="wachsen">
+        <div className="grow">
           <h1>{d.name}</h1>
-          <p className="hinweis">
+          <p className="hint">
             {[
               d.title,
               d.classId,
@@ -48,19 +48,19 @@ export function HeirSheet({ c, state: gameState, id, isGm: isGm, playing: playin
               .join(' · ')}
           </p>
         </div>
-        <span className="abzeichen">Erbe</span>
+        <span className="badge">Erbe</span>
       </header>
       {message && (
         <p className="warn" role="alert">
           {message}
         </p>
       )}
-      {d.description && <p className="bogen-beschreibung">{d.description}</p>}
+      {d.description && <p className="sheet-description">{d.description}</p>}
 
-      <div className="bogen-raster">
+      <div className="sheet-raster">
         <section className="panel">
           <h2>Werte</h2>
-          <table className="werte-tabelle">
+          <table className="stats-table">
             <thead>
               <tr>
                 <th />
@@ -71,11 +71,11 @@ export function HeirSheet({ c, state: gameState, id, isGm: isGm, playing: playin
             <tbody>
               {d.stats.map((w) => (
                 <tr key={w.k}>
-                  <th className="erklaert" title={STAT_EXPLANATION[w.k]}>
+                  <th className="explained" title={STAT_EXPLANATION[w.k]}>
                     {STAT_LABEL[w.k]}
                   </th>
-                  <td className={`zahl gross ${w.shown >= w.limit ? 'am-limit' : ''}`}>{w.shown}</td>
-                  <td className="zahl hinweis">{w.limit}</td>
+                  <td className={`number large ${w.shown >= w.limit ? 'at-limit' : ''}`}>{w.shown}</td>
+                  <td className="number hint">{w.limit}</td>
                 </tr>
               ))}
             </tbody>
@@ -84,10 +84,10 @@ export function HeirSheet({ c, state: gameState, id, isGm: isGm, playing: playin
 
         <section className="panel">
           <h2>Kampf</h2>
-          <dl className="werte-liste">
+          <dl className="stats-list">
             {d.combat.map(([k, v]) => (
               <div key={k}>
-                <dt className="erklaert" title={explanation(k)}>
+                <dt className="explained" title={explanation(k)}>
                   {k}
                 </dt>
                 <dd>{v}</dd>
@@ -95,10 +95,10 @@ export function HeirSheet({ c, state: gameState, id, isGm: isGm, playing: playin
             ))}
           </dl>
           <h2>Mentale Werte</h2>
-          <dl className="werte-liste">
+          <dl className="stats-list">
             {d.mental.map(([k, v]) => (
               <div key={k}>
-                <dt className="erklaert" title={explanation(k)}>
+                <dt className="explained" title={explanation(k)}>
                   {k}
                 </dt>
                 <dd>{v}</dd>
@@ -109,34 +109,34 @@ export function HeirSheet({ c, state: gameState, id, isGm: isGm, playing: playin
 
         <section className="panel">
           <h2>Ränge</h2>
-          <ul className="liste klein">
+          <ul className="list small">
             {d.ranks.map((r) => (
-              <li key={r.kind} className="rang-zeile">
+              <li key={r.kind} className="rank-line-row">
                 <span>{WEAPON_TYPE_NAME[r.kind]}</span>
                 <strong>{r.rank}</strong>
-                {r.unlocking && <span className="hinweis rang-frei">{r.unlocking}</span>}
+                {r.unlocking && <span className="hint rank-free">{r.unlocking}</span>}
               </li>
             ))}
           </ul>
-          <p className="hinweis">Die Erben sind fertig: Ränge, Werte und Inventar stehen fest.</p>
+          <p className="hint">Die Erben sind fertig: Ränge, Werte und Inventar stehen fest.</p>
         </section>
 
         <Abilities c={c} d={d} character={id} may={isGm || playing} camp={!gameState.encounter} isGm={isGm} off={off} />
 
         <section className="panel">
           <h2>Inventar</h2>
-          <ul className="liste">
+          <ul className="list">
             {d.inventory.map((x, i) => (
               <li key={`${x.id}${i}`} className="item">
                 <span>
                   <strong>{x.name}</strong>
                   <br />
-                  <span className="hinweis">{x.info}</span>
+                  <span className="hint">{x.info}</span>
                 </span>
               </li>
             ))}
           </ul>
-          {isGm && <p className="hinweis">Gegenstände im Kampf: Spiel → SL → Eingreifen.</p>}
+          {isGm && <p className="hint">Gegenstände im Kampf: Spiel → SL → Eingreifen.</p>}
         </section>
       </div>
     </div>

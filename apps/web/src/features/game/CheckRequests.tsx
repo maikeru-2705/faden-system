@@ -20,19 +20,19 @@ export function CheckRequests({
   if (open.length === 0) return null
   const c = contentFor(gameState)
   return (
-    <div className="proben-anfragen" role="alert">
+    <div className="check-requests" role="alert">
       {open.map((a) => {
         const p = requestedCheck(c, gameState, a)
         return (
-          <div key={a.id} className="probe-anfrage">
-            <p className="befehl-titel">Die SL fordert eine Probe</p>
+          <div key={a.id} className="check-request">
+            <p className="command-title">Die SL fordert eine Probe</p>
             <p>
               <strong>{p.who}</strong> – {p.statName} ({p.number}), {CHECK_DIFFICULTY_LABEL[a.difficulty]}
               {p.note ? ` · ${p.note}` : ''}
             </p>
-            <p className="probe-chance">Chance {p.chance} %</p>
+            <p className="check-chance">Chance {p.chance} %</p>
             <button
-              className="primaer"
+              className="primary"
               onClick={async () =>
                 message(await command({ type: 'check', request: a.id, who: p.who, value: p.statName, number: p.number, difficulty: a.difficulty }))
               }

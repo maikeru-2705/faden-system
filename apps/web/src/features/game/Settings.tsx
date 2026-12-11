@@ -95,29 +95,29 @@ export function Settings({ open: open, isGm: isGm, close: close }: { open: boole
   }
 
   return (
-    <div className="details-hintergrund einstellungen-hintergrund" onMouseDown={(ev) => ev.target === ev.currentTarget && close()}>
-      <section className="einstellungen" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="einstellungen-titel">
-        <header className="einstellungen-kopf">
+    <div className="details-backdrop settings-backdrop" onMouseDown={(ev) => ev.target === ev.currentTarget && close()}>
+      <section className="settings" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <header className="settings-header">
           <div>
-            <h2 id="einstellungen-titel">Einstellungen</h2>
-            <p className="hinweis">Persönliche Wiedergabe und Klangeffekte</p>
+            <h2 id="settings-title">Einstellungen</h2>
+            <p className="hint">Persönliche Wiedergabe und Klangeffekte</p>
           </div>
-          <button className="symbol leise" onClick={close} aria-label="Einstellungen schließen">
+          <button className="symbol quiet" onClick={close} aria-label="Einstellungen schließen">
             <Symbol name="close" />
           </button>
         </header>
 
         {(message || error) && (
-          <p className={error ? 'meldung-einstellung error' : 'meldung-einstellung'} role={error ? 'alert' : 'status'}>
+          <p className={error ? 'message-setting error' : 'message-setting'} role={error ? 'alert' : 'status'}>
             {error ?? message}
           </p>
         )}
 
-        <section className="einstellungen-abschnitt">
+        <section className="settings-section">
           <h3>Gesamtlautstärke</h3>
-          <div className="zeile">
+          <div className="line-row">
             <button
-              className="symbol leise"
+              className="symbol quiet"
               aria-label={sfxEinstellung.muted ? 'Klangeffekte an' : 'Klangeffekte aus'}
               title={sfxEinstellung.muted ? 'Klangeffekte an' : 'Klangeffekte aus'}
               onClick={() => setSfx({ muted: !sfxEinstellung.muted })}
@@ -125,7 +125,7 @@ export function Settings({ open: open, isGm: isGm, close: close }: { open: boole
               <Symbol name={sfxEinstellung.muted ? 'mute' : 'volume'} />
             </button>
             <input
-              className="lautstaerke"
+              className="volume"
               type="range"
               min={0}
               max={1}
@@ -135,17 +135,17 @@ export function Settings({ open: open, isGm: isGm, close: close }: { open: boole
               onChange={(ev) => setSfx({ volume: Number(ev.target.value), muted: false })}
               onPointerUp={() => sfx('hit')}
             />
-            <span className="hinweis">{Math.round(sfxEinstellung.volume * 100)}%</span>
+            <span className="hint">{Math.round(sfxEinstellung.volume * 100)}%</span>
           </div>
-          <p className="hinweis klein">Regelt alle Klangeffekte gemeinsam. Stummschaltung und Lautstärke gelten nur für diesen Browser.</p>
+          <p className="hint small">Regelt alle Klangeffekte gemeinsam. Stummschaltung und Lautstärke gelten nur für diesen Browser.</p>
         </section>
 
-        <section className="einstellungen-abschnitt">
+        <section className="settings-section">
           <h3>Kampfanimationen</h3>
           <h4>Angriffseffekt je Waffenart</h4>
-          <div className="waffen-effekte">
+          <div className="weapons-effects">
             {WEAPON_TYPES.map((kind: WeaponType) => (
-              <label className="waffen-effekt" key={kind}>
+              <label className="weapons-effect" key={kind}>
                 <span>{WEAPON_TYPE_NAME[kind]}</span>
                 <select
                   value={combatSettings.attackEffects[kind]}
@@ -164,7 +164,7 @@ export function Settings({ open: open, isGm: isGm, close: close }: { open: boole
             ))}
           </div>
           <h4>Kritische Treffer</h4>
-          <div className="krit-optionen">
+          <div className="crit-options">
             <label>
               <input
                 type="checkbox"
@@ -190,7 +190,7 @@ export function Settings({ open: open, isGm: isGm, close: close }: { open: boole
               Einschlagseffekte
             </label>
           </div>
-          <label className="animation-tempo">
+          <label className="animation-pace">
             <span>Angriffe</span>
             <input
               type="range"
@@ -201,9 +201,9 @@ export function Settings({ open: open, isGm: isGm, close: close }: { open: boole
               aria-label="Tempo der Angriffsanimationen"
               onChange={(ev) => setCombatSceneSettings({ attackSpeed: Number(ev.target.value) })}
             />
-            <span className="hinweis">{combatSettings.attackSpeed.toFixed(1)}×</span>
+            <span className="hint">{combatSettings.attackSpeed.toFixed(1)}×</span>
           </label>
-          <label className="animation-tempo">
+          <label className="animation-pace">
             <span>Kritische Treffer</span>
             <input
               type="range"
@@ -214,12 +214,12 @@ export function Settings({ open: open, isGm: isGm, close: close }: { open: boole
               aria-label="Tempo der Krit-Animationen"
               onChange={(ev) => setCombatSceneSettings({ critSpeed: Number(ev.target.value) })}
             />
-            <span className="hinweis">{combatSettings.critSpeed.toFixed(1)}×</span>
+            <span className="hint">{combatSettings.critSpeed.toFixed(1)}×</span>
           </label>
-          <div className="zeile">
-            <span className="hinweis klein">Standard-Effekte und Tempo gelten nur in diesem Browser; eigene Krit-Animationen werden geteilt.</span>
+          <div className="line-row">
+            <span className="hint small">Standard-Effekte und Tempo gelten nur in diesem Browser; eigene Krit-Animationen werden geteilt.</span>
             {animationChanged && (
-              <button className="leise" onClick={resetCombatSceneSettings}>
+              <button className="quiet" onClick={resetCombatSceneSettings}>
                 Animationen zurücksetzen
               </button>
             )}
@@ -227,18 +227,18 @@ export function Settings({ open: open, isGm: isGm, close: close }: { open: boole
           {isGm ? (
             <CritAnimationsEditor />
           ) : (
-            <p className="hinweis klein">Eigene kritische Animationen für Waffenarten werden von der Spielleitung gestaltet und für alle geteilt.</p>
+            <p className="hint small">Eigene kritische Animationen für Waffenarten werden von der Spielleitung gestaltet und für alle geteilt.</p>
           )}
         </section>
 
-        <section className="einstellungen-abschnitt">
+        <section className="settings-section">
           <h3>Einzellautstärke</h3>
-          <ul className="klang-lautstaerken">
+          <ul className="sound-volumes">
             {SOUND_CHOICES.map((name) => {
               const volume = sfxEinstellung.single[name] ?? 1
               return (
                 <li key={name}>
-                  <label className="einzel-klang">
+                  <label className="single-sound">
                     <span>{soundLabel(name)}</span>
                     <input
                       type="range"
@@ -250,25 +250,25 @@ export function Settings({ open: open, isGm: isGm, close: close }: { open: boole
                       onChange={(ev) => setSfx({ single: { ...sfxEinstellung.single, [name]: Number(ev.target.value) } })}
                       onPointerUp={() => sfx(name)}
                     />
-                    <span className="hinweis">{Math.round(volume * 100)}%</span>
+                    <span className="hint">{Math.round(volume * 100)}%</span>
                   </label>
-                  <button className="symbol leise" aria-label={`${soundLabel(name)} probehören`} title="Probehören" onClick={() => sfx(name)}>
+                  <button className="symbol quiet" aria-label={`${soundLabel(name)} probehören`} title="Probehören" onClick={() => sfx(name)}>
                     <Symbol name="play" size={14} />
                   </button>
                 </li>
               )
             })}
           </ul>
-          <p className="hinweis klein">
+          <p className="hint small">
             Jeder Regler ist unabhängig; 100 % entspricht der ursprünglichen Klanglautstärke. Werte werden lokal im Browser gespeichert.
           </p>
         </section>
 
-        <section className="einstellungen-abschnitt">
+        <section className="settings-section">
           <h3>Eigene Klangeffekte</h3>
           {isGm ? (
             <>
-              <label className="einstellung-feld">
+              <label className="setting-tile">
                 <span>Klang zum Ersetzen</span>
                 <select value={sound} onChange={(ev) => setSound(ev.target.value as SoundSelect)}>
                   {SOUND_CHOICES.map((name) => (
@@ -279,8 +279,8 @@ export function Settings({ open: open, isGm: isGm, close: close }: { open: boole
                   ))}
                 </select>
               </label>
-              <div className="zeile einstellung-aktionen">
-                <label className="primaer datei-auswaehlen">
+              <div className="line-row setting-actions">
+                <label className="primary file-select">
                   {loading ? 'Wird gespeichert …' : existingFile ? 'Datei ersetzen' : 'Datei hochladen'}
                   <input
                     ref={fileRef}
@@ -290,26 +290,26 @@ export function Settings({ open: open, isGm: isGm, close: close }: { open: boole
                     onChange={(ev) => void upload(ev.target.files?.[0])}
                   />
                 </label>
-                <button className="leise" disabled={loading || !existingFile} onClick={() => void remove()}>
+                <button className="quiet" disabled={loading || !existingFile} onClick={() => void remove()}>
                   Zur Synthese zurück
                 </button>
-                <button className="leise" disabled={loading} onClick={() => sfx(sound)}>
+                <button className="quiet" disabled={loading} onClick={() => sfx(sound)}>
                   Probehören
                 </button>
               </div>
-              <p className="hinweis klein">
+              <p className="hint small">
                 MP3, OGG, WAV, M4A, FLAC oder WebM · max. 10 MB. Hochgeladene Klänge werden von allen Spielern verwendet; ohne Datei bleibt der synthetische
                 Klang aktiv.
               </p>
             </>
           ) : (
-            <p className="hinweis">Eigene Klänge werden von der Spielleitung verwaltet und gelten für alle. Du kannst hier deine Lautstärke einstellen.</p>
+            <p className="hint">Eigene Klänge werden von der Spielleitung verwaltet und gelten für alle. Du kannst hier deine Lautstärke einstellen.</p>
           )}
         </section>
 
-        <section className="einstellungen-abschnitt">
+        <section className="settings-section">
           <h3>Weitere Optionen</h3>
-          <p className="hinweis">Weitere persönliche Einstellungen werden hier ergänzt, sobald sie verfügbar sind.</p>
+          <p className="hint">Weitere persönliche Einstellungen werden hier ergänzt, sobald sie verfügbar sind.</p>
         </section>
       </section>
     </div>

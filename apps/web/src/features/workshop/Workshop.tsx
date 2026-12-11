@@ -24,10 +24,10 @@ export function Workshop({
   music: MusicData | null
   command: (b: Command) => Promise<string | null>
 }) {
-  const [area, setArea] = useState<'maps' | 'encounters' | 'scenes' | 'abilities' | 'images' | 'austausch'>('maps')
+  const [area, setArea] = useState<'maps' | 'encounters' | 'scenes' | 'abilities' | 'images' | 'exchange'>('maps')
   return (
-    <div className="werkstatt">
-      <div role="tablist" className="reiter werkstatt-reiter">
+    <div className="workshop">
+      <div role="tablist" className="tab workshop-tab">
         <button role="tab" aria-selected={area === 'maps'} onClick={() => setArea('maps')}>
           Karten
         </button>
@@ -43,7 +43,7 @@ export function Workshop({
         <button role="tab" aria-selected={area === 'images'} onClick={() => setArea('images')}>
           Bilder
         </button>
-        <button role="tab" aria-selected={area === 'austausch'} onClick={() => setArea('austausch')}>
+        <button role="tab" aria-selected={area === 'exchange'} onClick={() => setArea('exchange')}>
           Austausch
         </button>
       </div>
@@ -55,7 +55,7 @@ export function Workshop({
         <ScenesEditor contentVersion={contentVersion} images={images} music={music} />
       ) : area === 'abilities' ? (
         <AbilitiesEditor contentVersion={contentVersion} />
-      ) : area === 'austausch' ? (
+      ) : area === 'exchange' ? (
         <ExchangeEditor contentVersion={contentVersion} />
       ) : (
         <ImagesEditor state={gameState} images={images} command={command} />

@@ -18,7 +18,7 @@ export function App() {
   }, [invitation])
 
   if (invitation) return <Invitation token={invitation} />
-  if (me === undefined) return <div className="mitte">Lade …</div>
+  if (me === undefined) return <div className="center">Lade …</div>
   if (me === null) return <Login />
   return <GamePage />
 }
@@ -27,7 +27,7 @@ function GamePage() {
   const game = useGame()
   // Only once the server has sent the state including the log: otherwise the UI would take the whole
   // log for "just happened" and play all old fights as scenes.
-  if (!game.me) return <div className="mitte">Verbinde …</div>
+  if (!game.me) return <div className="center">Verbinde …</div>
   return <Game game={game} />
 }
 
@@ -36,9 +36,9 @@ function Invitation({ token }: { token: string }) {
   const [error, setError] = useState<string | null>(null)
   const [running, setRunning] = useState(false)
   return (
-    <div className="mitte">
+    <div className="center">
       <form
-        className="karte-formular"
+        className="card-form"
         onSubmit={async (e) => {
           e.preventDefault()
           setRunning(true)
@@ -58,7 +58,7 @@ function Invitation({ token }: { token: string }) {
         <label>
           Dein Name
           <input
-            id="einladung-name"
+            id="invitation-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={40}
@@ -67,10 +67,10 @@ function Invitation({ token }: { token: string }) {
           />
         </label>
         {error && <p className="warn">{error}</p>}
-        <button className="primaer" type="submit" disabled={running}>
+        <button className="primary" type="submit" disabled={running}>
           Beitreten
         </button>
-        <p className="hinweis">Dieser Link ist dein persönlicher Schlüssel. Gib ihn nicht weiter.</p>
+        <p className="hint">Dieser Link ist dein persönlicher Schlüssel. Gib ihn nicht weiter.</p>
       </form>
     </div>
   )
@@ -80,9 +80,9 @@ function Login() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   return (
-    <div className="mitte">
+    <div className="center">
       <form
-        className="karte-formular"
+        className="card-form"
         onSubmit={async (e) => {
           e.preventDefault()
           try {
@@ -99,10 +99,10 @@ function Login() {
         </p>
         <label>
           Passwort der Spielleitung
-          <input id="sl-passwort" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+          <input id="gm-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
         </label>
         {error && <p className="warn">{error}</p>}
-        <button className="primaer" type="submit">
+        <button className="primary" type="submit">
           Als Spielleitung anmelden
         </button>
       </form>

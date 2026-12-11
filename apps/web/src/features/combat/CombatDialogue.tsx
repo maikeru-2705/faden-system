@@ -95,30 +95,30 @@ export function CombatDialogue({ dialogue: dialogue, done: done }: { dialogue: R
     { level: 'scene' },
   )
 
-  const side = line.who.side === 'player' ? 'links' : 'rechts'
+  const side = line.who.side === 'player' ? 'left' : 'right'
   // First line of this speaker in a row: while they speak, the bubble stays (no new slide-in)
   let run = i
   while (run > 0 && dialogue.rows[run - 1]!.who === line.who) run--
   return (
-    <div className="gespraech-hintergrund" ref={dialogRef} role="dialog" aria-modal="true" aria-label={`Gespräch: ${line.who.name}`} onClick={further}>
-      <div className={`gespraech ${side} ${line.who.side}`} key={run}>
+    <div className="dialogue-backdrop" ref={dialogRef} role="dialog" aria-modal="true" aria-label={`Gespräch: ${line.who.name}`} onClick={further}>
+      <div className={`dialogue ${side} ${line.who.side}`} key={run}>
         <div
-          className={`gespraech-gesicht ${line.who.image?.crop?.form ?? 'square'} ${line.who.image ? '' : 'ohne-bild'}`}
+          className={`dialogue-face ${line.who.image?.crop?.form ?? 'square'} ${line.who.image ? '' : 'without-image'}`}
           style={line.who.image ? cropStyle(line.who.image.url, line.who.image.crop) : undefined}
         >
           {!line.who.image && line.who.abbreviation}
         </div>
-        <div className="gespraech-blase">
-          <div className="gespraech-name">{line.who.name}</div>
-          <p className="gespraech-text" aria-live="polite">
+        <div className="dialogue-bubble">
+          <div className="dialogue-name">{line.who.name}</div>
+          <p className="dialogue-text" aria-live="polite">
             {line.text.slice(0, visible)}
-            <span className="gespraech-rest" aria-hidden="true">
+            <span className="dialogue-rest" aria-hidden="true">
               {line.text.slice(visible)}
             </span>
           </p>
-          <div className="gespraech-fuss">
-            <span className="hinweis">Esc überspringt</span>
-            <span className={`gespraech-weiter ${whole ? 'bereit' : ''}`} aria-hidden="true">
+          <div className="dialogue-footer">
+            <span className="hint">Esc überspringt</span>
+            <span className={`dialogue-next ${whole ? 'ready' : ''}`} aria-hidden="true">
               ▶
             </span>
           </div>

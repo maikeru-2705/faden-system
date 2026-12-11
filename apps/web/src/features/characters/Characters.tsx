@@ -127,7 +127,7 @@ function PlayerCharacters({
     )
   } else if (!f) {
     contentData = (
-      <section className="panel figuren-leer">
+      <section className="panel characters-empty">
         <h1>Figuren</h1>
         <p>
           {isGm
@@ -135,7 +135,7 @@ function PlayerCharacters({
             : 'Du hast noch keine Figur. Leg los mit „Neue Figur“.'}
         </p>
         {!isGm && (
-          <button className="primaer" onClick={() => setIsNew(true)}>
+          <button className="primary" onClick={() => setIsNew(true)}>
             Neue Figur erschaffen
           </button>
         )}
@@ -146,15 +146,15 @@ function PlayerCharacters({
   }
 
   return (
-    <main className="figuren-ansicht">
-      <nav className="seite figuren-liste" aria-label="Figuren">
+    <main className="characters-view">
+      <nav className="side characters-list" aria-label="Figuren">
         <section className="panel">
           <h2>{isGm ? 'Alle Spielerfiguren' : 'Figuren'}</h2>
-          <ul className="liste">
+          <ul className="list">
             {visible.map((x) => (
               <li key={x.id}>
                 <button
-                  className={`figur-knopf ${x.id === selected && !isNew ? 'gewaehlt' : ''}`}
+                  className={`character-button ${x.id === selected && !isNew ? 'selected' : ''}`}
                   onClick={() => {
                     setSelection(x.id)
                     setIsNew(false)
@@ -162,8 +162,8 @@ function PlayerCharacters({
                   }}
                 >
                   <strong>{x.creation.name}</strong>
-                  <span className={`status-marke ${x.status}`}>{STATUS[x.status]}</span>
-                  <span className="hinweis">
+                  <span className={`status-marker ${x.status}`}>{STATUS[x.status]}</span>
+                  <span className="hint">
                     {[
                       x.status === 'released' ? `${content.classes.get(x.classId)?.name} · Stufe ${x.level}` : null,
                       isGm || x.owner !== me.id ? x.ownerName : null,
@@ -180,13 +180,13 @@ function PlayerCharacters({
         {heirs.length > 0 && (
           <section className="panel">
             <h2>Erben</h2>
-            <ul className="liste">
+            <ul className="list">
               {heirs.map((x) => {
                 const sp = gameState.assignment[x.id]
                 return (
                   <li key={x.id}>
                     <button
-                      className={`figur-knopf ${x.id === selected && !isNew ? 'gewaehlt' : ''}`}
+                      className={`character-button ${x.id === selected && !isNew ? 'selected' : ''}`}
                       onClick={() => {
                         setSelection(x.id)
                         setIsNew(false)
@@ -194,7 +194,7 @@ function PlayerCharacters({
                       }}
                     >
                       <strong>{x.name}</strong>
-                      <span className="hinweis">
+                      <span className="hint">
                         {[x.title, `Stufe ${x.level}`, isGm ? (sp ? (playerNames[sp] ?? 'ein Spieler') : 'Spielleitung') : null].filter(Boolean).join(' · ')}
                       </span>
                     </button>
@@ -205,7 +205,7 @@ function PlayerCharacters({
           </section>
         )}
       </nav>
-      <div className="figuren-inhalt">{contentData}</div>
+      <div className="characters-content">{contentData}</div>
     </main>
   )
 }
@@ -230,19 +230,19 @@ function Check({
   const freeText = f.creation.personal === null
   const personalList = [...content.abilities.values()].filter((x) => x.source === 'personal' && !x.level)
   return (
-    <section className="panel pruefen">
+    <section className="panel review">
       <h1>{f.creation.name}</h1>
-      <p className="hinweis">
+      <p className="hint">
         Von {f.ownerName} · {f.status === 'submitted' ? 'wartet auf Freigabe' : 'zur Überarbeitung zurückgegeben'}
       </p>
       {f.comment && (
-        <p className="kommentar">
+        <p className="comment">
           <strong>Anmerkung der SL:</strong> {f.comment}
         </p>
       )}
       <Overview e={f.creation} />
       {problemList.length > 0 && (
-        <ul className="regeln warn">
+        <ul className="rules warn">
           {problemList.map((p) => (
             <li key={p}>{p}</li>
           ))}
@@ -250,7 +250,7 @@ function Check({
       )}
       {message && <p className="warn">{message}</p>}
       {isGm && f.status === 'submitted' && (
-        <div className="aktionen">
+        <div className="actions">
           {freeText && (
             <label>
               Eigene Fähigkeit als Regel (optional)
@@ -264,9 +264,9 @@ function Check({
               </select>
             </label>
           )}
-          <div className="knopf-reihe">
+          <div className="button-row">
             <button
-              className="primaer"
+              className="primary"
               disabled={problemList.length > 0}
               onClick={async () => setMessage(await command({ type: 'release_character', character: f.id, ...(personal ? { personal: personal } : {}) }))}
             >
@@ -274,7 +274,7 @@ function Check({
             </button>
           </div>
           <form
-            className="zeile"
+            className="line-row"
             onSubmit={async (e) => {
               e.preventDefault()
               setMessage(await command({ type: 'return_character', character: f.id, comment: comment }))
@@ -289,9 +289,9 @@ function Check({
         </div>
       )}
       {(isOwner || isGm) && (
-        <div className="knopf-reihe">
+        <div className="button-row">
           <button onClick={edit}>Bearbeiten</button>
-          <button className="leise" onClick={async () => setMessage(await command({ type: 'delete_character', character: f.id }))}>
+          <button className="quiet" onClick={async () => setMessage(await command({ type: 'delete_character', character: f.id }))}>
             Entwurf löschen
           </button>
         </div>

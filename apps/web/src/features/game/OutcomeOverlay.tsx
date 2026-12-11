@@ -10,7 +10,7 @@ export function OutcomeOverlay({ outcome: outcome, isGm: isGm, finish: finish }:
   const trackTitle = victory ? 'Sieg' : 'Niederlage'
   return (
     <div
-      className={`ausgang ${victory ? 'victory' : 'defeat'} ${isGm ? 'gm' : ''}`}
+      className={`outcome ${victory ? 'victory' : 'defeat'} ${isGm ? 'gm' : ''}`}
       role={isGm ? 'button' : 'status'}
       aria-label={isGm ? `${trackTitle} – klicken, um die Begegnung abzuschließen` : trackTitle}
       tabIndex={isGm ? 0 : undefined}
@@ -20,18 +20,18 @@ export function OutcomeOverlay({ outcome: outcome, isGm: isGm, finish: finish }:
       onPointerDown={(e) => e.stopPropagation()}
       onWheel={(e) => e.stopPropagation()}
     >
-      <div className="ausgang-band">
-        <div className="ausgang-glanz" aria-hidden="true" />
-        <h2 className="ausgang-titel" aria-hidden="true">
+      <div className="outcome-band">
+        <div className="outcome-gleam" aria-hidden="true" />
+        <h2 className="outcome-title" aria-hidden="true">
           {[...trackTitle].map((b, i) => (
             <span key={i} style={{ animationDelay: `${420 + i * 70}ms` }}>
               {b}
             </span>
           ))}
         </h2>
-        {outcome.reason && <p className="ausgang-grund">{outcome.reason}</p>}
+        {outcome.reason && <p className="outcome-reason">{outcome.reason}</p>}
       </div>
-      <p className="ausgang-fuss">{isGm ? 'Klicken, um die Begegnung abzuschließen' : 'Die Spielleitung schließt die Begegnung ab.'}</p>
+      <p className="outcome-footer">{isGm ? 'Klicken, um die Begegnung abzuschließen' : 'Die Spielleitung schließt die Begegnung ab.'}</p>
     </div>
   )
 }

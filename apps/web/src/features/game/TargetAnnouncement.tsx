@@ -41,27 +41,27 @@ export function TargetAnnouncement({ state: gameState, command: command }: { sta
   const defeat = enc.defeat.length ? enc.defeat : [DEFEAT_DEFAULT]
 
   return (
-    <div className="zielansage-hintergrund">
-      <div className="zielansage" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="zielansage-titel">
-        <p className="zielansage-ort">{enc.place}</p>
-        <h2 id="zielansage-titel">{enc.name}</h2>
-        <div className="zielansage-zeile victory">
-          <span className="zielansage-marke">Sieg</span>
+    <div className="target-announcement-backdrop">
+      <div className="target-announcement" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="target-announcement-title">
+        <p className="target-announcement-place">{enc.place}</p>
+        <h2 id="target-announcement-title">{enc.name}</h2>
+        <div className="target-announcement-line-row victory">
+          <span className="target-announcement-marker">Sieg</span>
           <ul>
             {!victory || victory.gmOnly ? (
               <li>Die Spielleitung sagt das Ziel an.</li>
             ) : (
               victory.rows.map((z, i) => (
                 <li key={i}>
-                  {i > 0 && <span className="oder">oder </span>}
+                  {i > 0 && <span className="or">oder </span>}
                   {z.text}
                 </li>
               ))
             )}
           </ul>
         </div>
-        <div className="zielansage-zeile defeat">
-          <span className="zielansage-marke">Niederlage</span>
+        <div className="target-announcement-line-row defeat">
+          <span className="target-announcement-marker">Niederlage</span>
           <ul>
             {defeat.map((n, i) => (
               <li key={i}>{n}</li>
@@ -69,7 +69,7 @@ export function TargetAnnouncement({ state: gameState, command: command }: { sta
           </ul>
         </div>
         {error && <p className="warn">{error}</p>}
-        <button className="primaer" autoFocus disabled={waiting} onClick={() => void close()}>
+        <button className="primary" autoFocus disabled={waiting} onClick={() => void close()}>
           Los!
         </button>
       </div>

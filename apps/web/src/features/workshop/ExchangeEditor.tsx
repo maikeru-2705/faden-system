@@ -118,10 +118,10 @@ export function ExchangeEditor(_: { contentVersion: number }) {
   const toDo = lines.filter((z) => z.status !== 'same' && importChoice.has(k(z.kind, z.id))).length
 
   return (
-    <main className="figuren-inhalt austausch">
+    <main className="characters-content exchange">
       <section className="panel">
         <h1>Inhalte austauschen</h1>
-        <p className="hinweis">
+        <p className="hint">
           Alles, was du hier baust, liegt in der Datenbank (daten/faden.db). Um Begegnungen, Figuren oder Karten an andere Runden weiterzugeben – oder von ihnen
           zu bekommen –, exportierst du sie als Datei und importierst sie dort. Was ein Eintrag braucht (Karte, Gegnervorlagen, Kategorien, eigene Fähigkeiten),
           kommt von selbst mit.
@@ -131,24 +131,24 @@ export function ExchangeEditor(_: { contentVersion: number }) {
       <section className="panel">
         <h2>Exportieren</h2>
         {groups.length === 0 ? (
-          <p className="hinweis">Noch nichts angelegt.</p>
+          <p className="hint">Noch nichts angelegt.</p>
         ) : (
-          <div className="austausch-gruppen">
+          <div className="exchange-groups">
             {groups.map((g) => {
               const all = g.entries.map((e) => k(g.kind, e.id))
               const allIncluded = all.every((s) => selected.has(s))
               return (
-                <fieldset key={g.kind} className="austausch-gruppe">
+                <fieldset key={g.kind} className="exchange-group">
                   <legend>
                     <label className="check">
                       <input type="checkbox" checked={allIncluded} onChange={(e) => toggle(all, e.target.checked)} /> {g.title} ({g.entries.length})
                     </label>
                   </legend>
                   {g.entries.map((e) => (
-                    <label key={e.id} className="check austausch-eintrag">
+                    <label key={e.id} className="check exchange-entry">
                       <input type="checkbox" checked={selected.has(k(g.kind, e.id))} onChange={(ev) => toggle([k(g.kind, e.id)], ev.target.checked)} />
                       <span>
-                        {e.name} <span className="hinweis">{e.id}</span>
+                        {e.name} <span className="hint">{e.id}</span>
                       </span>
                     </label>
                   ))}
@@ -161,7 +161,7 @@ export function ExchangeEditor(_: { contentVersion: number }) {
           <input type="checkbox" checked={withImages} onChange={(e) => setWithImages(e.target.checked)} /> Bilder mitnehmen (Porträts, Kartenbilder,
           Szenenbilder)
         </label>
-        <div className="knopfreihe">
+        <div className="button-strip">
           <button disabled={selected.size === 0} onClick={() => void exportContent(false)}>
             Auswahl exportieren ({selected.size})
           </button>
@@ -169,7 +169,7 @@ export function ExchangeEditor(_: { contentVersion: number }) {
             Alles exportieren
           </button>
         </div>
-        {exportMessage && <p className={exportMessage.good ? 'meldung-einstellung' : 'meldung-einstellung error'}>{exportMessage.text}</p>}
+        {exportMessage && <p className={exportMessage.good ? 'message-setting' : 'message-setting error'}>{exportMessage.text}</p>}
       </section>
 
       <section className="panel">
@@ -180,8 +180,8 @@ export function ExchangeEditor(_: { contentVersion: number }) {
         </label>
         {lines.length > 0 && (
           <>
-            <p className="hinweis">Neues ist vorausgewählt. Was es hier schon gibt, wird nur ersetzt, wenn du es anhakst; Unverändertes bleibt, wie es ist.</p>
-            <table className="austausch-tabelle">
+            <p className="hint">Neues ist vorausgewählt. Was es hier schon gibt, wird nur ersetzt, wenn du es anhakst; Unverändertes bleibt, wie es ist.</p>
+            <table className="exchange-table">
               <thead>
                 <tr>
                   <th></th>
@@ -204,7 +204,7 @@ export function ExchangeEditor(_: { contentVersion: number }) {
                     </td>
                     <td>{KIND_NAME[z.kind] ?? z.kind}</td>
                     <td>
-                      {z.name} <span className="hinweis">{z.id}</span>
+                      {z.name} <span className="hint">{z.id}</span>
                     </td>
                     <td>{STATUS_NAME[z.status]}</td>
                     <td>{z.images || ''}</td>
@@ -213,7 +213,7 @@ export function ExchangeEditor(_: { contentVersion: number }) {
               </tbody>
             </table>
             {preview?.check && !preview.check.ok && (
-              <div className="meldung-einstellung error">
+              <div className="message-setting error">
                 So passt es nicht zusammen: {preview.check.error}
                 {preview.check.problems && (
                   <ul>
@@ -224,7 +224,7 @@ export function ExchangeEditor(_: { contentVersion: number }) {
                 )}
               </div>
             )}
-            <div className="knopfreihe">
+            <div className="button-strip">
               <button disabled={running || toDo === 0 || preview?.check?.ok === false} onClick={() => void take()}>
                 Übernehmen ({toDo})
               </button>
@@ -232,7 +232,7 @@ export function ExchangeEditor(_: { contentVersion: number }) {
           </>
         )}
         {importMessage && (
-          <div className={importMessage.good ? 'meldung-einstellung' : 'meldung-einstellung error'}>
+          <div className={importMessage.good ? 'message-setting' : 'message-setting error'}>
             {importMessage.text}
             {importMessage.problems && importMessage.problems.length > 0 && (
               <ul>

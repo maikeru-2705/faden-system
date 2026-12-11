@@ -261,19 +261,19 @@ export function UnitDetails({ state: gameState, e, images: images, close: close 
   const kinds = [...new Set(now.tags.filter((t) => TAG_NAME[t] && t !== 'armored' && t !== now.movement && (!family || !TAG_NAME[t]!.startsWith(family))))]
 
   return (
-    <div className="details-hintergrund" onMouseDown={(ev) => ev.target === ev.currentTarget && close()}>
+    <div className="details-backdrop" onMouseDown={(ev) => ev.target === ev.currentTarget && close()}>
       <div className="details" role="dialog" aria-modal="true" aria-label={`Status von ${e.name}`}>
-        <header className="details-kopf">
-          <div className="details-bild-spalte">
-            <div className={`details-bild ${e.side}`}>
+        <header className="details-header">
+          <div className="details-image-column">
+            <div className={`details-image ${e.side}`}>
               {image ? <img src={`/api/images/${characterImageKey(fid!)}?v=${image}`} alt="" /> : <span>{e.abbreviation || e.name[0]}</span>}
             </div>
-            <ul className="details-marken" aria-label="Einheitentyp">
+            <ul className="details-markers" aria-label="Einheitentyp">
               <li title={`${movement.name}: ${movement.text}`}>
                 <Symbol name={movement.symbol} size={16} /> {movement.name}
               </li>
               <li
-                className={armored ? '' : 'leise'}
+                className={armored ? '' : 'quiet'}
                 title={armored ? 'Gepanzert: hoher Schutz, aber anfällig für Panzerbrecher und Hammer.' : 'Keine schwere Rüstung.'}
               >
                 <Symbol name={armored ? 'armored' : 'unarmored'} size={16} /> {armored ? 'Rüstung' : 'Ohne Rüstung'}
@@ -290,9 +290,9 @@ export function UnitDetails({ state: gameState, e, images: images, close: close 
               ))}
             </ul>
           </div>
-          <div className="wachsen">
-            <h2 className={`einheit-name ${e.side}`}>{e.name}</h2>
-            <p className="hinweis">
+          <div className="grow">
+            <h2 className={`unit-name ${e.side}`}>{e.name}</h2>
+            <p className="hint">
               {classId?.name ?? '–'} · Stufe {level} · {e.side === 'player' ? 'Verbündet' : `Gegner${enemy ? ` (${ROLE_NAME[enemy.role]})` : ''}`}
               {e.hasActed ? ' · hat gehandelt' : ''}
             </p>
@@ -300,26 +300,26 @@ export function UnitDetails({ state: gameState, e, images: images, close: close 
               <span>
                 HP <strong>{e.hp}</strong>/{e.maxHp}
               </span>
-              <span className="ep-balken">
+              <span className="xp-bar">
                 <div style={{ width: `${Math.max(0, Math.min(100, (e.hp / e.maxHp) * 100))}%` }} />
               </span>
             </div>
-            <nav className="details-seiten" role="tablist" aria-label="Seiten">
+            <nav className="details-sides" role="tablist" aria-label="Seiten">
               {SIDES.map((s, i) => (
                 <button
                   key={s}
                   role="tab"
                   aria-selected={i === side}
-                  className={i === side ? 'gewaehlt' : 'leise'}
+                  className={i === side ? 'selected' : 'quiet'}
                   onClick={() => setSide(i)}
                   title={`Seite ${i + 1} (Taste ${i + 1}, ← →)`}
                 >
-                  <span className="seiten-nr">{i + 1}</span> {s}
+                  <span className="sides-nr">{i + 1}</span> {s}
                 </button>
               ))}
             </nav>
           </div>
-          <button className="symbol leise" aria-label="Schließen" title="Schließen (Esc)" onClick={close}>
+          <button className="symbol quiet" aria-label="Schließen" title="Schließen (Esc)" onClick={close}>
             <Symbol name="close" />
           </button>
         </header>
@@ -329,7 +329,7 @@ export function UnitDetails({ state: gameState, e, images: images, close: close 
         {side === 2 && <Classes c={c} state={gameState} e={e} classId={classId} />}
         {side === 3 && <ProfilePage c={c} state={gameState} e={e} />}
         {side === 4 && <Essentials c={c} e={e} />}
-        <p className="hinweis klein details-fuss">
+        <p className="hint small details-footer">
           Seite {side + 1} von {SIDES.length} · ← → oder 1–5 zum Blättern · Esc schließt
         </p>
       </div>
@@ -408,36 +408,36 @@ function Overview({
     <div className="details-raster">
       <section>
         <h3>Statuswerte</h3>
-        <ul className="statusbalken">
+        <ul className="status-bar">
           {stats.map((w) => {
             const d = w.value - w.reason
             return (
-              <li key={w.s} className={w.limit && w.reason >= w.limit ? 'am-limit' : ''}>
-                <span className="erklaert" title={STAT_EXPLANATION[w.s]}>
+              <li key={w.s} className={w.limit && w.reason >= w.limit ? 'at-limit' : ''}>
+                <span className="explained" title={STAT_EXPLANATION[w.s]}>
                   {STAT_LABEL[w.s]}
                 </span>
                 <strong>
                   {w.value}
                   {d !== 0 && <span className={`delta ${d > 0 ? 'plus' : 'minus'}`}>{vz(d)}</span>}
                 </strong>
-                <span className="balken" title={w.limit ? `Grenze der Klasse: ${w.limit}` : ''}>
+                <span className="bar" title={w.limit ? `Grenze der Klasse: ${w.limit}` : ''}>
                   <span style={{ width: `${w.limit ? Math.min(100, (w.reason / w.limit) * 100) : 0}%` }} />
                 </span>
               </li>
             )
           })}
         </ul>
-        <p className="gesamtwert erklaert" title="Summe aller Grundwerte (HP bis Cha) ohne Boni.">
+        <p className="total explained" title="Summe aller Grundwerte (HP bis Cha) ohne Boni.">
           Macht (Gesamt) <strong>{total}</strong>
         </p>
       </section>
 
       <section>
         <h3>Kampfwerte</h3>
-        <dl className="details-werte">
+        <dl className="details-stats">
           {combat.map(([k, v, b]) => (
             <div key={k}>
-              <dt className="erklaert" title={explanation(k)}>
+              <dt className="explained" title={explanation(k)}>
                 {k}
               </dt>
               <dd>
@@ -449,52 +449,52 @@ function Overview({
         </dl>
         <h3>Ausgerüstet</h3>
         {weapon ? (
-          <div className="ausgeruestet-karte">
+          <div className="equipped-card">
             <Symbol name={weapon.spell ? 'spell' : 'attack'} />
             <div>
               <strong>{weapon.name}</strong>
-              <span className="hinweis">{weaponRow(c, e, weapon.id)}</span>
+              <span className="hint">{weaponRow(c, e, weapon.id)}</span>
             </div>
           </div>
         ) : (
-          <p className="hinweis">Nichts.</p>
+          <p className="hint">Nichts.</p>
         )}
         <h3>Inventar</h3>
-        <ul className="details-liste">
+        <ul className="details-list">
           {inventory.map((x) => (
-            <li key={x.key} className={x.active ? 'aktiv' : ''}>
+            <li key={x.key} className={x.active ? 'active' : ''}>
               <strong>{x.name}</strong>
-              {x.active && <span className="abzeichen">ausgerüstet</span>}
-              {x.talisman && <span className="abzeichen">getragen</span>}
-              <span className="hinweis">{x.info}</span>
+              {x.active && <span className="badge">ausgerüstet</span>}
+              {x.talisman && <span className="badge">getragen</span>}
+              <span className="hint">{x.info}</span>
             </li>
           ))}
-          {inventory.length === 0 && <li className="hinweis">Leer.</li>}
+          {inventory.length === 0 && <li className="hint">Leer.</li>}
         </ul>
       </section>
 
       <section>
         <h3>Fähigkeitslevel</h3>
         {ranks.length ? (
-          <ul className="rang-raster">
+          <ul className="rank-raster">
             {ranks.map((r) => (
               <li key={r.kind}>
                 <span>{WEAPON_TYPE_NAME[r.kind]}</span>
-                <strong className={`rang rang-${r.rank}`}>{r.rank}</strong>
+                <strong className={`rank rank-${r.rank}`}>{r.rank}</strong>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="hinweis">Keine Ränge (Gegner führen ihre Waffen ohne Rang).</p>
+          <p className="hint">Keine Ränge (Gegner führen ihre Waffen ohne Rang).</p>
         )}
         {movementRanks.length > 0 && (
           <>
             <h3>Bewegungsränge</h3>
-            <ul className="rang-raster">
+            <ul className="rank-raster">
               {movementRanks.map((r) => (
                 <li key={r.kind}>
                   <span>{r.name}</span>
-                  <strong className={`rang rang-${r.rank}`}>{r.rank}</strong>
+                  <strong className={`rank rank-${r.rank}`}>{r.rank}</strong>
                 </li>
               ))}
             </ul>
@@ -503,44 +503,44 @@ function Overview({
         {e.barrier && (
           <>
             <h3>Kreise aus Gold</h3>
-            <p className="hinweis">
+            <p className="hint">
               {e.barrier.circles} Kreise übrig
               {e.barrier.sealed ? ' · versiegelt: Treffer bewirken nichts' : ` · äußerer Kreis ${e.barrier.points}/${e.barrier.max} Punkte`}. Verliert nie HP.
             </p>
           </>
         )}
         <h3>Individuelle Fähigkeit</h3>
-        {personal.length ? <ul className="details-liste">{personal.map((x) => abilityRow(x))}</ul> : <p className="hinweis">Keine.</p>}
+        {personal.length ? <ul className="details-list">{personal.map((x) => abilityRow(x))}</ul> : <p className="hint">Keine.</p>}
         {line.length > 0 && (
-          <ul className="linie-liste">
+          <ul className="line-list">
             {line.map((l) => {
               const x = c.abilities.get(l.id)!
               const learned = ownLevel >= (l.startAt ?? 0)
               const an = fx.some((y) => y.id === l.id)
               return (
-                <li key={l.id} className={learned ? 'gelernt' : 'gesperrt'} title={x.description}>
-                  <span className="abzeichen">Stufe {l.startAt}</span> <strong>{x.name}</strong>
-                  {an ? <span className="abzeichen gut">ausgerüstet</span> : learned ? null : <span className="hinweis klein"> noch nicht gelernt</span>}
-                  <span className="hinweis">{x.description}</span>
+                <li key={l.id} className={learned ? 'learned' : 'locked'} title={x.description}>
+                  <span className="badge">Stufe {l.startAt}</span> <strong>{x.name}</strong>
+                  {an ? <span className="badge good">ausgerüstet</span> : learned ? null : <span className="hint small"> noch nicht gelernt</span>}
+                  <span className="hint">{x.description}</span>
                 </li>
               )
             })}
           </ul>
         )}
         <h3>Ausgerüstete Fähigkeiten</h3>
-        {rest.length ? <ul className="details-liste">{rest.map((x) => abilityRow(x))}</ul> : <p className="hinweis">Keine.</p>}
+        {rest.length ? <ul className="details-list">{rest.map((x) => abilityRow(x))}</ul> : <p className="hint">Keine.</p>}
       </section>
 
-      <section className="details-zustand">
+      <section className="details-state">
         <div>
           <h3>Stärkungen</h3>
-          {good.length === 0 ? <p className="hinweis">Keine.</p> : <ul className="details-liste">{good.map((w) => effectRow(w))}</ul>}
+          {good.length === 0 ? <p className="hint">Keine.</p> : <ul className="details-list">{good.map((w) => effectRow(w))}</ul>}
         </div>
         <div>
           <h3>Schwächungen</h3>
-          {bad.length === 0 ? <p className="hinweis">Keine.</p> : <ul className="details-liste">{bad.map((w) => effectRow(w))}</ul>}
+          {bad.length === 0 ? <p className="hint">Keine.</p> : <ul className="details-list">{bad.map((w) => effectRow(w))}</ul>}
         </div>
-        <p className="hinweis klein">Farbige Zahlen: was gerade dazukommt oder fehlt (Gelände, Auren, Zustände).</p>
+        <p className="hint small">Farbige Zahlen: was gerade dazukommt oder fehlt (Gelände, Auren, Zustände).</p>
       </section>
     </div>
   )
@@ -549,9 +549,9 @@ function Overview({
 function abilityRow(x: { id: string; name: string; source: string; text: string; use: string | null }) {
   return (
     <li key={x.id}>
-      <strong>{x.name}</strong> <span className="abzeichen">{SOURCE_NAME[x.source] ?? x.source}</span>
-      {x.use && <span className="abzeichen">{x.use}</span>}
-      <span className="hinweis">{x.text}</span>
+      <strong>{x.name}</strong> <span className="badge">{SOURCE_NAME[x.source] ?? x.source}</span>
+      {x.use && <span className="badge">{x.use}</span>}
+      <span className="hint">{x.text}</span>
     </li>
   )
 }
@@ -611,13 +611,13 @@ function TechniqueAndMagic({ c, e, now: now }: { c: Content; e: UnitState; now: 
     const empty = n ? n.rest <= 0 : false
     const heal = w.kind === 'staff' ? healAmount(now, toWeapon(w)) + healingBonus(now.effects ?? []) : null
     return (
-      <li key={id} className={`${id === e.weapon ? 'aktiv' : ''} ${empty ? 'aus' : ''}`}>
+      <li key={id} className={`${id === e.weapon ? 'active' : ''} ${empty ? 'off' : ''}`}>
         <Symbol name={w.kind === 'staff' ? 'heal' : 'spell'} size={16} />
         <strong>{w.name}</strong>
-        <span className="abzeichen">{`${WEAPON_TYPE_NAME[w.kind]} ${w.rank}`}</span>
-        {n && <span className={`abzeichen ${empty ? 'enemy' : ''}`} title="Nutzungen in dieser Begegnung">{`${n.rest}/${n.max}`}</span>}
-        {id === e.weapon && <span className="abzeichen">ausgerüstet</span>}
-        <span className="hinweis">
+        <span className="badge">{`${WEAPON_TYPE_NAME[w.kind]} ${w.rank}`}</span>
+        {n && <span className={`badge ${empty ? 'enemy' : ''}`} title="Nutzungen in dieser Begegnung">{`${n.rest}/${n.max}`}</span>}
+        {id === e.weapon && <span className="badge">ausgerüstet</span>}
+        <span className="hint">
           {heal !== null ? `Heilt ${heal} HP · Rw ${w.range[0] === w.range[1] ? w.range[0] : w.range.join('–')}` : weaponRow(c, e, id)}
           {w.effectiveAgainst.length ? ` · effektiv gegen ${w.effectiveAgainst.join(', ')}` : ''}
           {w.description ? ` · ${w.description}` : ''}
@@ -632,32 +632,32 @@ function TechniqueAndMagic({ c, e, now: now }: { c: Content; e: UnitState; now: 
           <Symbol name="attack" size={14} /> Kampftechniken
         </h3>
         {arts.length === 0 ? (
-          <p className="hinweis">Keine.</p>
+          <p className="hint">Keine.</p>
         ) : (
-          <ul className="details-liste">
+          <ul className="details-list">
             {arts.map((k) => (
-              <li key={k.id} className={k.fits ? '' : 'aus'}>
-                <strong>{k.name}</strong> <span className="abzeichen">{`${WEAPON_TYPE_NAME[k.kind]} ${k.rank}`}</span>
-                {!k.fits && <span className="abzeichen">braucht {WEAPON_TYPE_NAME[k.kind]}</span>}
-                <span className="hinweis">{k.text}</span>
+              <li key={k.id} className={k.fits ? '' : 'off'}>
+                <strong>{k.name}</strong> <span className="badge">{`${WEAPON_TYPE_NAME[k.kind]} ${k.rank}`}</span>
+                {!k.fits && <span className="badge">braucht {WEAPON_TYPE_NAME[k.kind]}</span>}
+                <span className="hint">{k.text}</span>
               </li>
             ))}
           </ul>
         )}
-        <p className="hinweis klein">Der Bonus einer Technik gilt für den ersten Schlag und kostet Haltbarkeit der Waffe.</p>
+        <p className="hint small">Der Bonus einer Technik gilt für den ersten Schlag und kostet Haltbarkeit der Waffe.</p>
       </section>
       <section>
         <h3>
           <Symbol name="spell" size={14} /> Angriffsmagie
         </h3>
-        {attack.length ? <ul className="details-liste">{attack.map(spellCard)}</ul> : <p className="hinweis">Keine.</p>}
+        {attack.length ? <ul className="details-list">{attack.map(spellCard)}</ul> : <p className="hint">Keine.</p>}
       </section>
       <section>
         <h3>
           <Symbol name="heal" size={14} /> Beistehmagie
         </h3>
-        {support.length ? <ul className="details-liste">{support.map(spellCard)}</ul> : <p className="hinweis">Keine.</p>}
-        <p className="hinweis klein">Zauber lernt man über den Rang. Jeder Einsatz kostet eine Nutzung; nach dem Kampf sind alle wieder voll.</p>
+        {support.length ? <ul className="details-list">{support.map(spellCard)}</ul> : <p className="hint">Keine.</p>}
+        <p className="hint small">Zauber lernt man über den Rang. Jeder Einsatz kostet eine Nutzung; nach dem Kampf sind alle wieder voll.</p>
       </section>
     </div>
   )
@@ -696,10 +696,10 @@ function Classes({ c, state: gameState, e, classId: classId }: { c: Content; sta
     })
   }
   return (
-    <section className="details-klassen">
+    <section className="details-classes">
       <h3>Klassenübersicht</h3>
-      <div className="tabelle-rahmen">
-        <table className="klassen-tabelle">
+      <div className="table-frame">
+        <table className="classes-table">
           <thead>
             <tr>
               <th>Klasse</th>
@@ -713,19 +713,19 @@ function Classes({ c, state: gameState, e, classId: classId }: { c: Content; sta
           </thead>
           <tbody>
             {lines.map(({ k, status }) => (
-              <tr key={k.id} className={status.startsWith('aktiv') ? 'aktiv' : status === 'gemeistert' ? 'gemeistert' : ''}>
+              <tr key={k.id} className={status.startsWith('aktiv') ? 'active' : status === 'gemeistert' ? 'mastered' : ''}>
                 <th>{k.name}</th>
                 <td>{LEVEL_NAME[k.level] ?? k.level}</td>
                 <td>{[...k.weapons.main, ...k.weapons.beside].map((a) => WEAPON_TYPE_NAME[a]).join(', ')}</td>
                 <td>
-                  <span className="mit-symbol">
+                  <span className="with-symbol">
                     <Symbol name={MOVEMENT[k.movementType].symbol} size={14} /> {MOVEMENT[k.movementType].name} · Mov {k.mov}
                   </span>
                 </td>
                 <td title={c.abilities.get(k.ability ?? '')?.description}>{c.abilities.get(k.ability ?? '')?.name ?? '–'}</td>
                 <td title={c.abilities.get(k.mastery ?? '')?.description}>{c.abilities.get(k.mastery ?? '')?.name ?? '–'}</td>
                 <td>
-                  <span className="mit-symbol">
+                  <span className="with-symbol">
                     {status.includes('gemeistert') && <Symbol name="check" size={14} />} {status}
                   </span>
                 </td>
@@ -734,7 +734,7 @@ function Classes({ c, state: gameState, e, classId: classId }: { c: Content; sta
           </tbody>
         </table>
       </div>
-      {classId && <p className="hinweis">{classId.description}</p>}
+      {classId && <p className="hint">{classId.description}</p>}
     </section>
   )
 }
@@ -745,10 +745,10 @@ function ProfilePage({ c, state: gameState, e }: { c: Content; state: GameState;
   const empty = '—'
   if (e.source.kind === 'enemy') {
     const g = c.enemies.get(e.source.template)
-    if (!g) return <p className="hinweis">Keine Angaben.</p>
+    if (!g) return <p className="hint">Keine Angaben.</p>
     return (
-      <section className="steckbrief">
-        <dl className="steckbrief-daten">
+      <section className="profile">
+        <dl className="profile-data">
           <div>
             <dt>Familie</dt>
             <dd>{FAMILY_NAME[g.family]}</dd>
@@ -784,48 +784,48 @@ function ProfilePage({ c, state: gameState, e }: { c: Content; state: GameState;
     <div>
       <h3>{trackTitle}</h3>
       {xs?.length ? (
-        <ul className="schlagworte">
+        <ul className="tags">
           {xs.map((x) => (
             <li key={x}>{x}</li>
           ))}
         </ul>
       ) : (
-        <p className="hinweis">{empty}</p>
+        <p className="hint">{empty}</p>
       )}
     </div>
   )
   return (
-    <section className="steckbrief">
-      {s.quote && <blockquote className="steckbrief-zitat">„{s.quote}“</blockquote>}
-      <div className="steckbrief-raster">
+    <section className="profile">
+      {s.quote && <blockquote className="profile-quote">„{s.quote}“</blockquote>}
+      <div className="profile-raster">
         <div>
           <h3>Grunddaten</h3>
-          <dl className="steckbrief-daten">
+          <dl className="profile-data">
             {data.map(([k, v]) => (
               <div key={k}>
                 <dt>{k}</dt>
-                <dd className={v ? '' : 'hinweis'}>{v || empty}</dd>
+                <dd className={v ? '' : 'hint'}>{v || empty}</dd>
               </div>
             ))}
           </dl>
-          {f?.description && <p className="hinweis">{f.description}</p>}
+          {f?.description && <p className="hint">{f.description}</p>}
         </div>
         <div>
           <h3>Geschichte</h3>
           {s.story?.length ? (
-            <ol className="zeitleiste">
+            <ol className="timeline">
               {s.story.map((g, i) => (
                 <li key={i}>
-                  <span className="wann">{g.when}</span>
+                  <span className="when">{g.when}</span>
                   <span>{g.text}</span>
                 </li>
               ))}
             </ol>
           ) : (
-            <p className="hinweis">{empty}</p>
+            <p className="hint">{empty}</p>
           )}
         </div>
-        <div className="steckbrief-vorlieben">
+        <div className="profile-preferences">
           {list('Mag', s.mag)}
           {list('Mag nicht', s.notMag)}
           {list('Interessen', s.interests)}
@@ -846,23 +846,23 @@ function Essentials({ c, e }: { c: Content; e: UnitState }) {
   const story = (f?.profile?.important ?? []).filter((w) => !inGame.some((t) => t.name === w.name)).map((w) => ({ ...w, game: false }))
   const all = [...inGame, ...story]
   return (
-    <section className="wichtiges">
+    <section className="highlight">
       <h3>Wichtige Gegenstände</h3>
       {all.length ? (
-        <ul className="wichtig-gitter">
+        <ul className="important-grid">
           {all.map((w) => (
             <li key={w.name}>
               <Symbol name={w.game ? 'star' : 'book'} />
               <div>
                 <strong>{w.name}</strong>
-                {w.game && <span className="abzeichen">wirkt im Spiel</span>}
-                {w.text && <p className="hinweis">{w.text}</p>}
+                {w.game && <span className="badge">wirkt im Spiel</span>}
+                {w.text && <p className="hint">{w.text}</p>}
               </div>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="hinweis">Keine.</p>
+        <p className="hint">Keine.</p>
       )}
     </section>
   )
@@ -871,13 +871,13 @@ function Essentials({ c, e }: { c: Content; e: UnitState }) {
 function effectRow(w: EffectDef) {
   return (
     <li key={w.name + w.text} title={w.tooltip}>
-      <strong className={w.good ? 'gut' : 'schlecht'}>{w.name}</strong>
-      {w.duration && <span className="abzeichen">{w.duration}</span>}
-      <span className="hinweis">{w.text}</span>
+      <strong className={w.good ? 'good' : 'bad'}>{w.name}</strong>
+      {w.duration && <span className="badge">{w.duration}</span>}
+      <span className="hint">{w.text}</span>
       {w.levels && (
-        <ol className="stufen-liste">
+        <ol className="levels-list">
           {w.levels.map((s) => (
-            <li key={s.text} className={s.active ? 'aktiv' : ''}>
+            <li key={s.text} className={s.active ? 'active' : ''}>
               {s.text}
             </li>
           ))}

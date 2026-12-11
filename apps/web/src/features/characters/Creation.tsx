@@ -54,32 +54,32 @@ export function Creation({
   }
 
   return (
-    <div className="erschaffung">
-      <header className="erschaffung-kopf">
+    <div className="creation">
+      <header className="creation-header">
         <h1>{draft ? `${draft.creation.name} überarbeiten` : 'Neue Figur'}</h1>
         {draft?.status === 'returned' && draft.comment && (
-          <p className="kommentar">
+          <p className="comment">
             <strong>Anmerkung der SL:</strong> {draft.comment}
           </p>
         )}
-        <ol className="schritte" aria-label="Schritte">
+        <ol className="steps" aria-label="Schritte">
           {STEPS.map((s, i) => (
             <li key={s}>
               <button
-                className={`schritt-knopf ${i < step ? 'erledigt' : ''} ${i === step ? 'aktiv' : ''}`}
+                className={`step-button ${i < step ? 'done' : ''} ${i === step ? 'active' : ''}`}
                 aria-current={i === step ? 'step' : undefined}
                 onClick={() => setStep(i)}
               >
-                <span className="schritt-nr">{i < step ? <Symbol name="check" size={14} /> : i + 1}</span>
-                <span className="schritt-name">{s}</span>
+                <span className="step-nr">{i < step ? <Symbol name="check" size={14} /> : i + 1}</span>
+                <span className="step-name">{s}</span>
               </button>
             </li>
           ))}
         </ol>
       </header>
 
-      <div className="erschaffung-inhalt">
-        <section className="panel erschaffung-schritt">
+      <div className="creation-content">
+        <section className="panel creation-step">
           {step === 0 && (
             <>
               <label>
@@ -92,12 +92,12 @@ export function Creation({
                   <label key={h.id} className="check">
                     <input type="radio" name="herkunft" checked={e.origin === h.id} onChange={() => set({ origin: h.id })} />
                     {h.name}{' '}
-                    <span className="hinweis">
+                    <span className="hint">
                       (+1 {APTITUDE_NAME[h.aptitude]}, Fertigkeit {SKILLS.find((f) => f.id === h.skill)?.name})
                     </span>
                   </label>
                 ))}
-                <p className="hinweis">Kampagnenregel: In der Gruppe soll mindestens eine Figur von jeder Seite sein.</p>
+                <p className="hint">Kampagnenregel: In der Gruppe soll mindestens eine Figur von jeder Seite sein.</p>
               </fieldset>
               <fieldset>
                 <legend>Hintergrund</legend>
@@ -106,7 +106,7 @@ export function Creation({
                     <input type="radio" name="hintergrund" checked={e.background === h.id} onChange={() => set({ background: h.id })} />
                     <span>
                       <strong>{h.name}</strong> – {h.description}{' '}
-                      <span className="hinweis">({h.skills.map((f) => SKILLS.find((x) => x.id === f)?.name).join(', ')})</span>
+                      <span className="hint">({h.skills.map((f) => SKILLS.find((x) => x.id === f)?.name).join(', ')})</span>
                     </span>
                   </label>
                 ))}
@@ -129,7 +129,7 @@ export function Creation({
                       <input type="radio" name="grundklasse" checked={e.baseClass === id} onChange={() => set({ baseClass: id })} />
                       <span>
                         <strong>{k.name}</strong> – {k.description}{' '}
-                        <span className="hinweis">({[...k.weapons.main, ...k.weapons.beside].map((a) => WEAPON_TYPE_NAME[a]).join(', ')})</span>
+                        <span className="hint">({[...k.weapons.main, ...k.weapons.beside].map((a) => WEAPON_TYPE_NAME[a]).join(', ')})</span>
                       </span>
                     </label>
                   )
@@ -137,7 +137,7 @@ export function Creation({
               </fieldset>
               <fieldset>
                 <legend>Talente: zwei Waffenarten ({e.talents.length}/2)</legend>
-                <p className="hinweis">
+                <p className="hint">
                   Mit Talent sammelt eine Waffenart schneller Rang-EP (+2 je Schlagabtausch). Mindestens ein Talent muss zur Grundklasse passen; daraus ergibt
                   sich die Startwaffe.
                 </p>
@@ -168,7 +168,7 @@ export function Creation({
                 höchstens {CREATION.maxPerStat} pro Wert. Ein Punkt in HP gibt +{CREATION.hpPointValue} HP.
               </p>
               <Rest value={CREATION.points - sum(e.points)} unit="Punkte" />
-              <table className="werte-tabelle">
+              <table className="stats-table">
                 <thead>
                   <tr>
                     <th>Wert</th>
@@ -189,7 +189,7 @@ export function Creation({
                           label={`Punkte ${STAT_LABEL[k]}`}
                         />
                       </td>
-                      <td className="zahl">{start[k]}</td>
+                      <td className="number">{start[k]}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -215,7 +215,7 @@ export function Creation({
                 {CREATION.aptitudeMin}–{CREATION.aptitudeMax}. Die Herkunft gibt danach +1.
               </p>
               <Rest value={CREATION.aptitudeSum - sum(e.aptitudes)} unit="Punkte" />
-              <table className="werte-tabelle">
+              <table className="stats-table">
                 <tbody>
                   {MENTAL_KEYS.map((k) => (
                     <tr key={k}>
@@ -229,7 +229,7 @@ export function Creation({
                           label={APTITUDE_NAME[k]}
                         />
                       </td>
-                      <td className="zahl">mit Herkunft {aptitudesWithOrigin(e)[k]}</td>
+                      <td className="number">mit Herkunft {aptitudesWithOrigin(e)[k]}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -240,7 +240,7 @@ export function Creation({
           {step === 5 && (
             <fieldset>
               <legend>Persönliche Fähigkeit</legend>
-              <p className="hinweis">
+              <p className="hint">
                 Eine, fest – sie prägt die Figur und gilt immer. Ab Stufe 20 und 35 lernt die Figur dazu je eine Stufenfähigkeit, die man ausrüstet. Oder selbst
                 beschreiben; die SL macht bei der Freigabe eine Regel daraus.
               </p>
@@ -252,7 +252,7 @@ export function Creation({
                     {personalLine(content, f.id)
                       .slice(1)
                       .map((l) => (
-                        <span key={l.id} className="hinweis klein linie-vorschau">
+                        <span key={l.id} className="hint small line-preview">
                           Stufe {l.startAt}: <strong>{content.abilities.get(l.id)!.name}</strong> – {content.abilities.get(l.id)!.description}
                         </span>
                       ))}
@@ -281,21 +281,21 @@ export function Creation({
               {problemList.length > 0 ? (
                 <div className="warn" role="status">
                   Noch offen:
-                  <ul className="regeln">
+                  <ul className="rules">
                     {problemList.map((p) => (
                       <li key={p}>{p}</li>
                     ))}
                   </ul>
                 </div>
               ) : (
-                <p className="hinweis">Alles passt. Nach dem Einreichen prüft die SL die Figur und gibt sie frei.</p>
+                <p className="hint">Alles passt. Nach dem Einreichen prüft die SL die Figur und gibt sie frei.</p>
               )}
               {message && <p className="warn">{message}</p>}
-              <div className="knopf-reihe">
-                <button className="primaer" disabled={problemList.length > 0 || running} onClick={submit}>
+              <div className="button-row">
+                <button className="primary" disabled={problemList.length > 0 || running} onClick={submit}>
                   {draft ? 'Erneut einreichen' : 'Einreichen'}
                 </button>
-                <button className="leise" onClick={() => done(draft?.id)}>
+                <button className="quiet" onClick={() => done(draft?.id)}>
                   Abbrechen
                 </button>
               </div>
@@ -303,19 +303,19 @@ export function Creation({
           )}
 
           {step < 6 && (
-            <div className="knopf-reihe">
+            <div className="button-row">
               {step > 0 && <button onClick={() => setStep(step - 1)}>Zurück</button>}
-              <button className="primaer" onClick={() => setStep(step + 1)}>
+              <button className="primary" onClick={() => setStep(step + 1)}>
                 Weiter
               </button>
-              <button className="leise" onClick={() => done(draft?.id)}>
+              <button className="quiet" onClick={() => done(draft?.id)}>
                 Abbrechen
               </button>
             </div>
           )}
         </section>
 
-        <aside className="panel erschaffung-vorschau" aria-label="Vorschau">
+        <aside className="panel creation-preview" aria-label="Vorschau">
           <h2>Vorschau</h2>
           <p>
             <strong>{e.name || 'Ohne Namen'}</strong>
@@ -323,13 +323,13 @@ export function Creation({
             {classId.name} · {BACKGROUNDS.find((h) => h.id === e.background)?.name} · {ORIGINS.find((h) => h.id === e.origin)?.name}
           </p>
           <ExpectedTable e={e} />
-          <p className="hinweis">
+          <p className="hint">
             Fertigkeiten:{' '}
             {skillsOf(e)
               .map((id) => SKILLS.find((f) => f.id === id)?.name)
               .join(', ')}
           </p>
-          <p className="hinweis">{problemList.length === 0 ? '✓ bereit zum Einreichen' : `${problemList.length} Punkt(e) offen`}</p>
+          <p className="hint">{problemList.length === 0 ? '✓ bereit zum Einreichen' : `${problemList.length} Punkt(e) offen`}</p>
         </aside>
       </div>
     </div>
@@ -362,7 +362,7 @@ export function NumberText({
 }) {
   const limit = (v: number) => Math.max(min, Math.min(max, v))
   return (
-    <span className="zahl-eingabe">
+    <span className="number-input">
       <button type="button" aria-label={`${label} verringern`} disabled={value - step < min} onClick={() => onChange((old) => limit(old - step))}>
         −
       </button>
@@ -388,7 +388,7 @@ export function NumberText({
 function GrowthTable({ e, setE }: { e: CreationT; setE: (f: (x: CreationT) => CreationT) => void }) {
   const k = content.classes.get(e.baseClass)!
   return (
-    <table className="werte-tabelle">
+    <table className="stats-table">
       <thead>
         <tr>
           <th>Wert</th>
@@ -410,7 +410,7 @@ function GrowthTable({ e, setE }: { e: CreationT; setE: (f: (x: CreationT) => Cr
                 label={`Wachstum ${STAT_LABEL[s]}`}
               />
             </td>
-            <td className="zahl">
+            <td className="number">
               {(k.growthRates[s] ?? 0) >= 0 ? '+' : ''}
               {k.growthRates[s] ?? 0} %
             </td>
@@ -428,7 +428,7 @@ function ExpectedTable({ e }: { e: CreationT }) {
   for (const s of STAT_KEYS) w[s] = e.growthRates[s] + (k.growthRates[s] ?? 0)
   const levels = [1, 20, 35, 45]
   return (
-    <table className="werte-tabelle klein">
+    <table className="stats-table small">
       <caption>Erwartete persönliche Werte (grob, ohne Klassenwechsel)</caption>
       <thead>
         <tr>
@@ -443,7 +443,7 @@ function ExpectedTable({ e }: { e: CreationT }) {
           <tr key={s}>
             <th>{STAT_LABEL[s]}</th>
             {levels.map((st) => (
-              <td key={st} className="zahl">
+              <td key={st} className="number">
                 {expected(start, w, st - 1)[s]}
               </td>
             ))}
@@ -459,7 +459,7 @@ export function Overview({ e }: { e: CreationT }) {
   const aptitudes = aptitudesWithOrigin(e)
   const personal = e.personal ? content.abilities.get(e.personal) : null
   return (
-    <dl className="uebersicht">
+    <dl className="overview">
       <dt>Name</dt>
       <dd>{e.name || '–'}</dd>
       <dt>Herkunft · Hintergrund</dt>

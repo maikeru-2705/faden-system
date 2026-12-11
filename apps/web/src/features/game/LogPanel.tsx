@@ -29,11 +29,11 @@ export function LogPanel({ state: gameState, log: log, me: me, command: command,
   }, [log.length])
 
   return (
-    <div className="protokoll-panel">
-      <ol className="protokoll" aria-live="polite">
+    <div className="log-panel">
+      <ol className="log" aria-live="polite">
         {log.map((e) => {
           const ev = e.event
-          const kind = ev.type === 'chat' ? (ev.gmOnly || ev.on ? 'chat verdeckt' : 'chat') : ev.type === 'combat' || ev.type === 'check' ? 'wurf' : 'system'
+          const kind = ev.type === 'chat' ? (ev.gmOnly || ev.on ? 'chat hidden' : 'chat') : ev.type === 'combat' || ev.type === 'check' ? 'throw' : 'system'
           return (
             <li key={e.seq} className={kind}>
               {ev.type === 'chat' && <strong>{ev.from}: </strong>}
@@ -44,7 +44,7 @@ export function LogPanel({ state: gameState, log: log, me: me, command: command,
         <li ref={end} aria-hidden="true" />
       </ol>
       <form
-        className="zeile"
+        className="line-row"
         onSubmit={async (ev) => {
           ev.preventDefault()
           if (!text.trim()) return
@@ -55,7 +55,7 @@ export function LogPanel({ state: gameState, log: log, me: me, command: command,
         }}
       >
         <input id="chat-text" value={text} onChange={(e) => setText(e.target.value)} placeholder={an ? 'Flüstern …' : 'Nachricht an alle'} maxLength={1000} />
-        <select id="chat-an" value={an} onChange={(e) => setAn(e.target.value)} aria-label="An wen?">
+        <select id="chat-to" value={an} onChange={(e) => setAn(e.target.value)} aria-label="An wen?">
           <option value="">an alle</option>
           <option value="gm">{me.role === 'gm' ? 'verdeckt (nur SL)' : 'nur an die SL'}</option>
           {others.map((p) => (
@@ -106,7 +106,7 @@ function CheckForm({ state: gameState, me: me, command: command, message: messag
       <div className="raster-2">
         <label>
           Figur
-          <select id="probe-figur" value={character} onChange={(e) => setCharacter(e.target.value)}>
+          <select id="check-character" value={character} onChange={(e) => setCharacter(e.target.value)}>
             {own.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.name.split(' ')[0]}
@@ -116,7 +116,7 @@ function CheckForm({ state: gameState, me: me, command: command, message: messag
         </label>
         <label>
           Wert ({num})
-          <select id="probe-wert" value={value} onChange={(e) => setValue(e.target.value)}>
+          <select id="check-value" value={value} onChange={(e) => setValue(e.target.value)}>
             {STATS.map(([k, l]) => (
               <option key={k} value={k}>
                 {l}
@@ -126,7 +126,7 @@ function CheckForm({ state: gameState, me: me, command: command, message: messag
         </label>
         <label>
           Schwierigkeit
-          <select id="probe-schwierigkeit" value={difficulty} onChange={(e) => setDifficulty(e.target.value as Difficulty)}>
+          <select id="check-difficulty" value={difficulty} onChange={(e) => setDifficulty(e.target.value as Difficulty)}>
             <option value="easy">Leicht (+30)</option>
             <option value="normal">Normal</option>
             <option value="hard">Schwer (−20)</option>
@@ -136,7 +136,7 @@ function CheckForm({ state: gameState, me: me, command: command, message: messag
         </label>
         <label>
           Fertigkeit{skill ? (practiced ? ` (geübt, +${SKILL_BONUS})` : ' (nicht geübt)') : ''}
-          <select id="probe-fertigkeit" value={skill} onChange={(e) => setSkill(e.target.value)}>
+          <select id="check-skill" value={skill} onChange={(e) => setSkill(e.target.value)}>
             <option value="">(keine)</option>
             {SKILLS.map((f) => (
               <option key={f.id} value={f.id}>
@@ -147,11 +147,11 @@ function CheckForm({ state: gameState, me: me, command: command, message: messag
         </label>
         <label>
           Sonstiges (±)
-          <input id="probe-bonus" type="number" value={bonus} onChange={(e) => setBonus(Number(e.target.value) || 0)} />
+          <input id="check-bonus" type="number" value={bonus} onChange={(e) => setBonus(Number(e.target.value) || 0)} />
         </label>
       </div>
       <button
-        className="primaer"
+        className="primary"
         onClick={async () =>
           message(
             await command({
@@ -189,15 +189,15 @@ function CheckForm({ state: gameState, me: me, command: command, message: messag
         </button>
       )}
       {me.role === 'gm' && (gameState.checkRequests ?? []).length > 0 && (
-        <ul className="liste klein">
+        <ul className="list small">
           {gameState.checkRequests!.map((a) => {
             const p = requestedCheck(c, gameState, a)
             return (
-              <li key={a.id} className="zeile">
-                <span className="wachsen">
+              <li key={a.id} className="line-row">
+                <span className="grow">
                   offen: {p.who} – {p.statName} ({p.chance} %)
                 </span>
-                <button className="leise" onClick={async () => message(await command({ type: 'cancel_check', id: a.id }))}>
+                <button className="quiet" onClick={async () => message(await command({ type: 'cancel_check', id: a.id }))}>
                   zurückziehen
                 </button>
               </li>
@@ -213,7 +213,7 @@ function CheckForm({ state: gameState, me: me, command: command, message: messag
 function SceneSelect() {
   const [value, setValue] = useState<SceneSetting>(readSceneSetting)
   return (
-    <label className="szenen-wahl">
+    <label className="scenes-choice">
       Kampfszenen
       <select
         value={value}

@@ -35,26 +35,26 @@ export function ActionsPanel({ state: gameState, e, may: may, execute: execute }
   const dropTiles = carried ? freeTilesNear(c, gameState, carried, e.x, e.y, 1) : []
 
   return (
-    <div className="aktionen-weitere">
+    <div className="actions-more">
       {carried && (
-        <div className="aktion-gruppe">
+        <div className="action-group">
           <h3>Trägt {carried.name}</h3>
-          <p className="hinweis">Halbe Spd und Dex, solange getragen wird. Absetzen ist eine Aktion.</p>
-          <div className="knopf-reihe">
+          <p className="hint">Halbe Spd und Dex, solange getragen wird. Absetzen ist eine Aktion.</p>
+          <div className="button-row">
             {dropTiles.map(([x, y]) => (
               <button key={`${x},${y}`} disabled={!may} onClick={() => execute({ type: 'drop', id: e.id, x, y })}>
                 Absetzen auf [{x}, {y}]
               </button>
             ))}
-            {dropTiles.length === 0 && <span className="hinweis">Kein freies Nachbarfeld.</span>}
+            {dropTiles.length === 0 && <span className="hint">Kein freies Nachbarfeld.</span>}
           </div>
         </div>
       )}
 
       {items.length > 0 && (
-        <div className="aktion-gruppe">
+        <div className="action-group">
           <h3>Gegenstände</h3>
-          <ul className="liste klein">
+          <ul className="list small">
             {items.map(({ id, i, g }) => {
               const rest = e.charges?.[id] ?? g!.charges
               const consumption = g!.kind === 'consumable'
@@ -62,12 +62,12 @@ export function ActionsPanel({ state: gameState, e, may: may, execute: execute }
                 <li key={`${id}${i}`} className="item">
                   <span title={g!.description}>
                     {g!.name}{' '}
-                    <span className="hinweis">
+                    <span className="hint">
                       ({rest}/{g!.charges})
                     </span>
                   </span>
                   {consumption && (
-                    <span className="knopf-reihe">
+                    <span className="button-row">
                       <button disabled={!may} onClick={() => execute({ type: 'use_item', id: e.id, item: id })}>
                         Benutzen
                       </button>
@@ -93,9 +93,9 @@ export function ActionsPanel({ state: gameState, e, may: may, execute: execute }
       )}
 
       {objects.length > 0 && (
-        <div className="aktion-gruppe">
+        <div className="action-group">
           <h3>Interagieren</h3>
-          <div className="knopf-reihe">
+          <div className="button-row">
             {objects.map((o) => (
               <button
                 key={`${o.tile}`}
@@ -112,9 +112,9 @@ export function ActionsPanel({ state: gameState, e, may: may, execute: execute }
       )}
 
       {neighbours.length > 0 && (
-        <div className="aktion-gruppe">
+        <div className="action-group">
           <h3>Mit Nachbarn</h3>
-          <div className="knopf-reihe">
+          <div className="button-row">
             {!e.carries &&
               neighbours
                 .filter((u) => !u.carries)
@@ -133,26 +133,26 @@ export function ActionsPanel({ state: gameState, e, may: may, execute: execute }
       )}
 
       {activeOnes.some((a) => a.automatic) && (
-        <div className="aktion-gruppe">
+        <div className="action-group">
           <h3>Fähigkeiten</h3>
           {activeOnes
             .filter((a) => a.automatic)
             .map((a) => (
-              <div key={a.id} className="faehigkeit-knopf">
+              <div key={a.id} className="ability-button">
                 <div>
                   <strong>{a.name}</strong>
-                  {a.locked && <span className="abzeichen">{a.locked}</span>}
+                  {a.locked && <span className="badge">{a.locked}</span>}
                   <br />
-                  <span className="hinweis">{content.abilities.get(a.id)?.description}</span>
+                  <span className="hint">{content.abilities.get(a.id)?.description}</span>
                 </div>
                 {a.targets === 'self' ? (
                   <button disabled={!may || !!a.locked} onClick={() => execute({ type: 'use_ability', id: e.id, ability: a.id })}>
                     Einsetzen
                   </button>
                 ) : a.targets.length === 0 ? (
-                  <span className="hinweis">kein Ziel in Reichweite</span>
+                  <span className="hint">kein Ziel in Reichweite</span>
                 ) : (
-                  <div className="knopf-reihe">
+                  <div className="button-row">
                     {a.targets.map((z) => (
                       <button key={z.id} disabled={!may || !!a.locked} onClick={() => execute({ type: 'use_ability', id: e.id, ability: a.id, target: z.id })}>
                         {z.text}
@@ -165,9 +165,9 @@ export function ActionsPanel({ state: gameState, e, may: may, execute: execute }
         </div>
       )}
       {abilities.length > 0 && (
-        <div className="aktion-gruppe">
+        <div className="action-group">
           <h3>{activeOnes.some((a) => a.automatic) ? 'Weitere Fähigkeiten' : 'Fähigkeiten'}</h3>
-          <p className="hinweis">Wird angesagt und protokolliert; die Wirkung handhabt die SL.</p>
+          <p className="hint">Wird angesagt und protokolliert; die Wirkung handhabt die SL.</p>
           {abilities.map((f) => (
             <AbilityButton key={f} state={gameState} e={e} ability={f} may={may} execute={execute} />
           ))}
@@ -195,17 +195,17 @@ function Swap({
   const c = contentFor(gameState)
   if (!open)
     return (
-      <button className="leise" disabled={!may} onClick={() => setOpen(true)}>
+      <button className="quiet" disabled={!may} onClick={() => setOpen(true)}>
         Mit {withValue.name} tauschen …
       </button>
     )
   const a = inventoryOf(c, e)
   const b = inventoryOf(c, withValue)
   return (
-    <div className="tausch">
+    <div className="swap">
       <div>
         <strong>{e.name}</strong>
-        <ul className="liste klein">
+        <ul className="list small">
           {a.map((id, i) => (
             <li key={`${id}${i}`} className="item">
               <span>{name(id)}</span>
@@ -222,7 +222,7 @@ function Swap({
       </div>
       <div>
         <strong>{withValue.name}</strong>
-        <ul className="liste klein">
+        <ul className="list small">
           {b.map((id, i) => (
             <li key={`${id}${i}`} className="item">
               <button
@@ -237,7 +237,7 @@ function Swap({
           ))}
         </ul>
       </div>
-      <button className="leise" onClick={() => setOpen(false)}>
+      <button className="quiet" onClick={() => setOpen(false)}>
         Fertig
       </button>
     </div>
@@ -262,13 +262,13 @@ function AbilityButton({
   const [used, setUsed] = useState(true)
   const targets = Object.values(gameState.units).filter((u) => u.active && u.id !== e.id)
   return (
-    <div className="faehigkeit-knopf">
+    <div className="ability-button">
       <div>
         <strong>{f?.name ?? ability}</strong>
         <br />
-        <span className="hinweis">{f?.description}</span>
+        <span className="hint">{f?.description}</span>
       </div>
-      <div className="zeile">
+      <div className="line-row">
         <select value={target} onChange={(ev) => setTarget(ev.target.value)} aria-label={`Ziel für ${f?.name}`}>
           <option value="">ohne Ziel</option>
           {targets.map((u) => (

@@ -88,10 +88,10 @@ export function LevelUp({ log: log, state: gameState }: { log: StoredEvent[]; st
   if (!a) return null
   const close = () => setQueue((s) => s.slice(1))
   return (
-    <div className="aufstieg-hintergrund" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="aufstieg-titel" onClick={close}>
-      <div className="aufstieg" onClick={(e) => e.stopPropagation()}>
-        <p className="aufstieg-oben">{a.gains ? 'Stufenaufstieg!' : 'Neu gelernt!'}</p>
-        <h2 id="aufstieg-titel">
+    <div className="levelup-backdrop" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="levelup-title" onClick={close}>
+      <div className="levelup" onClick={(e) => e.stopPropagation()}>
+        <p className="levelup-top">{a.gains ? 'Stufenaufstieg!' : 'Neu gelernt!'}</p>
+        <h2 id="levelup-title">
           {a.name}{' '}
           <span>
             · {a.classId}
@@ -99,9 +99,9 @@ export function LevelUp({ log: log, state: gameState }: { log: StoredEvent[]; st
           </span>
         </h2>
         {a.gains && a.stats && (
-          <ul className="aufstieg-werte">
+          <ul className="levelup-stats">
             {STAT_KEYS.map((k, i) => (
-              <li key={k} className={a.gains![k] > 0 ? 'gestiegen' : ''} style={{ animationDelay: `${200 + i * 120}ms` }}>
+              <li key={k} className={a.gains![k] > 0 ? 'increased' : ''} style={{ animationDelay: `${200 + i * 120}ms` }}>
                 <span>{STAT_LABEL[k]}</span>
                 <strong>{a.stats![k]}</strong>
                 <em>{a.gains![k] > 0 ? `+${a.gains![k]}` : ''}</em>
@@ -110,17 +110,17 @@ export function LevelUp({ log: log, state: gameState }: { log: StoredEvent[]; st
           </ul>
         )}
         {a.learned.length > 0 && (
-          <div className="aufstieg-gelernt">
-            {a.gains && <p className="aufstieg-oben">Neu gelernt</p>}
+          <div className="levelup-learned">
+            {a.gains && <p className="levelup-top">Neu gelernt</p>}
             <ul>
               {a.learned.map((n) => (
                 <li key={n}>{n}</li>
               ))}
             </ul>
-            <p className="hinweis">Ausrüsten im Lager auf dem Figurenbogen.</p>
+            <p className="hint">Ausrüsten im Lager auf dem Figurenbogen.</p>
           </div>
         )}
-        <button className="primaer" onClick={close} autoFocus>
+        <button className="primary" onClick={close} autoFocus>
           Weiter{queue.length > 1 ? ` (${queue.length - 1} mehr)` : ''}
         </button>
       </div>

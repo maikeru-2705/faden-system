@@ -309,7 +309,7 @@ function Stage({
   useLayoutEffect(setSpeedValue, [phase, setSpeedValue])
   useLayoutEffect(() => {
     const attacker = scene[scene.strikes[0]?.from ?? 'left'].id
-    const marker = document.querySelector(`.marke[data-id="${CSS.escape(attacker)}"]`)
+    const marker = document.querySelector(`.marker[data-id="${CSS.escape(attacker)}"]`)
     // Measure the unrotated position: getBoundingClientRect would already be shrunk by the zoom animation
     const el = stage.current
     if (!el || !shell.current) return
@@ -382,34 +382,33 @@ function Stage({
   // Crit move: the camera starts at the attacker (charging) and accelerates to the target along with the charge or projectile;
   // on impact a short zoom punch (kamera-krit)
   const camera = loading
-    ? `kamera-auf-${loading.from}`
+    ? `camera-on-${loading.from}`
     : !current
       ? ''
       : phase.part === 'critMove'
-        ? `kamera-krit-sturm sturm-zu-${target}`
+        ? `camera-crit-storm storm-to-${target}`
         : phase.part === 'hits' && current.hits
           ? current.crit && animations.critParts.impact
-            ? `kamera-krit kamera-zu-${target}`
-            : `kamera-zu-${target}`
+            ? `camera-crit camera-to-${target}`
+            : `camera-to-${target}`
           : phase.part === 'windup'
-            ? 'kamera-nah'
+            ? 'camera-near'
             : ''
   const cutin = phase.part === 'cutin' ? scene.strikes[phase.i] : undefined
 
   const status = (s: 'left' | 'right') => {
-    if (loading) return loading.from === s ? 'laedt-auf' : ''
-    if (!current) return (phase.part === 'end' || phase.part === 'exit') && hp[s] <= 0 ? 'faellt' : ''
+    if (loading) return loading.from === s ? 'charging' : ''
+    if (!current) return (phase.part === 'end' || phase.part === 'exit') && hp[s] <= 0 ? 'falling' : ''
     if (current.from === s)
-      return customCrit ? (throws(customCrit) ? 'krit-angriff stil-wurf' : critAttackClass(customCrit.style)) : `angreift-${phase.i % 2 ? 'b' : 'a'}`
-    if (target === s && phase.part === 'hits')
-      return current.hits ? (current.crit && animations.critParts.impact ? 'krit-getroffen' : 'getroffen') : 'ausweichen'
+      return customCrit ? (throws(customCrit) ? 'crit-attack style-throw' : critAttackClass(customCrit.style)) : `attacking-${phase.i % 2 ? 'b' : 'a'}`
+    if (target === s && phase.part === 'hits') return current.hits ? (current.crit && animations.critParts.impact ? 'crit-struck' : 'struck') : 'avoid'
     return ''
   }
 
   return (
     <div
       ref={shell}
-      className={`szene-hintergrund ${calm ? 'ruhig' : ''} ${intro ? 'intro' : ''} ${phase.part === 'exit' ? 'raus' : ''}`}
+      className={`scene-backdrop ${calm ? 'calm' : ''} ${intro ? 'intro' : ''} ${phase.part === 'exit' ? 'out' : ''}`}
       onClick={done}
       role="dialog"
       aria-modal="true"
@@ -417,15 +416,15 @@ function Stage({
     >
       <div
         ref={stage}
-        className={`szene ${critImpact ? 'krit-blitz' : ''} ${intro ? 'intro' : ''} ${phase.part === 'exit' ? 'raus' : ''}`}
+        className={`scene ${critImpact ? 'crit-flash' : ''} ${intro ? 'intro' : ''} ${phase.part === 'exit' ? 'out' : ''}`}
         data-schlaege={scene.strikes.length}
         data-phase={`${phase.i}:${phase.part}`}
       >
-        {intro && !calm && <div className="speed-linien" />}
-        {intro && !calm && <div className="intro-schnitt" />}
-        {intro && !calm && <div className="intro-blitz" />}
-        <div className={`szene-kamera ${camera}`}>
-          <div className="szene-boden" />
+        {intro && !calm && <div className="speed-lines" />}
+        {intro && !calm && <div className="intro-cut" />}
+        {intro && !calm && <div className="intro-flash" />}
+        <div className={`scene-camera ${camera}`}>
+          <div className="scene-ground" />
           {(['left', 'right'] as const).map((s) => {
             const k = scene[s]
             const critMove = !!customCrit && current?.from === s
@@ -435,7 +434,7 @@ function Stage({
             return (
               <div
                 key={critMove ? `${s}-krit${phase.i}` : s}
-                className={`kaempfer ${s} ${k.side} ${RANGED_STYLES.has(preset.style) || throws(preset) ? 'fern' : 'nah'} ${status(s)} ${intro ? 'kommt' : ''}`}
+                className={`fighter ${s} ${k.side} ${RANGED_STYLES.has(preset.style) || throws(preset) ? 'far' : 'near'} ${status(s)} ${intro ? 'incoming' : ''}`}
               >
                 {k.image ? <img src={k.image} alt="" draggable={false} /> : <div className="silhouette">{k.abbreviation}</div>}
                 {strikes && !calm && (
@@ -453,21 +452,21 @@ function Stage({
           })}
           {current && phase.part === 'hits' && !rangedCrit && (
             <div
-              className={`effekt ${current.from === 'left' ? 'nach-right' : 'nach-left'} art-${scene[current.from].kind} fx-${effectOf(current.from)} ${current.hits ? '' : 'daneben'}`}
+              className={`effect ${current.from === 'left' ? 'to-right' : 'to-left'} kind-${scene[current.from].kind} fx-${effectOf(current.from)} ${current.hits ? '' : 'miss'}`}
               key={`fx${phase.i}`}
             />
           )}
           {current && phase.part === 'hits' && (
-            <div className={`zahl-pop ${target} ${current.hits ? (current.crit ? 'krit' : 'treffer') : 'verfehlt'}`} key={`z${phase.i}`}>
+            <div className={`number-pop ${target} ${current.hits ? (current.crit ? 'crit' : 'hit') : 'missed'}`} key={`z${phase.i}`}>
               {current.hits ? (current.crit ? `Kritisch! −${current.damage}` : `−${current.damage}`) : 'Verfehlt'}
-              {current.statuses.length > 0 && <span className="zustand-pop">{current.statuses.join(' · ')}</span>}
+              {current.statuses.length > 0 && <span className="state-pop">{current.statuses.join(' · ')}</span>}
             </div>
           )}
-          {loading && <div className={`krit-glanz ${loading.from}`} key={`g${phase.i}`} />}
+          {loading && <div className={`crit-gleam ${loading.from}`} key={`g${phase.i}`} />}
           {critImpact && target && (
             <>
-              <div className={`krit-strahlen ${target}`} key={`s${phase.i}`} />
-              <div className={`krit-welle ${target}`} key={`w${phase.i}`} />
+              <div className={`crit-rays ${target}`} key={`s${phase.i}`} />
+              <div className={`crit-wave ${target}`} key={`w${phase.i}`} />
             </>
           )}
           {current && !calm && (phase.part === 'windup' || phase.part === 'critMove') && (
@@ -483,55 +482,48 @@ function Stage({
             <CritImpact key={`x${phase.i}`} style={customCrit.style} target={target} kind={scene[current.from].kind} />
           )}
           {current && (phase.part === 'windup' || phase.part === 'critMove') && (current.followUp || current.procs.length > 0) && (
-            <div className={`ansage ${current.from}`} key={`a${phase.i}`}>
+            <div className={`announcement ${current.from}`} key={`a${phase.i}`}>
               {[current.followUp ? 'Nachsetzen!' : '', ...current.procs].filter(Boolean).join(' · ')}
             </div>
           )}
         </div>
-        {customCrit && current && phase.part === 'critMove' && <div className={`krit-sturm-linien von-${current.from}`} key={`l${phase.i}`} />}
+        {customCrit && current && phase.part === 'critMove' && <div className={`crit-storm-lines from-${current.from}`} key={`l${phase.i}`} />}
         {cutin && (
-          <div className={`krit-cutin von-${cutin.from}`} key={`c${phase.i}`}>
-            <div className={`cutin-streifen oben ${scene[cutin.from].side}`} />
-            <div className={`cutin-streifen unten ${scene[cutin.from].side}`} />
+          <div className={`crit-cutin from-${cutin.from}`} key={`c${phase.i}`}>
+            <div className={`cutin-stripe top ${scene[cutin.from].side}`} />
+            <div className={`cutin-stripe bottom ${scene[cutin.from].side}`} />
             <div className={`cutin-band ${scene[cutin.from].side}`}>
-              <div className="cutin-linien" />
+              <div className="cutin-lines" />
               {scene[cutin.from].crit ? (
                 <div
-                  className={`cutin-gesicht ${scene[cutin.from].crit!.crop?.form ?? 'circle'}`}
+                  className={`cutin-face ${scene[cutin.from].crit!.crop?.form ?? 'circle'}`}
                   style={cropStyle(scene[cutin.from].crit!.url, scene[cutin.from].crit!.crop)}
                 >
-                  <div className="cutin-glanz" />
+                  <div className="cutin-gleam" />
                 </div>
               ) : (
-                <div className="cutin-gesicht circle ohne-bild">
+                <div className="cutin-face circle without-image">
                   {scene[cutin.from].abbreviation}
-                  <div className="cutin-glanz" />
+                  <div className="cutin-gleam" />
                 </div>
               )}
               <span className="cutin-text">Kritisch!</span>
             </div>
-            <div className="cutin-weiss" />
+            <div className="cutin-white" />
           </div>
         )}
-        <div className="szene-leisten">
+        <div className="scene-strips">
           {(['left', 'right'] as const).map((s) => {
             const k = scene[s]
             return (
-              <div key={s} className={`leiste ${s} ${k.side}`}>
-                <div className="leiste-kopf">
+              <div key={s} className={`strip ${s} ${k.side}`}>
+                <div className="strip-header">
                   <strong>{k.name}</strong>
                   <span>{k.weapon}</span>
                 </div>
-                <div className="hp-zeile">
-                  <span className="hp-zahl">{Math.max(0, hp[s])}</span>
-                  <div
-                    className="hp-balken"
-                    role="meter"
-                    aria-label={`HP ${k.name}`}
-                    aria-valuemin={0}
-                    aria-valuemax={k.maxHp}
-                    aria-valuenow={Math.max(0, hp[s])}
-                  >
+                <div className="hp-line-row">
+                  <span className="hp-number">{Math.max(0, hp[s])}</span>
+                  <div className="hp-bar" role="meter" aria-label={`HP ${k.name}`} aria-valuemin={0} aria-valuemax={k.maxHp} aria-valuenow={Math.max(0, hp[s])}>
                     <div style={{ width: `${Math.max(0, (hp[s] / k.maxHp) * 100)}%` }} />
                   </div>
                 </div>
@@ -539,7 +531,7 @@ function Stage({
             )
           })}
         </div>
-        <div className="szene-fuss" onClick={(e) => e.stopPropagation()}>
+        <div className="scene-footer" onClick={(e) => e.stopPropagation()}>
           <span>Klick, Leertaste oder Esc: überspringen{more > 0 ? ` · noch ${more} Kampf${more > 1 ? 'e' : ''}` : ''}</span>
           <label>
             Kampfszenen{' '}
@@ -571,39 +563,39 @@ export function ScenePrewarm({ image: image }: { image?: string | null }) {
   }, [])
   if (!an) return null
   return (
-    <div className="szene-hintergrund intro szene-vorwaermen" aria-hidden="true">
-      <div className="szene intro" style={{ ['--cx' as string]: '20px', ['--cy' as string]: '20px' }}>
-        <div className="speed-linien" />
-        <div className="intro-schnitt" />
-        <div className="intro-blitz" />
-        <div className="szene-kamera kamera-krit kamera-zu-right">
-          <div className="szene-boden" />
-          <div className="krit-glanz left" />
-          <div className="krit-strahlen right" />
-          <div className="krit-welle right" />
-          <div className="kaempfer left player nah kommt laedt-auf">{image ? <img src={image} alt="" /> : <div className="silhouette">A</div>}</div>
-          <div className="kaempfer right enemy fern krit-getroffen">
+    <div className="scene-backdrop intro scene-prewarm" aria-hidden="true">
+      <div className="scene intro" style={{ ['--cx' as string]: '20px', ['--cy' as string]: '20px' }}>
+        <div className="speed-lines" />
+        <div className="intro-cut" />
+        <div className="intro-flash" />
+        <div className="scene-camera camera-crit camera-to-right">
+          <div className="scene-ground" />
+          <div className="crit-gleam left" />
+          <div className="crit-rays right" />
+          <div className="crit-wave right" />
+          <div className="fighter left player near incoming charging">{image ? <img src={image} alt="" /> : <div className="silhouette">A</div>}</div>
+          <div className="fighter right enemy far crit-struck">
             <div className="silhouette">B</div>
           </div>
           {KINDS.map((a) => (
-            <div key={a} className={`effekt nach-right art-${a}`} />
+            <div key={a} className={`effect to-right kind-${a}`} />
           ))}
-          <div className="zahl-pop right krit">Kritisch! −9</div>
+          <div className="number-pop right crit">Kritisch! −9</div>
         </div>
-        <div className="krit-cutin von-left">
-          <div className="cutin-streifen oben player" />
+        <div className="crit-cutin from-left">
+          <div className="cutin-stripe top player" />
           <div className="cutin-band player">
-            <div className="cutin-linien" />
-            <div className="cutin-gesicht circle" style={image ? cropStyle(image, null) : undefined}>
-              <div className="cutin-glanz" />
+            <div className="cutin-lines" />
+            <div className="cutin-face circle" style={image ? cropStyle(image, null) : undefined}>
+              <div className="cutin-gleam" />
             </div>
             <span className="cutin-text">Kritisch!</span>
           </div>
         </div>
-        <div className="szene-leisten">
-          <div className="leiste left player">
-            <div className="hp-zeile">
-              <div className="hp-balken">
+        <div className="scene-strips">
+          <div className="strip left player">
+            <div className="hp-line-row">
+              <div className="hp-bar">
                 <div style={{ width: '50%' }} />
               </div>
             </div>

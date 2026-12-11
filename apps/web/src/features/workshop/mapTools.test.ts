@@ -80,19 +80,19 @@ describe('workshop tools', () => {
       ],
       objects: [{ name: 'Tür', tile: [3, 2], kind: 'door' }],
     }
-    const bigger = resize(k, { top: 1, bottom: 0, left: 2, rechts: 0 }, 'abgrund')
+    const bigger = resize(k, { top: 1, bottom: 0, left: 2, right: 0 }, 'abgrund')
     expect(bigger.rows).toEqual(['~~~~~~', '~~....', '~~....', '~~....'])
     expect(bigger.zones[0]!.tiles).toEqual([
       [2, 1],
       [5, 3],
     ])
     expect(bigger.objects[0]!.tile).toEqual([5, 3])
-    const smaller = resize(k, { top: 0, bottom: 0, left: 0, rechts: -1 }, 'ebene')
+    const smaller = resize(k, { top: 0, bottom: 0, left: 0, right: -1 }, 'ebene')
     expect(smaller.rows).toEqual(['...', '...', '...'])
     expect(smaller.zones[0]!.tiles).toEqual([[0, 0]])
     expect(smaller.objects).toEqual([])
     expect(MapSchema.safeParse(bigger).success).toBe(true)
-    expect(() => resize(k, { top: 0, bottom: -3, left: 0, rechts: 0 }, 'ebene')).toThrow(/mindestens/)
+    expect(() => resize(k, { top: 0, bottom: -3, left: 0, right: 0 }, 'ebene')).toThrow(/mindestens/)
   })
 
   it('encounter moves along; whatever falls out is reported', () => {

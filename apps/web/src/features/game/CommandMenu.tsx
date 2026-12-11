@@ -130,7 +130,7 @@ export function CommandMenu({
     </button>
   )
   const back = (
-    <button className="leise befehl-zurueck" onClick={() => (sfx('back'), setTarget(null), setMode('menu'))}>
+    <button className="quiet command-back" onClick={() => (sfx('back'), setTarget(null), setMode('menu'))}>
       <Symbol name="left" /> Zurück
     </button>
   )
@@ -139,9 +139,9 @@ export function CommandMenu({
     const targetUnit = target ? gameState.units[target] : undefined
     if (!targetUnit)
       return (
-        <div className="befehlsmenue" role="menu" aria-label="Ziel wählen">
-          <p className="befehl-titel">Ziel wählen</p>
-          <p className="hinweis">Rot umrandete Gegner anklicken.</p>
+        <div className="command-menu" role="menu" aria-label="Ziel wählen">
+          <p className="command-title">Ziel wählen</p>
+          <p className="hint">Rot umrandete Gegner anklicken.</p>
           {targets.map((u) => entry('attack', u.name, () => setTarget(u.id)))}
           {back}
         </div>
@@ -152,8 +152,8 @@ export function CommandMenu({
     const fc = attackForecast(c, gameState, e.id, targetUnit.id, weapon, art || undefined)
     const weapons = weaponsOf(c, e).filter((w) => content.weapons.get(w)?.kind !== 'staff')
     return (
-      <div className="befehlsmenue vorhersage-fenster" role="dialog" aria-label={`Vorhersage gegen ${targetUnit.name}`}>
-        <div className="zeile">
+      <div className="command-menu forecast-window" role="dialog" aria-label={`Vorhersage gegen ${targetUnit.name}`}>
+        <div className="line-row">
           <select value={weapon} onChange={(ev) => (setWeapon(ev.target.value), setArt(''))} aria-label="Waffe">
             {weapons.map((w) => (
               <option key={w} value={w}>
@@ -175,15 +175,15 @@ export function CommandMenu({
         </div>
         {typeof fc === 'string' ? <p className="warn">{fc}</p> : <ForecastBox fc={fc} a={e} d={targetUnit} art={art || null} />}
         {targetUnit.barrier && (
-          <p className="hinweis">
+          <p className="hint">
             {targetUnit.barrier.sealed
               ? 'Die Kreise sind versiegelt: Dieser Angriff bewirkt nichts.'
               : `Kreise statt HP: Der Schaden trifft den äußeren Kreis (${targetUnit.barrier.points}/${targetUnit.barrier.max}); ${targetUnit.barrier.circles} Kreise übrig.`}
           </p>
         )}
-        <div className="knopf-reihe">
+        <div className="button-row">
           <button
-            className="primaer"
+            className="primary"
             disabled={typeof fc === 'string'}
             onClick={async () => {
               if (weapon !== e.weapon) {
@@ -209,12 +209,12 @@ export function CommandMenu({
     // Gambit: first choose direction/target (tiles light up), then confirm the forecast per target (E-96)
     if (selected?.tiles)
       return (
-        <div className="befehlsmenue vorhersage-fenster" role="dialog" aria-label={`${a!.name}: Vorhersage`}>
-          <p className="befehl-titel">
+        <div className="command-menu forecast-window" role="dialog" aria-label={`${a!.name}: Vorhersage`}>
+          <p className="command-title">
             {a!.name} · {selected.text}
           </p>
           {selected.preview?.length ? (
-            <table className="gambit-tabelle">
+            <table className="gambit-table">
               <thead>
                 <tr>
                   <th>Ziel</th>
@@ -235,22 +235,22 @@ export function CommandMenu({
               </tbody>
             </table>
           ) : (
-            <p className="hinweis">Trifft niemanden sofort.</p>
+            <p className="hint">Trifft niemanden sofort.</p>
           )}
-          <p className="hinweis">Kein Gegenangriff.</p>
-          <div className="knopf-reihe">
-            <button className="primaer" onClick={() => execute({ type: 'use_ability', id: e.id, ability: a!.id, target: selected.id })}>
+          <p className="hint">Kein Gegenangriff.</p>
+          <div className="button-row">
+            <button className="primary" onClick={() => execute({ type: 'use_ability', id: e.id, ability: a!.id, target: selected.id })}>
               <Symbol name="attack" /> Ausführen
             </button>
-            <button className="leise befehl-zurueck" onClick={() => (setOption(null), setPreview?.(null))}>
+            <button className="quiet command-back" onClick={() => (setOption(null), setPreview?.(null))}>
               <Symbol name="left" /> Zurück
             </button>
           </div>
         </div>
       )
     return (
-      <div className="befehlsmenue" role="menu" aria-label={a?.name}>
-        <p className="befehl-titel">{a?.name}</p>
+      <div className="command-menu" role="menu" aria-label={a?.name}>
+        <p className="command-title">{a?.name}</p>
         {targets.map((z) => (
           <button
             key={z.id}
@@ -271,8 +271,8 @@ export function CommandMenu({
 
   if (mode === 'support')
     return (
-      <div className="befehlsmenue" role="menu" aria-label="Unterstützen">
-        <p className="befehl-titel">Unterstützen</p>
+      <div className="command-menu" role="menu" aria-label="Unterstützen">
+        <p className="command-title">Unterstützen</p>
         {helpers.map((h) => (
           <button
             key={h.kind + h.target.id}
@@ -332,7 +332,7 @@ export function CommandMenu({
                   }))
                 : awake.map((u) => ({ key: u.id, text: `${u.name} (Erstarrung ${u.torpor})`, b: { type: 'rouse', id: e.id, target: u.id } }))
     return (
-      <div className="befehlsmenue" role="menu">
+      <div className="command-menu" role="menu">
         {list.map((x) => (
           <button key={x.key} className="command" onClick={() => execute(x.b)}>
             <Symbol name="arrow" />
@@ -345,12 +345,12 @@ export function CommandMenu({
   }
 
   return (
-    <div className="befehlsmenue" role="menu" aria-label={`Befehle für ${e.name}`}>
-      <p className="befehl-titel">{e.name}</p>
+    <div className="command-menu" role="menu" aria-label={`Befehle für ${e.name}`}>
+      <p className="command-title">{e.name}</p>
       {targets.length > 0 && entry('attack', 'Angreifen', () => setMode('attack'))}
       {heal.hasStaff &&
         entry('heal', healTargets.length ? 'Heilen' : 'Heilen (niemand in Reichweite)', () => setMode('heal'), !healTargets.length, heal.reason ?? undefined)}
-      {heal.hasStaff && !healTargets.length && heal.reason && <p className="befehl-grund">{heal.reason}</p>}
+      {heal.hasStaff && !healTargets.length && heal.reason && <p className="command-reason">{heal.reason}</p>}
       {items.length > 0 && entry('bag', 'Gegenstand', () => setMode('item'))}
       {objects.length > 0 && entry('door', 'Öffnen', () => setMode('oeffnen'))}
       {awake.length > 0 && entry('check', 'Wachrütteln', () => setMode('rouse'))}
@@ -369,7 +369,7 @@ export function CommandMenu({
       {entry('wait', 'Warten', () => execute({ type: 'wait', id: e.id }))}
       {undoTurn ? (
         <button
-          className="leise befehl-zurueck"
+          className="quiet command-back"
           title="Zug zurücknehmen (Esc)"
           onClick={async () => {
             sfx('back')
@@ -381,7 +381,7 @@ export function CommandMenu({
           <Symbol name="left" /> Zug zurück
         </button>
       ) : (
-        <button className="leise befehl-zurueck" onClick={close}>
+        <button className="quiet command-back" onClick={close}>
           <Symbol name="close" /> Schließen
         </button>
       )}

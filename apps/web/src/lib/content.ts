@@ -297,21 +297,21 @@ const fname = (s: GameState, id: string) => s.characters[id]?.creation.name ?? c
 
 /** Color and pattern per terrain (color language of the combat maps). */
 export const TERRAIN_STYLE: Record<string, { fill: string; label: string }> = {
-  ebene: { fill: 'var(--t-ebene)', label: '' },
-  beet: { fill: 'var(--t-beet)', label: '' },
-  truemmer: { fill: 'var(--t-truemmer)', label: '' },
+  ebene: { fill: 'var(--t-layer)', label: '' },
+  beet: { fill: 'var(--t-bed)', label: '' },
+  truemmer: { fill: 'var(--t-rubble)', label: '' },
   sand: { fill: 'var(--t-sand)', label: '' },
-  wald: { fill: 'var(--t-wald)', label: '' },
-  saeule: { fill: 'var(--t-deckung)', label: '' },
-  festung: { fill: 'var(--t-festung)', label: '' },
-  treppe: { fill: 'var(--t-treppe)', label: '' },
-  haengesteg: { fill: 'var(--t-steg)', label: '' },
-  abgrund: { fill: 'var(--t-abgrund)', label: '' },
-  mauer: { fill: 'var(--t-mauer)', label: '' },
-  stillstaub: { fill: 'var(--t-stille)', label: '' },
-  riss_rand: { fill: 'var(--t-riss)', label: '' },
-  flachwasser: { fill: 'var(--t-wasser)', label: '' },
-  unbekannt: { fill: 'var(--t-nebel)', label: '' },
+  wald: { fill: 'var(--t-forest)', label: '' },
+  saeule: { fill: 'var(--t-cover)', label: '' },
+  festung: { fill: 'var(--t-fortress)', label: '' },
+  treppe: { fill: 'var(--t-stairs)', label: '' },
+  haengesteg: { fill: 'var(--t-bridge)', label: '' },
+  abgrund: { fill: 'var(--t-chasm)', label: '' },
+  mauer: { fill: 'var(--t-wall)', label: '' },
+  stillstaub: { fill: 'var(--t-silence)', label: '' },
+  riss_rand: { fill: 'var(--t-rift)', label: '' },
+  flachwasser: { fill: 'var(--t-water)', label: '' },
+  unbekannt: { fill: 'var(--t-fog)', label: '' },
 }
 
 export const shortStatus = (e: UnitState) =>

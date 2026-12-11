@@ -54,11 +54,11 @@ export function ScenesEditor({
 
   const imageKey = `szene_${s.id}`
   return (
-    <main className="buehne">
-      <div className="szenen-vorschau">
-        {s.title ? <SceneCard scene={s} image={images[imageKey]} hint="Vorschau" /> : <p className="hinweis">Rechts eine Szene wählen oder anlegen.</p>}
+    <main className="stage">
+      <div className="scenes-preview">
+        {s.title ? <SceneCard scene={s} image={images[imageKey]} hint="Vorschau" /> : <p className="hint">Rechts eine Szene wählen oder anlegen.</p>}
       </div>
-      <aside className="seite werkstatt-seite">
+      <aside className="side workshop-side">
         <section className="panel">
           <label>
             Szene
@@ -75,8 +75,8 @@ export function ScenesEditor({
         </section>
         {(isNew || id) && (
           <section className="panel">
-            <div className="knopf-reihe">
-              <button className="primaer" onClick={save} disabled={!changed}>
+            <div className="button-row">
+              <button className="primary" onClick={save} disabled={!changed}>
                 Speichern
               </button>
               <button
@@ -89,13 +89,13 @@ export function ScenesEditor({
               >
                 Verwerfen
               </button>
-              {changed && <span className="abzeichen gold">ungespeichert</span>}
+              {changed && <span className="badge gold">ungespeichert</span>}
             </div>
             {message && (
-              <div className={message.good ? 'hinweis' : 'warn'} role="status">
+              <div className={message.good ? 'hint' : 'warn'} role="status">
                 {message.text}
                 {message.problems?.length ? (
-                  <ul className="regeln">
+                  <ul className="rules">
                     {message.problems.map((p) => (
                       <li key={p}>{p}</li>
                     ))}
@@ -127,10 +127,10 @@ export function ScenesEditor({
               <textarea rows={3} value={s.note ?? ''} onChange={(e) => setS({ ...s, note: e.target.value || undefined })} />
             </label>
             {isNew ? (
-              <p className="hinweis">Bild nach dem ersten Speichern.</p>
+              <p className="hint">Bild nach dem ersten Speichern.</p>
             ) : (
-              <div className="zeile">
-                <label className="knopf-datei">
+              <div className="line-row">
+                <label className="button-file">
                   {images[imageKey] ? 'Bild ersetzen' : 'Bild hochladen'}
                   <input
                     type="file"
@@ -148,7 +148,7 @@ export function ScenesEditor({
                   />
                 </label>
                 {images[imageKey] && (
-                  <button className="leise" onClick={() => api.deleteImage(imageKey).catch((err: Error) => setMessage({ text: err.message }))}>
+                  <button className="quiet" onClick={() => api.deleteImage(imageKey).catch((err: Error) => setMessage({ text: err.message }))}>
                     Bild entfernen
                   </button>
                 )}
@@ -156,7 +156,7 @@ export function ScenesEditor({
             )}
             {!isNew && (
               <button
-                className="leise gefahr"
+                className="quiet danger"
                 onClick={async () => {
                   try {
                     await api.deleteScene(s.id)

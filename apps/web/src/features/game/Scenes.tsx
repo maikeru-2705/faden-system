@@ -7,14 +7,14 @@ import { Symbol } from '../../components/Symbol.tsx'
 
 export function SceneCard({ scene: scene, image: image, hint: hint, onSmall: onSmall }: { scene: Scene; image?: number; hint?: string; onSmall?: () => void }) {
   return (
-    <article className="szenen-karte" aria-label={`Szene: ${scene.title}`}>
-      {image ? <img className="szenen-bild" src={`/api/images/szene_${scene.id}?v=${image}`} alt="" /> : null}
-      <div className="szenen-inhalt">
-        <header className="szenen-kopf">
+    <article className="scenes-card" aria-label={`Szene: ${scene.title}`}>
+      {image ? <img className="scenes-image" src={`/api/images/szene_${scene.id}?v=${image}`} alt="" /> : null}
+      <div className="scenes-content">
+        <header className="scenes-header">
           <h2>{scene.title}</h2>
-          {hint && <span className="abzeichen">{hint}</span>}
+          {hint && <span className="badge">{hint}</span>}
           {onSmall && (
-            <button className="leise symbol" onClick={onSmall} aria-label="Szene einklappen" title="Einklappen">
+            <button className="quiet symbol" onClick={onSmall} aria-label="Szene einklappen" title="Einklappen">
               <Symbol name="minus" />
             </button>
           )}
@@ -51,12 +51,12 @@ export function SceneDisplay({
   const hint = isGm ? (an ? `nur für ${an.map((x) => names[x] ?? x).join(', ')}` : 'für alle') : an ? 'nur für dich' : undefined
   if (small)
     return (
-      <button className="szenen-chip" onClick={() => setSmall(false)}>
+      <button className="scenes-chip" onClick={() => setSmall(false)}>
         <Symbol name="eye" /> Szene: {scene.title}
       </button>
     )
   return (
-    <div className="szenen-ebene" role="dialog" aria-modal="false">
+    <div className="scenes-layer" role="dialog" aria-modal="false">
       <SceneCard scene={scene} image={images[`szene_${scene.id}`]} hint={hint} onSmall={() => setSmall(true)} />
     </div>
   )

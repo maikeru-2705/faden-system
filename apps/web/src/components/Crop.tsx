@@ -111,22 +111,22 @@ export function CropPicker({
 
   const a = result()
   return (
-    <div className="ausschnitt-hintergrund" ref={dialogRef} role="dialog" aria-modal="true" aria-label={`${trackTitle} wählen`} onClick={close}>
-      <div className="ausschnitt-fenster" onClick={(e) => e.stopPropagation()}>
-        <header className="zeile">
-          <h2 className="wachsen">{trackTitle}</h2>
-          <button className="leise symbol" onClick={close} aria-label="Schließen">
+    <div className="crop-backdrop" ref={dialogRef} role="dialog" aria-modal="true" aria-label={`${trackTitle} wählen`} onClick={close}>
+      <div className="crop-window" onClick={(e) => e.stopPropagation()}>
+        <header className="line-row">
+          <h2 className="grow">{trackTitle}</h2>
+          <button className="quiet symbol" onClick={close} aria-label="Schließen">
             <Symbol name="close" />
           </button>
         </header>
-        <p className="hinweis">Rahmen auf das Gesicht ziehen; Größe mit dem Regler oder dem Mausrad. Die Einblendung zoomt genau hierauf.</p>
-        <div className="ausschnitt-inhalt">
-          <div className="ausschnitt-bild" onWheel={(e) => r && setR(limited({ ...r, g: r.g * (e.deltaY > 0 ? 0.92 : 1.08) }))}>
-            <div className="ausschnitt-flaeche">
+        <p className="hint">Rahmen auf das Gesicht ziehen; Größe mit dem Regler oder dem Mausrad. Die Einblendung zoomt genau hierauf.</p>
+        <div className="crop-content">
+          <div className="crop-image" onWheel={(e) => r && setR(limited({ ...r, g: r.g * (e.deltaY > 0 ? 0.92 : 1.08) }))}>
+            <div className="crop-surface">
               <img ref={imageRef} src={url} alt="" onLoad={loaded} draggable={false} />
               {r && (
                 <div
-                  className={`ausschnitt-rahmen ${form}`}
+                  className={`crop-frame ${form}`}
                   style={{ left: r.cx - r.g / 2, top: r.cy - r.g / 2, width: r.g, height: r.g }}
                   onPointerDown={down}
                   onPointerMove={move}
@@ -135,14 +135,14 @@ export function CropPicker({
               )}
             </div>
           </div>
-          <div className="ausschnitt-seite">
-            <span className="hinweis">Vorschau</span>
-            {a && <div className={`ausschnitt-vorschau ${form}`} style={cropStyle(url, a)} />}
-            <div className="knopf-reihe" role="radiogroup" aria-label="Form">
-              <button role="radio" aria-checked={form === 'circle'} className={form === 'circle' ? 'gewaehlt' : ''} onClick={() => setForm('circle')}>
+          <div className="crop-side">
+            <span className="hint">Vorschau</span>
+            {a && <div className={`crop-preview ${form}`} style={cropStyle(url, a)} />}
+            <div className="button-row" role="radiogroup" aria-label="Form">
+              <button role="radio" aria-checked={form === 'circle'} className={form === 'circle' ? 'selected' : ''} onClick={() => setForm('circle')}>
                 Kreis
               </button>
-              <button role="radio" aria-checked={form === 'square'} className={form === 'square' ? 'gewaehlt' : ''} onClick={() => setForm('square')}>
+              <button role="radio" aria-checked={form === 'square'} className={form === 'square' ? 'selected' : ''} onClick={() => setForm('square')}>
                 Quadrat
               </button>
             </div>
@@ -160,16 +160,16 @@ export function CropPicker({
             )}
           </div>
         </div>
-        <div className="knopf-reihe">
-          <button className="primaer" disabled={!a} onClick={() => a && save(a)}>
+        <div className="button-row">
+          <button className="primary" disabled={!a} onClick={() => a && save(a)}>
             Übernehmen
           </button>
           {start && (
-            <button className="leise" onClick={() => save(null)}>
+            <button className="quiet" onClick={() => save(null)}>
               Ausschnitt entfernen
             </button>
           )}
-          <button className="leise" onClick={close}>
+          <button className="quiet" onClick={close}>
             Abbrechen
           </button>
         </div>
@@ -202,25 +202,25 @@ export function CritImageManager({
   // Face in the combat dialogue (E-137): only adjustable with a portrait
   const g = images[base] ? dialogueImage(base, images, gameState) : null
   return (
-    <div className="krit-verwaltung">
+    <div className="crit-management">
       {k ? (
         <button
-          className={`krit-ausschnitt-knopf ${k.crop?.form ?? 'circle'}`}
+          className={`crit-crop-button ${k.crop?.form ?? 'circle'}`}
           style={cropStyle(k.url, k.crop)}
           onClick={() => setOpen(true)}
           title="Krit-Ausschnitt wählen"
           aria-label="Krit-Ausschnitt wählen"
         />
       ) : null}
-      <div className="krit-knoepfe">
-        <span className="hinweis">Krit-Nahaufnahme{k ? (k.crop ? ' · Ausschnitt gesetzt' : ' · automatisch (oben im Bild)') : ''}</span>
-        <div className="zeile">
+      <div className="crit-buttons">
+        <span className="hint">Krit-Nahaufnahme{k ? (k.crop ? ' · Ausschnitt gesetzt' : ' · automatisch (oben im Bild)') : ''}</span>
+        <div className="line-row">
           {k && (
-            <button className="leise" onClick={() => setOpen(true)}>
+            <button className="quiet" onClick={() => setOpen(true)}>
               Ausschnitt …
             </button>
           )}
-          <label className="knopf-datei" title="Eigenes Bild nur für die Einblendung (sonst das Porträt)">
+          <label className="button-file" title="Eigenes Bild nur für die Einblendung (sonst das Porträt)">
             {images[near] ? 'Nahaufnahme ersetzen' : 'Nahaufnahme hochladen'}
             <input
               type="file"
@@ -239,25 +239,25 @@ export function CritImageManager({
             />
           </label>
           {images[near] && (
-            <button className="leise" onClick={() => api.deleteImage(near).catch((err: Error) => message(err.message))}>
+            <button className="quiet" onClick={() => api.deleteImage(near).catch((err: Error) => message(err.message))}>
               Nahaufnahme entfernen
             </button>
           )}
         </div>
       </div>
       {g && (
-        <div className="krit-gesicht">
+        <div className="crit-face">
           <button
-            className={`krit-ausschnitt-knopf ${g.crop?.form ?? 'square'}`}
+            className={`crit-crop-button ${g.crop?.form ?? 'square'}`}
             style={cropStyle(g.url, g.crop)}
             onClick={() => setFaceOpen(true)}
             title="Gesicht im Kampfgespräch wählen"
             aria-label="Gesicht im Kampfgespräch wählen"
           />
-          <div className="krit-knoepfe">
-            <span className="hinweis">Gesicht im Kampfgespräch (aus dem Porträt){g.crop ? ' · Ausschnitt gesetzt' : ' · automatisch (oben im Bild)'}</span>
-            <div className="zeile">
-              <button className="leise" onClick={() => setFaceOpen(true)}>
+          <div className="crit-buttons">
+            <span className="hint">Gesicht im Kampfgespräch (aus dem Porträt){g.crop ? ' · Ausschnitt gesetzt' : ' · automatisch (oben im Bild)'}</span>
+            <div className="line-row">
+              <button className="quiet" onClick={() => setFaceOpen(true)}>
                 Ausschnitt …
               </button>
             </div>

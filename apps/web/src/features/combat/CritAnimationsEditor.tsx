@@ -143,7 +143,7 @@ export function CritAnimationsEditor() {
   }
 
   const presetChoice = (preset: CritPreset, target: 'type' | 'weapon') => (
-    <label className="krit-preset-feld">
+    <label className="crit-preset-tile">
       Krit-Move
       <select value={preset.style} onChange={(ev) => setPreset(target, { ...preset, style: ev.target.value as CritStyle })}>
         {CRIT_STYLES.map((style) => (
@@ -156,15 +156,15 @@ export function CritAnimationsEditor() {
   )
 
   const imageAction = (preset: CritPreset, target: 'type' | 'weapon') => (
-    <div className="krit-bild-aktion">
+    <div className="crit-image-action">
       {preset.imageId ? (
-        <span className="hinweis klein">{images.find((image) => image.id === preset.imageId) ? 'Eigenes Waffenbild aktiv' : 'Waffenbild wird geladen …'}</span>
+        <span className="hint small">{images.find((image) => image.id === preset.imageId) ? 'Eigenes Waffenbild aktiv' : 'Waffenbild wird geladen …'}</span>
       ) : (
-        <span className="hinweis klein">Ohne Waffenbild (nur die Bewegung)</span>
+        <span className="hint small">Ohne Waffenbild (nur die Bewegung)</span>
       )}
       <button
         type="button"
-        className="leise"
+        className="quiet"
         disabled={loading}
         onClick={() => {
           setUploadTarget(target)
@@ -176,7 +176,7 @@ export function CritAnimationsEditor() {
       {preset.imageId && (
         <button
           type="button"
-          className="leise"
+          className="quiet"
           onClick={() => {
             const { imageId: _imageId, imagePlacement: _placement, ...withoutImage } = preset
             setPreset(target, withoutImage)
@@ -193,12 +193,12 @@ export function CritAnimationsEditor() {
   const placementSliders = (preset: CritPreset, target: 'type' | 'weapon') => {
     const placement = { ...CRIT_IMAGE_PLACEMENT_DEFAULT, ...preset.imagePlacement }
     return (
-      <fieldset className="krit-lage" onFocus={() => setPreview((v) => (v.target === target ? v : { target: target, id: 0 }))}>
+      <fieldset className="crit-placement" onFocus={() => setPreview((v) => (v.target === target ? v : { target: target, id: 0 }))}>
         <legend>
-          Lage in der Hand <span className="hinweis klein">(Griff auf den pinken Drehpunkt legen, Klinge nach oben)</span>
+          Lage in der Hand <span className="hint small">(Griff auf den pinken Drehpunkt legen, Klinge nach oben)</span>
         </legend>
         {(Object.keys(PLACEMENT_NAME) as Array<keyof CritImagePlacement>).map((k) => (
-          <label key={k} className="krit-lage-regler">
+          <label key={k} className="crit-placement-slider">
             <span>{PLACEMENT_NAME[k][0]}</span>
             <input
               type="range"
@@ -210,13 +210,13 @@ export function CritAnimationsEditor() {
                 setPreset(target, { ...preset, imagePlacement: { ...placement, [k]: k === 'y' ? -Number(ev.target.value) : Number(ev.target.value) } })
               }
             />
-            <span className="hinweis klein">
+            <span className="hint small">
               {k === 'y' ? -placement.y : placement[k]}
               {PLACEMENT_NAME[k][1]}
             </span>
           </label>
         ))}
-        <button type="button" className="leise" onClick={() => setPreset(target, { ...preset, imagePlacement: { ...CRIT_IMAGE_PLACEMENT_DEFAULT } })}>
+        <button type="button" className="quiet" onClick={() => setPreset(target, { ...preset, imagePlacement: { ...CRIT_IMAGE_PLACEMENT_DEFAULT } })}>
           Lage zurücksetzen
         </button>
       </fieldset>
@@ -224,10 +224,10 @@ export function CritAnimationsEditor() {
   }
 
   return (
-    <section className="krit-animation-editor" aria-label="Krit-Presets für Waffen">
+    <section className="crit-animation-editor" aria-label="Krit-Presets für Waffen">
       <div>
         <h4>Waffen-Moves je Waffenart und Waffe</h4>
-        <p className="hinweis klein">
+        <p className="hint small">
           Wähle einen fertigen Move je Waffenart. Einzelne Waffen können diesen Stil überschreiben. Der Kämpfer führt den Move selbst aus (Bogen und Magie
           schießen ein Geschoss); der Einschlag fällt genau auf den kritischen Treffer. Der Move gilt für jeden Schlag; beim Krit fällt er größer aus. Ohne
           eigenes Bild zeigt die Szene eine eingebaute Waffe; ein hochgeladenes Bild lässt sich unten drehen, verschieben und skalieren.
@@ -235,20 +235,20 @@ export function CritAnimationsEditor() {
       </div>
 
       {message && (
-        <p className="meldung-einstellung" role="status">
+        <p className="message-setting" role="status">
           {message}
         </p>
       )}
       {error && (
-        <p className="meldung-einstellung error" role="alert">
+        <p className="message-setting error" role="alert">
           {error}
         </p>
       )}
       {loading ? (
-        <p className="hinweis">Krit-Presets werden geladen …</p>
+        <p className="hint">Krit-Presets werden geladen …</p>
       ) : (
         <>
-          <label className="krit-waffenwahl">
+          <label className="crit-weapon-choice">
             Waffenart
             <select
               value={weaponType}
@@ -265,22 +265,22 @@ export function CritAnimationsEditor() {
             </select>
           </label>
 
-          <div className="krit-preset-karte">
+          <div className="crit-preset-card">
             <strong>Standard: {WEAPON_TYPE_NAME[weaponType]}</strong>
-            <div className="krit-preset-zeile">
+            <div className="crit-preset-line-row">
               {presetChoice(typePreset, 'type')}
               {imageAction(typePreset, 'type')}
             </div>
-            <button type="button" className="leise" onClick={() => setPreview({ target: 'type', id: Date.now() })}>
+            <button type="button" className="quiet" onClick={() => setPreview({ target: 'type', id: Date.now() })}>
               Standard abspielen (Schlag, dann Krit)
             </button>
           </div>
 
-          <div className="krit-preset-karte">
+          <div className="crit-preset-card">
             <strong>Ausnahme für einzelne Waffe</strong>
             {weapons.length ? (
               <>
-                <label className="krit-preset-feld">
+                <label className="crit-preset-tile">
                   Waffe
                   <select
                     value={weaponIdOf}
@@ -296,26 +296,26 @@ export function CritAnimationsEditor() {
                     ))}
                   </select>
                 </label>
-                <p className="hinweis klein">
+                <p className="hint small">
                   {weaponPreset ? 'Diese Waffe hat einen eigenen Krit-Move.' : `Verwendet den Standard: ${STYLE_NAME[typePreset.style]}.`}
                 </p>
-                <div className="krit-preset-zeile">
+                <div className="crit-preset-line-row">
                   {presetChoice(weaponPreset ?? typePreset, 'weapon')}
                   {imageAction(weaponPreset ?? typePreset, 'weapon')}
                 </div>
-                <div className="zeile">
-                  <button type="button" className="leise" onClick={() => setPreview({ target: 'weapon', id: Date.now() })}>
+                <div className="line-row">
+                  <button type="button" className="quiet" onClick={() => setPreview({ target: 'weapon', id: Date.now() })}>
                     Waffe abspielen (Schlag, dann Krit)
                   </button>
                   {weaponPreset && (
-                    <button type="button" className="leise" onClick={resetWeaponPreset}>
+                    <button type="button" className="quiet" onClick={resetWeaponPreset}>
                       Standard verwenden
                     </button>
                   )}
                 </div>
               </>
             ) : (
-              <p className="hinweis klein">Für diese Waffenart sind keine einzelnen Waffen eingetragen.</p>
+              <p className="hint small">Für diese Waffenart sind keine einzelnen Waffen eingetragen.</p>
             )}
           </div>
 
@@ -336,7 +336,7 @@ export function CritAnimationsEditor() {
             onChange={(ev) => void uploadImage(ev.target.files?.[0])}
           />
 
-          <div className="krit-animation-vorschau">
+          <div className="crit-animation-preview">
             <span>
               Vorschau ·{' '}
               {preview.target === 'weapon' && weaponIdOf ? (content.weapons.get(weaponIdOf)?.name ?? weaponIdOf) : `Standard ${WEAPON_TYPE_NAME[weaponType]}`} ·{' '}
@@ -344,17 +344,17 @@ export function CritAnimationsEditor() {
             </span>
             <CritPreview preset={previewPreset} kind={weaponType} images={images} start={preview.id} roll={throwPreview} />
             {isThrown(previewPreset.style, 2) && (
-              <label className="zeile klein">
+              <label className="line-row small">
                 <input type="checkbox" checked={throwPreview} onChange={(ev) => setThrowPreview(ev.target.checked)} />
                 Auf Abstand (2 Felder): Waffe wird geworfen
               </label>
             )}
           </div>
 
-          <button type="button" className="primaer" disabled={saving || loading} onClick={() => void save()}>
+          <button type="button" className="primary" disabled={saving || loading} onClick={() => void save()}>
             {saving ? 'Wird veröffentlicht …' : 'Krit-Presets für alle speichern'}
           </button>
-          <p className="hinweis klein">Waffenbilder: PNG/JPEG/WebP/GIF, bis 8 MB. JPEG enthält keine Transparenz; Schachbrettmuster sind Teil des Bilds.</p>
+          <p className="hint small">Waffenbilder: PNG/JPEG/WebP/GIF, bis 8 MB. JPEG enthält keine Transparenz; Schachbrettmuster sind Teil des Bilds.</p>
         </>
       )}
     </section>

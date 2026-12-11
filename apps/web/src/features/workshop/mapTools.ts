@@ -76,13 +76,13 @@ export interface Edges {
   top: number
   bottom: number
   left: number
-  rechts: number
+  right: number
 }
 
 export function resize(k: GameMap, r: Edges, fillTerrain: string): GameMap {
   const { map: map, char: char } = charFor(k, fillTerrain)
   const oldWidth = widthOf(map)
-  const newWidth = oldWidth + r.left + r.rechts
+  const newWidth = oldWidth + r.left + r.right
   const newHeight = heightOf(map) + r.top + r.bottom
   if (newWidth < 1 || newHeight < 1) throw new Error('Die Karte braucht mindestens ein Feld.')
   if (newWidth > 80 || newHeight > 80) throw new Error('Höchstens 80 × 80 Felder.')
@@ -96,7 +96,7 @@ export function resize(k: GameMap, r: Edges, fillTerrain: string): GameMap {
     }
     let z = old
     z = r.left >= 0 ? char.repeat(r.left) + z : z.slice(-r.left)
-    z = r.rechts >= 0 ? z + char.repeat(r.rechts) : z.slice(0, z.length + r.rechts)
+    z = r.right >= 0 ? z + char.repeat(r.right) : z.slice(0, z.length + r.right)
     lines.push(z)
   }
   const shift = ([x, y]: Tile): Tile => [x + r.left, y + r.top]

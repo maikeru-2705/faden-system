@@ -59,8 +59,8 @@ const OBJECT_KINDS: Array<[GameMap['objects'][number]['kind'], string]> = [
   ['line', 'Linie'],
 ]
 export const ZONE_COLOR: Record<Zone['kind'], string> = {
-  start: 'var(--spieler)',
-  reinforcement: 'var(--gegner)',
+  start: 'var(--player)',
+  reinforcement: 'var(--enemy)',
   target: 'var(--gold)',
   trigger: '#b06ad0',
   silence: '#e8dcc0',
@@ -306,18 +306,18 @@ export function MapEditor({ images: images }: { contentVersion: number; images: 
   }
 
   return (
-    <main className="buehne">
-      <div className="karte-rahmen">
+    <main className="stage">
+      <div className="map-frame">
         {map && (
-          <div className="werkstatt-werkzeuge" role="toolbar" aria-label="Werkzeuge">
-            <div role="radiogroup" aria-label="Werkzeug" className="werkzeug-gruppe">
+          <div className="workshop-tools" role="toolbar" aria-label="Werkzeuge">
+            <div role="radiogroup" aria-label="Werkzeug" className="tool-group">
               {TOOLS.map(([w, name, k, sym]) => (
                 <button
                   key={w}
                   role="radio"
                   aria-checked={tool === w}
                   aria-label={name}
-                  className={`symbol ${tool === w ? 'aktiv' : ''}`}
+                  className={`symbol ${tool === w ? 'active' : ''}`}
                   onClick={() => setTool(w)}
                   title={`${name} (Taste ${k})`}
                 >
@@ -325,14 +325,14 @@ export function MapEditor({ images: images }: { contentVersion: number; images: 
                 </button>
               ))}
             </div>
-            <span className="werkzeug-trenner" />
+            <span className="tool-divider" />
             <button className="symbol" onClick={history.undo} disabled={!history.canUndo} title="Rückgängig (Strg+Z)" aria-label="Rückgängig">
               <Symbol name="undo" />
             </button>
             <button className="symbol" onClick={history.repeat} disabled={!history.canRedo} title="Wiederholen (Strg+Y)" aria-label="Wiederholen">
               <Symbol name="redo" />
             </button>
-            <span className="werkzeug-trenner" />
+            <span className="tool-divider" />
             <button className="symbol" onClick={view.zoomIn} title="Hineinzoomen (+, Mausrad)" aria-label="Hineinzoomen">
               <Symbol name="plus" />
             </button>
@@ -351,14 +351,14 @@ export function MapEditor({ images: images }: { contentVersion: number; images: 
           </div>
         )}
         {map && hover && (
-          <div className="werkstatt-feldinfo" role="status">
+          <div className="workshop-tile-info" role="status">
             [{hover[0]}, {hover[1]}] {content.terrain.get(terrainAt(map, hover) ?? '')?.name ?? ''}
           </div>
         )}
         {map ? (
           <svg
             ref={view.svgRef}
-            className={`karte werkstatt-flaeche werkzeug-${tool}`}
+            className={`map workshop-surface tool-${tool}`}
             viewBox={view.viewBox}
             onPointerDown={down}
             onPointerMove={move}
@@ -393,27 +393,27 @@ export function MapEditor({ images: images }: { contentVersion: number; images: 
                   width={Z - 20}
                   height={Z - 20}
                   transform={`rotate(45 ${o.tile[0] * Z + Z / 2} ${o.tile[1] * Z + Z / 2})`}
-                  className="objekt-marke"
+                  className="object-marker"
                 />
-                <text x={o.tile[0] * Z + Z / 2} y={o.tile[1] * Z + Z / 2 + 1} className="objekt-text">
+                <text x={o.tile[0] * Z + Z / 2} y={o.tile[1] * Z + Z / 2 + 1} className="object-text">
                   {o.name.slice(0, 1)}
                 </text>
                 <title>{o.name}</title>
               </g>
             ))}
-            {hover && <rect x={hover[0] * Z} y={hover[1] * Z} width={Z} height={Z} className="werkstatt-zeiger" pointerEvents="none" />}
+            {hover && <rect x={hover[0] * Z} y={hover[1] * Z} width={Z} height={Z} className="workshop-pointer" pointerEvents="none" />}
           </svg>
         ) : (
-          <div className="karte-leer">
+          <div className="map-empty">
             <p>Keine Karte gewählt. Rechts eine Karte wählen oder eine neue anlegen.</p>
           </div>
         )}
       </div>
 
-      <aside className="seite werkstatt-seite">
+      <aside className="side workshop-side">
         <section className="panel">
-          <div className="zeile">
-            <label className="wachsen">
+          <div className="line-row">
+            <label className="grow">
               Karte
               <select value={isNew ? '' : (id ?? '')} disabled={changed} onChange={(e) => setId(e.target.value)}>
                 {isNew && <option value="">(neu, ungespeichert)</option>}
@@ -425,7 +425,7 @@ export function MapEditor({ images: images }: { contentVersion: number; images: 
               </select>
             </label>
           </div>
-          {changed && <p className="hinweis">Ungespeicherte Änderungen: erst speichern oder verwerfen, dann wechseln.</p>}
+          {changed && <p className="hint">Ungespeicherte Änderungen: erst speichern oder verwerfen, dann wechseln.</p>}
           {!changed && (
             <NewMap
               ids={ids}
@@ -442,20 +442,20 @@ export function MapEditor({ images: images }: { contentVersion: number; images: 
         {map && (
           <>
             <section className="panel">
-              <div className="knopf-reihe">
-                <button className="primaer" onClick={save} disabled={!changed}>
+              <div className="button-row">
+                <button className="primary" onClick={save} disabled={!changed}>
                   Speichern
                 </button>
                 <button onClick={discard} disabled={!changed}>
                   Verwerfen
                 </button>
-                {changed && <span className="abzeichen gold">ungespeichert</span>}
+                {changed && <span className="badge gold">ungespeichert</span>}
               </div>
               {message && (
-                <div className={message.good ? 'hinweis' : 'warn'} role="status">
+                <div className={message.good ? 'hint' : 'warn'} role="status">
                   {message.text}
                   {message.problems && message.problems.length > 0 && (
-                    <ul className="regeln">
+                    <ul className="rules">
                       {message.problems.map((p) => (
                         <li key={p}>{p}</li>
                       ))}
@@ -475,18 +475,18 @@ export function MapEditor({ images: images }: { contentVersion: number; images: 
                 </select>
               </label>
               {map.kind === 'exploration' && (
-                <p className="hinweis">
+                <p className="hint">
                   Erkundung: eine Startzone und Zonen der Art „Bereich“ für alles, was die Spieler erst sehen, wenn du es aufdeckst. Begegnungen auf dieser
                   Karte startest du im Spiel mit „Kampf hier beginnen“.
                 </p>
               )}
-              <p className="hinweis">
+              <p className="hint">
                 ID <code>{map.id}</code> · {widthOf(map)} × {heightOf(map)} Felder ({widthOf(map) * 3} × {heightOf(map) * 3} m)
               </p>
             </section>
 
             <section className="panel">
-              <h2 className="werkzeug-titel">
+              <h2 className="tool-title">
                 <Symbol name={TOOLS.find(([w]) => w === tool)![3]} /> {TOOLS.find(([w]) => w === tool)![1]}
               </h2>
               {(tool === 'brush' || tool === 'rectangle' || tool === 'fill' || tool === 'eyedropper') && (
@@ -496,17 +496,17 @@ export function MapEditor({ images: images }: { contentVersion: number; images: 
                       key={g.id}
                       role="radio"
                       aria-checked={terrain === g.id}
-                      className={`farbfeld ${terrain === g.id ? 'gewaehlt' : ''}`}
+                      className={`swatch ${terrain === g.id ? 'selected' : ''}`}
                       onClick={() => setTerrain(g.id)}
                       title={g.name}
                     >
-                      <span className="farbprobe" style={{ background: TERRAIN_STYLE[g.id]?.fill }} />
+                      <span className="color-sample" style={{ background: TERRAIN_STYLE[g.id]?.fill }} />
                       {g.name}
                     </button>
                   ))}
                 </div>
               )}
-              {tool === 'eraser' && <p className="hinweis">Der Radierer setzt Felder auf Ebene zurück.</p>}
+              {tool === 'eraser' && <p className="hint">Der Radierer setzt Felder auf Ebene zurück.</p>}
               {tool === 'zone' && <ZoneList map={map} active={activeZone} setActive={setActiveZone} change={(f) => change(f)} />}
               {tool === 'object' && (
                 <>
@@ -573,10 +573,10 @@ export function MapEditor({ images: images }: { contentVersion: number; images: 
                       </select>
                     </label>
                   )}
-                  {objectTemplate.kind === 'lever' && <p className="hinweis">Spieler können den Hebel umlegen; was er bewirkt, bestimmst du am Tisch.</p>}
-                  <p className="hinweis">Feld anklicken setzt das Objekt; ein Klick auf ein vorhandenes Objekt entfernt es.</p>
+                  {objectTemplate.kind === 'lever' && <p className="hint">Spieler können den Hebel umlegen; was er bewirkt, bestimmst du am Tisch.</p>}
+                  <p className="hint">Feld anklicken setzt das Objekt; ein Klick auf ein vorhandenes Objekt entfernt es.</p>
                   {map.objects.length > 0 && (
-                    <ul className="liste klein">
+                    <ul className="list small">
                       {map.objects.map((o) => (
                         <li key={`${o.tile}`}>
                           {o.name} [{o.tile[0]}, {o.tile[1]}]{o.closed ? ' · geschlossen' : ''}
@@ -604,9 +604,9 @@ export function MapEditor({ images: images }: { contentVersion: number; images: 
 
             <MapImage map={map} images={images} isNew={isNew} change={(f) => change(f)} setMessage={(t) => setMessage(t ? { text: t } : null)} />
 
-            <details className="panel klappe" open={!!templateUrl || undefined}>
+            <details className="panel fold" open={!!templateUrl || undefined}>
               <summary>Vorlagebild (zum Abpausen)</summary>
-              <p className="hinweis">
+              <p className="hint">
                 Ein Bild zum Abpausen, z. B. das SVG aus dem Vault{map.template ? ` (${map.template})` : ''}. Es bleibt in deinem Browser; gespeichert wird nur
                 die Ausrichtung.
               </p>
@@ -637,7 +637,7 @@ export function MapEditor({ images: images }: { contentVersion: number; images: 
               )}
             </details>
 
-            <details className="panel klappe">
+            <details className="panel fold">
               <summary>Beschreibung und Löschen</summary>
               <label>
                 Beschreibung (für die SL)
@@ -656,9 +656,9 @@ function ZoneLayer({ map: map, active: active }: { map: GameMap; active: string 
   return (
     <g pointerEvents="none">
       {map.zones.map((z) => (
-        <g key={z.id} className={`zone ${z.id === active ? 'aktiv' : ''}`} style={{ color: ZONE_COLOR[z.kind] }}>
+        <g key={z.id} className={`zone ${z.id === active ? 'active' : ''}`} style={{ color: ZONE_COLOR[z.kind] }}>
           {z.tiles.map(([x, y]) => (
-            <rect key={`${x},${y}`} x={x * Z + 3} y={y * Z + 3} width={Z - 6} height={Z - 6} className="zone-feld" />
+            <rect key={`${x},${y}`} x={x * Z + 3} y={y * Z + 3} width={Z - 6} height={Z - 6} className="zone-tile" />
           ))}
           {z.tiles[0] && (
             <text x={z.tiles[0][0] * Z + 4} y={z.tiles[0][1] * Z + 13} className="zone-text">
@@ -686,20 +686,20 @@ function ZoneList({
   const [kind, setKind] = useState<Zone['kind']>('start')
   const z = map.zones.find((z) => z.id === active)
   return (
-    <div className="aktionen">
-      <p className="hinweis">Zone wählen, dann Felder anklicken oder überstreichen (an/aus).</p>
-      <ul className="liste klein" role="radiogroup" aria-label="Zonen">
+    <div className="actions">
+      <p className="hint">Zone wählen, dann Felder anklicken oder überstreichen (an/aus).</p>
+      <ul className="list small" role="radiogroup" aria-label="Zonen">
         {map.zones.map((zz) => (
           <li key={zz.id}>
             <button
               role="radio"
               aria-checked={zz.id === active}
-              className={`zonen-knopf ${zz.id === active ? 'gewaehlt' : ''}`}
+              className={`zones-button ${zz.id === active ? 'selected' : ''}`}
               onClick={() => setActive(zz.id)}
             >
-              <span className="farbprobe" style={{ background: ZONE_COLOR[zz.kind] }} />
+              <span className="color-sample" style={{ background: ZONE_COLOR[zz.kind] }} />
               {zz.name}{' '}
-              <span className="hinweis">
+              <span className="hint">
                 ({ZONE_KINDS.find(([a]) => a === zz.kind)?.[1]}, {zz.tiles.length} Felder)
               </span>
             </button>
@@ -729,7 +729,7 @@ function ZoneList({
             </select>
           </label>
           <button
-            className="leise"
+            className="quiet"
             onClick={() => {
               change((k) => ({ ...k, zones: k.zones.filter((x) => x.id !== z.id) }))
               setActive(null)
@@ -740,7 +740,7 @@ function ZoneList({
         </div>
       )}
       <form
-        className="zeile"
+        className="line-row"
         onSubmit={(e) => {
           e.preventDefault()
           if (!name.trim()) return
@@ -778,7 +778,7 @@ function NewMap({ ids, onCreate: onCreate }: { ids: string[]; onCreate: (k: Game
   const id = idFromName(name || 'neue karte', ids)
   return (
     <form
-      className="aktionen"
+      className="actions"
       onSubmit={(e) => {
         e.preventDefault()
         onCreate(emptyMap(id, name.trim() || 'Neue Karte', Math.max(1, Math.min(80, width)), Math.max(1, Math.min(80, height)), reason))
@@ -789,7 +789,7 @@ function NewMap({ ids, onCreate: onCreate }: { ids: string[]; onCreate: (k: Game
         Name
         <input value={name} onChange={(e) => setName(e.target.value)} autoFocus />
       </label>
-      <p className="hinweis">
+      <p className="hint">
         ID: <code>{id}</code> (Dateiname, später nicht änderbar)
       </p>
       <div className="raster-2">
@@ -812,11 +812,11 @@ function NewMap({ ids, onCreate: onCreate }: { ids: string[]; onCreate: (k: Game
           ))}
         </select>
       </label>
-      <div className="knopf-reihe">
-        <button className="primaer" type="submit">
+      <div className="button-row">
+        <button className="primary" type="submit">
           Anlegen
         </button>
-        <button type="button" className="leise" onClick={() => setOpen(false)}>
+        <button type="button" className="quiet" onClick={() => setOpen(false)}>
           Abbrechen
         </button>
       </div>
@@ -825,7 +825,7 @@ function NewMap({ ids, onCreate: onCreate }: { ids: string[]; onCreate: (k: Game
 }
 
 function Resize({ onApply: onApply }: { onApply: (r: Edges, fill: string) => void }) {
-  const [r, setR] = useState<Edges>({ top: 0, bottom: 0, left: 0, rechts: 0 })
+  const [r, setR] = useState<Edges>({ top: 0, bottom: 0, left: 0, right: 0 })
   const [fill, setFill] = useState('abgrund')
   const tile = (k: keyof Edges, label: string) => (
     <label>
@@ -834,17 +834,17 @@ function Resize({ onApply: onApply }: { onApply: (r: Edges, fill: string) => voi
     </label>
   )
   return (
-    <details className="panel klappe">
+    <details className="panel fold">
       <summary>Größe ändern</summary>
-      <div className="aktionen">
-        <p className="hinweis">
+      <div className="actions">
+        <p className="hint">
           Positiv = Reihen/Spalten anfügen, negativ = abschneiden. Zonen, Objekte und die Gegner der Begegnungen auf dieser Karte wandern mit.
         </p>
         <div className="raster-2">
           {tile('top', 'Oben')}
           {tile('bottom', 'Unten')}
           {tile('left', 'Links')}
-          {tile('rechts', 'Rechts')}
+          {tile('right', 'Rechts')}
         </div>
         <label>
           Neue Felder
@@ -857,10 +857,10 @@ function Resize({ onApply: onApply }: { onApply: (r: Edges, fill: string) => voi
           </select>
         </label>
         <button
-          disabled={!r.top && !r.bottom && !r.left && !r.rechts}
+          disabled={!r.top && !r.bottom && !r.left && !r.right}
           onClick={() => {
             onApply(r, fill)
-            setR({ top: 0, bottom: 0, left: 0, rechts: 0 })
+            setR({ top: 0, bottom: 0, left: 0, right: 0 })
           }}
         >
           Anwenden
@@ -891,7 +891,7 @@ function TemplateSliders({
     </label>
   )
   return (
-    <div className="aktionen">
+    <div className="actions">
       <div className="raster-2">
         {num('x', 'Versatz x (Felder)', 0.25)}
         {num('y', 'Versatz y (Felder)', 0.25)}
@@ -910,12 +910,12 @@ function MapDelete({ id, onDeleted: onDeleted, setMessage: setMessage }: { id: s
   const [secure, setSecure] = useState(false)
   if (!secure)
     return (
-      <button className="leise" onClick={() => setSecure(true)}>
+      <button className="quiet" onClick={() => setSecure(true)}>
         Karte löschen …
       </button>
     )
   return (
-    <div className="knopf-reihe">
+    <div className="button-row">
       <span className="warn">Karte „{id}“ löschen? (Nicht rückgängig zu machen – vorher ggf. unter „Austausch“ exportieren.)</span>
       <button
         onClick={async () => {
@@ -930,7 +930,7 @@ function MapDelete({ id, onDeleted: onDeleted, setMessage: setMessage }: { id: s
       >
         Ja, löschen
       </button>
-      <button className="leise" onClick={() => setSecure(false)}>
+      <button className="quiet" onClick={() => setSecure(false)}>
         Abbrechen
       </button>
     </div>
@@ -954,17 +954,17 @@ function MapImage({
   const key = `karte_${map.id}`
   const here = !!images[key]
   return (
-    <details className="panel klappe" open={!!map.image || undefined}>
+    <details className="panel fold" open={!!map.image || undefined}>
       <summary>Kartenbild{map.image && here ? ' (an)' : ''}</summary>
-      <p className="hinweis">
+      <p className="hint">
         Ein gemaltes Bild der Karte (PNG, JPEG, WebP), z. B. aus einem Kartenprogramm. Es wird auf {widthOf(map)} × {heightOf(map)} Felder gestreckt, am besten
         hat es dasselbe Seitenverhältnis. Alle sehen es im Spiel; die Felder und ihre Regeln bleiben die aus dem Raster.
       </p>
       {isNew ? (
-        <p className="hinweis">Erst speichern, dann ein Bild hochladen.</p>
+        <p className="hint">Erst speichern, dann ein Bild hochladen.</p>
       ) : (
-        <div className="zeile">
-          <label className="knopf-datei">
+        <div className="line-row">
+          <label className="button-file">
             {here ? 'Bild ersetzen' : 'Bild hochladen'}
             <input
               type="file"
@@ -985,7 +985,7 @@ function MapImage({
           </label>
           {here && (
             <button
-              className="leise"
+              className="quiet"
               onClick={() =>
                 api
                   .deleteImage(key)

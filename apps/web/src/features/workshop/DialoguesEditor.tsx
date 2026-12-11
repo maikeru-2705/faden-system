@@ -39,13 +39,13 @@ export function DialoguesEditor({
   const name = (id: string | undefined) => (id ? (characters.find((f) => f.id === id)?.name ?? id) : 'Alle (allgemein)')
 
   return (
-    <div className="gespraeche-editor">
-      <p className="hinweis">
+    <div className="dialogues-editor">
+      <p className="hint">
         {hint ??
           'Läuft vor dem ersten Kampf eines Helden mit diesem Gegner in einer Begegnung, egal wer angreift. Ein Gespräch mit genau diesem Helden geht dem allgemeinen vor. „Held“ ist, wer gerade kämpft.'}
       </p>
       {value.map((g, i) => (
-        <fieldset key={g.withValue ?? '*'} className="gespraech-karte">
+        <fieldset key={g.withValue ?? '*'} className="dialogue-card">
           <legend>
             {enemyName} ↔ {name(g.withValue)}
           </legend>
@@ -66,7 +66,7 @@ export function DialoguesEditor({
             </select>
           </label>
           {g.rows.map((z, k) => (
-            <div key={k} className="gespraech-zeile">
+            <div key={k} className="dialogue-line-row">
               <select aria-label="Sprecher" value={z.speaker} onChange={(e) => changeLine(i, k, { ...z, speaker: e.target.value as Line['speaker'] })}>
                 <option value="enemy">{enemyName}</option>
                 <option value="hero">{g.withValue ? name(g.withValue) : 'Held'}</option>
@@ -78,34 +78,34 @@ export function DialoguesEditor({
                 placeholder="Was gesagt wird …"
                 onChange={(e) => changeLine(i, k, { ...z, text: e.target.value })}
               />
-              <div className="gespraech-zeile-knoepfe">
-                <button className="leise symbol" aria-label="Nach oben" disabled={k === 0} onClick={() => shift(i, k, -1)}>
+              <div className="dialogue-line-row-buttons">
+                <button className="quiet symbol" aria-label="Nach oben" disabled={k === 0} onClick={() => shift(i, k, -1)}>
                   ↑
                 </button>
-                <button className="leise symbol" aria-label="Nach unten" disabled={k === g.rows.length - 1} onClick={() => shift(i, k, 1)}>
+                <button className="quiet symbol" aria-label="Nach unten" disabled={k === g.rows.length - 1} onClick={() => shift(i, k, 1)}>
                   ↓
                 </button>
-                <button className="leise symbol" aria-label="Zeile entfernen" disabled={g.rows.length === 1} onClick={() => changeLine(i, k, null)}>
+                <button className="quiet symbol" aria-label="Zeile entfernen" disabled={g.rows.length === 1} onClick={() => changeLine(i, k, null)}>
                   <Symbol name="close" />
                 </button>
               </div>
             </div>
           ))}
-          <div className="knopf-reihe">
+          <div className="button-row">
             <button
-              className="leise"
+              className="quiet"
               onClick={() => change(i, { ...g, rows: [...g.rows, { speaker: g.rows.at(-1)?.speaker === 'enemy' ? 'hero' : 'enemy', text: '' }] })}
             >
               + Zeile
             </button>
-            <button className="leise" onClick={() => set(value.filter((_, j) => j !== i))}>
+            <button className="quiet" onClick={() => set(value.filter((_, j) => j !== i))}>
               Gespräch entfernen
             </button>
           </div>
         </fieldset>
       ))}
       {free.length > 0 && (
-        <div className="knopf-reihe">
+        <div className="button-row">
           <button
             onClick={() => {
               const f = free[0]!

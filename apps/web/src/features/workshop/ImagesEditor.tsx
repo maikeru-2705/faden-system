@@ -37,10 +37,10 @@ export function ImagesEditor({
     ['Gegnervorlagen', [...content.enemies.values()].map((g) => ({ key: enemyImageKey(g.id), name: g.name, abbreviation: g.name.slice(0, 2).toUpperCase() }))],
   ]
   return (
-    <main className="figuren-inhalt">
+    <main className="characters-content">
       <section className="panel">
         <h1>Bilder für die Kampfszene</h1>
-        <p className="hinweis">
+        <p className="hint">
           Je Figur oder Gegnervorlage ein Bild (PNG, JPEG, WebP oder GIF, bis 10 MB), z. B. die Ganzkörper-Bilder aus dem Vault (Art/Erben, Art/NPCs). Die
           Bilder liegen in daten/bilder/ auf deinem PC und gehen nur an angemeldete Spieler. Ohne Bild zeigt die Szene eine Silhouette mit Kürzel.
         </p>
@@ -51,15 +51,15 @@ export function ImagesEditor({
         .map(([trackTitle, list]) => (
           <section className="panel" key={trackTitle}>
             <h2>{trackTitle}</h2>
-            <div className="bilder-raster">
+            <div className="images-raster">
               {list.map((e) => {
                 const v = images[e.key]
                 return (
-                  <div key={e.key} className="bild-karte">
-                    <div className="bild-vorschau">{v ? <img src={`/api/images/${e.key}?v=${v}`} alt={e.name} /> : e.abbreviation}</div>
+                  <div key={e.key} className="image-card">
+                    <div className="image-preview">{v ? <img src={`/api/images/${e.key}?v=${v}`} alt={e.name} /> : e.abbreviation}</div>
                     <strong>{e.name}</strong>
-                    <div className="zeile bild-karte-knoepfe">
-                      <label className="knopf-datei">
+                    <div className="line-row image-card-buttons">
+                      <label className="button-file">
                         {v ? 'Bild ändern' : 'Bild wählen'}
                         <input
                           type="file"
@@ -79,7 +79,7 @@ export function ImagesEditor({
                         />
                       </label>
                       {v && (
-                        <button className="leise" onClick={() => api.deleteImage(e.key).catch((err) => setMessage((err as Error).message))}>
+                        <button className="quiet" onClick={() => api.deleteImage(e.key).catch((err) => setMessage((err as Error).message))}>
                           Entfernen
                         </button>
                       )}

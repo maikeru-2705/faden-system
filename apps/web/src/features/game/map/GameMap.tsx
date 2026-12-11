@@ -92,7 +92,7 @@ export function GameMap(p: Props) {
   const map = p.state.map ? content.maps.get(p.state.map) : undefined
   if (!map) {
     return (
-      <div className="karte-leer">
+      <div className="map-empty">
         <p>{p.emptyText}</p>
       </div>
     )
@@ -123,7 +123,7 @@ function MapSurface({
   const view = useMapView(width * Z, height * Z, { minWidth: 6 * Z })
   const frame = useRef<HTMLDivElement>(null)
   const [hover, setHover] = useState<{ x: number; y: number; px: number; py: number } | null>(null)
-  const [menuPos, setMenuPos] = useState<{ top: number; rechts: boolean } | null>(null)
+  const [menuPos, setMenuPos] = useState<{ top: number; right: boolean } | null>(null)
   // Exploration (E-132): hidden tiles; players see no units there
   const hidden = useMemo(() => hiddenTiles(content, gameState), [gameState])
   // Tiles keep their memo only with a handler that does not change on every render of the game screen
@@ -141,7 +141,7 @@ function MapSurface({
     pt.x = (menu.x + 0.5) * Z
     pt.y = menu.y * Z
     const p = pt.matrixTransform(m)
-    setMenuPos({ top: Math.max(60, Math.min(r.height - 260, p.y - r.top - 20)), rechts: p.x - r.left < r.width / 2 })
+    setMenuPos({ top: Math.max(60, Math.min(r.height - 260, p.y - r.top - 20)), right: p.x - r.left < r.width / 2 })
   }, [menu, view.viewBox, view.svgRef])
 
   const hoverUnit = hover ? units.find((e) => e.x === hover.x && e.y === hover.y) : undefined
@@ -149,10 +149,10 @@ function MapSurface({
   const hoverTerrain = hover ? terrainAt(content, map, hover.x, hover.y) : undefined
 
   return (
-    <div className="karte-rahmen" ref={frame}>
+    <div className="map-frame" ref={frame}>
       <svg
         ref={view.svgRef}
-        className="karte"
+        className="map"
         viewBox={view.viewBox}
         role="img"
         aria-label={`Karte ${map.name}, ${width} mal ${height} Felder`}
@@ -177,7 +177,7 @@ function MapSurface({
         {isGm &&
           [...hidden].map((k) => {
             const [x, y] = k.split(',').map(Number) as [number, number]
-            return <rect key={`n${k}`} className="nebel-sl" x={x * Z} y={y * Z} width={Z} height={Z} pointerEvents="none" />
+            return <rect key={`n${k}`} className="fog-gm" x={x * Z} y={y * Z} width={Z} height={Z} pointerEvents="none" />
           })}
 
         {targetZones.flatMap((z) =>
@@ -191,7 +191,7 @@ function MapSurface({
           w.tiles.map((k) => {
             const [x, y] = k.split(',').map(Number) as [number, number]
             return (
-              <rect key={`w${w.id}${k}`} className="wolke" x={x * Z} y={y * Z} width={Z} height={Z} pointerEvents="none">
+              <rect key={`w${w.id}${k}`} className="cloud" x={x * Z} y={y * Z} width={Z} height={Z} pointerEvents="none">
                 <title>{`Kristallwolke (${w.source}) bis Ende Runde ${w.untilRound}: Erstarrung beim Betreten und zu Phasenbeginn, Treffer −10`}</title>
               </rect>
             )
@@ -203,7 +203,7 @@ function MapSurface({
           a.tiles.map((k) => {
             const [x, y] = k.split(',').map(Number) as [number, number]
             return (
-              <rect key={`a${a.id}${k}`} className="angekuendigt" x={x * Z + 1} y={y * Z + 1} width={Z - 2} height={Z - 2} pointerEvents="none">
+              <rect key={`a${a.id}${k}`} className="announced" x={x * Z + 1} y={y * Z + 1} width={Z - 2} height={Z - 2} pointerEvents="none">
                 <title>{`Angekündigt: ${content.abilities.get(a.ability)?.name ?? a.ability} (${gameState.units[a.from]?.name ?? ''}) – trifft in der nächsten Gegnerphase`}</title>
               </rect>
             )
@@ -219,7 +219,7 @@ function MapSurface({
             const y = o.tile[1] * Z
             const closed = o.kind === 'door' ? o.closed && !open : !open
             return (
-              <g key={`o${o.tile}`} className={`objekt ${o.kind} ${closed ? 'zu' : 'offen'}`} pointerEvents="none">
+              <g key={`o${o.tile}`} className={`object ${o.kind} ${closed ? 'closed' : 'open'}`} pointerEvents="none">
                 {o.kind === 'door' &&
                   (closed ? (
                     <rect x={x + 3} y={y + Z / 2 - 6} width={Z - 6} height={12} rx={2} />
@@ -228,20 +228,20 @@ function MapSurface({
                   ))}
                 {o.kind === 'chest' && <rect x={x + 9} y={y + 13} width={Z - 18} height={Z - 22} rx={3} />}
                 {o.kind === 'lever' && <line x1={x + Z / 2} y1={y + Z - 8} x2={closed ? x + 10 : x + Z - 10} y2={y + 9} />}
-                {o.locked && closed && <circle cx={x + Z - 8} cy={y + 8} r={4} className="schloss-punkt" />}
+                {o.locked && closed && <circle cx={x + Z - 8} cy={y + 8} r={4} className="lock-dot" />}
               </g>
             )
           })}
 
-        {[...areas.threat].map((k) => overlay(k, 'bereich-bedrohung', onTile))}
-        {[...(areas.healing ?? [])].filter((k) => !areas.movement.has(k) && !areas.attack.has(k)).map((k) => overlay(k, 'bereich-healing', onTile))}
-        {[...areas.attack].filter((k) => !areas.movement.has(k)).map((k) => overlay(k, 'bereich-angriff', onTile))}
-        {!areas.withoutColor && [...areas.movement].map((k) => overlay(k, 'bereich-movement', onTile))}
-        {[...areas.targets].map((k) => overlay(k, 'bereich-target', onTile))}
-        {(preview ?? []).map((k) => overlay(k, 'bereich-gambit', onTile))}
+        {[...areas.threat].map((k) => overlay(k, 'area-threat', onTile))}
+        {[...(areas.healing ?? [])].filter((k) => !areas.movement.has(k) && !areas.attack.has(k)).map((k) => overlay(k, 'area-healing', onTile))}
+        {[...areas.attack].filter((k) => !areas.movement.has(k)).map((k) => overlay(k, 'area-attack', onTile))}
+        {!areas.withoutColor && [...areas.movement].map((k) => overlay(k, 'area-movement', onTile))}
+        {[...areas.targets].map((k) => overlay(k, 'area-target', onTile))}
+        {(preview ?? []).map((k) => overlay(k, 'area-gambit', onTile))}
 
         {ghosts.map((e) => (
-          <Marker key={`geist-${e.id}`} e={e} selected={false} controllable={false} fading image={images[imageKey(e)]} hits={hits?.[e.id]} onClick={() => {}} />
+          <Marker key={`ghost-${e.id}`} e={e} selected={false} controllable={false} fading image={images[imageKey(e)]} hits={hits?.[e.id]} onClick={() => {}} />
         ))}
         {units.map((e) => (
           <Marker
@@ -256,7 +256,7 @@ function MapSurface({
         ))}
         {hover && (
           <rect
-            className={`karte-zeiger ${areas.withoutColor ? (areas.movement.has(`${hover.x},${hover.y}`) ? 'target' : 'gesperrt') : ''}`}
+            className={`map-pointer ${areas.withoutColor ? (areas.movement.has(`${hover.x},${hover.y}`) ? 'target' : 'locked') : ''}`}
             x={hover.x * Z}
             y={hover.y * Z}
             width={Z}
@@ -267,7 +267,7 @@ function MapSurface({
       </svg>
 
       {/* Toolbar and quick select on the map */}
-      <div className="karte-werkzeuge" role="toolbar" aria-label="Kartenansicht">
+      <div className="map-tools" role="toolbar" aria-label="Kartenansicht">
         <button className="symbol" onClick={view.zoomIn} aria-label="Hineinzoomen" title="Hineinzoomen (Mausrad)">
           <Symbol name="plus" />
         </button>
@@ -278,7 +278,7 @@ function MapSurface({
           <Symbol name="fit" />
         </button>
         <button
-          className={`symbol ${showThreat ? 'aktiv' : ''}`}
+          className={`symbol ${showThreat ? 'active' : ''}`}
           aria-pressed={showThreat}
           onClick={() => setShowThreat(!showThreat)}
           aria-label="Bedrohung der Gegner zeigen"
@@ -288,9 +288,9 @@ function MapSurface({
         </button>
       </div>
       {own.length > 0 && (
-        <div className="karte-eigene" aria-label="Eigene Einheiten">
+        <div className="map-own" aria-label="Eigene Einheiten">
           {own.map((e) => (
-            <button key={e.id} className={`chip-einheit ${e.id === selection ? 'gewaehlt' : ''} ${e.hasActed ? 'fertig' : ''}`} onClick={() => onUnit(e.id)}>
+            <button key={e.id} className={`chip-unit ${e.id === selection ? 'selected' : ''} ${e.hasActed ? 'finished' : ''}`} onClick={() => onUnit(e.id)}>
               <span className="chip-name">{e.name}</span>
               <span className="chip-hp">
                 <span style={{ width: `${Math.max(0, (e.hp / e.maxHp) * 100)}%` }} />
@@ -300,34 +300,34 @@ function MapSurface({
         </div>
       )}
       {hover && !menu && (
-        <div className="karte-hinweis" style={{ left: hover.px + 14, top: hover.py + 14 }} role="tooltip">
+        <div className="map-hint" style={{ left: hover.px + 14, top: hover.py + 14 }} role="tooltip">
           {hoverUnit && (
-            <div className={`hinweis-einheit ${hoverUnit.side}`}>
+            <div className={`hint-unit ${hoverUnit.side}`}>
               <strong>{hoverUnit.name}</strong> {hoverUnit.hp}/{hoverUnit.maxHp} HP
               {hoverUnit.torpor > 0 && ` · Erstarrung ${hoverUnit.torpor} (${torporEffect(hoverUnit.torpor)})`}
               {hoverUnit.downed && ' · am Boden'}
               {hoverUnit.barrier &&
                 ` · Kreise ${hoverUnit.barrier.circles}${hoverUnit.barrier.sealed ? ' (versiegelt)' : ` · äußerer ${hoverUnit.barrier.points}/${hoverUnit.barrier.max}`}`}
               {(hoverUnit.statuses ?? []).map((z) => (
-                <div key={z.kind} className={`hinweis-zustand z-${z.kind}`}>
+                <div key={z.kind} className={`hint-state z-${z.kind}`}>
                   {STATUS_NAME[z.kind]}: {STATUS_TEXT[z.kind]}
                   {z.until ? ` (bis Ende ${z.until.phase === 'player' ? 'Spieler' : 'Gegner'}phase R${z.until.round})` : ''}
                 </div>
               ))}
-              {(hoverUnit.rest ?? 0) > 0 && hoverUnit.hasActed && <div className="hinweis">kann noch {hoverUnit.rest} Felder ziehen</div>}
+              {(hoverUnit.rest ?? 0) > 0 && hoverUnit.hasActed && <div className="hint">kann noch {hoverUnit.rest} Felder ziehen</div>}
             </div>
           )}
-          <div className="hinweis-gelaende">
-            <span className="farbprobe" style={{ background: TERRAIN_STYLE[hoverTerrain?.id ?? 'ebene']?.fill }} />
+          <div className="hint-terrain">
+            <span className="color-sample" style={{ background: TERRAIN_STYLE[hoverTerrain?.id ?? 'ebene']?.fill }} />
             {hoverTerrain?.name ?? '?'}{' '}
-            <span className="hinweis">
+            <span className="hint">
               [{hover.x}, {hover.y}]
             </span>
-            {isGm && hidden.has(`${hover.x},${hover.y}`) && <span className="hinweis"> · verdeckt</span>}
-            {gameState.clouds?.some((w) => w.tiles.includes(`${hover.x},${hover.y}`)) && <span className="hinweis-zustand"> · Kristallwolke</span>}
+            {isGm && hidden.has(`${hover.x},${hover.y}`) && <span className="hint"> · verdeckt</span>}
+            {gameState.clouds?.some((w) => w.tiles.includes(`${hover.x},${hover.y}`)) && <span className="hint-state"> · Kristallwolke</span>}
           </div>
           {hoverTerrain && (hoverTerrain.bonus.avoid || hoverTerrain.bonus.def || hoverTerrain.bonus.res) ? (
-            <div className="hinweis">
+            <div className="hint">
               {[
                 hoverTerrain.bonus.avoid ? `Ausweichen ${plus(hoverTerrain.bonus.avoid)}` : '',
                 hoverTerrain.bonus.def ? `Def ${plus(hoverTerrain.bonus.def)}` : '',
@@ -340,7 +340,7 @@ function MapSurface({
         </div>
       )}
       {menu && menuPos && (
-        <div className={`karte-menue ${menuPos.rechts ? 'rechts' : 'links'}`} style={{ top: menuPos.top }}>
+        <div className={`map-menu ${menuPos.right ? 'right' : 'left'}`} style={{ top: menuPos.top }}>
           {menu.content}
         </div>
       )}
@@ -377,13 +377,13 @@ function Marker({
 }) {
   const share = Math.max(0, Math.min(1, e.hp / e.maxHp))
   const classId = [
-    'marke',
+    'marker',
     e.side,
-    e.hasActed ? 'fertig' : '',
-    e.downed ? 'am-boden' : '',
-    selected ? 'gewaehlt' : '',
-    controllable ? 'steuerbar' : '',
-    fading ? 'vergeht' : '',
+    e.hasActed ? 'finished' : '',
+    e.downed ? 'downed' : '',
+    selected ? 'selected' : '',
+    controllable ? 'controllable' : '',
+    fading ? 'fading' : '',
   ].join(' ')
   const c = Z / 2
   const clipId = `clip-${fading ? 'g' : ''}${e.id.replace(/[^a-z0-9]/gi, '')}`
@@ -406,7 +406,7 @@ function Marker({
       aria-label={fading ? undefined : `${e.name}, ${e.hp} von ${e.maxHp} HP`}
     >
       <title>{`${e.name} – ${e.hp}/${e.maxHp} HP${e.torpor ? ` · Erstarrung ${e.torpor}` : ''}`}</title>
-      <circle cx={c} cy={c - 2} r={15} className="marke-kreis" />
+      <circle cx={c} cy={c - 2} r={15} className="marker-ring" />
       {image ? (
         <>
           <clipPath id={clipId}>
@@ -423,17 +423,17 @@ function Marker({
           />
         </>
       ) : (
-        <text x={c} y={c + 2} className="marke-text">
+        <text x={c} y={c + 2} className="marker-text">
           {e.abbreviation}
         </text>
       )}
-      <rect x={5} y={Z - 7} width={Z - 10} height={4} className="hp-hinten" />
-      <rect x={5} y={Z - 7} width={(Z - 10) * share} height={4} className="hp-vorn" />
+      <rect x={5} y={Z - 7} width={Z - 10} height={4} className="hp-rear" />
+      <rect x={5} y={Z - 7} width={(Z - 10) * share} height={4} className="hp-front" />
       {Array.from({ length: e.torpor }, (_, i) => (
-        <circle key={i} cx={6 + i * 6} cy={6} r={2.5} className="erstarrung-punkt" />
+        <circle key={i} cx={6 + i * 6} cy={6} r={2.5} className="torpor-dot" />
       ))}
       {e.carries && (
-        <g className="traegt-marke">
+        <g className="carrying-marker">
           <title>trägt jemanden</title>
           <circle cx={Z - 7} cy={Z - 14} r={6} />
           <text x={Z - 7} y={Z - 13}>
@@ -442,15 +442,15 @@ function Marker({
         </g>
       )}
       {hits && (
-        <g key={hits.n} className={`treffer ${hits.crit ? 'krit' : ''} ${hits.text === 'Verfehlt' ? 'verfehlt' : ''}`} pointerEvents="none">
-          <circle cx={c} cy={c - 2} r={16} className="treffer-blitz" />
-          <text x={c} y={4} className="treffer-zahl">
+        <g key={hits.n} className={`hit ${hits.crit ? 'crit' : ''} ${hits.text === 'Verfehlt' ? 'missed' : ''}`} pointerEvents="none">
+          <circle cx={c} cy={c - 2} r={16} className="hit-flash" />
+          <text x={c} y={4} className="hit-number">
             {hits.text}
           </text>
         </g>
       )}
       {(e.statuses ?? []).slice(0, 3).map((z, i) => (
-        <g key={z.kind} className={`zustand-marke z-${z.kind}`} transform={`translate(${Z - 8 - i * 11}, 8)`}>
+        <g key={z.kind} className={`state-marker z-${z.kind}`} transform={`translate(${Z - 8 - i * 11}, 8)`}>
           <title>{STATUS_NAME[z.kind]}</title>
           <circle r={5.5} />
           <text y={0.5}>{STATUS_ABBREVIATIONS[z.kind]}</text>

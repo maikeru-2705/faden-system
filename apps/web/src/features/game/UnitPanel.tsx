@@ -67,18 +67,18 @@ export function UnitPanel({
 
   return (
     <section className="panel" aria-label={`Einheit ${e.name}`}>
-      <header className="panel-kopf">
-        <h2 className={`einheit-name ${e.side}`}>{e.name}</h2>
+      <header className="panel-header">
+        <h2 className={`unit-name ${e.side}`}>{e.name}</h2>
         <span className="status">{shortStatus(e)}</span>
         {details && (
-          <button className="leise klein" title="Werte, Zustände, Fähigkeiten, Techniken, Inventar (Taste R)" onClick={details}>
+          <button className="quiet small" title="Werte, Zustände, Fähigkeiten, Techniken, Inventar (Taste R)" onClick={details}>
             <Symbol name="person" /> Status
           </button>
         )}
       </header>
-      <dl className="werte-zeile">
+      <dl className="stats-line-row">
         <div>
-          <dt className="erklaert" title={STAT_EXPLANATION.hp}>
+          <dt className="explained" title={STAT_EXPLANATION.hp}>
             HP
           </dt>
           <dd>
@@ -86,7 +86,7 @@ export function UnitPanel({
           </dd>
         </div>
         <div>
-          <dt className="erklaert" title={torporTooltip(e.torpor)}>
+          <dt className="explained" title={torporTooltip(e.torpor)}>
             Erstarrung
           </dt>
           <dd title={torporTooltip(e.torpor)}>{e.torpor}</dd>
@@ -104,7 +104,7 @@ export function UnitPanel({
       </dl>
 
       {controllable && (
-        <div className="aktionen">
+        <div className="actions">
           <label>
             Waffe
             <select value={e.weapon} onChange={(ev) => execute({ type: 'switch_weapon', id: e.id, weapon: ev.target.value })}>
@@ -131,13 +131,13 @@ export function UnitPanel({
           )}
 
           {free && (
-            <p className="hinweis">
+            <p className="hint">
               Erkundung: ein Feld anklicken zum Ziehen (unter der Maus blau = geht, rot gestrichelt = gesperrt). Gegenstände benutzen und tauschen geht auch
               hier.
             </p>
           )}
           {!free && !e.hasActed && canAct(e) && (
-            <p className="hinweis">
+            <p className="hint">
               {e.hasMoved
                 ? 'Bewegt. Jetzt eine Aktion wählen oder warten.'
                 : 'Blaues Feld anklicken zum Bewegen, rot markierten Gegner anklicken zum Angreifen.'}
@@ -147,22 +147,22 @@ export function UnitPanel({
           {fc && typeof fc === 'string' && <p className="warn">{fc}</p>}
           {fc && typeof fc !== 'string' && targetUnitOf && <ForecastBox fc={fc} a={e} d={targetUnitOf} art={art || null} />}
           {fc && typeof fc !== 'string' && targetUnitOf && (
-            <div className="knopf-reihe">
+            <div className="button-row">
               <button
-                className="primaer"
+                className="primary"
                 disabled={!may}
                 onClick={() => execute({ type: 'attack', id: e.id, target: targetUnitOf.id, ...(art ? { art: art } : {}) }).then(() => setTarget(null))}
               >
                 {art ? `${artName(art)} einsetzen` : 'Angreifen'}
               </button>
-              <button className="leise" onClick={() => setTarget(null)}>
+              <button className="quiet" onClick={() => setTarget(null)}>
                 Abbrechen
               </button>
             </div>
           )}
 
           {!free && (
-            <div className="knopf-reihe">
+            <div className="button-row">
               {healTargets.map((h) => (
                 <button
                   key={`${h.staff}${h.target.id}`}
@@ -191,7 +191,7 @@ export function UnitPanel({
 
 export function ForecastBox({ fc, a, d, art: art }: { fc: Forecast; a: UnitState; d: UnitState; art: string | null }) {
   const line = (label: string, l: string, r: string) => (
-    <div className="fc-zeile">
+    <div className="fc-line-row">
       <span className="fc-l">{l}</span>
       <span className="fc-label">{label}</span>
       <span className="fc-r">{r}</span>
@@ -203,10 +203,10 @@ export function ForecastBox({ fc, a, d, art: art }: { fc: Forecast; a: UnitState
     `${s.damage}${s.strikes > 1 ? ` ×${s.strikes}` : ''}${s.attacks === 2 ? (s.sequence && s.sequence.damage !== s.damage ? ` (+${s.sequence.damage})` : ' (+)') : ''}`
   const hits = (s: typeof fc.attacker) => `${s.hit} %${s.attacks === 2 && s.sequence && s.sequence.hit !== s.hit ? ` / ${s.sequence.hit} %` : ''}`
   return (
-    <div className="vorhersage" aria-label="Vorhersage">
-      <div className="fc-kopf">
-        <span className="spieler-farbe">{a.name}</span>
-        <span className="gegner-farbe">{d.name}</span>
+    <div className="forecast" aria-label="Vorhersage">
+      <div className="fc-header">
+        <span className="player-color">{a.name}</span>
+        <span className="enemy-color">{d.name}</span>
       </div>
       {line('HP', String(a.hp), String(d.hp))}
       {line('Schaden', damage(fc.attacker), df ? damage(df) : '–')}
@@ -216,12 +216,12 @@ export function ForecastBox({ fc, a, d, art: art }: { fc: Forecast; a: UnitState
         const l = fc.attacker.status?.find((z) => hitStatus(z) === name)
         const r = df?.status?.find((z) => hitStatus(z) === name)
         return (
-          <div key={name} className="fc-zustand">
+          <div key={name} className="fc-state">
             {line(name, l ? `${l.chance} %` : '–', r ? `${r.chance} %` : '–')}
           </div>
         )
       })}
-      <p className="fc-fuss">
+      <p className="fc-footer">
         {art ? `${artName(art)} · ` : ''}
         {fc.attacker.artProc ? `Auslöser ${fc.attacker.artProc.chance} %: Angriff +${fc.attacker.artProc.atk} · ` : ''}
         {fc.attacker.effectiveness > 1 ? 'effektiv · ' : ''}

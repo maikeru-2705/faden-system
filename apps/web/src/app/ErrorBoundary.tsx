@@ -30,10 +30,10 @@ export class ErrorBoundary extends Component<Props, { error: Error | null }> {
     if (typeof fallback === 'function') return fallback(error, this.reset)
     if (fallback !== undefined) return fallback
     return (
-      <div className="fehlerseite" role="alert">
+      <div className="error-page" role="alert">
         <h1>Etwas ist schiefgelaufen</h1>
         <p>Die Ansicht ist abgestürzt. Das Spiel auf dem Server läuft weiter – nach dem Neuladen geht es an derselben Stelle weiter.</p>
-        <button className="primaer" onClick={() => location.reload()}>
+        <button className="primary" onClick={() => location.reload()}>
           Neu laden
         </button>
         <details>

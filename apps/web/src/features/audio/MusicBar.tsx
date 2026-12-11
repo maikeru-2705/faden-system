@@ -24,13 +24,13 @@ export function MusicBar({ music: music, clockOffset: clockOffset, isGm: isGm, m
   const z = music.status
   const off = async (a: MusicAction) => message(await musicCommand(a))
   return (
-    <div className="musik-leiste" role="group" aria-label="Musik">
+    <div className="music-strip" role="group" aria-label="Musik">
       {w.blocked && w.running && (
-        <button className="ton-an" onClick={w.tonAn}>
+        <button className="tone-on" onClick={w.tonAn}>
           🔊 Ton an
         </button>
       )}
-      <span className={`musik-titel ${w.running ? 'laeuft' : ''}`} title={w.title ? `${w.title.name} (${w.title.list})` : 'Keine Musik'}>
+      <span className={`music-title ${w.running ? 'running' : ''}`} title={w.title ? `${w.title.name} (${w.title.list})` : 'Keine Musik'}>
         ♪ {w.title ? w.title.name : 'Stille'}
         {w.title && !w.running ? ' (Pause)' : ''}
       </span>
@@ -64,7 +64,7 @@ export function MusicBar({ music: music, clockOffset: clockOffset, isGm: isGm, m
         {w.muted || w.volume === 0 ? '🔇' : '🔈'}
       </button>
       <input
-        className="lautstaerke"
+        className="volume"
         type="range"
         min={0}
         max={1}
@@ -166,23 +166,23 @@ function MusicWindow({
   }
 
   return (
-    <div className="musik-hintergrund" onClick={close}>
-      <aside className="musik-fenster" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="musik-titel" onClick={(e) => e.stopPropagation()}>
-        <header className="musik-kopf">
-          <h2 id="musik-titel">Musik</h2>
-          <button className="leise" onClick={close} aria-label="Schließen">
+    <div className="music-backdrop" onClick={close}>
+      <aside className="music-window" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="music-title" onClick={(e) => e.stopPropagation()}>
+        <header className="music-header">
+          <h2 id="music-title">Musik</h2>
+          <button className="quiet" onClick={close} aria-label="Schließen">
             ✕
           </button>
         </header>
 
         <section className="panel">
-          <p className="musik-jetzt">
+          <p className="music-now">
             {trackTitle ? (
               <>
-                <strong>{trackTitle.name}</strong> <span className="hinweis">· {trackTitle.list}</span>
+                <strong>{trackTitle.name}</strong> <span className="hint">· {trackTitle.list}</span>
               </>
             ) : (
-              <span className="hinweis">Es läuft nichts.</span>
+              <span className="hint">Es läuft nichts.</span>
             )}
           </p>
           {trackTitle && (
@@ -204,8 +204,8 @@ function MusicWindow({
               />
             </label>
           )}
-          <div className="knopf-reihe">
-            <button className="primaer" onClick={() => off({ kind: running ? 'pause' : 'resume' })} disabled={music.title.length === 0}>
+          <div className="button-row">
+            <button className="primary" onClick={() => off({ kind: running ? 'pause' : 'resume' })} disabled={music.title.length === 0}>
               {running ? '❚❚ Pause' : '▶ Abspielen'}
             </button>
             <button onClick={() => off({ kind: 'next' })} disabled={music.title.length === 0}>
@@ -215,7 +215,7 @@ function MusicWindow({
               ⏹ Stopp
             </button>
           </div>
-          <div className="zeile">
+          <div className="line-row">
             <label className="check">
               <input type="checkbox" checked={random} onChange={(e) => off({ kind: 'shuffle', on: e.target.checked })} /> Zufall
             </label>
@@ -231,8 +231,8 @@ function MusicWindow({
           <h2>Hochladen</h2>
           <label>
             In die Liste
-            <input list="musik-listen" value={list} onChange={(e) => setList(e.target.value)} />
-            <datalist id="musik-listen">
+            <input list="music-lists" value={list} onChange={(e) => setList(e.target.value)} />
+            <datalist id="music-lists">
               {allLists.map((l) => (
                 <option key={l} value={l} />
               ))}
@@ -245,11 +245,11 @@ function MusicWindow({
             aria-label="Musikdateien wählen"
             onChange={(e) => e.target.files && upload(e.target.files)}
           />
-          <p className="hinweis">
+          <p className="hint">
             MP3, OGG/Opus, M4A, WAV oder FLAC, je bis 60 MB. Die Dateien liegen auf deinem PC in daten/musik/ und gehen nur an angemeldete Spieler.
           </p>
           {status.length > 0 && (
-            <ul className="liste klein">
+            <ul className="list small">
               {status.map((s, i) => (
                 <li key={i}>{s}</li>
               ))}
@@ -259,17 +259,17 @@ function MusicWindow({
 
         {listen.length === 0 ? (
           <section className="panel">
-            <p className="hinweis">Noch keine Musik. Oben Dateien wählen.</p>
+            <p className="hint">Noch keine Musik. Oben Dateien wählen.</p>
           </section>
         ) : (
           listen.map(([name, trackList]) => (
             <section className="panel" key={name}>
               <h2>
-                {name} <span className="hinweis">({trackList.length})</span>
+                {name} <span className="hint">({trackList.length})</span>
               </h2>
-              <ul className="liste musik-titelliste">
+              <ul className="list music-title-list">
                 {trackList.map((t) => (
-                  <li key={t.id} className={t.id === trackTitle?.id ? 'aktiv' : ''}>
+                  <li key={t.id} className={t.id === trackTitle?.id ? 'active' : ''}>
                     <button className="symbol" onClick={() => off({ kind: 'play', title: t.id })} aria-label={`${t.name} abspielen`} title="Abspielen">
                       ▶
                     </button>
@@ -285,11 +285,11 @@ function MusicWindow({
                         </option>
                       ))}
                     </select>
-                    <span className="hinweis zahl">{mmss(t.duration)}</span>
+                    <span className="hint number">{mmss(t.duration)}</span>
                     {remove === t.id ? (
                       <button onClick={() => api.deleteMusic(t.id).finally(() => setRemove(null))}>Löschen?</button>
                     ) : (
-                      <button className="leise symbol" onClick={() => setRemove(t.id)} aria-label={`${t.name} löschen`} title="Löschen">
+                      <button className="quiet symbol" onClick={() => setRemove(t.id)} aria-label={`${t.name} löschen`} title="Löschen">
                         ✕
                       </button>
                     )}

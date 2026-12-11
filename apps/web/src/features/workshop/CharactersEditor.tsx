@@ -334,23 +334,23 @@ export function CharactersEditor({
   const problemSections = new Set(problemList.map((p) => sectionOfProblem(kind, p)))
 
   return (
-    <main className="figuren-werkstatt">
-      <section className="panel figuren-werkstatt-liste">
-        <div className="faeh-suche">
+    <main className="characters-workshop">
+      <section className="panel characters-workshop-list">
+        <div className="ability-search">
           <input type="search" placeholder="Alle Figuren durchsuchen …" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Suchen" />
         </div>
         {/* Player characters: fixed group at the top (creation, approval, sheet) */}
-        <div className="kategorie-gruppe" style={{ '--kat': 'var(--spieler)' } as CSSProperties}>
-          <div className="kategorie-kopf">
-            <button className="kategorie-umschalter" aria-expanded={!closed.has('__spieler')} onClick={() => toggle('__spieler')}>
-              <span className="kategorie-pfeil" aria-hidden="true">
+        <div className="category-group" style={{ '--category': 'var(--player)' } as CSSProperties}>
+          <div className="category-header">
+            <button className="category-toggle" aria-expanded={!closed.has('__spieler')} onClick={() => toggle('__spieler')}>
+              <span className="category-pointer-arrow" aria-hidden="true">
                 {closed.has('__spieler') ? '▸' : '▾'}
               </span>
-              <span className="kategorie-name">Spielerfiguren</span>
-              <span className="kategorie-zahl">{Object.keys(gameState.characters).length}</span>
+              <span className="category-name">Spielerfiguren</span>
+              <span className="category-number">{Object.keys(gameState.characters).length}</span>
             </button>
             <button
-              className="leise symbol"
+              className="quiet symbol"
               title="Neue Spielerfigur erschaffen"
               aria-label="Neue Spielerfigur"
               disabled={changed}
@@ -360,20 +360,20 @@ export function CharactersEditor({
             </button>
           </div>
           {!closed.has('__spieler') && (
-            <ul className="werkstatt-eintraege">
+            <ul className="workshop-entries">
               {playerCharacters.length === 0 && (
-                <li className="hinweis klein kategorie-leer">
+                <li className="hint small category-empty">
                   {search ? 'Kein Treffer.' : 'Noch keine. Spieler erschaffen ihre Figuren selbst und reichen sie ein.'}
                 </li>
               )}
               {playerCharacters.map((x) => (
                 <li key={x.id}>
-                  <button className={`faeh-eintrag ${x.id === player ? 'gewaehlt' : ''}`} disabled={changed} onClick={() => choosePlayer(x.id)}>
-                    <span className="faeh-eintrag-kopf">
+                  <button className={`ability-entry ${x.id === player ? 'selected' : ''}`} disabled={changed} onClick={() => choosePlayer(x.id)}>
+                    <span className="ability-entry-header">
                       <strong>{x.creation.name}</strong>
-                      {x.status !== 'released' && <span className="abzeichen gold">{x.status === 'submitted' ? 'wartet' : 'zurück'}</span>}
+                      {x.status !== 'released' && <span className="badge gold">{x.status === 'submitted' ? 'wartet' : 'zurück'}</span>}
                     </span>
-                    <span className="faeh-eintrag-text">
+                    <span className="ability-entry-text">
                       {[x.status === 'released' ? `${content.classes.get(x.classId)?.name ?? ''} · Stufe ${x.level}` : null, x.ownerName]
                         .filter(Boolean)
                         .join(' · ')}
@@ -385,22 +385,22 @@ export function CharactersEditor({
           )}
         </div>
         {groups.map(({ k, entries: entries, total: total }) => (
-          <div key={k.id} className="kategorie-gruppe" style={{ '--kat': k.color } as CSSProperties}>
-            <div className="kategorie-kopf">
-              <button className="kategorie-umschalter" aria-expanded={!closed.has(k.id)} onClick={() => toggle(k.id)}>
-                <span className="kategorie-pfeil" aria-hidden="true">
+          <div key={k.id} className="category-group" style={{ '--category': k.color } as CSSProperties}>
+            <div className="category-header">
+              <button className="category-toggle" aria-expanded={!closed.has(k.id)} onClick={() => toggle(k.id)}>
+                <span className="category-pointer-arrow" aria-hidden="true">
                   {closed.has(k.id) ? '▸' : '▾'}
                 </span>
-                <span className="kategorie-name">{k.name}</span>
-                <span className="kategorie-zahl" title={k.kind === 'character' ? 'Figuren' : 'Gegnervorlagen'}>
+                <span className="category-name">{k.name}</span>
+                <span className="category-number" title={k.kind === 'character' ? 'Figuren' : 'Gegnervorlagen'}>
                   {total}
                 </span>
               </button>
-              <button className="leise symbol" title={`Neu in „${k.name}“`} aria-label={`Neu in ${k.name}`} disabled={changed} onClick={() => create(k)}>
+              <button className="quiet symbol" title={`Neu in „${k.name}“`} aria-label={`Neu in ${k.name}`} disabled={changed} onClick={() => create(k)}>
                 <Symbol name="plus" />
               </button>
               <button
-                className="leise symbol"
+                className="quiet symbol"
                 title="Kategorie bearbeiten"
                 aria-label={`${k.name} bearbeiten`}
                 aria-pressed={catEditing === k.id}
@@ -411,26 +411,26 @@ export function CharactersEditor({
             </div>
             {catEditing === k.id && <CategoryForm k={k} count={total} all={categories} done={() => setCatEditing(null)} report={setMessage} />}
             {!closed.has(k.id) && (
-              <ul className="werkstatt-eintraege">
-                {entries.length === 0 && <li className="hinweis klein kategorie-leer">{search ? 'Kein Treffer.' : 'Leer – mit + etwas anlegen.'}</li>}
+              <ul className="workshop-entries">
+                {entries.length === 0 && <li className="hint small category-empty">{search ? 'Kein Treffer.' : 'Leer – mit + etwas anlegen.'}</li>}
                 {entries.map((x) => {
                   const a: Kind = k.kind === 'character' ? 'characters' : 'enemies'
                   const selected = !player && !newPlayer && !isNew && a === kind && x.id === id
                   return (
                     <li key={x.id}>
                       <button
-                        className={`faeh-eintrag ${selected ? 'gewaehlt' : ''}`}
+                        className={`ability-entry ${selected ? 'selected' : ''}`}
                         disabled={changed && !selected}
                         title={changed && !selected ? 'Erst speichern oder verwerfen' : undefined}
                         onClick={() => choose(a, x.id)}
                       >
-                        <span className="faeh-eintrag-kopf">
+                        <span className="ability-entry-header">
                           <strong>{x.name}</strong>
                           {'title' in x && gameState.assignment[x.id] && (
-                            <span className="abzeichen">{playerNames[gameState.assignment[x.id]!] ?? 'zugeteilt'}</span>
+                            <span className="badge">{playerNames[gameState.assignment[x.id]!] ?? 'zugeteilt'}</span>
                           )}
                         </span>
-                        <span className="faeh-eintrag-text">
+                        <span className="ability-entry-text">
                           {'title' in x
                             ? [x.title, `Stufe ${x.level}`, content.classes.get(x.path.at(-1) ?? '')?.name].filter(Boolean).join(' · ')
                             : `${ROLE_NAME[x.role]} · ${x.line.map((l) => content.classes.get(l.classId)?.name ?? l.classId).join(' → ')}`}
@@ -446,41 +446,41 @@ export function CharactersEditor({
         {catEditing === '' ? (
           <CategoryForm k={null} count={0} all={categories} done={() => setCatEditing(null)} report={setMessage} />
         ) : (
-          <button className="leise" onClick={() => setCatEditing('')}>
+          <button className="quiet" onClick={() => setCatEditing('')}>
             <Symbol name="plus" /> Kategorie
           </button>
         )}
       </section>
 
       {player || newPlayer ? (
-        <section className="figuren-werkstatt-spieler">
+        <section className="characters-workshop-player">
           {newPlayer ? (
             <Creation command={command} done={(newId) => (newId ? choosePlayer(newId) : setNewPlayer(false))} />
           ) : gameState.characters[player!] ? (
             <PlayerCharacterView key={player} f={gameState.characters[player!]!} state={gameState} me={me} command={command} images={images} />
           ) : (
-            <p className="hinweis panel">Diese Spielerfigur gibt es nicht mehr.</p>
+            <p className="hint panel">Diese Spielerfigur gibt es nicht mehr.</p>
           )}
         </section>
       ) : !current ? (
-        <section className="panel figuren-werkstatt-leer">
-          <p className="hinweis">
+        <section className="panel characters-workshop-empty">
+          <p className="hint">
             Links eine Figur oder Gegnervorlage wählen, oder mit <strong>+</strong> neben einer Kategorie etwas Neues anlegen. Kategorien legst du unten mit „+
             Kategorie“ an; das Zahnrad ändert Name, Farbe und Reihenfolge.
           </p>
-          <p className="hinweis">
+          <p className="hint">
             <strong>Figuren</strong> (Erben, Begleiter, NSCs) sind einzelne Personen mit fester Stufe und Inventar. <strong>Gegnervorlagen</strong> wachsen mit
             der Stufe und können beliebig oft in Begegnungen stehen.
           </p>
         </section>
       ) : (
         <>
-          <section className="panel figuren-werkstatt-form">
-            <header className="werkstatt-kopf">
+          <section className="panel characters-workshop-form">
+            <header className="workshop-header">
               <div>
-                <span className="hinweis klein werkstatt-kopf-art">
+                <span className="hint small workshop-header-kind">
                   {category && (
-                    <span className="kategorie-marke" style={{ '--kat': category.color } as CSSProperties}>
+                    <span className="category-marker" style={{ '--category': category.color } as CSSProperties}>
                       {category.name}
                     </span>
                   )}
@@ -489,8 +489,8 @@ export function CharactersEditor({
                 </span>
                 <h2>{current.name || 'Ohne Namen'}</h2>
               </div>
-              <div className="knopf-reihe">
-                {changed && <span className="abzeichen gold">ungespeichert</span>}
+              <div className="button-row">
+                {changed && <span className="badge gold">ungespeichert</span>}
                 <button onClick={discard} disabled={!changed}>
                   Verwerfen
                 </button>
@@ -501,7 +501,7 @@ export function CharactersEditor({
                 )}
                 {!isNew && (
                   <button
-                    className="gefahr"
+                    className="danger"
                     onClick={remove}
                     disabled={changed}
                     title="Löschen (nicht, solange eine Begegnung sie nutzt oder ein Spieler sie spielt)"
@@ -510,7 +510,7 @@ export function CharactersEditor({
                   </button>
                 )}
                 <button
-                  className="primaer"
+                  className="primary"
                   onClick={save}
                   disabled={!changed}
                   title={problemList.length ? 'Die Prüfung meldet noch Probleme; der Server lehnt sie ab.' : undefined}
@@ -518,12 +518,12 @@ export function CharactersEditor({
                   Speichern
                 </button>
               </div>
-              <div role="tablist" className="reiter abschnitt-reiter" aria-label="Abschnitte">
+              <div role="tablist" className="tab section-tab" aria-label="Abschnitte">
                 {sections.map((a) => (
                   <button key={a.id} role="tab" aria-selected={shown === a.id} onClick={() => setCurrentSection(a.id)}>
                     {a.name}
                     {problemSections.has(a.id) && (
-                      <span className="problem-punkt" title="Hier passt noch etwas nicht" aria-label="Problem">
+                      <span className="problem-dot" title="Hier passt noch etwas nicht" aria-label="Problem">
                         !
                       </span>
                     )}
@@ -532,10 +532,10 @@ export function CharactersEditor({
               </div>
             </header>
             {message && (
-              <div className={message.good ? 'hinweis' : 'warn'} role="status">
+              <div className={message.good ? 'hint' : 'warn'} role="status">
                 {message.text}
                 {message.problems?.length ? (
-                  <ul className="regeln">
+                  <ul className="rules">
                     {message.problems.map((p) => (
                       <li key={p}>{p}</li>
                     ))}
@@ -544,15 +544,15 @@ export function CharactersEditor({
               </div>
             )}
             {problemList.length > 0 && (
-              <details className="pruefung warn" open={problemList.length <= 3}>
+              <details className="validation warn" open={problemList.length <= 3}>
                 <summary>
                   {problemList.length === 1 ? 'Eine Sache passt noch nicht' : `${problemList.length} Dinge passen noch nicht`} – so würde der Server nicht
                   speichern.
                 </summary>
-                <ul className="regeln">
+                <ul className="rules">
                   {problemList.map((p) => (
                     <li key={p}>
-                      <button className="leise verweis" onClick={() => setCurrentSection(sectionOfProblem(kind, p))}>
+                      <button className="quiet reference" onClick={() => setCurrentSection(sectionOfProblem(kind, p))}>
                         {p.replace(/^Figur [^:]+: |^Gegner [^:]+: /, '')}
                       </button>
                     </li>
@@ -562,8 +562,8 @@ export function CharactersEditor({
             )}
             {kind === 'characters' && character && shown !== 'game' && <HeirForm f={character} setF={setCharacter} section={shown} />}
             {kind === 'characters' && character && shown === 'game' && (
-              <div className="werkstatt-im-spiel">
-                <p className="hinweis klein">
+              <div className="workshop-in-game">
+                <p className="hint small">
                   Der Bogen im laufenden Spiel: Hier belegst du Fähigkeiten und Techniken (im Lager), verleihst und entziehst. Änderungen gelten sofort, ohne
                   Speichern.
                   {changed && ' Ungespeicherte Änderungen oben gelten hier noch nicht.'}
@@ -583,7 +583,7 @@ export function CharactersEditor({
             )}
             {kind === 'enemies' && enemy && <EnemyForm g={enemy} setG={setEnemy} section={shown} state={gameState} />}
           </section>
-          <aside className="panel figuren-werkstatt-vorschau">
+          <aside className="panel characters-workshop-preview">
             {kind === 'characters' && character && (
               <HeirPreview f={{ ...character, id: character.id || '__neu' }} image={character.id ? images[characterImageKey(character.id)] : undefined} />
             )}
@@ -673,7 +673,7 @@ function CategoryForm({
   }
   const i = k ? all.findIndex((x) => x.id === k.id) : -1
   return (
-    <div className="kategorie-formular">
+    <div className="category-form">
       <label>
         Name
         <input
@@ -684,7 +684,7 @@ function CategoryForm({
           placeholder="z. B. Banditen, NSCs Ostmark"
         />
       </label>
-      <div className="kategorie-formular-zeile">
+      <div className="category-form-line-row">
         <label>
           Art
           <select
@@ -702,22 +702,22 @@ function CategoryForm({
           <input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
         </label>
       </div>
-      <div className="knopf-reihe">
-        <button className="primaer" onClick={save}>
+      <div className="button-row">
+        <button className="primary" onClick={save}>
           {k ? 'Speichern' : 'Anlegen'}
         </button>
-        <button className="leise" onClick={done}>
+        <button className="quiet" onClick={done}>
           Abbrechen
         </button>
         {k && (
           <>
-            <button className="leise symbol" aria-label="Nach oben" title="Nach oben" disabled={i <= 0} onClick={() => shift(-1)}>
+            <button className="quiet symbol" aria-label="Nach oben" title="Nach oben" disabled={i <= 0} onClick={() => shift(-1)}>
               ↑
             </button>
-            <button className="leise symbol" aria-label="Nach unten" title="Nach unten" disabled={i === all.length - 1} onClick={() => shift(1)}>
+            <button className="quiet symbol" aria-label="Nach unten" title="Nach unten" disabled={i === all.length - 1} onClick={() => shift(1)}>
               ↓
             </button>
-            <button className="gefahr" disabled={count > 0} title={count > 0 ? 'Nur leere Kategorien lassen sich löschen' : undefined} onClick={remove}>
+            <button className="danger" disabled={count > 0} title={count > 0 ? 'Nur leere Kategorien lassen sich löschen' : undefined} onClick={remove}>
               Löschen
             </button>
           </>
@@ -729,19 +729,19 @@ function CategoryForm({
 
 function Tile({ title: trackTitle, children, wide: wide, help: helpText }: { title: string; children: ReactNode; wide?: boolean; help?: string }) {
   return (
-    <label className={wide ? 'breit' : ''}>
+    <label className={wide ? 'wide' : ''}>
       {trackTitle}
       {children}
-      {helpText && <span className="hinweis klein">{helpText}</span>}
+      {helpText && <span className="hint small">{helpText}</span>}
     </label>
   )
 }
 
 function GameMap({ title: trackTitle, children, hint: hint }: { title: string; children: ReactNode; hint?: string }) {
   return (
-    <fieldset className="werkstatt-karte">
+    <fieldset className="workshop-card">
       <legend>{trackTitle}</legend>
-      {hint && <p className="hinweis klein">{hint}</p>}
+      {hint && <p className="hint small">{hint}</p>}
       {children}
     </fieldset>
   )
@@ -764,8 +764,8 @@ function StatsTable({
   limit?: Record<string, number>
 }) {
   return (
-    <div className="werte-editor-huelle">
-      <table className="werte-editor">
+    <div className="stats-editor-shell">
+      <table className="stats-editor">
         <thead>
           <tr>
             <th />
@@ -809,10 +809,10 @@ function StatsTable({
             ))}
           </tr>
           {result && (
-            <tr className="werte-ergebnis">
+            <tr className="stats-result">
               <th>Auf der Stufe</th>
               {STAT_KEYS.map((s) => (
-                <td key={s} className={limit && result[s]! >= limit[s]! ? 'am-limit' : ''} title={limit ? `Grenze ${limit[s]}` : ''}>
+                <td key={s} className={limit && result[s]! >= limit[s]! ? 'at-limit' : ''} title={limit ? `Grenze ${limit[s]}` : ''}>
                   {result[s]}
                 </td>
               ))}
@@ -856,10 +856,10 @@ function ChipSelect({
     setSearch('')
   }
   return (
-    <div className="chip-wahl">
-      <div className="chip-kopf">
+    <div className="chip-choice">
+      <div className="chip-header">
         {max !== undefined && (
-          <span className={`abzeichen ${full ? 'gold' : ''}`}>
+          <span className={`badge ${full ? 'gold' : ''}`}>
             {selected.length}/{max} belegt
           </span>
         )}
@@ -869,13 +869,13 @@ function ChipSelect({
           {selected.map((gid) => {
             const o = byId.get(gid)
             return (
-              <li key={gid} className={`chip ${o ? '' : 'unbekannt'}`} title={o?.text}>
+              <li key={gid} className={`chip ${o ? '' : 'unknown'}`} title={o?.text}>
                 <span className="chip-name">
                   <strong>{o?.name ?? gid}</strong>
-                  {o?.marker && <span className="abzeichen">{o.marker}</span>}
+                  {o?.marker && <span className="badge">{o.marker}</span>}
                 </span>
                 {o?.text ? <span className="chip-text">{o.text}</span> : !o && <span className="chip-text warn">nicht (mehr) verfügbar</span>}
-                <button className="leise symbol" aria-label={`${o?.name ?? gid} entfernen`} onClick={() => set(selected.filter((x) => x !== gid))}>
+                <button className="quiet symbol" aria-label={`${o?.name ?? gid} entfernen`} onClick={() => set(selected.filter((x) => x !== gid))}>
                   <Symbol name="close" />
                 </button>
               </li>
@@ -883,14 +883,14 @@ function ChipSelect({
           })}
         </ul>
       ) : (
-        <p className="hinweis klein">Noch nichts gewählt.</p>
+        <p className="hint small">Noch nichts gewählt.</p>
       )}
       {!options.length ? (
-        <p className="hinweis klein">{empty ?? 'Nichts zur Auswahl.'}</p>
+        <p className="hint small">{empty ?? 'Nichts zur Auswahl.'}</p>
       ) : full ? (
-        <p className="hinweis klein">Alle Plätze belegt. Zum Tauschen erst eins entfernen.</p>
+        <p className="hint small">Alle Plätze belegt. Zum Tauschen erst eins entfernen.</p>
       ) : (
-        <div className="chip-suche">
+        <div className="chip-search">
           <Symbol name="plus" />
           <input
             type="search"
@@ -911,20 +911,20 @@ function ChipSelect({
             aria-label={placeholder ?? 'Hinzufügen'}
           />
           {open && (
-            <ul className="chip-treffer" role="listbox">
+            <ul className="chip-hit" role="listbox">
               {hits.slice(0, 60).map((o) => (
                 <li key={o.id} role="option" aria-selected={false}>
                   <button onMouseDown={(e) => e.preventDefault()} onClick={() => add(o.id)}>
                     <span className="chip-name">
                       <strong>{o.name}</strong>
-                      {o.marker && <span className="abzeichen">{o.marker}</span>}
+                      {o.marker && <span className="badge">{o.marker}</span>}
                     </span>
                     {o.text && <span className="chip-text">{o.text}</span>}
                   </button>
                 </li>
               ))}
-              {hits.length === 0 && <li className="hinweis klein">Kein Treffer.</li>}
-              {hits.length > 60 && <li className="hinweis klein">… weiter eingrenzen ({hits.length} Treffer)</li>}
+              {hits.length === 0 && <li className="hint small">Kein Treffer.</li>}
+              {hits.length > 60 && <li className="hint small">… weiter eingrenzen ({hits.length} Treffer)</li>}
             </ul>
           )}
         </div>
@@ -955,9 +955,9 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
 
   if (currentSection === 'base')
     return (
-      <div className="werkstatt-formular">
+      <div className="workshop-form">
         <GameMap title="Grunddaten">
-          <div className="feld-raster">
+          <div className="tile-raster">
             <Tile title="Name">
               <input value={f.name} onChange={(e) => set('name', e.target.value)} />
             </Tile>
@@ -983,12 +983,12 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
 
   if (currentSection === 'class')
     return (
-      <div className="werkstatt-formular">
+      <div className="workshop-form">
         <GameMap
           title="Klassenweg"
           hint="In der Reihenfolge, in der die Figur die Klassen durchlaufen hat. Die letzte ist aktiv; alle davor gelten als gemeistert."
         >
-          <ol className="pfad-liste">
+          <ol className="path-list">
             {f.path.map((kid, i) => {
               const before = f.path[i - 1]
               const possible = i === 0 ? classes.filter((k) => k.level === 'base') : classes.filter((k) => before && k.from.includes(before))
@@ -1002,9 +1002,9 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
                       </option>
                     ))}
                   </select>
-                  {i === f.path.length - 1 && <span className="abzeichen gold">aktiv</span>}
+                  {i === f.path.length - 1 && <span className="badge gold">aktiv</span>}
                   {i === f.path.length - 1 && f.path.length > 1 && (
-                    <button className="leise symbol" aria-label="Letzte Klasse entfernen" onClick={() => set('path', f.path.slice(0, -1))}>
+                    <button className="quiet symbol" aria-label="Letzte Klasse entfernen" onClick={() => set('path', f.path.slice(0, -1))}>
                       <Symbol name="close" />
                     </button>
                   )}
@@ -1019,10 +1019,10 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
                 <Symbol name="plus" /> Nächste Klasse
               </button>
             ) : (
-              <p className="hinweis klein">Von hier geht es nicht weiter.</p>
+              <p className="hint small">Von hier geht es nicht weiter.</p>
             )
           })()}
-          <p className="hinweis klein">Ändert man eine Klasse, fallen die danach weg: Jede Stufe zeigt nur, was auf die vorige folgen kann.</p>
+          <p className="hint small">Ändert man eine Klasse, fallen die danach weg: Jede Stufe zeigt nur, was auf die vorige folgen kann.</p>
         </GameMap>
 
         <GameMap
@@ -1036,7 +1036,7 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
             setGrowthRates={(k, v) => set('growthRates', { ...f.growthRates, [k]: v })}
             {...previewStats(f)}
           />
-          <div className="feld-raster schmal">
+          <div className="tile-raster narrow">
             {MENTAL.map((m) => (
               <Tile key={m} title={`Anlage ${m[0]!.toUpperCase() + m.slice(1)}`}>
                 <input type="number" min={0} max={10} value={f.aptitudes[m]} onChange={(e) => set('aptitudes', { ...f.aptitudes, [m]: num(e.target.value) })} />
@@ -1049,11 +1049,11 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
           title="Waffenränge"
           hint="Bestimmen Waffen, Kampftechniken, Waffenrang-Fähigkeiten und Zauber (Magie und Stab). Golden: Waffenarten, die die aktive Klasse führen kann."
         >
-          <div className="rang-editor">
+          <div className="rank-editor">
             {WEAPON_TYPES.map((a) => (
               <Tile key={a} title={WEAPON_TYPE_NAME[a]}>
                 <select
-                  className={wieldable.has(a) ? 'fuehrbar' : ''}
+                  className={wieldable.has(a) ? 'commandable' : ''}
                   value={f.ranks[a] ?? ''}
                   onChange={(e) => {
                     const r = { ...f.ranks }
@@ -1078,12 +1078,12 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
 
   if (currentSection === 'weapons')
     return (
-      <div className="werkstatt-formular">
+      <div className="workshop-form">
         <GameMap
           title="Inventar"
           hint={`Höchstens 5 Dinge. Die erste Waffe ist zu Kampfbeginn ausgerüstet, wenn unten nichts anderes steht. ${active ? `${active.name} führt: ${[...wieldable].map((a) => WEAPON_TYPE_NAME[a]).join(', ')}.` : ''}`}
         >
-          <ol className="inventar-editor">
+          <ol className="inventory-editor">
             {f.inventory.map((x, i) => {
               const w = c.weapons.get(x)
               const fits = !w || wieldable.has(w.kind)
@@ -1092,17 +1092,17 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
                   <span>
                     <strong>{name(x)}</strong>
                     {w && (
-                      <span className="hinweis klein">
+                      <span className="hint small">
                         {' '}
                         {WEAPON_TYPE_NAME[w.kind]} {w.rank} · Mt {w.mt} · Rw {w.range[0] === w.range[1] ? w.range[0] : `${w.range[0]}–${w.range[1]}`}
                       </span>
                     )}
-                    {!fits && <span className="abzeichen warn">Klasse kann sie nicht führen</span>}
+                    {!fits && <span className="badge warn">Klasse kann sie nicht führen</span>}
                   </span>
-                  <span className="knopf-reihe">
+                  <span className="button-row">
                     {i > 0 && (
                       <button
-                        className="leise symbol"
+                        className="quiet symbol"
                         aria-label="Nach oben"
                         onClick={() => set('inventory', [x, ...f.inventory.filter((_, j) => j !== i)])}
                         title="An die erste Stelle"
@@ -1112,7 +1112,7 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
                     )}
                     {f.inventory.length > 1 && (
                       <button
-                        className="leise symbol"
+                        className="quiet symbol"
                         aria-label="Entfernen"
                         onClick={() =>
                           set(
@@ -1130,7 +1130,7 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
             })}
           </ol>
           {f.inventory.length < 5 && (
-            <div className="zeile">
+            <div className="line-row">
               <select value={newPart} onChange={(e) => setNewPart(e.target.value)} aria-label="Hinzufügen">
                 <option value="">Hinzufügen …</option>
                 <optgroup label="Waffen, die die Klasse führt">
@@ -1177,7 +1177,7 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
               ))}
             </select>
           </Tile>
-          <p className="hinweis klein">
+          <p className="hint small">
             {spell.length > 0
               ? `Gelernte Zauber (über die Ränge, nicht im Inventar): ${spell.map(name).join(', ')}.`
               : 'Keine Zauber: Die kommen über Ränge in Magie oder Stab.'}
@@ -1188,7 +1188,7 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
 
   if (currentSection === 'abilities')
     return (
-      <div className="werkstatt-formular">
+      <div className="workshop-form">
         <GameMap
           title="Persönlich"
           hint="Gilt immer. Die Stufen der persönlichen Linie (ab 20 und 35) lernt der Erbe von selbst; man belegt sie unten wie andere Fähigkeiten."
@@ -1202,7 +1202,7 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
                 </option>
               ))}
           </select>
-          {personal && <p className="hinweis">{personal.description}</p>}
+          {personal && <p className="hint">{personal.description}</p>}
         </GameMap>
         <GameMap
           title={`Ausgerüstet (${SLOTS.abilities} Plätze)`}
@@ -1244,9 +1244,9 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
     )
 
   return (
-    <div className="werkstatt-formular">
+    <div className="workshop-form">
       <GameMap title="Steckbrief" hint="Erscheint im Statusbild (Seiten 4 und 5). Alles freiwillig.">
-        <div className="feld-raster">
+        <div className="tile-raster">
           <Tile title="Alter">
             <input value={sb.age ?? ''} onChange={(e) => setSb({ age: e.target.value || undefined })} />
           </Tile>
@@ -1268,7 +1268,7 @@ function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f
         </div>
       </GameMap>
       <GameMap title="Vorlieben">
-        <div className="feld-raster">
+        <div className="tile-raster">
           <Tile title="Mag" wide help="Mit Komma getrennt">
             <input defaultValue={sb.mag.join(', ')} onBlur={(e) => setSb({ mag: list(e.target.value) })} />
           </Tile>
@@ -1318,9 +1318,9 @@ function LineList({
   set: (z: Array<[string, string]>) => void
 }) {
   return (
-    <div className="zeilen-liste">
+    <div className="line-rows-list">
       {lines.map(([a, b], i) => (
-        <div key={i} className="zeilen-zeile">
+        <div key={i} className="line-rows-line-row">
           <input
             value={a}
             placeholder={trackTitle[0]}
@@ -1333,12 +1333,12 @@ function LineList({
             aria-label={trackTitle[1]}
             onChange={(e) => set(lines.map((z, j) => (j === i ? [z[0], e.target.value] : z)))}
           />
-          <button className="leise symbol" aria-label="Entfernen" onClick={() => set(lines.filter((_, j) => j !== i))}>
+          <button className="quiet symbol" aria-label="Entfernen" onClick={() => set(lines.filter((_, j) => j !== i))}>
             <Symbol name="close" />
           </button>
         </div>
       ))}
-      <button className="leise" onClick={() => set([...lines, ['', '']])}>
+      <button className="quiet" onClick={() => set([...lines, ['', '']])}>
         <Symbol name="plus" /> Zeile
       </button>
     </div>
@@ -1379,7 +1379,7 @@ function CombatPreview({ u, mov }: { u: CombatUnit; mov?: number }) {
   return (
     <>
       <h3>Werte</h3>
-      <dl className="details-werte">
+      <dl className="details-stats">
         {STAT_KEYS.map((s) => (
           <div key={s}>
             <dt>{STAT_LABEL[s]}</dt>
@@ -1388,7 +1388,7 @@ function CombatPreview({ u, mov }: { u: CombatUnit; mov?: number }) {
         ))}
       </dl>
       <h3>Kampf{u.weapon ? ` · ${u.weapon.name}` : ''}</h3>
-      <dl className="details-werte">
+      <dl className="details-stats">
         {stats.map(([k, v]) => (
           <div key={k}>
             <dt>{k}</dt>
@@ -1411,14 +1411,14 @@ function HeirPreview({ f, image: image }: { f: Character; image?: number }) {
     const abl = characterAbilities(c, f.id)
     contentData = (
       <>
-        <div className="vorschau-kopf">
-          <div className="vorschau-bild">
+        <div className="preview-header">
+          <div className="preview-image">
             {image ? <img src={`/api/images/${characterImageKey(f.id)}?v=${image}`} alt="" /> : <span>{f.name[0] ?? '?'}</span>}
           </div>
           <div>
             <strong>{f.name || 'Ohne Namen'}</strong>
-            <span className="hinweis klein">{[f.title, k?.name, `Stufe ${f.level}`].filter(Boolean).join(' · ')}</span>
-            <span className="hinweis klein">
+            <span className="hint small">{[f.title, k?.name, `Stufe ${f.level}`].filter(Boolean).join(' · ')}</span>
+            <span className="hint small">
               {Object.entries(f.ranks)
                 .map(([a, r]) => `${WEAPON_TYPE_NAME[a as keyof typeof WEAPON_TYPE_NAME] ?? a} ${r}`)
                 .join(' · ') || 'keine Ränge'}
@@ -1427,7 +1427,7 @@ function HeirPreview({ f, image: image }: { f: Character; image?: number }) {
         </div>
         <CombatPreview u={u} mov={k?.mov} />
         <h3>Mental</h3>
-        <dl className="details-werte">
+        <dl className="details-stats">
           {MENTAL.map((x) => (
             <div key={x}>
               <dt>{x[0]!.toUpperCase() + x.slice(1)}</dt>
@@ -1436,15 +1436,15 @@ function HeirPreview({ f, image: image }: { f: Character; image?: number }) {
           ))}
         </dl>
         <h3>Waffen und Zauber</h3>
-        <ul className="vorschau-marken">
+        <ul className="preview-markers">
           {weapons.map((w) => (
-            <li key={w} className={w === (f.weapon ?? weapons[0]) ? 'an' : ''}>
+            <li key={w} className={w === (f.weapon ?? weapons[0]) ? 'on' : ''}>
               {c.weapons.get(w)?.name ?? w}
             </li>
           ))}
         </ul>
         <h3>Fähigkeiten im Kampf</h3>
-        <ul className="vorschau-marken">
+        <ul className="preview-markers">
           {abl.map((x) => (
             <li key={x} title={c.abilities.get(x)?.description}>
               {c.abilities.get(x)?.name ?? x}
@@ -1454,7 +1454,7 @@ function HeirPreview({ f, image: image }: { f: Character; image?: number }) {
         {f.combatArts.length > 0 && (
           <>
             <h3>Kampftechniken</h3>
-            <ul className="vorschau-marken">
+            <ul className="preview-markers">
               {f.combatArts.map((x) => (
                 <li key={x} title={c.combatArts.get(x)?.description}>
                   {c.combatArts.get(x)?.name ?? x}
@@ -1471,7 +1471,7 @@ function HeirPreview({ f, image: image }: { f: Character; image?: number }) {
   return (
     <>
       <h2>Vorschau</h2>
-      <p className="hinweis klein">Mit Fähigkeiten und ausgerüsteter Waffe, so wie im Kampf.</p>
+      <p className="hint small">Mit Fähigkeiten und ausgerüsteter Waffe, so wie im Kampf.</p>
       {contentData}
     </>
   )
@@ -1488,7 +1488,7 @@ function EnemyForm({ g, setG, section: currentSection, state: gameState }: { g: 
 
   if (currentSection === 'stats')
     return (
-      <div className="werkstatt-formular">
+      <div className="workshop-form">
         <GameMap
           title="Werte"
           hint="Wert auf Stufe n = Basis + ⌊(n − 1) × Wachstum ÷ 100⌋, gedeckelt durch die Klasse. Die Vorschau rechts zeigt eine Stufe deiner Wahl."
@@ -1505,9 +1505,9 @@ function EnemyForm({ g, setG, section: currentSection, state: gameState }: { g: 
 
   if (currentSection === 'line')
     return (
-      <div className="werkstatt-formular">
+      <div className="workshop-form">
         <GameMap title="Klassen und Waffen je Stufe" hint="Ab welcher Stufe der Vorlage welche Klasse und Waffe gilt (aufsteigend).">
-          <table className="linie-editor">
+          <table className="line-editor">
             <thead>
               <tr>
                 <th>ab Stufe</th>
@@ -1578,7 +1578,7 @@ function EnemyForm({ g, setG, section: currentSection, state: gameState }: { g: 
                     <td>
                       {g.line.length > 1 && (
                         <button
-                          className="leise symbol"
+                          className="quiet symbol"
                           aria-label="Entfernen"
                           onClick={() =>
                             set(
@@ -1599,14 +1599,14 @@ function EnemyForm({ g, setG, section: currentSection, state: gameState }: { g: 
           <button onClick={() => set('line', [...g.line, { ...g.line.at(-1)!, fromLevel: (g.line.at(-1)?.fromLevel ?? 1) + 10 }])}>
             <Symbol name="plus" /> Stufe anhängen
           </button>
-          <p className="hinweis klein">Die Waffenliste zeigt nur, was die gewählte Klasse führen kann (und natürliche Waffen).</p>
+          <p className="hint small">Die Waffenliste zeigt nur, was die gewählte Klasse führen kann (und natürliche Waffen).</p>
         </GameMap>
       </div>
     )
 
   if (currentSection === 'dialogues')
     return (
-      <div className="werkstatt-formular">
+      <div className="workshop-form">
         <GameMap
           title="Kampfgespräche"
           hint="Wie in Fire Emblem: Vor dem ersten Kampf mit einem Helden erscheint das Gesicht mit Sprechblase. Gilt überall, wo diese Vorlage kämpft; in einer Begegnung lässt es sich je Gegner ersetzen."
@@ -1618,9 +1618,9 @@ function EnemyForm({ g, setG, section: currentSection, state: gameState }: { g: 
 
   if (currentSection === 'abilities')
     return (
-      <div className="werkstatt-formular">
+      <div className="workshop-form">
         <GameMap title="Fähigkeiten" hint="Gelten auf jeder Stufe der Vorlage.">
-          <label className="zeile">
+          <label className="line-row">
             <input type="checkbox" checked={allAbilities} onChange={(e) => setAll(e.target.checked)} /> auch Fähigkeiten von Figuren anbieten
           </label>
           <ChipSelect
@@ -1635,9 +1635,9 @@ function EnemyForm({ g, setG, section: currentSection, state: gameState }: { g: 
     )
 
   return (
-    <div className="werkstatt-formular">
+    <div className="workshop-form">
       <GameMap title="Grunddaten">
-        <div className="feld-raster">
+        <div className="tile-raster">
           <Tile title="Name">
             <input value={g.name} onChange={(e) => set('name', e.target.value)} />
           </Tile>
@@ -1693,13 +1693,13 @@ function EnemyPreview({ g }: { g: Enemy }) {
     const k = c.classes.get(step.classId)
     contentData = (
       <>
-        <div className="vorschau-kopf">
-          <div className="vorschau-bild">
+        <div className="preview-header">
+          <div className="preview-image">
             <span>{g.name[0] ?? '?'}</span>
           </div>
           <div>
             <strong>{g.name || 'Ohne Namen'}</strong>
-            <span className="hinweis klein">
+            <span className="hint small">
               {[FAMILY_NAME[g.family], ROLE_NAME[g.role], k?.name, c.weapons.get(step.weapon)?.name].filter(Boolean).join(' · ')}
             </span>
           </div>
@@ -1708,7 +1708,7 @@ function EnemyPreview({ g }: { g: Enemy }) {
         {g.abilities.length > 0 && (
           <>
             <h3>Fähigkeiten</h3>
-            <ul className="vorschau-marken">
+            <ul className="preview-markers">
               {g.abilities.map((x) => (
                 <li key={x} title={c.abilities.get(x)?.description}>
                   {c.abilities.get(x)?.name ?? x}
@@ -1725,9 +1725,9 @@ function EnemyPreview({ g }: { g: Enemy }) {
   return (
     <>
       <h2>Vorschau</h2>
-      <label className="zeile">
+      <label className="line-row">
         Auf Stufe
-        <input type="number" min={1} max={99} value={level} onChange={(e) => setLevel(Math.max(1, num(e.target.value)))} className="schmal" />
+        <input type="number" min={1} max={99} value={level} onChange={(e) => setLevel(Math.max(1, num(e.target.value)))} className="narrow" />
       </label>
       {contentData}
     </>

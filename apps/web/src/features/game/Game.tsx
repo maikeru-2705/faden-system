@@ -311,10 +311,10 @@ export function Game({ game: game }: { game: GameStatus }) {
   ]
 
   return (
-    <div className="spiel">
-      <header className="kopf">
-        <div className="titel">
-          <strong className="titel-name">{view === 'workshop' ? 'Werkstatt' : view === 'characters' ? 'Figuren' : trackTitle}</strong>
+    <div className="game">
+      <header className="header">
+        <div className="title">
+          <strong className="title-name">{view === 'workshop' ? 'Werkstatt' : view === 'characters' ? 'Figuren' : trackTitle}</strong>
           {view === 'game' && gameState.encounter && (
             <span className={`phase ${gameState.phase}`}>
               {gameState.round === 0 ? 'Hinterhalt' : `Runde ${gameState.round}`} · {gameState.phase === 'player' ? 'Spielerphase' : 'Gegnerphase'}
@@ -322,7 +322,7 @@ export function Game({ game: game }: { game: GameStatus }) {
           )}
           {view === 'game' && free && <span className="phase exploration">Erkundung</span>}
         </div>
-        <nav className="umschalter" aria-label="Ansicht">
+        <nav className="toggle" aria-label="Ansicht">
           {views.map(([a, text, symbol]) => (
             <button key={a} aria-pressed={view === a} onClick={() => setView(a)}>
               <Symbol name={symbol} />
@@ -330,10 +330,10 @@ export function Game({ game: game }: { game: GameStatus }) {
             </button>
           ))}
         </nav>
-        <div className="kopf-rechts">
+        <div className="header-rightside">
           <MusicBar music={game.music} clockOffset={game.clockOffset} isGm={isGm} musicCommand={game.musicCommand} message={setMessage} />
           <span
-            className={`verbindungs-punkt ${game.connected ? 'an' : 'aus'}`}
+            className={`connection-dot ${game.connected ? 'on' : 'off'}`}
             title={game.connected ? 'verbunden' : 'verbinde …'}
             aria-label={game.connected ? 'verbunden' : 'Verbindung wird aufgebaut'}
             role="status"
@@ -343,11 +343,11 @@ export function Game({ game: game }: { game: GameStatus }) {
       </header>
 
       {(message || game.error) && (
-        <div className="meldung" role="alert">
+        <div className="message" role="alert">
           <Symbol name="warning" />
-          <span className="wachsen">{message ?? game.error}</span>
+          <span className="grow">{message ?? game.error}</span>
           <button
-            className="leise symbol"
+            className="quiet symbol"
             onClick={() => {
               setMessage(null)
               game.clearError()
@@ -362,11 +362,11 @@ export function Game({ game: game }: { game: GameStatus }) {
       {view === 'game' && gameState.encounter && <TargetBar state={gameState} />}
       {view === 'game' && free && <ExplorationBar state={gameState} selected={barCharacter} isGm={isGm} command={command} message={setMessage} />}
       {view === 'game' && gameState.deployment && (
-        <div className="aufstellung-leiste" role="status">
+        <div className="deployment-strip" role="status">
           <strong>Aufstellung</strong>
-          <span className="wachsen">Eigene Einheit wählen, dann ein Startfeld oder eine andere eigene Einheit (tauschen). Die SL beginnt den Kampf.</span>
+          <span className="grow">Eigene Einheit wählen, dann ein Startfeld oder eine andere eigene Einheit (tauschen). Die SL beginnt den Kampf.</span>
           {isGm && (
-            <button className="primaer" onClick={async () => setMessage(await command({ type: 'begin_combat' }))}>
+            <button className="primary" onClick={async () => setMessage(await command({ type: 'begin_combat' }))}>
               Kampf beginnen
             </button>
           )}
@@ -415,7 +415,7 @@ export function Game({ game: game }: { game: GameStatus }) {
           }}
         />
       ) : (
-        <main className="buehne">
+        <main className="stage">
           <GameMap
             state={mapState}
             selection={selection}
@@ -470,8 +470,8 @@ export function Game({ game: game }: { game: GameStatus }) {
                 : null
             }
           />
-          <aside className="seite">
-            <div role="tablist" className="reiter">
+          <aside className="side">
+            <div role="tablist" className="tab">
               <button role="tab" aria-selected={tab === 'unit'} onClick={() => setTab('unit')}>
                 Einheit
               </button>
@@ -497,9 +497,9 @@ export function Game({ game: game }: { game: GameStatus }) {
                   {...(mayView(selected) ? { details: () => setDetails(selected.id) } : {})}
                 />
               ) : (
-                <section className="panel leer-hinweis">
+                <section className="panel empty-hint">
                   <Symbol name="map" size={28} />
-                  <p className="hinweis">
+                  <p className="hint">
                     {free
                       ? 'Erkundung: Eine eigene Figur anklicken, dann ein Feld – ohne Züge. Danach ist sie abgewählt; für den nächsten Zug wieder anklicken. Türen und Truhen öffnet ihr in der Leiste oben, wenn ihr daneben steht.'
                       : gameState.map
@@ -545,21 +545,21 @@ function UserMenu({ name, role: role, settings: settings }: { name: string; role
     return () => document.removeEventListener('mousedown', away)
   }, [open])
   return (
-    <div className="nutzermenue" ref={ref}>
-      <button className="leise" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+    <div className="user-menu" ref={ref}>
+      <button className="quiet" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
         <Symbol name="person" />
-        <span className="nutzer-name">{name}</span>
+        <span className="user-name">{name}</span>
       </button>
       {open && (
-        <div className="aufklapp" role="menu">
-          <p className="aufklapp-kopf">
+        <div className="collapsible" role="menu">
+          <p className="collapsible-header">
             <strong>{name}</strong>
             <br />
-            <span className="hinweis">{role}</span>
+            <span className="hint">{role}</span>
           </p>
           <button
             role="menuitem"
-            className="leise"
+            className="quiet"
             onClick={() => {
               setOpen(false)
               settings()
@@ -567,7 +567,7 @@ function UserMenu({ name, role: role, settings: settings }: { name: string; role
           >
             <Symbol name="gear" /> Einstellungen
           </button>
-          <button role="menuitem" className="leise" onClick={() => api.logout().finally(() => (location.href = '/'))}>
+          <button role="menuitem" className="quiet" onClick={() => api.logout().finally(() => (location.href = '/'))}>
             <Symbol name="logout" /> Abmelden
           </button>
         </div>
@@ -678,9 +678,9 @@ function ExplorationBar({
       : []
   const doIt = { door: 'öffnen', chest: 'öffnen', lever: 'umlegen' } as Record<string, string>
   return (
-    <div className="erkundung-leiste" role="status">
+    <div className="exploration-strip" role="status">
       <strong>Erkundung</strong>
-      <span className="wachsen">
+      <span className="grow">
         {gameState.exploration?.locked && !isGm
           ? 'Die Spielleitung hat die Bewegung angehalten.'
           : selected
@@ -702,17 +702,17 @@ function TargetBar({ state: gameState }: { state: GameStatus['state'] }) {
   const s = victoryState(contentFor(gameState), gameState)
   if (!s) return null
   return (
-    <div className="ziel-leiste" role="status" aria-label="Ziel der Begegnung">
+    <div className="target-strip" role="status" aria-label="Ziel der Begegnung">
       <strong>Ziel</strong>
       {s.gmOnly ? (
-        <span className="hinweis">sagt die Spielleitung an</span>
+        <span className="hint">sagt die Spielleitung an</span>
       ) : (
         s.rows.map((z, i) => (
-          <span key={i} className={`target ${z.fulfilled ? 'erfuellt' : ''}`}>
-            {i > 0 && <span className="oder">oder</span>}
+          <span key={i} className={`target ${z.fulfilled ? 'met' : ''}`}>
+            {i > 0 && <span className="or">oder</span>}
             {z.fulfilled && <Symbol name="check" size={14} />}
             {z.text}
-            <span className="fortschritt">({z.progress})</span>
+            <span className="progress">({z.progress})</span>
           </span>
         ))
       )}

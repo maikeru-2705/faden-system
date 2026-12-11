@@ -9,11 +9,11 @@ export const Z = 40
 export function PatternDefs() {
   return (
     <defs>
-      <pattern id="schraffur" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-        <line x1="0" y1="0" x2="0" y2="8" stroke="var(--t-schraffur)" strokeWidth="3" />
+      <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="8" stroke="var(--t-hatch)" strokeWidth="3" />
       </pattern>
-      <pattern id="punkte" width="8" height="8" patternUnits="userSpaceOnUse">
-        <circle cx="4" cy="4" r="1.3" fill="var(--t-schraffur)" />
+      <pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse">
+        <circle cx="4" cy="4" r="1.3" fill="var(--t-hatch)" />
       </pattern>
     </defs>
   )
@@ -27,13 +27,13 @@ function Tile({ x, y, terrain: terrain, onTile: onTile }: { x: number; y: number
   const cover = g && g.bonus.avoid > 0
   return (
     <g onClick={onTile ? () => onTile(x, y) : undefined}>
-      <rect x={x * Z} y={y * Z} width={Z} height={Z} fill={style.fill} className={onTile ? 'feld' : undefined}>
+      <rect x={x * Z} y={y * Z} width={Z} height={Z} fill={style.fill} className={onTile ? 'tile' : undefined}>
         <title>{`${g?.name ?? '?'} [${x}, ${y}]${g && g.bonus.avoid ? ` · Ausweichen ${g.bonus.avoid > 0 ? '+' : ''}${g.bonus.avoid}` : ''}`}</title>
       </rect>
-      {cover && <rect x={x * Z} y={y * Z} width={Z} height={Z} fill="url(#schraffur)" pointerEvents="none" />}
-      {hard && !cover && g?.id !== 'treppe' && <rect x={x * Z} y={y * Z} width={Z} height={Z} fill="url(#punkte)" pointerEvents="none" />}
+      {cover && <rect x={x * Z} y={y * Z} width={Z} height={Z} fill="url(#hatch)" pointerEvents="none" />}
+      {hard && !cover && g?.id !== 'treppe' && <rect x={x * Z} y={y * Z} width={Z} height={Z} fill="url(#dots)" pointerEvents="none" />}
       {g?.id === 'treppe' && (
-        <g pointerEvents="none" stroke="var(--t-schraffur)" strokeWidth="2">
+        <g pointerEvents="none" stroke="var(--t-hatch)" strokeWidth="2">
           {[0.25, 0.5, 0.75].map((f) => (
             <line key={f} x1={x * Z + 6} x2={x * Z + Z - 6} y1={y * Z + f * Z} y2={y * Z + f * Z} />
           ))}

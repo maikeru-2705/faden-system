@@ -27,10 +27,10 @@ export function PhaseBanner({ state: gameState }: { state: GameState }) {
   }, [banner])
   if (!banner) return null
   return (
-    <div className={`phasen-banner ${banner.phase}`} key={banner.n} role="status" aria-live="polite">
-      <div className="phasen-band">
-        <span className="phasen-titel">{banner.phase === 'player' ? 'Spielerphase' : 'Gegnerphase'}</span>
-        <span className="phasen-runde">Runde {banner.round}</span>
+    <div className={`phases-banner ${banner.phase}`} key={banner.n} role="status" aria-live="polite">
+      <div className="phases-band">
+        <span className="phases-title">{banner.phase === 'player' ? 'Spielerphase' : 'Gegnerphase'}</span>
+        <span className="phases-round">Runde {banner.round}</span>
       </div>
     </div>
   )
@@ -133,9 +133,9 @@ export function EdgeHints({ log: log, state: gameState, myName: myName }: { log:
   }, [list])
   if (list.length === 0) return null
   return (
-    <div className="randhinweise" aria-live="polite">
+    <div className="edge-hints" aria-live="polite">
       {list.map((h) => (
-        <div key={h.seq} className={`randhinweis art-${h.kind}`} onClick={() => setList((l) => l.filter((x) => x.seq !== h.seq))}>
+        <div key={h.seq} className={`edge-hint kind-${h.kind}`} onClick={() => setList((l) => l.filter((x) => x.seq !== h.seq))}>
           {h.text}
         </div>
       ))}

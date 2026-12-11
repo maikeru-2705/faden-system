@@ -348,9 +348,9 @@ export function AbilitiesEditor({ contentVersion: contentVersion }: { contentVer
   }
 
   return (
-    <main className="buehne faehigkeiten-werkstatt">
-      <section className="panel faehigkeiten-liste">
-        <div role="tablist" className="reiter">
+    <main className="stage abilities-workshop">
+      <section className="panel abilities-list">
+        <div role="tablist" className="tab">
           <button role="tab" aria-selected={kind === 'abilities'} onClick={() => switchKind('abilities')}>
             Fähigkeiten
           </button>
@@ -358,48 +358,48 @@ export function AbilitiesEditor({ contentVersion: contentVersion }: { contentVer
             Kampftechniken
           </button>
         </div>
-        <div className="faeh-suche">
+        <div className="ability-search">
           <input type="search" placeholder="Name oder Regeltext suchen …" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Suchen" />
-          <button className="primaer" disabled={changed && !isNew && !!id} onClick={() => create()}>
+          <button className="primary" disabled={changed && !isNew && !!id} onClick={() => create()}>
             <Symbol name="plus" /> {kind === 'abilities' ? 'Neue Fähigkeit' : 'Neue Technik'}
           </button>
         </div>
         <div className="filter-chips" role="group" aria-label="Gruppe">
-          <button className={group === null ? 'gewaehlt' : ''} onClick={() => setGroup(null)}>
+          <button className={group === null ? 'selected' : ''} onClick={() => setGroup(null)}>
             Alle <span>{hits.length}</span>
           </button>
           {allGroups.map((g) => (
-            <button key={g.key} className={group === g.key ? 'gewaehlt' : ''} onClick={() => setGroup(group === g.key ? null : g.key)}>
+            <button key={g.key} className={group === g.key ? 'selected' : ''} onClick={() => setGroup(group === g.key ? null : g.key)}>
               {g.title} <span>{g.entries.length}</span>
             </button>
           ))}
         </div>
-        <div className="faeh-gruppen">
-          {groups.length === 0 && <p className="hinweis">Nichts gefunden.</p>}
+        <div className="ability-groups">
+          {groups.length === 0 && <p className="hint">Nichts gefunden.</p>}
           {groups.map((g) => (
-            <section key={g.key} className="faeh-gruppe">
+            <section key={g.key} className="ability-group">
               <h3>
-                {g.title} <span className="faeh-zaehler">{g.entries.length}</span>
+                {g.title} <span className="ability-counter">{g.entries.length}</span>
               </h3>
-              {g.hint && <p className="hinweis klein">{g.hint}</p>}
-              <ul className="faeh-eintraege">
+              {g.hint && <p className="hint small">{g.hint}</p>}
+              <ul className="ability-entries">
                 {g.entries.map((x) => (
                   <li key={x.id}>
                     <button
-                      className={`faeh-eintrag ${x.id === id && !isNew ? 'gewaehlt' : ''}`}
+                      className={`ability-entry ${x.id === id && !isNew ? 'selected' : ''}`}
                       disabled={changed && !isNew && !!id && x.id !== id}
                       onClick={() => (setIsNew(false), setId(x.id), setMessage(null))}
                     >
-                      <span className="faeh-eintrag-kopf">
+                      <span className="ability-entry-header">
                         <strong>{x.name}</strong>
                         {markers(x).map((m) => (
-                          <span key={m} className="abzeichen">
+                          <span key={m} className="badge">
                             {m}
                           </span>
                         ))}
-                        {x.id.startsWith(OWN_PREFIX) && <span className="abzeichen gold">eigen</span>}
+                        {x.id.startsWith(OWN_PREFIX) && <span className="badge gold">eigen</span>}
                       </span>
-                      <span className="faeh-eintrag-text">{x.description}</span>
+                      <span className="ability-entry-text">{x.description}</span>
                     </button>
                   </li>
                 ))}
@@ -408,27 +408,27 @@ export function AbilitiesEditor({ contentVersion: contentVersion }: { contentVer
           ))}
         </div>
       </section>
-      <aside className="seite werkstatt-seite">
+      <aside className="side workshop-side">
         {!isNew && !id ? (
           <section className="panel">
-            <p className="hinweis">
+            <p className="hint">
               Links etwas wählen oder neu anlegen. Eingebautes lässt sich ansehen und als eigene Vorlage kopieren. Verliehen wird auf dem Figurenbogen
               (Spielleitung → Verleihen).
             </p>
           </section>
         ) : (
           <section className="panel">
-            <header className="faeh-editor-kopf">
-              <span className="hinweis klein">
+            <header className="ability-editor-header">
+              <span className="hint small">
                 {kind === 'abilities' ? 'Fähigkeit' : 'Kampftechnik'} · {isNew ? 'neu' : own ? 'eigen' : 'eingebaut'}
               </span>
               <h2>{current.name || 'Ohne Namen'}</h2>
               {current.description && <p>{current.description}</p>}
             </header>
-            <div className="knopf-reihe">
+            <div className="button-row">
               {own ? (
                 <>
-                  <button className="primaer" onClick={save} disabled={!changed}>
+                  <button className="primary" onClick={save} disabled={!changed}>
                     Speichern
                   </button>
                   <button
@@ -437,20 +437,20 @@ export function AbilitiesEditor({ contentVersion: contentVersion }: { contentVer
                   >
                     Verwerfen
                   </button>
-                  {changed && <span className="abzeichen gold">ungespeichert</span>}
+                  {changed && <span className="badge gold">ungespeichert</span>}
                 </>
               ) : (
                 <>
-                  <span className="abzeichen">eingebaut, nur lesen</span>
+                  <span className="badge">eingebaut, nur lesen</span>
                   <button onClick={() => create(current)}>Als eigene kopieren</button>
                 </>
               )}
             </div>
             {message && (
-              <div className={message.good ? 'hinweis' : 'warn'} role="status">
+              <div className={message.good ? 'hint' : 'warn'} role="status">
                 {message.text}
                 {message.problems?.length ? (
-                  <ul className="regeln">
+                  <ul className="rules">
                     {message.problems.map((p) => (
                       <li key={p}>{p}</li>
                     ))}
@@ -458,11 +458,11 @@ export function AbilitiesEditor({ contentVersion: contentVersion }: { contentVer
                 ) : null}
               </div>
             )}
-            <fieldset disabled={!own} className="faehigkeit-formular">
+            <fieldset disabled={!own} className="ability-form">
               {kind === 'abilities' ? <AbilityForm f={f} setF={setF} /> : <ArtForm k={k} setK={setK} />}
             </fieldset>
             {own && !isNew && (
-              <button className="leise gefahr" onClick={remove}>
+              <button className="quiet danger" onClick={remove}>
                 Löschen
               </button>
             )}
@@ -502,7 +502,7 @@ function AbilityForm({ f, setF }: { f: Ability; setF: (f: Ability) => void }) {
         </select>
       </label>
       {f.source === 'weapon_rank' && f.weaponRank && (
-        <div className="zeile">
+        <div className="line-row">
           <WeaponSelect value={f.weaponRank.kind} withoutStaff={false} onChange={(a) => setF({ ...f, weaponRank: { ...f.weaponRank!, kind: a } })} />
           <RankSelect value={f.weaponRank.rank} onChange={(r) => setF({ ...f, weaponRank: { ...f.weaponRank!, rank: r } })} />
         </div>
@@ -523,28 +523,28 @@ function AbilityForm({ f, setF }: { f: Ability; setF: (f: Ability) => void }) {
           </option>
         ))}
       </select>
-      {!f.effects.length && <p className="hinweis">Ohne Wirkung handhabt die SL die Fähigkeit nach dem Text.</p>}
+      {!f.effects.length && <p className="hint">Ohne Wirkung handhabt die SL die Fähigkeit nach dem Text.</p>}
       <label>
         Regeltext (Beschreibung)
         <textarea rows={3} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
       </label>
       {suggestion && suggestion !== f.description && (
-        <p className="hinweis">
+        <p className="hint">
           Vorschlag: „{suggestion}“{' '}
-          <button className="leise klein" onClick={() => setF({ ...f, description: suggestion })}>
+          <button className="quiet small" onClick={() => setF({ ...f, description: suggestion })}>
             übernehmen
           </button>
         </p>
       )}
       {f.effects.some((e) => e.type === 'action') && (
-        <div className="zeile">
+        <div className="line-row">
           <label>
             × pro Begegnung
             <input
               type="number"
               min={0}
               max={9}
-              className="schmal"
+              className="narrow"
               value={f.use?.perEncounter ?? 0}
               onChange={(e) => setF({ ...f, use: { ...f.use, perEncounter: Number(e.target.value) || undefined } })}
             />
@@ -555,7 +555,7 @@ function AbilityForm({ f, setF }: { f: Ability; setF: (f: Ability) => void }) {
               type="number"
               min={0}
               max={9}
-              className="schmal"
+              className="narrow"
               value={f.use?.cooldown ?? 0}
               onChange={(e) => setF({ ...f, use: { ...f.use, cooldown: Number(e.target.value) || undefined } })}
             />
@@ -572,7 +572,7 @@ function EffectRow({ e, onChange, onDelete: onDelete }: { e: Effect; onChange: (
   const num = (value: number | undefined, set: (n: number) => void, label: string) => (
     <label>
       {label}
-      <input type="number" className="schmal" value={value ?? 0} onChange={(x) => set(Number(x.target.value) || 0)} />
+      <input type="number" className="narrow" value={value ?? 0} onChange={(x) => set(Number(x.target.value) || 0)} />
     </label>
   )
   const withoutZero = <T extends Record<string, number | undefined>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v)) as T
@@ -581,7 +581,7 @@ function EffectRow({ e, onChange, onDelete: onDelete }: { e: Effect; onChange: (
     case 'combat':
       tiles = (
         <>
-          <div className="zeile umbruch">
+          <div className="line-row wrap">
             {BONUS.map(([key, n]) => (
               <span key={key}>{num(e.bonus[key], (v) => onChange({ ...e, bonus: withoutZero({ ...e.bonus, [key]: v }) }), n)}</span>
             ))}
@@ -592,7 +592,7 @@ function EffectRow({ e, onChange, onDelete: onDelete }: { e: Effect; onChange: (
       break
     case 'stats':
       tiles = (
-        <div className="zeile umbruch">
+        <div className="line-row wrap">
           {STAT_KEYS.map((s) => (
             <span key={s}>{num(e.stats[s], (v) => onChange({ ...e, stats: withoutZero({ ...e.stats, [s]: v }) }), STAT_LABEL[s])}</span>
           ))}
@@ -601,7 +601,7 @@ function EffectRow({ e, onChange, onDelete: onDelete }: { e: Effect; onChange: (
       break
     case 'mental':
       tiles = (
-        <div className="zeile umbruch">
+        <div className="line-row wrap">
           {MENTAL_KEYS.map((s) => (
             <span key={s}>{num(e.stats[s], (v) => onChange({ ...e, stats: withoutZero({ ...e.stats, [s]: v }) }), s)}</span>
           ))}
@@ -644,7 +644,7 @@ function EffectRow({ e, onChange, onDelete: onDelete }: { e: Effect; onChange: (
     case 'trigger':
       tiles = (
         <>
-          <div className="zeile">
+          <div className="line-row">
             <select
               value={'fixed' in e.chance ? 'fixed' : e.chance.value}
               onChange={(x) =>
@@ -667,7 +667,7 @@ function EffectRow({ e, onChange, onDelete: onDelete }: { e: Effect; onChange: (
                   type="number"
                   step={0.01}
                   min={0.01}
-                  className="schmal"
+                  className="narrow"
                   value={e.chance.factor}
                   onChange={(x) =>
                     onChange({
@@ -692,7 +692,7 @@ function EffectRow({ e, onChange, onDelete: onDelete }: { e: Effect; onChange: (
       break
     case 'range':
       tiles = (
-        <div className="zeile">
+        <div className="line-row">
           <WeaponSelect value={e.weaponType[0]!} withoutStaff={false} onChange={(a) => onChange({ ...e, weaponType: [a] })} />
           {num(e.plus, (v) => onChange({ ...e, plus: v }), 'Felder')}
         </div>
@@ -700,7 +700,7 @@ function EffectRow({ e, onChange, onDelete: onDelete }: { e: Effect; onChange: (
       break
     case 'movement':
       tiles = (
-        <div className="zeile">
+        <div className="line-row">
           {num(e.mov, (v) => onChange({ ...e, mov: v || undefined }), 'Mov')}
           {num(e.remainingMove, (v) => onChange({ ...e, remainingMove: v || undefined }), 'Restbewegung nach Angriff')}
         </div>
@@ -708,7 +708,7 @@ function EffectRow({ e, onChange, onDelete: onDelete }: { e: Effect; onChange: (
       break
     case 'healing':
       tiles = (
-        <div className="zeile">
+        <div className="line-row">
           {num(e.plus, (v) => onChange({ ...e, plus: v }), 'Heilung +')}
           {num(e.selfPercent, (v) => onChange({ ...e, selfPercent: v ? Math.max(1, Math.min(100, v)) : undefined }), 'selbst mit %')}
         </div>
@@ -716,10 +716,10 @@ function EffectRow({ e, onChange, onDelete: onDelete }: { e: Effect; onChange: (
       break
     case 'status_protection':
       tiles = (
-        <div className="zeile umbruch">
+        <div className="line-row wrap">
           {num(e.minus, (v) => onChange({ ...e, minus: v || undefined }), 'Chancen −')}
           {STATUSES.map((z) => (
-            <label key={z} className="zeile">
+            <label key={z} className="line-row">
               <input
                 type="checkbox"
                 checked={!!e.immune?.includes(z)}
@@ -732,18 +732,18 @@ function EffectRow({ e, onChange, onDelete: onDelete }: { e: Effect; onChange: (
       )
       break
     case 'action':
-      tiles = <p className="hinweis">Erscheint als Befehl im Spiel; die SL handhabt die Wirkung (E-87).</p>
+      tiles = <p className="hint">Erscheint als Befehl im Spiel; die SL handhabt die Wirkung (E-87).</p>
       break
   }
   return (
-    <div className="effekt-zeile">
-      <div className="zeile">
+    <div className="effect-line-row">
+      <div className="line-row">
         <strong>{EFFECT_TYPES.find(([t]) => t === e.type)?.[1] ?? e.type}</strong>
-        <span className="hinweis wachsen">{effectText(e)}</span>
-        <button className="leise klein" onClick={() => setJson(json === null ? JSON.stringify(e, null, 1) : null)}>
+        <span className="hint grow">{effectText(e)}</span>
+        <button className="quiet small" onClick={() => setJson(json === null ? JSON.stringify(e, null, 1) : null)}>
           JSON
         </button>
-        <button className="leise klein" onClick={onDelete} aria-label="Wirkung entfernen">
+        <button className="quiet small" onClick={onDelete} aria-label="Wirkung entfernen">
           ✕
         </button>
       </div>
@@ -783,9 +783,9 @@ function ConditionFields({
     onChange(Object.keys(clean).length ? clean : undefined)
   }
   return (
-    <details className="bedingung" open={!!b}>
+    <details className="condition" open={!!b}>
       <summary>Bedingung {b ? `(${conditionText(b).replace(/: $/, '')})` : '(immer)'}</summary>
-      <div className="zeile umbruch">
+      <div className="line-row wrap">
         <label>
           Wann
           <select
@@ -814,7 +814,7 @@ function ConditionFields({
             type="number"
             min={0}
             max={100}
-            className="schmal"
+            className="narrow"
             value={x.hpBelowPercent ?? 0}
             onChange={(e) => set({ ...x, hpBelowPercent: Number(e.target.value) || undefined })}
           />
@@ -825,7 +825,7 @@ function ConditionFields({
             type="number"
             min={0}
             max={9}
-            className="schmal"
+            className="narrow"
             value={x.distanceMin ?? 0}
             onChange={(e) => set({ ...x, distanceMin: Number(e.target.value) || undefined })}
           />
@@ -836,7 +836,7 @@ function ConditionFields({
             type="number"
             min={0}
             max={20}
-            className="schmal"
+            className="narrow"
             value={x.movedMin ?? 0}
             onChange={(e) => set({ ...x, movedMin: Number(e.target.value) || undefined })}
           />
@@ -875,7 +875,7 @@ function ArtForm({ k, setK }: { k: CombatArtDef; setK: (k: CombatArtDef) => void
   const num = (tile: 'uses' | 'mt' | 'hit' | 'crit' | 'rangePlus' | 'knockback', label: string, min = -99) => (
     <label>
       {label}
-      <input type="number" min={min} className="schmal" value={k[tile]} onChange={(e) => setK({ ...k, [tile]: Math.max(min, Number(e.target.value) || 0) })} />
+      <input type="number" min={min} className="narrow" value={k[tile]} onChange={(e) => setK({ ...k, [tile]: Math.max(min, Number(e.target.value) || 0) })} />
     </label>
   )
   const combat = (tile: 'avoid' | 'prot' | 'as' | 'critAvoid', label: string) => (
@@ -883,14 +883,14 @@ function ArtForm({ k, setK }: { k: CombatArtDef; setK: (k: CombatArtDef) => void
       {label}
       <input
         type="number"
-        className="schmal"
+        className="narrow"
         value={k.bonus?.[tile] ?? 0}
         onChange={(e) => setK({ ...k, bonus: { ...k.bonus, [tile]: Number(e.target.value) || 0 } })}
       />
     </label>
   )
   const toggle = (tile: 'brave' | 'noCounter' | 'halveDefense' | 'healDamage' | 'noFollowUp' | 'magical', label: string) => (
-    <label className="zeile">
+    <label className="line-row">
       <input type="checkbox" checked={k[tile]} onChange={(e) => setK({ ...k, [tile]: e.target.checked })} /> {label}
     </label>
   )
@@ -900,7 +900,7 @@ function ArtForm({ k, setK }: { k: CombatArtDef; setK: (k: CombatArtDef) => void
         Name
         <input value={k.name} onChange={(e) => setK({ ...k, name: e.target.value })} />
       </label>
-      <div className="zeile">
+      <div className="line-row">
         <WeaponSelect value={k.kind} withoutStaff onChange={(a) => setK({ ...k, kind: a as CombatArtDef['kind'], classId: undefined })} />
         <RankSelect value={k.rank} onChange={(r) => setK({ ...k, rank: r })} />
         <select value={k.classId ?? ''} onChange={(e) => setK({ ...k, classId: e.target.value || undefined })} aria-label="Klassenkunst">
@@ -912,7 +912,7 @@ function ArtForm({ k, setK }: { k: CombatArtDef; setK: (k: CombatArtDef) => void
           ))}
         </select>
       </div>
-      <div className="zeile umbruch">
+      <div className="line-row wrap">
         {num('uses', 'Hb', 1)}
         {num('mt', 'Mt')}
         {num('hit', 'Treffer')}
@@ -924,7 +924,7 @@ function ArtForm({ k, setK }: { k: CombatArtDef; setK: (k: CombatArtDef) => void
           <input
             type="number"
             min={0}
-            className="schmal"
+            className="narrow"
             value={k.minDamage ?? 0}
             onChange={(e) => {
               const n = Math.max(0, Number(e.target.value) || 0)
@@ -934,21 +934,21 @@ function ArtForm({ k, setK }: { k: CombatArtDef; setK: (k: CombatArtDef) => void
           />
         </label>
       </div>
-      <p className="hinweis">Im ganzen Kampf (auch beim Gegenangriff des Ziels):</p>
-      <div className="zeile umbruch">
+      <p className="hint">Im ganzen Kampf (auch beim Gegenangriff des Ziels):</p>
+      <div className="line-row wrap">
         {combat('avoid', 'Ausweichen')}
         {combat('prot', 'Schutz/Abwehr')}
         {combat('as', 'AT')}
         {combat('critAvoid', 'Krit-Ausweichen')}
       </div>
-      <div className="zeile umbruch">
+      <div className="line-row wrap">
         <label>
           Schläge
           <input
             type="number"
             min={1}
             max={5}
-            className="schmal"
+            className="narrow"
             value={k.strikes?.count ?? 1}
             onChange={(e) => {
               const n = Math.min(5, Math.max(1, Number(e.target.value) || 1))
@@ -964,7 +964,7 @@ function ArtForm({ k, setK }: { k: CombatArtDef; setK: (k: CombatArtDef) => void
               type="number"
               min={1}
               max={100}
-              className="schmal"
+              className="narrow"
               value={k.strikes.percent}
               onChange={(e) => setK({ ...k, strikes: { count: k.strikes!.count, percent: Math.min(100, Math.max(1, Number(e.target.value) || 100)) } })}
             />
@@ -975,7 +975,7 @@ function ArtForm({ k, setK }: { k: CombatArtDef; setK: (k: CombatArtDef) => void
           <input
             type="number"
             min={0}
-            className="schmal"
+            className="narrow"
             value={k.proc?.atk ?? 0}
             onChange={(e) => {
               const n = Math.max(0, Number(e.target.value) || 0)
@@ -1000,7 +1000,7 @@ function ArtForm({ k, setK }: { k: CombatArtDef; setK: (k: CombatArtDef) => void
           </label>
         )}
       </div>
-      <div className="zeile umbruch">
+      <div className="line-row wrap">
         {toggle('brave', 'zwei Schläge')}
         {toggle('noCounter', 'kein Gegenangriff')}
         {toggle('halveDefense', 'halbiert Schutz/Abwehr')}
@@ -1045,22 +1045,22 @@ function ArtPreview({ k }: { k: CombatArtDef }) {
     const line = (n: string, f: typeof without) => (
       <tr>
         <th>{n}</th>
-        <td className="zahl">
+        <td className="number">
           {f.attacker.damage}
           {f.attacker.strikes === 2 ? ' ×2' : ''}
           {f.attacker.attacks === 2 ? ' (Nachsetzen)' : ''}
         </td>
-        <td className="zahl">{f.attacker.hit} %</td>
-        <td className="zahl">{f.attacker.crit} %</td>
+        <td className="number">{f.attacker.hit} %</td>
+        <td className="number">{f.attacker.crit} %</td>
         <td>{f.defender ? `${f.defender.damage} / ${f.defender.hit} %` : 'kein Gegenangriff'}</td>
       </tr>
     )
     return (
-      <div className="kunst-vorschau">
-        <p className="hinweis">
+      <div className="art-preview">
+        <p className="hint">
           Beispiel: Söldner Stufe 20 mit {weapon.name} gegen Soldat Stufe 20 (Entfernung {dist})
         </p>
-        <table className="werte-tabelle klein">
+        <table className="stats-table small">
           <thead>
             <tr>
               <th />
@@ -1078,6 +1078,6 @@ function ArtPreview({ k }: { k: CombatArtDef }) {
       </div>
     )
   } catch (err) {
-    return <p className="hinweis">Vorschau nicht möglich: {(err as Error).message}</p>
+    return <p className="hint">Vorschau nicht möglich: {(err as Error).message}</p>
   }
 }

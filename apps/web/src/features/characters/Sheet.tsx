@@ -53,35 +53,35 @@ export function Sheet({
 
   return (
     <div className="bow">
-      <header className="bogen-kopf">
+      <header className="sheet-header">
         <Portrait f={f} image={image} may={may && f.status === 'released'} message={setMessage} />
         {may && f.status === 'released' && (
           <CritImageManager base={characterImageKey(f.id)} images={images} state={gameState} command={command} message={setMessage} />
         )}
-        <div className="wachsen">
+        <div className="grow">
           <h1>{d.name}</h1>
-          <p className="hinweis">
+          <p className="hint">
             {d.classId} · Stufe {d.level} · {d.background} · {d.origin} · gespielt von {f.ownerName}
           </p>
           {f.chapter && (
-            <p className="kapitel-zeile">
+            <p className="chapter-line-row">
               Seit dem letzten Lager: HP {f.chapter.hp}
               {f.chapter.wounds > 0 && (
-                <span className="abzeichen enemy">
+                <span className="badge enemy">
                   {f.chapter.wounds} {f.chapter.wounds === 1 ? 'Wunde' : 'Wunden'} (−{f.chapter.wounds * 20} % max HP)
                 </span>
               )}
               {f.chapter.torpor > 0 && (
-                <span className="abzeichen erklaert" title={torporTooltip(f.chapter.torpor)}>
+                <span className="badge explained" title={torporTooltip(f.chapter.torpor)}>
                   Erstarrung {f.chapter.torpor}
                 </span>
               )}
             </p>
           )}
         </div>
-        <div className="ep-leiste" role="meter" aria-label="Erfahrung" aria-valuemin={0} aria-valuemax={100} aria-valuenow={d.exp}>
+        <div className="xp-strip" role="meter" aria-label="Erfahrung" aria-valuemin={0} aria-valuemax={100} aria-valuenow={d.exp}>
           <span>EP {d.exp}/100</span>
-          <div className="ep-balken">
+          <div className="xp-bar">
             <div style={{ width: `${Math.min(100, d.exp)}%` }} />
           </div>
         </div>
@@ -92,12 +92,12 @@ export function Sheet({
           {message}
         </p>
       )}
-      {f.creation.description && <p className="bogen-beschreibung">{f.creation.description}</p>}
+      {f.creation.description && <p className="sheet-description">{f.creation.description}</p>}
 
-      <div className="bogen-raster">
+      <div className="sheet-raster">
         <section className="panel">
           <h2>Werte</h2>
-          <table className="werte-tabelle">
+          <table className="stats-table">
             <thead>
               <tr>
                 <th />
@@ -110,16 +110,16 @@ export function Sheet({
             <tbody>
               {d.stats.map((w) => (
                 <tr key={w.k}>
-                  <th className="erklaert" title={STAT_EXPLANATION[w.k]}>
+                  <th className="explained" title={STAT_EXPLANATION[w.k]}>
                     {STAT_LABEL[w.k]}
                   </th>
-                  <td className={`zahl gross ${w.shown >= w.limit ? 'am-limit' : ''}`}>{w.shown}</td>
-                  <td className="zahl hinweis">
+                  <td className={`number large ${w.shown >= w.limit ? 'at-limit' : ''}`}>{w.shown}</td>
+                  <td className="number hint">
                     {w.personal}
                     {w.mod ? ` ${w.mod > 0 ? '+' : '−'} ${Math.abs(w.mod)}` : ''}
                   </td>
-                  <td className="zahl hinweis">{w.limit}</td>
-                  {may && <td className="zahl hinweis">{w.growthRates} %</td>}
+                  <td className="number hint">{w.limit}</td>
+                  {may && <td className="number hint">{w.growthRates} %</td>}
                 </tr>
               ))}
             </tbody>
@@ -128,10 +128,10 @@ export function Sheet({
 
         <section className="panel">
           <h2>Kampf</h2>
-          <dl className="werte-liste">
+          <dl className="stats-list">
             {d.combat.map(([k, v]) => (
               <div key={k}>
-                <dt className="erklaert" title={explanation(k)}>
+                <dt className="explained" title={explanation(k)}>
                   {k}
                 </dt>
                 <dd>{v}</dd>
@@ -139,44 +139,44 @@ export function Sheet({
             ))}
           </dl>
           <h2>Mentale Werte</h2>
-          <dl className="werte-liste">
+          <dl className="stats-list">
             {d.mental.map(([k, v]) => (
               <div key={k}>
-                <dt className="erklaert" title={explanation(k)}>
+                <dt className="explained" title={explanation(k)}>
                   {k}
                 </dt>
                 <dd>{v}</dd>
               </div>
             ))}
           </dl>
-          <p className="hinweis">Fertigkeiten: {d.skills.join(', ') || '–'}</p>
+          <p className="hint">Fertigkeiten: {d.skills.join(', ') || '–'}</p>
         </section>
 
         <section className="panel">
           <h2>Ränge</h2>
-          <ul className="liste klein">
+          <ul className="list small">
             {d.ranks.map((r) => (
-              <li key={r.kind} className="rang-zeile">
+              <li key={r.kind} className="rank-line-row">
                 <span>
                   {WEAPON_TYPE_NAME[r.kind]}
                   {r.talent ? ' ★' : ''}
                 </span>
                 <strong>{r.rank}</strong>
-                <span className="rang-balken" title={r.next ? `${r.exp}/${r.next} Rang-EP` : `${r.exp} Rang-EP (höchster Rang)`}>
+                <span className="rank-bar" title={r.next ? `${r.exp}/${r.next} Rang-EP` : `${r.exp} Rang-EP (höchster Rang)`}>
                   <span style={{ width: `${r.next ? Math.min(100, (r.exp / r.next) * 100) : 100}%` }} />
                 </span>
-                {r.unlocking && (r.exp > 0 || r.talent) && <span className="hinweis rang-frei">{r.unlocking}</span>}
+                {r.unlocking && (r.exp > 0 || r.talent) && <span className="hint rank-free">{r.unlocking}</span>}
               </li>
             ))}
           </ul>
-          <p className="hinweis">★ = Talent</p>
+          <p className="hint">★ = Talent</p>
           <h3>Bewegungsränge</h3>
-          <ul className="liste klein">
+          <ul className="list small">
             {d.movementRanks.map((r) => (
-              <li key={r.kind} className="rang-zeile">
+              <li key={r.kind} className="rank-line-row">
                 <span>{MOVEMENT_TYPE_NAME[r.kind]}</span>
                 <strong>{r.rank}</strong>
-                <span className="rang-balken" title={r.next ? `${r.exp}/${r.next} Rang-EP` : `${r.exp} Rang-EP (höchster Rang)`}>
+                <span className="rank-bar" title={r.next ? `${r.exp}/${r.next} Rang-EP` : `${r.exp} Rang-EP (höchster Rang)`}>
                   <span style={{ width: `${r.next ? Math.min(100, (r.exp / r.next) * 100) : 100}%` }} />
                 </span>
               </li>
@@ -233,26 +233,26 @@ export function Abilities({
     const an = kind ? !!active(kind, x.id) : true
     const contentData = (
       <>
-        <span className="faeh-name">
+        <span className="ability-name">
           <strong>{x.name}</strong>
-          <span className="abzeichen">{x.source}</span>
+          <span className="badge">{x.source}</span>
         </span>
-        <span className="faeh-text">{x.description}</span>
+        <span className="ability-text">{x.description}</span>
       </>
     )
     return (
-      <li key={x.id} className={`faeh-karte ${an ? 'an' : 'aus'} ${kind && canChoose ? 'waehlbar' : ''}`}>
+      <li key={x.id} className={`ability-card ${an ? 'on' : 'off'} ${kind && canChoose ? 'selectable' : ''}`}>
         {kind && canChoose ? (
-          <label className="faeh-inhalt" title={an ? 'Klicken zum Ablegen' : 'Klicken zum Ausrüsten'}>
+          <label className="ability-content" title={an ? 'Klicken zum Ablegen' : 'Klicken zum Ausrüsten'}>
             <input type="checkbox" checked={an} onChange={() => toggle(kind, x.id)} aria-label={`${x.name} ausrüsten`} />
             {contentData}
           </label>
         ) : (
-          <div className="faeh-inhalt">{contentData}</div>
+          <div className="ability-content">{contentData}</div>
         )}
         {isGm && kind && (
           <button
-            className="leise klein faeh-entziehen"
+            className="quiet small ability-drain"
             aria-label={`${x.name} entziehen`}
             title="Der Figur wegnehmen (rückgängig über „verleihen“)"
             onClick={() => void off({ type: 'grant_ability', character: character, kind: kind === 'arts' ? 'art' : 'ability', id: x.id, revoke: true })}
@@ -270,21 +270,21 @@ export function Abilities({
     const rest = all.filter((x) => !active(kind, x.id))
     const free = Math.max(0, max[kind] - inside.length)
     return (
-      <div className="faeh-spalte">
+      <div className="ability-column">
         <h3>
           {trackTitle}{' '}
-          <span className={`faeh-zaehler ${inside.length > max[kind] ? 'warn' : ''}`}>
+          <span className={`ability-counter ${inside.length > max[kind] ? 'warn' : ''}`}>
             {inside.length}/{max[kind]}
           </span>
         </h3>
         {all.length === 0 ? (
-          <p className="hinweis">{empty}</p>
+          <p className="hint">{empty}</p>
         ) : (
           <>
-            <ul className="faeh-gitter faeh-slots">
+            <ul className="ability-grid ability-slots">
               {inside.map((x) => map(x, kind))}
               {Array.from({ length: free }, (_, i) => (
-                <li key={`frei${i}`} className="faeh-karte leer" aria-label="freier Slot">
+                <li key={`frei${i}`} className="ability-card empty" aria-label="freier Slot">
                   frei
                 </li>
               ))}
@@ -292,7 +292,7 @@ export function Abilities({
             {rest.length > 0 && (
               <>
                 <h4>Gelernt, nicht ausgerüstet ({rest.length})</h4>
-                <ul className="faeh-gitter">{rest.map((x) => map(x, kind))}</ul>
+                <ul className="ability-grid">{rest.map((x) => map(x, kind))}</ul>
               </>
             )}
           </>
@@ -302,26 +302,26 @@ export function Abilities({
   }
 
   return (
-    <section className="panel faehigkeiten-panel">
-      <div className="faeh-kopf">
+    <section className="panel abilities-panel">
+      <div className="ability-header">
         <h2>Fähigkeiten und Kampftechniken</h2>
-        {canChoose && !choice && <span className="hinweis">Karte anklicken zum Aus- oder Ablegen.</span>}
-        {may && !canChoose && <span className="hinweis">Ausrüsten geht im Lager.</span>}
+        {canChoose && !choice && <span className="hint">Karte anklicken zum Aus- oder Ablegen.</span>}
+        {may && !canChoose && <span className="hint">Ausrüsten geht im Lager.</span>}
       </div>
       <h3>Immer aktiv</h3>
-      <ul className="faeh-gitter faeh-immer">
+      <ul className="ability-grid ability-always">
         {map(d.personal, null)}
         {d.classAbility && map(d.classAbility, null)}
         {d.more.map((x) => map(x, null))}
       </ul>
-      <div className="faeh-spalten">
+      <div className="ability-columns">
         {column('abilities', 'Fähigkeiten', 'Noch nichts gelernt. Meisterungen (Klassen-EP) und Waffenränge bringen neue Fähigkeiten.')}
         {column('arts', 'Kampftechniken', 'Noch keine. Ab Waffenrang D lernt man die erste Technik.')}
       </div>
       {choice && (
-        <div className="knopf-reihe faeh-leiste">
+        <div className="button-row ability-strip">
           <button
-            className="primaer"
+            className="primary"
             disabled={tooMany}
             onClick={async () => {
               await off({ type: 'equip_abilities', character: character, abilities: choice.abilities, arts: choice.arts })
@@ -330,7 +330,7 @@ export function Abilities({
           >
             Ausrüstung übernehmen
           </button>
-          <button className="leise" onClick={() => setChoice(null)}>
+          <button className="quiet" onClick={() => setChoice(null)}>
             Verwerfen
           </button>
           {tooMany && <span className="warn">Zu viele gewählt.</span>}
@@ -348,7 +348,7 @@ function Grant({ c, character: character, off: off }: { c: Content; character: s
   const arts = [...c.combatArts.values()].sort((a, b) => a.name.localeCompare(b.name, 'de'))
   return (
     <form
-      className="zeile"
+      className="line-row"
       onSubmit={(e) => {
         e.preventDefault()
         const [kind, id] = value.split(':') as ['ability' | 'art', string]
@@ -398,17 +398,17 @@ function Inventory({
   return (
     <section className="panel">
       <h2>Inventar ({f.inventory.length}/5)</h2>
-      <ul className="liste">
+      <ul className="list">
         {d.inventory.map((x, i) => (
           <li key={`${x.id}${i}`} className="item">
             <span>
               <strong>{x.name}</strong>
               {i === 0 && ' (ausgerüstet)'}
               <br />
-              <span className="hinweis">{x.info}</span>
+              <span className="hint">{x.info}</span>
             </span>
             {may && camp && (
-              <span className="knopf-reihe">
+              <span className="button-row">
                 {i > 0 && <button onClick={() => off({ type: 'inventory', character: f.id, action: 'equip', index: i })}>Ausrüsten</button>}
                 {f.inventory.length > 1 && (
                   <button onClick={() => off({ type: 'inventory', character: f.id, action: 'unequip', index: i })}>In den Konvoi</button>
@@ -420,9 +420,9 @@ function Inventory({
       </ul>
       <h2>Konvoi der Gruppe ({gameState.konvoi.length})</h2>
       {gameState.konvoi.length === 0 ? (
-        <p className="hinweis">Leer.</p>
+        <p className="hint">Leer.</p>
       ) : (
-        <ul className="liste klein">
+        <ul className="list small">
           {gameState.konvoi.map((id, i) => (
             <li key={`${id}${i}`} className="item">
               <span>{c.weapons.get(id)?.name ?? c.items.get(id)?.name ?? id}</span>
@@ -433,7 +433,7 @@ function Inventory({
           ))}
         </ul>
       )}
-      {!camp && <p className="hinweis">Tauschen geht im Lager (wenn keine Begegnung läuft).</p>}
+      {!camp && <p className="hint">Tauschen geht im Lager (wenn keine Begegnung läuft).</p>}
     </section>
   )
 }
@@ -458,20 +458,20 @@ function ClassChange({
   const current = c.classes.get(f.classId)!
   const target = preview ? c.classes.get(preview) : undefined
   return (
-    <section className="panel klassen-panel">
+    <section className="panel classes-panel">
       <h2>Klasse</h2>
       <p>
         Aktuell: <strong>{current.name}</strong> ({LEVEL_NAME[current.level]}) · Klassen-EP {f.classExp[f.classId] ?? 0}
       </p>
       {target && (
-        <div className="vorschau-klasse">
+        <div className="preview-class">
           <h3>
             {current.name} → {target.name}
           </h3>
           <ClassComparison f={f} current={current} target={target} />
-          <div className="knopf-reihe">
+          <div className="button-row">
             <button
-              className="primaer"
+              className="primary"
               disabled={!camp || !may}
               onClick={() => {
                 off({ type: 'change_class', character: f.id, classId: target.id })
@@ -480,7 +480,7 @@ function ClassChange({
             >
               {target.name} werden
             </button>
-            <button className="leise" onClick={() => setPreview(null)}>
+            <button className="quiet" onClick={() => setPreview(null)}>
               Abbrechen
             </button>
           </div>
@@ -493,19 +493,19 @@ function ClassChange({
             <summary>
               {LEVEL_NAME[level]} (ab Stufe {LEVEL_FROM[level]})
             </summary>
-            <ul className="liste klein">
+            <ul className="list small">
               {list.map((k) => {
                 const free = classUnlocked(c, f, k.id)
                 return (
-                  <li key={k.id} className="klassen-zeile">
+                  <li key={k.id} className="classes-line-row">
                     <button
-                      className={`zonen-knopf ${k.id === f.classId ? 'gewaehlt' : ''}`}
+                      className={`zones-button ${k.id === f.classId ? 'selected' : ''}`}
                       disabled={k.id === f.classId || (!free.free && !isGm)}
                       onClick={() => setPreview(k.id)}
                     >
                       {k.name}
                     </button>
-                    <span className="hinweis">{k.id === f.classId ? 'aktuell' : free.free ? 'frei' : free.reason}</span>
+                    <span className="hint">{k.id === f.classId ? 'aktuell' : free.free ? 'frei' : free.reason}</span>
                   </li>
                 )
               })}
@@ -513,7 +513,7 @@ function ClassChange({
           </details>
         )
       })}
-      {!camp && <p className="hinweis">Klassen wechseln geht im Lager.</p>}
+      {!camp && <p className="hint">Klassen wechseln geht im Lager.</p>}
     </section>
   )
 }
@@ -532,18 +532,18 @@ function GmTools({ c, f, camp: camp, off: off }: { c: Content; f: CharacterState
     <section className="panel">
       <h2>Spielleitung</h2>
       <form
-        className="zeile"
+        className="line-row"
         onSubmit={(e) => {
           e.preventDefault()
           off({ type: 'grant_exp', characters: [f.id], amount: ep, reason: reason })
         }}
       >
-        <input type="number" min={1} max={1000} value={ep} onChange={(e) => setEp(Number(e.target.value) || 0)} aria-label="EP" className="schmal" />
+        <input type="number" min={1} max={1000} value={ep} onChange={(e) => setEp(Number(e.target.value) || 0)} aria-label="EP" className="narrow" />
         <input value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Grund" />
         <button type="submit">EP geben</button>
       </form>
       <form
-        className="zeile"
+        className="line-row"
         onSubmit={(e) => {
           e.preventDefault()
           off({ type: 'training', character: f.id, kind: kind, amount: amount })
@@ -561,16 +561,16 @@ function GmTools({ c, f, camp: camp, off: off }: { c: Content; f: CharacterState
             </option>
           ))}
         </select>
-        <input type="number" min={1} max={20} value={amount} onChange={(e) => setAmount(Number(e.target.value) || 0)} aria-label="Rang-EP" className="schmal" />
+        <input type="number" min={1} max={20} value={amount} onChange={(e) => setAmount(Number(e.target.value) || 0)} aria-label="Rang-EP" className="narrow" />
         <button type="submit" disabled={!camp} title={camp ? 'Rang-EP für diese Waffenart' : 'Nur im Lager: erst die laufende Begegnung beenden'}>
           Training
         </button>
       </form>
       {!camp && (
-        <p className="hinweis">Training (Rang-EP) geht nur im Lager. Erst die laufende Begegnung abschließen (Spiel → SL → Runde). „EP geben“ geht immer.</p>
+        <p className="hint">Training (Rang-EP) geht nur im Lager. Erst die laufende Begegnung abschließen (Spiel → SL → Runde). „EP geben“ geht immer.</p>
       )}
       <form
-        className="zeile"
+        className="line-row"
         onSubmit={(e) => {
           e.preventDefault()
           off({ type: 'give_item', character: f.id, item: item })
@@ -596,7 +596,7 @@ function GmTools({ c, f, camp: camp, off: off }: { c: Content; f: CharacterState
       </form>
       {masterClasses.length > 0 && (
         <form
-          className="zeile"
+          className="line-row"
           onSubmit={(e) => {
             e.preventDefault()
             if (master) off({ type: 'unlock_story', character: f.id, classId: master })
@@ -616,14 +616,14 @@ function GmTools({ c, f, camp: camp, off: off }: { c: Content; f: CharacterState
         </form>
       )}
       {!remove ? (
-        <button className="leise" onClick={() => setRemove(true)}>
+        <button className="quiet" onClick={() => setRemove(true)}>
           Figur löschen …
         </button>
       ) : (
-        <div className="knopf-reihe">
+        <div className="button-row">
           <span className="warn">„{f.creation.name}“ löschen? Rückgängig nur über „Letzten Schritt zurücknehmen“.</span>
           <button onClick={() => off({ type: 'delete_character', character: f.id })}>Ja, löschen</button>
-          <button className="leise" onClick={() => setRemove(false)}>
+          <button className="quiet" onClick={() => setRemove(false)}>
             Abbrechen
           </button>
         </div>
@@ -634,7 +634,7 @@ function GmTools({ c, f, camp: camp, off: off }: { c: Content; f: CharacterState
 
 /** Difference as a colored tag: green = rises, red = falls. */
 function Delta({ d, unit: unit = '' }: { d: number; unit?: string }) {
-  if (d === 0) return <span className="delta gleich">–</span>
+  if (d === 0) return <span className="delta equal">–</span>
   return (
     <span className={`delta ${d > 0 ? 'plus' : 'minus'}`}>
       {d > 0 ? '▲ +' : '▼ −'}
@@ -651,7 +651,7 @@ function ClassComparison({ f, current: current, target: target }: { f: Character
   const growthRates = (k: CharClass, st: (typeof STAT_KEYS)[number]) => Math.max(0, f.creation.growthRates[st] + (k.growthRates[st] ?? 0))
   return (
     <>
-      <table className="werte-tabelle klein vergleich">
+      <table className="stats-table small compare">
         <thead>
           <tr>
             <th />
@@ -674,19 +674,19 @@ function ClassComparison({ f, current: current, target: target }: { f: Character
             return (
               <tr key={st}>
                 <th>{STAT_LABEL[st]}</th>
-                <td className="zahl">
+                <td className="number">
                   {w0} → <strong>{w1}</strong>
                 </td>
                 <td>
                   <Delta d={w1 - w0} />
                 </td>
-                <td className="zahl hinweis">
+                <td className="number hint">
                   {g0} → {g1}
                 </td>
                 <td>
                   <Delta d={g1 - g0} />
                 </td>
-                <td className="zahl">
+                <td className="number">
                   {p0} → <strong>{p1}</strong> %
                 </td>
                 <td>
@@ -697,7 +697,7 @@ function ClassComparison({ f, current: current, target: target }: { f: Character
           })}
           <tr>
             <th>Mov</th>
-            <td className="zahl">
+            <td className="number">
               {current.mov} → <strong>{target.mov}</strong>
             </td>
             <td>
@@ -707,7 +707,7 @@ function ClassComparison({ f, current: current, target: target }: { f: Character
           </tr>
         </tbody>
       </table>
-      <p className="hinweis">
+      <p className="hint">
         Wachstum = persönlich + Klasse. Waffen: {[...target.weapons.main, ...target.weapons.beside].map((a: WeaponType) => WEAPON_TYPE_NAME[a]).join(', ')} ·{' '}
         {target.movementType}
         {STAT_KEYS.some((st) => laterOn[st] > f.stats[st]) ? ' · Klassenboden hebt Werte an' : ''}
@@ -720,13 +720,13 @@ function ClassComparison({ f, current: current, target: target }: { f: Character
 function Portrait({ f, image: image, may: may, message: message }: { f: Props['f']; image?: number; may: boolean; message: (t: string | null) => void }) {
   const key = characterImageKey(f.id)
   return (
-    <div className="portraet">
-      <div className="portraet-bild">
+    <div className="portrait">
+      <div className="portrait-image">
         {image ? <img src={`/api/images/${key}?v=${image}`} alt={`Bild von ${f.creation.name}`} /> : <span>{f.creation.name[0] ?? '?'}</span>}
       </div>
       {may && (
-        <div className="portraet-knoepfe">
-          <label className="knopf-datei">
+        <div className="portrait-buttons">
+          <label className="button-file">
             {image ? 'Bild ändern' : 'Bild wählen'}
             <input
               type="file"
@@ -745,7 +745,7 @@ function Portrait({ f, image: image, may: may, message: message }: { f: Props['f
             />
           </label>
           {image ? (
-            <button className="leise" onClick={() => api.deleteImage(key).catch((err: Error) => message(err.message))}>
+            <button className="quiet" onClick={() => api.deleteImage(key).catch((err: Error) => message(err.message))}>
               Entfernen
             </button>
           ) : null}

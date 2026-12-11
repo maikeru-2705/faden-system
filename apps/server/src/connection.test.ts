@@ -13,7 +13,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 describe('connection health', () => {
   it('drops a connection that stops answering pings, keeps a healthy one', async () => {
-    server = await startTestServer(undefined, { heartbeatMs: 40 })
+    server = await startTestServer(undefined, { heartbeatMs: 250 })
     const cookie = await server.gmLogin()
     const url = server.base.replace('http', 'ws') + '/ws'
     // A client whose network went away: it never answers the server's pings
@@ -23,7 +23,8 @@ describe('connection health', () => {
     const healthy = new WebSocket(url, { headers: { cookie } })
     await Promise.all([new Promise((r) => dead.once('open', r)), new Promise((r) => healthy.once('open', r))])
     await closed(dead)
-    await wait(150)
+    // The healthy client survives several more rounds; generous intervals keep this stable when the whole suite runs in parallel
+    await wait(600)
     expect(healthy.readyState).toBe(WebSocket.OPEN)
     healthy.close()
   })

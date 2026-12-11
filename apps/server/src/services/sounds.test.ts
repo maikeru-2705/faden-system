@@ -4,8 +4,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { FastifyInstance } from 'fastify'
 import { loadCoreContent } from '@faden/content/dateien'
-import { buildApp, COOKIE, setGmPassword } from '../app.ts'
+import { buildApp, setGmPassword } from '../app.ts'
 import { Database } from '../db/index.ts'
+import { COOKIE } from '../auth.ts'
 
 const PASSWORD = 'ein-sicheres-sl-passwort'
 

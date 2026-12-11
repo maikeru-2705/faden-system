@@ -3,8 +3,10 @@ import type { FastifyInstance } from 'fastify'
 import { WebSocket } from 'ws'
 import { loadCoreContent } from '@faden/content/dateien'
 import { CONTENT_KINDS, loadContentFiles } from '@faden/content/dateien'
-import { buildApp, COOKIE, LEGACY_COOKIE, contentFromDatabase, setGmPassword } from './app.ts'
+import { buildApp, setGmPassword } from './app.ts'
 import { Database } from './db/index.ts'
+import { COOKIE, LEGACY_COOKIE } from './auth.ts'
+import { contentFromDatabase } from './services/contentStore.ts'
 
 const content = loadCoreContent()
 const PASSWORD = 'ein-sicheres-sl-passwort'

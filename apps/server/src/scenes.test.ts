@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import { WebSocket } from 'ws'
 import { loadCoreContent } from '@faden/content/dateien'
-import { buildApp, COOKIE, setGmPassword } from './app.ts'
+import { buildApp, setGmPassword } from './app.ts'
 import { Database } from './db/index.ts'
+import { COOKIE } from './auth.ts'
 
 const PASSWORD = 'ein-sicheres-sl-passwort'
 

@@ -9,8 +9,9 @@
  *
  * Map and content secrets (notes, hidden areas on the map itself) are handled where content is sent.
  */
-import type { Content } from '@faden/content'
-import { apply, hiddenTilesMap, type UnitState, type GameEvent, type StoredEvent, type GameState } from '@faden/game'
+import { own, type Content, type Encounter, type GameMap, type Scene } from '@faden/content'
+import { apply, hiddenTilesMap, mapInFog, type GameEvent, type GameState, type StoredEvent, type UnitState } from '@faden/game'
+import type { Me } from './auth.ts'
 
 export interface Viewer {
   role: 'gm' | 'player'
@@ -18,6 +19,9 @@ export interface Viewer {
 }
 
 /** Fields of the current exploration map the group has not uncovered yet ("x,y"). */
+/** How many log entries a client gets with the state. */
+export const LOG_LENGTH = 300
+
 function hiddenFields(gameState: GameState, content: Content): ReadonlySet<string> {
   const exploration = gameState.exploration
   if (!exploration) return new Set()
@@ -101,5 +105,70 @@ export function clientStaysInSync(before: GameState, events: readonly StoredEven
     return comparable(expected) === comparable(after)
   } catch {
     return false
+  }
+}
+
+/** Players see no GM notes (E-68) and only the scene currently shown to them (E-102). */
+export function projectContentFor(
+  me: Me,
+  gameState: GameState,
+  content: Content,
+): {
+  maps: GameMap[]
+  encounters: Encounter[]
+  scenes: Scene[]
+  abilities: unknown[]
+  combatArts: unknown[]
+  characters: unknown[]
+  enemies: unknown[]
+  categories: unknown[]
+} {
+  const maps = [...content.maps.values()]
+  const encounters = [...content.encounters.values()]
+  // Everyone needs custom abilities and arts (arc, prediction); they are not GM secrets
+  // The same goes for heir and enemy values from the workshop (status image, prediction, arcs)
+  const rules = {
+    abilities: own(content.abilities),
+    combatArts: own(content.combatArts),
+    characters: [...content.characters.values()],
+    enemies: [...content.enemies.values()],
+    categories: [...content.categories.values()],
+  }
+  if (me.role === 'gm') return { maps: maps, encounters: encounters, scenes: [...content.scenes.values()], ...rules }
+  const shown =
+    gameState.scene && (gameState.scene.on === null || (me.id !== null && gameState.scene.on.includes(me.id)))
+      ? content.scenes.get(gameState.scene.id)
+      : undefined
+  // Exploration maps in fog (E-132): zones that encounters refer to stay
+  const needed = new Set(
+    encounters.flatMap((b) => [
+      ...b.startZones,
+      ...b.reinforcement.flatMap((v) => (v.zone ? [v.zone] : [])),
+      ...b.victory.flatMap((s) => (s.kind === 'reach_tile' ? [s.zone] : [])),
+    ]),
+  )
+  const revealed = (id: string) => (gameState.exploration?.map === id ? gameState.exploration.revealed : [])
+  return {
+    ...rules,
+    // Players only learn about battle dialogue (E-133) once it is running
+    enemies: rules.enemies.map((g) => ({ ...(g as object), dialogues: [] })),
+    scenes: shown ? [{ ...shown, note: undefined }] : [],
+    maps: maps
+      .map((k) => mapInFog(k, revealed(k.id), needed))
+      .map((k) => ({
+        ...k,
+        template: undefined,
+        templateAlignment: undefined,
+        objects: k.objects.map(({ hint: _h, ...o }) => o),
+        // Zones stay (encounters refer to them), only the GM hints are dropped
+        zones: k.zones.map(({ hint: _h, ...z }) => z),
+      })),
+    encounters: encounters.map((b) => ({
+      ...b,
+      rules: [],
+      old5e: undefined,
+      enemies: b.enemies.map(({ note: _n, dialogues: _g, ...g }) => g),
+      reinforcement: b.reinforcement.map(({ condition: _b, ...v }) => v),
+    })),
   }
 }

@@ -5,8 +5,10 @@
 import type { FastifyInstance } from 'fastify'
 import { WebSocket } from 'ws'
 import { CONTENT_KINDS, loadContentFiles } from '@faden/content/dateien'
-import { buildApp, COOKIE, contentFromDatabase, setGmPassword, type Options } from './app.ts'
+import { buildApp, setGmPassword, type Options } from './app.ts'
 import { CONFIG, Database } from './db/index.ts'
+import { COOKIE } from './auth.ts'
+import { contentFromDatabase } from './services/contentStore.ts'
 
 export type Message = Record<string, unknown>
 

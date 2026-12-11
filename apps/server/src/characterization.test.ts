@@ -242,7 +242,7 @@ describe('editing content during a fight', () => {
 describe('broken stored content', () => {
   it('an item that clashes with a built-in ID is left out and reported; everything else still loads', async () => {
     const { coreData } = await import('@faden/content')
-    const { contentFromDatabase } = await import('./app.ts')
+    const { contentFromDatabase } = await import('./services/contentStore.ts')
     const { writeFixtureContent } = await import('./test-utils.ts')
     const db = new Database(':memory:')
     writeFixtureContent(db)

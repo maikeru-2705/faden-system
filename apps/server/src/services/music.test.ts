@@ -7,9 +7,10 @@ import type { FastifyInstance } from 'fastify'
 import { WebSocket } from 'ws'
 import { loadCoreContent } from '@faden/content/dateien'
 import { nextTrack, type MusicTrack } from '@faden/game'
-import { buildApp, COOKIE, setGmPassword } from '../app.ts'
+import { buildApp, setGmPassword } from '../app.ts'
 import { CONFIG, Database } from '../db/index.ts'
 import { detectFormat, MAX_MUSIC_BYTES, MusicService } from './music.ts'
+import { COOKIE } from '../auth.ts'
 
 const PASSWORD = 'ein-sicheres-sl-passwort'
 /** Smallest "MP3": ID3 header + some content. */

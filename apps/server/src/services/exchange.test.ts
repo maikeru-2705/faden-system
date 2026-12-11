@@ -5,9 +5,10 @@ import { dirname, join } from 'node:path'
 import { createRequire } from 'node:module'
 import type { FastifyInstance } from 'fastify'
 import { CONTENT_KINDS, loadContentFiles, FIXTURES_DIR } from '@faden/content/dateien'
-import { buildApp, COOKIE, setGmPassword } from '../app.ts'
+import { buildApp, setGmPassword } from '../app.ts'
 import { Database } from '../db/index.ts'
 import { migrateContentFiles } from './contentFolderImport.ts'
+import { COOKIE } from '../auth.ts'
 
 /** German (version 1) content samples, kept for the migration tests. */
 const V1_DIR = join(dirname(createRequire(import.meta.url).resolve('@faden/content/migrations')), 'v1')

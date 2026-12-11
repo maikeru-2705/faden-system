@@ -10,7 +10,7 @@ import { content, contentFor } from '../../lib/content.ts'
 import { Sheet } from './Sheet.tsx'
 import { Creation, Overview } from './Creation.tsx'
 import { HeirSheet } from './HeirSheet.tsx'
-import { CharactersEditor } from '../workshop/CharactersEditor.tsx'
+import { CharactersEditor } from '../workshop/characters/CharactersEditor.tsx'
 import { characterImageKey } from '@faden/shared'
 
 const STATUS: Record<CharacterState['status'], string> = { submitted: 'wartet auf Freigabe', returned: 'zur Überarbeitung', released: 'spielt mit' }

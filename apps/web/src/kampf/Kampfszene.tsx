@@ -13,6 +13,7 @@ import { cropStyle, critImage } from '../Ausschnitt.tsx'
 import { CRIT_CHARGE_MS, CRIT_CUTIN_MS, critTimings, useCombatSceneSettings } from './kampfszeneEinstellungen.ts'
 import { RANGED_STYLES, Projectile, isThrown, CritImpact, WeaponInHand, critAttackClass, presetOf, usePreloadCritImages } from './KritAnimationEffekt.tsx'
 import { useKeyLayer } from '../hooks/useKeyLayer.ts'
+import { unitImageKey } from '@faden/shared'
 import './kampfszene.css'
 
 export type SceneSetting = 'on' | 'bosses' | 'off'
@@ -79,7 +80,7 @@ const PROC_NAME: Record<string, string> = {
   survive: 'Knapp davon',
 }
 
-const imageKey = (e: UnitState) => (e.source.kind === 'character' ? `figur_${e.source.id}` : `gegner_${e.source.template}`)
+const imageKey = (e: UnitState) => unitImageKey(e.source)
 const isBoss = (e: UnitState) => e.source.kind === 'enemy' && content.enemies.get(e.source.template)?.role === 'boss'
 
 /** Aus dem Ereignis und dem Stand danach eine abspielbare Szene bauen. */

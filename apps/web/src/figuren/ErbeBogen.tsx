@@ -8,6 +8,7 @@ import type { Command, GameState } from '@faden/game'
 import { heirSheetData, WEAPON_TYPE_NAME, STAT_LABEL } from './bogen.ts'
 import { Abilities } from './Bogen.tsx'
 import { explanation, STAT_EXPLANATION } from '../erklaerungen.ts'
+import { characterImageKey } from '@faden/shared'
 
 interface Props {
   c: Content
@@ -30,7 +31,7 @@ export function HeirSheet({ c, state: gameState, id, isGm: isGm, playing: playin
       <header className="bogen-kopf">
         <div className="portraet">
           <div className="portraet-bild">
-            {image ? <img src={`/api/images/figur_${id}?v=${image}`} alt={`Bild von ${d.name}`} /> : <span>{d.name[0] ?? '?'}</span>}
+            {image ? <img src={`/api/images/${characterImageKey(id)}?v=${image}`} alt={`Bild von ${d.name}`} /> : <span>{d.name[0] ?? '?'}</span>}
           </div>
         </div>
         <div className="wachsen">

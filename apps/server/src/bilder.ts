@@ -9,9 +9,10 @@ import { join } from 'node:path'
 import type { Readable } from 'node:stream'
 import { randomBytes } from 'node:crypto'
 import { streamToFile } from './upload.ts'
+import { UPLOAD_KEY } from '@faden/shared'
 
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024
-export const IMAGE_KEY = /^(krit_figur|krit_gegner|figur|gegner|karte|szene)_[a-z0-9_]{1,60}$/
+export const IMAGE_KEY = UPLOAD_KEY
 
 const FORMATE = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' } as const
 type Extension = keyof typeof FORMATE

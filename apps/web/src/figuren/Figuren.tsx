@@ -10,6 +10,7 @@ import { Sheet } from './Bogen.tsx'
 import { Creation, Overview } from './Erschaffung.tsx'
 import { HeirSheet } from './ErbeBogen.tsx'
 import { CharactersEditor } from '../werkstatt/FigurenEditor.tsx'
+import { characterImageKey } from '@faden/shared'
 
 const STATUS: Record<CharacterState['status'], string> = { submitted: 'wartet auf Freigabe', returned: 'zur Überarbeitung', released: 'spielt mit' }
 
@@ -46,7 +47,17 @@ export function PlayerCharacterView({
     return <Creation key={f.id} draft={f} command={command} done={() => setEdit(false)} />
   if (f.status !== 'released') return <Check f={f} isGm={isGm} isOwner={f.owner === me.id} command={command} edit={() => setEdit(true)} />
   return (
-    <Sheet key={f.id} c={c} state={gameState} f={f} isGm={isGm} isOwner={f.owner === me.id} command={command} image={images[`figur_${f.id}`]} images={images} />
+    <Sheet
+      key={f.id}
+      c={c}
+      state={gameState}
+      f={f}
+      isGm={isGm}
+      isOwner={f.owner === me.id}
+      command={command}
+      image={images[characterImageKey(f.id)]}
+      images={images}
+    />
   )
 }
 
@@ -111,7 +122,7 @@ function PlayerCharacters({
         playing={!!sp && sp === me.id}
         playerName={sp ? (playerNames[sp] ?? 'ein Spieler') : null}
         command={command}
-        {...(images[`figur_${selected}`] ? { image: images[`figur_${selected}`] } : {})}
+        {...(images[characterImageKey(selected)] ? { image: images[characterImageKey(selected)] } : {})}
       />
     )
   } else if (!f) {

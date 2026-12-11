@@ -6,6 +6,7 @@
 import { OWN_PREFIX, type Content } from '@faden/content'
 import { ID_PATTERN, CONTENT_KINDS, LEGACY_KIND_DIRS, emptyContent, type ContentKind, type ContentFiles } from '@faden/content/dateien'
 import { upcastContent } from '@faden/content/migrations'
+import { characterImageKey, critImageKey, enemyImageKey } from '@faden/shared'
 
 export const EXCHANGE_FORMAT = 'faden-content'
 /** Format name of version 1 files. */
@@ -88,9 +89,9 @@ export function allEntries(c: Content): Entry[] {
 export function imageKey(e: Entry): string[] {
   switch (e.kind) {
     case 'characters':
-      return [`figur_${e.id}`, `krit_figur_${e.id}`]
+      return [characterImageKey(e.id), critImageKey(characterImageKey(e.id))]
     case 'enemies':
-      return [`gegner_${e.id}`, `krit_gegner_${e.id}`]
+      return [enemyImageKey(e.id), critImageKey(enemyImageKey(e.id))]
     case 'maps':
       return [`karte_${e.id}`]
     case 'scenes':

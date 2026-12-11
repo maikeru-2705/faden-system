@@ -56,6 +56,7 @@ import { TORPOR_REMOVAL, TORPOR_LEVELS, explanation, torporTooltip, torporEffect
 import { artInfo, WEAPON_TYPE_NAME, STAT_LABEL } from './figuren/bogen.ts'
 import { Symbol, type SymbolName } from './Symbol.tsx'
 import { inFormField, useKeyLayer } from './hooks/useKeyLayer.ts'
+import { characterImageKey } from '@faden/shared'
 
 const BONUS_NAME: Record<keyof CombatBonus, string> = {
   atk: 'Angriff',
@@ -251,7 +252,7 @@ export function UnitDetails({ state: gameState, e, images: images, close: close 
   const base = reason(c, e, e.weapon)
   const { classId: classId, level: level } = classAndLevel(c, e)
   const fid = e.source.kind === 'character' ? e.source.id : null
-  const image = fid ? images[`figur_${fid}`] : undefined
+  const image = fid ? images[characterImageKey(fid)] : undefined
   const movement = MOVEMENT[now.movement]
   const armored = now.movement === 'armored' || now.tags.includes('armored')
   const enemy = e.source.kind === 'enemy' ? c.enemies.get(e.source.template) : undefined
@@ -265,7 +266,7 @@ export function UnitDetails({ state: gameState, e, images: images, close: close 
         <header className="details-kopf">
           <div className="details-bild-spalte">
             <div className={`details-bild ${e.side}`}>
-              {image ? <img src={`/api/images/figur_${fid}?v=${image}`} alt="" /> : <span>{e.abbreviation || e.name[0]}</span>}
+              {image ? <img src={`/api/images/${characterImageKey(fid!)}?v=${image}`} alt="" /> : <span>{e.abbreviation || e.name[0]}</span>}
             </div>
             <ul className="details-marken" aria-label="Einheitentyp">
               <li title={`${movement.name}: ${movement.text}`}>

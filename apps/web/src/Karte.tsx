@@ -12,6 +12,7 @@ import { TerrainTiles, mapImageUrl, PatternDefs, Grid, Z } from './KartenGrafik.
 import { useMapView } from './kartenAnsicht.ts'
 import { useStableCallback } from './hooks/useStableCallback.ts'
 import { Symbol } from './Symbol.tsx'
+import { unitImageKey } from '@faden/shared'
 
 export interface Areas {
   movement: Set<string>
@@ -85,7 +86,7 @@ function useFading(gameState: GameState, visible: UnitState[]) {
   return ghosts
 }
 
-export const imageKey = (e: UnitState) => (e.source.kind === 'character' ? `figur_${e.source.id}` : `gegner_${e.source.template}`)
+export const imageKey = (e: UnitState) => unitImageKey(e.source)
 
 export function GameMap(p: Props) {
   const map = p.state.map ? content.maps.get(p.state.map) : undefined

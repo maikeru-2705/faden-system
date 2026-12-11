@@ -12,7 +12,7 @@ import fastifyRateLimit from '@fastify/rate-limit'
 import fastifyStatic from '@fastify/static'
 import fastifyWebsocket from '@fastify/websocket'
 import type { WebSocket } from 'ws'
-import { seededRng, type ImportStatus } from '@faden/shared'
+import { seededRng, type ImportStatus, imageCharacter } from '@faden/shared'
 import { ContentError, OWN_PREFIX, own, coreData, loadContent, withOwnContent, type Encounter, type Content, type GameMap, type Scene } from '@faden/content'
 
 import { ID_PATTERN, type ContentKind, type ContentFiles, CONTENT_KINDS, emptyContent } from '@faden/content/dateien'
@@ -548,8 +548,8 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
     const me = meFrom(req)
     if (!me) return false
     if (me.role === 'gm') return true
-    const m = /^(?:krit_)?figur_(.+)$/.exec(key)
-    return !!m && gameState.characters[m[1]!]?.owner === me.id
+    const owner = imageCharacter(key)
+    return !!owner && gameState.characters[owner]?.owner === me.id
   }
   const onlyImageEditors = async (req: FastifyRequest, reply: FastifyReply) => {
     if (!meFrom(req)) return reply.code(401).send({ error: 'Nicht angemeldet.' })

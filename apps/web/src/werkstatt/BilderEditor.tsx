@@ -4,6 +4,7 @@ import { CritImageManager } from '../Ausschnitt.tsx'
 import type { Command, GameState } from '@faden/game'
 import { api } from '../api.ts'
 import { content } from '../inhalt.ts'
+import { characterImageKey, enemyImageKey, isUnitImageKey } from '@faden/shared'
 
 interface Entry {
   key: string
@@ -25,15 +26,15 @@ export function ImagesEditor({
   const groups: Array<[string, Entry[]]> = [
     [
       'Erben und vorgefertigte Figuren',
-      [...content.characters.values()].filter((f) => !pcs.has(f.id)).map((f) => ({ key: `figur_${f.id}`, name: f.name, abbreviation: f.name[0]! })),
+      [...content.characters.values()].filter((f) => !pcs.has(f.id)).map((f) => ({ key: characterImageKey(f.id), name: f.name, abbreviation: f.name[0]! })),
     ],
     [
       'Spielerfiguren',
       Object.values(gameState.characters)
         .filter((f) => f.status === 'released')
-        .map((f) => ({ key: `figur_${f.id}`, name: f.creation.name, abbreviation: f.creation.name[0] ?? '?' })),
+        .map((f) => ({ key: characterImageKey(f.id), name: f.creation.name, abbreviation: f.creation.name[0] ?? '?' })),
     ],
-    ['Gegnervorlagen', [...content.enemies.values()].map((g) => ({ key: `gegner_${g.id}`, name: g.name, abbreviation: g.name.slice(0, 2).toUpperCase() }))],
+    ['Gegnervorlagen', [...content.enemies.values()].map((g) => ({ key: enemyImageKey(g.id), name: g.name, abbreviation: g.name.slice(0, 2).toUpperCase() }))],
   ]
   return (
     <main className="figuren-inhalt">
@@ -83,9 +84,7 @@ export function ImagesEditor({
                         </button>
                       )}
                     </div>
-                    {(e.key.startsWith('figur_') || e.key.startsWith('gegner_')) && (
-                      <CritImageManager base={e.key} images={images} state={gameState} command={command} message={setMessage} />
-                    )}
+                    {isUnitImageKey(e.key) && <CritImageManager base={e.key} images={images} state={gameState} command={command} message={setMessage} />}
                   </div>
                 )
               })}

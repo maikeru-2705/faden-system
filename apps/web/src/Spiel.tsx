@@ -39,6 +39,7 @@ import { loadSounds, sfx } from './klang/sfx.ts'
 import { Symbol, type SymbolName } from './Symbol.tsx'
 import { Settings } from './Einstellungen.tsx'
 import { inFormField, useKeyLayer } from './hooks/useKeyLayer.ts'
+import { isUnitImageKey } from '@faden/shared'
 
 type Tab = 'unit' | 'log' | 'gm'
 type View = 'game' | 'characters' | 'workshop'
@@ -294,7 +295,7 @@ export function Game({ game: game }: { game: GameStatus }) {
     return () => clearTimeout(t)
   }, [mapOutcome])
   // Ein Porträt für das Vorwärmen der Kampfszene (E-106)
-  const portraitKey = Object.keys(game.images).find((k) => k.startsWith('figur_') || k.startsWith('gegner_'))
+  const portraitKey = Object.keys(game.images).find((k) => isUnitImageKey(k))
   const prewarmImage = portraitKey ? `/api/images/${portraitKey}?v=${game.images[portraitKey]}` : null
   useEventSounds(game.log)
   useEffect(() => {

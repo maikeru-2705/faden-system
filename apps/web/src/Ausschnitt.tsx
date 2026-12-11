@@ -8,6 +8,7 @@ import { api } from './api.ts'
 import { Symbol } from './Symbol.tsx'
 import { useKeyLayer } from './hooks/useKeyLayer.ts'
 import { useDialogFocus } from './hooks/useDialogFocus.ts'
+import { dialogueCropKey } from '@faden/shared'
 
 /** Hintergrund-Stil, der genau den Ausschnitt zeigt; ohne Ausschnitt: oberer Bildteil (Gesicht bei Ganzkörperbildern). */
 export function cropStyle(url: string, a: Crop | null | undefined): CSSProperties {
@@ -37,7 +38,7 @@ export function dialogueImage(base: string, images: Record<string, number>, game
     const k = critImage(base, images, gameState)
     return k ? { ...k, cropKey: k.key } : null
   }
-  const cropKey = `gespraech_${base}`
+  const cropKey = dialogueCropKey(base)
   return {
     key: base,
     url: `/api/images/${base}?v=${images[base]}`,

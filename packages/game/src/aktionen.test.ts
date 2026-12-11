@@ -364,6 +364,9 @@ describe('Krit-Ausschnitt (E-107)', () => {
     expect(attempt(s, { type: 'image_crop', key: 'figur_ysolde', crop: { ...a, w: 0.9 } })).toMatchObject({ ok: false })
     const PIA: Actor = { role: 'player', id: 'p9', name: 'Pia' }
     expect(executeCommand(c, s, PIA, { type: 'image_crop', key: 'figur_ysolde', crop: a }, seededRng(1))).toMatchObject({ ok: false })
+    // The owner of a released character may crop its own portrait
+    const owned = { ...s, characters: { ...s.characters, ysolde: { ...s.characters.ysolde!, owner: 'p9' } } } as typeof s
+    expect(executeCommand(c, owned, PIA, { type: 'image_crop', key: 'krit_figur_ysolde', crop: a }, seededRng(1))).toMatchObject({ ok: true })
     s = game([{ type: 'image_crop', key: 'krit_figur_ysolde', crop: null }], s).state
     expect(s.crops?.krit_figur_ysolde).toBeUndefined()
   })

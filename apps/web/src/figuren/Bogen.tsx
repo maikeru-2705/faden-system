@@ -7,6 +7,7 @@ import { MOVEMENT_RANK_TYPES, STAT_KEYS, WEAPON_TYPES, type MovementRankType, ty
 import { classUnlocked, withClassFloor, type Command, type CharacterState, type GameState } from '@faden/game'
 import { MOVEMENT_TYPE_NAME, sheetData, sheetMarkdown, abilitySource, WEAPON_TYPE_NAME, STAT_LABEL, type Entry, type AbilitiesData } from './bogen.ts'
 import { explanation, torporTooltip, STAT_EXPLANATION } from '../erklaerungen.ts'
+import { characterImageKey } from '@faden/shared'
 
 interface Props {
   c: Content
@@ -54,7 +55,9 @@ export function Sheet({
     <div className="bow">
       <header className="bogen-kopf">
         <Portrait f={f} image={image} may={may && f.status === 'released'} message={setMessage} />
-        {may && f.status === 'released' && <CritImageManager base={`figur_${f.id}`} images={images} state={gameState} command={command} message={setMessage} />}
+        {may && f.status === 'released' && (
+          <CritImageManager base={characterImageKey(f.id)} images={images} state={gameState} command={command} message={setMessage} />
+        )}
         <div className="wachsen">
           <h1>{d.name}</h1>
           <p className="hinweis">
@@ -715,7 +718,7 @@ function ClassComparison({ f, current: current, target: target }: { f: Character
 
 /** Porträt der Figur: für Kampfszene und Marke (E-81); Besitzer und SL können es selbst setzen (E-94). */
 function Portrait({ f, image: image, may: may, message: message }: { f: Props['f']; image?: number; may: boolean; message: (t: string | null) => void }) {
-  const key = `figur_${f.id}`
+  const key = characterImageKey(f.id)
   return (
     <div className="portraet">
       <div className="portraet-bild">

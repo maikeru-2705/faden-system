@@ -2,7 +2,7 @@
  * Befehle: Wer darf was, und was folgt daraus? Ergebnis sind Ereignisse (mit allen Würfen) oder ein Fehler.
  * Der Server ruft das auf; der Browser darf es für Vorschauen nutzen, verbindlich ist der Server.
  */
-import { rollD100, type Rng } from '@faden/shared'
+import { rollD100, type Rng, isUnitImageKey, imageCharacter } from '@faden/shared'
 import {
   chanceOf,
   downed,
@@ -379,9 +379,9 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
     }
     case 'image_crop': {
       // SL: jedes Bild; Spieler: nur Porträt/Nahaufnahme der eigenen Figur (wie beim Hochladen, E-94)
-      const m = /^(?:krit_|gespraech_)?(figur|gegner)_([a-z0-9_]{1,60})$/.exec(b.key)
-      if (!m) return error('Ausschnitte gibt es nur für Figuren- und Gegnerbilder.')
-      if (actor.role !== 'gm' && (m[1] !== 'character' || gameState.characters[m[2]!]?.owner !== actor.id)) return error('Nur das Bild deiner eigenen Figur.')
+      if (!isUnitImageKey(b.key)) return error('Ausschnitte gibt es nur für Figuren- und Gegnerbilder.')
+      const owner = imageCharacter(b.key)
+      if (actor.role !== 'gm' && (!owner || gameState.characters[owner]?.owner !== actor.id)) return error('Nur das Bild deiner eigenen Figur.')
       const a = b.crop
       if (a) {
         const valid =

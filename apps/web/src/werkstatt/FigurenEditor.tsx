@@ -55,6 +55,7 @@ import { FAMILY_NAME, ROLE_NAME } from '../EinheitDetails.tsx'
 import { STAT_EXPLANATION } from '../erklaerungen.ts'
 import { Symbol } from '../Symbol.tsx'
 import { idFromName } from './werkzeuge.ts'
+import { characterImageKey } from '@faden/shared'
 
 type Kind = 'characters' | 'enemies'
 type Notice = { text: string; problems?: string[]; good?: boolean } | null
@@ -576,7 +577,7 @@ export function CharactersEditor({
                   playing={false}
                   playerName={gameState.assignment[character.id] ? (playerNames[gameState.assignment[character.id]!] ?? 'ein Spieler') : null}
                   command={command}
-                  {...(images[`figur_${character.id}`] ? { image: images[`figur_${character.id}`] } : {})}
+                  {...(images[characterImageKey(character.id)] ? { image: images[characterImageKey(character.id)] } : {})}
                 />
               </div>
             )}
@@ -584,7 +585,7 @@ export function CharactersEditor({
           </section>
           <aside className="panel figuren-werkstatt-vorschau">
             {kind === 'characters' && character && (
-              <HeirPreview f={{ ...character, id: character.id || '__neu' }} image={character.id ? images[`figur_${character.id}`] : undefined} />
+              <HeirPreview f={{ ...character, id: character.id || '__neu' }} image={character.id ? images[characterImageKey(character.id)] : undefined} />
             )}
             {kind === 'enemies' && enemy && <EnemyPreview g={{ ...enemy, id: enemy.id || '__neu' }} />}
           </aside>
@@ -1411,7 +1412,9 @@ function HeirPreview({ f, image: image }: { f: Character; image?: number }) {
     contentData = (
       <>
         <div className="vorschau-kopf">
-          <div className="vorschau-bild">{image ? <img src={`/api/images/figur_${f.id}?v=${image}`} alt="" /> : <span>{f.name[0] ?? '?'}</span>}</div>
+          <div className="vorschau-bild">
+            {image ? <img src={`/api/images/${characterImageKey(f.id)}?v=${image}`} alt="" /> : <span>{f.name[0] ?? '?'}</span>}
+          </div>
           <div>
             <strong>{f.name || 'Ohne Namen'}</strong>
             <span className="hinweis klein">{[f.title, k?.name, `Stufe ${f.level}`].filter(Boolean).join(' · ')}</span>

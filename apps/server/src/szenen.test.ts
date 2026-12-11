@@ -50,7 +50,27 @@ describe('Szenen (E-102)', () => {
       ws.once('open', () => ws.send(JSON.stringify({ type: 'command', command: b })))
     })
 
-  it('wird als Datei gespeichert; nur die gemeinten Spieler bekommen den Text, die SL-Notiz nie', async () => {
+  /** A player who stays connected: resolves with the next content message after `act` runs. */
+  const contentWhileConnected = (c: string, act: () => Promise<void>) =>
+    new Promise<Record<string, unknown>>((resolve, reject) => {
+      const ws = new WebSocket(base.replace('http', 'ws') + '/ws', { headers: { cookie: c } })
+      const timer = setTimeout(() => {
+        ws.close()
+        reject(new Error('no content message arrived'))
+      }, 2000)
+      ws.on('message', (raw: Buffer) => {
+        const m = JSON.parse(raw.toString()) as { type: string; content?: Record<string, unknown> }
+        if (m.type === 'welcome') act().catch(reject)
+        if (m.type === 'content') {
+          clearTimeout(timer)
+          ws.close()
+          resolve(m.content!)
+        }
+      })
+      ws.once('error', reject)
+    })
+
+  it('is stored as a file; only the intended players get the text, never the GM note', async () => {
     const gm = cookie(await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
     const invite = async (name: string) => {
       const r = (await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name }, headers: { cookie: gm } })).json() as {
@@ -71,7 +91,9 @@ describe('Szenen (E-102)', () => {
     expect(db.loadContentRows().scenes.some((x) => (x as { id: string }).id === 'brief')).toBe(true)
 
     expect(await scenesAtWelcome(anna.c)).toEqual([])
-    await command(gm, { type: 'show_scene', scene: 'brief', on: [anna.id] })
+    // A connected player gets the scene at once, without reconnecting
+    const live = await contentWhileConnected(anna.c, () => command(gm, { type: 'show_scene', scene: 'brief', on: [anna.id] }))
+    expect((live.scenes as Array<{ id: string }>).map((x) => x.id)).toEqual(['brief'])
     const forAnna = await scenesAtWelcome(anna.c)
     expect(forAnna.map((s) => s.id)).toEqual(['brief'])
     expect(forAnna[0]!.note).toBeUndefined()

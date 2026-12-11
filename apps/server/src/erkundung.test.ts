@@ -98,7 +98,27 @@ describe('Erkundung: Nebel für Spieler (E-132)', () => {
       ws.once('error', reject)
     })
 
-  it('Marken in verdeckten Bereichen sehen Spieler erst, wenn der Bereich aufgedeckt ist', async () => {
+  /** A player who stays connected: resolves with the next content message after `act` runs. */
+  const contentWhileConnected = (c: string, act: () => Promise<void>) =>
+    new Promise<Record<string, unknown>>((resolve, reject) => {
+      const ws = new WebSocket(base.replace('http', 'ws') + '/ws', { headers: { cookie: c } })
+      const timer = setTimeout(() => {
+        ws.close()
+        reject(new Error('no content message arrived'))
+      }, 2000)
+      ws.on('message', (raw: Buffer) => {
+        const m = JSON.parse(raw.toString()) as { type: string; content?: Record<string, unknown> }
+        if (m.type === 'welcome') act().catch(reject)
+        if (m.type === 'content') {
+          clearTimeout(timer)
+          ws.close()
+          resolve(m.content!)
+        }
+      })
+      ws.once('error', reject)
+    })
+
+  it('players only see markers in hidden areas once the area is uncovered', async () => {
     const gm = cookie(await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
     const r = (await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name: 'Anna' }, headers: { cookie: gm } })).json() as { path: string }
     const anna = cookie(await app.inject({ method: 'POST', url: '/api/invitation', payload: { token: r.path.split('/').pop() } }))
@@ -130,7 +150,9 @@ describe('Erkundung: Nebel für Spieler (E-132)', () => {
     expect(forGm.objects.map((o) => o.name)).toEqual(['Goldtruhe'])
 
     await command(gm, { type: 'start_exploration', map: 'gewoelbe', participants: ['bram'] })
-    await command(gm, { type: 'reveal_area', area: 'schatz', revealed: true })
+    // A connected player gets the uncovered area at once, without reconnecting
+    const live = await contentWhileConnected(anna, () => command(gm, { type: 'reveal_area', area: 'schatz', revealed: true }))
+    expect((live.maps as Array<{ id: string; rows: string[] }>).find((k) => k.id === 'gewoelbe')!.rows[1]).toBe('.......')
     const laterOn = await mapAtWelcome(anna)
     expect(laterOn.rows[1]).toBe('.......')
     expect(laterOn.objects).toEqual([expect.objectContaining({ name: 'Goldtruhe' })])

@@ -885,8 +885,8 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
       // Szene gezeigt/beendet: zuerst den passenden Inhalt schicken (nur Berechtigte bekommen den Text, E-102)
       // Erkundung (E-132): Bereich aufgedeckt, Erkundung begonnen/beendet – die Spieler bekommen die Karte neu
       const fog = (t: string) =>
-        t.startsWith('szene/') ||
-        t.startsWith('bereich/') ||
+        t.startsWith('scene/') ||
+        t.startsWith('area/') ||
         t === 'exploration/started' ||
         t === 'exploration/ended' ||
         (t === 'encounter/started' && !!gameState.exploration)

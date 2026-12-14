@@ -142,7 +142,7 @@
 | Deutsch | Code |
 |---|---|
 | Werkstatt | `workshop` |
-| Regelwerk (Faden, …) | `rulePack` / `packs` (`packages/content/src/packs/`; Konfiguration `rule_packs`) |
+| Regelwerk (Faden, …) | `rulePack` / `packs` (`packages/content/src/plugins/`; Konfiguration `rule_packs`) |
 | Namen der Kampagne (Magie, mentale Werte, Erbe/Charakter, Klassen, Gegnerfamilien) | `terms` (`packages/content/src/terms.ts`; Konfiguration `terms` speichert nur die eigenen) |
 | Gegnerfamilie | `family` (Grundregeln: `human`, `beast`, `undead`, `unique`) |
 | Werkstatt › Kampagne | `RulesEditor`, Route `PUT /gm/rules` |

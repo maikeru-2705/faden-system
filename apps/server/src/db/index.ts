@@ -18,8 +18,8 @@ export const CONFIG = {
   musicState: 'music_state',
   musicBeforeCombat: 'music_before_combat',
   contentMigrated: 'content_migrated',
-  /** Rule packs of the campaign (JSON list of pack ids). */
-  rulePacks: 'rule_packs',
+  /** Plugins switched on for the campaign (JSON list of plugin ids). */
+  plugins: 'plugins',
   /** The GM's own names (JSON, TermsChange). */
   terms: 'terms',
 } as const
@@ -70,6 +70,11 @@ const MIGRATIONS: ReadonlyArray<(db: DatabaseSyncTyp) => void> = [
   (db) => englishSchema(db),
   // 3: magic kinds named for what they do (wish_magic → white_magic, will_magic → black_magic)
   (db) => upcastStoredJson(db),
+  // 4: rule packs become plugins; the GM's own plugins get a table
+  (db) => {
+    db.exec('CREATE TABLE IF NOT EXISTS plugins (id TEXT PRIMARY KEY, json TEXT NOT NULL, changed TEXT NOT NULL)')
+    db.exec("UPDATE config SET name = 'plugins' WHERE name = 'rule_packs'")
+  },
 ]
 
 /** Runs the upcast over every stored event, content item and JSON setting; values already current stay as they are. */
@@ -238,6 +243,26 @@ export class Database {
   }
   setConfig(key: string, value: string) {
     this.db.prepare('INSERT INTO config (name, value) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value').run(key, value)
+  }
+
+  // ── Own plugins ──
+  pluginRows(): unknown[] {
+    const rows = this.db.prepare('SELECT json FROM plugins ORDER BY id').all() as Array<{ json: string }>
+    return rows.flatMap((r) => {
+      try {
+        return [JSON.parse(r.json) as unknown]
+      } catch {
+        return []
+      }
+    })
+  }
+  /** Stores (data) or deletes (null) an own plugin. */
+  writePlugin(id: string, data: unknown) {
+    if (data === null) this.db.prepare('DELETE FROM plugins WHERE id = ?').run(id)
+    else
+      this.db
+        .prepare('INSERT INTO plugins (id, json, changed) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET json = excluded.json, changed = excluded.changed')
+        .run(id, JSON.stringify(data), new Date().toISOString())
   }
 
   // ── Music (E-75) ──

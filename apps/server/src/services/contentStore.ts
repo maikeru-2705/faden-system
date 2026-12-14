@@ -1,11 +1,31 @@
 /** Content in the database: loading it, and checking changes from the workshop before they are stored. */
-import { ContentError, OWN_PREFIX, own, coreData, knownPacks, loadContent, withOwnContent, type Content, type TermsChange } from '@faden/content'
+import {
+  ContentError,
+  OWN_PREFIX,
+  own,
+  coreData,
+  knownPlugins,
+  loadContent,
+  parsePlugin,
+  withOwnContent,
+  type Content,
+  type Plugin,
+  type TermsChange,
+} from '@faden/content'
 import { ID_PATTERN, type ContentKind, type ContentFiles, CONTENT_KINDS, emptyContent } from '@faden/content/contentFiles'
 import { type GameState } from '@faden/game'
 import type { Change, Result } from '../app.ts'
 import { CONFIG, Database } from '../db/index.ts'
 
-/** Whether the stored content loads with these rule packs. */
+/** The GM's own plugins of the campaign; stored ones that no longer read as plugins are left out. */
+export function campaignPlugins(db: Database): Plugin[] {
+  return db.pluginRows().flatMap((row) => {
+    const r = parsePlugin(row)
+    return r.plugin ? [r.plugin] : []
+  })
+}
+
+/** Whether the stored content loads with these plugins. */
 function loadsWith(packs: readonly string[], content: ContentFiles): boolean {
   try {
     loadContent(withOwnContent(coreData(packs), content))
@@ -17,15 +37,19 @@ function loadsWith(packs: readonly string[], content: ContentFiles): boolean {
 }
 
 /**
- * The campaign's rule packs. Campaigns from before rule packs have none stored: their content shows which they
- * need (Faden's content only loads with the Faden pack); the answer is stored, so this happens once.
+ * The plugins switched on for the campaign. Campaigns from before rule packs have none stored: their content shows
+ * which they need (Faden's content only loads with the Faden plugin); the answer is stored, so this happens once.
  */
-export function campaignPacks(db: Database): string[] {
-  const stored = db.config(CONFIG.rulePacks)
+export function campaignPacks(db: Database, own: readonly Plugin[] = campaignPlugins(db)): string[] {
+  const stored = db.config(CONFIG.plugins)
   if (stored !== undefined) {
     try {
       const ids = JSON.parse(stored) as unknown
-      if (Array.isArray(ids)) return knownPacks(ids.filter((x): x is string => typeof x === 'string'))
+      if (Array.isArray(ids))
+        return knownPlugins(
+          ids.filter((x): x is string => typeof x === 'string'),
+          own,
+        )
     } catch {
       // unreadable: decide again below
     }
@@ -46,7 +70,8 @@ export function campaignTerms(db: Database): TermsChange {
   }
 }
 
-export const setCampaignPacks = (db: Database, packs: readonly string[]) => db.setConfig(CONFIG.rulePacks, JSON.stringify(knownPacks(packs)))
+export const setCampaignPacks = (db: Database, packs: readonly string[], own: readonly Plugin[] = campaignPlugins(db)) =>
+  db.setConfig(CONFIG.plugins, JSON.stringify(knownPlugins(packs, own)))
 
 /** A stored content item that did not load and was left out. */
 export interface SkippedContent {
@@ -64,7 +89,8 @@ export interface SkippedContent {
  */
 export function contentFromDatabase(db: Database, onSkipped?: (skipped: SkippedContent[]) => void): Content {
   const content = db.loadContentRows()
-  const core = { ...coreData(campaignPacks(db)), terms: campaignTerms(db) }
+  const own = campaignPlugins(db)
+  const core = { ...coreData(campaignPacks(db, own), own), terms: campaignTerms(db) }
   try {
     return loadContent(withOwnContent(core, content))
   } catch (err) {
@@ -108,8 +134,8 @@ export const rawContent = (content: Content): ContentFiles => ({
   maps: [...content.maps.values()],
   encounters: [...content.encounters.values()],
   scenes: [...content.scenes.values()],
-  abilities: own(content.abilities),
-  combatArts: own(content.combatArts),
+  abilities: own(content.abilities, content.fromPlugins),
+  combatArts: own(content.combatArts, content.fromPlugins),
   characters: [...content.characters.values()],
   enemies: [...content.enemies.values()],
   categories: [...content.categories.values()],
@@ -117,12 +143,23 @@ export const rawContent = (content: Content): ContentFiles => ({
 
 export type CheckResult = Exclude<Result, { ok: true }> | { ok: true; next: Content }
 
-/** `addPacks`: rule packs to switch on with the changes (an import of content that needs them). */
-export function checkContentChanges(content: Content, gameState: GameState, changes: Change[], atMost = 100, addPacks: readonly string[] = []): CheckResult {
+/**
+ * `addPacks`: plugins to switch on with the changes (an import of content that needs them); `addPlugins`: own
+ * plugins the import brings (the campaign's own ones with the same ID stay).
+ */
+export function checkContentChanges(
+  content: Content,
+  gameState: GameState,
+  changes: Change[],
+  atMost = 100,
+  addPacks: readonly string[] = [],
+  addPlugins: readonly Plugin[] = [],
+): CheckResult {
+  const plugins = [...content.ownPlugins, ...addPlugins.filter((p) => !content.ownPlugins.some((o) => o.id === p.id))]
   if (changes.length === 0 || changes.length > atMost) return { ok: false, code: 400, error: 'Keine oder zu viele Änderungen.' }
   const raw = rawContent(content)
   let builtIn: Set<string> | null = null
-  const builtInClasses = () => (builtIn ??= new Set((coreData([...content.packs, ...addPacks]).classes as Array<{ id: string }>).map((k) => k.id)))
+  const builtInClasses = () => (builtIn ??= new Set((coreData([...content.packs, ...addPacks], plugins).classes as Array<{ id: string }>).map((k) => k.id)))
   const listen: Record<ContentKind, Array<{ id: string }>> = {
     classes: raw.classes as Array<{ id: string }>,
     maps: raw.maps as Array<{ id: string }>,
@@ -191,7 +228,7 @@ export function checkContentChanges(content: Content, gameState: GameState, chan
   }
   let isNew: Content
   try {
-    isNew = loadContent(withOwnContent({ ...coreData([...content.packs, ...addPacks]), terms: content.ownTerms }, listen))
+    isNew = loadContent(withOwnContent({ ...coreData([...content.packs, ...addPacks], plugins), terms: content.ownTerms }, listen))
   } catch (err) {
     if (err instanceof ContentError) return { ok: false, code: 400, error: 'Die Prüfung hat Fehler gefunden.', problems: err.problems }
     throw err

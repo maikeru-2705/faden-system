@@ -47,6 +47,18 @@ export function registerContentRoutes(app: FastifyInstance, c: CampaignScope) {
     return answer(reply, c.rt(req).changeRules({ packs: packs as string[], ...(terms ? { terms: terms as TermsChange } : {}) }))
   })
 
+  /** The GM's own plugins: store one (manifest, content, scripts) or delete it. */
+  app.put('/gm/plugins/:id', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
+    const { id } = req.params as { id: string }
+    const body = req.body
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return reply.code(400).send({ error: 'Ungültiges Plugin.' })
+    return answer(reply, c.rt(req).savePlugin(id, body))
+  })
+  app.delete('/gm/plugins/:id', { preHandler: gmOnly }, async (req, reply) => {
+    const { id } = req.params as { id: string }
+    return answer(reply, c.rt(req).savePlugin(id, null))
+  })
+
   /** Several changes at once, e.g. enlarge a map and shift its encounters along with it. */
   app.post('/gm/content', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
     const { changeContent } = c.rt(req)
@@ -96,10 +108,13 @@ export function registerContentRoutes(app: FastifyInstance, c: CampaignScope) {
       .map((e) => ({ kind: e.kind, id: e.id, data: e.data }))
     // Content that needs a rule pack the campaign does not use yet switches it on (Faden content needs the Faden pack)
     const addPacks = read.packs.filter((p) => !store.content.packs.includes(p))
-    const check = changes.length ? changeContent(changes, { atMost: 5000, checkOnly: true, addPacks }) : ({ ok: true } as Result)
-    if (take !== true) return { preview, selection: [...selected], check, addPacks }
+    // Own plugins from the file that the campaign does not have yet are installed with the content
+    const addPlugins = read.plugins.filter((p) => !store.content.ownPlugins.some((o) => o.id === p.id))
+    const pluginNames = Object.fromEntries(read.plugins.map((p) => [p.id, p.name]))
+    const check = changes.length ? changeContent(changes, { atMost: 5000, checkOnly: true, addPacks, addPlugins }) : ({ ok: true } as Result)
+    if (take !== true) return { preview, selection: [...selected], check, addPacks, pluginNames }
     if (!changes.length) return reply.code(400).send({ error: 'Nichts zu übernehmen.' })
-    const r = changeContent(changes, { atMost: 5000, addPacks })
+    const r = changeContent(changes, { atMost: 5000, addPacks, addPlugins })
     if (!r.ok) return answer(reply, r)
     // Images of the imported entries
     const error: string[] = []

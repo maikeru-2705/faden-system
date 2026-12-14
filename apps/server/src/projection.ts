@@ -9,7 +9,7 @@
  *
  * Map and content secrets (notes, hidden areas on the map itself) are handled where content is sent.
  */
-import { own, type Content, type Encounter, type GameMap, type Scene, type TermsChange } from '@faden/content'
+import { own, type Content, type Encounter, type GameMap, type Scene, type TermsChange, type Plugin } from '@faden/content'
 import { apply, hiddenTilesMap, mapInFog, type GameEvent, type GameState, type StoredEvent, type UnitState } from '@faden/game'
 import type { Me } from './auth.ts'
 
@@ -123,6 +123,8 @@ export function projectContentFor(
   enemies: unknown[]
   categories: unknown[]
   classes: unknown[]
+  /** The campaign's own plugins (players get them without the rule script). */
+  plugins: Plugin[]
   packs: readonly string[]
   terms: TermsChange
 } {
@@ -131,13 +133,14 @@ export function projectContentFor(
   // Everyone needs custom abilities and arts (arc, prediction); they are not GM secrets
   // The same goes for heir and enemy values from the workshop (status image, prediction, arcs)
   const rules = {
-    abilities: own(content.abilities),
-    combatArts: own(content.combatArts),
+    abilities: own(content.abilities, content.fromPlugins),
+    combatArts: own(content.combatArts, content.fromPlugins),
     characters: [...content.characters.values()],
     enemies: [...content.enemies.values()],
     categories: [...content.categories.values()],
     // The GM's classes (changed built-in ones and new ones): everyone plays with them
     classes: [...content.classes.values()].filter((k) => content.ownClasses.has(k.id)),
+    plugins: content.ownPlugins.map((p) => (me.role === 'gm' ? p : { ...p, rules: undefined })),
     packs: content.packs,
     terms: content.ownTerms,
   }

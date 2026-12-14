@@ -133,7 +133,7 @@ describe('Exchange: export and import (E-141)', () => {
     )
     const fixtures = loadContentFiles()
     const ex = (await b.app.inject({ method: 'POST', url: C + '/gm/content/export', payload: {}, headers: { cookie: b.gm } })).json()
-    expect(ex.version).toBe(3)
+    expect(ex.version).toBe(4)
     expect(ex.content.enemies).toEqual(fixtures.enemies.filter((x) => ex.content.enemies.some((y: { id: string }) => y.id === (x as { id: string }).id)))
     expect(ex.content.maps.map((x: { id: string }) => x.id)).toEqual(['kammer_unterbruecke', 'traeumergaerten'])
   })

@@ -3,7 +3,7 @@
  * import with a preview: new, already present (different) or identical. Validated the same way as on save.
  */
 import { useMemo, useState } from 'react'
-import { OWN_PREFIX, RULE_PACKS } from '@faden/content'
+import { OWN_PREFIX, BUILT_IN_PLUGINS } from '@faden/content'
 import type { ImportStatus } from '@faden/shared'
 import { api, ApiError, type ImportResponse } from '../../lib/api.ts'
 import { content } from '../../lib/content.ts'
@@ -237,8 +237,8 @@ export function ExchangeEditor(_: { contentVersion: number }) {
             </table>
             {preview?.addPacks?.length ? (
               <p className="hint">
-                Die Inhalte brauchen das Regelwerk {preview.addPacks.map((p) => `„${RULE_PACKS.get(p)?.name ?? p}“`).join(', ')}. Es wird für diese Kampagne
-                eingeschaltet.
+                Die Inhalte brauchen das Plugin {preview.addPacks.map((p) => `„${preview.pluginNames?.[p] ?? BUILT_IN_PLUGINS.get(p)?.name ?? p}“`).join(', ')}.
+                Es wird für diese Kampagne eingeschaltet.
               </p>
             ) : null}
             {preview?.check && !preview.check.ok && (

@@ -5,7 +5,7 @@
 import { cpSync, existsSync, mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import type { FastifyBaseLogger } from 'fastify'
-import { knownPacks, packTerms, resolveTerms, termsDiff, type Content, type TermsChange } from '@faden/content'
+import { knownPlugins, pluginTerms, resolveTerms, termsDiff, type Content, type TermsChange } from '@faden/content'
 import { CONTENT_KINDS, type ContentFiles } from '@faden/content/contentFiles'
 import { CONFIG, Database } from '../db/index.ts'
 import { setCampaignPacks } from './contentStore.ts'
@@ -63,9 +63,9 @@ export class CampaignRegistry {
     mkdirSync(dir, { recursive: true })
     const target = campaignPaths(dir)
     const db = new Database(target.dbPath)
-    const packs = knownPacks(input.packs ?? [])
+    const packs = knownPlugins(input.packs ?? [])
     setCampaignPacks(db, packs)
-    db.setConfig(CONFIG.terms, JSON.stringify(termsDiff(resolveTerms(...packTerms(packs)), resolveTerms(...packTerms(packs), input.terms))))
+    db.setConfig(CONFIG.terms, JSON.stringify(termsDiff(resolveTerms(...pluginTerms(packs)), resolveTerms(...pluginTerms(packs), input.terms))))
     if (input.preset.kind === 'starter') {
       const files = input.preset.content
       db.writeContent(CONTENT_KINDS.flatMap((kind) => (files[kind] as Array<{ id: string }>).map((x) => ({ kind, id: x.id, data: x }))))
@@ -75,7 +75,8 @@ export class CampaignRegistry {
       const sourceRow = this.platform.campaign(input.preset.from)
       if (!source || !sourceRow) throw new Error('Quelle nicht gefunden.')
       const rows = source.db.loadContentRows()
-      setCampaignPacks(db, source.store.content.packs)
+      for (const p of source.store.content.ownPlugins) db.writePlugin(p.id, p)
+      setCampaignPacks(db, source.store.content.packs, source.store.content.ownPlugins)
       db.setConfig(CONFIG.terms, JSON.stringify(source.store.content.ownTerms))
       db.writeContent(CONTENT_KINDS.flatMap((kind) => (rows[kind] as Array<{ id: string }>).map((x) => ({ kind, id: x.id, data: x }))))
       const from = campaignPaths(sourceRow.dir)

@@ -52,7 +52,7 @@ import {
 import type { z } from 'zod'
 import { learnedAbilities } from './units.ts'
 import { upgradeAbility, upgradeItem } from './migrations/counters.ts'
-import { packTerms, withPacks } from './packs/index.ts'
+import { pluginTerms, withPlugins, type Plugin } from './plugins/index.ts'
 import { resolveTerms, type Terms, type TermsChange } from './terms.ts'
 import { coreSkills as skillsData, coreOrigins as originsData, coreBackgrounds as backgroundsData } from './data/creation.ts'
 import { PROTECTABLE_STATUS_LABEL, WEAPON_TYPE_LABEL, rankTypeLabel } from './labels.de.ts'
@@ -79,7 +79,11 @@ export interface Content {
   backgrounds: ReadonlyMap<string, Background>
   /** Counters on units (from the plugins, e.g. Faden's torpor). */
   counters: ReadonlyMap<string, Counter>
-  /** Rule packs on top of the core (`packs/`); a check of changed content uses the same ones. */
+  /** The campaign's own plugins, switched on or not. */
+  ownPlugins: readonly Plugin[]
+  /** IDs of entries the switched-on plugins brought. */
+  fromPlugins: ReadonlySet<string>
+  /** Plugins switched on, on top of the core (`plugins/`); a check of changed content uses the same ones. */
   packs: readonly string[]
   /** The campaign's names (core defaults, then the packs', then the GM's own). */
   terms: Terms
@@ -108,7 +112,11 @@ export interface RawContent {
   origins?: unknown[]
   backgrounds?: unknown[]
   counters?: unknown[]
-  /** Rule packs the data was built with (`coreData(packs)`). */
+  /** The campaign's own plugins (whether switched on or not; `packs` says which are). */
+  ownPlugins?: readonly Plugin[]
+  /** IDs of entries the plugins brought (not the GM's own content, even with an "eigen_" ID). */
+  fromPlugins?: readonly string[]
+  /** Plugins the data was built with (`coreData(packs)`). */
   packs?: readonly string[]
   /** The GM's own names for this campaign. */
   terms?: TermsChange
@@ -395,7 +403,7 @@ export function loadContent(raw: RawContent): Content {
     }
   }
 
-  const terms = resolveTerms(...packTerms(raw.packs ?? []), raw.terms)
+  const terms = resolveTerms(...pluginTerms(raw.packs ?? [], raw.ownPlugins), raw.terms)
   for (const g of enemy.values()) if (!(g.family in terms.families)) problems.push(`Gegner ${g.id}: Familie ${g.family} gibt es nicht`)
   if (problems.length > 0) throw new ContentError(problems)
   for (const [id, name] of Object.entries(terms.classes)) {
@@ -419,6 +427,8 @@ export function loadContent(raw: RawContent): Content {
     origins,
     backgrounds,
     counters,
+    ownPlugins: raw.ownPlugins ?? [],
+    fromPlugins: new Set(raw.fromPlugins ?? []),
     packs: raw.packs ?? [],
     terms,
     ownTerms: raw.terms ?? {},
@@ -473,17 +483,18 @@ export const statusLabel = (c: Pick<Content, 'counters'>, s: string): string =>
 /** Statuses an effect can name: the built-in ones and the campaign's counters. */
 export const statusIds = (c: Pick<Content, 'counters'>): string[] => [...STATUSES, ...c.counters.keys()]
 
-/** Only the custom (workshop) entries of a list. */
-export const own = <T extends { id: string }>(m: ReadonlyMap<string, T>): T[] => [...m.values()].filter((x) => x.id.startsWith(OWN_PREFIX))
+/** Only the custom (workshop) entries of a list; `fromPlugins`: IDs the plugins brought (not the GM's own). */
+export const own = <T extends { id: string }>(m: ReadonlyMap<string, T>, fromPlugins: ReadonlySet<string> = new Set()): T[] =>
+  [...m.values()].filter((x) => x.id.startsWith(OWN_PREFIX) && !fromPlugins.has(x.id))
 
 /**
  * The bundled rules data: classes, weapons, items, terrain, abilities, combat techniques.
  * Maps, encounters, scenes, characters, enemy templates and categories live as files in `inhalte/` (E-66, E-135).
- * `packs`: rule packs the campaign uses on top of the core (`packs/`).
+ * `packs`: plugins the campaign switched on (`plugins/`); `own`: the campaign's own plugins.
  * Browser-safe; in Node, `loadCoreContent` from `@faden/content/contentFiles` loads everything together.
  */
-export function coreData(packs: readonly string[] = []): RawContent {
-  return withPacks(
+export function coreData(packs: readonly string[] = [], own: readonly Plugin[] = []): RawContent {
+  return withPlugins(
     {
       classes: classesData,
       weapons: weaponsData,
@@ -498,5 +509,6 @@ export function coreData(packs: readonly string[] = []): RawContent {
       backgrounds: backgroundsData,
     },
     packs,
+    own,
   )
 }

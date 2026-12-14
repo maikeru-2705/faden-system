@@ -12,9 +12,9 @@ const withContent = (files: ContentFiles) => {
 describe('Rule packs of a campaign', () => {
   it('a campaign from before rule packs with Faden content gets the Faden pack, once and stored', () => {
     const db = withContent(loadContentFiles())
-    expect(db.config(CONFIG.rulePacks)).toBeUndefined()
+    expect(db.config(CONFIG.plugins)).toBeUndefined()
     expect(campaignPacks(db)).toEqual(['faden'])
-    expect(db.config(CONFIG.rulePacks)).toBe('["faden"]')
+    expect(db.config(CONFIG.plugins)).toBe('["faden"]')
     expect(contentFromDatabase(db).classes.has('lore_herold')).toBe(true)
   })
 

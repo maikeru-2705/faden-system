@@ -1,11 +1,12 @@
-import type { RulePack } from '../types.ts'
+import type { Plugin } from '../types.ts'
 import { abilities, classes, counters, items, patches, terrain, weapons } from './data.ts'
 import { backgroundPatches, backgrounds, origins, removedOrigins, skills } from './creation.ts'
 
 /** The rules of the campaign Faden: lore enemies and their powers, the heirs' unique weapons, Faden's names. */
-export const fadenPack: RulePack = {
+export const fadenPlugin: Plugin = {
   id: 'faden',
   name: 'Faden',
+  version: '1',
   description: 'Lore-Gegner, Erstarrung, Waffen der Erben und die Namen aus Faden (Wunsch- und Willensmagie).',
   content: { classes, weapons, items, terrain, abilities, skills, origins, backgrounds, counters },
   patches: { ...patches, backgrounds: backgroundPatches },

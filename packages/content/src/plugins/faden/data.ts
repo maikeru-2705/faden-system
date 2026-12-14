@@ -5,7 +5,7 @@
  */
 import type { z } from 'zod'
 import type { AbilitySchema, ClassSchema, CounterSchema, ItemSchema, TerrainSchema, WeaponSchema } from '../../schemas.ts'
-import type { PackPatch } from '../types.ts'
+import type { PluginPatch } from '../types.ts'
 
 type Ability = z.input<typeof AbilitySchema>
 type Fx = NonNullable<Ability['effects']>[number]
@@ -649,7 +649,7 @@ export const abilities: Ability[] = [
   ),
 ]
 
-export const patches: PackPatch = {
+export const patches: PluginPatch = {
   classes: [
     {
       id: 'novize',

@@ -1,6 +1,7 @@
 /** Game data in the browser (the same as on the server) and small display helpers. */
 import {
   ContentError,
+  type Plugin,
   legacyCounters,
   applyTermsToLabels,
   coreData,
@@ -32,6 +33,7 @@ import {
  */
 /** Core rules data plus the campaign's rule packs (they come with the content from the server). */
 let core = coreData()
+let coreKey = JSON.stringify([[], []])
 export let content: Content = loadContent(withOwnContent(core, {}))
 /** Game data incl. released player characters of this state (for all rule calls with game state). */
 /** `basis`: pass the content object a memo depends on (it is replaced as a whole when new content arrives). */
@@ -49,6 +51,8 @@ type OwnContent = {
   enemies?: unknown[]
   categories?: unknown[]
   classes?: unknown[]
+  /** The campaign's own plugins. */
+  plugins?: Plugin[]
   packs?: readonly string[]
   terms?: TermsChange
 }
@@ -75,7 +79,12 @@ export function setContent(contentData: OwnContent) {
   own = contentData
   try {
     const packs = contentData.packs ?? []
-    if (packs.join() !== core.packs?.join()) core = coreData(packs)
+    const plugins = contentData.plugins ?? []
+    const key = JSON.stringify([packs, plugins])
+    if (key !== coreKey) {
+      core = coreData(packs, plugins)
+      coreKey = key
+    }
     core = { ...core, terms: contentData.terms ?? {} }
     content = loadContent(withOwnContent(core, contentData))
     applyTermsToLabels(content.terms)

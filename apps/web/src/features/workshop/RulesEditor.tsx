@@ -3,7 +3,7 @@
  * core's, a rule pack brings its own (Faden: Wunschmagie, Erbe …), the GM can change every one of them.
  */
 import { useState } from 'react'
-import { DEFAULT_TERMS, RULE_PACKS, packTerms, resolveTerms, type Terms } from '@faden/content'
+import { DEFAULT_TERMS, availablePlugins, pluginTerms, resolveTerms, type Terms } from '@faden/content'
 import { MENTAL_KEYS, WEAPON_TYPES, expToNext } from '@faden/rules'
 import { api, ApiError } from '../../lib/api.ts'
 import { content } from '../../lib/content.ts'
@@ -42,14 +42,14 @@ export function RulesEditor(_: { contentVersion: number }) {
     setNewFamily('')
   }
   /** The names without the GM's own: what an empty field falls back to. */
-  const base = resolveTerms(...packTerms(packs))
+  const base = resolveTerms(...pluginTerms(packs, current.ownPlugins))
   const changed = packs.join() !== current.packs.join() || JSON.stringify(terms) !== JSON.stringify(current.terms)
 
   const togglePack = (id: string, on: boolean) => {
     const next = on ? [...packs, id] : packs.filter((p) => p !== id)
     // Names the GM did not change follow the packs
-    const before = resolveTerms(...packTerms(packs))
-    const after = resolveTerms(...packTerms(next))
+    const before = resolveTerms(...pluginTerms(packs, current.ownPlugins))
+    const after = resolveTerms(...pluginTerms(next, current.ownPlugins))
     setTerms((t) => ({
       weaponTypes: Object.fromEntries(
         WEAPON_TYPES.map((k) => [k, t.weaponTypes[k] === before.weaponTypes[k] ? after.weaponTypes[k] : t.weaponTypes[k]]),
@@ -121,10 +121,10 @@ export function RulesEditor(_: { contentVersion: number }) {
       </section>
 
       <Section
-        title="Regelwerke"
-        help="Ein Regelwerk bringt Klassen, Gegner, Fähigkeiten und Namen zu den Grundregeln hinzu. Inhalte, die eines brauchen, lassen es nicht abschalten."
+        title="Plugins"
+        help="Ein Plugin bringt Klassen, Fähigkeiten, Zähler und Namen zu den Grundregeln hinzu. Inhalte, die eines brauchen, lassen es nicht abschalten."
       >
-        {[...RULE_PACKS.values()].map((p) => (
+        {[...availablePlugins(current.ownPlugins).values()].map((p) => (
           <label key={p.id} className="check">
             <input type="checkbox" checked={packs.includes(p.id)} onChange={(e) => togglePack(p.id, e.target.checked)} />
             <span>

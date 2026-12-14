@@ -22,7 +22,7 @@ afterEach(() => {
 
 describe('schema migrations', () => {
   it('a new database is at the latest version', () => {
-    expect(userVersion(new Database(':memory:'))).toBe(3)
+    expect(userVersion(new Database(':memory:'))).toBe(4)
   })
 
   it('an existing database from before migrations keeps its events and gets the new column', () => {
@@ -34,12 +34,12 @@ describe('schema migrations', () => {
     old.close()
 
     const db = new Database(path)
-    expect(userVersion(db)).toBe(3)
+    expect(userVersion(db)).toBe(4)
     expect(types(db)).toEqual(['alt'])
     db.db.close()
     // Opening again does not run the migration twice
     const again = new Database(path)
-    expect(userVersion(again)).toBe(3)
+    expect(userVersion(again)).toBe(4)
     again.db.close()
   })
 
@@ -74,8 +74,8 @@ describe('schema migrations', () => {
     old.close()
 
     const db = new Database(path)
-    expect(userVersion(db)).toBe(3)
-    expect(readdirSync(dir).filter((f) => f.startsWith('faden-before-v3-'))).toHaveLength(1)
+    expect(userVersion(db)).toBe(4)
+    expect(readdirSync(dir).filter((f) => f.startsWith('faden-before-v4-'))).toHaveLength(1)
     expect(db.config(CONFIG.gmPassword)).toBe('hash')
     expect(JSON.parse(db.config(CONFIG.musicState)!)).toEqual({ title: 't1', start: null, position: 3, repeat: 'title', random: false })
     expect(db.player('p1')).toMatchObject({ name: 'Anna', revoked: 1, created: now })
@@ -99,9 +99,31 @@ describe('schema migrations', () => {
     v2.db.close()
 
     const db = new Database(path)
-    expect(userVersion(db)).toBe(3)
+    expect(userVersion(db)).toBe(4)
     expect(db.allEvents()[0]!.event).toEqual({ type: 'character/rank_exp', character: 'nima', rankExp: { white_magic: 3, sword: 1 } })
     expect(db.loadContentRows().abilities).toEqual([{ id: 'eigen_x', effects: [{ type: 'range', weaponType: ['black_magic'], plus: 1 }] }])
+    db.db.close()
+  })
+})
+
+describe('plugins', () => {
+  it('a version 3 database keeps its rule packs as switched-on plugins and gets the plugins table', () => {
+    dir = mkdtempSync(join(tmpdir(), 'faden-db-'))
+    const path = join(dir, 'faden.db')
+    const v3 = new Database(path)
+    v3.db.exec('DROP TABLE plugins')
+    v3.db.exec('PRAGMA user_version = 3')
+    v3.setConfig('rule_packs', '["faden"]')
+    v3.db.close()
+
+    const db = new Database(path)
+    expect(userVersion(db)).toBe(4)
+    expect(db.config(CONFIG.plugins)).toBe('["faden"]')
+    expect(db.config('rule_packs')).toBeUndefined()
+    db.writePlugin('eigen_moral', { id: 'eigen_moral', name: 'Moral' })
+    expect(db.pluginRows()).toEqual([{ id: 'eigen_moral', name: 'Moral' }])
+    db.writePlugin('eigen_moral', null)
+    expect(db.pluginRows()).toEqual([])
     db.db.close()
   })
 })

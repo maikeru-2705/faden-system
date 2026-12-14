@@ -7,14 +7,16 @@ import type { WebSocket } from 'ws'
 import {
   ContentError,
   coreData,
-  knownPacks,
+  knownPlugins,
   loadContent,
-  packTerms,
+  pluginTerms,
   resolveTerms,
   termsDiff,
   withOwnContent,
   type Content,
   type TermsChange,
+  parsePlugin,
+  type Plugin,
 } from '@faden/content'
 import type { ContentKind } from '@faden/content/contentFiles'
 import { CONFIG, type Database } from '../db/index.ts'
@@ -120,12 +122,16 @@ export function createCampaignRuntime(opt: RuntimeOptions) {
    * Checks all content with the changes (`data: null` = delete). Only if everything fits are they stored
    * and every connection gets the new content.
    */
-  const changeContent = (changes: Change[], { atMost = 100, checkOnly = false, addPacks = [] as readonly string[] } = {}): Result => {
-    const checked = checkContentChanges(store.content, session.state, changes, atMost, addPacks)
+  const changeContent = (
+    changes: Change[],
+    { atMost = 100, checkOnly = false, addPacks = [] as readonly string[], addPlugins = [] as readonly Plugin[] } = {},
+  ): Result => {
+    const checked = checkContentChanges(store.content, session.state, changes, atMost, addPacks, addPlugins)
     if (!checked.ok) return checked
     const next = checked.next
     if (checkOnly) return { ok: true }
-    if (next.packs.join() !== store.content.packs.join()) setCampaignPacks(db, next.packs)
+    for (const p of next.ownPlugins) if (!store.content.ownPlugins.some((o) => o.id === p.id)) db.writePlugin(p.id, p)
+    if (next.packs.join() !== store.content.packs.join()) setCampaignPacks(db, next.packs, next.ownPlugins)
     db.writeContent(changes.map(({ kind, id, data }) => ({ kind, id, data: data === null ? null : (next[kind] as ReadonlyMap<string, unknown>).get(id) })))
     store.content = next
     sendContent()
@@ -137,19 +143,50 @@ export function createCampaignRuntime(opt: RuntimeOptions) {
    * needs the Faden pack); only the names that differ from the packs' are stored.
    */
   const changeRules = (input: { packs: readonly string[]; terms?: TermsChange }): Result => {
-    const packs = knownPacks(input.packs)
-    const wanted = resolveTerms(...packTerms(packs), input.terms)
-    const own = termsDiff(resolveTerms(...packTerms(packs)), wanted)
+    const plugins = store.content.ownPlugins
+    const packs = knownPlugins(input.packs, plugins)
+    const wanted = resolveTerms(...pluginTerms(packs, plugins), input.terms)
+    const own = termsDiff(resolveTerms(...pluginTerms(packs, plugins)), wanted)
     let next: Content
     try {
-      next = loadContent(withOwnContent({ ...coreData(packs), terms: own }, rawContent(store.content)))
+      next = loadContent(withOwnContent({ ...coreData(packs, plugins), terms: own }, rawContent(store.content)))
     } catch (err) {
       if (err instanceof ContentError)
         return { ok: false, code: 400, error: 'Die Inhalte der Kampagne passen nicht zu diesen Regelwerken.', problems: err.problems }
       throw err
     }
-    setCampaignPacks(db, packs)
+    setCampaignPacks(db, packs, plugins)
     db.setConfig(CONFIG.terms, JSON.stringify(own))
+    store.content = next
+    sendContent()
+    return { ok: true }
+  }
+
+  /**
+   * Stores (data) or deletes (null) an own plugin (GM). Its content must load together with the campaign's when it
+   * is switched on; a deleted plugin is switched off, and the campaign's content must still load without it.
+   */
+  const savePlugin = (id: string, data: unknown): Result => {
+    let plugin: Plugin | null = null
+    if (data !== null) {
+      const parsed = parsePlugin({ ...(data && typeof data === 'object' ? data : {}), id })
+      if (!parsed.plugin) return { ok: false, code: 400, error: 'Das Plugin ist unvollständig.', problems: parsed.problems }
+      plugin = parsed.plugin
+    } else if (!store.content.ownPlugins.some((p) => p.id === id)) return { ok: false, code: 404, error: 'Dieses Plugin gibt es nicht.' }
+    const plugins = [...store.content.ownPlugins.filter((p) => p.id !== id), ...(plugin ? [plugin] : [])]
+    const packs = plugin ? store.content.packs : store.content.packs.filter((p) => p !== id)
+    const build = (on: readonly string[]) => loadContent(withOwnContent({ ...coreData(on, plugins), terms: store.content.ownTerms }, rawContent(store.content)))
+    let next: Content
+    try {
+      next = build(packs)
+      // Switched off, it must still work once it is switched on
+      if (plugin && !packs.includes(plugin.id)) build([...packs, plugin.id])
+    } catch (err) {
+      if (err instanceof ContentError) return { ok: false, code: 400, error: 'Das Plugin passt nicht zu den Inhalten der Kampagne.', problems: err.problems }
+      throw err
+    }
+    db.writePlugin(id, plugin)
+    if (packs.join() !== store.content.packs.join()) setCampaignPacks(db, packs, plugins)
     store.content = next
     sendContent()
     return { ok: true }
@@ -187,6 +224,7 @@ export function createCampaignRuntime(opt: RuntimeOptions) {
     sendContent,
     changeContent,
     changeRules,
+    savePlugin,
     disconnectPlayer,
     close,
   }

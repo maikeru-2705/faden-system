@@ -1,6 +1,6 @@
 /** A new campaign in four steps: name and description → how to start → names → check and create. A copy keeps its names. */
 import { useState } from 'react'
-import { RULE_PACKS, packTerms, resolveTerms, type Terms } from '@faden/content'
+import { BUILT_IN_PLUGINS, pluginTerms, resolveTerms, type Terms } from '@faden/content'
 import { platform, type CampaignEntry, type Preset } from '../../lib/api.ts'
 import { Icon } from '../../components/Icon.tsx'
 
@@ -37,7 +37,7 @@ export function CampaignWizard({
     const next = on ? [...packs, id] : packs.filter((p) => p !== id)
     setPacks(next)
     // The pack's names replace the defaults (the GM changes them below)
-    setTerms(resolveTerms(...packTerms(next)))
+    setTerms(resolveTerms(...pluginTerms(next)))
   }
   const word = (key: 'heir' | 'companion', part: 'one' | 'many', label: string) => (
     <label>
@@ -156,7 +156,7 @@ export function CampaignWizard({
           <p className="muted">Wie heißen die Dinge in deiner Welt? Alles lässt sich später in der Werkstatt unter „Kampagne“ ändern.</p>
           <fieldset className="wizard-fieldset">
             <legend>Regelwerke</legend>
-            {[...RULE_PACKS.values()].map((p) => (
+            {[...BUILT_IN_PLUGINS.values()].map((p) => (
               <label key={p.id} className="check">
                 <input type="checkbox" checked={packs.includes(p.id)} onChange={(e) => togglePack(p.id, e.target.checked)} />
                 <span>
@@ -210,7 +210,7 @@ export function CampaignWizard({
             {!isCopy && (
               <>
                 <dt>Regelwerke</dt>
-                <dd>{packs.length ? packs.map((p) => RULE_PACKS.get(p)?.name ?? p).join(', ') : 'Grundregeln'}</dd>
+                <dd>{packs.length ? packs.map((p) => BUILT_IN_PLUGINS.get(p)?.name ?? p).join(', ') : 'Grundregeln'}</dd>
                 <dt>Namen</dt>
                 <dd>
                   {terms.heir.many}, {terms.companion.many}, {terms.weaponTypes.white_magic}, {terms.weaponTypes.black_magic}

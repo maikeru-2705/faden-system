@@ -42,7 +42,7 @@ export function migrateContentFiles(db: Database, candidates: Array<string | und
     )
     db.writeContent(changes)
     db.setConfig(CONFIG.contentMigrated, JSON.stringify({ time: new Date().toISOString(), sources }))
-    db.setConfig(CONFIG.rulePacks, JSON.stringify(['faden']))
+    db.setConfig(CONFIG.plugins, JSON.stringify(['faden']))
     return { kind: 'migrated', count: changes.length, sources }
   } catch (err) {
     if (err instanceof ContentError) return { kind: 'error', problems: err.problems, sources }

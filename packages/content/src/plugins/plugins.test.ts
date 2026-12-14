@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { coreData, loadContent, withOwnContent } from '../registry.ts'
-import { knownPacks } from './index.ts'
+import { knownPlugins } from './index.ts'
 import { STARTER_DIR, loadContentFiles } from '../contentFiles.ts'
 import { ContentError } from '../registry.ts'
 
@@ -44,7 +44,7 @@ describe('Rule packs', () => {
   })
 
   it('unknown and repeated pack ids are left out', () => {
-    expect(knownPacks(['faden', 'gibt_es_nicht', 'faden'])).toEqual(['faden'])
+    expect(knownPlugins(['faden', 'gibt_es_nicht', 'faden'])).toEqual(['faden'])
     expect(loadContent(withOwnContent(coreData(['gibt_es_nicht']), {})).packs).toEqual([])
   })
 

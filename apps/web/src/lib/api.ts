@@ -49,6 +49,8 @@ export interface ImportResponse {
   check?: { ok: boolean; error?: string; problems?: string[] }
   /** Rule packs the import switches on for this campaign. */
   addPacks?: string[]
+  /** Names of the own plugins in the file (ID → name). */
+  pluginNames?: Record<string, string>
   ok?: boolean
   taken?: number
   imageError?: string[]

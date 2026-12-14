@@ -3,7 +3,7 @@
  * Dependencies come along automatically: an encounter brings its map and enemy templates, characters and
  * templates their category and custom abilities/techniques, summoners the summoned template.
  */
-import { OWN_PREFIX, coreData, knownPacks, loadContent, withOwnContent, type Content } from '@faden/content'
+import { OWN_PREFIX, coreData, knownPlugins, loadContent, parsePlugin, withOwnContent, type Content, type Plugin } from '@faden/content'
 import { ID_PATTERN, CONTENT_KINDS, LEGACY_KIND_DIRS, emptyContent, type ContentKind, type ContentFiles } from '@faden/content/contentFiles'
 import { upcastContent } from '@faden/content/migrations'
 import { characterImageKey, critImageKey, enemyImageKey } from '@faden/shared'
@@ -12,7 +12,7 @@ export const EXCHANGE_FORMAT = 'faden-content'
 /** Format name of version 1 files. */
 const LEGACY_EXCHANGE_FORMAT = 'faden-inhalte'
 /** 2: English kinds and fields (docs/glossar.md). 3: magic kinds white/black. Older files are upcast on import. */
-export const EXCHANGE_VERSION = 3
+export const EXCHANGE_VERSION = 4
 
 export interface Exchange {
   format: typeof EXCHANGE_FORMAT | typeof LEGACY_EXCHANGE_FORMAT
@@ -21,8 +21,10 @@ export interface Exchange {
   content: ContentFiles
   /** Image key → data URL (base64). */
   images?: Record<string, string>
-  /** Rule packs the content needs (version 3). */
+  /** Plugins the content needs (version 3). */
   packs?: string[]
+  /** The campaign's own plugins among them, whole (version 4). */
+  plugins?: unknown[]
 }
 
 export interface Entry {
@@ -56,7 +58,8 @@ export function withDependencies(c: Content, selection: Entry[]): Entry[] {
     const x = (c[e.kind] as ReadonlyMap<string, unknown>).get(e.id) as Record<string, unknown> | undefined
     if (!x) continue
     // Built-in abilities, techniques and unchanged classes belong to the system, not to the exchange
-    if ((e.kind === 'abilities' || e.kind === 'combatArts') && !e.id.startsWith(OWN_PREFIX)) continue
+    // (entries a plugin brought travel with the plugin)
+    if ((e.kind === 'abilities' || e.kind === 'combatArts') && (!e.id.startsWith(OWN_PREFIX) || c.fromPlugins.has(e.id))) continue
     if (e.kind === 'classes' && !c.ownClasses.has(e.id)) continue
     inside.set(key(e), e)
     const t = texts(x)
@@ -91,7 +94,7 @@ export function withDependencies(c: Content, selection: Entry[]): Entry[] {
 export function allEntries(c: Content): Entry[] {
   return CONTENT_KINDS.flatMap((kind) =>
     [...(c[kind] as ReadonlyMap<string, { id: string }>).keys()]
-      .filter((id) => (kind !== 'abilities' && kind !== 'combatArts') || id.startsWith(OWN_PREFIX))
+      .filter((id) => (kind !== 'abilities' && kind !== 'combatArts') || (id.startsWith(OWN_PREFIX) && !c.fromPlugins.has(id)))
       .map((id) => ({ kind, id })),
   )
 }
@@ -118,13 +121,21 @@ export function exportContent(c: Content, entries: Entry[]): Exchange {
     const x = (c[e.kind] as ReadonlyMap<string, unknown>).get(e.id)
     if (x) content[e.kind].push(x)
   }
-  return { format: EXCHANGE_FORMAT, version: EXCHANGE_VERSION, created: new Date().toISOString(), content, packs: [...c.packs] }
+  const plugins = c.ownPlugins.filter((p) => c.packs.includes(p.id))
+  return {
+    format: EXCHANGE_FORMAT,
+    version: EXCHANGE_VERSION,
+    created: new Date().toISOString(),
+    content,
+    packs: [...c.packs],
+    ...(plugins.length ? { plugins } : {}),
+  }
 }
 
 /** Checks the envelope of an exchange file; returns the entries with data or an error text. */
 export function readExchange(
   raw: unknown,
-): { entries: Array<Entry & { data: Record<string, unknown> }>; images: Record<string, string>; packs: string[] } | string {
+): { entries: Array<Entry & { data: Record<string, unknown> }>; images: Record<string, string>; packs: string[]; plugins: Plugin[] } | string {
   const a = raw as Partial<Exchange> | null
   if (!a || typeof a !== 'object' || (a.format !== EXCHANGE_FORMAT && a.format !== LEGACY_EXCHANGE_FORMAT)) return 'Das ist keine Inhalte-Datei der Plattform.'
   if (typeof a.version !== 'number' || a.version > EXCHANGE_VERSION) return 'Diese Datei stammt aus einer neueren Version der Plattform.'
@@ -148,14 +159,25 @@ export function readExchange(
       entries.push({ kind, id, data: data as Record<string, unknown> })
     }
   }
+  const plugins: Plugin[] = []
+  if (a.plugins !== undefined && !Array.isArray(a.plugins)) return '„plugins“ ist keine Liste.'
+  for (const p of a.plugins ?? []) {
+    const r = parsePlugin(p)
+    if (!r.plugin) return `Ein Plugin in der Datei ist fehlerhaft: ${r.problems.join('; ')}`
+    plugins.push(r.plugin)
+  }
   const images: Record<string, string> = {}
   for (const [k, v] of Object.entries(a.images ?? {})) if (typeof v === 'string') images[k] = v
-  return { entries, images, packs: filePacks(a, content) }
+  return { entries, images, packs: filePacks(a, content, plugins), plugins }
 }
 
 /** Rule packs of a file; files from before packs (version < 3) need the Faden pack if their content does not load without it. */
-function filePacks(a: Partial<Exchange>, content: Partial<ContentFiles>): string[] {
-  if (Array.isArray(a.packs)) return knownPacks(a.packs.filter((x): x is string => typeof x === 'string'))
+function filePacks(a: Partial<Exchange>, content: Partial<ContentFiles>, plugins: readonly Plugin[]): string[] {
+  if (Array.isArray(a.packs))
+    return knownPlugins(
+      a.packs.filter((x): x is string => typeof x === 'string'),
+      plugins,
+    )
   try {
     loadContent(withOwnContent(coreData(), content))
     return []

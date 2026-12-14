@@ -3,7 +3,9 @@
  * prefixes, so existing files stay valid. Build and read keys only through these helpers.
  */
 
-const ID = '[a-z0-9_]{1,60}'
+/** Longest content ID; image keys add a prefix to it, so content IDs are limited to the same length. */
+export const ID_MAX_LENGTH = 60
+const ID = `[a-z0-9_]{1,${ID_MAX_LENGTH}}`
 
 /** Keys that can be uploaded: portraits, close-ups for crit cut-ins (krit_), map and scene images. */
 export const UPLOAD_KEY = new RegExp(`^(krit_figur|krit_gegner|figur|gegner|karte|szene)_${ID}$`)

@@ -4,8 +4,13 @@
  */
 import { z } from 'zod'
 import { MENTAL_KEYS, MOVEMENT_TYPES, RANKS, STAT_KEYS, WEAPON_TYPES } from '@faden/rules'
+import { ID_MAX_LENGTH } from '@faden/shared'
 
-const id = z.string().regex(/^[a-z0-9_]+$/, 'IDs: nur a–z, 0–9, _')
+// Image keys (figur_<id>, krit_figur_<id> …) allow the same length, so every entry can get a picture
+const id = z
+  .string()
+  .regex(/^[a-z0-9_]+$/, 'IDs: nur a–z, 0–9, _')
+  .max(ID_MAX_LENGTH, `IDs: höchstens ${ID_MAX_LENGTH} Zeichen`)
 const statKey = z.enum(STAT_KEYS)
 const partialStats = z.record(statKey, z.number().int())
 const fullStats = z.object(Object.fromEntries(STAT_KEYS.map((k) => [k, z.number().int()])) as Record<(typeof STAT_KEYS)[number], z.ZodNumber>)

@@ -77,10 +77,9 @@ const get = <T>(map: ReadonlyMap<string, T>, id: string, kind: string): T => {
   return v
 }
 
-/** Class cap of a stat (guide value of the class tier, HP ×2, plus the class's deviation). */
+/** Class cap of a stat: guide value of the class tier (HP ×2) plus the class's deviation (`caps`, e.g. −5 or +3). */
 export function classCap(k: CharClass, stat: (typeof STAT_KEYS)[number]): number {
-  const base = CAP[k.level] * (stat === 'hp' ? 2 : 1)
-  return k.caps[stat] ?? base
+  return CAP[k.level] * (stat === 'hp' ? 2 : 1) + (k.caps[stat] ?? 0)
 }
 
 /** Displayed stats = personal + class modifier, capped at the class cap (02 §1, §5). */
@@ -277,7 +276,12 @@ export function defaultWeapon(
   const all = characterWeapons(c, f, inventory)
   if (f.weapon && all.includes(f.weapon)) return f.weapon
   const attack = all.filter((id) => c.weapons.get(id)?.kind !== 'staff')
-  return attack.find((id) => inventory.includes(id)) ?? attack.at(-1) ?? all[0] ?? null
+  // Strongest spell = highest might; on a tie the higher rank (later in the sorted spell list) wins
+  const strongest = attack.reduce<string | null>(
+    (best, id) => (best === null || (c.weapons.get(id)?.mt ?? 0) >= (c.weapons.get(best)?.mt ?? 0) ? id : best),
+    null,
+  )
+  return attack.find((id) => inventory.includes(id)) ?? strongest ?? all[0] ?? null
 }
 
 /** Combat unit of a character; by default the default weapon is equipped (first weapon in the inventory, else a spell). */

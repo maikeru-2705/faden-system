@@ -87,7 +87,7 @@ Eigene Klassen auf Genre-Archetypen (E-17). **Alle Namen sind Platzhalter** – 
 - **Effektives Wachstum** = persönliches Wachstum + Klassen-Wachstumsmodifikator (−10 bis +20) + Boni.
 - **Stufenaufstieg:** Für jeden Wert ein Prozentwurf (W100 ≤ Wachstum → +1). Über 100 %: sicheres +1, Rest wird gewürfelt.
 - **Mindestgewinn:** Steigen weniger als 2 Werte, wird der ganze Aufstieg bis zu 3-mal neu gewürfelt; danach gilt das beste Ergebnis. (Verhindert leere Aufstiege.)
-- **Obergrenze:** persönlicher Wert + Klassenmodifikator ≤ Klassenobergrenze. Richtwerte der Klassenobergrenze je Klassenstufe: Grund 20, Anfänger 25, Spezialist 35, Fortgeschritten 45, Meister 55 (HP jeweils ×2). Über der Grenze verfällt der Gewinn.
+- **Obergrenze:** persönlicher Wert + Klassenmodifikator ≤ Klassenobergrenze. Richtwerte der Klassenobergrenze je Klassenstufe: Grund 20, Anfänger 25, Spezialist 35, Fortgeschritten 45, Meister 55 (HP jeweils ×2). Eine Klasse kann je Wert davon abweichen; die Abweichung wird auf den Richtwert addiert (z. B. −5). Über der Grenze verfällt der Gewinn.
 - **Mov** wächst nicht. **Bld** wächst über Str.
 - Die Plattform würfelt serverseitig und zeigt den Aufstieg allen am Tisch.
 

@@ -1,8 +1,8 @@
 # Plattform einrichten und spielen
 
-> **Stand:** 2026-12-01 · Meilensteine 1 (gemeinsam kämpfen, remote), 2a (Werkstatt), 2b (Figuren), Musik und 2c (Gegnerphase, Kampfszene) · Entscheidungen E-61 bis E-83 in [00](specs/00-vision-und-entscheidungen.md)
+> **Stand:** 2026-12-14 · Konten und Kampagnen · Meilensteine 1 (gemeinsam kämpfen, remote), 2a (Werkstatt), 2b (Figuren), Musik und 2c (Gegnerphase, Kampfszene) · Entscheidungen E-61 bis E-83 in [00](specs/00-vision-und-entscheidungen.md)
 
-Die Plattform läuft auf dem PC der Spielleitung. Die Spieler öffnen im Browser einen persönlichen Link – sie brauchen nichts zu installieren und kein Konto.
+Die Plattform läuft auf dem PC der Spielleitung. Sie trägt beliebig viele **Kampagnen**, jede mit eigenen Karten, Figuren, Gegnern, Musik und Bildern. Wer mitmacht, hat ein **Konto** (Name und Passwort) und kann in einer Kampagne leiten und in einer anderen mitspielen. Installieren muss niemand etwas außer der Person, auf deren PC der Server läuft.
 
 ## 1. Einmalig einrichten (SL)
 
@@ -11,12 +11,22 @@ Voraussetzung: **Node.js 22.13 oder neuer** (die Datenbank ist das eingebaute `n
 ```sh
 cd faden-system
 npm install
-npm run gm-password -- "ein langes Passwort"   # mindestens 10 Zeichen, in Anführungszeichen
+npm start
 ```
 
-Das Passwort steht danach nur als scrypt-Hash in `data/faden.db`. Ändern: denselben Befehl noch einmal.
+Beim ersten Start schreibt der Server einen **Einrichtungscode** in sein Fenster. Im Browser die Adresse öffnen, den Code eingeben und das erste Konto anlegen (Name, Passwort mit mindestens 8 Zeichen). Dieses Konto **verwaltet die Plattform**: Es kann Anmeldelinks für neue Konten erzeugen und vergessene Passwörter neu setzen. Der Code verhindert, dass jemand anderes die Plattform übernimmt, der zufällig zuerst die Adresse öffnet.
 
-**Alles Eigene liegt in `data/`** (E-141): die Datenbank `faden.db` mit Spielstand, Karten, Begegnungen, Szenen, Figuren, Gegnern und Kategorien, daneben `images/`, `music/`, `sounds/` und `crit-animations/`. Eine ältere Installation mit `daten/` (und `bilder/`, `musik/` …) läuft unverändert weiter; wer mag, benennt die Ordner bei beendetem Server um. Im Repo selbst stehen keine Inhalte; eine frisch geklonte Plattform startet leer. Inhalte von anderen holst du über **Werkstatt → Austausch** (§9).
+**Lief hier schon eine Runde (vor den Konten)?** Dann wird sie beim ersten Start zur Kampagne „Erste Kampagne“ – an Ort und Stelle, nichts wird verschoben. Statt des Einrichtungscodes geht auch das bisherige SL-Passwort; das neue Konto leitet dann diese Kampagne. Die bisherigen Einladungslinks der Spieler funktionieren weiter: Wer seinen Link öffnet, legt sich ein Konto an und bekommt seinen alten Platz samt Figur.
+
+**Passwort vergessen?** Es gibt keine E-Mail. Die Verwaltung setzt in der Übersicht unter **Verwaltung → Konten → Neues Passwort** ein neues. Hat die Verwaltung selbst ihr Passwort vergessen, bei laufendem oder beendetem Server:
+
+```sh
+npm run reset-password -- "Kontoname" "neues Passwort"
+```
+
+Das beendet alle Sitzungen dieses Kontos.
+
+**Alles Eigene liegt in `data/`** (E-141): `platform.db` mit Konten und Kampagnen, je Kampagne ein Ordner `campaigns/<id>/` mit der Datenbank `faden.db` (Spielstand, Karten, Begegnungen, Szenen, Figuren, Gegner, Kategorien) und den Ordnern `images/`, `music/`, `sounds/` und `crit-animations/`. Die Runde von vor den Konten liegt weiter direkt in `data/`. Eine ältere Installation mit `daten/` (und `bilder/`, `musik/` …) läuft unverändert weiter; wer mag, benennt die Ordner bei beendetem Server um. Im Repo selbst stehen keine Inhalte; eine frisch geklonte Plattform startet leer. Inhalte von anderen holst du über **Werkstatt → Austausch** (§9).
 
 Hattest du noch Inhalte im alten Ordner `inhalte/` (vor E-141), übernimmt der Server sie beim ersten Start einmalig in die Datenbank – aus `daten/inhalte-alt/`, aus `inhalte/` im Repo oder aus dem Ordner in `FADEN_INHALTE`. Das Log sagt, wie viele Einträge es waren.
 
@@ -26,7 +36,14 @@ Hattest du noch Inhalte im alten Ordner `inhalte/` (vor E-141), übernimmt der S
 npm start          # baut die Web-App und startet den Server auf http://127.0.0.1:8080
 ```
 
-Im Browser öffnen, mit dem SL-Passwort anmelden. Einen Spieler zum Testen einladen und den Link in einem **privaten Fenster** öffnen – im selben Fenster würde die Spieler-Anmeldung die SL-Anmeldung ersetzen (ein Browser, ein Cookie).
+Im Browser öffnen und anmelden. Die **Übersicht** zeigt deine Kampagnen: oben die, die du leitest, darunter die, in denen du mitspielst. Eine Karte anklicken öffnet die Kampagne; zurück geht es über das Personen-Menü oben rechts → **Zur Übersicht**.
+
+**Neue Kampagne:** Übersicht → **Neue Kampagne** → Name und Beschreibung → Vorlage → **Kampagne anlegen**. Vorlagen:
+- **Fantasy-Starter:** zwei Karten (ein Dorf zum Erkunden, eine Lichtung zum Kämpfen), eine Begegnung mit Boss und Verstärkung, acht Gegnertypen, zwei Begleiter. Sofort spielbar, alles in der Werkstatt anpassbar.
+- **Leer:** du baust alles selbst.
+- **Kopie einer Kampagne**, die du leitest: Inhalte, Bilder, Klänge und Krit-Animationen. Spielstand, Spieler und Musik kommen nicht mit.
+
+Zum Testen einen Spieler einladen und den Link in einem **privaten Fenster** öffnen – im selben Fenster würde das neue Konto deine Anmeldung ersetzen (ein Browser, ein Cookie).
 
 ## 3. Für die Gruppe freigeben: Tailscale Funnel
 
@@ -52,12 +69,15 @@ Der Server lauscht weiterhin nur auf `127.0.0.1`; von außen kommt man ausschlie
 
 ## 4. Spieler einladen
 
-Reiter **SL** → Name eintragen → **Link erstellen** → **Kopieren** → den Link **einzeln und privat** an die Person schicken (Direktnachricht, nicht in den Gruppenchat).
+In der Kampagne: Reiter **SL** → Name eintragen → **Link erstellen** → **Kopieren** → den Link **einzeln und privat** an die Person schicken (Direktnachricht, nicht in den Gruppenchat).
 
-- Der Link ist der Schlüssel: Wer ihn öffnet, ist als diese Person angemeldet. Nach dem Öffnen verschwindet er aus der Adresszeile.
-- Verloren oder versehentlich geteilt → **Neuer Link**: der alte wird sofort ungültig, offene Sitzungen enden.
-- **Sperren** wirft die Person hinaus, bis sie einen neuen Link bekommt.
+- Wer den Link öffnet, legt sich ein Konto an (oder tritt mit seinem bestehenden Konto bei) und hat damit diesen Platz in der Kampagne. Danach meldet man sich mit Name und Passwort an; der Link gilt nur **einmal**.
+- Die Liste zeigt, welches Konto einen Platz hat, oder „Link noch nicht angenommen“.
+- Verloren, versehentlich geteilt oder die falsche Person hat ihn genommen → **Neuer Link**: der alte wird ungültig, wer den Platz hatte, ist draußen; der Platz samt Figur geht an die Person, die den neuen Link annimmt.
+- **Sperren** nimmt dem Konto den Platz; das Konto selbst bleibt (es kann in anderen Kampagnen weiterspielen).
 - Der grüne Punkt zeigt, wer gerade verbunden ist.
+
+**Ein Konto ohne Kampagne** (z. B. für jemanden, der selbst leiten will): Übersicht → **Verwaltung → Anmeldelink erzeugen** (nur die Verwaltung). Der Link gilt 14 Tage für ein Konto.
 
 ## 5. Eine Begegnung spielen
 
@@ -297,7 +317,7 @@ Spieler sehen weder Sonderregeln noch Notizen (E-68).
 
 Schnell zwischendurch: **SL → Spieler → Sicherung herunterladen** (eine Kopie des Spielstands, auch während des Spiels). Alles liegt in `data/` (`faden.db` plus `faden.db-wal` / `-shm`, solange der Server läuft). Nach der Session den Server mit Strg+C beenden und den Ordner `data/` kopieren – darin liegt alles: Spielstand, Karten, Begegnungen, Szenen, Figuren, Gegner, Kategorien (E-141), dazu Musik, Bilder und eigene Klänge.
 
-**Auf einen anderen PC umziehen:** dort das Repo klonen, `npm install`, dann bei beendetem Server den ganzen Ordner `data/` hinüberkopieren (oder nur `faden.db` plus `bilder/`, `musik/`, `klaenge/`). Das SL-Passwort steckt in der Datenbank und zieht mit. Nur Inhalte ohne Spielstand weitergeben: **Werkstatt → Austausch** (§9).
+**Auf einen anderen PC umziehen:** dort das Repo klonen, `npm install`, dann bei beendetem Server den ganzen Ordner `data/` hinüberkopieren . Konten und Passwörter stecken in `platform.db` und ziehen mit. Nur Inhalte ohne Spielstand weitergeben: **Werkstatt → Austausch** (§9).
 
 ## 11. Wenn etwas hakt
 
@@ -305,6 +325,8 @@ Schnell zwischendurch: **SL → Spieler → Sicherung herunterladen** (eine Kopi
 |---|---|
 | „Fremder Ursprung.“ | `FADEN_ORIGINS` fehlt oder stimmt nicht genau mit der Adresse in der Adresszeile überein (mit `https://`, ohne `/` am Ende). |
 | Anmeldung klappt, aber man fliegt sofort wieder raus | Über `http://…` statt `https://…` geöffnet, während `FADEN_SECURE=1` gesetzt ist. |
+| Anmeldung schlägt immer fehl, egal welches Passwort | Die Seite ist von einer älteren Version im Browser zwischengespeichert: neu laden (Strg+F5). Passwort vergessen: §1. |
+| „Diese Kampagne gibt es nicht, oder du gehörst nicht dazu.“ | Mit dem falschen Konto angemeldet, oder die SL hat deinen Platz gesperrt bzw. einen neuen Link erzeugt. |
 | `EADDRINUSE` beim Start | Ein alter Server läuft noch. Terminal schließen oder den `node`-Prozess beenden; anderer Port: `$env:FADEN_PORT = '8081'` (dann auch `tailscale funnel 8081`). |
 | Keine Musik zu hören | Einmal auf **🔊 Ton an** klicken; Lautstärke/Stumm in der Kopfzeile prüfen. |
 | Leere Seite nach einem Update | Seite neu laden (Strg+F5). |
@@ -315,6 +337,6 @@ Schnell zwischendurch: **SL → Spieler → Sicherung herunterladen** (eine Kopi
 
 ```sh
 npm run server     # Server (Port 8080)
-npm run web:dev    # Vite mit Hot Reload auf http://localhost:5173, leitet /api und /ws an den Server weiter
+npm run web:dev    # Vite mit Hot Reload auf http://localhost:5173, leitet /api (auch die WebSockets) an den Server weiter
 npm run check      # Typprüfung + alle Tests
 ```

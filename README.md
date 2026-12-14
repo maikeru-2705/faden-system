@@ -40,11 +40,11 @@ npm-Workspaces (E-39), TypeScript strict, Node 22+.
 |---|---|
 | `packages/shared` | Zufall (seedbar, aus Aldgrove), Hilfsfunktionen |
 | `packages/rules` | Regelkern: Kampfwerte, Vorhersage, Schlagabtausch, Fähigkeiten-Effekte, Kampfkünste, Proben, Stufenaufstieg, EP, Bewegung, Am Boden / Todesproben |
-| `packages/content` | Spieldaten (Zod-geprüft): Klassen, Waffen, Gelände, Fähigkeiten, Kampfkünste; Schemas und Prüfung für Karten, Begegnungen, Figuren, Gegner; `fixtures/` (One-Shot, nur für Tests) |
+| `packages/content` | Spieldaten (Zod-geprüft): Klassen, Waffen, Gelände, Fähigkeiten, Kampfkünste; Schemas und Prüfung für Karten, Begegnungen, Figuren, Gegner; `fixtures/` (One-Shot, nur für Tests); `starters/fantasy/` (Vorlage für neue Kampagnen) |
 | `packages/game` | Live-Spiel: Spielstand, Ereignisse + Reducer, Befehle mit Regelprüfung (Bewegung, Angriff, Heilen, Phasen, SL-Eingriffe), Spielerfiguren (Erschaffung, EP, Aufstieg, Klassen, Inventar) |
-| `apps/server` | Fastify + WebSocket, `node:sqlite`; Einladungslinks, SL-Passwort, Ereignisspeicher, Musik (Hochladen, Range, Gleichlauf), liefert die Web-App aus |
+| `apps/server` | Fastify + WebSocket, `node:sqlite`; Plattform (Konten, Kampagnen, Einladungen, `data/platform.db`), je Kampagne eigene Datenbank und Medien, Ereignisspeicher, Musik (Hochladen, Range, Gleichlauf), liefert die Web-App aus |
 | `apps/calculator` | Vorhersage-Rechner für den Papier-Playtest: eine einzelne HTML-Seite mit eingebauten Inhalten (`npm run calculator`) |
-| `apps/web` | React + Vite: SVG-Karte, Einheiten-Panel mit Vorhersage, Protokoll/Chat/Proben, SL-Reiter, **Werkstatt** (Karten, Begegnungen, Szenen, Fähigkeiten, Bilder, Austausch) |
+| `apps/web` | React + Vite: Anmeldung, Übersicht und Assistent für neue Kampagnen; SVG-Karte, Einheiten-Panel mit Vorhersage, Protokoll/Chat/Proben, SL-Reiter, **Werkstatt** (Karten, Begegnungen, Szenen, Fähigkeiten, Bilder, Austausch) |
 
 ```sh
 npm install
@@ -55,14 +55,18 @@ npm run rulebook   # schreibt docs/regelwerk/*.md aus den Daten
 npm run sheets     # schreibt docs/boegen/*.md (Werteblöcke für den Vault)
 npm run calculator # baut docs/rechner/vorhersage.html (Vorhersage-Rechner)
 
-npm run gm-password -- "…"  # SL-Passwort setzen (einmalig)
 npm start          # Web-App bauen + Server auf http://127.0.0.1:8080
+                   # erster Start: im Browser ein Konto anlegen (Einrichtungscode steht im Serverfenster)
+npm run reset-password -- "<Konto>" "<neues Passwort>"   # vergessenes Passwort neu setzen
 npm run web:dev    # Entwicklung: Vite mit Hot Reload (Server separat: npm run server)
 ```
 
 Hosting über Tailscale Funnel, Einladen und Spielablauf: [`docs/anleitung-plattform.md`](docs/anleitung-plattform.md).
 
 **Eigene Daten neben dem Code** (alles in `data/`, nicht im Repo, beim Sichern mitkopieren; ein älteres `daten/` gilt weiter). Das Repo enthält keine Inhalte – eine frisch geklonte Plattform startet leer (E-141):
+- `data/platform.db`: Konten, Kampagnen, wer wo mitspielt, Einladungen.
+- `data/campaigns/<id>/`: jede neue Kampagne mit eigener `faden.db` und eigenen Ordnern für Musik, Bilder, Klänge und Krit-Animationen.
+- `data/faden.db` und die Ordner daneben: die Runde von vor den Konten; sie ist die Kampagne „Erste Kampagne“ und bleibt, wo sie ist. Die Liste unten gilt für sie; neue Kampagnen haben dieselben Ordner in ihrem eigenen Verzeichnis.
 - `data/faden.db`: Spielstand und alle Inhalte (Karten, Begegnungen, Szenen, Figuren, Gegner, Kategorien). Weitergeben über **Werkstatt → Austausch** (Export/Import als Datei).
 - `data/music/`: Musik, hochgeladen im Spiel über „Musik …“ (SL).
 - `data/images/`: Bilder für Kampfszene und Marken, hochgeladen in **Werkstatt → Bilder** (SL).

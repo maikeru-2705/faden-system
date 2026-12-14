@@ -110,10 +110,7 @@ export function HeirForm({ f, setF, section: currentSection }: { f: Character; s
           <Help align="start">Ändert man eine Klasse, fallen die danach weg: Jede Stufe zeigt nur, was auf die vorige folgen kann.</Help>
         </Card>
 
-        <Card
-          title="Werte"
-          hint="Basis auf Stufe 1 und Wachstum; der Wert auf der Stufe ergibt sich entlang des Klassenwegs (Erwartungswert, wie bei den Erben üblich)."
-        >
+        <Card title="Werte" hint="Basis auf Stufe 1 und Wachstum; der Wert auf der Stufe ergibt sich entlang des Klassenwegs (Erwartungswert).">
           <StatsTable
             base={f.base}
             growthRates={f.growthRates}
@@ -276,7 +273,7 @@ export function HeirForm({ f, setF, section: currentSection }: { f: Character; s
       <div className="workshop-form">
         <Card
           title="Persönlich"
-          hint="Gilt immer. Die Stufen der persönlichen Linie (ab 20 und 35) lernt der Erbe von selbst; man belegt sie unten wie andere Fähigkeiten."
+          hint="Gilt immer. Die Stufen der persönlichen Linie (ab 20 und 35) lernt die Figur von selbst; man belegt sie unten wie andere Fähigkeiten."
         >
           <select value={f.personal} onChange={(e) => set('personal', e.target.value)} aria-label="Persönliche Fähigkeit">
             {[...c.abilities.values()]
@@ -291,7 +288,7 @@ export function HeirForm({ f, setF, section: currentSection }: { f: Character; s
         </Card>
         <Card
           title={`Ausgerüstet (${SLOTS.abilities} Plätze)`}
-          hint="Aus allem, was der Erbe gelernt hat: Meisterungen des Klassenwegs, Waffenrang-Fähigkeiten, die persönliche Linie."
+          hint="Aus allem, was die Figur gelernt hat: Meisterungen des Klassenwegs, Waffenrang-Fähigkeiten, die persönliche Linie."
         >
           <ChipSelect
             options={learned.map((id) => {

@@ -6,6 +6,7 @@ import { type FastifyReply } from 'fastify'
 import { type ImportStatus } from '@faden/shared'
 
 import { CONTENT_KINDS } from '@faden/content/contentFiles'
+import type { TermsChange } from '@faden/content'
 import { allEntries, displayName, readExchange, imageKey, dataUrlBytes, exportContent, withDependencies, type Entry } from '../services/exchange.ts'
 
 import { MAX_IMAGE_BYTES } from '../services/images.ts'
@@ -37,6 +38,14 @@ export function registerContentRoutes(app: FastifyInstance, c: CampaignScope) {
   const LARGE = { bodyLimit: 512 * 1024 }
   const answer = (reply: FastifyReply, e: Result) =>
     e.ok ? { ok: true } : reply.code(e.code).send({ error: e.error, ...(e.problems ? { problems: e.problems } : {}) })
+
+  /** Rule packs and the campaign's own names (`terms.ts`). */
+  app.put('/gm/rules', { preHandler: gmOnly }, async (req, reply) => {
+    const { packs, terms } = (req.body ?? {}) as { packs?: unknown; terms?: unknown }
+    if (!Array.isArray(packs) || packs.some((p) => typeof p !== 'string')) return reply.code(400).send({ error: 'packs fehlt.' })
+    if (terms !== undefined && (typeof terms !== 'object' || terms === null || Array.isArray(terms))) return reply.code(400).send({ error: 'Ungültige Namen.' })
+    return answer(reply, c.rt(req).changeRules({ packs: packs as string[], ...(terms ? { terms: terms as TermsChange } : {}) }))
+  })
 
   /** Several changes at once, e.g. enlarge a map and shift its encounters along with it. */
   app.post('/gm/content', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {

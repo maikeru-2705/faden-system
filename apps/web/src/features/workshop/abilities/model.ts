@@ -71,7 +71,7 @@ export function markers(x: Entry): string[] {
 export type Kind = 'abilities' | 'combatArts'
 /** Sources that can be assigned in the workshop (class abilities are tied to the class data). */
 export const SOURCES: Array<[Ability['source'], string]> = [
-  ['lore', 'Lore / Story (verleiht die SL)'],
+  ['lore', 'Geschichte (verleiht die SL)'],
   ['personal', 'Persönlich (Auswahl bei der Erschaffung; mit „ab Stufe“: Stufenfähigkeit einer Linie)'],
   ['weapon_rank', 'Waffenrang (lernt jeder beim Rang)'],
   ['mastery', 'Meisterung (verleiht die SL)'],

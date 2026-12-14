@@ -143,7 +143,7 @@ function PlayerCharacters({ state: gameState, me, playerNames }: { state: GameSt
         </section>
         {heirs.length > 0 && (
           <section className="panel">
-            <h2>Erben</h2>
+            <h2>{content.terms.heir.many}</h2>
             <ul className="list">
               {heirs.map((x) => {
                 const sp = gameState.assignment[x.id]

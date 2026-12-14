@@ -1,12 +1,14 @@
-/** A new campaign in three steps: name and description → how to start → check and create. */
+/** A new campaign in four steps: name and description → how to start → names → check and create. A copy keeps its names. */
 import { useState } from 'react'
+import { RULE_PACKS, packTerms, resolveTerms, type Terms } from '@faden/content'
 import { platform, type CampaignEntry, type Preset } from '../../lib/api.ts'
 import { Icon } from '../../components/Icon.tsx'
 
-type Step = 'basics' | 'preset' | 'check'
+type Step = 'basics' | 'preset' | 'names' | 'check'
 const STEPS: Array<[Step, string]> = [
   ['basics', 'Name'],
   ['preset', 'Vorlage'],
+  ['names', 'Namen'],
   ['check', 'Anlegen'],
 ]
 
@@ -27,7 +29,32 @@ export function CampaignWizard({
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [preset, setPreset] = useState<Preset>(starter ? { preset: 'starter' } : { preset: 'empty' })
+  const [packs, setPacks] = useState<string[]>([])
+  const [terms, setTerms] = useState<Terms>(() => resolveTerms())
   const [error, setError] = useState<string | null>(null)
+  const isCopy = preset.preset === 'copy'
+  const togglePack = (id: string, on: boolean) => {
+    const next = on ? [...packs, id] : packs.filter((p) => p !== id)
+    setPacks(next)
+    // The pack's names replace the defaults (the GM changes them below)
+    setTerms(resolveTerms(...packTerms(next)))
+  }
+  const word = (key: 'heir' | 'companion', part: 'one' | 'many', label: string) => (
+    <label>
+      {label}
+      <input value={terms[key][part]} maxLength={40} onChange={(e) => setTerms({ ...terms, [key]: { ...terms[key], [part]: e.target.value } })} />
+    </label>
+  )
+  const magic = (kind: 'white_magic' | 'black_magic', label: string) => (
+    <label>
+      {label}
+      <input
+        value={terms.weaponTypes[kind]}
+        maxLength={40}
+        onChange={(e) => setTerms({ ...terms, weaponTypes: { ...terms.weaponTypes, [kind]: e.target.value } })}
+      />
+    </label>
+  )
   const [running, setRunning] = useState(false)
   const nameOk = name.trim().length >= 2
 
@@ -57,7 +84,7 @@ export function CampaignWizard({
         >
           <label>
             Name der Kampagne
-            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required autoFocus placeholder="z. B. Die Erben von Asch" />
+            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required autoFocus placeholder="z. B. Die Schatten von Asch" />
           </label>
           <label>
             Beschreibung <span className="muted">(optional, sehen alle Mitspielenden)</span>
@@ -117,6 +144,49 @@ export function CampaignWizard({
             <button className="quiet" onClick={() => setStep('basics')}>
               Zurück
             </button>
+            <button className="primary" onClick={() => setStep(isCopy ? 'check' : 'names')}>
+              Weiter
+            </button>
+          </div>
+        </div>
+      )}
+
+      {step === 'names' && (
+        <div className="wizard-body">
+          <p className="muted">Wie heißen die Dinge in deiner Welt? Alles lässt sich später in der Werkstatt unter „Kampagne“ ändern.</p>
+          <fieldset className="wizard-fieldset">
+            <legend>Regelwerke</legend>
+            {[...RULE_PACKS.values()].map((p) => (
+              <label key={p.id} className="check">
+                <input type="checkbox" checked={packs.includes(p.id)} onChange={(e) => togglePack(p.id, e.target.checked)} />
+                <span>
+                  <strong>{p.name}</strong> <span className="muted">– {p.description}</span>
+                </span>
+              </label>
+            ))}
+            {packs.length === 0 && <p className="muted small">Ohne Regelwerk gelten die Grundregeln.</p>}
+          </fieldset>
+          <div className="wizard-names">
+            <fieldset className="wizard-fieldset">
+              <legend>Vorgefertigte Figuren für Spieler</legend>
+              {word('heir', 'one', 'Einzahl')}
+              {word('heir', 'many', 'Mehrzahl')}
+            </fieldset>
+            <fieldset className="wizard-fieldset">
+              <legend>Mitkämpfende ohne Spieler</legend>
+              {word('companion', 'one', 'Einzahl')}
+              {word('companion', 'many', 'Mehrzahl')}
+            </fieldset>
+            <fieldset className="wizard-fieldset">
+              <legend>Magie</legend>
+              {magic('white_magic', 'Heilende, lichte Magie')}
+              {magic('black_magic', 'Feuer und Zerstörung')}
+            </fieldset>
+          </div>
+          <div className="wizard-actions">
+            <button className="quiet" onClick={() => setStep('preset')}>
+              Zurück
+            </button>
             <button className="primary" onClick={() => setStep('check')}>
               Weiter
             </button>
@@ -137,6 +207,16 @@ export function CampaignWizard({
             )}
             <dt>Vorlage</dt>
             <dd>{presetText(preset)}</dd>
+            {!isCopy && (
+              <>
+                <dt>Regelwerke</dt>
+                <dd>{packs.length ? packs.map((p) => RULE_PACKS.get(p)?.name ?? p).join(', ') : 'Grundregeln'}</dd>
+                <dt>Namen</dt>
+                <dd>
+                  {terms.heir.many}, {terms.companion.many}, {terms.weaponTypes.white_magic}, {terms.weaponTypes.black_magic}
+                </dd>
+              </>
+            )}
           </dl>
           <p className="muted">Du leitest die neue Kampagne. Spieler lädst du danach im Spiel unter „Spieler“ ein.</p>
           {error && (
@@ -145,7 +225,7 @@ export function CampaignWizard({
             </p>
           )}
           <div className="wizard-actions">
-            <button className="quiet" onClick={() => setStep('preset')} disabled={running}>
+            <button className="quiet" onClick={() => setStep(isCopy ? 'preset' : 'names')} disabled={running}>
               Zurück
             </button>
             <button
@@ -155,7 +235,12 @@ export function CampaignWizard({
                 setRunning(true)
                 setError(null)
                 try {
-                  const { id } = await platform.createCampaign({ name: name.trim(), description: description.trim(), ...preset })
+                  const { id } = await platform.createCampaign({
+                    name: name.trim(),
+                    description: description.trim(),
+                    ...preset,
+                    ...(isCopy ? {} : { packs, terms }),
+                  })
                   created(id)
                 } catch (err) {
                   setError((err as Error).message)

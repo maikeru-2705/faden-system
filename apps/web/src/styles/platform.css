@@ -241,3 +241,27 @@ a.button.primary {
 .wizard-summary dd {
   margin: 0;
 }
+
+.wizard-fieldset {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 12px 12px;
+}
+.wizard-names {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+}
+.wizard-fieldset label.check {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
+}
+.wizard-fieldset label.check input {
+  width: auto;
+  flex: none;
+}

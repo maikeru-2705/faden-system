@@ -1,5 +1,5 @@
 /** Game data in the browser (the same as on the server) and small display helpers. */
-import { ContentError, coreData, loadContent, withOwnContent, type Content, CHECK_DIFFICULTY_LABEL } from '@faden/content'
+import { ContentError, applyTermsToLabels, coreData, loadContent, withOwnContent, type Content, type TermsChange, CHECK_DIFFICULTY_LABEL } from '@faden/content'
 import {
   withCharacters,
   hitStatus,
@@ -36,6 +36,7 @@ type OwnContent = {
   enemies?: unknown[]
   categories?: unknown[]
   packs?: readonly string[]
+  terms?: TermsChange
 }
 /** Most recently loaded custom workshop content (for validating drafts). */
 let own: OwnContent = { maps: [], encounters: [] }
@@ -61,7 +62,9 @@ export function setContent(contentData: OwnContent) {
   try {
     const packs = contentData.packs ?? []
     if (packs.join() !== core.packs?.join()) core = coreData(packs)
+    core = { ...core, terms: contentData.terms ?? {} }
     content = loadContent(withOwnContent(core, contentData))
+    applyTermsToLabels(content.terms)
   } catch (err) {
     // Better keep playing with the old state than crash the page
     console.error('Karten/Begegnungen vom Server sind fehlerhaft, alter Stand bleibt:', err)

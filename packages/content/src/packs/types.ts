@@ -1,5 +1,6 @@
 /** A rule pack: rules data a campaign can switch on in addition to the shared core (classes, weapons, abilities …). */
 import type { RawContent } from '../registry.ts'
+import type { TermsChange } from '../terms.ts'
 
 /** Kinds of rules data a pack can add to or change in the core. */
 export const PACK_KINDS = ['classes', 'weapons', 'items', 'terrain', 'abilities', 'combatArts', 'skills', 'origins', 'backgrounds'] as const
@@ -16,6 +17,8 @@ export interface RulePack {
   /** New entries; an id the core already has is an error. */
   content: Partial<Pick<RawContent, PackKind>>
   patches?: PackPatch
+  /** The pack's names (weapon kinds, mental values, what premade characters are called …). */
+  terms?: TermsChange
   /** Core entries the pack takes away (e.g. its own origins instead of the core's). */
   remove?: Partial<Record<PackKind, string[]>>
 }

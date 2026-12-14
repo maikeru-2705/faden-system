@@ -23,7 +23,7 @@ export function StartZones({ b, map, change }: { b: Encounter; map: GameMap | un
               </label>
             ))}
           {b.startZones.some((id) => (map.zones.find((z) => z.id === id)?.tiles.length ?? 0) < 4) && (
-            <p className="warn">Eine Startzone hat weniger als 4 Felder – nicht alle Erben finden dort Platz.</p>
+            <p className="warn">Eine Startzone hat weniger als 4 Felder – nicht alle Figuren der Gruppe finden dort Platz.</p>
           )}
           {!map.zones.some((z) => z.kind === 'start') && (
             <p className="warn">Die Karte hat keine Startzone. Im Karten-Editor eine Zone der Art „Start der Helden“ anlegen.</p>

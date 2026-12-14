@@ -1,5 +1,6 @@
 /** Small helpers for the server HTTP API. */
 import type { CritAnimations, CritAnimationsResponse, ImportStatus } from '@faden/shared'
+import type { Terms } from '@faden/content'
 
 /** Who one is in the open campaign (from the game connection). */
 export interface Me {
@@ -99,7 +100,8 @@ export const platform = {
   createSignupLink: () => request<{ path: string; days: number }>('POST', '/api/admin/signup-links', {}),
   accounts: () => request<Array<Account & { created: string }>>('GET', '/api/admin/accounts'),
   setAccountPassword: (id: string, password: string) => request<{ ok: true }>('POST', `/api/admin/accounts/${encodeURIComponent(id)}/password`, { password }),
-  createCampaign: (input: { name: string; description: string } & Preset) => request<{ id: string }>('POST', '/api/campaigns', input),
+  createCampaign: (input: { name: string; description: string; packs?: string[]; terms?: Terms } & Preset) =>
+    request<{ id: string }>('POST', '/api/campaigns', input),
   updateCampaign: (id: string, change: { name?: string; description?: string; archived?: boolean }) =>
     request<{ ok: true }>('PATCH', `/api/campaigns/${encodeURIComponent(id)}`, change),
 }
@@ -142,6 +144,8 @@ export const api = {
     const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'faden-content.json'
     return { blob: await res.blob(), name }
   },
+  /** Rule packs and the campaign's own names. */
+  saveRules: (packs: string[], terms: Terms) => request<{ ok: true }>('PUT', inCampaign('/gm/rules'), { packs, terms }),
   /** Exchange (E-141): without `uebernehmen` only preview and validation. */
   importContent: (file: unknown, selection?: string[], take = false) =>
     request<ImportResponse>('POST', inCampaign('/gm/content/import'), { file, ...(selection ? { selection } : {}), take }),

@@ -2,6 +2,8 @@
  * Short explanations for tooltips: stats, combat stats with formula, mental stats, torpor levels.
  * Formulas as in packages/rules/src/derive.ts and combat.ts; stats as in spec 01 §1, torpor as in 04 §1.
  */
+import { MENTAL_LABEL } from '@faden/content'
+import { MENTAL_KEYS, type MentalKey } from '@faden/rules'
 
 /** Base stats (keys like STAT_KEYS, plus mov). */
 export const STAT_EXPLANATION: Record<string, string> = {
@@ -13,7 +15,7 @@ export const STAT_EXPLANATION: Record<string, string> = {
   def: 'Verteidigung: wird von physischem Schaden abgezogen (Schutz).',
   res: 'Widerstand: wird von magischem Schaden abgezogen (Abwehr). Senkt auch die Chance gegnerischer Zustände wie Erstarrung.',
   lck: 'Glück: Krit-Ausweichen; die Hälfte zählt zum Ausweichen. Zusammen mit Geschick: Treffer mit Magie und Krit.',
-  cha: 'Charisma: soziale Proben, Überzeugen, Führen. Grundlage für Wunsch.',
+  cha: 'Charisma: soziale Proben, Überzeugen, Führen.',
   mov: 'Bewegung: so viele Felder pro Zug. Schweres Gelände kostet mehr.',
 }
 
@@ -37,16 +39,20 @@ COMBAT['Krit-Ausw.'] = COMBAT['Krit-Ausweichen']!
 COMBAT.Statur = COMBAT.Bld!
 export const COMBAT_EXPLANATION: Readonly<Record<string, string>> = COMBAT
 
-/** Mental stats (for checks outside combat). */
-export const MENTAL_EXPLANATION: Record<string, string> = {
-  Wissen: 'Wissen = Anlage + Klasse + (Mag + Dex) ÷ 3. Für Lore, Nachforschen, Rätsel und Erinnern.',
-  Weisheit: 'Weisheit = Anlage + Klasse + (Res + Lck) ÷ 3. Für Wahrnehmung und Menschenkenntnis, und gegen Erstarrung.',
-  Wille: 'Wille = Anlage + Klasse + (Def + Str) ÷ 3. Für Standhalten, Durchhalten und Einschüchtern, und gegen Zwang.',
-  Wunsch: 'Wunsch = Anlage + Klasse + (Cha + Lck) ÷ 3. Für Hoffnung, Inspiration und Vorstellungskraft, und gegen Leere.',
+/** Mental stats (for checks outside combat), by key: the name is the campaign's (MENTAL_LABEL). */
+const MENTAL_FORMULA: Record<MentalKey, [string, string]> = {
+  knowledge: ['(Mag + Dex) ÷ 3', 'Für Sagenkunde, Nachforschen, Rätsel und Erinnern.'],
+  wisdom: ['(Res + Lck) ÷ 3', 'Für Wahrnehmung und Menschenkenntnis.'],
+  will: ['(Def + Str) ÷ 3', 'Für Standhalten, Durchhalten und Einschüchtern, und gegen Zwang.'],
+  wish: ['(Cha + Lck) ÷ 3', 'Für Hoffnung, Inspiration und Vorstellungskraft.'],
+}
+const mentalExplanation = (name: string): string | undefined => {
+  const k = MENTAL_KEYS.find((x) => MENTAL_LABEL[x] === name)
+  return k ? `${name} = Anlage + Klasse + ${MENTAL_FORMULA[k][0]}. ${MENTAL_FORMULA[k][1]}` : undefined
 }
 
 /** Explanation for a displayed name (combat or mental stat), otherwise undefined. */
-export const explanation = (name: string): string | undefined => COMBAT_EXPLANATION[name] ?? MENTAL_EXPLANATION[name]
+export const explanation = (name: string): string | undefined => COMBAT_EXPLANATION[name] ?? mentalExplanation(name)
 
 /** Torpor (04 §1): levels 1–4, the effects add up. */
 export const TORPOR_LEVELS: ReadonlyArray<{ level: number; short: string; text: string }> = [

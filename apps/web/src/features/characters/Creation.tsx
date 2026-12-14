@@ -1,7 +1,7 @@
 /** Guided character creation (02 §2, E-69 to E-72). */
 import { useCommand } from '../../lib/gameContext.tsx'
 import { useState } from 'react'
-import { CREATION, BASE_CLASSES, personalLine, WEAPON_TYPE_LABEL } from '@faden/content'
+import { CREATION, BASE_CLASSES, MENTAL_LABEL, personalLine, WEAPON_TYPE_LABEL } from '@faden/content'
 import { MENTAL_KEYS, STAT_KEYS, WEAPON_TYPES, type Stats, type WeaponType } from '@faden/rules'
 import {
   aptitudesWithOrigin,
@@ -18,7 +18,6 @@ import { Icon } from '../../components/Icon.tsx'
 import { expected, STAT_LABEL } from './sheetData.ts'
 
 const STEPS = ['Herkunft', 'Klasse', 'Werte', 'Wachstum', 'Anlagen', 'Fähigkeit', 'Übersicht'] as const
-const APTITUDE_NAME: Record<(typeof MENTAL_KEYS)[number], string> = { knowledge: 'Wissen', wisdom: 'Weisheit', will: 'Wille', wish: 'Wunsch' }
 const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0)
 
 /** Personal abilities that do not already belong to a premade character. */
@@ -86,7 +85,7 @@ export function Creation({ draft, done }: { draft?: CharacterState; done: (id?: 
                     <input type="radio" name="origin" checked={e.origin === h.id} onChange={() => set({ origin: h.id })} />
                     {h.name}{' '}
                     <span className="muted">
-                      (+1 {APTITUDE_NAME[h.aptitude]}, Fertigkeit {content.skills.get(h.skill)?.name})
+                      (+1 {MENTAL_LABEL[h.aptitude]}, Fertigkeit {content.skills.get(h.skill)?.name})
                     </span>
                   </label>
                 ))}
@@ -211,14 +210,14 @@ export function Creation({ draft, done }: { draft?: CharacterState; done: (id?: 
                 <tbody>
                   {MENTAL_KEYS.map((k) => (
                     <tr key={k}>
-                      <th>{APTITUDE_NAME[k]}</th>
+                      <th>{MENTAL_LABEL[k]}</th>
                       <td>
                         <NumberText
                           value={e.aptitudes[k]}
                           min={CREATION.aptitudeMin}
                           max={CREATION.aptitudeMax}
                           onChange={(fn) => setE((x) => ({ ...x, aptitudes: { ...x.aptitudes, [k]: fn(x.aptitudes[k]) } }))}
-                          label={APTITUDE_NAME[k]}
+                          label={MENTAL_LABEL[k]}
                         />
                       </td>
                       <td className="number">mit Herkunft {aptitudesWithOrigin(content, e)[k]}</td>
@@ -468,7 +467,7 @@ export function Overview({ e }: { e: CreationT }) {
       <dt>Wachstum</dt>
       <dd>{STAT_KEYS.map((s) => `${STAT_LABEL[s]} ${e.growthRates[s]} %`).join(' · ')}</dd>
       <dt>Anlagen (mit Herkunft)</dt>
-      <dd>{MENTAL_KEYS.map((k) => `${APTITUDE_NAME[k]} ${aptitudes[k]}`).join(' · ')}</dd>
+      <dd>{MENTAL_KEYS.map((k) => `${MENTAL_LABEL[k]} ${aptitudes[k]}`).join(' · ')}</dd>
       <dt>Persönliche Fähigkeit</dt>
       <dd>{personal ? `${personal.name} – ${personal.description}` : `Eigene: ${e.personalText || '–'}`}</dd>
       {e.description && (

@@ -1,5 +1,5 @@
 /** Content in the database: loading it, and checking changes from the workshop before they are stored. */
-import { ContentError, OWN_PREFIX, own, coreData, knownPacks, loadContent, withOwnContent, type Content } from '@faden/content'
+import { ContentError, OWN_PREFIX, own, coreData, knownPacks, loadContent, withOwnContent, type Content, type TermsChange } from '@faden/content'
 import { ID_PATTERN, type ContentKind, type ContentFiles, CONTENT_KINDS, emptyContent } from '@faden/content/contentFiles'
 import { type GameState } from '@faden/game'
 import type { Change, Result } from '../app.ts'
@@ -36,6 +36,16 @@ export function campaignPacks(db: Database): string[] {
   return packs
 }
 
+/** The GM's own names for the campaign (`terms.ts`); unreadable means none. */
+export function campaignTerms(db: Database): TermsChange {
+  try {
+    const v = JSON.parse(db.config(CONFIG.terms) ?? '{}') as unknown
+    return v && typeof v === 'object' && !Array.isArray(v) ? (v as TermsChange) : {}
+  } catch {
+    return {}
+  }
+}
+
 export const setCampaignPacks = (db: Database, packs: readonly string[]) => db.setConfig(CONFIG.rulePacks, JSON.stringify(knownPacks(packs)))
 
 /** A stored content item that did not load and was left out. */
@@ -54,7 +64,7 @@ export interface SkippedContent {
  */
 export function contentFromDatabase(db: Database, onSkipped?: (skipped: SkippedContent[]) => void): Content {
   const content = db.loadContentRows()
-  const core = coreData(campaignPacks(db))
+  const core = { ...coreData(campaignPacks(db)), terms: campaignTerms(db) }
   try {
     return loadContent(withOwnContent(core, content))
   } catch (err) {
@@ -170,7 +180,7 @@ export function checkContentChanges(content: Content, gameState: GameState, chan
   }
   let isNew: Content
   try {
-    isNew = loadContent(withOwnContent(coreData([...content.packs, ...addPacks]), listen))
+    isNew = loadContent(withOwnContent({ ...coreData([...content.packs, ...addPacks]), terms: content.ownTerms }, listen))
   } catch (err) {
     if (err instanceof ContentError) return { ok: false, code: 400, error: 'Die Prüfung hat Fehler gefunden.', problems: err.problems }
     throw err

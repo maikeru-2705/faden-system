@@ -91,7 +91,7 @@ export function PlayersArea({
       </section>
 
       <section className="panel">
-        <h2>Erben zuteilen</h2>
+        <h2>{content.terms.heir.many} zuteilen</h2>
         <p className="hint">Spielerfiguren steuert automatisch, wer sie erschaffen hat.</p>
         <div className="raster-2">
           {[...content.characters.values()].map((f) => (

@@ -22,7 +22,7 @@ export function ImagesEditor({ state: gameState }: { state: GameState }) {
   const pcs = new Set(Object.keys(gameState.characters))
   const groups: Array<[string, Entry[]]> = [
     [
-      'Erben und vorgefertigte Figuren',
+      'Vorgefertigte Figuren',
       [...content.characters.values()].filter((f) => !pcs.has(f.id)).map((f) => ({ key: characterImageKey(f.id), name: f.name, abbreviation: f.name[0]! })),
     ],
     [

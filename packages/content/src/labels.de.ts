@@ -36,7 +36,7 @@ export const MENTAL_LABEL: Record<MentalKey, string> = {
   knowledge: 'Wissen',
   wisdom: 'Weisheit',
   will: 'Wille',
-  wish: 'Wunsch',
+  wish: 'Fantasie',
 }
 
 /** Difficulty of a check (Probe). */
@@ -64,7 +64,7 @@ export const CLASS_TIER_LABEL: Record<(typeof CLASS_TIERS)[number], string> = {
   specialist: 'Spezialist',
   advanced: 'Fortgeschritten',
   master: 'Meister',
-  lore: 'Lore',
+  lore: 'Sonderklasse',
 }
 
 /** Where an ability comes from. */
@@ -73,7 +73,7 @@ export const ABILITY_SOURCE_LABEL: Record<(typeof ABILITY_SOURCES)[number], stri
   mastery: 'Meisterung',
   weapon_rank: 'Waffenrang',
   personal: 'Persönlich',
-  lore: 'Lore',
+  lore: 'Geschichte',
   enemy: 'Gegner',
 }
 

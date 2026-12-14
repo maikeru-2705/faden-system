@@ -3,6 +3,7 @@
  * abilities and combat arts are slotted as for player characters; the GM grants and revokes.
  */
 import { WEAPON_TYPE_LABEL } from '@faden/content'
+import { content } from '../../lib/content.ts'
 import { useCommand } from '../../lib/gameContext.tsx'
 import { useState } from 'react'
 import type { Content } from '@faden/content'
@@ -51,7 +52,7 @@ export function HeirSheet({ c, state: gameState, id, isGm, playing, playerName, 
               .join(' · ')}
           </p>
         </div>
-        <span className="badge">Erbe</span>
+        <span className="badge">{content.terms.heir.one}</span>
       </header>
       {message && (
         <p className="warn" role="alert">
@@ -121,7 +122,7 @@ export function HeirSheet({ c, state: gameState, id, isGm, playing, playerName, 
               </li>
             ))}
           </ul>
-          <p className="hint">Die Erben sind fertig: Ränge, Werte und Inventar stehen fest.</p>
+          <p className="hint">Vorgefertigte Figuren sind fertig: Ränge, Werte und Inventar stehen fest.</p>
         </section>
 
         <Abilities c={c} d={d} character={id} may={isGm || playing} camp={!gameState.encounter} isGm={isGm} off={off} />

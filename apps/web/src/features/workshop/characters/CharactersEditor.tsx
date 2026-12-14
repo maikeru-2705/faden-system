@@ -194,9 +194,9 @@ export function CharactersEditor({
           <EmptyState icon="characters">
             Links eine Figur oder Gegnervorlage wählen, oder mit <strong>+</strong> neben einer Kategorie etwas Neues anlegen.{' '}
             <Help>
-              <strong>Figuren</strong> (Erben, Begleiter, NSCs) sind einzelne Personen mit fester Stufe und Inventar. <strong>Gegnervorlagen</strong> wachsen
-              mit der Stufe und können beliebig oft in Begegnungen stehen. Kategorien legst du unten mit „+ Kategorie“ an; das Zahnrad ändert Name, Farbe und
-              Reihenfolge.
+              <strong>Figuren</strong> ({content.terms.heir.many}, {content.terms.companion.many}, NSCs) sind einzelne Personen mit fester Stufe und Inventar.{' '}
+              <strong>Gegnervorlagen</strong> wachsen mit der Stufe und können beliebig oft in Begegnungen stehen. Kategorien legst du unten mit „+ Kategorie“
+              an; das Zahnrad ändert Name, Farbe und Reihenfolge.
             </Help>
           </EmptyState>
         </section>

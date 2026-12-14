@@ -94,7 +94,7 @@ export function EncounterArea({
         </label>
         {zones.length > 1 && (
           <label>
-            Startzone der Erben
+            Startzone der {content.terms.heir.many}
             <select id="gm-start-zone" value={zone} onChange={(e) => setStartZone(e.target.value)}>
               {zones.map((z) => (
                 <option key={z} value={z}>
@@ -130,7 +130,7 @@ export function EncounterArea({
                 onChange={(e) => setParticipants(e.target.checked ? [...participants, f.id] : participants.filter((x) => x !== f.id))}
               />
               {f.name.split(' ')[0]}
-              {gameState.characters[f.id] ? ' (Spielerfigur)' : f.companion ? ' (Begleiter)' : ''}
+              {gameState.characters[f.id] ? ' (Spielerfigur)' : f.companion ? ` (${content.terms.companion.one})` : ''}
               {(gameState.characters[f.id]?.chapter?.wounds ?? 0) >= WOUND_LIMIT && (
                 <span className="warn"> – {WOUND_LIMIT} Wunden, bis zum Lager nicht einsetzbar</span>
               )}

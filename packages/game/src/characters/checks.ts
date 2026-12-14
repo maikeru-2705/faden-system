@@ -2,15 +2,24 @@
  * Requested checks (E-103): chance from the character's values, the same for display and roll.
  */
 import { probeChance } from '@faden/rules'
-import { SKILL_BONUS, characterUnit, characterMental, type Content } from '@faden/content'
+import { MENTAL_LABEL, SKILL_BONUS, characterUnit, characterMental, type Content } from '@faden/content'
 import { skillsOf } from './rules.ts'
 import type { CheckRequest, GameState } from '../state.ts'
 
+/** Names of the values a check can use; mental values by the label table (the browser puts the campaign's names in). */
 export const STAT_LABELS: Record<string, string> = {
-  knowledge: 'Wissen',
-  wisdom: 'Weisheit',
-  will: 'Wille',
-  wish: 'Wunsch',
+  get knowledge() {
+    return MENTAL_LABEL.knowledge
+  },
+  get wisdom() {
+    return MENTAL_LABEL.wisdom
+  },
+  get will() {
+    return MENTAL_LABEL.will
+  },
+  get wish() {
+    return MENTAL_LABEL.wish
+  },
   str: 'Str',
   spd: 'Spd',
   dex: 'Dex',

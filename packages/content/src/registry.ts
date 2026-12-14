@@ -47,7 +47,8 @@ import {
 } from './schemas.ts'
 import type { z } from 'zod'
 import { learnedAbilities } from './units.ts'
-import { withPacks } from './packs/index.ts'
+import { packTerms, withPacks } from './packs/index.ts'
+import { resolveTerms, type Terms, type TermsChange } from './terms.ts'
 import { coreSkills as skillsData, coreOrigins as originsData, coreBackgrounds as backgroundsData } from './data/creation.ts'
 import { WEAPON_TYPE_LABEL, rankTypeLabel } from './labels.de.ts'
 import { RANKS, STAT_KEYS, type Rank } from '@faden/rules'
@@ -73,6 +74,10 @@ export interface Content {
   backgrounds: ReadonlyMap<string, Background>
   /** Rule packs on top of the core (`packs/`); a check of changed content uses the same ones. */
   packs: readonly string[]
+  /** The campaign's names (core defaults, then the packs', then the GM's own). */
+  terms: Terms
+  /** Only the GM's own names, as stored for the campaign. */
+  ownTerms: TermsChange
 }
 
 export interface RawContent {
@@ -93,6 +98,8 @@ export interface RawContent {
   backgrounds?: unknown[]
   /** Rule packs the data was built with (`coreData(packs)`). */
   packs?: readonly string[]
+  /** The GM's own names for this campaign. */
+  terms?: TermsChange
 }
 
 export class ContentError extends Error {
@@ -354,6 +361,11 @@ export function loadContent(raw: RawContent): Content {
   }
 
   if (problems.length > 0) throw new ContentError(problems)
+  const terms = resolveTerms(...packTerms(raw.packs ?? []), raw.terms)
+  for (const [id, name] of Object.entries(terms.classes)) {
+    const k = classes.get(id)
+    if (k) classes.set(id, { ...k, name })
+  }
   return {
     classes,
     weapons,
@@ -371,6 +383,8 @@ export function loadContent(raw: RawContent): Content {
     origins,
     backgrounds,
     packs: raw.packs ?? [],
+    terms,
+    ownTerms: raw.terms ?? {},
   }
 }
 

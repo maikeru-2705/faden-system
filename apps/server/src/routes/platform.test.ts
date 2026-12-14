@@ -193,6 +193,29 @@ describe('Creating campaigns', () => {
     expect((await post(app, '/api/campaigns', { name: 'Klau', preset: 'copy', from: source }, ben)).statusCode).toBe(403)
   })
 
+  it('the wizard sets rule packs and names; only names that differ from the packs are stored', async () => {
+    const t = await createTestApp({ campaignsDir: tempDir() })
+    apps.push(t.app)
+    const gm = await t.gmCookie()
+    const res = await post(
+      t.app,
+      '/api/campaigns',
+      {
+        name: 'Helden',
+        preset: 'empty',
+        packs: ['faden', 'gibt_es_nicht'],
+        terms: { heir: { one: 'Held', many: 'Helden' }, weaponTypes: { white_magic: 'Wunschmagie' } },
+      },
+      gm,
+    )
+    const { id } = res.json() as { id: string }
+    const c = t.registry.get(id)!.store.content
+    expect(c.packs).toEqual(['faden'])
+    expect(c.terms.heir).toEqual({ one: 'Held', many: 'Helden' })
+    expect(c.terms.weaponTypes.white_magic).toBe('Wunschmagie')
+    expect(c.ownTerms).toEqual({ heir: { one: 'Held', many: 'Helden' } })
+  })
+
   it('the starter is offered only when the server has it', async () => {
     const t = await createTestApp({ campaignsDir: tempDir() })
     apps.push(t.app)

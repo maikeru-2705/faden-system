@@ -5,9 +5,9 @@
 import { cpSync, existsSync, mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import type { FastifyBaseLogger } from 'fastify'
-import type { Content } from '@faden/content'
+import { knownPacks, packTerms, resolveTerms, termsDiff, type Content, type TermsChange } from '@faden/content'
 import { CONTENT_KINDS, type ContentFiles } from '@faden/content/contentFiles'
-import { Database } from '../db/index.ts'
+import { CONFIG, Database } from '../db/index.ts'
 import { setCampaignPacks } from './contentStore.ts'
 import type { PlatformDatabase } from '../db/platform.ts'
 import { campaignPaths } from '../dataPaths.ts'
@@ -57,13 +57,15 @@ export class CampaignRegistry {
    * Creates a campaign and makes `accountId` its GM. Content for a starter is validated by the caller;
    * a copy takes over all content plus images, sounds and crit animations (not the game, players or music).
    */
-  create(accountId: string, input: { name: string; description: string; preset: Preset }): string {
+  create(accountId: string, input: { name: string; description: string; preset: Preset; packs?: readonly string[]; terms?: TermsChange }): string {
     const id = this.freeId()
     const dir = resolve(this.campaignsDir, id)
     mkdirSync(dir, { recursive: true })
     const target = campaignPaths(dir)
     const db = new Database(target.dbPath)
-    setCampaignPacks(db, [])
+    const packs = knownPacks(input.packs ?? [])
+    setCampaignPacks(db, packs)
+    db.setConfig(CONFIG.terms, JSON.stringify(termsDiff(resolveTerms(...packTerms(packs)), resolveTerms(...packTerms(packs), input.terms))))
     if (input.preset.kind === 'starter') {
       const files = input.preset.content
       db.writeContent(CONTENT_KINDS.flatMap((kind) => (files[kind] as Array<{ id: string }>).map((x) => ({ kind, id: x.id, data: x }))))
@@ -74,6 +76,7 @@ export class CampaignRegistry {
       if (!source || !sourceRow) throw new Error('Quelle nicht gefunden.')
       const rows = source.db.loadContentRows()
       setCampaignPacks(db, source.store.content.packs)
+      db.setConfig(CONFIG.terms, JSON.stringify(source.store.content.ownTerms))
       db.writeContent(CONTENT_KINDS.flatMap((kind) => (rows[kind] as Array<{ id: string }>).map((x) => ({ kind, id: x.id, data: x }))))
       const from = campaignPaths(sourceRow.dir)
       for (const key of ['imageDir', 'soundsDir', 'critAnimationsDir'] as const) if (existsSync(from[key])) cpSync(from[key], target[key], { recursive: true })

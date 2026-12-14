@@ -9,7 +9,7 @@
  *
  * Map and content secrets (notes, hidden areas on the map itself) are handled where content is sent.
  */
-import { own, type Content, type Encounter, type GameMap, type Scene } from '@faden/content'
+import { own, type Content, type Encounter, type GameMap, type Scene, type TermsChange } from '@faden/content'
 import { apply, hiddenTilesMap, mapInFog, type GameEvent, type GameState, type StoredEvent, type UnitState } from '@faden/game'
 import type { Me } from './auth.ts'
 
@@ -123,6 +123,7 @@ export function projectContentFor(
   enemies: unknown[]
   categories: unknown[]
   packs: readonly string[]
+  terms: TermsChange
 } {
   const maps = [...content.maps.values()]
   const encounters = [...content.encounters.values()]
@@ -135,6 +136,7 @@ export function projectContentFor(
     enemies: [...content.enemies.values()],
     categories: [...content.categories.values()],
     packs: content.packs,
+    terms: content.ownTerms,
   }
   if (me.role === 'gm') return { maps, encounters, scenes: [...content.scenes.values()], ...rules }
   const shown =

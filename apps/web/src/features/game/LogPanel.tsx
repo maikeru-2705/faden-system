@@ -1,8 +1,8 @@
 /** Log of all events and chat; below it, roll checks. */
 import { useCommand, useNotify } from '../../lib/gameContext.tsx'
 import { useEffect, useRef, useState } from 'react'
-import { SKILL_BONUS, characterUnit, characterMental } from '@faden/content'
-import type { Difficulty } from '@faden/rules'
+import { MENTAL_LABEL, SKILL_BONUS, characterUnit, characterMental } from '@faden/content'
+import { MENTAL_KEYS, type Difficulty } from '@faden/rules'
 import { controllerOf, requestedCheck, skillsOf, type StoredEvent, type GameState } from '@faden/game'
 import type { Presence } from '../../lib/useGame.ts'
 import type { Me } from '../../lib/api.ts'
@@ -88,11 +88,8 @@ export function LogPanel({ state: gameState, log, me, presence }: Props) {
   )
 }
 
-const STATS: Array<[string, string]> = [
-  ['knowledge', 'Wissen'],
-  ['wisdom', 'Weisheit'],
-  ['will', 'Wille'],
-  ['wish', 'Wunsch'],
+const STATS = (): Array<[string, string]> => [
+  ...MENTAL_KEYS.map((k): [string, string] => [k, MENTAL_LABEL[k]]),
   ['str', 'Str'],
   ['spd', 'Spd'],
   ['dex', 'Dex'],
@@ -135,7 +132,7 @@ function CheckForm({ state: gameState, me }: Omit<Props, 'log' | 'presence'>) {
         <label>
           Wert ({num})
           <select id="check-value" value={value} onChange={(e) => setValue(e.target.value)}>
-            {STATS.map(([k, l]) => (
+            {STATS().map(([k, l]) => (
               <option key={k} value={k}>
                 {l}
               </option>
@@ -176,7 +173,7 @@ function CheckForm({ state: gameState, me }: Omit<Props, 'log' | 'presence'>) {
               type: 'check',
               character,
               who: c.characters.get(character)!.name.split(' ')[0]!,
-              value: STATS.find(([k]) => k === value)![1],
+              value: STATS().find(([k]) => k === value)![1],
               number: num,
               difficulty,
               bonus,

@@ -1357,3 +1357,27 @@ details.fold > summary:hover {
     grid-area: knoepfe;
   }
 }
+
+/* Campaign: rule packs and names */
+.rules-editor > .panel + .panel {
+  margin-top: 12px;
+}
+.rules-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px 12px;
+  align-items: start;
+}
+.rules-grid fieldset legend {
+  grid-column: 1 / -1;
+}
+.rules-grid fieldset {
+  grid-column: span 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 10px 10px;
+}

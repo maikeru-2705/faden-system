@@ -39,7 +39,7 @@ export const STAT_LABEL: Record<(typeof STAT_KEYS)[number], string> = {
   lck: 'Lck',
   cha: 'Cha',
 }
-import { WEAPON_TYPE_LABEL } from '@faden/content'
+import { MENTAL_LABEL, WEAPON_TYPE_LABEL } from '@faden/content'
 
 export interface SheetData {
   name: string
@@ -84,7 +84,7 @@ export function abilitySource(c: Content, id: string, f?: SlotChoice): string {
   if (!x) return ''
   if (f?.granted?.abilities.includes(id)) return 'verliehen'
   if (x.weaponRank) return `${WEAPON_TYPE_LABEL[x.weaponRank.kind]} ${x.weaponRank.rank}`
-  return { class: 'Klasse', mastery: 'Meisterung', weapon_rank: 'Waffenrang', personal: 'Persönlich', lore: 'Lore', enemy: 'verliehen' }[x.source]
+  return { class: 'Klasse', mastery: 'Meisterung', weapon_rank: 'Waffenrang', personal: 'Persönlich', lore: 'Geschichte', enemy: 'verliehen' }[x.source]
 }
 
 /** Stats line of a combat art. */
@@ -162,7 +162,7 @@ function abilitiesData(
       id,
       name: c.abilities.get(id)!.name,
       description: c.abilities.get(id)!.description,
-      source: 'Lore',
+      source: 'Geschichte',
       off: true,
     })),
     ...o.inventory.flatMap((gid) => {
@@ -245,10 +245,10 @@ export function heirSheetData(c: Content, id: string, choice: SlotChoice = {}): 
       k.mov,
     ),
     mental: [
-      ['Wissen', m.knowledge],
-      ['Weisheit', m.wisdom],
-      ['Wille', m.will],
-      ['Wunsch', m.wish],
+      [MENTAL_LABEL.knowledge, m.knowledge],
+      [MENTAL_LABEL.wisdom, m.wisdom],
+      [MENTAL_LABEL.will, m.will],
+      [MENTAL_LABEL.wish, m.wish],
     ],
     ranks,
     inventory: f.inventory.map((x) => inventoryRow(c, x)),
@@ -278,10 +278,10 @@ export function sheetData(c: Content, f: CharacterState): SheetData {
   const combat = combatStats(c, f.id, f.inventory[0], k.mov)
   const m = characterMental(c, f.id)
   const mental: Array<[string, number]> = [
-    ['Wissen', m.knowledge],
-    ['Weisheit', m.wisdom],
-    ['Wille', m.will],
-    ['Wunsch', m.wish],
+    [MENTAL_LABEL.knowledge, m.knowledge],
+    [MENTAL_LABEL.wisdom, m.wisdom],
+    [MENTAL_LABEL.will, m.will],
+    [MENTAL_LABEL.wish, m.wish],
   ]
   const thresholds = Object.values(RANK_EXP)
   const ranks = WEAPON_TYPES.map((kind) => {

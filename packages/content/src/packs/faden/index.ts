@@ -10,4 +10,9 @@ export const fadenPack: RulePack = {
   content: { classes, weapons, items, terrain, abilities, skills, origins, backgrounds },
   patches: { ...patches, backgrounds: backgroundPatches },
   remove: { origins: removedOrigins },
+  terms: {
+    weaponTypes: { white_magic: 'Wunschmagie', black_magic: 'Willensmagie' },
+    mental: { wish: 'Wunsch' },
+    heir: { one: 'Erbe', many: 'Erben' },
+  },
 }

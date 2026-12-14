@@ -4,9 +4,20 @@
  */
 import type { FastifyBaseLogger } from 'fastify'
 import type { WebSocket } from 'ws'
-import type { Content } from '@faden/content'
+import {
+  ContentError,
+  coreData,
+  knownPacks,
+  loadContent,
+  packTerms,
+  resolveTerms,
+  termsDiff,
+  withOwnContent,
+  type Content,
+  type TermsChange,
+} from '@faden/content'
 import type { ContentKind } from '@faden/content/contentFiles'
-import type { Database } from '../db/index.ts'
+import { CONFIG, type Database } from '../db/index.ts'
 import type { PlatformDatabase } from '../db/platform.ts'
 import { projectLogFor, projectStateFor, LOG_LENGTH, projectContentFor } from '../projection.ts'
 import { GameSession } from '../services/gameSession.ts'
@@ -14,7 +25,7 @@ import { MusicService } from '../services/music.ts'
 import { ImageService } from '../services/images.ts'
 import { SoundService } from '../services/sounds.ts'
 import { CritAnimationService } from '../services/critAnimations.ts'
-import { contentFromDatabase, checkContentChanges, setCampaignPacks } from '../services/contentStore.ts'
+import { contentFromDatabase, checkContentChanges, rawContent, setCampaignPacks } from '../services/contentStore.ts'
 
 /** Who is looking: GM or player of this campaign (id = the player's ID inside the campaign, null for the GM). */
 export interface Me {
@@ -121,6 +132,29 @@ export function createCampaignRuntime(opt: RuntimeOptions) {
     return { ok: true }
   }
 
+  /**
+   * Rule packs and names of the campaign (GM). The content must still load with the new packs (Faden's content
+   * needs the Faden pack); only the names that differ from the packs' are stored.
+   */
+  const changeRules = (input: { packs: readonly string[]; terms?: TermsChange }): Result => {
+    const packs = knownPacks(input.packs)
+    const wanted = resolveTerms(...packTerms(packs), input.terms)
+    const own = termsDiff(resolveTerms(...packTerms(packs)), wanted)
+    let next: Content
+    try {
+      next = loadContent(withOwnContent({ ...coreData(packs), terms: own }, rawContent(store.content)))
+    } catch (err) {
+      if (err instanceof ContentError)
+        return { ok: false, code: 400, error: 'Die Inhalte der Kampagne passen nicht zu diesen Regelwerken.', problems: err.problems }
+      throw err
+    }
+    setCampaignPacks(db, packs)
+    db.setConfig(CONFIG.terms, JSON.stringify(own))
+    store.content = next
+    sendContent()
+    return { ok: true }
+  }
+
   /** Closes the live connections of one player (seat revoked or handed to someone else). */
   const disconnectPlayer = (playerId: string, reason: string) => {
     for (const v of connections) if (v.me.id === playerId) v.socket.close(4001, reason)
@@ -152,6 +186,7 @@ export function createCampaignRuntime(opt: RuntimeOptions) {
     contentFor,
     sendContent,
     changeContent,
+    changeRules,
     disconnectPlayer,
     close,
   }

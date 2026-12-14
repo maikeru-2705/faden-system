@@ -79,7 +79,7 @@ export function ExplorationControls({
                     onChange={(e) => setParticipants(e.target.checked ? [...participants, f.id] : participants.filter((x) => x !== f.id))}
                   />
                   {f.name.split(' ')[0]}
-                  {gameState.characters[f.id] ? ' (Spielerfigur)' : f.companion ? ' (Begleiter)' : ''}
+                  {gameState.characters[f.id] ? ' (Spielerfigur)' : f.companion ? ` (${content.terms.companion.one})` : ''}
                 </label>
               ))}
             </fieldset>
@@ -187,7 +187,7 @@ export function ExplorationControls({
           {add && (
             <div className="line-row">
               <label className="grow">
-                Figur dazunehmen (Begleiter, Nachzügler)
+                Figur dazunehmen ({content.terms.companion.many}, Nachzügler)
                 <select value={add.id} onChange={(e) => setCharacterToAdd(e.target.value)}>
                   {missing.map((f) => (
                     <option key={f.id} value={f.id}>

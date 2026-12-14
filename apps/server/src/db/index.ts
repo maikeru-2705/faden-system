@@ -20,6 +20,8 @@ export const CONFIG = {
   contentMigrated: 'content_migrated',
   /** Rule packs of the campaign (JSON list of pack ids). */
   rulePacks: 'rule_packs',
+  /** The GM's own names (JSON, TermsChange). */
+  terms: 'terms',
 } as const
 
 export interface PlayerRow {

@@ -3,6 +3,7 @@
  * sign-up links from the admin, creating and editing campaigns.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
+import type { TermsChange } from '@faden/content'
 import type { ContentFiles } from '@faden/content/contentFiles'
 import { CONFIG } from '../db/index.ts'
 import type { PlatformDatabase } from '../db/platform.ts'
@@ -214,7 +215,10 @@ export function registerPlatformRoutes(
       if (platform.membership(from, me.id)?.role !== 'gm') return reply.code(403).send({ error: 'Kopieren geht nur aus Kampagnen, die du leitest.' })
       preset = { kind: 'copy', from }
     } else return reply.code(400).send({ error: 'Unbekannte Vorlage.' })
-    const id = registry.create(me.id, { name, description, preset })
+    // Rule packs and names (wizard step "Namen"); a copy keeps those of its source
+    const packs = Array.isArray(b.packs) ? (b.packs as unknown[]).filter((x): x is string => typeof x === 'string') : []
+    const terms = b.terms && typeof b.terms === 'object' && !Array.isArray(b.terms) ? (b.terms as TermsChange) : undefined
+    const id = registry.create(me.id, { name, description, preset, packs, ...(terms ? { terms } : {}) })
     return { id }
   })
 

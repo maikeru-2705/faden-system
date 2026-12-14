@@ -13,8 +13,6 @@ import {
   SLOTS,
   artSlotsOf,
   BASE_CLASSES,
-  ORIGINS,
-  BACKGROUNDS,
   MASTERY_NEED,
   RANK_EXP,
   START_WEAPON,
@@ -32,8 +30,10 @@ export type Aptitudes = Record<(typeof MENTAL_KEYS)[number], number>
 export interface Creation {
   name: string
   description: string
-  origin: (typeof ORIGINS)[number]['id']
-  background: (typeof BACKGROUNDS)[number]['id']
+  /** Id of an origin of the campaign (`content.origins`). */
+  origin: string
+  /** Id of a background of the campaign (`content.backgrounds`). */
+  background: string
   baseClass: (typeof BASE_CLASSES)[number]
   /** Distributed points per value (0–4; one HP point = +2 HP). */
   points: Stats
@@ -107,11 +107,12 @@ export const WOUND_LIMIT = 2
 
 // ── Creation ──────────────────────────────────────────────────────────
 
-export const emptyCreation = (): Creation => ({
+/** A fresh creation: the campaign's first origin and background are preselected. */
+export const emptyCreation = (c: Pick<Content, 'origins' | 'backgrounds'>): Creation => ({
   name: '',
   description: '',
-  origin: 'wunsch',
-  background: 'gardist',
+  origin: c.origins.keys().next().value ?? '',
+  background: c.backgrounds.keys().next().value ?? '',
   baseClass: 'rekrut',
   points: { hp: 0, str: 0, mag: 0, spd: 0, dex: 0, def: 0, res: 0, lck: 0, cha: 0 },
   growthRates: { hp: 50, str: 40, mag: 30, spd: 45, dex: 45, def: 35, res: 35, lck: 35, cha: 35 },
@@ -128,18 +129,18 @@ export function startValues(e: Creation): Stats {
   return out
 }
 
-/** Aptitudes with origin bonus (+1 wish or will). */
-export function aptitudesWithOrigin(e: Creation): Aptitudes {
-  const h = ORIGINS.find((x) => x.id === e.origin)
+/** Aptitudes with origin bonus (+1 on the origin's aptitude). */
+export function aptitudesWithOrigin(c: Content, e: Creation): Aptitudes {
+  const h = c.origins.get(e.origin)
   const a = { ...e.aptitudes }
   if (h) a[h.aptitude] += 1
   return a
 }
 
 /** Skills from origin and background (without duplicates). */
-export function skillsOf(e: Creation): string[] {
-  const h = ORIGINS.find((x) => x.id === e.origin)
-  const hg = BACKGROUNDS.find((x) => x.id === e.background)
+export function skillsOf(c: Content, e: Creation): string[] {
+  const h = c.origins.get(e.origin)
+  const hg = c.backgrounds.get(e.background)
   return [...new Set([...(h ? [h.skill] : []), ...(hg?.skills ?? [])])]
 }
 
@@ -151,8 +152,8 @@ export function checkCreation(c: Content, e: Creation): string[] {
   const E = CREATION
   if (!e.name?.trim()) p.push('Die Figur braucht einen Namen.')
   if ((e.name ?? '').length > 60) p.push('Der Name ist zu lang (höchstens 60 Zeichen).')
-  if (!ORIGINS.some((h) => h.id === e.origin)) p.push('Unbekannte Herkunft.')
-  if (!BACKGROUNDS.some((h) => h.id === e.background)) p.push('Unbekannter Hintergrund.')
+  if (!c.origins.has(e.origin)) p.push('Unbekannte Herkunft.')
+  if (!c.backgrounds.has(e.background)) p.push('Unbekannter Hintergrund.')
   if (!BASE_CLASSES.includes(e.baseClass)) p.push('Grundklasse muss Rekrut oder Novize sein.')
   for (const k of STAT_KEYS) {
     const v = e.points?.[k]
@@ -271,7 +272,7 @@ export const PLAYER_CHARACTERS = 'spielerfiguren'
 /** Player character as `Figur` without slots (basis for what is learned). */
 function characterWithoutSlots(c: Content, f: CharacterState): Character {
   const e = f.creation
-  const hg = BACKGROUNDS.find((h) => h.id === e.background)
+  const hg = c.backgrounds.get(e.background)
   return {
     id: f.id,
     name: e.name,
@@ -282,7 +283,7 @@ function characterWithoutSlots(c: Content, f: CharacterState): Character {
     level: f.level,
     base: startValues(e),
     growthRates: e.growthRates,
-    aptitudes: aptitudesWithOrigin(e),
+    aptitudes: aptitudesWithOrigin(c, e),
     personal: e.personal ?? 'eigene',
     extraAbilities: [...(f.granted?.abilities ?? []).filter((id) => c.abilities.has(id)), ...masteriesOf(c, f)],
     ranks: ranksOf(f),

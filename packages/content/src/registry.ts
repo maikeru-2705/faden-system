@@ -38,10 +38,17 @@ import {
   type Terrain,
   type CharClass,
   type WeaponDef,
+  SkillSchema,
+  OriginSchema,
+  BackgroundSchema,
+  type Skill,
+  type Origin,
+  type Background,
 } from './schemas.ts'
 import type { z } from 'zod'
 import { learnedAbilities } from './units.ts'
 import { withPacks } from './packs/index.ts'
+import { coreSkills as skillsData, coreOrigins as originsData, coreBackgrounds as backgroundsData } from './data/creation.ts'
 import { WEAPON_TYPE_LABEL, rankTypeLabel } from './labels.de.ts'
 import { RANKS, STAT_KEYS, type Rank } from '@faden/rules'
 
@@ -60,6 +67,10 @@ export interface Content {
   scenes: ReadonlyMap<string, Scene>
   /** GM categories for characters and enemy templates (E-136). */
   categories: ReadonlyMap<string, Category>
+  /** Character creation: skills, origins, backgrounds (in this order on the creation page). */
+  skills: ReadonlyMap<string, Skill>
+  origins: ReadonlyMap<string, Origin>
+  backgrounds: ReadonlyMap<string, Background>
   /** Rule packs on top of the core (`packs/`); a check of changed content uses the same ones. */
   packs: readonly string[]
 }
@@ -77,6 +88,9 @@ export interface RawContent {
   encounters?: unknown[]
   scenes?: unknown[]
   categories?: unknown[]
+  skills?: unknown[]
+  origins?: unknown[]
+  backgrounds?: unknown[]
   /** Rule packs the data was built with (`coreData(packs)`). */
   packs?: readonly string[]
 }
@@ -119,6 +133,11 @@ export function loadContent(raw: RawContent): Content {
   const encounters = parseAll('Begegnung', EncounterSchema, raw.encounters ?? [], problems)
   const scenes = parseAll('Szene', SceneSchema, raw.scenes ?? [], problems)
   const categories = parseAll('Kategorie', CategorySchema, raw.categories ?? [], problems)
+  const skills = parseAll('Fertigkeit', SkillSchema, raw.skills ?? [], problems)
+  const origins = parseAll('Herkunft', OriginSchema, raw.origins ?? [], problems)
+  const backgrounds = parseAll('Hintergrund', BackgroundSchema, raw.backgrounds ?? [], problems)
+  for (const o of origins.values()) if (!skills.has(o.skill)) problems.push(`Herkunft ${o.id}: Fertigkeit ${o.skill} gibt es nicht`)
+  for (const b of backgrounds.values()) for (const s of b.skills) if (!skills.has(s)) problems.push(`Hintergrund ${b.id}: Fertigkeit ${s} gibt es nicht`)
   // Categories (E-136): must exist and match the kind
   const checkCategory = (who: string, k: string, kind: 'character' | 'template') => {
     const cat = categories.get(k)
@@ -348,6 +367,9 @@ export function loadContent(raw: RawContent): Content {
     encounters,
     scenes,
     categories,
+    skills,
+    origins,
+    backgrounds,
     packs: raw.packs ?? [],
   }
 }
@@ -405,6 +427,9 @@ export function coreData(packs: readonly string[] = []): RawContent {
       abilities: abilitiesData,
       combatArts: combatArtsData,
       characters: [],
+      skills: skillsData,
+      origins: originsData,
+      backgrounds: backgroundsData,
     },
     packs,
   )

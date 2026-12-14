@@ -8,7 +8,7 @@
  */
 import { z } from 'zod'
 import { DIFFICULTY, MENTAL_KEYS, MOVEMENT_RANK_TYPES, STAT_KEYS, WEAPON_TYPES, type Difficulty } from '@faden/rules'
-import { BASE_CLASSES, ORIGINS, BACKGROUNDS } from '@faden/content'
+import { BASE_CLASSES } from '@faden/content'
 import type { Creation } from '../characters/rules.ts'
 import { type Command } from './types.ts'
 
@@ -30,14 +30,9 @@ const oneOf = <T>(values: readonly T[], what: string) => z.custom<T>((v) => valu
 const creation: z.ZodType<Creation> = z.object({
   name: text(80),
   description: text(2000),
-  origin: oneOf(
-    ORIGINS.map((h) => h.id),
-    'Herkunft',
-  ),
-  background: oneOf(
-    BACKGROUNDS.map((h) => h.id),
-    'Hintergrund',
-  ),
+  // Checked against the campaign's origins and backgrounds when the command runs (checkCreation)
+  origin: id,
+  background: id,
   baseClass: oneOf(BASE_CLASSES, 'Grundklasse'),
   points: record(STAT_KEYS, int),
   growthRates: record(STAT_KEYS, int),

@@ -18,7 +18,8 @@ export function withPacks(core: RawContent, packIds: readonly string[]): RawCont
     for (const kind of PACK_KINDS) {
       const added = pack.content[kind] ?? []
       const patches = new Map((pack.patches?.[kind] ?? []).map((p) => [p.id, p]))
-      const base = (out[kind] ?? []) as Array<{ id?: string }>
+      const removed = new Set(pack.remove?.[kind] ?? [])
+      const base = ((out[kind] ?? []) as Array<{ id?: string }>).filter((e) => e.id === undefined || !removed.has(e.id))
       out[kind] = [...base.map((e) => (e.id !== undefined && patches.has(e.id) ? { ...e, ...patches.get(e.id) } : e)), ...added]
     }
   }

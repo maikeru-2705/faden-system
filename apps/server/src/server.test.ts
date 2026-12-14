@@ -566,7 +566,7 @@ describe('Player characters over WebSocket (2b)', () => {
     const playerWs = await connect(player)
     await nextOne(playerWs, 'welcome')
     const creation = {
-      ...emptyCreation(),
+      ...emptyCreation(content),
       name: 'Cara Wend',
       points: { hp: 2, str: 3, mag: 0, spd: 3, dex: 2, def: 2, res: 0, lck: 0, cha: 0 },
       personal: 'ruhige_hand',

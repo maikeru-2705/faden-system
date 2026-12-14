@@ -1,7 +1,7 @@
 /** Log of all events and chat; below it, roll checks. */
 import { useCommand, useNotify } from '../../lib/gameContext.tsx'
 import { useEffect, useRef, useState } from 'react'
-import { SKILL_BONUS, SKILLS, characterUnit, characterMental } from '@faden/content'
+import { SKILL_BONUS, characterUnit, characterMental } from '@faden/content'
 import type { Difficulty } from '@faden/rules'
 import { controllerOf, requestedCheck, skillsOf, type StoredEvent, type GameState } from '@faden/game'
 import type { Presence } from '../../lib/useGame.ts'
@@ -110,7 +110,7 @@ function CheckForm({ state: gameState, me }: Omit<Props, 'log' | 'presence'>) {
   const [bonus, setBonus] = useState(0)
   const [skill, setSkill] = useState('')
   const sf = gameState.characters[character]
-  const practiced = !!skill && !!sf && skillsOf(sf.creation).includes(skill)
+  const practiced = !!skill && !!sf && skillsOf(c, sf.creation).includes(skill)
   const num = (() => {
     if (!character) return 0
     const m = characterMental(c, character) as unknown as Record<string, number>
@@ -156,7 +156,7 @@ function CheckForm({ state: gameState, me }: Omit<Props, 'log' | 'presence'>) {
           Fertigkeit{skill ? (practiced ? ` (geübt, +${SKILL_BONUS})` : ' (nicht geübt)') : ''}
           <select id="check-skill" value={skill} onChange={(e) => setSkill(e.target.value)}>
             <option value="">(keine)</option>
-            {SKILLS.map((f) => (
+            {[...c.skills.values()].map((f) => (
               <option key={f.id} value={f.id}>
                 {f.name}
               </option>
@@ -181,7 +181,7 @@ function CheckForm({ state: gameState, me }: Omit<Props, 'log' | 'presence'>) {
               difficulty,
               bonus,
               ...(practiced ? { skill: SKILL_BONUS } : {}),
-              ...(skill ? { note: SKILLS.find((f) => f.id === skill)!.name } : {}),
+              ...(skill ? { note: c.skills.get(skill)?.name ?? skill } : {}),
             }),
           )
         }

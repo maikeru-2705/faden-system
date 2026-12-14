@@ -137,8 +137,9 @@ describe('what players can see', () => {
     const b = await server.connect(ben.cookie)
     await b.next('welcome')
     const { emptyCreation } = await import('@faden/game')
+    const { loadCoreContent } = await import('@faden/content/contentFiles')
     const creation = {
-      ...emptyCreation(),
+      ...emptyCreation(loadCoreContent()),
       name: 'Geheim',
       points: { hp: 2, str: 3, mag: 0, spd: 3, dex: 2, def: 2, res: 0, lck: 0, cha: 0 },
       personal: 'ruhige_hand',

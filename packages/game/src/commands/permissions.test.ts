@@ -12,7 +12,7 @@ const GM_ROLE: Actor = { role: 'gm', name: 'Spielleitung' }
 const draft = (name: string): Command => ({
   type: 'submit_character',
   creation: {
-    ...emptyCreation(),
+    ...emptyCreation(c),
     name,
     points: { hp: 2, str: 3, mag: 0, spd: 3, dex: 2, def: 2, res: 0, lck: 0, cha: 0 },
     personal: 'ruhige_hand',

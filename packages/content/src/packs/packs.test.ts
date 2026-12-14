@@ -11,6 +11,8 @@ describe('Rule packs', () => {
     const text = JSON.stringify([...c.classes.values(), ...c.weapons.values(), ...c.items.values(), ...c.terrain.values(), ...c.abilities.values()])
     for (const tag of LORE_TAGS) expect(text).not.toContain(`"${tag}"`)
     expect(text).not.toContain('torpor')
+    const creation = JSON.stringify([...c.skills.values(), ...c.origins.values(), ...c.backgrounds.values()])
+    for (const word of ['Elyndra', 'Durnmark', 'Saumbrück', 'Flamme']) expect(creation).not.toContain(word)
     expect([...c.abilities.values()].filter((a) => a.source === 'lore')).toEqual([])
     expect([...c.terrain.values()].filter((t) => t.category === 'lore')).toEqual([])
     expect(c.classes.get('wunschlehrling')?.name).toBe('Lichtlehrling')
@@ -26,6 +28,17 @@ describe('Rule packs', () => {
     expect(c.classes.get('erste_stimme')).toMatchObject({ name: 'Erste Stimme', ability: 'lied_der_ersten' })
     expect(c.weapons.get('ewige_flamme')).toMatchObject({ name: 'Ewige Flamme', effectiveAgainst: ['hollow'] })
     expect(c.abilities.get('drehbuch_kennt_dich')?.name).toBe('Das Drehbuch kennt dich')
+  })
+
+  it('character creation: generic origins in the core; the Faden pack replaces them with Elyndra and Durnmark', () => {
+    const core = loadContent(withOwnContent(coreData(), {}))
+    expect([...core.origins.keys()]).toEqual(['stadt', 'wildnis', 'grenzland', 'fahrend'])
+    expect(core.skills.has('lore_wunsch')).toBe(false)
+    const faden = loadContent(withOwnContent(coreData(['faden']), {}))
+    expect([...faden.origins.keys()]).toEqual(['wunsch', 'wille'])
+    expect(faden.skills.get('lore_wille')?.name).toBe('Lore (Wille)')
+    expect(faden.backgrounds.get('flammenhueter')).toBeDefined()
+    expect(faden.backgrounds.get('strassenkind')?.description).toContain('Saumbrück')
   })
 
   it('unknown and repeated pack ids are left out', () => {

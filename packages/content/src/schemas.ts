@@ -49,6 +49,19 @@ export const RANK_TO_UNLOCK: Partial<Record<ClassTier, (typeof RANKS)[number]>> 
   master: 'A',
 }
 
+// ── Character creation (02 §2): skills, origins, backgrounds; per campaign through rule packs ──
+
+/** A skill for checks (01 §6); trained gives +SKILL_BONUS. */
+export const SkillSchema = z.object({ id, name: z.string(), hint: z.string().default('') })
+export type Skill = z.infer<typeof SkillSchema>
+
+/** Origin: +1 on one aptitude and a skill. */
+export const OriginSchema = z.object({ id, name: z.string(), aptitude: z.enum(MENTAL_KEYS), skill: id })
+export type Origin = z.infer<typeof OriginSchema>
+
+export const BackgroundSchema = z.object({ id, name: z.string(), skills: z.array(id), description: z.string().default('') })
+export type Background = z.infer<typeof BackgroundSchema>
+
 export const TerrainSchema = z.object({
   id,
   name: z.string(),

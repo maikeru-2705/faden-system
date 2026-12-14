@@ -1,7 +1,7 @@
 /** Guided character creation (02 §2, E-69 to E-72). */
 import { useCommand } from '../../lib/gameContext.tsx'
 import { useState } from 'react'
-import { CREATION, SKILLS, BASE_CLASSES, ORIGINS, BACKGROUNDS, personalLine, WEAPON_TYPE_LABEL } from '@faden/content'
+import { CREATION, BASE_CLASSES, personalLine, WEAPON_TYPE_LABEL } from '@faden/content'
 import { MENTAL_KEYS, STAT_KEYS, WEAPON_TYPES, type Stats, type WeaponType } from '@faden/rules'
 import {
   aptitudesWithOrigin,
@@ -29,7 +29,7 @@ const personalChoice = () => {
 
 export function Creation({ draft, done }: { draft?: CharacterState; done: (id?: string, submitted?: boolean) => void }) {
   const command = useCommand()
-  const [e, setE] = useState<CreationT>(() => (draft ? structuredClone(draft.creation) : emptyCreation()))
+  const [e, setE] = useState<CreationT>(() => (draft ? structuredClone(draft.creation) : emptyCreation(content)))
   const [step, setStep] = useState(0)
   const [message, setMessage] = useState<string | null>(null)
   const [running, setRunning] = useState(false)
@@ -81,25 +81,24 @@ export function Creation({ draft, done }: { draft?: CharacterState; done: (id?: 
               </label>
               <fieldset>
                 <legend>Herkunft</legend>
-                {ORIGINS.map((h) => (
+                {[...content.origins.values()].map((h) => (
                   <label key={h.id} className="check">
                     <input type="radio" name="origin" checked={e.origin === h.id} onChange={() => set({ origin: h.id })} />
                     {h.name}{' '}
                     <span className="muted">
-                      (+1 {APTITUDE_NAME[h.aptitude]}, Fertigkeit {SKILLS.find((f) => f.id === h.skill)?.name})
+                      (+1 {APTITUDE_NAME[h.aptitude]}, Fertigkeit {content.skills.get(h.skill)?.name})
                     </span>
                   </label>
                 ))}
-                <p className="hint">Kampagnenregel: In der Gruppe soll mindestens eine Figur von jeder Seite sein.</p>
+                {content.packs.includes('faden') && <p className="hint">Kampagnenregel: In der Gruppe soll mindestens eine Figur von jeder Seite sein.</p>}
               </fieldset>
               <fieldset>
                 <legend>Hintergrund</legend>
-                {BACKGROUNDS.map((h) => (
+                {[...content.backgrounds.values()].map((h) => (
                   <label key={h.id} className="check">
                     <input type="radio" name="background" checked={e.background === h.id} onChange={() => set({ background: h.id })} />
                     <span>
-                      <strong>{h.name}</strong> – {h.description}{' '}
-                      <span className="muted">({h.skills.map((f) => SKILLS.find((x) => x.id === f)?.name).join(', ')})</span>
+                      <strong>{h.name}</strong> – {h.description} <span className="muted">({h.skills.map((f) => content.skills.get(f)?.name).join(', ')})</span>
                     </span>
                   </label>
                 ))}
@@ -222,7 +221,7 @@ export function Creation({ draft, done }: { draft?: CharacterState; done: (id?: 
                           label={APTITUDE_NAME[k]}
                         />
                       </td>
-                      <td className="number">mit Herkunft {aptitudesWithOrigin(e)[k]}</td>
+                      <td className="number">mit Herkunft {aptitudesWithOrigin(content, e)[k]}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -313,13 +312,13 @@ export function Creation({ draft, done }: { draft?: CharacterState; done: (id?: 
           <p>
             <strong>{e.name || 'Ohne Namen'}</strong>
             <br />
-            {classId.name} · {BACKGROUNDS.find((h) => h.id === e.background)?.name} · {ORIGINS.find((h) => h.id === e.origin)?.name}
+            {classId.name} · {content.backgrounds.get(e.background)?.name} · {content.origins.get(e.origin)?.name}
           </p>
           <ExpectedTable e={e} />
           <p className="hint">
             Fertigkeiten:{' '}
-            {skillsOf(e)
-              .map((id) => SKILLS.find((f) => f.id === id)?.name)
+            {skillsOf(content, e)
+              .map((id) => content.skills.get(id)?.name ?? id)
               .join(', ')}
           </p>
           <p className="hint">{problemList.length === 0 ? '✓ bereit zum Einreichen' : `${problemList.length} Punkt(e) offen`}</p>
@@ -449,7 +448,7 @@ function ExpectedTable({ e }: { e: CreationT }) {
 
 export function Overview({ e }: { e: CreationT }) {
   const start = startValues(e)
-  const aptitudes = aptitudesWithOrigin(e)
+  const aptitudes = aptitudesWithOrigin(content, e)
   const personal = e.personal ? content.abilities.get(e.personal) : null
   return (
     <dl className="overview">
@@ -457,7 +456,7 @@ export function Overview({ e }: { e: CreationT }) {
       <dd>{e.name || '–'}</dd>
       <dt>Herkunft · Hintergrund</dt>
       <dd>
-        {ORIGINS.find((h) => h.id === e.origin)?.name} · {BACKGROUNDS.find((h) => h.id === e.background)?.name}
+        {content.origins.get(e.origin)?.name} · {content.backgrounds.get(e.background)?.name}
       </dd>
       <dt>Grundklasse · Talente</dt>
       <dd>

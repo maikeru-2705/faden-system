@@ -60,7 +60,7 @@ describe('Portrait of their own character (E-94)', () => {
             command: {
               type: 'submit_character',
               creation: {
-                ...emptyCreation(),
+                ...emptyCreation(loadCoreContent()),
                 name: 'Mira Falk',
                 description: 'Wildhüterin.',
                 origin: 'wille',

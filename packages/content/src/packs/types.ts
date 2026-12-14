@@ -2,7 +2,7 @@
 import type { RawContent } from '../registry.ts'
 
 /** Kinds of rules data a pack can add to or change in the core. */
-export const PACK_KINDS = ['classes', 'weapons', 'items', 'terrain', 'abilities', 'combatArts'] as const
+export const PACK_KINDS = ['classes', 'weapons', 'items', 'terrain', 'abilities', 'combatArts', 'skills', 'origins', 'backgrounds'] as const
 export type PackKind = (typeof PACK_KINDS)[number]
 
 /** Changes to core entries: fields given here replace the core's (the entry keeps its id). */
@@ -16,4 +16,6 @@ export interface RulePack {
   /** New entries; an id the core already has is an error. */
   content: Partial<Pick<RawContent, PackKind>>
   patches?: PackPatch
+  /** Core entries the pack takes away (e.g. its own origins instead of the core's). */
+  remove?: Partial<Record<PackKind, string[]>>
 }

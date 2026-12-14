@@ -14,18 +14,7 @@ import {
   type MovementRankType,
   type Stats,
 } from '@faden/rules'
-import {
-  classCap,
-  SKILLS,
-  characterUnit,
-  characterMental,
-  characterPersonalStats,
-  BACKGROUNDS,
-  ORIGINS,
-  artSlotsOf,
-  RANK_EXP,
-  type Content,
-} from '@faden/content'
+import { classCap, characterUnit, characterMental, characterPersonalStats, artSlotsOf, RANK_EXP, type Content } from '@faden/content'
 import {
   equippedOf,
   heirEquipped,
@@ -331,12 +320,12 @@ export function sheetData(c: Content, f: CharacterState): SheetData {
     classId: k.name,
     level: f.level,
     exp: f.exp,
-    background: BACKGROUNDS.find((h) => h.id === f.creation.background)?.name ?? '',
-    origin: ORIGINS.find((h) => h.id === f.creation.origin)?.name ?? '',
+    background: c.backgrounds.get(f.creation.background)?.name ?? '',
+    origin: c.origins.get(f.creation.origin)?.name ?? '',
     stats,
     combat,
     mental,
-    skills: skillsOf(f.creation).map((id) => SKILLS.find((x) => x.id === id)?.name ?? id),
+    skills: skillsOf(c, f.creation).map((id) => c.skills.get(id)?.name ?? id),
     ranks,
     movementRanks,
     abilities,

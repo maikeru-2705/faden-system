@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { coreData, loadContent, withOwnContent } from '@faden/content'
 import { emptyCreation } from '../characters/rules.ts'
+
+const core = loadContent(withOwnContent(coreData(), {}))
 import { parseCommand } from './schema.ts'
 
 describe('parseCommand', () => {
@@ -14,7 +17,7 @@ describe('parseCommand', () => {
     { type: 'place_marker', template: 'geschriebener_soldat', level: 3, x: 1, y: 2 },
     { type: 'place_marker', character: 'nima', x: 1, y: 2 },
     { type: 'training', character: 'bram', kind: 'cavalry', amount: 10 },
-    { type: 'submit_character', creation: emptyCreation() },
+    { type: 'submit_character', creation: emptyCreation(core) },
   ])('accepts $typ', (command) => {
     expect(parseCommand(command)).toEqual({ ok: true, command })
   })

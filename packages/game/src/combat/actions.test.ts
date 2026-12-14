@@ -226,7 +226,7 @@ describe('Inventory of the player characters survives the encounter', () => {
     run(PIA, {
       type: 'submit_character',
       creation: {
-        ...emptyCreation(),
+        ...emptyCreation(c),
         name: 'Pia',
         points: { hp: 2, str: 3, mag: 0, spd: 3, dex: 2, def: 2, res: 0, lck: 0, cha: 0 },
         personal: 'ruhige_hand',
@@ -255,7 +255,7 @@ describe('Chapter, wounds and camp (E-33, E-100)', () => {
     run(PIA, {
       type: 'submit_character',
       creation: {
-        ...emptyCreation(),
+        ...emptyCreation(c),
         name: 'Pia',
         points: { hp: 2, str: 3, mag: 0, spd: 3, dex: 2, def: 2, res: 0, lck: 0, cha: 0 },
         personal: 'ruhige_hand',

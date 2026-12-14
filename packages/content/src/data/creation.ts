@@ -1,45 +1,44 @@
 /**
  * Data for character creation (02 §2, E-72): origins, backgrounds, skills.
- * First draft (O-05) – the GM may change names and lists at any time.
+ * Skills, origins and backgrounds are content: `content.skills` etc., with the campaign's rule packs.
  */
+import type { z } from 'zod'
 import { RANK_THRESHOLDS, type WeaponType } from '@faden/rules'
+import type { BackgroundSchema, OriginSchema, SkillSchema } from '../schemas.ts'
 
-/** Skills for checks (01 §6). A trained skill gives +FERTIGKEIT_BONUS on matching checks. */
-export const SKILLS = [
+/** Skills for checks (01 §6). A trained skill gives +SKILL_BONUS on matching checks. Rule packs add their own. */
+export const coreSkills: Array<z.input<typeof SkillSchema>> = [
   { id: 'athletik', name: 'Athletik', hint: 'Klettern, Springen, Schwimmen, Kraftakte' },
   { id: 'heimlichkeit', name: 'Heimlichkeit', hint: 'Schleichen, Verstecken' },
   { id: 'fingerfertigkeit', name: 'Fingerfertigkeit', hint: 'Schlösser, Taschen, feine Handarbeit' },
   { id: 'wahrnehmung', name: 'Wahrnehmung', hint: 'Bemerken, Suchen, Lauschen' },
   { id: 'nachforschen', name: 'Nachforschen', hint: 'Archive, Spuren, Schlussfolgern' },
-  { id: 'lore_wunsch', name: 'Lore (Wunsch)', hint: 'Elyndra, Herzlicht, Träume, Wunschmagie' },
-  { id: 'lore_wille', name: 'Lore (Wille)', hint: 'Durnmark, Ewige Flamme, Eide, Willensmagie' },
+  { id: 'sagenkunde', name: 'Sagenkunde', hint: 'Geschichte, Legenden, Magie' },
   { id: 'heilkunde', name: 'Heilkunde', hint: 'Wunden versorgen, Krankheiten, Gifte' },
   { id: 'ueberzeugen', name: 'Überzeugen', hint: 'Verhandeln, Bitten, Mut machen' },
   { id: 'taeuschen', name: 'Täuschen', hint: 'Lügen, Verkleiden, Ablenken' },
   { id: 'einschuechtern', name: 'Einschüchtern', hint: 'Drohen, Befehlen' },
   { id: 'auftreten', name: 'Auftreten', hint: 'Singen, Spielen, Erzählen' },
-] as const
-export type SkillId = (typeof SKILLS)[number]['id']
+]
 export const SKILL_BONUS = 10
 
-/** Origin (campaign rule: at least one character per side). */
-export const ORIGINS = [
-  { id: 'wunsch', name: 'Wunschgeboren (Elyndra)', aptitude: 'wish', skill: 'lore_wunsch' },
-  { id: 'wille', name: 'Willensgeboren (Durnmark)', aptitude: 'will', skill: 'lore_wille' },
-] as const
-export type OriginId = (typeof ORIGINS)[number]['id']
+/** Origin: +1 on one aptitude and a skill. A rule pack can bring its own instead (Faden: Elyndra and Durnmark). */
+export const coreOrigins: Array<z.input<typeof OriginSchema>> = [
+  { id: 'stadt', name: 'Aus der Stadt', aptitude: 'knowledge', skill: 'nachforschen' },
+  { id: 'wildnis', name: 'Aus der Wildnis', aptitude: 'wisdom', skill: 'wahrnehmung' },
+  { id: 'grenzland', name: 'Aus dem Grenzland', aptitude: 'will', skill: 'athletik' },
+  { id: 'fahrend', name: 'Fahrendes Volk', aptitude: 'wish', skill: 'auftreten' },
+]
 
-export const BACKGROUNDS = [
+export const coreBackgrounds: Array<z.input<typeof BackgroundSchema>> = [
   { id: 'gardist', name: 'Gardist', skills: ['athletik', 'einschuechtern'], description: 'Hat Wache gestanden, Befehle gegeben und befolgt.' },
   { id: 'gelehrter', name: 'Gelehrter', skills: ['nachforschen', 'heilkunde'], description: 'Archive, Bücher, Experimente – und zu wenig Schlaf.' },
-  { id: 'strassenkind', name: 'Straßenkind', skills: ['heimlichkeit', 'fingerfertigkeit'], description: 'In den Gassen Saumbrücks groß geworden.' },
-  { id: 'flammenhueter', name: 'Flammenhüter', skills: ['ueberzeugen', 'wahrnehmung'], description: 'Hat am Feuer gedient und Menschen Trost gegeben.' },
+  { id: 'strassenkind', name: 'Straßenkind', skills: ['heimlichkeit', 'fingerfertigkeit'], description: 'In den Gassen einer großen Stadt groß geworden.' },
   { id: 'heiler', name: 'Heiler', skills: ['heilkunde', 'wahrnehmung'], description: 'Kennt Kräuter, Verbände und das Warten an Krankenbetten.' },
   { id: 'spielmann', name: 'Spielmann', skills: ['auftreten', 'taeuschen'], description: 'Zieht mit Liedern und Geschichten durchs Land.' },
   { id: 'wildhueter', name: 'Wildhüter', skills: ['wahrnehmung', 'athletik'], description: 'Wälder, Spuren, Wetter – und die Stille dazwischen.' },
   { id: 'haendler', name: 'Händler', skills: ['ueberzeugen', 'nachforschen'], description: 'Weiß, was Dinge wert sind, und was Menschen wollen.' },
-] as const
-export type BackgroundId = (typeof BACKGROUNDS)[number]['id']
+]
 
 /** Base classes of creation. */
 export const BASE_CLASSES = ['rekrut', 'novize'] as const

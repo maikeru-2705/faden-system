@@ -71,7 +71,7 @@ function game(commands: Array<[Actor, Command]>, rng = seededRng(7), start: Game
 const attempt = (gameState: GameState, a: Actor, b: Command) => executeCommand(c, gameState, a, b, seededRng(1))
 
 const mira = (): Creation => ({
-  ...emptyCreation(),
+  ...emptyCreation(c),
   name: 'Mira Falk',
   description: 'Wildhüterin aus dem Norden.',
   origin: 'wille',

@@ -4,11 +4,12 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { OWN_PREFIX, type Ability, type CombatArtDef } from '@faden/content'
-import { api, ApiError } from '../../../lib/api.ts'
+import { api } from '../../../lib/api.ts'
 import { content } from '../../../lib/content.ts'
 import { idFromName } from '../maps/mapTools.ts'
 import { Icon } from '../../../components/Icon.tsx'
-import { Kind, emptyAbility, emptyArt, Notice, groupBy, artData, markers } from './model.ts'
+import { Kind, emptyAbility, emptyArt, groupBy, artData, markers } from './model.ts'
+import { errorNotice, NoticeView, type Notice } from '../Notice.tsx'
 import { ArtForm } from './ArtForm.tsx'
 import { AbilityForm } from './AbilityForm.tsx'
 
@@ -90,7 +91,7 @@ export function AbilitiesEditor({ contentVersion }: { contentVersion: number }) 
       setId(nid)
       setMessage({ text: `Gespeichert: „${nid}“`, good: true })
     } catch (err) {
-      setMessage({ text: (err as Error).message, problems: err instanceof ApiError ? err.problemList : undefined })
+      setMessage(errorNotice(err))
     }
   }
   const remove = async () => {
@@ -99,7 +100,7 @@ export function AbilitiesEditor({ contentVersion }: { contentVersion: number }) 
       setId(null)
       setMessage({ text: 'Gelöscht. Wer sie hatte, verliert sie still.', good: true })
     } catch (err) {
-      setMessage({ text: (err as Error).message, problems: err instanceof ApiError ? err.problemList : undefined })
+      setMessage(errorNotice(err))
     }
   }
 
@@ -202,18 +203,7 @@ export function AbilitiesEditor({ contentVersion }: { contentVersion: number }) 
                 </>
               )}
             </div>
-            {message && (
-              <div className={message.good ? 'hint' : 'warn'} role="status">
-                {message.text}
-                {message.problems?.length ? (
-                  <ul className="rules">
-                    {message.problems.map((p) => (
-                      <li key={p}>{p}</li>
-                    ))}
-                  </ul>
-                ) : null}
-              </div>
-            )}
+            <NoticeView notice={message} />
             <fieldset disabled={!own} className="ability-form">
               {kind === 'abilities' ? <AbilityForm f={f} setF={setF} /> : <ArtForm k={k} setK={setK} />}
             </fieldset>

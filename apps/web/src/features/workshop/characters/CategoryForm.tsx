@@ -1,9 +1,9 @@
 /** Form for a character or enemy category: name, color and order. */
 import type { Category } from '@faden/content'
 import { useState } from 'react'
-import { ApiError, api } from '../../../lib/api.ts'
+import { api } from '../../../lib/api.ts'
 import { idFromName } from '../maps/mapTools.ts'
-import { Notice } from './model.ts'
+import { errorNotice, type Notice } from '../Notice.tsx'
 
 /** Create or change a category: name, kind (only while empty), color, order, delete (only when empty). */
 export function CategoryForm({
@@ -22,7 +22,7 @@ export function CategoryForm({
   const [name, setName] = useState(k?.name ?? '')
   const [kind, setKind] = useState<Category['kind']>(k?.kind ?? 'template')
   const [color, setColor] = useState(k?.color ?? '#8a8f98')
-  const error = (err: unknown) => report({ text: (err as Error).message, problems: err instanceof ApiError ? err.problemList : undefined })
+  const error = (err: unknown) => report(errorNotice(err))
   const data = (x: Category, order = x.order) => ({ name: x.name, kind: x.kind, color: x.color, order })
   const save = async () => {
     if (!name.trim()) return report({ text: 'Bitte einen Namen für die Kategorie eingeben.' })

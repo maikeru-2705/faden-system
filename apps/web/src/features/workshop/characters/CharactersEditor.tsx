@@ -9,23 +9,24 @@
  */
 import { useImages } from '../../../lib/gameContext.tsx'
 import { useEffect, useRef, useState } from 'react'
-import { CharacterSchema, EnemySchema, type Character, type Enemy, type Category, ENEMY_ROLE_LABEL } from '@faden/content'
+import { CharacterSchema, EnemySchema, type Character, type Enemy, type Category } from '@faden/content'
 import type { GameState } from '@faden/game'
-import type { CSSProperties } from 'react'
 import type { Me } from '../../../lib/api.ts'
 import { PlayerCharacterView } from '../../characters/Characters.tsx'
 import { Creation } from '../../characters/Creation.tsx'
-import { api, ApiError } from '../../../lib/api.ts'
-import { content, contentFor, checkDraft } from '../../../lib/content.ts'
+import { api } from '../../../lib/api.ts'
+import { content, contentFor } from '../../../lib/content.ts'
 import { HeirSheet } from '../../characters/HeirSheet.tsx'
-import { Icon } from '../../../components/Icon.tsx'
 import { idFromName } from '../maps/mapTools.ts'
 import { characterImageKey } from '@faden/shared'
-import { Kind, Notice, Section, categoriesSorted, emptyCharacter, emptyEnemy, HEIR_SECTIONS, ENEMY_SECTIONS, sectionOfProblem } from './model.ts'
+import { Kind, Section, emptyCharacter, emptyEnemy, HEIR_SECTIONS, ENEMY_SECTIONS } from './model.ts'
 import { EnemyPreview, HeirPreview } from './previews.tsx'
 import { HeirForm } from './HeirForm.tsx'
 import { EnemyForm } from './EnemyForm.tsx'
-import { CategoryForm } from './CategoryForm.tsx'
+import { CharacterList } from './CharacterList.tsx'
+import { EntryHeader, ValidationList } from './EntryHeader.tsx'
+import { useDraftValidation } from './useDraftValidation.ts'
+import { errorNotice, NoticeView, type Notice } from '../Notice.tsx'
 
 export function CharactersEditor({
   contentVersion,
@@ -43,21 +44,14 @@ export function CharactersEditor({
   /** Selected player character (instead of a content entry) or a new player character. */
   const [player, setPlayer] = useState<string | null>(null)
   const [newPlayer, setNewPlayer] = useState(false)
-  /** Collapsed categories and the one being edited (`''` = new). */
-  const [closed, setClosed] = useState<Set<string>>(new Set())
-  const [catEditing, setCatEditing] = useState<string | null>(null)
   const [id, setId] = useState<string | null>(null)
   const [isNew, setIsNew] = useState(false)
   const [character, setCharacter] = useState<Character | null>(null)
   const [enemy, setEnemy] = useState<Enemy | null>(null)
   const [saved, setSaved] = useState('')
   const [message, setMessage] = useState<Notice>(null)
-  const [search, setSearch] = useState('')
   const [currentSection, setCurrentSection] = useState<Section>('base')
-  const [problemList, setProblemList] = useState<string[]>([])
 
-  // A handful of entries: cheap enough to sort on every render (and always current)
-  const categories = categoriesSorted()
   const current = player || newPlayer ? null : kind === 'characters' ? character : enemy
   const changed = isNew || (!!current && JSON.stringify(current) !== saved)
 
@@ -77,17 +71,7 @@ export function CharactersEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, isNew, kind, contentVersion])
 
-  // Validation while typing (slightly delayed): same rules as on save
-  useEffect(() => {
-    if (!current || !changed) return setProblemList([])
-    const t = setTimeout(() => {
-      const pid = current.id || '__entwurf'
-      const schema = kind === 'characters' ? CharacterSchema : EnemySchema
-      const checked = schema.safeParse({ ...current, id: pid })
-      setProblemList(checked.success ? checkDraft(kind, checked.data) : checked.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`))
-    }, 350)
-    return () => clearTimeout(t)
-  }, [current, changed, kind])
+  const problemList = useDraftValidation(kind, current, changed)
 
   const choose = (a: Kind, x: string) => {
     if (a !== kind) setCurrentSection('base')
@@ -142,7 +126,7 @@ export function CharactersEditor({
       setId(nid)
       setMessage({ text: `Gespeichert („${nid}“). Gilt ab der nächsten Begegnung.`, good: true })
     } catch (err) {
-      setMessage({ text: (err as Error).message, problems: err instanceof ApiError ? err.problemList : undefined })
+      setMessage(errorNotice(err))
     }
   }
   const discard = () => {
@@ -159,146 +143,33 @@ export function CharactersEditor({
       setId(null)
       setMessage({ text: `„${current.name}“ gelöscht.`, good: true })
     } catch (err) {
-      setMessage({ text: (err as Error).message, problems: err instanceof ApiError ? err.problemList : undefined })
+      setMessage(errorNotice(err))
     }
   }
 
-  const fits = (name: string) => !search || name.toLowerCase().includes(search.toLowerCase())
-  const playerCharacters = Object.values(gameState.characters).filter((x) => fits(x.creation.name))
-  const groups = categories.map((k) => ({
-    k,
-    entries: ((k.kind === 'character' ? [...content.characters.values()] : [...content.enemies.values()]) as Array<Character | Enemy>).filter(
-      (x) => x.category === k.id && fits(x.name),
-    ),
-    total: (k.kind === 'character' ? [...content.characters.values()] : [...content.enemies.values()]).filter((x) => x.category === k.id).length,
-  }))
-  const toggle = (kid: string) => setClosed((s) => (s.has(kid) ? new Set([...s].filter((x) => x !== kid)) : new Set([...s, kid])))
   const category = current ? content.categories.get(current.category) : undefined
   const sections =
     kind === 'characters'
       ? HEIR_SECTIONS.filter((a) => a.id !== 'game' || (!isNew && !!character && content.characters.has(character.id) && !gameState.characters[character.id]))
       : ENEMY_SECTIONS
   const shown: Section = sections.some((a) => a.id === currentSection) ? currentSection : 'base'
-  const problemSections = new Set(problemList.map((p) => sectionOfProblem(kind, p)))
 
   return (
     <main className="characters-workshop">
-      <section className="panel characters-workshop-list">
-        <div className="ability-search">
-          <input type="search" placeholder="Alle Figuren durchsuchen …" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Suchen" />
-        </div>
-        {/* Player characters: fixed group at the top (creation, approval, sheet) */}
-        <div className="category-group" style={{ '--category': 'var(--player)' } as CSSProperties}>
-          <div className="category-header">
-            <button className="category-toggle" aria-expanded={!closed.has('__spieler')} onClick={() => toggle('__spieler')}>
-              <span className="category-pointer-arrow" aria-hidden="true">
-                {closed.has('__spieler') ? '▸' : '▾'}
-              </span>
-              <span className="category-name">Spielerfiguren</span>
-              <span className="category-number">{Object.keys(gameState.characters).length}</span>
-            </button>
-            <button
-              className="quiet symbol"
-              title="Neue Spielerfigur erschaffen"
-              aria-label="Neue Spielerfigur"
-              disabled={changed}
-              onClick={() => choosePlayer(null)}
-            >
-              <Icon name="plus" />
-            </button>
-          </div>
-          {!closed.has('__spieler') && (
-            <ul className="workshop-entries">
-              {playerCharacters.length === 0 && (
-                <li className="hint small category-empty">
-                  {search ? 'Kein Treffer.' : 'Noch keine. Spieler erschaffen ihre Figuren selbst und reichen sie ein.'}
-                </li>
-              )}
-              {playerCharacters.map((x) => (
-                <li key={x.id}>
-                  <button className={`ability-entry ${x.id === player ? 'selected' : ''}`} disabled={changed} onClick={() => choosePlayer(x.id)}>
-                    <span className="ability-entry-header">
-                      <strong>{x.creation.name}</strong>
-                      {x.status !== 'released' && <span className="badge gold">{x.status === 'submitted' ? 'wartet' : 'zurück'}</span>}
-                    </span>
-                    <span className="ability-entry-text">
-                      {[x.status === 'released' ? `${content.classes.get(x.classId)?.name ?? ''} · Stufe ${x.level}` : null, x.ownerName]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        {groups.map(({ k, entries, total }) => (
-          <div key={k.id} className="category-group" style={{ '--category': k.color } as CSSProperties}>
-            <div className="category-header">
-              <button className="category-toggle" aria-expanded={!closed.has(k.id)} onClick={() => toggle(k.id)}>
-                <span className="category-pointer-arrow" aria-hidden="true">
-                  {closed.has(k.id) ? '▸' : '▾'}
-                </span>
-                <span className="category-name">{k.name}</span>
-                <span className="category-number" title={k.kind === 'character' ? 'Figuren' : 'Gegnervorlagen'}>
-                  {total}
-                </span>
-              </button>
-              <button className="quiet symbol" title={`Neu in „${k.name}“`} aria-label={`Neu in ${k.name}`} disabled={changed} onClick={() => create(k)}>
-                <Icon name="plus" />
-              </button>
-              <button
-                className="quiet symbol"
-                title="Kategorie bearbeiten"
-                aria-label={`${k.name} bearbeiten`}
-                aria-pressed={catEditing === k.id}
-                onClick={() => setCatEditing(catEditing === k.id ? null : k.id)}
-              >
-                <Icon name="gear" />
-              </button>
-            </div>
-            {catEditing === k.id && <CategoryForm k={k} count={total} all={categories} done={() => setCatEditing(null)} report={setMessage} />}
-            {!closed.has(k.id) && (
-              <ul className="workshop-entries">
-                {entries.length === 0 && <li className="hint small category-empty">{search ? 'Kein Treffer.' : 'Leer – mit + etwas anlegen.'}</li>}
-                {entries.map((x) => {
-                  const a: Kind = k.kind === 'character' ? 'characters' : 'enemies'
-                  const selected = !player && !newPlayer && !isNew && a === kind && x.id === id
-                  return (
-                    <li key={x.id}>
-                      <button
-                        className={`ability-entry ${selected ? 'selected' : ''}`}
-                        disabled={changed && !selected}
-                        title={changed && !selected ? 'Erst speichern oder verwerfen' : undefined}
-                        onClick={() => choose(a, x.id)}
-                      >
-                        <span className="ability-entry-header">
-                          <strong>{x.name}</strong>
-                          {'title' in x && gameState.assignment[x.id] && (
-                            <span className="badge">{playerNames[gameState.assignment[x.id]!] ?? 'zugeteilt'}</span>
-                          )}
-                        </span>
-                        <span className="ability-entry-text">
-                          {'title' in x
-                            ? [x.title, `Stufe ${x.level}`, content.classes.get(x.path.at(-1) ?? '')?.name].filter(Boolean).join(' · ')
-                            : `${ENEMY_ROLE_LABEL[x.role]} · ${x.line.map((l) => content.classes.get(l.classId)?.name ?? l.classId).join(' → ')}`}
-                        </span>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </div>
-        ))}
-        {catEditing === '' ? (
-          <CategoryForm k={null} count={0} all={categories} done={() => setCatEditing(null)} report={setMessage} />
-        ) : (
-          <button className="quiet" onClick={() => setCatEditing('')}>
-            <Icon name="plus" /> Kategorie
-          </button>
-        )}
-      </section>
+      <CharacterList
+        state={gameState}
+        playerNames={playerNames}
+        kind={kind}
+        id={id}
+        isNew={isNew}
+        player={player}
+        newPlayer={newPlayer}
+        changed={changed}
+        choose={choose}
+        choosePlayer={choosePlayer}
+        create={create}
+        setMessage={setMessage}
+      />
 
       {player || newPlayer ? (
         <section className="characters-workshop-player">
@@ -324,90 +195,23 @@ export function CharactersEditor({
       ) : (
         <>
           <section className="panel characters-workshop-form">
-            <header className="workshop-header">
-              <div>
-                <span className="hint small workshop-header-kind">
-                  {category && (
-                    <span className="category-marker" style={{ '--category': category.color } as CSSProperties}>
-                      {category.name}
-                    </span>
-                  )}
-                  {kind === 'characters' ? 'Figur' : 'Gegnervorlage'}
-                  {isNew ? ' · neu' : ` · ${current.id}`}
-                </span>
-                <h2>{current.name || 'Ohne Namen'}</h2>
-              </div>
-              <div className="button-row">
-                {changed && <span className="badge gold">ungespeichert</span>}
-                <button onClick={discard} disabled={!changed}>
-                  Verwerfen
-                </button>
-                {!isNew && (
-                  <button onClick={copyItem} disabled={changed} title="Als neuen Eintrag in derselben Kategorie kopieren">
-                    Kopieren
-                  </button>
-                )}
-                {!isNew && (
-                  <button
-                    className="danger"
-                    onClick={remove}
-                    disabled={changed}
-                    title="Löschen (nicht, solange eine Begegnung sie nutzt oder ein Spieler sie spielt)"
-                  >
-                    Löschen
-                  </button>
-                )}
-                <button
-                  className="primary"
-                  onClick={save}
-                  disabled={!changed}
-                  title={problemList.length ? 'Die Prüfung meldet noch Probleme; der Server lehnt sie ab.' : undefined}
-                >
-                  Speichern
-                </button>
-              </div>
-              <div role="tablist" className="tab section-tab" aria-label="Abschnitte">
-                {sections.map((a) => (
-                  <button key={a.id} role="tab" aria-selected={shown === a.id} onClick={() => setCurrentSection(a.id)}>
-                    {a.name}
-                    {problemSections.has(a.id) && (
-                      <span className="problem-dot" title="Hier passt noch etwas nicht" aria-label="Problem">
-                        !
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            </header>
-            {message && (
-              <div className={message.good ? 'hint' : 'warn'} role="status">
-                {message.text}
-                {message.problems?.length ? (
-                  <ul className="rules">
-                    {message.problems.map((p) => (
-                      <li key={p}>{p}</li>
-                    ))}
-                  </ul>
-                ) : null}
-              </div>
-            )}
-            {problemList.length > 0 && (
-              <details className="validation warn" open={problemList.length <= 3}>
-                <summary>
-                  {problemList.length === 1 ? 'Eine Sache passt noch nicht' : `${problemList.length} Dinge passen noch nicht`} – so würde der Server nicht
-                  speichern.
-                </summary>
-                <ul className="rules">
-                  {problemList.map((p) => (
-                    <li key={p}>
-                      <button className="quiet reference" onClick={() => setCurrentSection(sectionOfProblem(kind, p))}>
-                        {p.replace(/^Figur [^:]+: |^Gegner [^:]+: /, '')}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
+            <EntryHeader
+              kind={kind}
+              current={current}
+              category={category}
+              isNew={isNew}
+              changed={changed}
+              problemList={problemList}
+              sections={sections}
+              shown={shown}
+              setCurrentSection={setCurrentSection}
+              discard={discard}
+              copyItem={copyItem}
+              remove={remove}
+              save={save}
+            />
+            <NoticeView notice={message} />
+            <ValidationList kind={kind} problemList={problemList} setCurrentSection={setCurrentSection} />
             {kind === 'characters' && character && shown !== 'game' && <HeirForm f={character} setF={setCharacter} section={shown} />}
             {kind === 'characters' && character && shown === 'game' && (
               <div className="workshop-in-game">

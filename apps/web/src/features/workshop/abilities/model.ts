@@ -69,7 +69,6 @@ export function markers(x: Entry): string[] {
   return [`Rang ${x.rank}`, `−${x.uses} Hb`, x.classId ? (content.classes.get(x.classId)?.name ?? x.classId) : ''].filter(Boolean)
 }
 export type Kind = 'abilities' | 'combatArts'
-export type Notice = { text: string; problems?: string[]; good?: boolean } | null
 /** Sources that can be assigned in the workshop (class abilities are tied to the class data). */
 export const SOURCES: Array<[Ability['source'], string]> = [
   ['lore', 'Lore / Story (verleiht die SL)'],

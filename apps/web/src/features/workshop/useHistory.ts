@@ -44,3 +44,19 @@ export function useHistory<T>(start: T) {
     canRedo: z.afterwards.length > 0,
   }
 }
+
+/** Ctrl+Z (with Shift: redo) and Ctrl+Y for a key layer; true if the key was used. */
+export function historyKey(ev: KeyboardEvent, history: { undo: () => void; repeat: () => void }): boolean {
+  if (!(ev.ctrlKey || ev.metaKey)) return false
+  const key = ev.key.toLowerCase()
+  if (key === 'z') {
+    if (ev.shiftKey) history.repeat()
+    else history.undo()
+    return true
+  }
+  if (key === 'y') {
+    history.repeat()
+    return true
+  }
+  return false
+}

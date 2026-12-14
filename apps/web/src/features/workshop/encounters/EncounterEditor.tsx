@@ -1,22 +1,26 @@
 /** Encounter editor of the workshop (06 M4): map, enemies, reinforcements, start zones, budget. */
 import { useImages } from '../../../lib/gameContext.tsx'
 import { useEffect, useMemo, useState, type PointerEvent as RPointerEvent } from 'react'
-import { budgetOf, DIFFICULTY_TARGET, BEHAVIORS, type Encounter, ENEMY_ROLE_LABEL } from '@faden/content'
-import { abbreviationOf, type GameState } from '@faden/game'
+import { type Encounter } from '@faden/content'
+import { type GameState } from '@faden/game'
 import type { MusicData } from '../../../lib/useGame.ts'
-import { api, ApiError } from '../../../lib/api.ts'
+import { api } from '../../../lib/api.ts'
 import { content } from '../../../lib/content.ts'
 import { TerrainTiles, mapImageUrl, PatternDefs, Grid, Z } from '../../game/map/MapGraphics.tsx'
-import { ZONE_COLOR } from '../maps/model.ts'
-import { useHistory } from '../useHistory.ts'
+import { historyKey, useHistory } from '../useHistory.ts'
 import { useMapView } from '../../game/map/useMapView.ts'
-import { Icon } from '../../../components/Icon.tsx'
+import { HistoryButtons, ZoomButtons } from '../EditorToolbar.tsx'
+import { errorNotice, NoticeView, type Notice } from '../Notice.tsx'
 import { widthOf, heightOf, onField, type Tile } from '../maps/mapTools.ts'
+import { tileAt } from '../maps/pointer.ts'
 import { inFormField, useKeyLayer } from '../../../hooks/useKeyLayer.ts'
 import { VictoryEditor } from './VictoryEditor.tsx'
 import { NewEncounter, EncounterDelete } from './EncounterForms.tsx'
-import { EnemyFields, ReinforcementList } from './EnemyFields.tsx'
-import { Enemy, DIFFICULTIES, BEHAVIOR_NAME, enemyName } from './model.ts'
+import { ReinforcementList } from './EnemyFields.tsx'
+import { EncounterLayers } from './EncounterLayers.tsx'
+import { EncounterBasics } from './EncounterBasics.tsx'
+import { EnemyPanel, type Placement } from './EnemyPanel.tsx'
+import { StartZones, BriefingAndMusic, GmNotes } from './EncounterSections.tsx'
 
 export function EncounterEditor({
   startInGame,
@@ -41,11 +45,8 @@ export function EncounterEditor({
   const map = b ? content.maps.get(b.map) : undefined
 
   const [selected, setSelected] = useState<number | null>(null)
-  const [template, setTemplate] = useState(() => [...content.enemies.keys()][0] ?? '')
-  const [level, setLevel] = useState(10)
-  const [behavior, setBehavior] = useState<Enemy['behavior']>('attack')
-  const [heroText, setHeroText] = useState('38, 38, 38, 38')
-  const [message, setMessage] = useState<{ text: string; problems?: string[]; good?: boolean } | null>(null)
+  const [placement, setPlacement] = useState<Placement>(() => ({ template: [...content.enemies.keys()][0] ?? '', level: 10, behavior: 'attack' }))
+  const [message, setMessage] = useState<Notice>(null)
   const [hover, setHover] = useState<Tile | null>(null)
 
   useEffect(() => {
@@ -64,12 +65,8 @@ export function EncounterEditor({
   useKeyLayer(
     (ev) => {
       if (inFormField(ev)) return false
-      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') {
-        if (ev.shiftKey) history.repeat()
-        else history.undo()
-      } else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'y') {
-        history.repeat()
-      } else if (ev.key === 'Delete' && selected !== null) {
+      if (historyKey(ev, history)) return true
+      if (ev.key === 'Delete' && selected !== null) {
         history.set((x) => (x ? { ...x, enemies: x.enemies.filter((_, i) => i !== selected) } : x))
         setSelected(null)
       } else if (ev.key === 'Escape') setSelected(null)
@@ -85,13 +82,6 @@ export function EncounterEditor({
     else history.replace(fn)
   }
 
-  const heroLevels = heroText
-    .split(/[ ,;]+/)
-    .map(Number)
-    .filter((n) => Number.isFinite(n) && n > 0)
-  const budget = b ? budgetOf(content, b, heroLevels) : null
-  const target = b && b.difficulty !== 'special' ? DIFFICULTY_TARGET[b.difficulty] : null
-
   const view = useMapView(map ? widthOf(map) * Z : Z, map ? heightOf(map) * Z : Z, {
     dragWith: 'middle',
     oneFingerDrag: false,
@@ -101,12 +91,7 @@ export function EncounterEditor({
     view.handler.onPointerDown(ev)
     if (view.pointerCount() > 1) return
     if (!b || !map || ev.button !== 0) return
-    const svg = ev.currentTarget
-    const pt = svg.createSVGPoint()
-    pt.x = ev.clientX
-    pt.y = ev.clientY
-    const p = pt.matrixTransform(svg.getScreenCTM()!.inverse())
-    const f: Tile = [Math.floor(p.x / Z), Math.floor(p.y / Z)]
+    const f = tileAt(ev)
     if (!onField(map, f)) return
     const here = b.enemies.findIndex((g) => g.tile[0] === f[0] && g.tile[1] === f[1])
     if (here >= 0) {
@@ -118,7 +103,7 @@ export function EncounterEditor({
       change((x) => ({ ...x, enemies: x.enemies.map((g, i) => (i === selected ? { ...g, tile: f } : g)) }))
       return
     }
-    change((x) => ({ ...x, enemies: [...x.enemies, { template, level, tile: f, behavior }] }))
+    change((x) => ({ ...x, enemies: [...x.enemies, { ...placement, tile: f }] }))
   }
 
   const save = async () => {
@@ -131,7 +116,7 @@ export function EncounterEditor({
       history.reset(b)
       setMessage({ text: `Gespeichert: Begegnung „${b.id}“.`, good: true })
     } catch (err) {
-      setMessage({ text: (err as Error).message, problems: err instanceof ApiError ? err.problemList : undefined })
+      setMessage(errorNotice(err))
     }
   }
   const discard = () => {
@@ -147,35 +132,14 @@ export function EncounterEditor({
     setMessage(null)
   }
 
-  const gw = selected !== null ? b?.enemies[selected] : undefined
-
   return (
     <main className="stage">
       <div className="map-frame">
         {b && map && (
           <div className="workshop-tools" role="toolbar" aria-label="Werkzeuge">
-            <button className="symbol" onClick={history.undo} disabled={!history.canUndo} title="Rückgängig (Strg+Z)" aria-label="Rückgängig">
-              <Icon name="undo" />
-            </button>
-            <button className="symbol" onClick={history.repeat} disabled={!history.canRedo} title="Wiederholen (Strg+Y)" aria-label="Wiederholen">
-              <Icon name="redo" />
-            </button>
+            <HistoryButtons history={history} />
             <span className="tool-divider" />
-            <button className="symbol" onClick={view.zoomIn} title="Hineinzoomen (Mausrad)" aria-label="Hineinzoomen">
-              <Icon name="plus" />
-            </button>
-            <button className="symbol" onClick={view.zoomOut} title="Herauszoomen (Mausrad)" aria-label="Herauszoomen">
-              <Icon name="minus" />
-            </button>
-            <button
-              className="symbol"
-              onClick={view.fit}
-              disabled={!view.zoomed}
-              title="Ganze Karte; mittlere Maustaste verschiebt"
-              aria-label="Ganze Karte zeigen"
-            >
-              <Icon name="fit" />
-            </button>
+            <ZoomButtons view={view} />
           </div>
         )}
         {b && map ? (
@@ -189,12 +153,7 @@ export function EncounterEditor({
             onAuxClick={(e) => e.preventDefault()}
             onPointerMove={(ev) => {
               view.handler.onPointerMove(ev)
-              const svg = ev.currentTarget
-              const pt = svg.createSVGPoint()
-              pt.x = ev.clientX
-              pt.y = ev.clientY
-              const p = pt.matrixTransform(svg.getScreenCTM()!.inverse())
-              const f: Tile = [Math.floor(p.x / Z), Math.floor(p.y / Z)]
+              const f = tileAt(ev)
               setHover(onField(map, f) ? f : null)
             }}
             onPointerLeave={() => setHover(null)}
@@ -204,43 +163,7 @@ export function EncounterEditor({
             <PatternDefs />
             <TerrainTiles map={map} image={mapImageUrl(map, images)} />
             <Grid width={widthOf(map)} height={heightOf(map)} />
-            <g pointerEvents="none">
-              {map.zones
-                .filter((z) => z.kind === 'start' || z.kind === 'reinforcement' || z.kind === 'target')
-                .map((z) => (
-                  <g key={z.id} className={`zone ${b.startZones.includes(z.id) ? 'active' : ''}`} style={{ color: ZONE_COLOR[z.kind] }}>
-                    {z.tiles.map(([x, y]) => (
-                      <rect key={`${x},${y}`} x={x * Z + 3} y={y * Z + 3} width={Z - 6} height={Z - 6} className="zone-tile" />
-                    ))}
-                    {z.tiles[0] && (
-                      <text x={z.tiles[0][0] * Z + 4} y={z.tiles[0][1] * Z + 13} className="zone-text">
-                        {z.name.length > 15 ? `${z.name.slice(0, 14)}…` : z.name}
-                      </text>
-                    )}
-                  </g>
-                ))}
-              {b.reinforcement.flatMap((v, i) =>
-                v.tiles.map(([x, y]) => (
-                  <g key={`v${i}-${x},${y}`}>
-                    <circle cx={x * Z + Z / 2} cy={y * Z + Z / 2} r={13} className="reinforcements-marker" />
-                    <text x={x * Z + Z / 2} y={y * Z + Z / 2 + 1} className="reinforcements-text">
-                      R{v.round}
-                    </text>
-                  </g>
-                )),
-              )}
-            </g>
-            {b.enemies.map((g, i) => (
-              <g key={i} className={`marker enemy ${i === selected ? 'selected' : ''}`} pointerEvents="none">
-                <circle cx={g.tile[0] * Z + Z / 2} cy={g.tile[1] * Z + Z / 2} r={15} className="marker-ring" />
-                <text x={g.tile[0] * Z + Z / 2} y={g.tile[1] * Z + Z / 2 + 1} className="marker-text">
-                  {abbreviationOf(g.template)}
-                </text>
-                <text x={g.tile[0] * Z + Z - 3} y={g.tile[1] * Z + Z - 3} className="level-text">
-                  {g.level}
-                </text>
-              </g>
-            ))}
+            <EncounterLayers b={b} map={map} selected={selected} />
             {hover && <rect x={hover[0] * Z} y={hover[1] * Z} width={Z} height={Z} className="workshop-pointer" pointerEvents="none" />}
           </svg>
         ) : (
@@ -293,248 +216,30 @@ export function EncounterEditor({
                   Im Spiel starten
                 </button>
               </div>
-              {message && (
-                <div className={message.good ? 'hint' : 'warn'} role="status">
-                  {message.text}
-                  {message.problems && message.problems.length > 0 && (
-                    <ul className="rules">
-                      {message.problems.map((p) => (
-                        <li key={p}>{p}</li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              )}
+              <NoticeView notice={message} />
               <p className="hint">
                 ID <code>{b.id}</code>
                 {hover && map && ` · Feld [${hover[0]}, ${hover[1]}]`}
               </p>
-              <div className="raster-2">
-                <label>
-                  Name
-                  <input value={b.name} onChange={(e) => change((x) => ({ ...x, name: e.target.value }), false)} />
-                </label>
-                <label>
-                  Ort im Abenteuer
-                  <input value={b.place} placeholder="z. B. Arc 1, Session 3" onChange={(e) => change((x) => ({ ...x, place: e.target.value }), false)} />
-                </label>
-                <label>
-                  Karte
-                  <select
-                    value={b.map}
-                    onChange={(e) => {
-                      const k = e.target.value
-                      const start =
-                        content.maps
-                          .get(k)
-                          ?.zones.filter((z) => z.kind === 'start')
-                          .map((z) => z.id) ?? []
-                      change((x) => ({ ...x, map: k, startZones: start.slice(0, 1), enemies: [], reinforcement: [], victory: [{ kind: 'defeat_all' }] }))
-                      setSelected(null)
-                    }}
-                  >
-                    {[...content.maps.values()].map((k) => (
-                      <option key={k.id} value={k.id}>
-                        {k.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Schwierigkeit
-                  <select value={b.difficulty} onChange={(e) => change((x) => ({ ...x, difficulty: e.target.value as Encounter['difficulty'] }))}>
-                    {DIFFICULTIES.map(([s, n]) => (
-                      <option key={s} value={s}>
-                        {n}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-              {budget && (
-                <div className="budget">
-                  <label>
-                    Stufen der Helden
-                    <input value={heroText} onChange={(e) => setHeroText(e.target.value)} />
-                  </label>
-                  <p>
-                    Gegnerkraft {Math.round(budget.enemyPower)} ÷ Gruppenkraft {Math.round(budget.groupPower)} ={' '}
-                    <strong className={target && Math.abs(budget.ratio - target) > 0.25 ? 'warn' : ''}>
-                      {Number.isFinite(budget.ratio) ? budget.ratio.toFixed(2) : '–'}
-                    </strong>
-                    {target && ` (Ziel ${DIFFICULTIES.find(([s]) => s === b.difficulty)?.[1] ?? b.difficulty}: ≈ ${target.toFixed(1)})`}
-                  </p>
-                </div>
-              )}
+              <EncounterBasics b={b} change={change} onMapChange={() => setSelected(null)} />
             </section>
 
-            <section className="panel">
-              <h2>Gegner</h2>
-              {gw ? (
-                <div className="actions">
-                  <p className="hint">Ausgewählt. Freies Feld anklicken = versetzen, Entf = löschen, Esc = abwählen.</p>
-                  <EnemyFields
-                    state={gameState}
-                    g={gw}
-                    set={(newEnemy) => change((x) => ({ ...x, enemies: x.enemies.map((g, i) => (i === selected ? newEnemy : g)) }), false)}
-                  />
-                  <div className="button-row">
-                    <button
-                      onClick={() => {
-                        change((x) => ({ ...x, enemies: x.enemies.filter((_, i) => i !== selected) }))
-                        setSelected(null)
-                      }}
-                    >
-                      Löschen
-                    </button>
-                    <button className="quiet" onClick={() => setSelected(null)}>
-                      Fertig
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="actions">
-                  <p className="hint">Freies Feld anklicken setzt einen Gegner. Gegner anklicken wählt ihn aus.</p>
-                  <div className="raster-2">
-                    <label>
-                      Vorlage
-                      <select value={template} onChange={(e) => setTemplate(e.target.value)}>
-                        {[...content.enemies.values()].map((g) => (
-                          <option key={g.id} value={g.id}>
-                            {g.name} ({ENEMY_ROLE_LABEL[g.role] ?? g.role})
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      Stufe
-                      <input type="number" min={1} max={60} value={level} onChange={(e) => setLevel(Math.max(1, Number(e.target.value) || 1))} />
-                    </label>
-                    <label>
-                      Verhalten
-                      <select value={behavior} onChange={(e) => setBehavior(e.target.value as Enemy['behavior'])}>
-                        {BEHAVIORS.map((v) => (
-                          <option key={v} value={v}>
-                            {BEHAVIOR_NAME[v]}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-                </div>
-              )}
-              {b.enemies.length > 0 && (
-                <ul className="list small">
-                  {b.enemies.map((g, i) => (
-                    <li key={i}>
-                      <button className={`zones-button ${i === selected ? 'selected' : ''}`} onClick={() => setSelected(i === selected ? null : i)}>
-                        {enemyName(g)} · Stufe {g.level} · [{g.tile[0]}, {g.tile[1]}]{g.behavior !== 'attack' ? ` · ${BEHAVIOR_NAME[g.behavior]}` : ''}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
-            <section className="panel">
-              <h2>Startzonen der Helden</h2>
-              {map && map.zones.length > 0 ? (
-                <div className="actions">
-                  {map.zones
-                    .filter((z) => z.kind === 'start' || b.startZones.includes(z.id))
-                    .map((z) => (
-                      <label key={z.id} className="check">
-                        <input
-                          type="checkbox"
-                          checked={b.startZones.includes(z.id)}
-                          onChange={(e) =>
-                            change((x) => ({ ...x, startZones: e.target.checked ? [...x.startZones, z.id] : x.startZones.filter((s) => s !== z.id) }))
-                          }
-                        />
-                        {z.name}
-                      </label>
-                    ))}
-                  {b.startZones.some((id) => (map.zones.find((z) => z.id === id)?.tiles.length ?? 0) < 4) && (
-                    <p className="warn">Eine Startzone hat weniger als 4 Felder – nicht alle Erben finden dort Platz.</p>
-                  )}
-                  {!map.zones.some((z) => z.kind === 'start') && (
-                    <p className="warn">Die Karte hat keine Startzone. Im Karten-Editor eine Zone der Art „Start der Helden“ anlegen.</p>
-                  )}
-                </div>
-              ) : (
-                <p className="warn">Die Karte hat keine Zonen. Im Karten-Editor eine Startzone anlegen.</p>
-              )}
-            </section>
+            <EnemyPanel
+              b={b}
+              change={change}
+              selected={selected}
+              setSelected={setSelected}
+              placement={placement}
+              setPlacement={setPlacement}
+              state={gameState}
+            />
+            <StartZones b={b} map={map} change={change} />
 
             <ReinforcementList b={b} change={change} />
             <VictoryEditor b={b} change={change} />
 
-            <section className="panel">
-              <h2>Zielansage und Musik</h2>
-              <p className="hint small">
-                Nach der Aufstellung sehen alle eine Ansage mit Sieg (aus den Bedingungen oben) und Niederlage. Wer sie schließt, startet die Musik.
-              </p>
-              <label>
-                Niederlage (eine pro Zeile; leer = „Alle eure Figuren fallen.“)
-                <textarea
-                  rows={2}
-                  value={b.defeat.join('\n')}
-                  onChange={(e) => change((x) => ({ ...x, defeat: e.target.value.split('\n') }), false)}
-                  onBlur={() => change((x) => ({ ...x, defeat: x.defeat.map((r) => r.trim()).filter(Boolean) }), false)}
-                />
-              </label>
-              <label>
-                Musik
-                <select
-                  value={b.music?.title ? `t:${b.music.title}` : b.music?.list ? `l:${b.music.list}` : ''}
-                  onChange={(e) => {
-                    const v = e.target.value
-                    change((x) => {
-                      const { music: _gone, ...rest } = x
-                      return v.startsWith('t:')
-                        ? { ...rest, music: { title: v.slice(2) } }
-                        : v.startsWith('l:')
-                          ? { ...rest, music: { list: v.slice(2) } }
-                          : rest
-                    }, false)
-                  }}
-                >
-                  <option value="">keine (Musik bleibt, wie sie ist)</option>
-                  <optgroup label="Ganze Liste">
-                    {[...new Set((music?.title ?? []).map((t) => t.list))].map((l) => (
-                      <option key={l} value={`l:${l}`}>
-                        {l} ({(music?.title ?? []).filter((t) => t.list === l).length} Titel)
-                      </option>
-                    ))}
-                  </optgroup>
-                  <optgroup label="Ein Titel (in Schleife)">
-                    {(music?.title ?? []).map((t) => (
-                      <option key={t.id} value={`t:${t.id}`}>
-                        {t.name} · {t.list}
-                      </option>
-                    ))}
-                  </optgroup>
-                  {b.music?.title && !(music?.title ?? []).some((t) => t.id === b.music!.title) && (
-                    <option value={`t:${b.music.title}`}>(Titel gelöscht)</option>
-                  )}
-                </select>
-              </label>
-            </section>
-
-            <section className="panel">
-              <label>
-                Siegbedingung als Text (nur SL, darf Spoiler enthalten)
-                <input value={b.victoryCondition} onChange={(e) => change((x) => ({ ...x, victoryCondition: e.target.value }), false)} />
-              </label>
-              <label>
-                Sonderregeln (eine pro Zeile, nur die SL sieht sie)
-                <textarea
-                  rows={4}
-                  value={b.rules.join('\n')}
-                  onChange={(e) => change((x) => ({ ...x, rules: e.target.value.split('\n') }), false)}
-                  onBlur={() => change((x) => ({ ...x, rules: x.rules.map((r) => r.trim()).filter(Boolean) }), false)}
-                />
-              </label>
+            <BriefingAndMusic b={b} music={music} change={change} />
+            <GmNotes b={b} change={change}>
               {!isNew && (
                 <EncounterDelete
                   id={b.id}
@@ -545,7 +250,7 @@ export function EncounterEditor({
                   setMessage={setMessage}
                 />
               )}
-            </section>
+            </GmNotes>
           </>
         )}
       </aside>

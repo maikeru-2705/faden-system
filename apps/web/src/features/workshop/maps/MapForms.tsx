@@ -1,9 +1,9 @@
-/** Small forms of the map editor: new map, resize, template sliders, delete. */
+/** Small forms of the map editor: new map, resize, properties, tracing template, delete. */
 import type { GameMap } from '@faden/content'
 import { useState } from 'react'
 import { api } from '../../../lib/api.ts'
 import { content } from '../../../lib/content.ts'
-import { idFromName, emptyMap, type Edges } from './mapTools.ts'
+import { idFromName, emptyMap, widthOf, heightOf, type Edges } from './mapTools.ts'
 
 export function NewMap({ ids, onCreate }: { ids: string[]; onCreate: (k: GameMap) => void }) {
   const [open, setOpen] = useState(false)
@@ -168,5 +168,80 @@ export function MapDelete({ id, onDeleted, setMessage }: { id: string; onDeleted
         Abbrechen
       </button>
     </div>
+  )
+}
+
+/** Name, kind and size of the map. */
+export function MapProperties({ map, change }: { map: GameMap; change: (f: (k: GameMap) => GameMap, step?: boolean) => void }) {
+  return (
+    <>
+      <label>
+        Name
+        <input value={map.name} onChange={(e) => change((k) => ({ ...k, name: e.target.value }), false)} />
+      </label>
+      <label title="Kampfkarte: nur für Begegnungen. Erkundungskarte: die Gruppe zieht frei, die SL deckt Bereiche auf und beginnt Kämpfe auf der Karte (E-132).">
+        Art
+        <select value={map.kind ?? 'combat'} onChange={(e) => change((k) => ({ ...k, kind: e.target.value as 'combat' | 'exploration' }), false)}>
+          <option value="combat">Kampfkarte</option>
+          <option value="exploration">Erkundungskarte</option>
+        </select>
+      </label>
+      {map.kind === 'exploration' && (
+        <p className="hint">
+          Erkundung: eine Startzone und Zonen der Art „Bereich“ für alles, was die Spieler erst sehen, wenn du es aufdeckst. Begegnungen auf dieser Karte
+          startest du im Spiel mit „Kampf hier beginnen“.
+        </p>
+      )}
+      <p className="hint">
+        ID <code>{map.id}</code> · {widthOf(map)} × {heightOf(map)} Felder ({widthOf(map) * 3} × {heightOf(map) * 3} m)
+      </p>
+    </>
+  )
+}
+
+/** Tracing template: an image that stays in the browser; only its alignment is saved with the map. */
+export function TracingTemplate({
+  map,
+  change,
+  url,
+  onLoaded,
+}: {
+  map: GameMap
+  change: (f: (k: GameMap) => GameMap, step?: boolean) => void
+  url: string | null
+  onLoaded: (url: string, aspectRatio: number) => void
+}) {
+  return (
+    <details className="panel fold" open={!!url || undefined}>
+      <summary>Vorlagebild (zum Abpausen)</summary>
+      <p className="hint">
+        Ein Bild zum Abpausen, z. B. das SVG aus dem Vault{map.template ? ` (${map.template})` : ''}. Es bleibt in deinem Browser; gespeichert wird nur die
+        Ausrichtung.
+      </p>
+      <input
+        type="file"
+        accept="image/svg+xml,image/png,image/jpeg,image/webp"
+        aria-label="Vorlagebild wählen"
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          if (!file) return
+          const objectUrl = URL.createObjectURL(file)
+          const image = new Image()
+          image.onload = () => {
+            onLoaded(objectUrl, image.naturalHeight / image.naturalWidth || 1)
+            if (!map.templateAlignment) change((k) => ({ ...k, templateAlignment: { x: 0, y: 0, width: widthOf(k), opacity: 0.5 } }))
+            if (!map.template) change((k) => ({ ...k, template: `Art/Karten/Kampfkarten/${file.name}` }), false)
+          }
+          image.src = objectUrl
+        }}
+      />
+      {map.templateAlignment && (
+        <TemplateSliders
+          a={map.templateAlignment}
+          set={(a) => change((k) => ({ ...k, templateAlignment: a }), false)}
+          fit={() => change((k) => ({ ...k, templateAlignment: { ...k.templateAlignment!, x: 0, y: 0, width: widthOf(k) } }))}
+        />
+      )}
+    </details>
   )
 }

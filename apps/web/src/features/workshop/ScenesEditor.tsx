@@ -2,7 +2,8 @@
 import { useImages } from '../../lib/gameContext.tsx'
 import { useEffect, useMemo, useState } from 'react'
 import type { Scene } from '@faden/content'
-import { api, ApiError } from '../../lib/api.ts'
+import { api } from '../../lib/api.ts'
+import { errorNotice, NoticeView, type Notice } from './Notice.tsx'
 import { content } from '../../lib/content.ts'
 import type { MusicData } from '../../lib/useGame.ts'
 import { idFromName } from './maps/mapTools.ts'
@@ -19,7 +20,7 @@ export function ScenesEditor({ contentVersion, music }: { contentVersion: number
   const [isNew, setIsNew] = useState(false)
   const [s, setS] = useState<Scene>(empty())
   const [saved, setSaved] = useState('')
-  const [message, setMessage] = useState<{ text: string; problems?: string[]; good?: boolean } | null>(null)
+  const [message, setMessage] = useState<Notice>(null)
   const changed = isNew || JSON.stringify(s) !== saved
 
   useEffect(() => {
@@ -42,7 +43,7 @@ export function ScenesEditor({ contentVersion, music }: { contentVersion: number
       setSaved(JSON.stringify(data))
       setMessage({ text: `Gespeichert: Szene „${sid}“`, good: true })
     } catch (err) {
-      setMessage({ text: (err as Error).message, problems: err instanceof ApiError ? err.problemList : undefined })
+      setMessage(errorNotice(err))
     }
   }
 
@@ -85,18 +86,7 @@ export function ScenesEditor({ contentVersion, music }: { contentVersion: number
               </button>
               {changed && <span className="badge gold">ungespeichert</span>}
             </div>
-            {message && (
-              <div className={message.good ? 'hint' : 'warn'} role="status">
-                {message.text}
-                {message.problems?.length ? (
-                  <ul className="rules">
-                    {message.problems.map((p) => (
-                      <li key={p}>{p}</li>
-                    ))}
-                  </ul>
-                ) : null}
-              </div>
-            )}
+            <NoticeView notice={message} />
             <label>
               Titel
               <input value={s.title} onChange={(e) => setS({ ...s, title: e.target.value })} />

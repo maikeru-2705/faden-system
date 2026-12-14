@@ -3,7 +3,7 @@
  * Specifications: docs/specs/02 (classes), 03 (weapons, enemies), 01 §4 (terrain).
  */
 import { z } from 'zod'
-import { MENTAL_KEYS, MOVEMENT_TYPES, RANKS, STAT_KEYS, WEAPON_TYPES } from '@faden/rules'
+import { LETTER_RANKS, MENTAL_KEYS, MOVEMENT_TYPES, RANKS, STAT_KEYS, WEAPON_TYPES, type LetterRank } from '@faden/rules'
 import { ID_MAX_LENGTH } from '@faden/shared'
 
 // Image keys (figur_<id>, krit_figur_<id> …) allow the same length, so every entry can get a picture
@@ -16,7 +16,8 @@ const partialStats = z.record(statKey, z.number().int())
 const fullStats = z.object(Object.fromEntries(STAT_KEYS.map((k) => [k, z.number().int()])) as Record<(typeof STAT_KEYS)[number], z.ZodNumber>)
 const weaponType = z.enum(WEAPON_TYPES)
 const movementType = z.enum(MOVEMENT_TYPES)
-const rank = z.enum(RANKS)
+/** Ranks content asks for are letters (E–S); plus steps are only reached, never required. */
+const rank = z.enum(LETTER_RANKS)
 
 export const CLASS_TIERS = ['base', 'beginner', 'specialist', 'advanced', 'master', 'lore'] as const
 export type ClassTier = (typeof CLASS_TIERS)[number]
@@ -42,7 +43,7 @@ export const CAP: Record<ClassTier, number> = {
 }
 
 /** Rank required in the main weapon to unlock (02 §3). */
-export const RANK_TO_UNLOCK: Partial<Record<ClassTier, (typeof RANKS)[number]>> = {
+export const RANK_TO_UNLOCK: Partial<Record<ClassTier, LetterRank>> = {
   beginner: 'D',
   specialist: 'C',
   advanced: 'B',
@@ -129,9 +130,9 @@ export const ClassSchema = z.object({
   mentalBonus: z.record(z.enum(MENTAL_KEYS), z.number().int().min(0).max(3)).default({}),
   /** Which classes lead up to this one (one is enough). Empty for base and lore classes. */
   from: z.array(id).default([]),
-  /** Class ability (applies while the class is active). */
-  ability: id.optional(),
-  /** Mastery ability (learned via class EP, stays after a class change). */
+  /** Class abilities (02 §7): always on while the class is active, without a slot; a class can have several. */
+  abilities: z.array(id).default([]),
+  /** Mastery ability (learned via class EP, stays after a class change and can be equipped in any class). */
   mastery: id.optional(),
   /** Model class whose abilities are adopted (E-117). */
   archetype: z.string().optional(),
@@ -480,7 +481,7 @@ export const CharacterSchema = z.object({
   personal: id,
   /** Further abilities (lore …). Masteries and weapon rank abilities are derived from path and ranks. */
   extraAbilities: z.array(id).default([]),
-  ranks: z.record(weaponType, rank),
+  ranks: z.record(weaponType, z.enum(RANKS)),
   /** Weapons and items; the first weapon is equipped (unless `waffe` says otherwise). */
   inventory: z.array(id).min(1).max(5),
   /** Weapon equipped at the start of the encounter, also a spell (E-121). */

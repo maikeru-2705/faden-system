@@ -1,9 +1,9 @@
 /**
  * A campaign's own names (step 3 of the platform roadmap): weapon kinds, mental values, what premade characters
- * are called, class names. The core has neutral defaults, a rule pack brings its own (Faden: Wunschmagie,
+ * are called, class names; plus the EXP curve, a setting that is stored and shared the same way. The core has neutral defaults, a rule pack brings its own (Faden: Wunschmagie,
  * Erbe …), and the GM can rename everything per campaign. Content carries the result (`content.terms`).
  */
-import { MENTAL_KEYS, WEAPON_TYPES, type MentalKey, type WeaponType } from '@faden/rules'
+import { DEFAULT_EXP_CURVE, MENTAL_KEYS, WEAPON_TYPES, type ExpCurve, type MentalKey, type WeaponType } from '@faden/rules'
 import { ENEMY_FAMILY_LABEL, MENTAL_LABEL, WEAPON_TYPE_LABEL } from './labels.de.ts'
 
 /** Singular and plural of a word. */
@@ -23,6 +23,8 @@ export interface Terms {
   classes: Record<string, string>
   /** Enemy families (id → name): enemy templates name one of them. Packs and the GM add their own. */
   families: Record<string, string>
+  /** How much EXP a level needs (02 §7); a campaign setting that travels with the names. */
+  expCurve: ExpCurve
 }
 
 /** What a pack or the GM changes; everything is optional. */
@@ -33,6 +35,7 @@ export interface TermsChange {
   companion?: Partial<Word>
   classes?: Record<string, string>
   families?: Record<string, string>
+  expCurve?: Partial<ExpCurve>
 }
 
 export const DEFAULT_TERMS: Terms = {
@@ -42,6 +45,7 @@ export const DEFAULT_TERMS: Terms = {
   companion: { one: 'Begleiter', many: 'Begleiter' },
   classes: {},
   families: { ...ENEMY_FAMILY_LABEL },
+  expCurve: { ...DEFAULT_EXP_CURVE },
 }
 
 const MAX = 40
@@ -66,6 +70,9 @@ export function resolveTerms(...changes: Array<TermsChange | undefined>): Terms 
       const n = clean(name)
       if (n) out.classes[id] = n
     }
+    const num = (v: unknown, min: number, max: number) =>
+      typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : undefined
+    out.expCurve = { base: num(c.expCurve?.base, 10, 1000) ?? out.expCurve.base, step: num(c.expCurve?.step, 0, 200) ?? out.expCurve.step }
     for (const [id, name] of Object.entries(c.families ?? {})) {
       const n = clean(name)
       if (n && FAMILY_ID.test(id)) out.families[id] = n
@@ -87,6 +94,7 @@ export function termsDiff(base: Terms, wanted: Terms): TermsChange {
   if (Object.keys(classes).length) out.classes = classes
   const families = Object.fromEntries(Object.entries(wanted.families).filter(([id, n]) => base.families[id] !== n))
   if (Object.keys(families).length) out.families = families
+  if (wanted.expCurve.base !== base.expCurve.base || wanted.expCurve.step !== base.expCurve.step) out.expCurve = wanted.expCurve
   return out
 }
 

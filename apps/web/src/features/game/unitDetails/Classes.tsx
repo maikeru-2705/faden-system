@@ -62,7 +62,9 @@ export function Classes({ c, state: gameState, e, classId }: { c: Content; state
                     <Icon name={MOVEMENT[k.movementType].symbol} size={14} /> {MOVEMENT[k.movementType].name} · Mov {k.mov}
                   </span>
                 </td>
-                <td title={c.abilities.get(k.ability ?? '')?.description}>{c.abilities.get(k.ability ?? '')?.name ?? '–'}</td>
+                <td title={k.abilities.map((a) => c.abilities.get(a)?.description).join('\n')}>
+                  {k.abilities.map((a) => c.abilities.get(a)?.name ?? a).join(', ') || '–'}
+                </td>
                 <td title={c.abilities.get(k.mastery ?? '')?.description}>{c.abilities.get(k.mastery ?? '')?.name ?? '–'}</td>
                 <td>
                   <span className="with-symbol">

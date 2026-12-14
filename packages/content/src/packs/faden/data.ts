@@ -645,7 +645,7 @@ export const patches: PackPatch = {
       id: 'erste_stimme',
       name: 'Erste Stimme',
       description: 'Ihr Lied erinnert die Welt an ihre Ersten. (Ysolde)',
-      ability: 'lied_der_ersten',
+      abilities: ['lied_der_ersten'],
     },
     {
       id: 'sternenleser',

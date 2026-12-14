@@ -93,16 +93,18 @@ Eigene Klassen auf Genre-Archetypen (E-17). **Alle Namen sind Platzhalter** – 
 
 ## 6. Waffen- und Bewegungsränge
 
-Vereinfacht auf **6 Ränge:** E → D → C → B → A → S.
+**11 Stufen:** E → E+ → D → D+ → C → C+ → B → B+ → A → A+ → S (2026-12-14, nach Playtest). Jede Stufe braucht mehr Rang-EP als die davor; die Buchstaben liegen, wo sie immer lagen.
 
-| Rang | kumulierte Rang-EP |
-|---|---|
-| E | 0 |
-| D | 20 |
-| C | 50 |
-| B | 100 |
-| A | 170 |
-| S | 260 |
+| Rang | kumulierte Rang-EP | Rang | kumulierte Rang-EP |
+|---|---|---|---|
+| E | 0 | E+ | 10 |
+| D | 20 | D+ | 35 |
+| C | 50 | C+ | 75 |
+| B | 100 | B+ | 135 |
+| A | 170 | A+ | 215 |
+| S | 260 | | |
+
+- **Plus-Stufen** geben **Treffer +1 je erreichter Plus-Stufe** mit dieser Waffenart (E+ +1 … A+ +5). Für Waffen, Rang-Fähigkeiten, Kampftechniken und Klassen zählt eine Plus-Stufe wie ihr Buchstabe (D+ erfüllt „Rang D“).
 
 - **Waffen-Rang-EP** pro Schlagabtausch, in dem die Einheit mit der Waffenart mindestens 1 Schaden macht oder heilt: `1 + Talent (0/2) + Klassenbonus (0/1)`.
 - **Bewegungsränge** (Infanterie, Reiten, Fliegen, Schwere Rüstung): +1 pro Kampf, den die Einheit in einer Klasse dieser Bewegungsart bestreitet.
@@ -111,22 +113,23 @@ Vereinfacht auf **6 Ränge:** E → D → C → B → A → S.
 
 ## 7. Erfahrung (EP)
 
-100 EP = 1 Stufe. Formel ist **Erstentwurf** (FWs Formel ist nicht dokumentiert), Konstanten nach Playtest eichen.
+**Jede Stufe braucht mehr EP** (2026-12-14, nach Playtest): Stufe 1 → 2 braucht 100 EP, jede weitere Stufe 10 mehr (Stufe 10: 190, Stufe 20: 290, Stufe 40: 490). Grundwert und Zuwachs stellt die SL je Kampagne ein (Werkstatt › Kampagne › Erfahrung). Was ein Kampf gibt, hängt wie bei Fire Emblem vom **Stufenabstand** ab: stärkere Gegner geben viel, deutlich schwächere fast nichts.
 
 | Quelle | EP |
 |---|---|
-| Schlagabtausch mit Schaden | `max(1, 10 + (Gegnerstufe − eigene Stufe))` |
-| Gegner besiegt | `max(5, 30 + 3 × (Gegnerstufe − eigene Stufe))`, Bosse ×2 |
+| Schlagabtausch mit Schaden | `10 + (Gegnerstufe − eigene Stufe)`, zwischen 1 und 30 |
+| Gegner besiegt | Schlagabtausch + Siegbonus `max(0, 20 + 3 × Abstand)` × Rolle (Fußvolk 0,75 · Standard 1 · Elite 1,5 · Boss 2, Boss +20). Gleiche Stufe: 30, 5 darüber: 50, 7 darunter: 3, Boss gleicher Stufe: 70 |
 | Stab / Lied / Unterstützung | 15 (+5, wenn ≥ 10 HP geheilt) |
 | Story-Meilenstein (SL) | 20–100, an die ganze Gruppe |
 | Nicht eingesetzte Figur | Die Hälfte des Durchschnitts der Gruppe in diesem Kampf |
 
 - **Ziel-Tempo:** etwa 2 Stufen pro Session in Arc 1, etwa 1,5 in Arc 2, etwa 1 in Arc 3 (siehe §3). Die SL darf Meilenstein-EP nutzen, um das Tempo zu halten.
-- **Klassen-EP / Meisterung:** Jede Klasse hat eine **Meisterungsfähigkeit**, die man nach Klassen-EP lernt (1 pro Schlagabtausch mit Schaden/Heilung in dieser Klasse; Bedarf: Grund 10, Anfänger 20, Spezialist 40, Fortgeschritten 60, Meister 80). Gelernte Meisterungsfähigkeiten bleiben auch nach Klassenwechsel verfügbar.
+- **Ränge und Klassen-EP** hängen nicht vom Stufenabstand ab: Training an schwachen Gegnern hilft dem Waffenrang weiter. Ihr Bedarf steigt mit der Stufe des Rangs bzw. der Klasse.
+- **Klassen-EP / Meisterung:** Eine Klasse ist gemeistert oder nicht. Solange man in ihr ist, gelten alle ihre **Klassenfähigkeiten** (immer aktiv, ohne Slot; eine Klasse kann mehrere haben). Jede Klasse hat eine **Meisterungsfähigkeit**, die man nach Klassen-EP lernt (1 pro Schlagabtausch mit Schaden/Heilung in dieser Klasse; Bedarf: Grund 10, Anfänger 20, Spezialist 40, Fortgeschritten 60, Meister 80). Gelernte Meisterungsfähigkeiten bleiben auch nach Klassenwechsel verfügbar.
 
 ## 8. Fähigkeiten-Slots (E-111)
 - **1 persönliche Fähigkeit** (fest).
-- **1 Klassenfähigkeit** (gehört zur aktuellen Klasse, wechselt mit ihr).
+- **Klassenfähigkeiten** der aktuellen Klasse (immer aktiv, ohne Slot; wechseln mit der Klasse).
 - **5 frei belegbare Slots** für gelernte Fähigkeiten (Meisterung, Waffenrang-Fähigkeiten D–S, Verliehenes).
 - **Lore und Talismane** gelten immer, ohne Slot (E-118).
 - **Kampftechnik-Slots: 3 + Klassenbonus** (E-117). Kampftechniken kommen von Waffenrängen, Astra von der Meisterung der Klingenheiligen ([03](03-waffen-gegenstaende-faehigkeiten.md) §5).

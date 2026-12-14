@@ -77,7 +77,7 @@ export function hitRate(u: CombatUnit): number {
   const w = u.weapon
   if (!canAttackWith(w)) return 0
   const skill = isMagic(w) ? floor((u.stats.dex + u.stats.lck) / 2) : u.stats.dex
-  return w.hit + skill + bonus(u, 'hit')
+  return w.hit + skill + bonus(u, 'hit') + (u.rankHit?.[w.type] ?? 0)
 }
 
 /** Avoid = AT + ⌊Lck / 2⌋ + terrain bonus + bonuses (against physical and magic; E-49). */

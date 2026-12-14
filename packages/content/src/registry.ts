@@ -51,7 +51,7 @@ import { packTerms, withPacks } from './packs/index.ts'
 import { resolveTerms, type Terms, type TermsChange } from './terms.ts'
 import { coreSkills as skillsData, coreOrigins as originsData, coreBackgrounds as backgroundsData } from './data/creation.ts'
 import { WEAPON_TYPE_LABEL, rankTypeLabel } from './labels.de.ts'
-import { RANKS, STAT_KEYS, type Rank } from '@faden/rules'
+import { RANKS, STAT_KEYS, type ExpCurve, type Rank } from '@faden/rules'
 
 export interface Content {
   classes: ReadonlyMap<string, CharClass>
@@ -78,6 +78,8 @@ export interface Content {
   terms: Terms
   /** Only the GM's own names, as stored for the campaign. */
   ownTerms: TermsChange
+  /** EXP per level (from the terms; 02 §7). */
+  expCurve: ExpCurve
 }
 
 export interface RawContent {
@@ -162,10 +164,7 @@ export function loadContent(raw: RawContent): Content {
 
   // Class abilities
   for (const k of classes.values()) {
-    for (const [tile, fid] of [
-      ['ability', k.ability],
-      ['mastery', k.mastery],
-    ] as const) {
+    for (const [tile, fid] of [...k.abilities.map((a) => ['Klassenfähigkeit', a] as const), ['Meisterung', k.mastery] as const]) {
       if (fid && !abilities.has(fid)) problems.push(`Klasse ${k.id}: unbekannte ${tile} ${fid}`)
     }
     // Beginners have no class ability; every playable class has a mastery or a mastery technique
@@ -386,6 +385,7 @@ export function loadContent(raw: RawContent): Content {
     packs: raw.packs ?? [],
     terms,
     ownTerms: raw.terms ?? {},
+    expCurve: terms.expCurve,
   }
 }
 

@@ -21,11 +21,25 @@ export type MovementRankType = (typeof MOVEMENT_RANK_TYPES)[number]
 export const WEAPON_TYPES = ['sword', 'lance', 'axe', 'bow', 'fist', 'white_magic', 'black_magic', 'staff'] as const
 export type WeaponType = (typeof WEAPON_TYPES)[number]
 
-export const RANKS = ['E', 'D', 'C', 'B', 'A', 'S'] as const
+/**
+ * Weapon and movement ranks (02 §6): the letters E–S with a plus step between them. Rank abilities, techniques and
+ * class requirements sit on the letters; a plus step is progress with a small bonus (RANK_PLUS_HIT).
+ */
+export const RANKS = ['E', 'E+', 'D', 'D+', 'C', 'C+', 'B', 'B+', 'A', 'A+', 'S'] as const
 export type Rank = (typeof RANKS)[number]
+/** The letters only (what content requires: weapons, rank abilities, techniques, classes). */
+export const LETTER_RANKS = ['E', 'D', 'C', 'B', 'A', 'S'] as const satisfies readonly Rank[]
+export type LetterRank = (typeof LETTER_RANKS)[number]
 
-/** Cumulative rank EP (02 §6). */
-export const RANK_THRESHOLDS: Record<Rank, number> = { E: 0, D: 20, C: 50, B: 100, A: 170, S: 260 }
+/** Cumulative rank EP (02 §6): the letters stay where they were, each step needs more than the one before. */
+export const RANK_THRESHOLDS: Record<Rank, number> = { E: 0, 'E+': 10, D: 20, 'D+': 35, C: 50, 'C+': 75, B: 100, 'B+': 135, A: 170, 'A+': 215, S: 260 }
+
+/** Hit bonus per plus step reached with a weapon kind (E+ → 1, D+ → 2 … A+ → 5). */
+export const RANK_PLUS_HIT = 1
+export const rankHitBonus = (r: Rank | undefined): number =>
+  r === undefined ? 0 : RANKS.slice(0, RANKS.indexOf(r) + 1).filter((x) => x.endsWith('+')).length * RANK_PLUS_HIT
+/** Is rank `have` at least `need`? */
+export const rankAtLeast = (have: Rank | undefined, need: Rank): boolean => have !== undefined && RANKS.indexOf(have) >= RANKS.indexOf(need)
 
 export type DamageKind = 'physical' | 'magical'
 
@@ -83,6 +97,8 @@ export interface CombatUnit {
   tags: readonly string[]
   terrain?: TerrainBonus
   bonus?: Partial<CombatBonus>
+  /** Hit bonus by weapon kind from plus ranks (02 §6); applies with a weapon of that kind. */
+  rankHit?: Partial<Record<WeaponType, number>>
   /** Abilities (class, mastery, personal, lore). `werte` effects are already included in `stats`. */
   effects?: readonly SkillEffect[]
   /** Tiles moved this turn (for conditions like "bewegtMin"). */

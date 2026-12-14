@@ -217,7 +217,8 @@ export type GameEvent =
       classExp: number
       reason: string
     }
-  | { type: 'character/leveled_up'; character: string; level: number; gains: Stats; attempts: number }
+  /** cost: EXP the level took (the campaign's curve); missing in old events, which cost 100. */
+  | { type: 'character/leveled_up'; character: string; level: number; gains: Stats; attempts: number; cost?: number }
   | { type: 'character/class'; character: string; classId: string; stats: Stats }
   | { type: 'character/story_unlocked'; character: string; classId: string }
   | { type: 'character/inventory'; character: string; inventory: string[]; konvoi: string[] }

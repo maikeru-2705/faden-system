@@ -93,7 +93,7 @@ const weaponsOf = (k: CharClass) =>
         .filter(([, v]) => v)
         .map(([m, v]) => `${m[0]!.toUpperCase()}${m.slice(1)} +${v}`)
       if (mb.length) out.push(`- **Mentalbonus:** ${mb.join(', ')}`)
-      if (k.ability) out.push(`- **Klassenfähigkeit:** ${skillText(k.ability)}`)
+      for (const a of k.abilities) out.push(`- **Klassenfähigkeit:** ${skillText(a)}`)
       if (k.artSlots) out.push(`- **Kampftechniken +${k.artSlots}** (${3 + k.artSlots} Slots)`)
       if (k.mastery) out.push(`- **Meisterung:** ${skillText(k.mastery)}`)
       if (k.masterArt) out.push(`- **Meisterung (Technik):** ${c.combatArts.get(k.masterArt)?.name ?? k.masterArt}`)
@@ -198,7 +198,7 @@ const weaponsOf = (k: CharClass) =>
   )
   const userOf = new Map<string, string[]>()
   for (const k of c.classes.values()) {
-    for (const fid of [k.ability, k.mastery]) if (fid) userOf.set(fid, [...(userOf.get(fid) ?? []), k.name])
+    for (const fid of [...k.abilities, k.mastery]) if (fid) userOf.set(fid, [...(userOf.get(fid) ?? []), k.name])
   }
   for (const g of c.enemies.values()) {
     for (const fid of g.abilities) userOf.set(fid, [...(userOf.get(fid) ?? []), g.name])

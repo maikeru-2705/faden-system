@@ -7,6 +7,7 @@ import {
   passiveMental,
   passiveStats,
   RANKS,
+  rankHitBonus,
   STAT_KEYS,
   type CombatArt,
   type CombatUnit,
@@ -115,7 +116,7 @@ export function unitFromClass(
   opts: { extraTags?: string[]; terrain?: CombatUnit['terrain']; abilities?: readonly string[] } = {},
 ): CombatUnit {
   const k = get(c.classes, classIdOf, 'Klasse')
-  const ids = [...(k.ability ? [k.ability] : []), ...(opts.abilities ?? [])]
+  const ids = [...k.abilities, ...(opts.abilities ?? [])]
   const effects = effectsFor(c, [...new Set(ids)])
   const stats = displayedStats(personal, k)
   for (const [s, v] of Object.entries(passiveStats(effects)) as [keyof Stats, number][]) stats[s] += v
@@ -181,7 +182,7 @@ const rankReached = (f: Pick<Character, 'ranks'>, kind: WeaponType, rankValue: R
 }
 
 /**
- * Learned abilities of a character (E-111), without personal and class ability:
+ * Learned abilities of a character (E-111), without personal and class abilities (those are always on):
  * masteries of the earlier classes, weapon rank abilities (highest rank first), extras.
  */
 export function learnedAbilities(c: Data, f: CharacterPart): string[] {
@@ -221,20 +222,12 @@ export function learnedArts(c: Data, f: Pick<Character, 'path' | 'ranks'>, maste
   return [...new Set([...master, ...rankValue])]
 }
 
-/** Effective abilities of a character: personal, class ability and the equipped ones (by default: all learned). */
+/** Effective abilities of a character: personal, the current class's (always on) and the equipped ones (by default: all learned). */
 export function characterAbilities(c: Content, characterId: string, inventory?: readonly string[]): string[] {
   const f = get(c.characters, characterId, 'Figur')
-  const classId = get(c.classes, f.path.at(-1)!, 'Klasse').ability
+  const ofClass = get(c.classes, f.path.at(-1)!, 'Klasse').abilities
   const lore = f.extraAbilities.filter((id) => isLore(c, id))
-  return [
-    ...new Set([
-      f.personal,
-      ...(classId ? [classId] : []),
-      ...lore,
-      ...talismanAbilities(c, inventory ?? f.inventory),
-      ...(f.equipped ?? learnedAbilities(c, f)),
-    ]),
-  ]
+  return [...new Set([f.personal, ...ofClass, ...lore, ...talismanAbilities(c, inventory ?? f.inventory), ...(f.equipped ?? learnedAbilities(c, f))])]
 }
 
 /** Abilities of the talismans in the inventory (Bram's lantern): apply while carried. */
@@ -288,10 +281,15 @@ export function defaultWeapon(
 export function characterUnit(c: Content, characterId: string, opts: UnitOptions = {}): CombatUnit {
   const f = get(c.characters, characterId, 'Figur')
   const weapon = opts.weapon ?? defaultWeapon(c, f, opts.inventory ?? f.inventory)
-  return unitFromClass(c, f.name, f.path.at(-1)!, characterPersonalStats(c, characterId), weapon, {
+  const u = unitFromClass(c, f.name, f.path.at(-1)!, characterPersonalStats(c, characterId), weapon, {
     abilities: characterAbilities(c, characterId, opts.inventory).filter((f) => !opts.withoutAbilities?.includes(f)),
     ...(opts.terrain ? { terrain: opts.terrain } : {}),
   })
+  // Plus ranks (02 §6): small hit bonus with that weapon kind
+  const rankHit = Object.fromEntries(
+    (Object.entries(f.ranks) as Array<[WeaponType, Rank]>).map(([kind, r]) => [kind, rankHitBonus(r)] as const).filter(([, n]) => n > 0),
+  )
+  return Object.keys(rankHit).length ? { ...u, rankHit } : u
 }
 
 /** Mental stats of a character (01 §1.3) incl. class mental bonus and `mental` effects of abilities. */

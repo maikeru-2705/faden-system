@@ -40,12 +40,15 @@ export const STAT_LABEL: Record<(typeof STAT_KEYS)[number], string> = {
   cha: 'Cha',
 }
 import { MENTAL_LABEL, WEAPON_TYPE_LABEL } from '@faden/content'
+import { expToNext } from '@faden/rules'
 
 export interface SheetData {
   name: string
   classId: string
   level: number
   exp: number
+  /** EXP the current level needs (the campaign's curve). */
+  expNext: number
   background: string
   origin: string
   stats: Array<{ k: (typeof STAT_KEYS)[number]; personal: number; mod: number; shown: number; limit: number; growthRates: number }>
@@ -57,7 +60,8 @@ export interface SheetData {
   /** Effective abilities: personal, class, equipped. */
   abilities: Array<{ name: string; description: string }>
   personal: Entry
-  classAbility: Entry | null
+  /** Abilities of the current class: always on, no slot. */
+  classAbilities: Entry[]
   /** Lore and talismans: always apply, no slot (E-118). */
   more: Entry[]
   /** Combat art slots of the class (3 + class bonus, E-117). */
@@ -115,7 +119,7 @@ function unlocking(c: Content, f: { classId: string }, kind: (typeof WEAPON_TYPE
 }
 
 /** The abilities part of the sheet (E-111): personal, class, learned with slot status. */
-export type AbilitiesData = Pick<SheetData, 'personal' | 'classAbility' | 'more' | 'artSlots' | 'learned' | 'arts'>
+export type AbilitiesData = Pick<SheetData, 'personal' | 'classAbilities' | 'more' | 'artSlots' | 'learned' | 'arts'>
 
 function abilitiesData(
   c: Content,
@@ -139,8 +143,10 @@ function abilitiesData(
     source: 'Persönlich',
     off: true,
   }
-  const kx = k.ability ? c.abilities.get(k.ability) : undefined
-  const classAbility: Entry | null = kx ? { id: kx.id, name: kx.name, description: kx.description, source: `Klasse ${k.name}`, off: true } : null
+  const classAbilities: Entry[] = k.abilities.flatMap((id) => {
+    const x = c.abilities.get(id)
+    return x ? [{ id, name: x.name, description: x.description, source: `Klasse ${k.name}`, off: true }] : []
+  })
   const learned: Entry[] = o.learned.abilities.map((id) => {
     const x = c.abilities.get(id)
     return { id, name: x?.name ?? id, description: x?.description ?? '', source: abilitySource(c, id, o.choice), off: o.slots.abilities.includes(id) }
@@ -171,7 +177,7 @@ function abilitiesData(
       return x ? [{ id: x.id, name: x.name, description: x.description, source: `Talisman: ${g!.name}`, off: true }] : []
     }),
   ]
-  return { personal, classAbility, more, artSlots: artSlotsOf(k), learned, arts }
+  return { personal, classAbilities, more, artSlots: artSlotsOf(k), learned, arts }
 }
 
 /** Combat stats of a character from the game data (player character or heir). */
@@ -301,7 +307,7 @@ export function sheetData(c: Content, f: CharacterState): SheetData {
     return { kind, rank: rankOf(ep), exp: ep, next: thresholds.find((x) => x > ep) ?? null }
   })
   const g = characterLearned(c, f)
-  const { personal, classAbility, more, artSlots, learned, arts } = abilitiesData(c, {
+  const { personal, classAbilities, more, artSlots, learned, arts } = abilitiesData(c, {
     personal: f.creation.personal ?? 'eigene',
     ...(f.creation.personalText ? { personalText: f.creation.personalText } : {}),
     classId: f.classId,
@@ -310,8 +316,8 @@ export function sheetData(c: Content, f: CharacterState): SheetData {
     choice: f,
     inventory: f.inventory,
   })
-  const abilities = [personal, ...(classAbility ? [classAbility] : []), ...more, ...learned.filter((x) => x.off)].map((x) => ({
-    name: x === classAbility ? `${x.name} (Klasse)` : x.name,
+  const abilities = [personal, ...classAbilities, ...more, ...learned.filter((x) => x.off)].map((x) => ({
+    name: classAbilities.includes(x) ? `${x.name} (Klasse)` : x.name,
     description: x.description,
   }))
   const inventory = f.inventory.map((id) => inventoryRow(c, id, f.charges))
@@ -320,6 +326,7 @@ export function sheetData(c: Content, f: CharacterState): SheetData {
     classId: k.name,
     level: f.level,
     exp: f.exp,
+    expNext: expToNext(f.level, c.expCurve),
     background: c.backgrounds.get(f.creation.background)?.name ?? '',
     origin: c.origins.get(f.creation.origin)?.name ?? '',
     stats,
@@ -330,7 +337,7 @@ export function sheetData(c: Content, f: CharacterState): SheetData {
     movementRanks,
     abilities,
     personal,
-    classAbility,
+    classAbilities,
     more,
     artSlots,
     learned,

@@ -170,7 +170,7 @@ function characterBlock(c: Content, id: string, trackTitle: string, depth = '##'
   const origin = (fid: string) =>
     fid === f.personal
       ? ' *(persönlich)*'
-      : fid === k.ability
+      : k.abilities.includes(fid)
         ? ' *(Klasse)*'
         : talisman.has(fid)
           ? ' *(Talisman, solange getragen)*'

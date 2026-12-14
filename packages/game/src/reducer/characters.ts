@@ -1,5 +1,5 @@
 /** Events about player characters: drafts, release, progress, level-ups, inventory and slots. */
-import type { MovementRankType, Stats, WeaponType } from '@faden/rules'
+import { LEGACY_EXP_PER_LEVEL, type MovementRankType, type Stats, type WeaponType } from '@faden/rules'
 import { SLOTS } from '@faden/content'
 import type { GameEvent } from '../events.ts'
 import { type GameState } from '../state.ts'
@@ -87,7 +87,7 @@ export function applyCharacterEvent(s: GameState, ev: CharacterEvent): GameState
       let next = withCharacter(s, ev.character, (f) => {
         const stats = { ...f.stats }
         for (const k of Object.keys(stats) as (keyof Stats)[]) stats[k] += ev.gains[k]
-        return { ...f, level: ev.level, exp: Math.max(0, f.exp - 100), stats }
+        return { ...f, level: ev.level, exp: Math.max(0, f.exp - (ev.cost ?? LEGACY_EXP_PER_LEVEL)), stats }
       })
       // Mid-fight: max HP rises immediately
       next = withUnit(next, `figur:${ev.character}`, (e) => ({ ...e, maxHp: e.maxHp + ev.gains.hp, hp: e.downed ? e.hp : e.hp + ev.gains.hp }))

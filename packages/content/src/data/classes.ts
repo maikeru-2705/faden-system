@@ -89,7 +89,7 @@ export const classes: In[] = base.map((k) => {
   return {
     ...k,
     archetype: f.wpn,
-    ...(f.ability ? { ability: f.ability } : {}),
+    ...(f.ability ? { abilities: [f.ability] } : {}),
     ...(f.mastery ? { mastery: f.mastery } : {}),
     ...(f.masterArt ? { masterArt: f.masterArt } : {}),
     ...(f.artSlots ? { artSlots: f.artSlots } : {}),

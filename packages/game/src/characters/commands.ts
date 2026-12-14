@@ -4,6 +4,7 @@
 import type { Rng } from '@faden/shared'
 import {
   expForDefeat,
+  expToNext,
   expForExchange,
   expForSupport,
   MOVEMENT_RANK_TYPES,
@@ -152,12 +153,14 @@ export function progress(
   const ep = Math.max(0, Math.round(gain.exp))
   const out: GameEvent[] = [{ type: 'character/progress', character: f.id, exp: ep, rankExp: gain.rankExp ?? {}, classExp: gain.classExp ?? 0, reason }]
   let act: CharacterState = { ...f, exp: f.exp + ep }
-  while (act.exp >= 100 && act.level < 99) {
+  // Each level needs more than the one before (the campaign's curve, 02 §7)
+  while (act.level < 99 && act.exp >= expToNext(act.level, c.expCurve)) {
+    const cost = expToNext(act.level, c.expCurve)
     const { gains, attempts: attemptsList } = rollLevelUp(c, act, rng)
     const stats = { ...act.stats }
     for (const k of Object.keys(stats) as (keyof Stats)[]) stats[k] += gains[k]
-    act = { ...act, level: act.level + 1, exp: act.exp - 100, stats }
-    out.push({ type: 'character/leveled_up', character: f.id, level: act.level, gains, attempts: attemptsList })
+    act = { ...act, level: act.level + 1, exp: act.exp - cost, stats }
+    out.push({ type: 'character/leveled_up', character: f.id, level: act.level, gains, attempts: attemptsList, cost })
   }
   return withLearning(c, f, out, reason)
 }

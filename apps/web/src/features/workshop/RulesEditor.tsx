@@ -4,7 +4,7 @@
  */
 import { useState } from 'react'
 import { DEFAULT_TERMS, RULE_PACKS, coreData, packTerms, resolveTerms, type Terms } from '@faden/content'
-import { MENTAL_KEYS, WEAPON_TYPES } from '@faden/rules'
+import { MENTAL_KEYS, WEAPON_TYPES, expToNext } from '@faden/rules'
 import { api, ApiError } from '../../lib/api.ts'
 import { content } from '../../lib/content.ts'
 import { Section } from '../../components/Section.tsx'
@@ -60,6 +60,7 @@ export function RulesEditor(_: { contentVersion: number }) {
       classes: t.classes,
       // Families of the new packs, plus those the GM named or added
       families: { ...after.families, ...Object.fromEntries(Object.entries(t.families).filter(([id, n]) => before.families[id] !== n)) },
+      expCurve: t.expCurve.base === before.expCurve.base && t.expCurve.step === before.expCurve.step ? after.expCurve : t.expCurve,
     }))
     setPacks(next)
   }
@@ -217,6 +218,34 @@ export function RulesEditor(_: { contentVersion: number }) {
               Hinzufügen
             </button>
           </form>
+        </div>
+      </Section>
+
+      <Section
+        title="Erfahrung"
+        help="Wie viel EP eine Stufe braucht: Stufe 1 braucht den Grundwert, jede weitere Stufe den Zuwachs mehr. Was ein Kampf gibt, hängt vom Stufenabstand ab."
+      >
+        <div className="rules-grid">
+          {(
+            [
+              ['base', 'EP für Stufe 1 → 2', 10, 1000],
+              ['step', 'Zuwachs je Stufe', 0, 200],
+            ] as const
+          ).map(([key, label, min, max]) => (
+            <label key={key}>
+              {label}
+              <input
+                type="number"
+                min={min}
+                max={max}
+                value={terms.expCurve[key]}
+                onChange={(e) => setTerms({ ...terms, expCurve: { ...terms.expCurve, [key]: Math.min(max, Math.max(min, Number(e.target.value) || 0)) } })}
+              />
+            </label>
+          ))}
+          <p className="muted small">
+            Stufe 10: {expToNext(10, terms.expCurve)} EP · Stufe 20: {expToNext(20, terms.expCurve)} EP · Stufe 40: {expToNext(40, terms.expCurve)} EP
+          </p>
         </div>
       </Section>
 

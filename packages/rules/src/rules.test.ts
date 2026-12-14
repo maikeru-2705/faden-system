@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { scriptedRng } from '@faden/shared'
 import { applyDeathCheck, downed, hitWhileDown, maxHpWithWounds, tickCountdown } from './downed.ts'
-import { applyExp, expForDefeat, expForExchange } from './exp.ts'
+import { applyExp, expForDefeat, expForExchange, expToNext } from './exp.ts'
+import { RANKS, RANK_THRESHOLDS, rankAtLeast, rankHitBonus } from './types.ts'
 import { expectedStats, levelUp } from './growth.ts'
 import { attackCells, reachableCells, type MovementGrid } from './movement.ts'
 import { probeChance, rollProbe } from './checks.ts'
@@ -68,17 +69,38 @@ describe('Stufenaufstieg (02 §5)', () => {
 })
 
 describe('Erfahrung (02 §7)', () => {
-  it('calculates the formulas', () => {
+  it('gains follow the level gap: stronger enemies give more, much weaker ones almost nothing', () => {
     expect(expForExchange(10, 10)).toBe(10)
     expect(expForExchange(10, 30)).toBe(30)
     expect(expForExchange(30, 10)).toBe(1)
     expect(expForDefeat(10, 10)).toBe(30)
-    expect(expForDefeat(10, 10, 'boss')).toBe(60)
-    expect(expForDefeat(30, 10)).toBe(5)
+    expect(expForDefeat(10, 15)).toBe(50)
+    expect(expForDefeat(10, 3)).toBe(3)
+    expect(expForDefeat(10, 10, 'boss')).toBe(70)
+    expect(expForDefeat(10, 10, 'footsoldier')).toBe(25)
+    expect(expForDefeat(30, 10)).toBe(1)
   })
 
-  it('levels up over several levels', () => {
-    expect(applyExp(4, 90, 130)).toEqual({ level: 6, exp: 20, levelsGained: 2 })
+  it('each level needs more EXP than the one before; the campaign tunes the curve', () => {
+    expect([1, 2, 10, 40].map((l) => expToNext(l))).toEqual([100, 110, 190, 490])
+    expect(expToNext(10, { base: 100, step: 0 })).toBe(100)
+    expect(applyExp(1, 0, 250)).toEqual({ level: 3, exp: 40, levelsGained: 2, costs: [100, 110] })
+    expect(applyExp(98, 0, 99999).level).toBe(99)
+  })
+})
+
+describe('Ränge (02 §6)', () => {
+  it('plus steps between the letters; each step needs more rank EP; letters stay where they were', () => {
+    expect(RANKS).toEqual(['E', 'E+', 'D', 'D+', 'C', 'C+', 'B', 'B+', 'A', 'A+', 'S'])
+    const steps = RANKS.slice(1).map((r, i) => RANK_THRESHOLDS[r] - RANK_THRESHOLDS[RANKS[i]!])
+    for (let i = 1; i < steps.length; i++) expect(steps[i]).toBeGreaterThanOrEqual(steps[i - 1]!)
+    expect([RANK_THRESHOLDS.D, RANK_THRESHOLDS.C, RANK_THRESHOLDS.B, RANK_THRESHOLDS.A, RANK_THRESHOLDS.S]).toEqual([20, 50, 100, 170, 260])
+  })
+
+  it('a plus step gives +1 hit per plus step reached; it counts as its letter for requirements', () => {
+    expect([undefined, 'E', 'E+', 'D', 'C+', 'A+', 'S'].map((r) => rankHitBonus(r as never))).toEqual([0, 0, 1, 1, 3, 5, 5])
+    expect(rankAtLeast('D+', 'D')).toBe(true)
+    expect(rankAtLeast('D+', 'C')).toBe(false)
   })
 })
 

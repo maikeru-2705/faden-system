@@ -176,7 +176,7 @@ describe('In combat: XP, rank XP, level-up (02 §5–§7)', () => {
     }
     const ev = combatProgress(withCharacters(c, gameState.characters), gameState, combat, seededRng(3))
     expect(ev[0]).toMatchObject({ type: 'character/progress', exp: 10, rankExp: { sword: 4 }, classExp: 1 })
-    expect(ev[1]).toMatchObject({ type: 'character/leveled_up', level: 2 })
+    expect(ev[1]).toMatchObject({ type: 'character/leveled_up', level: 2, cost: 100 })
     const laterOn = ev.reduce(apply, gameState)
     const f = laterOn.characters.sf_mira_falk!
     expect(f).toMatchObject({ level: 2, exp: 5 })
@@ -186,6 +186,23 @@ describe('In combat: XP, rank XP, level-up (02 §5–§7)', () => {
     expect(laterOn.units['figur:sf_mira_falk']!.maxHp).toBe(gameState.units['figur:sf_mira_falk']!.maxHp + g.hp)
     // Minimum gain: at least 2 values (up to 3 rerolls)
     expect(Object.values(g).filter((n) => n > 0).length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('level-ups store their cost; old ones without it cost 100 on replay', () => {
+    const { state: gameState } = game(released())
+    const old: GameEvent[] = [
+      { type: 'character/progress', character: 'sf_mira_falk', exp: 150, rankExp: {}, classExp: 0, reason: 'alt' },
+      {
+        type: 'character/leveled_up',
+        character: 'sf_mira_falk',
+        level: 2,
+        gains: { hp: 1, str: 0, mag: 0, dex: 0, spd: 0, lck: 0, def: 0, res: 0, cha: 0 },
+        attempts: 1,
+      },
+    ]
+    expect(old.reduce(apply, gameState).characters.sf_mira_falk).toMatchObject({ level: 2, exp: 50 })
+    const now = { ...old[1]!, cost: 120 } as GameEvent
+    expect([old[0]!, now].reduce(apply, gameState).characters.sf_mira_falk).toMatchObject({ level: 2, exp: 30 })
   })
 
   it('real attack via the command: at some point Mira hits and gets XP', () => {
@@ -232,10 +249,10 @@ describe('Camp: class change and inventory (E-73)', () => {
     const f = () => gameState.characters.sf_mira_falk!
     expect(classUnlocked(c, f(), 'klingenlaeufer')).toEqual({ free: false, reason: 'ab Stufe 5' })
     expect(attempt(gameState, ANNA, { type: 'change_class', character: 'sf_mira_falk', classId: 'klingenlaeufer' })).toMatchObject({ ok: false })
-    // Level 5 and rank D in sword
+    // Level 5 (100 + 110 + 120 + 130 EXP) and rank D in sword
     ;({ state: gameState } = game(
       [
-        [GM_ROLE, { type: 'grant_exp', characters: ['sf_mira_falk'], amount: 400 }],
+        [GM_ROLE, { type: 'grant_exp', characters: ['sf_mira_falk'], amount: 460 }],
         [GM_ROLE, { type: 'training', character: 'sf_mira_falk', kind: 'sword', amount: 20 }],
       ],
       seededRng(1),

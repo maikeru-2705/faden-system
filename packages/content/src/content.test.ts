@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MOVEMENT_TYPES, forecast, reachableCells } from '@faden/rules'
+import { MOVEMENT_TYPES, forecast, hitRate, reachableCells } from '@faden/rules'
 import { companionsOn, companionLevels } from './packs/faden/companions.ts'
 import { abilities } from './data/abilities.ts'
 import { combatArts } from './data/combatArts.ts'
@@ -66,8 +66,8 @@ describe('Abilities and combat arts', () => {
     for (const k of [...c.classes.values()].filter((k) => k.playable)) {
       expect(k.archetype, k.id).toBeDefined()
       expect(k.mastery ?? k.masterArt, k.id).toBeDefined()
-      if (k.ability) expect(c.abilities.get(k.ability), k.id).toBeDefined()
-      if (k.level === 'beginner' && k.ability) expect(['lied'], k.id).toContain(k.ability)
+      for (const a of k.abilities) expect(c.abilities.get(a), k.id).toBeDefined()
+      if (k.level === 'beginner') for (const a of k.abilities) expect(['lied'], k.id).toContain(a)
     }
     expect(c.classes.get('klingenheilige')).toMatchObject({ masterArt: 'astra', artSlots: 3 })
     expect(c.classes.get('unbeugsamer')?.archetype).toContain('Schlossritter')
@@ -192,6 +192,29 @@ describe('Reference check', () => {
     }
     for (const x of [...abilities, ...combatArts, ...weapons]) scan(x, x.id)
     expect([...wanted].filter(([t]) => !unitTags.has(t))).toEqual([])
+  })
+})
+
+describe('Class abilities and plus ranks (02 §6, §7)', () => {
+  const c = loadCoreContent()
+  it('a class can have several abilities; all are on while in the class, without a slot', () => {
+    const bram = c.characters.get('bram')!
+    const cls = c.classes.get(bram.path.at(-1)!)!
+    const two = { ...c, classes: new Map(c.classes).set(cls.id, { ...cls, abilities: [...cls.abilities, 'lied'] }) }
+    const all = characterAbilities(two, 'bram')
+    for (const a of [...cls.abilities, 'lied']) expect(all).toContain(a)
+    expect(learnedAbilities(two, bram)).not.toContain('lied')
+  })
+
+  it('plus ranks give +1 hit per plus step with that weapon kind', () => {
+    const bram = c.characters.get('bram')!
+    const kind = characterUnit(c, 'bram').weapon!.type
+    const at = (r: string) => {
+      const x = { ...c, characters: new Map(c.characters).set('bram', { ...bram, ranks: { ...bram.ranks, [kind]: r } }) }
+      return hitRate(characterUnit(x, 'bram'))
+    }
+    expect(at('B+') - at('B')).toBe(1)
+    expect(at('A+') - at('A')).toBe(1)
   })
 })
 

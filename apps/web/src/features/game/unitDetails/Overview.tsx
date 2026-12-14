@@ -153,7 +153,7 @@ export function Overview({
             {ranks.map((r) => (
               <li key={r.kind}>
                 <span>{WEAPON_TYPE_LABEL[r.kind]}</span>
-                <strong className={`rank rank-${r.rank}`}>{r.rank}</strong>
+                <strong className={`rank rank-${r.rank[0]}`}>{r.rank}</strong>
               </li>
             ))}
           </ul>
@@ -167,7 +167,7 @@ export function Overview({
               {movementRanks.map((r) => (
                 <li key={r.kind}>
                   <span>{r.name}</span>
-                  <strong className={`rank rank-${r.rank}`}>{r.rank}</strong>
+                  <strong className={`rank rank-${r.rank[0]}`}>{r.rank}</strong>
                 </li>
               ))}
             </ul>

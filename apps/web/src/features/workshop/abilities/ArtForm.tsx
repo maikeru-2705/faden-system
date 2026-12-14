@@ -1,6 +1,6 @@
 /** Form for a custom combat art with weapon and rank, and its preview. */
 import { WEAPON_TYPE_LABEL, type CombatArtDef, enemyUnit, toArt } from '@faden/content'
-import { type WeaponType, WEAPON_TYPES, RANKS, STAT_KEYS, forecast } from '@faden/rules'
+import { type WeaponType, WEAPON_TYPES, LETTER_RANKS, STAT_KEYS, type LetterRank, forecast } from '@faden/rules'
 import { content } from '../../../lib/content.ts'
 import { STAT_LABEL } from '../../characters/sheetData.ts'
 
@@ -15,10 +15,11 @@ export function WeaponSelect({ value, withoutStaff, onChange }: { value: WeaponT
     </select>
   )
 }
-export function RankSelect({ value, onChange }: { value: (typeof RANKS)[number]; onChange: (r: (typeof RANKS)[number]) => void }) {
+/** Rank required by content (letters D–S). */
+export function RankSelect({ value, onChange }: { value: LetterRank; onChange: (r: LetterRank) => void }) {
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value as (typeof RANKS)[number])} aria-label="Rang">
-      {RANKS.filter((r) => r !== 'E').map((r) => (
+    <select value={value} onChange={(e) => onChange(e.target.value as LetterRank)} aria-label="Rang">
+      {LETTER_RANKS.filter((r) => r !== 'E').map((r) => (
         <option key={r} value={r}>
           Rang {r}
         </option>

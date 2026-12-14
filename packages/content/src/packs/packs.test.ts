@@ -27,7 +27,7 @@ describe('Rule packs', () => {
     expect(c.terrain.get('stillstaub')).toBeDefined()
     expect(c.items.get('glutwasser')).toBeDefined()
     expect(c.classes.get('wunschlehrling')?.name).toBe('Wunschlehrling')
-    expect(c.classes.get('erste_stimme')).toMatchObject({ name: 'Erste Stimme', ability: 'lied_der_ersten' })
+    expect(c.classes.get('erste_stimme')).toMatchObject({ name: 'Erste Stimme', abilities: ['lied_der_ersten'] })
     expect(c.weapons.get('ewige_flamme')).toMatchObject({ name: 'Ewige Flamme', effectiveAgainst: ['hollow'] })
     expect(c.abilities.get('drehbuch_kennt_dich')?.name).toBe('Das Drehbuch kennt dich')
   })

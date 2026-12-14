@@ -71,10 +71,12 @@ export function Sheet({ c, state: gameState, f, isGm, isOwner, image }: Props & 
             </p>
           )}
         </div>
-        <div className="xp-strip" role="meter" aria-label="Erfahrung" aria-valuemin={0} aria-valuemax={100} aria-valuenow={d.exp}>
-          <span>EP {d.exp}/100</span>
+        <div className="xp-strip" role="meter" aria-label="Erfahrung" aria-valuemin={0} aria-valuemax={d.expNext} aria-valuenow={d.exp}>
+          <span>
+            EP {d.exp}/{d.expNext}
+          </span>
           <div className="xp-bar">
-            <div style={{ width: `${Math.min(100, d.exp)}%` }} />
+            <div style={{ width: `${Math.min(100, (d.exp / d.expNext) * 100)}%` }} />
           </div>
         </div>
         <button onClick={download}>Als Markdown herunterladen</button>
@@ -303,7 +305,7 @@ export function Abilities({
       <h3>Immer aktiv</h3>
       <ul className="ability-grid ability-always">
         {map(d.personal, null)}
-        {d.classAbility && map(d.classAbility, null)}
+        {d.classAbilities.map((x) => map(x, null))}
         {d.more.map((x) => map(x, null))}
       </ul>
       <div className="ability-columns">

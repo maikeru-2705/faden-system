@@ -299,7 +299,7 @@ function characterWithoutSlots(c: Content, f: CharacterState): Character {
  */
 export function characterLearned(c: Content, f: CharacterState): Slots {
   const chr = characterWithoutSlots(c, f)
-  const always = new Set([chr.personal, c.classes.get(f.classId)?.ability])
+  const always = new Set([chr.personal, ...(c.classes.get(f.classId)?.abilities ?? [])])
   const awayA = new Set(f.revoked?.abilities ?? [])
   const awayC = new Set(f.revoked?.arts ?? [])
   return {
@@ -327,7 +327,7 @@ export const isHeir = (c: Content, gameState: { characters: Record<string, unkno
 
 /** Learned things of an heir: from path and ranks of the data, plus granted, without withdrawn. */
 export function heirLearned(c: Content, base: Character, w: SlotChoice = {}): Slots {
-  const always = new Set([base.personal, c.classes.get(base.path.at(-1)!)?.ability])
+  const always = new Set([base.personal, ...(c.classes.get(base.path.at(-1)!)?.abilities ?? [])])
   const awayA = new Set(w.revoked?.abilities ?? [])
   const awayC = new Set(w.revoked?.arts ?? [])
   const plusA = (w.granted?.abilities ?? []).filter((id) => c.abilities.has(id) && c.abilities.get(id)!.source !== 'lore')

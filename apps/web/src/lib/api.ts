@@ -146,6 +146,14 @@ export const api = {
     const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'faden-content.json'
     return { blob: await res.blob(), name }
   },
+  /** Store an own plugin (`check`: only check it). A rule script that does not load comes back as `scriptError`. */
+  savePlugin: (id: string, plugin: unknown, check = false) =>
+    request<{ ok: true; scriptError?: string; actions?: Array<{ id: string; name: string }> }>(
+      'PUT',
+      inCampaign(`/gm/plugins/${encodeURIComponent(id)}${check ? '?check=1' : ''}`),
+      plugin,
+    ),
+  deletePlugin: (id: string) => request<{ ok: true }>('DELETE', inCampaign(`/gm/plugins/${encodeURIComponent(id)}`)),
   /** Rule packs and the campaign's own names. */
   saveRules: (packs: string[], terms: Terms) => request<{ ok: true }>('PUT', inCampaign('/gm/rules'), { packs, terms }),
   /** Exchange (E-141): without `uebernehmen` only preview and validation. */

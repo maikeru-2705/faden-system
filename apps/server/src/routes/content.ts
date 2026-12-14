@@ -6,8 +6,9 @@ import { type FastifyReply } from 'fastify'
 import { type ImportStatus } from '@faden/shared'
 
 import { CONTENT_KINDS } from '@faden/content/contentFiles'
-import type { TermsChange } from '@faden/content'
+import { parsePlugin, type TermsChange } from '@faden/content'
 import { allEntries, displayName, readExchange, imageKey, dataUrlBytes, exportContent, withDependencies, type Entry } from '../services/exchange.ts'
+import { checkScript } from '../services/pluginRunner.ts'
 
 import { MAX_IMAGE_BYTES } from '../services/images.ts'
 import { Readable } from 'node:stream'
@@ -48,11 +49,24 @@ export function registerContentRoutes(app: FastifyInstance, c: CampaignScope) {
   })
 
   /** The GM's own plugins: store one (manifest, content, scripts) or delete it. */
+  /**
+   * Store an own plugin (`?check=1`: only check it). The content must fit the campaign; a rule script that does not
+   * load is reported as `scriptError` (with the line, if known) but does not stop saving, so work can go on.
+   */
   app.put('/gm/plugins/:id', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
     const { id } = req.params as { id: string }
+    const checkOnly = (req.query as { check?: string }).check === '1'
     const body = req.body
     if (!body || typeof body !== 'object' || Array.isArray(body)) return reply.code(400).send({ error: 'Ungültiges Plugin.' })
-    return answer(reply, c.rt(req).savePlugin(id, body))
+    const r = c.rt(req).savePlugin(id, body, { checkOnly })
+    if (!r.ok) return answer(reply, r)
+    const parsed = parsePlugin({ ...body, id }).plugin
+    const script = parsed?.rules?.trim() ? checkScript(parsed) : null
+    return {
+      ok: true,
+      ...(script && !script.ok ? { scriptError: script.error } : {}),
+      ...(script?.ok ? { actions: script.actions } : {}),
+    }
   })
   app.delete('/gm/plugins/:id', { preHandler: gmOnly }, async (req, reply) => {
     const { id } = req.params as { id: string }

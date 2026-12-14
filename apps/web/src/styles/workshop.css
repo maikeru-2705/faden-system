@@ -1437,3 +1437,45 @@ details.fold > summary:hover {
 .class-stats {
   grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
 }
+
+/* Werkstatt › Plugins */
+.plugin-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.plugin-entry .ability-entry {
+  flex: 1;
+  min-width: 0;
+}
+.plugin-entry .check {
+  padding-top: 10px;
+}
+.plugins-workshop {
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
+}
+@media (max-width: 900px) {
+  .plugins-workshop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.plugin-editor .tab {
+  margin: 8px 0;
+}
+.plugin-about {
+  display: grid;
+  gap: 10px;
+}
+.code-editor {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.code-editor .cm-editor {
+  height: min(60vh, 640px);
+  font-size: 13px;
+}
+.plugins-workshop label.button[aria-disabled='true'] {
+  opacity: 0.5;
+  pointer-events: none;
+}

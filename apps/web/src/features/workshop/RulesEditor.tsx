@@ -1,9 +1,9 @@
 /**
- * Workshop: the campaign's rule packs and its own names (step 3 of the platform roadmap). Names start with the
- * core's, a rule pack brings its own (Faden: Wunschmagie, Erbe …), the GM can change every one of them.
+ * Workshop: the campaign's own names (step 3 of the platform roadmap; plugins are switched in PluginsEditor). Names
+ * start with the core's, a plugin brings its own (Faden: Wunschmagie, Erbe …), the GM can change every one of them.
  */
 import { useState } from 'react'
-import { DEFAULT_TERMS, availablePlugins, pluginTerms, resolveTerms, type Terms } from '@faden/content'
+import { DEFAULT_TERMS, pluginTerms, resolveTerms, type Terms } from '@faden/content'
 import { MENTAL_KEYS, WEAPON_TYPES, expToNext } from '@faden/rules'
 import { api, ApiError } from '../../lib/api.ts'
 import { content } from '../../lib/content.ts'
@@ -17,7 +17,7 @@ const WORDS = [
 export function RulesEditor(_: { contentVersion: number }) {
   // The content object is replaced as a whole when new content arrives (the contentVersion prop re-renders us)
   const current = content
-  const [packs, setPacks] = useState<string[]>([...current.packs])
+  const packs = current.packs
   const [terms, setTerms] = useState<Terms>(() => structuredClone(current.terms))
   const [message, setMessage] = useState<{ text: string; problems?: string[]; good: boolean } | null>(null)
   const [saving, setSaving] = useState(false)
@@ -43,32 +43,13 @@ export function RulesEditor(_: { contentVersion: number }) {
   }
   /** The names without the GM's own: what an empty field falls back to. */
   const base = resolveTerms(...pluginTerms(packs, current.ownPlugins))
-  const changed = packs.join() !== current.packs.join() || JSON.stringify(terms) !== JSON.stringify(current.terms)
+  const changed = JSON.stringify(terms) !== JSON.stringify(current.terms)
 
-  const togglePack = (id: string, on: boolean) => {
-    const next = on ? [...packs, id] : packs.filter((p) => p !== id)
-    // Names the GM did not change follow the packs
-    const before = resolveTerms(...pluginTerms(packs, current.ownPlugins))
-    const after = resolveTerms(...pluginTerms(next, current.ownPlugins))
-    setTerms((t) => ({
-      weaponTypes: Object.fromEntries(
-        WEAPON_TYPES.map((k) => [k, t.weaponTypes[k] === before.weaponTypes[k] ? after.weaponTypes[k] : t.weaponTypes[k]]),
-      ) as Terms['weaponTypes'],
-      mental: Object.fromEntries(MENTAL_KEYS.map((k) => [k, t.mental[k] === before.mental[k] ? after.mental[k] : t.mental[k]])) as Terms['mental'],
-      heir: t.heir.one === before.heir.one && t.heir.many === before.heir.many ? after.heir : t.heir,
-      companion: t.companion.one === before.companion.one && t.companion.many === before.companion.many ? after.companion : t.companion,
-      classes: t.classes,
-      // Families of the new packs, plus those the GM named or added
-      families: { ...after.families, ...Object.fromEntries(Object.entries(t.families).filter(([id, n]) => before.families[id] !== n)) },
-      expCurve: t.expCurve.base === before.expCurve.base && t.expCurve.step === before.expCurve.step ? after.expCurve : t.expCurve,
-    }))
-    setPacks(next)
-  }
   const save = async () => {
     setSaving(true)
     setMessage(null)
     try {
-      await api.saveRules(packs, terms)
+      await api.saveRules([...packs], terms)
       setMessage({ text: 'Gespeichert.', good: true })
     } catch (err) {
       const problems = err instanceof ApiError ? err.problemList : []
@@ -78,7 +59,6 @@ export function RulesEditor(_: { contentVersion: number }) {
     }
   }
   const reset = () => {
-    setPacks([...current.packs])
     setTerms(structuredClone(current.terms))
     setMessage(null)
   }
@@ -120,19 +100,7 @@ export function RulesEditor(_: { contentVersion: number }) {
         )}
       </section>
 
-      <Section
-        title="Plugins"
-        help="Ein Plugin bringt Klassen, Fähigkeiten, Zähler und Namen zu den Grundregeln hinzu. Inhalte, die eines brauchen, lassen es nicht abschalten."
-      >
-        {[...availablePlugins(current.ownPlugins).values()].map((p) => (
-          <label key={p.id} className="check">
-            <input type="checkbox" checked={packs.includes(p.id)} onChange={(e) => togglePack(p.id, e.target.checked)} />
-            <span>
-              <strong>{p.name}</strong> <span className="muted">– {p.description}</span>
-            </span>
-          </label>
-        ))}
-      </Section>
+      <p className="hint">Plugins schaltest du im Reiter „Plugins“ ein und aus.</p>
 
       <Section title="Figuren" help="Wie die Kampagne Figuren nennt, überall in der Oberfläche.">
         <div className="rules-grid">

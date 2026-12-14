@@ -115,6 +115,7 @@ const quickJS = await getQuickJS()
 
 class Sandbox {
   constructor(plugin) {
+    this.file = `${plugin.id}.js`
     this.rng = () => 0.5
     this.runtime = quickJS.newRuntime()
     this.runtime.setMemoryLimit(memoryLimit)
@@ -124,7 +125,7 @@ class Sandbox {
     this.context.setProp(this.context.global, '__random', random)
     random.dispose()
     this.eval(PRELUDE, loadBudgetMs, 'prelude.js')
-    this.eval(plugin.rules || '', loadBudgetMs, `${plugin.id}.js`)
+    this.eval(plugin.rules || '', loadBudgetMs, this.file)
     this.actions = JSON.parse(this.eval('__listActions()', callBudgetMs))
     this.hooks = JSON.parse(this.eval('__hookNames()', callBudgetMs))
   }
@@ -136,7 +137,10 @@ class Sandbox {
       const e = this.context.dump(r.error)
       r.error.dispose()
       const message = typeof e === 'string' ? e : `${e?.name ?? 'Error'}: ${e?.message ?? ''}`
-      throw new Error(message.includes('interrupted') ? `Zeit überschritten (${budgetMs} ms).` : message)
+      if (message.includes('interrupted')) throw new Error(`Zeit überschritten (${budgetMs} ms).`)
+      // Where in the plugin's own script (for the editor's markers)
+      const line = new RegExp(`${this.file.replace('.', '\\.')}:(\\d+)`).exec(`${e?.stack ?? ''}${message}`)?.[1]
+      throw new Error(line ? `${message} (Zeile ${line})` : message)
     }
     const v = this.context.dump(r.value)
     r.value.dispose()

@@ -108,4 +108,16 @@ describe('Own plugins of a campaign', () => {
     expect(c.abilities.has('eigen_angst')).toBe(true)
     expect(b.db.pluginRows()).toEqual([expect.objectContaining({ id: 'eigen_moral', rules: MORALE.rules })])
   })
+
+  it('"Prüfen" stores nothing; a script that does not load is reported but does not stop saving', async () => {
+    const t = await createTestApp({ db: withFaden() })
+    const cookie = await t.gmCookie()
+    const broken = { ...MORALE, rules: 'faden.on("phaseStart", () => [])\nnope(' }
+    const check = await t.app.inject({ method: 'PUT', url: `${C}/gm/plugins/eigen_moral?check=1`, headers: { cookie }, payload: broken })
+    expect(check.json()).toMatchObject({ ok: true, scriptError: expect.stringContaining('Zeile 2') })
+    expect(t.db.pluginRows()).toEqual([])
+    const saved = await t.app.inject({ method: 'PUT', url: `${C}/gm/plugins/eigen_moral`, headers: { cookie }, payload: MORALE })
+    expect(saved.json()).toEqual({ ok: true, actions: [] })
+    expect(t.db.pluginRows()).toHaveLength(1)
+  })
 })

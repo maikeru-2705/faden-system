@@ -161,3 +161,15 @@ describe('rule scripts in a campaign', () => {
     expect(rt.session.events.some((e) => e.event.type === 'plugin/effects')).toBe(true)
   })
 })
+
+describe('checking a script for the editor', () => {
+  it('errors name the line of the plugin script', () => {
+    const p = (rules: string): Plugin => ({ id: 'eigen_t', name: 'Test', version: '1', description: '', content: {}, rules })
+    expect(checkScript(p(`faden.on('phaseStart', () => [])\nconst x = (`))).toMatchObject({ ok: false, error: expect.stringMatching(/SyntaxError.*Zeile 2/) })
+    expect(checkScript(p(`\n\nnotDefined()`))).toMatchObject({ ok: false, error: expect.stringMatching(/ReferenceError.*Zeile 3/) })
+    expect(checkScript(p(`faden.action({ id: 'go', name: 'Los', run: () => [] })`))).toMatchObject({
+      ok: true,
+      actions: [expect.objectContaining({ id: 'go' })],
+    })
+  })
+})

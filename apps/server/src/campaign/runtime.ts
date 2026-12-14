@@ -174,7 +174,7 @@ export function createCampaignRuntime(opt: RuntimeOptions) {
    * Stores (data) or deletes (null) an own plugin (GM). Its content must load together with the campaign's when it
    * is switched on; a deleted plugin is switched off, and the campaign's content must still load without it.
    */
-  const savePlugin = (id: string, data: unknown): Result => {
+  const savePlugin = (id: string, data: unknown, { checkOnly = false } = {}): Result => {
     let plugin: Plugin | null = null
     if (data !== null) {
       const parsed = parsePlugin({ ...(data && typeof data === 'object' ? data : {}), id })
@@ -193,6 +193,7 @@ export function createCampaignRuntime(opt: RuntimeOptions) {
       if (err instanceof ContentError) return { ok: false, code: 400, error: 'Das Plugin passt nicht zu den Inhalten der Kampagne.', problems: err.problems }
       throw err
     }
+    if (checkOnly) return { ok: true }
     db.writePlugin(id, plugin)
     if (packs.join() !== store.content.packs.join()) setCampaignPacks(db, packs, plugins)
     store.content = next

@@ -9,6 +9,7 @@ import { ClassesEditor } from './ClassesEditor.tsx'
 import { ExchangeEditor } from './ExchangeEditor.tsx'
 import { EffectsEditor } from './EffectsEditor.tsx'
 import { RulesEditor } from './RulesEditor.tsx'
+import { PluginsEditor } from './plugins/PluginsEditor.tsx'
 import type { MusicData } from '../../lib/useGame.ts'
 import type { GameState } from '@faden/game'
 
@@ -23,7 +24,7 @@ export function Workshop({
   state: GameState
   music: MusicData | null
 }) {
-  const [area, setArea] = useState<'maps' | 'encounters' | 'scenes' | 'abilities' | 'classes' | 'images' | 'effects' | 'exchange' | 'rules'>('maps')
+  const [area, setArea] = useState<'maps' | 'encounters' | 'scenes' | 'abilities' | 'classes' | 'images' | 'effects' | 'exchange' | 'plugins' | 'rules'>('maps')
   return (
     <div className="workshop">
       <div role="tablist" className="tab workshop-tab">
@@ -51,6 +52,9 @@ export function Workshop({
         <button role="tab" aria-selected={area === 'exchange'} onClick={() => setArea('exchange')}>
           Austausch
         </button>
+        <button role="tab" aria-selected={area === 'plugins'} onClick={() => setArea('plugins')}>
+          Plugins
+        </button>
         <button role="tab" aria-selected={area === 'rules'} onClick={() => setArea('rules')}>
           Kampagne
         </button>
@@ -69,6 +73,8 @@ export function Workshop({
         <EffectsEditor />
       ) : area === 'exchange' ? (
         <ExchangeEditor contentVersion={contentVersion} />
+      ) : area === 'plugins' ? (
+        <PluginsEditor contentVersion={contentVersion} />
       ) : area === 'rules' ? (
         <RulesEditor contentVersion={contentVersion} />
       ) : (

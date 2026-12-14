@@ -20,7 +20,7 @@ import { EXPLORATION_COMMANDS, explorationCommand, ALLOWED_IN_EXPLORATION, campH
 import { type Actor, type Result, fail, ok } from '../result.ts'
 import { type Command } from './types.ts'
 import { encounterUnits } from '../encounter/setup.ts'
-import { checkCanAct, mayControl } from './permissions.ts'
+import { checkCanAct, controllerOf, mayControl } from './permissions.ts'
 import { attack } from '../combat/attack.ts'
 import { abilityName, changePhase } from '../encounter/phases.ts'
 import { apply } from '../reducer/index.ts'
@@ -187,7 +187,7 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
       if (no) return no
       const f = c.characters.get(b.character)
       if (!f) return fail('Diese Figur gibt es nicht.')
-      const player = gameState.assignment[b.character] ?? gameState.characters[b.character]?.owner ?? null
+      const player = controllerOf(gameState, b.character)
       return ok({
         type: 'check/requested',
         request: {
@@ -343,7 +343,8 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
     }
     case 'end_phase': {
       if (!gameState.encounter) return fail('Es läuft keine Begegnung.')
-      if (actor.role !== 'gm' && gameState.phase !== 'player') return fail('Die Gegnerphase beendet die Spielleitung.')
+      // Only the GM ends a phase, so no player cuts the others' turns short (Phase 5 decision)
+      if (actor.role !== 'gm') return fail('Die Phase beendet die Spielleitung.')
       if (gameState.deployment) return fail('Erst den Kampf beginnen.')
       return ok(...changePhase(c, gameState, rng))
     }
@@ -374,6 +375,13 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
           ...(p.note ? { note: p.note } : {}),
         })
       }
+      // Free checks: players roll only for figures they control; the name comes from the content, not from the client
+      let who = b.who
+      if (actor.role !== 'gm') {
+        const f = b.character ? c.characters.get(b.character) : undefined
+        if (!f || controllerOf(gameState, f.id) !== actor.id) return fail('Proben würfelst du nur für deine eigenen Figuren.')
+        who = f.name.split(' ')[0]!
+      }
       const chance = probeChance({
         value: b.number,
         difficulty: b.difficulty,
@@ -385,7 +393,7 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
       return ok({
         type: 'check',
         from: actor.name,
-        who: b.who,
+        who,
         value: b.value,
         chance,
         roll: r.roll,

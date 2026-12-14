@@ -45,7 +45,10 @@ export type Command =
   | { type: 'gm_unit'; id: string; patch: Extract<GameEvent, { type: 'gm/unit' }>['patch'] }
   | {
       type: 'check'
+      /** Display name of the figure (the server uses the character's name for players) */
       who: string
+      /** The figure rolling a free check; required for players */
+      character?: string
       value: string
       number: number
       difficulty: Difficulty

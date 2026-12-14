@@ -76,7 +76,7 @@ Abgeleitet aus **Anlage** (bei der Erschaffung gewählt, fest) + **Klassenbonus*
 - **Echter Treffer (E-04):** Die Engine zieht eine Zufallszahl 1–100; Treffer, wenn ≤ Trefferchance. Bei Treffer zweiter Wurf 1–100 für Krit, Krit wenn ≤ Krit-Chance. Keine Kurve.
 - **Effektivität:** Mt wird ×2 genommen (×3 bei „super-effektiv“). Nicht stapelbar, der höchste gilt. Siehe [03](03-waffen-gegenstaende-faehigkeiten.md).
 - **Schadensmultiplikatoren werden addiert** und auf den Schaden nach Abzug der Verteidigung angewendet, dann abgerundet: Krit +2 (also ×3), Schwert-Nachsetzen +0,2. Ein kritisches Schwert-Nachsetzen macht also ×3,2.
-- **Mindestschaden:** Äxte machen bei Treffer mindestens 5 Schaden (vor Multiplikatoren).
+- **Mindestschaden:** Äxte machen bei Treffer mindestens 5 Schaden (vor Multiplikatoren). Der Mindestschaden gilt nach dem Halbieren durch *Körperlos*: auch gegen körperlose Gegner landen mindestens 5.
 - **Grenzen:** Boni durch Verbündete auf einen Basiswert höchstens +10 (positive und negative Boni werden vorher verrechnet). Direkte Boni auf Kampfwerte (z. B. „+20 Ausweichen im Wald“) sind davon nicht betroffen.
 
 > Entscheidung zu einem Quellenwiderspruch: In den Quellen werden +4 und +5 als Nachsetz-Schwelle genannt. **Wir nehmen +4.**
@@ -116,7 +116,7 @@ Ablauf: A trifft (17, Soldat 13 HP) → Soldat kontert (11) → A setzt nach (Sc
 
 ### 3.1 Phasen (E-06)
 Eine **Runde** besteht aus:
-1. **Spielerphase:** Alle Helden und spielergeführten Begleiter handeln, **in beliebiger Reihenfolge**, die die Gruppe frei abspricht. Jede Einheit handelt einmal. Die Phase endet, wenn alle Einheiten gehandelt haben oder die Gruppe „Phase beenden“ wählt.
+1. **Spielerphase:** Alle Helden und spielergeführten Begleiter handeln, **in beliebiger Reihenfolge**, die die Gruppe frei abspricht. Jede Einheit handelt einmal. Die Phase endet, wenn die SL sie beendet, sobald alle Einheiten gehandelt haben oder die Gruppe fertig ist. Nur die SL beendet Phasen, damit niemand den anderen versehentlich den Zug abschneidet.
 2. **SL-Begleiter** (z. B. Lio und Jorin, wenn die SL sie führt) handeln am Ende der Spielerphase.
 3. **Gegnerphase:** Alle Gegner handeln; die SL zieht, die Engine schlägt vor (E-07).
 4. **Drittparteiphase** (optional): neutrale oder dritte Fraktionen, z. B. Willenlose, die gerade niemandem gehorchen.

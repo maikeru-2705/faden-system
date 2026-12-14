@@ -3,7 +3,7 @@ import { useCommand, useNotify } from '../../lib/gameContext.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { SKILL_BONUS, SKILLS, characterUnit, characterMental } from '@faden/content'
 import type { Difficulty } from '@faden/rules'
-import { requestedCheck, skillsOf, type StoredEvent, type GameState } from '@faden/game'
+import { controllerOf, requestedCheck, skillsOf, type StoredEvent, type GameState } from '@faden/game'
 import type { Presence } from '../../lib/useGame.ts'
 import type { Me } from '../../lib/api.ts'
 import { describe, contentFor } from '../../lib/content.ts'
@@ -88,7 +88,7 @@ function CheckForm({ state: gameState, me }: Omit<Props, 'log' | 'presence'>) {
   const command = useCommand()
   const message = useNotify()
   const c = contentFor(gameState)
-  const own = [...c.characters.values()].filter((f) => me.role === 'gm' || gameState.assignment[f.id] === me.id)
+  const own = [...c.characters.values()].filter((f) => me.role === 'gm' || controllerOf(gameState, f.id) === me.id)
   const [character, setCharacter] = useState(own[0]?.id ?? '')
   const [value, setValue] = useState('wisdom')
   const [difficulty, setDifficulty] = useState<Difficulty>('normal')
@@ -159,6 +159,7 @@ function CheckForm({ state: gameState, me }: Omit<Props, 'log' | 'presence'>) {
           message(
             await command({
               type: 'check',
+              character,
               who: c.characters.get(character)!.name.split(' ')[0]!,
               value: STATS.find(([k]) => k === value)![1],
               number: num,

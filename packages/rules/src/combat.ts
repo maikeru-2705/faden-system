@@ -163,9 +163,10 @@ function side(a: Prepared, d0: Prepared): SideCalc {
   const status = a.skills.onHit
     .map((s) => ({ status: s.status, levels: s.levels, chance: statusChance(a.unit, d.unit, s, protValue, d.skills.rules.immovable) }))
     .filter((s): s is StatusChance => s.chance !== null)
-  const raw = Math.max(minDamage, floor((Math.max(atk - prot, 0) * percent) / 100), 0)
+  const raw = floor((Math.max(atk - prot, 0) * percent) / 100)
   return {
-    damage: half ? floor(raw / 2) : raw,
+    // Minimum damage is a floor on what lands, so it also holds against incorporeal targets (Phase 5 decision)
+    damage: Math.max(minDamage, half ? floor(raw / 2) : raw, 0),
     ...(status.length ? { status } : {}),
     hit: clamp(hitRate(a.unit) - avoid(d.unit), 0, 100),
     crit: clamp(critRate(a.unit) - critAvoid(d.unit), 0, 100),
@@ -314,9 +315,9 @@ export function resolveCombat(attacker: CombatUnit, defender: CombatUnit, distan
         crit = critRoll <= s.crit
       }
       const extra = artProc && s.artProc ? s.artProc.atk : 0
-      const raw = (prot: number) => Math.max(s.minDamage, floor((Math.max(s.atk + extra - prot, 0) * s.percent) / 100), 0)
+      const raw = (prot: number) => floor((Math.max(s.atk + extra - prot, 0) * s.percent) / 100)
       const beforeHalving = procs.includes('halve_defense') ? raw(floor(s.prot / 2)) : extra ? raw(s.prot) : null
-      const base = beforeHalving === null ? s.damage : s.half ? floor(beforeHalving / 2) : beforeHalving
+      const base = beforeHalving === null ? s.damage : Math.max(s.minDamage, s.half ? floor(beforeHalving / 2) : beforeHalving, 0)
       const multiplier =
         1 +
         (step.followUp ? followUpBonusOf(weapon) : 0) +

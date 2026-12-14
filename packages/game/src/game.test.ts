@@ -150,7 +150,9 @@ describe('Phases, on the ground, healing', () => {
   it('phase change resets the turns of the new side and counts rounds', () => {
     let { state: gameState } = game([...act1, [ANNA, { type: 'wait', id: 'figur:ysolde' }]])
     expect(gameState.units['figur:ysolde']!.hasActed).toBe(true)
-    gameState = game([[ANNA, { type: 'end_phase' }]], seededRng(1), gameState).state
+    // Only the GM ends a phase (Phase 5 decision)
+    expect(executeCommand(c, gameState, ANNA, { type: 'end_phase' }, seededRng(1))).toMatchObject({ ok: false })
+    gameState = game([[GM_ROLE, { type: 'end_phase' }]], seededRng(1), gameState).state
     expect(gameState.phase).toBe('enemy')
     expect(executeCommand(c, gameState, ANNA, { type: 'end_phase' }, seededRng(1))).toMatchObject({ ok: false })
     gameState = game([[GM_ROLE, { type: 'end_phase' }]], seededRng(1), gameState).state
@@ -200,8 +202,20 @@ describe('Phases, on the ground, healing', () => {
 
 describe('Checks and chat', () => {
   it('check rolls and reports the chance', () => {
-    const r = executeCommand(c, emptyState(), ANNA, { type: 'check', who: 'Ysolde', value: 'Wunsch', number: 31, difficulty: 'hard' }, scriptedRng([50]))
+    const r = executeCommand(c, emptyState(), GM_ROLE, { type: 'check', who: 'Ysolde', value: 'Wunsch', number: 31, difficulty: 'hard' }, scriptedRng([50]))
     expect(r).toMatchObject({ ok: true, events: [{ type: 'check', chance: 72, roll: 50, success: true }] })
+  })
+
+  it('players roll free checks only for their own figures; the name comes from the content (Phase 5 decision)', () => {
+    const s = game([[GM_ROLE, { type: 'assign', character: 'ysolde', player: 'p1' }]]).state
+    const check = { type: 'check', who: 'Ysolde', value: 'Wunsch', number: 31, difficulty: 'hard' } as const
+    expect(executeCommand(c, s, ANNA, check, scriptedRng([50])).ok).toBe(false)
+    expect(executeCommand(c, s, ANNA, { ...check, character: 'bram' }, scriptedRng([50])).ok).toBe(false)
+    expect(executeCommand(c, s, BEN, { ...check, character: 'ysolde' }, scriptedRng([50])).ok).toBe(false)
+    expect(executeCommand(c, s, ANNA, { ...check, character: 'ysolde', who: 'Jemand' }, scriptedRng([50]))).toMatchObject({
+      ok: true,
+      events: [{ type: 'check', who: 'Ysolde', chance: 72 }],
+    })
   })
 
   it('Chat: empty messages are rejected; players may only write to the GM or whispering (E-103)', () => {

@@ -94,7 +94,7 @@ Reiter **SL** → Name eintragen → **Link erstellen** → **Kopieren** → den
    - Die **Gegnerphase** schlägt Fähigkeiten und Gambits vor, wenn sie mehr bringen als ein Angriff; Bosse mit zwei Zügen handeln bei „Alle ausführen“ zweimal.
    - SL: im SL-Reiter unter „Eingreifen“ kann jede Einheit einen Gegenstand bekommen (z. B. die Erben im One-Shot).
    - **Omnis (Finale des One-Shots, E-124):** Er verliert nie HP; seine **Kreise** stehen im Statusbild, in der Hinweiskarte und unter „Eingreifen“. Jeder kann ihn von jedem Feld angreifen, er kontert nie. Bis zur Wende sind die Kreise versiegelt: **Siegel lösen**. Spricht ein Erbe einen wahren Satz: Erben wählen, **Kreis brechen**. Unter „Eingreifen“ → **Gambit ankündigen** legt die nächste Seite fest; die Felder leuchten gold für alle. Unter „Runde“ → **Angekündigt** führst du sie in der Gegnerphase aus (oder verwirfst sie). Das Ziel „Insel 5“ zählt erst, wenn alle Kreise gebrochen sind.
-7. **Protokoll:** jeder Wurf, Chat (SL auch verdeckt), **Probe würfeln** mit angezeigter Chance.
+7. **Protokoll:** jeder Wurf, Chat (SL auch verdeckt), **Probe würfeln** mit angezeigter Chance. Spieler würfeln Proben nur für ihre eigenen Figuren, die SL für alle.
 8. SL-Werkzeuge bei gewählter Einheit (Unterreiter „Eingreifen“): HP und Erstarrung setzen, versetzen, Zug zurückgeben, zu Boden schicken / aufstehen lassen, vom Feld nehmen, Verstärkung aufs Feld. **Letzten Schritt zurücknehmen** macht das letzte Ereignis rückgängig.
 
 Neu laden oder Verbindungsabbruch ist harmlos: Der Stand kommt vollständig vom Server zurück. Auch ein Neustart des Servers verliert nichts.

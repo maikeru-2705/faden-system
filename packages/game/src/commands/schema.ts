@@ -117,6 +117,7 @@ const commands = [
   c('gm_unit', { id, patch: unitPatch }),
   c('check', {
     who: id,
+    character: id.optional(),
     value: id,
     number: int,
     difficulty,

@@ -132,3 +132,27 @@ describe('personal lines (E-123)', () => {
     expect(r.strikes[0]!.targetHpAfter).toBe(1)
   })
 })
+
+describe('minimum damage against incorporeal targets (Phase 5 decision)', () => {
+  // Axe with minimum damage 5 against a target whose defense swallows almost everything
+  const axe: CombatUnit = {
+    name: 'Axt',
+    stats: stats({ str: 4, dex: 20 }),
+    weapon: weapon({ type: 'axe', mt: 4, hit: 100, wt: 0, minDamage: 5 }),
+    movement: 'infantry',
+    tags: [],
+  }
+  const wall = { name: 'Geist', stats: stats({ def: 7 }), weapon: null, movement: 'infantry', tags: [] } as unknown as CombatUnit
+  const ghost = { ...wall, effects: [{ type: 'rule', rule: 'incorporeal' }] } as unknown as CombatUnit
+
+  it('the minimum holds after halving', () => {
+    expect(forecast(axe, wall, 1).attacker.damage).toBe(5)
+    expect(forecast(axe, ghost, 1).attacker.damage).toBe(5)
+  })
+
+  it('above the minimum, incorporeal still halves', () => {
+    const strong = { ...axe, stats: stats({ str: 23, dex: 20 }) } // 27 − 7 = 20
+    expect(forecast(strong, wall, 1).attacker.damage).toBe(20)
+    expect(forecast(strong, ghost, 1).attacker.damage).toBe(10)
+  })
+})

@@ -39,6 +39,8 @@ import { SceneDisplay } from './Scenes.tsx'
 import { CheckRequests } from './CheckRequests.tsx'
 import { loadSounds, sfx } from '../audio/sfx.ts'
 import { Icon, type IconName } from '../../components/Icon.tsx'
+import { EmptyState } from '../../components/EmptyState.tsx'
+import { Help } from '../../components/Help.tsx'
 import { SettingsDialog } from '../settings/SettingsDialog.tsx'
 import { inFormField, useKeyLayer } from '../../hooks/useKeyLayer.ts'
 import { isUnitImageKey } from '@faden/shared'
@@ -484,18 +486,29 @@ export function Game({ game }: { game: GameStatus }) {
                     {...(mayView(selected) ? { details: () => setDetails(selected.id) } : {})}
                   />
                 ) : (
-                  <section className="panel empty-hint">
-                    <Icon name="map" size={28} />
-                    <p className="hint">
-                      {free
-                        ? 'Erkundung: Eine eigene Figur anklicken, dann ein Feld – ohne Züge. Danach ist sie abgewählt; für den nächsten Zug wieder anklicken. Türen und Truhen öffnet ihr in der Leiste oben, wenn ihr daneben steht.'
-                        : gameState.map
-                          ? 'Eine eigene Einheit anklicken: Blau zeigt, wohin sie kann, Rot, wen sie erreicht. Nach dem Ziehen erscheinen die Befehle neben ihr; noch einmal anklicken öffnet sie an Ort und Stelle.'
-                          : isGm
-                            ? 'Im Reiter „SL“ Spieler einladen, Erben zuteilen und eine Begegnung starten.'
-                            : 'Warte, bis die Spielleitung die Begegnung startet.'}
-                    </p>
-                  </section>
+                  <EmptyState icon="map">
+                    {free ? (
+                      <>
+                        Eigene Figur anklicken, dann ein Feld.{' '}
+                        <Help>
+                          Erkundung läuft ohne Züge. Nach dem Schritt ist die Figur abgewählt. Türen und Truhen öffnet ihr in der Leiste oben, wenn ihr daneben
+                          steht.
+                        </Help>
+                      </>
+                    ) : gameState.map ? (
+                      <>
+                        Eigene Einheit anklicken.{' '}
+                        <Help>
+                          Blau zeigt, wohin sie kann, Rot, wen sie erreicht. Nach dem Ziehen erscheinen die Befehle neben ihr; noch einmal anklicken öffnet sie
+                          an Ort und Stelle.
+                        </Help>
+                      </>
+                    ) : isGm ? (
+                      'Im Reiter „SL“ Spieler einladen und eine Begegnung starten.'
+                    ) : (
+                      'Warte, bis die Spielleitung die Begegnung startet.'
+                    )}
+                  </EmptyState>
                 ))}
               {tab === 'log' && me && <LogPanel state={gameState} log={game.log} me={me} presence={game.presence} />}
               {tab === 'gm' && isGm && (

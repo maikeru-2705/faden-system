@@ -7,6 +7,7 @@ import type { MusicData } from '../../lib/useGame.ts'
 import { mmss, useMusicPlayback } from './useMusicPlayback.ts'
 import { useKeyLayer } from '../../hooks/useKeyLayer.ts'
 import { useDialogFocus } from '../../hooks/useDialogFocus.ts'
+import { Icon } from '../../components/Icon.tsx'
 
 const SUGGESTIONS = ['Kampf', 'Boss', 'Erkundung', 'Lager', 'Stimmung', 'Spannung']
 
@@ -28,61 +29,44 @@ export function MusicBar({ music, clockOffset, isGm, musicCommand }: Props) {
     <div className="music-strip" role="group" aria-label="Musik">
       {w.blocked && w.running && (
         <button className="tone-on" onClick={w.tonAn}>
-          🔊 Ton an
+          <Icon name="volume" size={16} /> Ton an
         </button>
       )}
-      <span className={`music-title ${w.running ? 'running' : ''}`} title={w.title ? `${w.title.name} (${w.title.list})` : 'Keine Musik'}>
-        ♪ {w.title ? w.title.name : 'Stille'}
-        {w.title && !w.running ? ' (Pause)' : ''}
-      </span>
       {isGm && (
-        <>
-          <button
-            className="symbol"
-            aria-label={w.running ? 'Pause' : 'Abspielen'}
-            title={w.running ? 'Pause' : 'Abspielen'}
-            onClick={() => off({ kind: w.running ? 'pause' : 'resume' })}
-          >
-            {w.running ? '❚❚' : '▶'}
-          </button>
-          <button
-            className="symbol"
-            aria-label="Nächster Titel"
-            title="Nächster Titel"
-            onClick={() => off({ kind: 'next' })}
-            disabled={music.title.length === 0}
-          >
-            ⏭
-          </button>
-        </>
+        <button
+          className="symbol"
+          aria-label={w.running ? 'Pause' : 'Abspielen'}
+          title={w.running ? 'Pause' : 'Abspielen'}
+          onClick={() => off({ kind: w.running ? 'pause' : 'resume' })}
+        >
+          <Icon name={w.running ? 'pause' : 'play'} size={16} />
+        </button>
       )}
-      <button
-        className="symbol"
-        aria-label={w.muted ? 'Ton einschalten' : 'Stumm schalten'}
-        title={w.muted ? 'Ton einschalten' : 'Stumm'}
-        onClick={() => w.setMuted(!w.muted)}
-      >
-        {w.muted || w.volume === 0 ? '🔇' : '🔈'}
-      </button>
-      <input
-        className="volume"
-        type="range"
-        min={0}
-        max={1}
-        step={0.05}
-        value={w.volume}
-        onChange={(e) => {
-          w.setVolume(Number(e.target.value))
+      {isGm ? (
+        <button
+          className={`music-title ${w.running ? 'running' : ''}`}
+          onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
+          title={w.title ? `${w.title.name} (${w.title.list}) – Musik verwalten` : 'Musik verwalten'}
+        >
+          <Icon name="music" size={14} /> {w.title ? w.title.name : 'Stille'}
+          {w.title && !w.running ? ' (Pause)' : ''}
+        </button>
+      ) : (
+        <span className={`music-title ${w.running ? 'running' : ''}`} title={w.title ? `${w.title.name} (${w.title.list})` : 'Keine Musik'}>
+          <Icon name="music" size={14} /> {w.title ? w.title.name : 'Stille'}
+        </span>
+      )}
+      <VolumePopover
+        muted={w.muted || w.volume === 0}
+        volume={w.volume}
+        setMuted={w.setMuted}
+        setVolume={(v) => {
+          w.setVolume(v)
           if (w.muted) w.setMuted(false)
         }}
-        aria-label="Lautstärke (nur für dich)"
-        title="Lautstärke (nur für dich)"
+        next={isGm && music.title.length > 0 ? () => off({ kind: 'next' }) : null}
       />
-      {isGm && (
-        <button onClick={() => setOpen(true)} aria-haspopup="dialog">
-          Musik …
-        </button>
-      )}
       {open && isGm && (
         <MusicWindow
           music={music}
@@ -94,6 +78,67 @@ export function MusicBar({ music, clockOffset, isGm, musicCommand }: Props) {
           repeat={z.repeat}
           random={z.random}
         />
+      )}
+    </div>
+  )
+}
+
+/** Volume (only for this browser) and, for the GM, the next track – behind one button to keep the header calm. */
+function VolumePopover({
+  muted,
+  volume,
+  setMuted,
+  setVolume,
+  next,
+}: {
+  muted: boolean
+  volume: number
+  setMuted: (m: boolean) => void
+  setVolume: (v: number) => void
+  next: (() => void) | null
+}) {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useKeyLayer(
+    (e) => {
+      if (e.key !== 'Escape') return false
+      setOpen(false)
+      return true
+    },
+    { level: 'panel', active: open },
+  )
+  useEffect(() => {
+    if (!open) return
+    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
+    document.addEventListener('pointerdown', away)
+    return () => document.removeEventListener('pointerdown', away)
+  }, [open])
+  return (
+    <div className="music-volume" ref={box}>
+      <button className="symbol" aria-label="Lautstärke" title="Lautstärke" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name={muted ? 'mute' : 'volume'} size={16} />
+      </button>
+      {open && (
+        <div className="music-volume-popover" role="group" aria-label="Lautstärke">
+          <button className="symbol quiet" aria-label={muted ? 'Ton einschalten' : 'Stumm schalten'} onClick={() => setMuted(!muted)}>
+            <Icon name={muted ? 'mute' : 'volume'} size={16} />
+          </button>
+          <input
+            className="volume"
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={volume}
+            onChange={(e) => setVolume(Number(e.target.value))}
+            aria-label="Musiklautstärke (nur für dich)"
+          />
+          {next && (
+            <button className="symbol quiet" aria-label="Nächster Titel" title="Nächster Titel" onClick={next}>
+              <Icon name="skip" size={16} />
+            </button>
+          )}
+        </div>
       )}
     </div>
   )

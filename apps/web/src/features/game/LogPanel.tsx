@@ -8,6 +8,13 @@ import type { Presence } from '../../lib/useGame.ts'
 import type { Me } from '../../lib/api.ts'
 import { describe, contentFor } from '../../lib/content.ts'
 
+type Filter = 'all' | 'combat' | 'chat'
+const FILTERS: Array<[Filter, string]> = [
+  ['all', 'Alle'],
+  ['combat', 'Würfe'],
+  ['chat', 'Chat'],
+]
+
 interface Props {
   state: GameState
   log: StoredEvent[]
@@ -21,19 +28,29 @@ export function LogPanel({ state: gameState, log, me, presence }: Props) {
   const [text, setText] = useState('')
   /** '' = to everyone, 'gm' = GM only, otherwise player ID (whisper, E-103). */
   const [an, setAn] = useState('')
+  const [filter, setFilter] = useState<Filter>('all')
   const others = presence.player.filter((p) => !p.revoked && p.id !== me.id)
   const end = useRef<HTMLLIElement | null>(null)
   // Block body: scrollIntoView returns a promise in new browsers, which React would otherwise call as cleanup
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'nearest' })
-  }, [log.length])
+  }, [log.length, filter])
 
   return (
     <div className="log-panel">
+      <nav className="log-filter" aria-label="Protokoll filtern">
+        {FILTERS.map(([k, name]) => (
+          <button key={k} className="quiet" aria-pressed={filter === k} onClick={() => setFilter(k)}>
+            {name}
+          </button>
+        ))}
+      </nav>
       <ol className="log" aria-live="polite">
         {log.map((e) => {
           const ev = e.event
-          const kind = ev.type === 'chat' ? (ev.gmOnly || ev.on ? 'chat hidden' : 'chat') : ev.type === 'combat' || ev.type === 'check' ? 'throw' : 'system'
+          const group: Filter = ev.type === 'chat' ? 'chat' : ev.type === 'combat' || ev.type === 'check' ? 'combat' : 'all'
+          if (filter !== 'all' && group !== filter) return null
+          const kind = ev.type === 'chat' ? (ev.gmOnly || ev.on ? 'chat hidden' : 'chat') : group === 'combat' ? 'throw' : 'system'
           return (
             <li key={e.seq} className={kind}>
               {ev.type === 'chat' && <strong>{ev.from}: </strong>}
@@ -44,7 +61,7 @@ export function LogPanel({ state: gameState, log, me, presence }: Props) {
         <li ref={end} aria-hidden="true" />
       </ol>
       <form
-        className="line-row"
+        className="line-row log-chat"
         onSubmit={async (ev) => {
           ev.preventDefault()
           if (!text.trim()) return

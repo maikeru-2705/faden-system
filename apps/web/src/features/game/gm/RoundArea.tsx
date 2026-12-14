@@ -2,14 +2,10 @@
 import type { Command, GameState } from '@faden/game'
 import { Icon } from '../../../components/Icon.tsx'
 import { Announcements, EnemyTurn, OutcomeControls, Victory, Reinforcement } from './EncounterControls.tsx'
+import { EmptyState } from '../../../components/EmptyState.tsx'
 
 export function RoundArea({ state: gameState, execute, undo: undoStep }: { state: GameState; execute: (x: Command) => Promise<void>; undo: () => void }) {
-  if (!gameState.encounter)
-    return (
-      <section className="panel empty-hint">
-        <p className="hint">Kein Kampf läuft. Unter „Begegnung“ einen starten oder unter „Erkundung“ auf der Karte beginnen.</p>
-      </section>
-    )
+  if (!gameState.encounter) return <EmptyState icon="wait">Kein Kampf läuft. Unter „Begegnung“ einen starten.</EmptyState>
   return (
     <>
       {(gameState.announcements?.length ?? 0) > 0 && (

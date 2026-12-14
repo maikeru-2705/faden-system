@@ -3,6 +3,7 @@ import type { GameState, Command, MusicAction } from '@faden/game'
 import { useState } from 'react'
 import { content } from '../../../lib/content.ts'
 import type { Presence } from '../../../lib/useGame.ts'
+import { EmptyState } from '../../../components/EmptyState.tsx'
 
 /** Show scenes (E-102): choose a scene, to everyone or individual players, optionally with music. */
 export function SceneControls({
@@ -20,12 +21,7 @@ export function SceneControls({
   const [scene, setScene] = useState(gameState.scene?.id ?? ids[0] ?? '')
   const [an, setAn] = useState<string[]>([])
   const s = content.scenes.get(scene)
-  if (ids.length === 0)
-    return (
-      <section className="panel empty-hint">
-        <p className="hint">Noch keine Szenen. In der Werkstatt unter „Szenen“ anlegen.</p>
-      </section>
-    )
+  if (ids.length === 0) return <EmptyState icon="eye">Noch keine Szenen. In der Werkstatt unter „Szenen“ anlegen.</EmptyState>
   return (
     <section className="panel">
       <h2>Szene zeigen</h2>

@@ -20,6 +20,43 @@
 .music-title.running {
   color: var(--ink);
 }
+button.music-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.85rem;
+}
+button.music-title:hover {
+  color: var(--gold-light);
+}
+.music-volume {
+  position: relative;
+  display: flex;
+}
+.music-volume > button {
+  border-color: transparent;
+  background: transparent;
+}
+.music-volume-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r2);
+  box-shadow: var(--shadow-up);
+}
+.music-volume-popover input.volume {
+  width: 140px;
+}
 button.symbol {
   padding: 2px 8px;
   min-width: 32px;

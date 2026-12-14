@@ -2,6 +2,7 @@
 import { thisPhaseEnd, hasStatus, withStatus, nextPhaseEnd, STATUS_NAME, type Command, type UnitState, type GameState, type StatusKind } from '@faden/game'
 import { BarrierTool, Announce } from './EncounterControls.tsx'
 import { GiveItem } from './ExplorationControls.tsx'
+import { EmptyState } from '../../../components/EmptyState.tsx'
 
 const STATUSES: StatusKind[] = ['rooted', 'incapacitated', 'burdened', 'marked', 'empowered']
 
@@ -18,12 +19,7 @@ export function InterveneArea({
   relocate: boolean
   setRelocate: (v: boolean) => void
 }) {
-  if (!selection)
-    return (
-      <section className="panel empty-hint">
-        <p className="hint">Eine Einheit auf der Karte anklicken: HP, Erstarrung, Versetzen, Zug zurückgeben, Gegenstände.</p>
-      </section>
-    )
+  if (!selection) return <EmptyState icon="person">Eine Einheit auf der Karte anklicken.</EmptyState>
   return (
     <section className="panel">
       <h2>Eingreifen: {selection.name}</h2>

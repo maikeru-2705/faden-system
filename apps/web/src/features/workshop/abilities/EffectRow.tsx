@@ -131,6 +131,48 @@ export function EffectRow({ e, onChange, onDelete }: { e: Effect; onChange: (e: 
         </>
       )
       break
+    case 'aura':
+    case 'per_nearby': {
+      const target = e.type === 'aura' ? e.target : e.who
+      const setTarget = (t: 'allies' | 'enemy') => onChange(e.type === 'aura' ? { ...e, target: t } : { ...e, who: t })
+      tiles = (
+        <>
+          <div className="line-row wrap">
+            <label>
+              {e.type === 'aura' ? 'Wirkt auf' : 'Zählt'}
+              <select value={target} onChange={(x) => setTarget(x.target.value as 'allies' | 'enemy')}>
+                <option value="allies">Verbündete</option>
+                <option value="enemy">Gegner</option>
+              </select>
+            </label>
+            {num(e.radius, (v) => onChange({ ...e, radius: Math.max(1, v) }), 'bis Felder')}
+            {e.type === 'per_nearby' && num(e.max, (v) => onChange({ ...e, max: v > 0 ? v : undefined }), 'höchstens (0 = ohne)')}
+            {e.type === 'aura' && (
+              <label className="check">
+                <input type="checkbox" checked={!!e.self} onChange={(x) => onChange({ ...e, self: x.target.checked || undefined })} />
+                auch die Figur selbst
+              </label>
+            )}
+          </div>
+          <p className="muted small">
+            {e.type === 'aura'
+              ? 'Wirkt dauerhaft auf alle in Reichweite, auch wenn die Figur selbst nicht kämpft. Negative Werte schwächen.'
+              : 'Wirkt auf die Figur selbst: einmal je Einheit in Reichweite (nicht sie selbst, nicht am Boden).'}
+          </p>
+          <div className="line-row wrap">
+            {BONUS.map(([key, n]) => (
+              <span key={key}>{num(e.bonus?.[key], (v) => onChange({ ...e, bonus: withoutZero({ ...e.bonus, [key]: v }) }), n)}</span>
+            ))}
+          </div>
+          <div className="line-row wrap">
+            {STAT_KEYS.map((s) => (
+              <span key={s}>{num(e.stats?.[s], (v) => onChange({ ...e, stats: withoutZero({ ...e.stats, [s]: v }) }), STAT_LABEL[s])}</span>
+            ))}
+          </div>
+        </>
+      )
+      break
+    }
     case 'range':
       tiles = (
         <div className="line-row">

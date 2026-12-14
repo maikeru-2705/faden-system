@@ -27,6 +27,16 @@ export const EFFECT_NAME: Record<(typeof PROC_EFFECTS)[number], string> = {
   survive: 'überlebt einen tödlichen Treffer mit 1 HP',
 }
 const signed = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n)}`
+/** Combat bonuses, stats and Mov as one list, e.g. "Treffer +10, Def −2". */
+function valuesText(bonus: Partial<Record<string, number>> = {}, stats: Partial<Record<string, number>> = {}, mov?: number): string {
+  return [
+    ...BONUS.filter(([k]) => bonus[k]).map(([k, n]) => `${n} ${signed(bonus[k]!)}`),
+    ...Object.entries(stats)
+      .filter(([, v]) => v)
+      .map(([k, v]) => `${STAT_LABEL[k as keyof typeof STAT_LABEL] ?? k} ${signed(v!)}`),
+    ...(mov ? [`Mov ${signed(mov)}`] : []),
+  ].join(', ')
+}
 /** Condition as text, e.g. “When attacking with a sword”. */
 export function conditionText(b: Extract<Effect, { type: 'combat' }>['condition']): string {
   if (!b) return ''
@@ -97,6 +107,16 @@ export function effectText(e: Effect): string {
       ]
         .filter(Boolean)
         .join(', ')
+    case 'aura': {
+      const who = e.target === 'allies' ? 'Verbündete' : 'Gegner'
+      const where = e.radius === 1 ? `Benachbarte ${who}` : `${who} bis ${e.radius} Felder entfernt`
+      return `${where}${e.self ? ' und die Figur selbst' : ''}: ${valuesText(e.bonus, e.stats, e.mov)}`
+    }
+    case 'per_nearby': {
+      const who = e.who === 'allies' ? 'Verbündetem' : 'Gegner'
+      const where = e.radius === 1 ? `Je benachbartem ${who}` : `Je ${who} bis ${e.radius} Felder entfernt`
+      return `${where}: ${valuesText(e.bonus, e.stats)}${e.max ? ` (höchstens ${e.max}×)` : ''}`
+    }
     case 'action':
       return 'Aktion (die SL handhabt die Wirkung)'
     default:

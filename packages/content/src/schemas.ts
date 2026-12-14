@@ -292,6 +292,14 @@ export const EffectSchema = z
       self: z.boolean().optional(),
       chance: chanceSchema.optional(),
     }),
+    z.object({
+      type: z.literal('per_nearby'),
+      radius: z.number().int().min(1),
+      who: z.enum(['allies', 'enemy']),
+      bonus: combatBonus.optional(),
+      stats: statsPartial.optional(),
+      max: z.number().int().min(1).optional(),
+    }),
     z.object({ type: z.literal('per_victory'), stats: statsPartial, max: z.number().int().min(1) }),
     z.object({
       type: z.literal('on_hit'),

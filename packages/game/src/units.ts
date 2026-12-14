@@ -109,7 +109,10 @@ export function aurasBonus(c: Content, gameState: GameState, id: string, tags: r
   return aurasEffect(c, gameState, id, tags).bonus
 }
 
-/** Everything auras do to a unit: combat bonuses, Mov, status protection (E-83, E-99). `selbst`: also affects the source. */
+/**
+ * Everything the units around do to a unit: auras of others (combat bonuses, stats, Mov, status protection; E-83, E-99;
+ * `self`: also affects the source) and its own "per unit nearby" effects.
+ */
 export function aurasEffect(c: Content, gameState: GameState, id: string, tags: readonly string[]) {
   const e = gameState.units[id]!
   const out = { bonus: {} as Partial<CombatBonus>, stats: {} as Partial<Stats>, mov: 0, protection: { minus: 0, immune: [] as string[] } }
@@ -131,6 +134,17 @@ export function aurasEffect(c: Content, gameState: GameState, id: string, tags: 
       out.protection.immune.push(...(fx.protection?.immune ?? []))
     }
   }
+  if (e.active && !e.downed)
+    for (const fx of baseUnitOf(c, e).effects ?? []) {
+      if (fx.type !== 'per_nearby') continue
+      const near = Object.values(gameState.units).filter(
+        (q) => q.id !== id && q.active && !q.downed && (fx.who === 'allies' ? q.side === e.side : q.side !== e.side) && manhattan(q, e) <= fx.radius,
+      ).length
+      const n = fx.max === undefined ? near : Math.min(near, fx.max)
+      if (!n) continue
+      for (const [k, v] of Object.entries(fx.bonus ?? {}) as [keyof CombatBonus, number][]) out.bonus[k] = (out.bonus[k] ?? 0) + v * n
+      for (const [k, v] of Object.entries(fx.stats ?? {}) as [keyof Stats, number][]) out.stats[k] = (out.stats[k] ?? 0) + v * n
+    }
   return out
 }
 

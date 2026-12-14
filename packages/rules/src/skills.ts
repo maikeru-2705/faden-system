@@ -99,6 +99,11 @@ export type SkillEffect =
       /** Applies only if the roll at the start of the own phase succeeds; lasts until the next ("Regieanweisung", E-123). */
       chance?: Chance
     }
+  /**
+   * Per unit nearby: for each ally (or enemy) within `radius` tiles – not counting the unit itself, nor units
+   * on the ground – the bonus and stats apply once more, for at most `max` units ("Rudeltaktik").
+   */
+  | { type: 'per_nearby'; radius: number; who: 'allies' | 'enemy'; bonus?: Partial<CombatBonus>; stats?: Partial<Stats>; max?: number }
   /** Per defeated enemy in this encounter ("Beschleunigen", "Teufelsglück"), at most `max` per stat. */
   | { type: 'per_victory'; stats: Partial<Stats>; max: number }
   | { type: 'movement'; mov?: number; remainingMove?: number; klettern?: boolean }
@@ -140,7 +145,7 @@ export type Chance = { value: StatKey; factor: number } | { fixed: number }
 export const COMBAT_EVALUATED: ReadonlySet<SkillEffect['type']> = new Set(['combat', 'rule', 'trigger', 'range', 'on_hit', 'status_protection'])
 /** Effect types the platform (phase 4) or other parts of the rules core evaluate. */
 export const isBoardEffect = (e: SkillEffect): boolean =>
-  ['aura', 'movement', 'phase', 'after_combat', 'action', 'exp', 'song', 'gambit', 'per_victory'].includes(e.type)
+  ['aura', 'per_nearby', 'movement', 'phase', 'after_combat', 'action', 'exp', 'song', 'gambit', 'per_victory'].includes(e.type)
 
 // ── Combat arts ──────────────────────────────────────────────────────────────
 export interface CombatArt {

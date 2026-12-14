@@ -122,6 +122,7 @@ export function projectContentFor(
   characters: unknown[]
   enemies: unknown[]
   categories: unknown[]
+  classes: unknown[]
   packs: readonly string[]
   terms: TermsChange
 } {
@@ -135,6 +136,8 @@ export function projectContentFor(
     characters: [...content.characters.values()],
     enemies: [...content.enemies.values()],
     categories: [...content.categories.values()],
+    // The GM's classes (changed built-in ones and new ones): everyone plays with them
+    classes: [...content.classes.values()].filter((k) => content.ownClasses.has(k.id)),
     packs: content.packs,
     terms: content.ownTerms,
   }

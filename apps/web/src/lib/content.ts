@@ -35,6 +35,7 @@ type OwnContent = {
   characters?: unknown[]
   enemies?: unknown[]
   categories?: unknown[]
+  classes?: unknown[]
   packs?: readonly string[]
   terms?: TermsChange
 }

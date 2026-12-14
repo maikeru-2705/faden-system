@@ -3,7 +3,7 @@
  * core's, a rule pack brings its own (Faden: Wunschmagie, Erbe …), the GM can change every one of them.
  */
 import { useState } from 'react'
-import { DEFAULT_TERMS, RULE_PACKS, coreData, packTerms, resolveTerms, type Terms } from '@faden/content'
+import { DEFAULT_TERMS, RULE_PACKS, packTerms, resolveTerms, type Terms } from '@faden/content'
 import { MENTAL_KEYS, WEAPON_TYPES, expToNext } from '@faden/rules'
 import { api, ApiError } from '../../lib/api.ts'
 import { content } from '../../lib/content.ts'
@@ -88,9 +88,6 @@ export function RulesEditor(_: { contentVersion: number }) {
       <input value={value} placeholder={fallback} maxLength={40} onChange={(e) => set(e.target.value)} onBlur={() => !value.trim() && set(fallback)} />
     </label>
   )
-  const playable = [...current.classes.values()].filter((k) => k.playable !== false)
-  /** Class names before the GM's renaming (with the packs' names). */
-  const originalName = new Map((coreData(packs).classes as Array<{ id: string; name: string }>).map((k) => [k.id, k.name]))
 
   return (
     <main className="characters-content rules-editor">
@@ -246,31 +243,6 @@ export function RulesEditor(_: { contentVersion: number }) {
           <p className="muted small">
             Stufe 10: {expToNext(10, terms.expCurve)} EP · Stufe 20: {expToNext(20, terms.expCurve)} EP · Stufe 40: {expToNext(40, terms.expCurve)} EP
           </p>
-        </div>
-      </Section>
-
-      <Section title="Klassen" help="Leer lassen behält den Namen der Klasse.">
-        <div className="rules-grid">
-          {playable.map((k) => {
-            const own = terms.classes[k.id] ?? ''
-            const original = base.classes[k.id] ?? originalName.get(k.id) ?? k.name
-            return (
-              <label key={k.id}>
-                {original}
-                <input
-                  value={own}
-                  placeholder={original}
-                  maxLength={40}
-                  onChange={(e) => {
-                    const classes = { ...terms.classes }
-                    if (e.target.value) classes[k.id] = e.target.value
-                    else delete classes[k.id]
-                    setTerms({ ...terms, classes })
-                  }}
-                />
-              </label>
-            )
-          })}
         </div>
       </Section>
     </main>

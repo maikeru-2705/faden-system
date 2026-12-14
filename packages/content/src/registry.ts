@@ -80,6 +80,8 @@ export interface Content {
   ownTerms: TermsChange
   /** EXP per level (from the terms; 02 §7). */
   expCurve: ExpCurve
+  /** Classes from the GM's content (changed built-in ones keep their ID). */
+  ownClasses: ReadonlySet<string>
 }
 
 export interface RawContent {
@@ -102,6 +104,8 @@ export interface RawContent {
   packs?: readonly string[]
   /** The GM's own names for this campaign. */
   terms?: TermsChange
+  /** Classes that come from the GM's content (changed built-in ones or new ones). */
+  ownClassIds?: readonly string[]
 }
 
 export class ContentError extends Error {
@@ -386,6 +390,7 @@ export function loadContent(raw: RawContent): Content {
     terms,
     ownTerms: raw.terms ?? {},
     expCurve: terms.expCurve,
+    ownClasses: new Set(raw.ownClassIds ?? []),
   }
 }
 
@@ -399,6 +404,7 @@ export const OWN_PREFIX = 'eigen_'
 export function withOwnContent(
   core: RawContent,
   content: {
+    classes?: unknown[]
     maps?: unknown[]
     encounters?: unknown[]
     scenes?: unknown[]
@@ -409,8 +415,13 @@ export function withOwnContent(
     categories?: unknown[]
   },
 ): RawContent {
+  // The GM's classes replace built-in ones with the same ID and add new ones
+  const ownClasses = (content.classes ?? []) as Array<{ id?: unknown }>
+  const ownIds = new Set(ownClasses.map((k) => String(k.id)))
   return {
     ...core,
+    classes: [...(core.classes as Array<{ id?: unknown }>).filter((k) => !ownIds.has(String(k.id))), ...ownClasses],
+    ownClassIds: [...ownIds],
     maps: content.maps ?? [],
     encounters: content.encounters ?? [],
     scenes: content.scenes ?? [],

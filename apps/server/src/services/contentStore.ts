@@ -104,6 +104,7 @@ export function contentFromDatabase(db: Database, onSkipped?: (skipped: SkippedC
 }
 
 export const rawContent = (content: Content): ContentFiles => ({
+  classes: [...content.classes.values()].filter((k) => content.ownClasses.has(k.id)),
   maps: [...content.maps.values()],
   encounters: [...content.encounters.values()],
   scenes: [...content.scenes.values()],
@@ -120,7 +121,10 @@ export type CheckResult = Exclude<Result, { ok: true }> | { ok: true; next: Cont
 export function checkContentChanges(content: Content, gameState: GameState, changes: Change[], atMost = 100, addPacks: readonly string[] = []): CheckResult {
   if (changes.length === 0 || changes.length > atMost) return { ok: false, code: 400, error: 'Keine oder zu viele Änderungen.' }
   const raw = rawContent(content)
+  let builtIn: Set<string> | null = null
+  const builtInClasses = () => (builtIn ??= new Set((coreData([...content.packs, ...addPacks]).classes as Array<{ id: string }>).map((k) => k.id)))
   const listen: Record<ContentKind, Array<{ id: string }>> = {
+    classes: raw.classes as Array<{ id: string }>,
     maps: raw.maps as Array<{ id: string }>,
     encounters: raw.encounters as Array<{ id: string }>,
     scenes: raw.scenes as Array<{ id: string }>,
@@ -133,6 +137,13 @@ export function checkContentChanges(content: Content, gameState: GameState, chan
   for (const { kind, id, data } of changes) {
     if (!(CONTENT_KINDS as readonly string[]).includes(kind)) return { ok: false, code: 400, error: 'Unbekannte Inhaltsart.' }
     if (typeof id !== 'string' || !ID_PATTERN.test(id)) return { ok: false, code: 400, error: 'Ungültige ID: nur a–z, 0–9 und _ (höchstens 60 Zeichen).' }
+    // Classes: a built-in one changes under its own ID, a new one starts with the prefix
+    if (kind === 'classes' && !id.startsWith(OWN_PREFIX) && !builtInClasses().has(id))
+      return { ok: false, code: 400, error: `Neue Klassen beginnen mit „${OWN_PREFIX}“.` }
+    if (kind === 'classes' && data === null && !builtInClasses().has(id)) {
+      const holder = Object.values(gameState.characters).find((f) => f.classId === id)
+      if (holder) return { ok: false, code: 409, error: `${holder.creation.name} ist gerade in dieser Klasse.` }
+    }
     if ((kind === 'abilities' || kind === 'combatArts') && !id.startsWith(OWN_PREFIX))
       return { ok: false, code: 400, error: `Eigene Fähigkeiten und Künste beginnen mit „${OWN_PREFIX}“; eingebaute lassen sich nicht ändern.` }
     // Heirs and enemies: not while they are in the running encounter (values, HP, weapons apply from the start of the fight)

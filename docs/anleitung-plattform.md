@@ -315,9 +315,15 @@ Spieler sehen weder Sonderregeln noch Notizen (E-68).
 2. **Importieren:** die Datei wählen. Die Vorschau zeigt jeden Eintrag als **neu**, **schon da (anders)** oder **schon da (gleich)**. Neues ist vorausgewählt; Vorhandenes ersetzt du nur, wenn du es anhakst. Passt etwas nicht zusammen (z. B. eine Begegnung ohne ihre Karte), steht die Liste der Probleme darunter und nichts wird übernommen.
 3. **Übernehmen.** Bilder kommen mit ihren Einträgen.
 
+**Klassen:** alle Klassen der Kampagne nach Stufe. Eingebaute lassen sich ändern (Name, Waffen, Bewegung, Werte, Wachstum, Vorgänger …); gespeichert wird die Änderung, **Zurücksetzen** holt das Original zurück. **Neue Klasse** oder **Als neue Klasse kopieren** legt eine eigene an.
+- **Klassenfähigkeiten** gelten immer, solange eine Figur in der Klasse ist, ohne Slot; eine Klasse kann mehrere haben. Gegner der Klasse haben sie auch.
+- Die **Meisterung** lernt man mit genug Klassen-EP; danach lässt sie sich in jeder Klasse in einen der 5 Slots legen.
+- Eine eigene Klasse, in der gerade eine Spielerfigur ist, lässt sich nicht löschen. Eigene und geänderte Klassen gehen beim **Austausch** mit.
+
 **Kampagne** (Regelwerke und Namen):
 - **Regelwerke** bringen Inhalte zu den Grundregeln dazu. Die Grundregeln sind ohne eigene Welt: neutrale Klassen, Waffen, Fähigkeiten, Herkünfte. Das Regelwerk **Faden** bringt die Lore-Klassen, Waffen der Erben, Lore-Gegner und ihre Fähigkeiten, Herkünfte aus Elyndra und Durnmark, die Kartenzonen Stille, Kristallwolke und Riss und die Namen aus Faden (Wunschmagie, Willensmagie, Wunsch, Erbe). Brauchen Inhalte ein Regelwerk, lässt es sich nicht abschalten; die Liste sagt, was fehlen würde. Importierst du Inhalte, die ein Regelwerk brauchen, schaltet der Import es mit ein.
-- **Namen:** vorgefertigte Figuren und Begleiter (Einzahl, Mehrzahl), die acht Waffenarten (darunter die beiden Magiearten), die vier mentalen Werte und die spielbaren Klassen. Ein leeres Feld nimmt den Namen des Regelwerks. Die Namen gelten überall: auf Bögen, bei Proben, in der Erschaffung und in den SL-Bereichen.
+- **Namen:** vorgefertigte Figuren und Begleiter (Einzahl, Mehrzahl), die acht Waffenarten (darunter die beiden Magiearten) und die vier mentalen Werte. Klassen benennst du im Tab **Klassen**.
+- **Erfahrung:** wie viel EP eine Stufe braucht (Grundwert und Zuwachs je Stufe). Ein leeres Feld nimmt den Namen des Regelwerks. Die Namen gelten überall: auf Bögen, bei Proben, in der Erschaffung und in den SL-Bereichen.
 - **Gegnerfamilien:** Jede Gegnervorlage gehört zu einer Familie. Die Grundregeln haben Mensch, Tier, Untot und Einzigartig, Faden bringt seine fünf dazu. Eigene legst du mit **Neue Familie** an; eine Familie, die eine Vorlage nutzt, bleibt.
 
 ## 10. Sichern

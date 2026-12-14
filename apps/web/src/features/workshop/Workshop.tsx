@@ -5,6 +5,7 @@ import { MapEditor } from './maps/MapEditor.tsx'
 import { ImagesEditor } from './ImagesEditor.tsx'
 import { ScenesEditor } from './ScenesEditor.tsx'
 import { AbilitiesEditor } from './abilities/AbilitiesEditor.tsx'
+import { ClassesEditor } from './ClassesEditor.tsx'
 import { ExchangeEditor } from './ExchangeEditor.tsx'
 import { EffectsEditor } from './EffectsEditor.tsx'
 import { RulesEditor } from './RulesEditor.tsx'
@@ -22,7 +23,7 @@ export function Workshop({
   state: GameState
   music: MusicData | null
 }) {
-  const [area, setArea] = useState<'maps' | 'encounters' | 'scenes' | 'abilities' | 'images' | 'effects' | 'exchange' | 'rules'>('maps')
+  const [area, setArea] = useState<'maps' | 'encounters' | 'scenes' | 'abilities' | 'classes' | 'images' | 'effects' | 'exchange' | 'rules'>('maps')
   return (
     <div className="workshop">
       <div role="tablist" className="tab workshop-tab">
@@ -37,6 +38,9 @@ export function Workshop({
         </button>
         <button role="tab" aria-selected={area === 'abilities'} onClick={() => setArea('abilities')}>
           Fähigkeiten
+        </button>
+        <button role="tab" aria-selected={area === 'classes'} onClick={() => setArea('classes')}>
+          Klassen
         </button>
         <button role="tab" aria-selected={area === 'images'} onClick={() => setArea('images')}>
           Bilder
@@ -59,6 +63,8 @@ export function Workshop({
         <ScenesEditor contentVersion={contentVersion} music={music} />
       ) : area === 'abilities' ? (
         <AbilitiesEditor contentVersion={contentVersion} />
+      ) : area === 'classes' ? (
+        <ClassesEditor contentVersion={contentVersion} />
       ) : area === 'effects' ? (
         <EffectsEditor />
       ) : area === 'exchange' ? (

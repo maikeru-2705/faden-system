@@ -55,8 +55,9 @@ export function withDependencies(c: Content, selection: Entry[]): Entry[] {
     if (inside.has(key(e))) continue
     const x = (c[e.kind] as ReadonlyMap<string, unknown>).get(e.id) as Record<string, unknown> | undefined
     if (!x) continue
-    // Built-in abilities and techniques belong to the system, not to the exchange
+    // Built-in abilities, techniques and unchanged classes belong to the system, not to the exchange
     if ((e.kind === 'abilities' || e.kind === 'combatArts') && !e.id.startsWith(OWN_PREFIX)) continue
+    if (e.kind === 'classes' && !c.ownClasses.has(e.id)) continue
     inside.set(key(e), e)
     const t = texts(x)
     t.delete(e.id)
@@ -64,6 +65,14 @@ export function withDependencies(c: Content, selection: Entry[]): Entry[] {
       add('maps', String(x.map))
       for (const s of t) if (c.enemies.has(s)) add('enemies', s)
     }
+    // Own classes travel with their users, and own abilities with the class
+    if (e.kind === 'characters' || e.kind === 'enemies') for (const s of t) if (c.ownClasses.has(s)) add('classes', s)
+    if (e.kind === 'classes')
+      for (const s of t) {
+        if (!s.startsWith(OWN_PREFIX)) continue
+        add('abilities', s)
+        add('combatArts', s)
+      }
     if (e.kind === 'characters' || e.kind === 'enemies') {
       add('categories', String(x.category))
       for (const s of t) {

@@ -19,6 +19,7 @@ const KINDS = [
   ['categories', 'Kategorien'],
   ['abilities', 'Eigene Fähigkeiten'],
   ['combatArts', 'Eigene Techniken'],
+  ['classes', 'Eigene und geänderte Klassen'],
 ] as const
 const KIND_NAME: Record<string, string> = Object.fromEntries(KINDS)
 const STATUS_NAME: Record<ImportStatus, string> = { new: 'neu', existing: 'schon da (anders)', same: 'schon da (gleich)' }
@@ -35,7 +36,7 @@ export function ExchangeEditor(_: { contentVersion: number }) {
         kind,
         title: trackTitle,
         entries: [...(current[kind] as ReadonlyMap<string, { id: string; name?: string; title?: string }>).values()]
-          .filter((x) => (kind !== 'abilities' && kind !== 'combatArts') || x.id.startsWith(OWN_PREFIX))
+          .filter((x) => (kind === 'classes' ? current.ownClasses.has(x.id) : (kind !== 'abilities' && kind !== 'combatArts') || x.id.startsWith(OWN_PREFIX)))
           .map((x) => ({ id: x.id, name: x.name ?? x.title ?? x.id }))
           .sort((a, b) => a.name.localeCompare(b.name)),
       })).filter((g) => g.entries.length > 0),

@@ -18,11 +18,13 @@ export const FIXTURES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..
 /** Content of the fantasy starter a new campaign can begin with. */
 export const STARTER_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../starters/fantasy')
 
-export const CONTENT_KINDS = ['maps', 'encounters', 'scenes', 'abilities', 'combatArts', 'characters', 'enemies', 'categories'] as const
+/** Classes first: an own class may be needed by abilities' users (characters, enemies) further down. */
+export const CONTENT_KINDS = ['classes', 'maps', 'encounters', 'scenes', 'abilities', 'combatArts', 'characters', 'enemies', 'categories'] as const
 export type ContentKind = (typeof CONTENT_KINDS)[number]
 
 /** Folder names before the English rename; such a folder holds content in the old (German) format. */
 export const LEGACY_KIND_DIRS: Record<ContentKind, string> = {
+  classes: 'klassen',
   maps: 'karten',
   encounters: 'begegnungen',
   scenes: 'szenen',
@@ -37,6 +39,8 @@ export const LEGACY_KIND_DIRS: Record<ContentKind, string> = {
 export const ID_PATTERN = /^[a-z0-9_]{1,60}$/
 
 export interface ContentFiles {
+  /** The GM's classes: a changed built-in class (same ID) or a new one (`eigen_…`). */
+  classes: unknown[]
   maps: unknown[]
   encounters: unknown[]
   scenes: unknown[]
@@ -51,6 +55,7 @@ export interface ContentFiles {
 }
 
 export const emptyContent = (): ContentFiles => ({
+  classes: [],
   maps: [],
   encounters: [],
   scenes: [],

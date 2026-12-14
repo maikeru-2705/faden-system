@@ -39,8 +39,23 @@ export function registerGameSocket(
       return
     }
     const rt = c.rt(req)
-    const { store, session, connections, stateFor, logFor, send, sendPresence, sendState, musicData, music, images, contentFor, sendContent, critAnimations } =
-      rt
+    const {
+      store,
+      session,
+      connections,
+      stateFor,
+      logFor,
+      send,
+      sendPresence,
+      sendState,
+      musicData,
+      music,
+      images,
+      contentFor,
+      sendContent,
+      critAnimations,
+      rules,
+    } = rt
     const v: Connection = { socket, me }
     connections.add(v)
     alive.set(socket, true)
@@ -99,7 +114,7 @@ export function registerGameSocket(
       if (!checked.ok) return send(v, { type: 'error', text: checked.error, request })
       const command = checked.command
       const actor: Actor = current.role === 'gm' ? { role: 'gm', name: current.name } : { role: 'player', id: current.id!, name: current.name }
-      const result = session.run(store.content, actor, command, current.name)
+      const result = session.run(store.content, actor, command, current.name, rules())
       if (!result.ok) return send(v, { type: 'error', text: result.error, request })
       const { added, before } = result
       if (music) musicFollowsGame(music, { content: store.content, before, after: session.state, added, log: app.log })

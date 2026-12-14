@@ -10,6 +10,7 @@
  * Map and content secrets (notes, hidden areas on the map itself) are handled where content is sent.
  */
 import { own, type Content, type Encounter, type GameMap, type Scene, type TermsChange, type Plugin } from '@faden/content'
+import type { PluginActionInfo } from '@faden/game'
 import { apply, hiddenTilesMap, mapInFog, type GameEvent, type GameState, type StoredEvent, type UnitState } from '@faden/game'
 import type { Me } from './auth.ts'
 
@@ -71,6 +72,17 @@ export function projectEventFor(viewer: Viewer, e: StoredEvent, gameState: GameS
     }
     case 'marker/placed':
       return unitVisible(ev.unit, hiddenFields(gameState, content)) ? e : null
+    case 'plugin/effects': {
+      // Script errors are for the GM; changes to units players cannot see stay hidden
+      if (ev.error) return null
+      const hidden = hiddenFields(gameState, content)
+      const changes = ev.changes.filter((x) => {
+        const u = gameState.units[x.id]
+        return !u || unitVisible(u, hidden)
+      })
+      if (!changes.length && !ev.messages.length && !ev.from) return null
+      return changes.length === ev.changes.length ? e : { ...e, event: { ...ev, changes } }
+    }
     case 'character/submitted':
       return ev.owner === viewer.id || gameState.characters[ev.character]?.status === 'released' ? e : null
     default: {
@@ -113,6 +125,7 @@ export function projectContentFor(
   me: Me,
   gameState: GameState,
   content: Content,
+  pluginActions: readonly PluginActionInfo[] = [],
 ): {
   maps: GameMap[]
   encounters: Encounter[]
@@ -125,6 +138,8 @@ export function projectContentFor(
   classes: unknown[]
   /** The campaign's own plugins (players get them without the rule script). */
   plugins: Plugin[]
+  /** Actions the switched-on plugins' rule scripts offer. */
+  pluginActions: readonly PluginActionInfo[]
   packs: readonly string[]
   terms: TermsChange
 } {
@@ -141,6 +156,7 @@ export function projectContentFor(
     // The GM's classes (changed built-in ones and new ones): everyone plays with them
     classes: [...content.classes.values()].filter((k) => content.ownClasses.has(k.id)),
     plugins: content.ownPlugins.map((p) => (me.role === 'gm' ? p : { ...p, rules: undefined })),
+    pluginActions,
     packs: content.packs,
     terms: content.ownTerms,
   }

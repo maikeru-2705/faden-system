@@ -9,7 +9,7 @@
 import { randomInt, randomUUID } from 'node:crypto'
 import type { FastifyBaseLogger } from 'fastify'
 import type { Content } from '@faden/content'
-import { apply, emptyState, executeCommand, replayTolerant, type Actor, type Command, type GameState, type StoredEvent } from '@faden/game'
+import { apply, emptyState, executeCommand, replayTolerant, type Actor, type Command, type GameState, type RuleHooks, type StoredEvent } from '@faden/game'
 import { seededRng } from '@faden/shared'
 import type { Database } from '../db/index.ts'
 import { LOG_LENGTH } from '../projection.ts'
@@ -40,10 +40,10 @@ export class GameSession {
   }
 
   /** Executes a command; on success its events are stored and applied. `author` is written to the log. */
-  run(content: Content, actor: Actor, command: Command, author: string): RunResult {
+  run(content: Content, actor: Actor, command: Command, author: string, hooks?: RuleHooks): RunResult {
     let result
     try {
-      result = executeCommand(content, this.state, actor, command, seededRng(randomInt(2 ** 32)))
+      result = executeCommand(content, this.state, actor, command, seededRng(randomInt(2 ** 32)), hooks)
     } catch (err) {
       this.log.warn(err)
       return { ok: false, error: 'Dieser Befehl ist ungültig.' }

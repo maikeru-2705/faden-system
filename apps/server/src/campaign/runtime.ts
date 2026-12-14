@@ -23,6 +23,7 @@ import { CONFIG, type Database } from '../db/index.ts'
 import type { PlatformDatabase } from '../db/platform.ts'
 import { projectLogFor, projectStateFor, LOG_LENGTH, projectContentFor } from '../projection.ts'
 import { GameSession } from '../services/gameSession.ts'
+import { PluginRunner } from '../services/pluginRunner.ts'
 import { MusicService } from '../services/music.ts'
 import { ImageService } from '../services/images.ts'
 import { SoundService } from '../services/sounds.ts'
@@ -71,6 +72,13 @@ export function createCampaignRuntime(opt: RuntimeOptions) {
   }
   const session = new GameSession(db, log)
   const connections = new Set<Connection>()
+  /** The plugins' rule scripts; they follow the content, rebuilt only when a script or the switched-on list changes. */
+  const runner = new PluginRunner()
+  const rules = () => {
+    if (runner.update(store.content))
+      for (const [plugin, error] of runner.errors) log.warn({ campaign: opt.id, plugin, error }, 'plugin rule script does not load')
+    return runner
+  }
 
   /** State and log as this viewer may see them (projection.ts): players get no GM secrets. */
   const stateFor = (me: Me) => projectStateFor(me, session.state, store.content)
@@ -114,7 +122,7 @@ export function createCampaignRuntime(opt: RuntimeOptions) {
     ? new CritAnimationService(opt.critAnimationsDir, () => broadcast({ type: 'critAnimations', ...critAnimations!.answer() }))
     : null
 
-  const contentFor = (me: Me) => projectContentFor(me, session.state, store.content)
+  const contentFor = (me: Me) => projectContentFor(me, session.state, store.content, rules().actions())
   const sendContent = () => {
     for (const v of connections) send(v, { type: 'content', content: contentFor(v.me) })
   }
@@ -200,6 +208,7 @@ export function createCampaignRuntime(opt: RuntimeOptions) {
   const close = () => {
     for (const v of connections) v.socket.close(1001, 'Server wird beendet')
     music?.end()
+    runner.dispose()
   }
 
   return {
@@ -225,6 +234,7 @@ export function createCampaignRuntime(opt: RuntimeOptions) {
     changeContent,
     changeRules,
     savePlugin,
+    rules,
     disconnectPlayer,
     close,
   }

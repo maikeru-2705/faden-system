@@ -1,6 +1,7 @@
 /** Game data in the browser (the same as on the server) and small display helpers. */
 import {
   ContentError,
+  availablePlugins,
   type Plugin,
   legacyCounters,
   applyTermsToLabels,
@@ -24,6 +25,7 @@ import {
   countersText,
   outByCounter,
   sameCounters,
+  type PluginActionInfo,
 } from '@faden/game'
 
 /**
@@ -53,6 +55,8 @@ type OwnContent = {
   classes?: unknown[]
   /** The campaign's own plugins. */
   plugins?: Plugin[]
+  /** Actions the switched-on plugins' rule scripts offer. */
+  pluginActions?: PluginActionInfo[]
   packs?: readonly string[]
   terms?: TermsChange
 }
@@ -75,8 +79,12 @@ export function checkDraft(kind: 'characters' | 'enemies', data: { id: string })
   }
 }
 
+/** Actions the switched-on plugins offer (from the server; their scripts run there). */
+export let pluginActions: readonly PluginActionInfo[] = []
+
 export function setContent(contentData: OwnContent) {
   own = contentData
+  pluginActions = contentData.pluginActions ?? []
   try {
     const packs = contentData.packs ?? []
     const plugins = contentData.plugins ?? []
@@ -292,6 +300,13 @@ export function describe(e: StoredEvent, s: GameState): string {
       const f = content.abilities.get(ev.ability)?.name ?? ev.ability
       const roll = ev.roll ? ` (${ev.roll.roll} gegen ${ev.roll.chance} %)` : ''
       return `${name(s, ev.from)}: ${f} – ${ev.text}${roll}.`
+    }
+    case 'plugin/effects': {
+      const plugin = availablePlugins(content.ownPlugins).get(ev.plugin)?.name ?? ev.plugin
+      if (ev.error) return `Plugin „${plugin}“ (${ev.hook}): ${ev.error}`
+      const who = ev.changes.map((x) => name(s, x.id))
+      const text = ev.messages.length ? ev.messages.join(' ') : who.length ? `wirkt auf ${who.join(', ')}.` : 'ohne Wirkung.'
+      return ev.from ? `${name(s, ev.from)} (${plugin}): ${text}` : `${plugin}: ${text}`
     }
     case 'action/used':
       return `${name(s, ev.from)} setzt „${content.abilities.get(ev.ability)?.name ?? ev.ability}“ ein${ev.target ? ` (Ziel: ${name(s, ev.target)})` : ''}. Die SL handhabt die Wirkung.`

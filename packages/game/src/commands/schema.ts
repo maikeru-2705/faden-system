@@ -145,6 +145,7 @@ const commands = [
   c('drop', unitAt),
   c('interact', unitAt),
   c('use_ability', { id, ability: id, target: id.optional(), used: z.boolean().optional() }),
+  c('plugin_action', { id, plugin: id, action: id, target: id.optional(), x: coord.optional(), y: coord.optional() }),
   c('unit_item', { id, item: id }),
   c('support', { id, target: id, kind: z.enum(['shove', 'reposition', 'swap_places', 'pull_back']) }),
   // Exploration

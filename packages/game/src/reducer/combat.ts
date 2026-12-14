@@ -26,6 +26,7 @@ const TYPES = new Set<GameEvent['type']>([
   'aura/rolled',
   'phase/effects',
   'action/effect',
+  'plugin/effects',
   'reinforcement/arrived',
   'item/used',
   'unit/swapped',
@@ -59,6 +60,7 @@ export type CombatEvent = Extract<
       | 'aura/rolled'
       | 'phase/effects'
       | 'action/effect'
+      | 'plugin/effects'
       | 'reinforcement/arrived'
       | 'item/used'
       | 'unit/swapped'
@@ -214,6 +216,11 @@ export function applyCombatEvent(s: GameState, ev: CombatEvent): GameState {
       }
       // Clouds stored before they carried counter, hit and name are Faden's crystal clouds
       return ev.cloud ? { ...next, clouds: [...(next.clouds ?? []), { ...LEGACY_CLOUD, ...ev.cloud }] } : next
+    }
+    case 'plugin/effects': {
+      let next = ev.from ? withUnit(s, ev.from, (e) => ({ ...e, hasActed: true, actions: rememberAction(e, 'keine'), before: null })) : s
+      for (const { id, ...rest } of ev.changes) next = withUnit(next, id, (e) => ({ ...e, ...rest }))
+      return next
     }
     case 'reinforcement/arrived': {
       let next = s

@@ -8,6 +8,7 @@ import type { Announcement, Crop, UnitState, CheckRequest, Side } from './state.
 import { type Outcome } from './state.ts'
 import { type StatusEntry } from './statuses.ts'
 import type { Cloud } from './combat/areas.ts'
+import type { PluginChange } from './plugins.ts'
 
 export interface CombatSequence {
   id: string
@@ -186,6 +187,19 @@ export type GameEvent =
         downed?: DownedState
         fallen?: boolean
       }>
+    }
+  /**
+   * What a plugin's rule script did: concrete changes, so replay never runs the script. `hook` is the moment
+   * (or `action:<id>`), `from` the unit that used a plugin action, `error` why the script gave nothing.
+   */
+  | {
+      type: 'plugin/effects'
+      plugin: string
+      hook: string
+      from?: string
+      changes: PluginChange[]
+      messages: string[]
+      error?: string
     }
   /** Active ability with effect (E-98): all changes and possibly the roll. */
   | {

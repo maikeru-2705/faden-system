@@ -16,6 +16,7 @@ import { checkOutcome } from '../encounter/victory.ts'
 import { CHARACTER_COMMANDS, characterCommand, healProgress, idleProgress, type CharacterCommand } from '../characters/commands.ts'
 import { withCharacters } from '../characters/rules.ts'
 import { enemySuggestion, openEnemies } from '../encounter/enemyAi.ts'
+import { pluginEvent, ruleContext, withHooks, type RuleHooks } from '../plugins.ts'
 import { ACTION_COMMANDS, actionCommand, type ActionCommand } from '../combat/actions.ts'
 import { EXPLORATION_COMMANDS, explorationCommand, ALLOWED_IN_EXPLORATION, campHp, type ExplorationCommand } from '../exploration.ts'
 import { type Actor, type Result, fail, ok } from '../result.ts'
@@ -49,15 +50,17 @@ function outList(c: Content, gameState: GameState): { out?: string[] } {
   return out.length ? { out } : {}
 }
 
-export function executeCommand(contentData: Content, gameState: GameState, actor: Actor, b: Command, rng: Rng): Result {
+/** `hooks`: the plugins' rule scripts (server only); without them plugin actions fail and no hook runs. */
+export function executeCommand(contentData: Content, gameState: GameState, actor: Actor, b: Command, rng: Rng, hooks?: RuleHooks): Result {
   if (gameState.outcome && !AFTER_OUTCOME.has(b.type))
     return fail(
       gameState.outcome.kind === 'victory'
         ? 'Die Begegnung ist gewonnen – die Spielleitung schließt sie ab.'
         : 'Die Begegnung ist verloren – die Spielleitung schließt sie ab.',
     )
-  const r = commandRaw(contentData, gameState, actor, b, rng)
-  if (!r.ok || b.type === 'encounter_outcome') return r
+  const raw = commandRaw(contentData, gameState, actor, b, rng, hooks)
+  if (!raw.ok || b.type === 'encounter_outcome') return raw
+  const r = hooks ? { ok: true as const, events: withHooks(contentData, gameState, raw.events, b.type, hooks, rng) } : raw
   // Detect victory or defeat automatically (E-138)
   let isNew = gameState
   for (const ev of r.events) isNew = apply(isNew, ev)
@@ -65,7 +68,7 @@ export function executeCommand(contentData: Content, gameState: GameState, actor
   return a ? ok(...r.events, { type: 'encounter/outcome', outcome: a }) : r
 }
 
-function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b: Command, rng: Rng): Result {
+function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b: Command, rng: Rng, hooks?: RuleHooks): Result {
   // Released player characters count as game data from here on (E-70)
   const c = withCharacters(contentData, gameState.characters, gameState.heirSlots)
   const gmOnly = () => (actor.role === 'gm' ? null : fail('Das darf nur die Spielleitung.'))
@@ -477,6 +480,19 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
         }
       }
       return out.length ? ok(...out) : fail('Kein Gegner kann in dieser Phase noch handeln.')
+    }
+    case 'plugin_action': {
+      if (!hooks) return fail('Plugin-Aktionen laufen nur auf dem Server.')
+      if (!c.packs.includes(b.plugin)) return fail('Dieses Plugin ist nicht eingeschaltet.')
+      const e = checkCanAct(c, gameState, actor, b.id)
+      if (typeof e === 'string') return fail(e)
+      if (b.target && !gameState.units[b.target]?.active) return fail('Dieses Ziel gibt es nicht.')
+      const ctx = { ...ruleContext(gameState, 'action', e.id, b.target), ...(b.x !== undefined && b.y !== undefined ? { tile: { x: b.x, y: b.y } } : {}) }
+      const answer = hooks.action(b.plugin, b.action, ctx, rng)
+      if ('error' in answer) return fail(answer.error)
+      const ev = pluginEvent(c, gameState, b.plugin, `action:${b.action}`, answer, e.id)!
+      if (ev.error) return fail(ev.error)
+      return ok(ev, ...remainingAfterAction(c, e))
     }
     default:
       if (ACTION_COMMANDS.has(b.type)) return actionCommand(c, gameState, actor, b as ActionCommand, rng)

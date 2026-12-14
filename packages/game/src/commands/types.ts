@@ -9,6 +9,8 @@ import { type ActionCommand } from '../combat/actions.ts'
 import { type ExplorationCommand } from '../exploration.ts'
 
 export type Command =
+  /** An action a plugin's rule script offers (runs on the server only). */
+  | { type: 'plugin_action'; id: string; plugin: string; action: string; target?: string; x?: number; y?: number }
   /** begins: 'gegner' = ambush (E-132), the enemy phase comes first. */
   | { type: 'start_encounter'; encounter: string; startZone?: string; participants?: string[]; deployment?: boolean; starts?: 'player' | 'enemy' }
   | { type: 'deploy'; id: string; x: number; y: number }

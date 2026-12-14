@@ -14,6 +14,7 @@ import {
   healTargetsOf,
   inventoryOf,
   artsOf,
+  pluginActionTargets,
   possibleSupports,
   range,
   SUPPORT_NAMES,
@@ -23,12 +24,12 @@ import {
   type UnitState,
   type GameState,
 } from '@faden/game'
-import { content, contentFor, artName, weaponName, weaponExtra } from '../../lib/content.ts'
+import { content, contentFor, artName, pluginActions, weaponName, weaponExtra } from '../../lib/content.ts'
 import { ForecastBox } from './UnitPanel.tsx'
 import { Icon, type IconName } from '../../components/Icon.tsx'
 import { sfx } from '../audio/sfx.ts'
 
-export type MenuMode = 'menu' | 'support' | 'attack' | 'heal' | 'item' | 'oeffnen' | 'carry' | 'drop' | 'rouse' | `faehigkeit:${string}`
+export type MenuMode = 'menu' | 'support' | 'attack' | 'heal' | 'item' | 'oeffnen' | 'carry' | 'drop' | 'rouse' | `faehigkeit:${string}` | `plugin:${string}`
 
 interface Props {
   state: GameState
@@ -90,6 +91,7 @@ export function CommandMenu({ state: gameState, e, mode, setMode, target, setTar
 
   // What is possible from here?
   const targets = attackable(gameState, e)
+  const usable = pluginActions.filter((p) => !p.side || p.side === e.side)
   const allies = Object.values(gameState.units).filter((u) => u.active && u.side === e.side && u.id !== e.id)
   // Heal (staff): always appears when the unit carries a staff; without a target greyed out with a reason
   const heal = healTargetsOf(c, gameState, e.id)
@@ -188,6 +190,24 @@ export function CommandMenu({ state: gameState, e, mode, setMode, target, setTar
           </button>
           {back}
         </div>
+      </div>
+    )
+  }
+
+  if (mode.startsWith('plugin:')) {
+    const p = usable.find((x) => `plugin:${x.plugin}:${x.id}` === mode)
+    return (
+      <div className="command-menu" role="menu" aria-label={p?.name}>
+        <p className="command-title">{p?.name}</p>
+        {p?.description && <p className="hint">{p.description}</p>}
+        {p &&
+          pluginActionTargets(gameState, e, p).map((u) => (
+            <button key={u.id} className="command" onClick={() => execute({ type: 'plugin_action', id: e.id, plugin: p.plugin, action: p.id, target: u.id })}>
+              <Icon name="arrow" />
+              <span>{u.name}</span>
+            </button>
+          ))}
+        {back}
       </div>
     )
   }
@@ -354,6 +374,17 @@ export function CommandMenu({ state: gameState, e, mode, setMode, target, setTar
           !!a.locked,
         ),
       )}
+      {usable.map((p) => {
+        const aimed = p.targets !== 'self'
+        const none = aimed && !pluginActionTargets(gameState, e, p).length
+        return entry(
+          'star',
+          none ? `${p.name} (niemand in Reichweite)` : p.name,
+          () => (aimed ? setMode(`plugin:${p.plugin}:${p.id}`) : execute({ type: 'plugin_action', id: e.id, plugin: p.plugin, action: p.id })),
+          none,
+          p.description || undefined,
+        )
+      })}
       {details && entry('person', 'Status', details)}
       {entry('log', 'Mehr …', more)}
       {entry('wait', 'Warten', () => execute({ type: 'wait', id: e.id }))}

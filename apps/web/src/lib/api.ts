@@ -57,7 +57,7 @@ export const api = {
   logout: () => request<{ ok: true }>('POST', '/api/logout', {}),
   acceptInvitation: (token: string, name?: string) => request<Me>('POST', '/api/invitation', { token, ...(name ? { name } : {}) }),
   invitePlayer: (name: string) => request<{ id: string; name: string; path: string }>('POST', '/api/gm/players', { name }),
-  revokePlayer: (id: string) => request<{ ok: true }>('POST', `/api/gm/players/${encodeURIComponent(id)}/widerrufen`, {}),
+  revokePlayer: (id: string) => request<{ ok: true }>('POST', `/api/gm/players/${encodeURIComponent(id)}/revoke`, {}),
   /** Workshop: save several maps/encounters at once (`daten: null` = delete). */
   saveContent: (
     changes: Array<{
@@ -141,5 +141,5 @@ export const api = {
     return json
   },
   deleteSound: (sound: string) => request<{ ok: true }>('DELETE', `/api/gm/sounds/${encodeURIComponent(sound)}`),
-  newLink: (id: string) => request<{ id: string; name: string; path: string }>('POST', `/api/gm/players/${encodeURIComponent(id)}/neuer-link`, {}),
+  newLink: (id: string) => request<{ id: string; name: string; path: string }>('POST', `/api/gm/players/${encodeURIComponent(id)}/new-link`, {}),
 }

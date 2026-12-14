@@ -1,5 +1,6 @@
 /** Rules text generated from effects and conditions, offered as the description of an ability. */
-import { RULES, PROC_EFFECTS, type Effect, WEAPON_TYPE_LABEL, MENTAL_LABEL, PROTECTABLE_STATUS_LABEL, TARGET_TAG_LABEL } from '@faden/content'
+import { RULES, PROC_EFFECTS, type Effect, WEAPON_TYPE_LABEL, MENTAL_LABEL, TARGET_TAG_LABEL, statusLabel } from '@faden/content'
+import { content } from '../../../lib/content.ts'
 import type { MentalKey } from '@faden/rules'
 import { STAT_LABEL } from '../../characters/sheetData.ts'
 
@@ -101,10 +102,7 @@ export function effectText(e: Effect): string {
     case 'healing':
       return `Heilung ${signed(e.plus)}${e.selfPercent ? `, heilt sich um ${e.selfPercent} % mit` : ''}`
     case 'status_protection':
-      return [
-        e.minus && `Zustandschancen gegen sie −${e.minus}`,
-        e.immune?.length && `immun gegen ${e.immune.map((z) => PROTECTABLE_STATUS_LABEL[z]).join(', ')}`,
-      ]
+      return [e.minus && `Zustandschancen gegen sie −${e.minus}`, e.immune?.length && `immun gegen ${e.immune.map((z) => statusLabel(content, z)).join(', ')}`]
         .filter(Boolean)
         .join(', ')
     case 'aura': {

@@ -101,7 +101,7 @@ export function Announcements({ state: gameState, execute }: { state: GameState;
 export function EnemyTurn({ state: gameState, execute }: { state: GameState; execute: (b: Command) => Promise<void> | void }) {
   const [running, setRunning] = useState(false)
   const c = contentFor(gameState)
-  const open = openEnemies(gameState)
+  const open = openEnemies(c, gameState)
   if (open.length === 0) return <p className="hint">Alle Gegner haben gehandelt. Jetzt die Gegnerphase beenden.</p>
   const go = async (b: Command) => {
     setRunning(true)

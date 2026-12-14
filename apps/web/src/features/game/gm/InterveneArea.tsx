@@ -1,5 +1,18 @@
-/** "Eingreifen" area of the GM panel: change the selected unit directly (HP, torpor, statuses, position, turn, downed, on/off the field). */
-import { thisPhaseEnd, hasStatus, withStatus, nextPhaseEnd, STATUS_NAME, type Command, type UnitState, type GameState, type StatusKind } from '@faden/game'
+/** "Eingreifen" area of the GM panel: change the selected unit directly (HP, counters, statuses, position, turn, downed, on/off the field). */
+import { content } from '../../../lib/content.ts'
+import {
+  counterOf,
+  withCounter,
+  thisPhaseEnd,
+  hasStatus,
+  withStatus,
+  nextPhaseEnd,
+  STATUS_NAME,
+  type Command,
+  type UnitState,
+  type GameState,
+  type StatusKind,
+} from '@faden/game'
 import { BarrierTool, Announce } from './EncounterControls.tsx'
 import { GiveItem } from './ExplorationControls.tsx'
 import { EmptyState } from '../../../components/EmptyState.tsx'
@@ -39,20 +52,24 @@ export function InterveneArea({
             onBlur={(e) => execute({ type: 'gm_unit', id: selection.id, patch: { hp: Math.max(0, Math.min(selection.maxHp, Number(e.target.value))) } })}
           />
         </label>
-        <label>
-          Erstarrung
-          <select
-            id="gm-torpor"
-            value={selection.torpor}
-            onChange={(e) => execute({ type: 'gm_unit', id: selection.id, patch: { torpor: Number(e.target.value) } })}
-          >
-            {[0, 1, 2, 3, 4].map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </label>
+        {[...content.counters.values()].map((def) => (
+          <label key={def.id}>
+            {def.name}
+            <select
+              id={`gm-counter-${def.id}`}
+              value={counterOf(selection, def.id)}
+              onChange={(e) =>
+                execute({ type: 'gm_unit', id: selection.id, patch: { counters: withCounter(content, selection, def.id, Number(e.target.value)) } })
+              }
+            >
+              {Array.from({ length: def.max + 1 }, (_, n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
       </div>
       <fieldset className="statuses-choice">
         <legend>Zustände</legend>

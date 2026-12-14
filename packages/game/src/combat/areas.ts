@@ -3,6 +3,7 @@
  * phase effects with status chance (Sog, Gewicht der Gewissheit) and summonings (Ruf der Leere).
  */
 import { rollD100, type Rng } from '@faden/shared'
+import { changeCounter, counterFull, isCounter } from '../counters.ts'
 import { chanceOf, manhattan, statusChance, type SkillEffect, type Status } from '@faden/rules'
 import { enemyUnit, movementGrid, type Content } from '@faden/content'
 import { combatUnit } from '../units.ts'
@@ -19,10 +20,13 @@ export interface Cloud {
   tiles: string[]
   /** Lasts until the end of this round. */
   untilRound: number
-  /** Base chance for torpor +1 and Mag of the source (E-95). */
+  /** Counter the area raises by 1 per roll, base chance and Mag of the source (E-95). Old areas: the first counter. */
+  counter?: string
   base: number
   sourceMag: number
   source: string
+  /** Name for the log (the ability that left it); old areas: "Kristallwolke". */
+  name?: string
 }
 
 export const DIRECTIONS = { n: [0, -1], o: [1, 0], s: [0, 1], w: [-1, 0] } as const
@@ -75,7 +79,10 @@ export function gambitTargets(gameState: GameState, e: UnitState, g: GambitEffec
 /** Is the tile in a cloud? */
 export const cloudAt = (gameState: GameState, x: number, y: number): Cloud | undefined => gameState.clouds?.find((w) => w.tiles.includes(k(x, y)))
 
-/** Chance of the cloud against a unit (torpor +1; protection from abilities and auras). */
+/** The counter an area raises (old stored areas name none: the campaign's first counter). */
+export const cloudCounter = (c: Content, w: Cloud): string | undefined => w.counter ?? [...c.counters.keys()][0]
+
+/** Chance of the cloud against a unit (its counter +1; protection from abilities and auras). */
 export function cloudChance(c: Content, gameState: GameState, w: Cloud, target: string): number | null {
   const z = combatUnit(c, gameState, target)
   const protection = { minus: z.statusProtection?.minus ?? 0, immune: [...(z.statusProtection?.immune ?? [])] }
@@ -84,12 +91,15 @@ export function cloudChance(c: Content, gameState: GameState, w: Cloud, target: 
     protection.minus += fx.minus ?? 0
     protection.immune.push(...(fx.immune ?? []))
   }
-  return statusChance({ stats: { mag: w.sourceMag } }, z, { status: 'torpor', base: w.base, fixed: false }, protection, false)
+  const counter = cloudCounter(c, w)
+  if (!counter) return null
+  return statusChance({ stats: { mag: w.sourceMag } }, z, { status: counter, base: w.base, fixed: false }, protection, false)
 }
 
-/** Torpor roll of a cloud against a unit; event only on success. */
+/** Counter roll of a cloud against a unit; event only on success. */
 export function cloudRoll(c: Content, gameState: GameState, w: Cloud, e: UnitState, rng: Rng, occasion: string): GameEvent[] {
-  if (e.torpor >= 4) return []
+  const counter = cloudCounter(c, w)
+  if (!counter || counterFull(c, e, counter)) return []
   const chance = cloudChance(c, gameState, w, e.id) ?? 0
   const roll = rollD100(rng)
   if (roll > chance) return []
@@ -98,8 +108,8 @@ export function cloudRoll(c: Content, gameState: GameState, w: Cloud, e: UnitSta
       type: 'unit/status',
       id: e.id,
       statuses: e.statuses ?? [],
-      torpor: e.torpor + 1,
-      reason: `Kristallwolke (${w.source}, ${occasion}: ${roll} gegen ${chance} %)`,
+      counters: changeCounter(c, e, counter, 1),
+      reason: `${w.name ?? 'Wolke'} (${w.source}, ${occasion}: ${roll} gegen ${chance} %)`,
     },
   ]
 }
@@ -140,17 +150,16 @@ export function phaseStart(c: Content, gameState: GameState, side: Side, rng: Rn
         if (chance === null) continue
         const roll = rollD100(rng)
         if (roll > chance) continue
-        const isNew: UnitState =
-          fx.status.status === 'torpor'
-            ? { ...z, torpor: Math.min(4, z.torpor + (fx.status.levels ?? 1)) }
-            : { ...z, statuses: withStatus(z.statuses, { kind: fx.status.status as StatusKind, until: thisPhaseEnd(s), source: q.name }) }
+        const isNew: UnitState = isCounter(c, fx.status.status)
+          ? { ...z, counters: changeCounter(c, z, fx.status.status, fx.status.levels ?? 1) }
+          : { ...z, statuses: withStatus(z.statuses, { kind: fx.status.status as StatusKind, until: thisPhaseEnd(s), source: q.name }) }
         sofar.set(z.id, isNew)
         const name = [...c.abilities.values()].find((f) => f.effects.some((x) => JSON.stringify(x) === JSON.stringify(fx)))?.name ?? 'Phasen-Wirkung'
         out.push({
           type: 'unit/status',
           id: z.id,
           statuses: isNew.statuses ?? [],
-          torpor: isNew.torpor,
+          counters: isNew.counters ?? {},
           reason: `${name} (${q.name}, ${roll} gegen ${chance} %)`,
         })
       }
@@ -238,7 +247,7 @@ function summonedUnit(c: Content, gameState: GameState, template: string, level:
     maxHp: hp,
     weapon: step.weapon,
     durability,
-    torpor: 0,
+    counters: {},
     downed: null,
     stoodUpUsed: false,
     hasMoved: false,

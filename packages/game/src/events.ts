@@ -15,7 +15,9 @@ export interface CombatSequence {
   /** Dropped to 0 HP: player side → on the ground, enemy → fallen. */
   downed: DownedState | null
   fallen: boolean
-  /** New torpor from a hit (E-95). */
+  /** Counters after a hit (E-95). */
+  counters?: Record<string, number>
+  /** @deprecated stored events from before counters: torpor after the hit. */
   torpor?: number
   /** New statuses from a hit (E-95). */
   statuses?: StatusEntry[]
@@ -60,8 +62,13 @@ export type GameEvent =
   /** Outcome determined or undone (E-138): ausgang null = keep fighting. */
   | { type: 'encounter/outcome'; outcome: Outcome | null }
   /** ausgang: how it ended (E-138); missing = aborted by the GM. */
-  | { type: 'encounter/ended'; outcome?: Outcome['kind'] }
-  /** Camp (E-33, E-100): all player characters fully restored, wounds and torpor gone. hp: full HP of the units on the exploration map (E-132). */
+  | {
+      type: 'encounter/ended'
+      outcome?: Outcome['kind']
+      /** Enemies that are out by a counter and leave with the fight (missing in old events: worked out from torpor). */
+      out?: string[]
+    }
+  /** Camp (E-33, E-100): all player characters fully restored, wounds and counters gone. hp: full HP of the units on the exploration map (E-132). */
   | { type: 'camp/made'; hp?: Record<string, number> }
   /** Show and end scene/handout (E-102). */
   | { type: 'scene/shown'; scene: string; on: string[] | null }
@@ -100,24 +107,50 @@ export type GameEvent =
       /** Triggered healing abilities (E-123), e.g. "Gnadenlicht (12 gegen 38 %)". */
       triggered?: string[]
     }
-  | { type: 'roused'; from: string; target: string; torporAfter: number }
+  | {
+      type: 'roused'
+      from: string
+      target: string
+      counters?: Record<string, number>
+      /** @deprecated before counters */
+      torporAfter?: number
+    }
   | { type: 'waited'; id: string }
   | {
       type: 'phase/changed'
       phase: Side
       round: number
       /** Countdown results at the start of the new phase (01 §5.1). */
-      downed: Array<{ id: string; downedState: DownedState | null; torpor: number; active: boolean; status: UnitState['status'] }>
+      downed: Array<{
+        id: string
+        downedState: DownedState | null
+        counters?: Record<string, number>
+        /** @deprecated before counters */
+        torpor?: number
+        active: boolean
+        status: UnitState['status']
+      }>
     }
   | {
       type: 'gm/unit'
       id: string
-      patch: Partial<Pick<UnitState, 'x' | 'y' | 'hp' | 'torpor' | 'active' | 'hasActed' | 'hasMoved' | 'downed' | 'status' | 'weapon' | 'statuses'>>
+      patch: Partial<Pick<UnitState, 'x' | 'y' | 'hp' | 'counters' | 'active' | 'hasActed' | 'hasMoved' | 'downed' | 'status' | 'weapon' | 'statuses'>> & {
+        /** @deprecated before counters */
+        torpor?: number
+      }
     }
   /** Remaining movement after the action (Canto, E-99). */
   | { type: 'unit/rest'; id: string; rest: number }
-  /** Statuses and torpor of a unit change (abilities, phase effects). */
-  | { type: 'unit/status'; id: string; statuses: StatusEntry[]; torpor?: number; reason?: string }
+  /** Statuses and counters of a unit change (abilities, phase effects). */
+  | {
+      type: 'unit/status'
+      id: string
+      statuses: StatusEntry[]
+      counters?: Record<string, number>
+      /** @deprecated before counters */
+      torpor?: number
+      reason?: string
+    }
   | {
       type: 'check'
       from: string
@@ -141,7 +174,19 @@ export type GameEvent =
   | { type: 'gambit/announcement_cleared'; id: string }
   /** Auras with a chance at the start of the own phase (E-123): per unit roll and result. */
   | { type: 'aura/rolled'; rolls: Array<{ id: string; ability: string; roll: number; chance: number; active: boolean }> }
-  | { type: 'phase/effects'; changes: Array<{ id: string; hp: number; torpor: number; reason: string; downed?: DownedState; fallen?: boolean }> }
+  | {
+      type: 'phase/effects'
+      changes: Array<{
+        id: string
+        hp: number
+        counters?: Record<string, number>
+        /** @deprecated before counters */
+        torpor?: number
+        reason: string
+        downed?: DownedState
+        fallen?: boolean
+      }>
+    }
   /** Active ability with effect (E-98): all changes and possibly the roll. */
   | {
       type: 'action/effect'
@@ -151,6 +196,8 @@ export type GameEvent =
       changes: Array<{
         id: string
         hp?: number
+        counters?: Record<string, number>
+        /** @deprecated before counters */
         torpor?: number
         statuses?: StatusEntry[]
         hasMoved?: boolean
@@ -173,7 +220,18 @@ export type GameEvent =
   | { type: 'unit/appeared'; unit: UnitState; source: string }
   | { type: 'reinforcement/arrived'; units: Array<{ id: string; x: number; y: number }> }
   // ── Actions (2c-3a) ──
-  | { type: 'item/used'; from: string; target: string; item: string; rest: number; hpAfter: number; torporAfter: number; standsUp: boolean }
+  | {
+      type: 'item/used'
+      from: string
+      target: string
+      item: string
+      rest: number
+      hpAfter: number
+      counters?: Record<string, number>
+      /** @deprecated before counters */
+      torporAfter?: number
+      standsUp: boolean
+    }
   | {
       type: 'unit/swapped'
       a: string

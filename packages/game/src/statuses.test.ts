@@ -106,7 +106,7 @@ describe('Statuses by hit (E-95)', () => {
     const r = game([{ type: 'attack', id: 'g1', target: 'figur:ysolde' }], apply(s, { type: 'phase/changed', phase: 'enemy', round: 1, downed: [] }), ALWAYS)
     const combat = r.all.find((e) => e.type === 'combat') as Extract<GameEvent, { type: 'combat' }>
     expect(combat.strikes[0]!.status).toEqual([{ status: 'torpor', levels: 1 }])
-    expect(r.state.units['figur:ysolde']!.torpor).toBe(1)
+    expect(r.state.units['figur:ysolde']!.counters?.torpor ?? 0).toBe(1)
   })
 
   it('Knock away: 1 tile back; if the chasm is behind, the target falls', () => {
@@ -205,7 +205,7 @@ describe('Active abilities with effect and uses (E-97, E-98)', () => {
     expect(word.targets).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'figur:nima', text: expect.stringMatching(/Erstarrung \+1: \d+ %/) })]))
     const r = game([{ type: 'use_ability', id: 'g6', ability: 'wort_der_ruhe', target: 'figur:nima' }], s, ALWAYS)
     expect(r.all[0]).toMatchObject({ type: 'action/effect', roll: { success: true } })
-    expect(r.state.units['figur:nima']!.torpor).toBe(1)
+    expect(r.state.units['figur:nima']!.counters?.torpor ?? 0).toBe(1)
     // The Herold has two turns: afterwards he may act once more
     expect(r.state.units.g6!.hasActed).toBe(false)
   })
@@ -270,10 +270,10 @@ describe('Gambits, clouds and phase effects (E-96, E-98)', () => {
     expect(combatUnit(c, s, 'figur:ysolde').bonus?.hit).toBe(hits - 10)
     // Player phase round 2: Ysolde begins in the cloud
     let r = game([{ type: 'end_phase' }], s, ALWAYS)
-    expect(r.all).toContainEqual(expect.objectContaining({ type: 'unit/status', id: 'figur:ysolde', torpor: 1 }))
+    expect(r.all).toContainEqual(expect.objectContaining({ type: 'unit/status', id: 'figur:ysolde', counters: { torpor: 1 } }))
     // Nima enters the cloud
     r = game([{ type: 'move', id: 'figur:nima', x: 5, y: 1 }], r.state, ALWAYS)
-    expect(r.state.units['figur:nima']!.torpor).toBe(1)
+    expect(r.state.units['figur:nima']!.counters?.torpor ?? 0).toBe(1)
     // after round 3 it dissolves
     s = game([{ type: 'end_phase' }, { type: 'end_phase' }, { type: 'end_phase' }], r.state).state // round 3 players
     expect(s.clouds).toHaveLength(1)
@@ -287,7 +287,7 @@ describe('Gambits, clouds and phase effects (E-96, E-98)', () => {
     let r = game([{ type: 'end_phase' }], s, ALWAYS) // enemy phase round 1
     expect(r.all).toContainEqual(expect.objectContaining({ type: 'unit/status', id: 'figur:tavi', reason: expect.stringMatching(/Sog/) }))
     expect(r.all.filter((e) => e.type === 'unit/appeared')).toHaveLength(1)
-    expect(r.state.units['figur:tavi']!.torpor).toBe(1)
+    expect(r.state.units['figur:tavi']!.counters?.torpor ?? 0).toBe(1)
     r = game([{ type: 'end_phase' }], r.state, ALWAYS) // player phase round 2
     expect(hasStatus(r.state.units['figur:nima']!, 'burdened')).toBe(true)
     const end = game([{ type: 'end_phase' }], r.state).state

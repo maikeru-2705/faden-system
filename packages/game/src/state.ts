@@ -3,6 +3,8 @@
  * Plain data (JSON-serializable); only changed through events (events.ts).
  */
 import type { DownedState } from '@faden/rules'
+import type { Content } from '@faden/content'
+import { outByCounter } from './counters.ts'
 import type { CharacterState, SlotChoice } from './characters/rules.ts'
 import { hasStatus, type StatusEntry } from './statuses.ts'
 import type { Cloud } from './combat/areas.ts'
@@ -28,7 +30,8 @@ export interface UnitState {
   weapon: string
   /** Durability per weapon (only for combat arts, E-13). */
   durability: Record<string, number>
-  torpor: number
+  /** Counter values (counter ID → level, e.g. Faden's torpor); missing = 0. */
+  counters?: Record<string, number>
   downed: DownedState | null
   /** Has already stood up once after being healed on the ground (once per fight, 01 §5.1). */
   stoodUpUsed: boolean
@@ -90,7 +93,7 @@ export interface GameState {
   /** Heir (character ID) → player ID. Also applies between encounters. */
   assignment: Record<string, string | null>
   rules: {
-    /** One-shot: no retreat, torpor 4 instead (04 §11). */
+    /** One-shot: no retreat; whoever runs out of time on the ground is out (04 §11). */
     noRetreat: boolean
   }
   /** Player characters (drafts and released ones, E-69/E-70). */
@@ -201,8 +204,9 @@ export const emptyState = (): GameState => ({
   clouds: [],
 })
 
-/** A unit is on the map and can act (not on the ground, not incapacitated). */
-export const canAct = (e: UnitState): boolean => e.active && e.downed === null && e.torpor < 4 && !hasStatus(e, 'incapacitated')
+/** A unit is on the map and can act (not on the ground, not incapacitated, not out by a counter). */
+export const canAct = (c: Pick<Content, 'counters'>, e: UnitState): boolean =>
+  e.active && e.downed === null && !outByCounter(c, e) && !hasStatus(e, 'incapacitated')
 
 /** Predictable: the last two actions used the same weapon or art (04 §3). */
 export function isPredictable(e: UnitState): boolean {

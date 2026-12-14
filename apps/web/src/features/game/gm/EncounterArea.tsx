@@ -59,7 +59,6 @@ export function EncounterArea({
                     <span className="muted">
                       HP {f.chapter.hp}
                       {f.chapter.wounds ? ` · ${f.chapter.wounds} ${f.chapter.wounds === 1 ? 'Wunde' : 'Wunden'}` : ''}
-                      {f.chapter.torpor ? ` · Erstarrung ${f.chapter.torpor}` : ''}
                     </span>
                   ) : (
                     <span className="muted">ausgeruht</span>

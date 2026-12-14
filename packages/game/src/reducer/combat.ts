@@ -1,7 +1,7 @@
 /** Events of a fight: movement, attacks, healing, phases, statuses, items and objects on the map. */
 import type { GameEvent } from '../events.ts'
 import { type GameState, type UnitState } from '../state.ts'
-import { withUnit, rememberAction } from './helpers.ts'
+import { withUnit, rememberAction, countersAfter } from './helpers.ts'
 import { afterPhaseEnd } from '../statuses.ts'
 
 const TYPES = new Set<GameEvent['type']>([
@@ -94,7 +94,7 @@ export function applyCombatEvent(s: GameState, ev: CombatEvent): GameState {
     case 'unit/rest':
       return withUnit(s, ev.id, (e) => ({ ...e, rest: ev.rest }))
     case 'unit/status':
-      return withUnit(s, ev.id, (e) => ({ ...e, statuses: ev.statuses, ...(ev.torpor !== undefined ? { torpor: ev.torpor } : {}) }))
+      return withUnit(s, ev.id, (e) => ({ ...e, statuses: ev.statuses, ...countersAfter(e, ev) }))
     case 'unit/weapon':
       return withUnit(s, ev.id, (e) => ({ ...e, weapon: ev.weapon }))
     case 'combat': {
@@ -110,7 +110,7 @@ export function applyCombatEvent(s: GameState, ev: CombatEvent): GameState {
           hp: f.hp,
           downed: f.downed ?? e.downed,
           ...(f.fallen ? { active: false, status: 'fallen' as const } : {}),
-          ...(f.torpor !== undefined ? { torpor: f.torpor } : {}),
+          ...countersAfter(e, f),
           ...(f.statuses ? { statuses: f.statuses } : {}),
           ...(f.x !== undefined && f.y !== undefined ? { x: f.x, y: f.y } : {}),
         }))
@@ -140,7 +140,7 @@ export function applyCombatEvent(s: GameState, ev: CombatEvent): GameState {
     }
     case 'roused': {
       const next = withUnit(s, ev.from, (e) => ({ ...e, hasActed: true, actions: rememberAction(e, 'keine') }))
-      return withUnit(next, ev.target, (e) => ({ ...e, torpor: ev.torporAfter }))
+      return withUnit(next, ev.target, (e) => ({ ...e, ...countersAfter(e, { ...ev, torpor: ev.torporAfter }) }))
     }
     case 'waited':
       return withUnit(s, ev.id, (e) => ({ ...e, hasActed: true, actions: rememberAction(e, 'keine') }))
@@ -155,7 +155,7 @@ export function applyCombatEvent(s: GameState, ev: CombatEvent): GameState {
       }
       for (const b of ev.downed) {
         const e = units[b.id]
-        if (e) units[b.id] = { ...e, downed: b.downedState, torpor: b.torpor, active: b.active, status: b.status }
+        if (e) units[b.id] = { ...e, downed: b.downedState, ...countersAfter(e, b), active: b.active, status: b.status }
       }
       // Crystal clouds dissolve after their last round
       const clouds = s.clouds?.filter((w) => w.untilRound >= ev.round)
@@ -165,7 +165,15 @@ export function applyCombatEvent(s: GameState, ev: CombatEvent): GameState {
       return { ...s, units: { ...s.units, [ev.unit.id]: ev.unit } }
     }
     case 'gm/unit':
-      return withUnit(s, ev.id, (e) => ({ ...e, ...ev.patch, ...(ev.patch.x !== undefined || ev.patch.y !== undefined ? { before: null } : {}) }))
+      return withUnit(s, ev.id, (e) => {
+        const { torpor, ...patch } = ev.patch
+        return {
+          ...e,
+          ...patch,
+          ...countersAfter(e, { torpor, ...(patch.counters ? { counters: patch.counters } : {}) }),
+          ...(patch.x !== undefined || patch.y !== undefined ? { before: null } : {}),
+        }
+      })
     case 'barrier/hit':
       return withUnit(s, ev.id, (e) => (e.barrier ? { ...e, barrier: { ...e.barrier, circles: ev.circles, points: ev.points } } : e))
     case 'barrier/opened':
@@ -185,7 +193,7 @@ export function applyCombatEvent(s: GameState, ev: CombatEvent): GameState {
         next = withUnit(next, a.id, (e) => ({
           ...e,
           hp: a.hp,
-          torpor: a.torpor,
+          ...countersAfter(e, a),
           ...(a.downed ? { downed: a.downed } : {}),
           ...(a.fallen ? { active: false, status: 'fallen' as const } : {}),
         }))
@@ -200,8 +208,8 @@ export function applyCombatEvent(s: GameState, ev: CombatEvent): GameState {
         uses: { ...e.uses, [ev.ability]: { count: (e.uses?.[ev.ability]?.count ?? 0) + 1, round: s.round } },
       }))
       for (const a of ev.changes) {
-        const { id, ...rest } = a
-        next = withUnit(next, id, (e) => ({ ...e, ...rest }))
+        const { id, torpor, ...rest } = a
+        next = withUnit(next, id, (e) => ({ ...e, ...rest, ...countersAfter(e, { torpor, ...(rest.counters ? { counters: rest.counters } : {}) }) }))
       }
       return ev.cloud ? { ...next, clouds: [...(next.clouds ?? []), ev.cloud] } : next
     }
@@ -225,7 +233,7 @@ export function applyCombatEvent(s: GameState, ev: CombatEvent): GameState {
       next = withUnit(next, ev.target, (e) => ({
         ...e,
         hp: ev.hpAfter,
-        torpor: ev.torporAfter,
+        ...countersAfter(e, { ...ev, torpor: ev.torporAfter }),
         ...(ev.standsUp ? { downed: null, stoodUpUsed: true, hasActed: true } : {}),
       }))
       return next

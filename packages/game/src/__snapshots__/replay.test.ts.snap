@@ -28,6 +28,7 @@ exports[`event log replay > matches the recorded session (update the snapshot on
           "charges": {
             "heiltrank": 3,
           },
+          "counters": {},
           "downed": null,
           "durability": {
             "dolchpaar": 25,
@@ -54,7 +55,6 @@ exports[`event log replay > matches the recorded session (update the snapshot on
           },
           "status": "ready",
           "stoodUpUsed": false,
-          "torpor": 0,
           "weapon": "morgenlicht",
           "x": 0,
           "y": 9,
@@ -68,6 +68,7 @@ exports[`event log replay > matches the recorded session (update the snapshot on
           "charges": {
             "laterne": 1,
           },
+          "counters": {},
           "downed": null,
           "durability": {
             "jorins_grossschwert": 20,
@@ -95,7 +96,6 @@ exports[`event log replay > matches the recorded session (update the snapshot on
           },
           "status": "ready",
           "stoodUpUsed": false,
-          "torpor": 0,
           "weapon": "jorins_grossschwert",
           "x": 1,
           "y": 9,
@@ -107,6 +107,7 @@ exports[`event log replay > matches the recorded session (update the snapshot on
           "carriedBy": null,
           "carries": null,
           "charges": {},
+          "counters": {},
           "downed": null,
           "durability": {
             "funke": 12,
@@ -133,7 +134,6 @@ exports[`event log replay > matches the recorded session (update the snapshot on
           },
           "status": "ready",
           "stoodUpUsed": false,
-          "torpor": 0,
           "weapon": "seelenbogen",
           "x": 2,
           "y": 9,
@@ -147,6 +147,7 @@ exports[`event log replay > matches the recorded session (update the snapshot on
           "charges": {
             "heiltrank": 3,
           },
+          "counters": {},
           "downed": null,
           "durability": {
             "fernheilung": 3,
@@ -174,7 +175,6 @@ exports[`event log replay > matches the recorded session (update the snapshot on
           },
           "status": "ready",
           "stoodUpUsed": false,
-          "torpor": 0,
           "weapon": "morgenlicht",
           "x": 3,
           "y": 9,
@@ -184,6 +184,7 @@ exports[`event log replay > matches the recorded session (update the snapshot on
           "actions": [],
           "active": true,
           "behavior": "hold",
+          "counters": {},
           "downed": null,
           "durability": {
             "vollstreckerklinge": 0,
@@ -208,7 +209,6 @@ exports[`event log replay > matches the recorded session (update the snapshot on
           ],
           "status": "ready",
           "stoodUpUsed": false,
-          "torpor": 0,
           "weapon": "vollstreckerklinge",
           "x": 10,
           "y": 3,
@@ -218,6 +218,7 @@ exports[`event log replay > matches the recorded session (update the snapshot on
           "actions": [],
           "active": true,
           "behavior": "attack",
+          "counters": {},
           "downed": null,
           "durability": {
             "hammer": 15,
@@ -243,7 +244,6 @@ exports[`event log replay > matches the recorded session (update the snapshot on
           ],
           "status": "ready",
           "stoodUpUsed": false,
-          "torpor": 0,
           "weapon": "kristallhammer",
           "x": 10,
           "y": 6,
@@ -253,6 +253,7 @@ exports[`event log replay > matches the recorded session (update the snapshot on
           "actions": [],
           "active": true,
           "behavior": "attack",
+          "counters": {},
           "downed": null,
           "durability": {
             "drehbuchklinge": 0,
@@ -277,7 +278,6 @@ exports[`event log replay > matches the recorded session (update the snapshot on
           ],
           "status": "ready",
           "stoodUpUsed": false,
-          "torpor": 0,
           "weapon": "drehbuchklinge",
           "x": 9,
           "y": 4,
@@ -287,6 +287,7 @@ exports[`event log replay > matches the recorded session (update the snapshot on
           "actions": [],
           "active": true,
           "behavior": "attack",
+          "counters": {},
           "downed": null,
           "durability": {
             "drehbuchklinge": 0,
@@ -311,7 +312,6 @@ exports[`event log replay > matches the recorded session (update the snapshot on
           ],
           "status": "ready",
           "stoodUpUsed": false,
-          "torpor": 0,
           "weapon": "drehbuchklinge",
           "x": 11,
           "y": 4,
@@ -321,6 +321,7 @@ exports[`event log replay > matches the recorded session (update the snapshot on
           "actions": [],
           "active": true,
           "behavior": "attack",
+          "counters": {},
           "downed": null,
           "durability": {
             "drehbuchklinge": 0,
@@ -345,7 +346,6 @@ exports[`event log replay > matches the recorded session (update the snapshot on
           ],
           "status": "ready",
           "stoodUpUsed": false,
-          "torpor": 0,
           "weapon": "drehbuchklinge",
           "x": 6,
           "y": 9,
@@ -846,6 +846,7 @@ exports[`event log replay > matches the recorded session (update the snapshot on
         "charges": {
           "laterne": 1,
         },
+        "counters": {},
         "downed": null,
         "durability": {
           "jorins_grossschwert": 20,
@@ -873,7 +874,6 @@ exports[`event log replay > matches the recorded session (update the snapshot on
         },
         "status": "ready",
         "stoodUpUsed": false,
-        "torpor": 0,
         "weapon": "jorins_grossschwert",
         "x": 10,
         "y": 7,
@@ -892,6 +892,7 @@ exports[`event log replay > matches the recorded session (update the snapshot on
         "carriedBy": null,
         "carries": null,
         "charges": {},
+        "counters": {},
         "downed": null,
         "durability": {
           "funke": 12,
@@ -918,7 +919,6 @@ exports[`event log replay > matches the recorded session (update the snapshot on
         },
         "status": "ready",
         "stoodUpUsed": false,
-        "torpor": 0,
         "victories": 2,
         "weapon": "seelenbogen",
         "x": 10,
@@ -940,6 +940,7 @@ exports[`event log replay > matches the recorded session (update the snapshot on
         "charges": {
           "heiltrank": 3,
         },
+        "counters": {},
         "downed": null,
         "durability": {
           "fernheilung": 3,
@@ -977,7 +978,6 @@ exports[`event log replay > matches the recorded session (update the snapshot on
           },
         ],
         "stoodUpUsed": false,
-        "torpor": 0,
         "victories": 2,
         "weapon": "morgenlicht",
         "x": 9,
@@ -1000,6 +1000,7 @@ exports[`event log replay > matches the recorded session (update the snapshot on
         "charges": {
           "heiltrank": 3,
         },
+        "counters": {},
         "downed": null,
         "durability": {
           "dolchpaar": 25,
@@ -1026,7 +1027,6 @@ exports[`event log replay > matches the recorded session (update the snapshot on
         },
         "status": "ready",
         "stoodUpUsed": false,
-        "torpor": 0,
         "victories": 1,
         "weapon": "morgenlicht",
         "x": 10,
@@ -1040,6 +1040,7 @@ exports[`event log replay > matches the recorded session (update the snapshot on
         ],
         "active": false,
         "behavior": "hold",
+        "counters": {},
         "downed": null,
         "durability": {
           "vollstreckerklinge": 0,
@@ -1064,7 +1065,6 @@ exports[`event log replay > matches the recorded session (update the snapshot on
         ],
         "status": "fallen",
         "stoodUpUsed": false,
-        "torpor": 0,
         "uses": {
           "vorbestimmter_schlag": {
             "count": 1,
@@ -1086,6 +1086,7 @@ exports[`event log replay > matches the recorded session (update the snapshot on
           6,
         ],
         "behavior": "attack",
+        "counters": {},
         "downed": null,
         "durability": {
           "hammer": 15,
@@ -1111,7 +1112,6 @@ exports[`event log replay > matches the recorded session (update the snapshot on
         ],
         "status": "fallen",
         "stoodUpUsed": false,
-        "torpor": 0,
         "weapon": "kristallhammer",
         "x": 9,
         "y": 9,
@@ -1127,6 +1127,7 @@ exports[`event log replay > matches the recorded session (update the snapshot on
           4,
         ],
         "behavior": "attack",
+        "counters": {},
         "downed": null,
         "durability": {
           "drehbuchklinge": 0,
@@ -1151,7 +1152,6 @@ exports[`event log replay > matches the recorded session (update the snapshot on
         ],
         "status": "fallen",
         "stoodUpUsed": false,
-        "torpor": 0,
         "weapon": "drehbuchklinge",
         "x": 8,
         "y": 6,
@@ -1167,6 +1167,7 @@ exports[`event log replay > matches the recorded session (update the snapshot on
           4,
         ],
         "behavior": "attack",
+        "counters": {},
         "downed": null,
         "durability": {
           "drehbuchklinge": 0,
@@ -1191,7 +1192,6 @@ exports[`event log replay > matches the recorded session (update the snapshot on
         ],
         "status": "fallen",
         "stoodUpUsed": false,
-        "torpor": 0,
         "weapon": "drehbuchklinge",
         "x": 9,
         "y": 6,
@@ -1201,6 +1201,7 @@ exports[`event log replay > matches the recorded session (update the snapshot on
         "actions": [],
         "active": false,
         "behavior": "attack",
+        "counters": {},
         "downed": null,
         "durability": {
           "drehbuchklinge": 0,
@@ -1225,7 +1226,6 @@ exports[`event log replay > matches the recorded session (update the snapshot on
         ],
         "status": "fallen",
         "stoodUpUsed": false,
-        "torpor": 0,
         "weapon": "drehbuchklinge",
         "x": 6,
         "y": 9,

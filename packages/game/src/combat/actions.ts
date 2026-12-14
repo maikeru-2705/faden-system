@@ -3,6 +3,7 @@
  * interact (door, chest, lever) and abilities of type "Aktion" as a general button.
  */
 import { manhattan } from '@faden/rules'
+import { changeCounter, counterName, counterOf, outByCounter, outText } from '../counters.ts'
 import { movementGrid, type Content } from '@faden/content'
 import { type GameEvent, type Support } from '../events.ts'
 import { closedDoors, combatUnit, remainingAfterAction } from '../units.ts'
@@ -198,7 +199,7 @@ export function actionCommand(c: Content, gameState: GameState, actor: Actor, b:
     if (!e) return 'Diese Einheit gibt es nicht.'
     const s = control(e)
     if (s) return s
-    if (!canAct(e)) return `${e.name} kann nicht handeln.`
+    if (!canAct(c, e)) return `${e.name} kann nicht handeln.`
     if (e.hasActed) return `${e.name} hat in dieser Phase schon gehandelt.`
     return e
   }
@@ -218,24 +219,25 @@ export function actionCommand(c: Content, gameState: GameState, actor: Actor, b:
       if (z.id !== e.id && !neighbour(e, z)) return fail(`${z.name} steht nicht neben ${e.name}.`)
       const w = g.effect
       let hp = z.hp
-      let first = z.torpor
+      let counters = z.counters
       let standsUp = false
       if (w.heal !== undefined) {
         if (z.downed) {
           if (z.stoodUpUsed) return fail(`${z.name} ist in diesem Kampf schon einmal durch Heilen aufgestanden.`)
-          if (z.torpor >= 4) return fail(`${z.name} ist ganz erstarrt. Erst Wachrütteln, dann heilen.`)
+          if (outByCounter(c, z)) return fail(outText(c, z))
           standsUp = true
           hp = Math.max(1, w.heal === 'voll' ? z.maxHp : Math.min(z.maxHp, w.heal))
         } else {
-          if (z.hp >= z.maxHp && w.torpor === undefined) return fail(`${z.name} hat volle HP.`)
+          if (z.hp >= z.maxHp && !w.counterMinus) return fail(`${z.name} hat volle HP.`)
           hp = w.heal === 'voll' ? z.maxHp : Math.min(z.maxHp, z.hp + w.heal)
         }
       }
-      if (w.torpor !== undefined) {
-        if (z.torpor <= 0 && w.heal === undefined) return fail(`${z.name} ist nicht erstarrt.`)
-        first = Math.max(0, z.torpor - w.torpor)
+      if (w.counterMinus) {
+        const { counter, amount } = w.counterMinus
+        if (counterOf(z, counter) <= 0 && w.heal === undefined) return fail(`${z.name} hat keine ${counterName(c, counter)}.`)
+        counters = changeCounter(c, z, counter, -amount)
       }
-      return ok({ type: 'item/used', from: e.id, target: z.id, item: g.id, rest, hpAfter: hp, torporAfter: first, standsUp })
+      return ok({ type: 'item/used', from: e.id, target: z.id, item: g.id, rest, hpAfter: hp, counters: counters ?? {}, standsUp })
     }
 
     case 'swap': {

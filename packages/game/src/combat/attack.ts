@@ -2,6 +2,7 @@
  * Attacks: forecast, the attack command, combat dialogues and what a hit leaves behind (statuses, barriers).
  */
 import { type Rng } from '@faden/shared'
+import { changeCounter, isCounter, sameCounters } from '../counters.ts'
 import { downed, forecast, resolveCombat, type Forecast, type Strike } from '@faden/rules'
 import { movementGrid, terrainAt, toArt, type Content } from '@faden/content'
 import { type GameEvent, type CombatSequence } from '../events.ts'
@@ -37,7 +38,7 @@ export function attackForecast(c: Content, gameState: GameState, id: string, tar
   }
   const a = combatUnit(c, gameState, id, wid)
   const d = combatUnit(c, gameState, target)
-  const attacker = withoutCounter(z) ? { ...a, effects: [...(a.effects ?? []), NO_COUNTER] } : a
+  const attacker = withoutCounter(c, z) ? { ...a, effects: [...(a.effects ?? []), NO_COUNTER] } : a
   try {
     return forecast(attacker, d, combatDistance(c, gameState, e, z, wid), kind ? { kind } : {})
   } catch (err) {
@@ -46,7 +47,7 @@ export function attackForecast(c: Content, gameState: GameState, id: string, tar
 }
 
 export function attack(c: Content, gameState: GameState, actor: Actor, b: Extract<Command, { type: 'attack' }>, rng: Rng): Result {
-  const e = checkCanAct(gameState, actor, b.id)
+  const e = checkCanAct(c, gameState, actor, b.id)
   if (typeof e === 'string') return fail(e)
   const z = gameState.units[b.target]
   if (!z) return fail('Ziel nicht gefunden.')
@@ -56,7 +57,7 @@ export function attack(c: Content, gameState: GameState, actor: Actor, b: Extrac
   const kind = b.art ? toArt(c.combatArts.get(b.art)!) : undefined
   const a = combatUnit(c, gameState, e.id, wid)
   const d = combatUnit(c, gameState, z.id)
-  const attacker = withoutCounter(z) ? { ...a, effects: [...(a.effects ?? []), NO_COUNTER] } : a
+  const attacker = withoutCounter(c, z) ? { ...a, effects: [...(a.effects ?? []), NO_COUNTER] } : a
   const dist = combatDistance(c, gameState, e, z, wid)
   const r = resolveCombat(attacker, d, dist, rng, kind ? { kind } : {})
   // Barrier (E-124): the target loses no HP; the damage hits the outer circle (sealed: nothing at all)
@@ -133,23 +134,23 @@ function barrierHit(z: UnitState, damage: number): Extract<GameEvent, { type: 'b
 }
 
 /**
- * What the hits of an exchange of blows trigger on a target (E-95): torpor, statuses until the end of its
+ * What the hits of an exchange of blows trigger on a target (E-95): counters, statuses until the end of its
  * next phase, knockback (1 tile away from the striker if free and enterable; chasm → fall, 04 §10).
  */
 export function hitStatuses(c: Content, gameState: GameState, target: UnitState, from: UnitState, strikesList: Strike[], artPush = 0): Partial<CombatSequence> {
   const out: Partial<CombatSequence> = {}
-  let torpor = target.torpor
+  let counters = target.counters
   let statuses = target.statuses
   // Combat-art knockback; "Unverrückbar" holds firm (the status knockbacks are already checked by the rules core)
   let pushed = artPush > 0 && !(combatUnit(c, gameState, target.id).effects ?? []).some((fx) => fx.type === 'rule' && fx.rule === 'immovable')
   for (const s of strikesList) {
     for (const z of s.status ?? []) {
-      if (z.status === 'torpor') torpor = Math.min(4, torpor + z.levels)
+      if (isCounter(c, z.status)) counters = changeCounter(c, { counters }, z.status, z.levels)
       else if (z.status === 'knockback') pushed = true
       else statuses = withStatus(statuses, { kind: z.status as StatusKind, until: nextPhaseEnd(gameState, target.side), source: from.name })
     }
   }
-  if (torpor !== target.torpor) out.torpor = torpor
+  if (!sameCounters(counters, target.counters)) out.counters = counters ?? {}
   if (statuses !== target.statuses) out.statuses = statuses
   if (pushed && gameState.map) {
     const dx = Math.sign(target.x - from.x)

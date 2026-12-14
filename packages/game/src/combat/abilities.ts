@@ -5,6 +5,7 @@
  * Uses and cooldowns (E-97) are checked by `faehigkeitFrei`.
  */
 import { rollD100, type Rng } from '@faden/shared'
+import { changeCounter, counterFull, counterName, counterOf, isCounter, sameCounters } from '../counters.ts'
 import { downed, gambitForecast, manhattan } from '@faden/rules'
 import type { Content } from '@faden/content'
 import { combatUnit } from '../units.ts'
@@ -29,13 +30,19 @@ export interface AbilityTarget {
 }
 
 /** Weight of a status for the enemy AI (in "HP damage"). */
-export const STATUS_VALUE: Record<string, number> = { torpor: 10, rooted: 6, incapacitated: 15, burdened: 5, knockback: 2, marked: 6 }
+export const STATUS_VALUE: Record<string, number> = { rooted: 6, incapacitated: 15, burdened: 5, knockback: 2, marked: 6 }
+/** Worth of a status for the enemy AI: built-in ones from the table, a counter level 10. */
+export const statusValue = (c: Pick<Content, 'counters'>, kind: string | undefined): number =>
+  kind === undefined ? 0 : (STATUS_VALUE[kind] ?? (c.counters.has(kind) ? 10 : 0))
 
 interface Handler {
   /** 'selbst' = no target choice. */
   targets: (c: Content, gameState: GameState, e: UnitState) => AbilityTarget[] | 'self'
   effect: (c: Content, gameState: GameState, e: UnitState, target: UnitState | null, rng: Rng) => Omit<EffectEvent, 'type' | 'from' | 'ability'>
 }
+
+/** The counter "Wort der Ruhe" raises (Faden's torpor). */
+const CALM = 'torpor'
 
 const allies = (gameState: GameState, e: UnitState) => Object.values(gameState.units).filter((u) => u.active && u.side === e.side && u.id !== e.id)
 const enemy = (gameState: GameState, e: UnitState) => Object.values(gameState.units).filter((u) => u.active && u.side !== e.side && !u.downed)
@@ -63,18 +70,20 @@ const HANDLER: Record<string, Handler> = {
   lied: {
     targets: (c, gameState, e) =>
       allies(gameState, e)
-        .filter((u) => manhattan(e, u) === 1 && u.hasActed && canAct(u) && !hasAction(c, gameState, u.id, 'lied'))
+        .filter((u) => manhattan(e, u) === 1 && u.hasActed && canAct(c, u) && !hasAction(c, gameState, u.id, 'lied'))
         .map((u) => ({ id: u.id, text: `${u.name} (${hp(u)})` })),
     effect: (c, gameState, e, z) => {
       const extra = effects(c, gameState, e.id, 'song')
-      const minus = extra.reduce((s, fx) => s + (fx.torporMinus ?? 0), 0)
       const strengths = extra.some((fx) => fx.strengthen)
       const a: Change = { id: z!.id, hasMoved: false, hasActed: false, moved: 0, rest: 0 }
       const parts = [`${z!.name} darf noch einmal handeln`]
-      if (minus && z!.torpor > 0) {
-        a.torpor = Math.max(0, z!.torpor - minus)
-        parts.push(`Erstarrung ${a.torpor}`)
+      let counters = z!.counters ?? {}
+      for (const fx of extra) {
+        if (!fx.counterMinus || counterOf({ counters }, fx.counterMinus.counter) <= 0) continue
+        counters = changeCounter(c, { counters }, fx.counterMinus.counter, -fx.counterMinus.amount)
+        parts.push(`${counterName(c, fx.counterMinus.counter)} ${counterOf({ counters }, fx.counterMinus.counter)}`)
       }
+      if (!sameCounters(counters, z!.counters)) a.counters = counters
       if (strengths) {
         a.statuses = withStatus(z!.statuses, { kind: 'empowered', until: thisPhaseEnd(gameState), source: e.name })
         parts.push('gestärkt')
@@ -94,24 +103,25 @@ const HANDLER: Record<string, Handler> = {
       return { target: z!.id, changes, text: `${z!.name} heilt um ${changes[0]!.hp! - z!.hp} HP` }
     },
   },
-  /** Wort der Ruhe: like a status staff, range 1–6, torpor +1 (base 70). */
+  /** Wort der Ruhe (Faden): like a status staff, range 1–6, torpor +1 (base 70). Moves into the Faden plugin later. */
   wort_der_ruhe: {
     targets: (c, gameState, e) =>
       enemy(gameState, e)
-        .filter((u) => inRangeOf(e, u, 1, 6) && u.torpor < 4)
+        .filter((u) => c.counters.has(CALM) && inRangeOf(e, u, 1, 6) && !counterFull(c, u, CALM))
         .map((u) => {
-          const chance = statusChanceOf(c, gameState, e.id, u.id, 'torpor', 70) ?? 0
-          return { id: u.id, text: `${u.name} – Erstarrung +1: ${chance} %`, value: (chance / 100) * STATUS_VALUE.torpor! }
+          const chance = statusChanceOf(c, gameState, e.id, u.id, CALM, 70) ?? 0
+          return { id: u.id, text: `${u.name} – ${counterName(c, CALM)} +1: ${chance} %`, value: (chance / 100) * statusValue(c, CALM) }
         }),
     effect: (c, gameState, e, z, rng) => {
-      const chance = statusChanceOf(c, gameState, e.id, z!.id, 'torpor', 70) ?? 0
+      const chance = statusChanceOf(c, gameState, e.id, z!.id, CALM, 70) ?? 0
       const roll = rollD100(rng)
       const success = roll <= chance
+      const counters = changeCounter(c, z!, CALM, 1)
       return {
         target: z!.id,
-        changes: success ? [{ id: z!.id, torpor: Math.min(4, z!.torpor + 1) }] : [],
+        changes: success ? [{ id: z!.id, counters }] : [],
         roll: { roll, chance, success },
-        text: success ? `${z!.name}: Erstarrung ${Math.min(4, z!.torpor + 1)}` : `${z!.name} widersteht`,
+        text: success ? `${z!.name}: ${counterName(c, CALM)} ${counters[CALM] ?? 0}` : `${z!.name} widersteht`,
       }
     },
   },
@@ -181,13 +191,13 @@ function gambitList(c: Content, gameState: GameState, e: UnitState, g: GambitEff
         name: z.name,
         hit: v.hit,
         damage: v.damage,
-        status: v.status ? `${hitStatus(v.status)} ${v.status.chance} %` : null,
+        status: v.status ? `${hitStatus(c, v.status)} ${v.status.chance} %` : null,
         ...(v.status ? { kind: v.status.status, chance: v.status.chance } : {}),
       }
     })
     const value = g.cloud
       ? targets.filter((z) => z.side !== e.side).length * 8
-      : preview.reduce((s, v) => s + (v.hit / 100) * ((v.damage ?? 0) + ((v.chance ?? 0) / 100) * (STATUS_VALUE[v.kind ?? ''] ?? 0)), 0)
+      : preview.reduce((s, v) => s + (v.hit / 100) * ((v.damage ?? 0) + ((v.chance ?? 0) / 100) * statusValue(c, v.kind)), 0)
     const where =
       option in DIRECTION_NAME
         ? `Richtung ${DIRECTION_NAME[option as keyof typeof DIRECTION_NAME]}`
@@ -228,8 +238,8 @@ function gambitEffect(
     }
     let status: string | undefined
     if (hit && hpNew > 0 && v.status && rollD100(rng) <= v.status.chance) {
-      status = hitStatus(v.status)
-      if (v.status.status === 'torpor') change.torpor = Math.min(4, z.torpor + v.status.levels)
+      status = hitStatus(c, v.status)
+      if (isCounter(c, v.status.status)) change.counters = changeCounter(c, z, v.status.status, v.status.levels)
       else change.statuses = withStatus(z.statuses, { kind: v.status.status as 'rooted', until: nextPhaseEnd(gameState, z.side), source: e.name })
     }
     if (Object.keys(change).length > 1) changes.push(change)
@@ -237,7 +247,16 @@ function gambitEffect(
   }
   const hitUnits = hits.filter((t) => t.hit).length
   const cloud = g.cloud
-    ? { id: `w${gameState.seq}`, tiles, untilRound: gameState.round + g.cloud.rounds - 1, base: g.cloud.base, sourceMag: a.stats.mag, source: e.name }
+    ? {
+        id: `w${gameState.seq}`,
+        tiles,
+        untilRound: gameState.round + g.cloud.rounds - 1,
+        ...((g.cloud.counter ?? [...c.counters.keys()][0]) ? { counter: g.cloud.counter ?? [...c.counters.keys()][0] } : {}),
+        base: g.cloud.base,
+        sourceMag: a.stats.mag,
+        source: e.name,
+        name: [...c.abilities.values()].find((f) => f.effects.some((x) => JSON.stringify(x) === JSON.stringify(g)))?.name ?? 'Wolke',
+      }
     : undefined
   return {
     changes,

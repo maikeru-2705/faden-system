@@ -26,6 +26,9 @@ import {
   SLOTS,
   artSlotsOf,
   WeaponSchema,
+  CounterSchema,
+  STATUSES,
+  type Counter,
   type Encounter,
   type Scene,
   type Category,
@@ -44,13 +47,15 @@ import {
   type Skill,
   type Origin,
   type Background,
+  type Effect,
 } from './schemas.ts'
 import type { z } from 'zod'
 import { learnedAbilities } from './units.ts'
+import { upgradeAbility, upgradeItem } from './migrations/counters.ts'
 import { packTerms, withPacks } from './packs/index.ts'
 import { resolveTerms, type Terms, type TermsChange } from './terms.ts'
 import { coreSkills as skillsData, coreOrigins as originsData, coreBackgrounds as backgroundsData } from './data/creation.ts'
-import { WEAPON_TYPE_LABEL, rankTypeLabel } from './labels.de.ts'
+import { PROTECTABLE_STATUS_LABEL, WEAPON_TYPE_LABEL, rankTypeLabel } from './labels.de.ts'
 import { RANKS, STAT_KEYS, type ExpCurve, type Rank } from '@faden/rules'
 
 export interface Content {
@@ -72,6 +77,8 @@ export interface Content {
   skills: ReadonlyMap<string, Skill>
   origins: ReadonlyMap<string, Origin>
   backgrounds: ReadonlyMap<string, Background>
+  /** Counters on units (from the plugins, e.g. Faden's torpor). */
+  counters: ReadonlyMap<string, Counter>
   /** Rule packs on top of the core (`packs/`); a check of changed content uses the same ones. */
   packs: readonly string[]
   /** The campaign's names (core defaults, then the packs', then the GM's own). */
@@ -100,6 +107,7 @@ export interface RawContent {
   skills?: unknown[]
   origins?: unknown[]
   backgrounds?: unknown[]
+  counters?: unknown[]
   /** Rule packs the data was built with (`coreData(packs)`). */
   packs?: readonly string[]
   /** The GM's own names for this campaign. */
@@ -135,11 +143,11 @@ export function loadContent(raw: RawContent): Content {
   const problems: string[] = []
   const classes = parseAll('Klasse', ClassSchema, raw.classes, problems)
   const weapons = parseAll('Waffe', WeaponSchema, raw.weapons, problems)
-  const items = parseAll('Gegenstand', ItemSchema, raw.items ?? [], problems)
+  const items = parseAll('Gegenstand', ItemSchema, (raw.items ?? []).map(upgradeItem), problems)
   for (const id of items.keys()) if (weapons.has(id)) problems.push(`Gegenstand ${id}: ID ist schon eine Waffe`)
   const terrain = parseAll('Gelände', TerrainSchema, raw.terrain, problems)
   const enemy = parseAll('Gegner', EnemySchema, raw.enemies, problems)
-  const abilities = parseAll('Fähigkeit', AbilitySchema, raw.abilities, problems)
+  const abilities = parseAll('Fähigkeit', AbilitySchema, raw.abilities.map(upgradeAbility), problems)
   const combatArts = parseAll('Kampfkunst', CombatArtSchema, raw.combatArts, problems)
   const characters = parseAll('Figur', CharacterSchema, raw.characters ?? [], problems)
   const maps = parseAll('Karte', MapSchema, raw.maps ?? [], problems)
@@ -149,6 +157,29 @@ export function loadContent(raw: RawContent): Content {
   const skills = parseAll('Fertigkeit', SkillSchema, raw.skills ?? [], problems)
   const origins = parseAll('Herkunft', OriginSchema, raw.origins ?? [], problems)
   const backgrounds = parseAll('Hintergrund', BackgroundSchema, raw.backgrounds ?? [], problems)
+  const counters = parseAll('Zähler', CounterSchema, raw.counters ?? [], problems)
+  for (const z of counters.values()) {
+    if ((STATUSES as readonly string[]).includes(z.id)) problems.push(`Zähler ${z.id}: ID ist schon ein eingebauter Zustand`)
+    for (const l of z.levels) if (l.at > z.max) problems.push(`Zähler ${z.id}: Stufe ${l.at} liegt über dem Höchstwert ${z.max}`)
+  }
+  // Statuses and counter effects must name a built-in status or a counter of the campaign
+  const isStatus = (s: string) => (STATUSES as readonly string[]).includes(s) || counters.has(s)
+  const checkEffects = (who: string, effects: readonly Effect[]) => {
+    for (const fx of effects) {
+      const named: string[] = []
+      if (fx.type === 'on_hit') named.push(fx.status)
+      if ((fx.type === 'phase' || fx.type === 'gambit') && fx.status) named.push(fx.status.status)
+      if (fx.type === 'status_protection') named.push(...(fx.immune ?? []))
+      if (fx.type === 'aura') named.push(...(fx.protection?.immune ?? []))
+      for (const s of named) if (!isStatus(s)) problems.push(`${who}: Zustand oder Zähler ${s} gibt es nicht`)
+      if ((fx.type === 'song' || fx.type === 'phase') && fx.counterMinus && !counters.has(fx.counterMinus.counter))
+        problems.push(`${who}: Zähler ${fx.counterMinus.counter} gibt es nicht`)
+    }
+  }
+  for (const a of abilities.values()) checkEffects(`Fähigkeit ${a.id}`, a.effects)
+  for (const g of items.values())
+    if (g.effect.counterMinus && !counters.has(g.effect.counterMinus.counter))
+      problems.push(`Gegenstand ${g.id}: Zähler ${g.effect.counterMinus.counter} gibt es nicht`)
   for (const o of origins.values()) if (!skills.has(o.skill)) problems.push(`Herkunft ${o.id}: Fertigkeit ${o.skill} gibt es nicht`)
   for (const b of backgrounds.values()) for (const s of b.skills) if (!skills.has(s)) problems.push(`Hintergrund ${b.id}: Fertigkeit ${s} gibt es nicht`)
   // Categories (E-136): must exist and match the kind
@@ -386,6 +417,7 @@ export function loadContent(raw: RawContent): Content {
     skills,
     origins,
     backgrounds,
+    counters,
     packs: raw.packs ?? [],
     terms,
     ownTerms: raw.terms ?? {},
@@ -432,6 +464,13 @@ export function withOwnContent(
     enemies: content.enemies ?? [],
   }
 }
+
+/** Name of a status or counter an effect names ("Festgesetzt", "Erstarrung" …). */
+export const statusLabel = (c: Pick<Content, 'counters'>, s: string): string =>
+  (PROTECTABLE_STATUS_LABEL as Record<string, string>)[s] ?? c.counters.get(s)?.name ?? s
+
+/** Statuses an effect can name: the built-in ones and the campaign's counters. */
+export const statusIds = (c: Pick<Content, 'counters'>): string[] => [...STATUSES, ...c.counters.keys()]
 
 /** Only the custom (workshop) entries of a list. */
 export const own = <T extends { id: string }>(m: ReadonlyMap<string, T>): T[] => [...m.values()].filter((x) => x.id.startsWith(OWN_PREFIX))

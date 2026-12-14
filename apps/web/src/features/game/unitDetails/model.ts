@@ -1,18 +1,9 @@
 /** Labels and helpers of the unit details: bonuses, ability sources, movement, tags, effects and auras. */
-import {
-  ABILITY_SOURCE_LABEL,
-  type Content,
-  characterAbilities,
-  type CharClass,
-  characterUnit,
-  enemyUnit,
-  PROTECTABLE_STATUS_LABEL,
-  terrainAt,
-} from '@faden/content'
-import { type UnitState, type GameState, combatUnit, STATUS_NAME, STATUS_TEXT, isPredictable } from '@faden/game'
+import { ABILITY_SOURCE_LABEL, type Content, characterAbilities, type CharClass, characterUnit, enemyUnit, statusLabel, terrainAt } from '@faden/content'
+import { type UnitState, type GameState, combatUnit, STATUS_NAME, STATUS_TEXT, isPredictable, raisedCounters } from '@faden/game'
 import { type CombatBonus, type MovementType, type CombatUnit, manhattan } from '@faden/rules'
 import type { IconName } from '../../../components/Icon.tsx'
-import { torporEffect, TORPOR_REMOVAL, TORPOR_LEVELS, torporTooltip } from '../../../lib/explanations.ts'
+import { counterEffect, counterTooltip } from '../../../lib/explanations.ts'
 
 const BONUS_NAME: Record<keyof CombatBonus, string> = {
   atk: 'Angriff',
@@ -58,7 +49,7 @@ export interface EffectDef {
   text: string
   good: boolean
   duration?: string
-  /** Levels with the current one marked (torpor). */
+  /** Levels with the current one marked (counters). */
   levels?: Array<{ text: string; active: boolean }>
   tooltip?: string
 }
@@ -103,7 +94,7 @@ function auras(c: Content, gameState: GameState, e: UnitState): EffectDef[] {
           bonuses(a.bonus),
           a.mov ? `Mov ${vz(a.mov)}` : '',
           a.protection?.minus ? `Zustandschancen gegen sie −${a.protection.minus}` : '',
-          a.protection?.immune?.length ? `geschützt vor: ${a.protection.immune.map((z) => PROTECTABLE_STATUS_LABEL[z]).join(', ')}` : '',
+          a.protection?.immune?.length ? `geschützt vor: ${a.protection.immune.map((z) => statusLabel(c, z)).join(', ')}` : '',
         ].filter(Boolean)
         out.push({ name: `${fx!.name} (${q.id === e.id ? 'selbst' : q.name})`, text: parts.join(' · ') || fx!.description, good: a.target === 'allies' })
       }
@@ -122,13 +113,13 @@ export function effectList(c: Content, gameState: GameState, e: UnitState): Effe
       ...(z.source ? { name: `${STATUS_NAME[z.kind]} (durch ${z.source})` } : {}),
     })
   }
-  if (e.torpor > 0)
+  for (const { def, value } of raisedCounters(c, e))
     out.push({
-      name: `Erstarrung ${e.torpor} von 4`,
-      text: `Wirkt jetzt: ${torporEffect(e.torpor)}. ${TORPOR_REMOVAL}`,
+      name: `${def.name} ${value} von ${def.max}`,
+      text: [`Wirkt jetzt: ${counterEffect(def, value) || '–'}.`, def.description].filter(Boolean).join(' '),
       good: false,
-      levels: TORPOR_LEVELS.map((s) => ({ text: `Stufe ${s.level}: ${s.text}`, active: s.level <= e.torpor })),
-      tooltip: torporTooltip(e.torpor),
+      levels: def.levels.map((s) => ({ text: `Stufe ${s.at}: ${s.text}`, active: s.at <= value })),
+      tooltip: counterTooltip(def, value),
     })
   if (e.downed) out.push({ name: 'Am Boden', text: 'Kann nicht handeln, bis jemand hilft.', good: false })
   if (isPredictable(e))

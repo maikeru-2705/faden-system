@@ -1,8 +1,9 @@
 /**
- * Short explanations for tooltips: stats, combat stats with formula, mental stats, torpor levels.
- * Formulas as in packages/rules/src/derive.ts and combat.ts; stats as in spec 01 §1, torpor as in 04 §1.
+ * Short explanations for tooltips: stats, combat stats with formula, mental stats, counter levels.
+ * Formulas as in packages/rules/src/derive.ts and combat.ts; stats as in spec 01 §1; counters come from the campaign.
  */
 import { MENTAL_LABEL } from '@faden/content'
+import type { Counter } from '@faden/content'
 import { MENTAL_KEYS, type MentalKey } from '@faden/rules'
 
 /** Base stats (keys like STAT_KEYS, plus mov). */
@@ -54,27 +55,18 @@ const mentalExplanation = (name: string): string | undefined => {
 /** Explanation for a displayed name (combat or mental stat), otherwise undefined. */
 export const explanation = (name: string): string | undefined => COMBAT_EXPLANATION[name] ?? mentalExplanation(name)
 
-/** Torpor (04 §1): levels 1–4, the effects add up. */
-export const TORPOR_LEVELS: ReadonlyArray<{ level: number; short: string; text: string }> = [
-  { level: 1, short: 'Treffer −10', text: 'Treffer −10 und −20 auf alle Proben (die SL rechnet es ein). Manche Gegner treffen Erstarrte härter.' },
-  { level: 2, short: 'Mov halbiert', text: 'Bewegung halbiert (abgerundet).' },
-  { level: 3, short: 'kein Gegenangriff', text: 'Kein Gegenangriff mehr, wenn die Figur angegriffen wird.' },
-  { level: 4, short: 'handlungsunfähig', text: 'Ganz erstarrt: kein Zug mehr, bis die Erstarrung sinkt.' },
-]
-
-export const TORPOR_REMOVAL =
-  'Weg damit: Wachrütteln (Aktion einer benachbarten Figur, −1), ein Lied, das Erstarrung senkt, Benennen (−1 für alle Beteiligten), ein echtes Gefühl (−1, vergibt die SL) und nach dem Kampf bzw. im Lager. Heilung und Stäbe helfen nicht.'
-
-/** What torpor does at this level (all levels up to it). */
-export function torporEffect(level: number): string {
-  return TORPOR_LEVELS.filter((s) => s.level <= level)
+/** What a counter does at this level (all levels up to it add up), e.g. "Treffer −10, Mov halbiert". */
+export function counterEffect(def: Counter, level: number): string {
+  return def.levels
+    .filter((s) => s.at <= level)
     .map((s) => s.short)
+    .filter(Boolean)
     .join(', ')
 }
 
 /** Tooltip text: current level, its effect, overview of all levels, how to get rid of it. */
-export function torporTooltip(level: number): string {
-  const head = level > 0 ? `Erstarrung ${level} von 4: ${torporEffect(level)}.` : 'Keine Erstarrung.'
-  const list = TORPOR_LEVELS.map((s) => `${s.level === level ? '▶' : '  '} Stufe ${s.level}: ${s.text}`).join('\n')
-  return `${head}\nDie Wirkungen addieren sich:\n${list}\n${TORPOR_REMOVAL}`
+export function counterTooltip(def: Counter, level: number): string {
+  const head = level > 0 ? `${def.name} ${level} von ${def.max}: ${counterEffect(def, level)}.` : `Keine ${def.name}.`
+  const list = def.levels.map((s) => `${s.at === level ? '▶' : '  '} Stufe ${s.at}: ${s.text}`).join('\n')
+  return [head, def.levels.length ? `Die Wirkungen addieren sich:\n${list}` : '', def.description].filter(Boolean).join('\n')
 }

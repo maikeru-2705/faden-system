@@ -80,7 +80,13 @@ export function Game({ game }: { game: GameStatus }) {
   // Exploration (E-132): drag freely, no command menu
   const free = exploredFree(gameState)
   const canNow =
-    !free && !!selected && !gameState.deployment && controllable(selected) && canAct(selected) && !selected.hasActed && (isGm || gameState.phase === 'player')
+    !free &&
+    !!selected &&
+    !gameState.deployment &&
+    controllable(selected) &&
+    canAct(content, selected) &&
+    !selected.hasActed &&
+    (isGm || gameState.phase === 'player')
 
   // Close the menu when the unit is done or the selection changes
   useEffect(() => {

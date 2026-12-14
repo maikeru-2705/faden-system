@@ -6,8 +6,8 @@
 import { useImages } from '../../../lib/gameContext.tsx'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { terrainAt } from '@faden/content'
-import { hiddenTiles, STATUS_NAME, STATUS_TEXT, type UnitState, type GameState, type StatusKind } from '@faden/game'
-import { torporEffect } from '../../../lib/explanations.ts'
+import { countersText, hiddenTiles, raisedCounters, STATUS_NAME, STATUS_TEXT, type UnitState, type GameState, type StatusKind } from '@faden/game'
+import { counterEffect } from '../../../lib/explanations.ts'
 import { content, TERRAIN_STYLE } from '../../../lib/content.ts'
 import { TerrainTiles, mapImageUrl, PatternDefs, Grid, Z } from './MapGraphics.tsx'
 import { useMapView } from './useMapView.ts'
@@ -305,7 +305,7 @@ function MapSurface({
           {hoverUnit && (
             <div className={`hint-unit ${hoverUnit.side}`}>
               <strong>{hoverUnit.name}</strong> {hoverUnit.hp}/{hoverUnit.maxHp} HP
-              {hoverUnit.torpor > 0 && ` · Erstarrung ${hoverUnit.torpor} (${torporEffect(hoverUnit.torpor)})`}
+              {raisedCounters(content, hoverUnit).map(({ def, value }) => ` · ${def.name} ${value} (${counterEffect(def, value)})`)}
               {hoverUnit.downed && ' · am Boden'}
               {hoverUnit.barrier &&
                 ` · Kreise ${hoverUnit.barrier.circles}${hoverUnit.barrier.sealed ? ' (versiegelt)' : ` · äußerer ${hoverUnit.barrier.points}/${hoverUnit.barrier.max}`}`}
@@ -406,7 +406,7 @@ function Marker({
       aria-hidden={fading || undefined}
       aria-label={fading ? undefined : `${e.name}, ${e.hp} von ${e.maxHp} HP`}
     >
-      <title>{`${e.name} – ${e.hp}/${e.maxHp} HP${e.torpor ? ` · Erstarrung ${e.torpor}` : ''}`}</title>
+      <title>{`${e.name} – ${e.hp}/${e.maxHp} HP${countersText(content, e) ? ` · ${countersText(content, e)}` : ''}`}</title>
       <circle cx={c} cy={c - 2} r={15} className="marker-ring" />
       {image ? (
         <>
@@ -430,9 +430,11 @@ function Marker({
       )}
       <rect x={5} y={Z - 7} width={Z - 10} height={4} className="hp-rear" />
       <rect x={5} y={Z - 7} width={(Z - 10) * share} height={4} className="hp-front" />
-      {Array.from({ length: e.torpor }, (_, i) => (
-        <circle key={i} cx={6 + i * 6} cy={6} r={2.5} className="torpor-dot" />
-      ))}
+      {raisedCounters(content, e)
+        .flatMap(({ def, value }) => Array.from({ length: value }, (_, i) => `${def.id}-${i}`))
+        .map((key, i) => (
+          <circle key={key} cx={6 + i * 6} cy={6} r={2.5} className="counter-dot" />
+        ))}
       {e.carries && (
         <g className="carrying-marker">
           <title>trägt jemanden</title>

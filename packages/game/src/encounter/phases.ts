@@ -2,6 +2,7 @@
  * Phase changes: countdowns, effects at the start of a phase and arriving reinforcements.
  */
 import { type Rng } from '@faden/shared'
+import { changeCounter, withCounter } from '../counters.ts'
 import { downed, manhattan, tickCountdown, type DownedState, type SkillEffect } from '@faden/rules'
 import { movementGrid, type Content } from '@faden/content'
 import { type GameEvent } from '../events.ts'
@@ -24,7 +25,6 @@ export function changePhase(c: Content, gameState: GameState, rng: Rng): GameEve
       return {
         id: e.id,
         hp,
-        torpor: e.torpor,
         reason: `Vorbestimmter Schlag (${e.statuses!.find((z) => z.kind === 'marked')!.source ?? 'marked'})`,
         ...(hp === 0 ? (e.side === 'enemy' ? { fallen: true } : { downed: downed(false) }) : {}),
       }
@@ -44,16 +44,18 @@ function changePhaseWithoutMarker(c: Content, gameState: GameState): GameEvent[]
   for (const e of Object.values(gameState.units)) {
     if (e.side !== phase || !e.active || !e.downed) continue
     let statusEntry: DownedState | null = e.downed
-    let torpor = e.torpor
+    let counters = e.counters
     let active = true
     let status: UnitState['status'] = e.status
     if (statusEntry.kind === 'countdown') {
-      if (statusEntry.remaining <= 0) continue // already down (one-shot, torpor 4)
+      if (statusEntry.remaining <= 0) continue // already down (one-shot: out by a counter)
       const t = tickCountdown(statusEntry)
       statusEntry = t.state
       if (t.outcome === 'retreat') {
         if (gameState.rules.noRetreat) {
-          torpor = 4 // One-shot: no retreat, the Silence takes the heir (04 §11)
+          // One-shot: no retreat (04 §11) – the first counter that can take a unit out does (Faden: the Silence takes the heir)
+          const taker = [...c.counters.values()].find((z) => z.levels.some((l) => l.out))
+          if (taker) counters = withCounter(c, e, taker.id, Math.min(...taker.levels.filter((l) => l.out).map((l) => l.at)))
         } else {
           active = false
           status = 'retreated'
@@ -63,7 +65,7 @@ function changePhaseWithoutMarker(c: Content, gameState: GameState): GameEvent[]
       // Death checks (death point): in milestone 1 the GM rolls these by hand (check command) and sets the result.
       continue
     }
-    isDowned.push({ id: e.id, downedState: statusEntry, torpor, active, status })
+    isDowned.push({ id: e.id, downedState: statusEntry, counters: counters ?? {}, active, status })
   }
   const out: GameEvent[] = [{ type: 'phase/changed', phase, round, downed: isDowned }]
   const afterChange = apply(gameState, out[0]!)
@@ -79,11 +81,15 @@ function changePhaseWithoutMarker(c: Content, gameState: GameState): GameEvent[]
 
 /**
  * Phase effects at the start of a side's phase (E-83): healing in % (without radius: self; with radius:
- * allies within it) and torpor −1 for allies in the radius. Units on the ground have no effect and are not healed.
+ * allies within it) and lowering a counter for allies in the radius. Units on the ground have no effect and are not healed.
  */
-export function phaseEffects(c: Content, gameState: GameState, side: Side): Array<{ id: string; hp: number; torpor: number; reason: string }> {
+export function phaseEffects(
+  c: Content,
+  gameState: GameState,
+  side: Side,
+): Array<{ id: string; hp: number; counters: Record<string, number>; reason: string }> {
   const hp = new Map<string, number>()
-  const first = new Map<string, number>()
+  const counters = new Map<string, Record<string, number>>()
   const reason = new Map<string, string[]>()
   const remember = (id: string, g: string) => reason.set(id, [...(reason.get(id) ?? []), g])
   const units = Object.values(gameState.units).filter((e) => e.active && e.side === side && !e.downed)
@@ -103,10 +109,10 @@ export function phaseEffects(c: Content, gameState: GameState, side: Side): Arra
             remember(z.id, `${name} (${q.name})`)
           }
         }
-        if (fx.torporMinus) {
-          const old = first.get(z.id) ?? z.torpor
-          if (old > 0) {
-            first.set(z.id, Math.max(0, old - fx.torporMinus))
+        if (fx.counterMinus) {
+          const old = counters.get(z.id) ?? z.counters ?? {}
+          if ((old[fx.counterMinus.counter] ?? 0) > 0) {
+            counters.set(z.id, changeCounter(c, { counters: old }, fx.counterMinus.counter, -fx.counterMinus.amount))
             remember(z.id, `${name} (${q.name})`)
           }
         }
@@ -116,7 +122,7 @@ export function phaseEffects(c: Content, gameState: GameState, side: Side): Arra
   return [...reason.keys()].map((id) => ({
     id,
     hp: hp.get(id) ?? gameState.units[id]!.hp,
-    torpor: first.get(id) ?? gameState.units[id]!.torpor,
+    counters: counters.get(id) ?? gameState.units[id]!.counters ?? {},
     reason: [...new Set(reason.get(id))].join(', '),
   }))
 }

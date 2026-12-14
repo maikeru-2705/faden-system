@@ -174,7 +174,7 @@ describe('Phases, on the ground, healing', () => {
     // two player phases: countdown 2 → 1 → 0
     for (let i = 0; i < 4; i++) gameState = game([[GM_ROLE, { type: 'end_phase' }]], seededRng(1), gameState).state
     const bram = gameState.units['figur:bram']!
-    expect(bram).toMatchObject({ active: true, torpor: 4 })
+    expect(bram).toMatchObject({ active: true, counters: { torpor: 4 } })
     expect(bram.downed).toMatchObject({ kind: 'countdown', remaining: 0 })
     const heal = executeCommand(c, gameState, GM_ROLE, { type: 'heal', id: 'figur:tavi', target: 'figur:bram', staff: 'genesung' }, seededRng(1))
     expect(heal).toMatchObject({ ok: false })
@@ -186,7 +186,7 @@ describe('Phases, on the ground, healing', () => {
       seededRng(1),
       gameState,
     ).state
-    expect(gameState.units['figur:bram']!.torpor).toBe(3)
+    expect(gameState.units['figur:bram']!.counters?.torpor ?? 0).toBe(3)
     gameState = game([[GM_ROLE, { type: 'heal', id: 'figur:tavi', target: 'figur:bram', staff: 'genesung' }]], NEVER, gameState).state
     expect(gameState.units['figur:bram']).toMatchObject({ downed: null, stoodUpUsed: true })
     expect(gameState.units['figur:bram']!.hp).toBeGreaterThan(20)

@@ -1,5 +1,6 @@
 /** Events of the session: encounters starting and ending, scenes, dialogues, checks, chat, image crops, assignments. */
 import type { GameEvent } from '../events.ts'
+import { legacyOut } from '@faden/content'
 import { type GameState, SPONTANEOUS, type UnitState } from '../state.ts'
 import { chapterFromUnits, freshUnit, withUnit } from './helpers.ts'
 
@@ -92,7 +93,8 @@ export function applySessionEvent(s: GameState, ev: SessionEvent): GameState {
         // Back to exploration on the same map (E-132): heroes stay put, as does whoever is still standing
         const units: Record<string, UnitState> = {}
         for (const e of Object.values(s.units)) {
-          const remains = e.side === 'player' ? e.status !== 'awaiting_deployment' : e.active && e.status === 'ready' && e.torpor < 4
+          const remains =
+            e.side === 'player' ? e.status !== 'awaiting_deployment' : e.active && e.status === 'ready' && !(ev.out ? ev.out.includes(e.id) : legacyOut(e))
           if (remains) units[e.id] = freshUnit(e)
         }
         return { ...end, units }
@@ -131,7 +133,7 @@ export function applySessionEvent(s: GameState, ev: SessionEvent): GameState {
       }
       // On the exploration map (E-132): the heroes there are fully restored
       const units = { ...s.units }
-      for (const [id, hp] of Object.entries(ev.hp ?? {})) if (units[id]) units[id] = { ...units[id]!, hp, maxHp: hp, torpor: 0 }
+      for (const [id, hp] of Object.entries(ev.hp ?? {})) if (units[id]) units[id] = { ...units[id]!, hp, maxHp: hp, counters: {} }
       return { ...s, characters, units }
     }
     case 'assignment/set': {

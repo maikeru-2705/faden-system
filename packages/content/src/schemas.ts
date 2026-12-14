@@ -3,7 +3,7 @@
  * Specifications: docs/specs/02 (classes), 03 (weapons, enemies), 01 §4 (terrain).
  */
 import { z } from 'zod'
-import { LETTER_RANKS, MENTAL_KEYS, MOVEMENT_TYPES, RANKS, STAT_KEYS, WEAPON_TYPES, type LetterRank } from '@faden/rules'
+import { BUILT_IN_STATUSES, LETTER_RANKS, MENTAL_KEYS, MOVEMENT_TYPES, RANKS, STAT_KEYS, WEAPON_TYPES, type LetterRank } from '@faden/rules'
 import { ID_MAX_LENGTH } from '@faden/shared'
 
 // Image keys (figur_<id>, krit_figur_<id> …) allow the same length, so every entry can get a picture
@@ -266,9 +266,47 @@ export const RULES = [
   'ignore_terrain',
   'damage_taken_percent',
 ] as const
-/** Statuses that hits and abilities can inflict (E-95). */
-export const STATUSES = ['torpor', 'rooted', 'incapacitated', 'burdened', 'knockback'] as const
-const statusSchema = z.enum(STATUSES)
+/** Built-in statuses that hits and abilities can inflict (E-95); a campaign's counters can be inflicted by their ID too. */
+export const STATUSES = BUILT_IN_STATUSES
+/** A built-in status or a counter ID (checked against the campaign's counters when loading). */
+const statusSchema = z.string().regex(/^[a-z][a-z0-9_]*$/)
+/** Lowers a counter of the target (songs, phase effects, items). */
+const counterMinusSchema = z.object({ counter: z.string().regex(/^[a-z][a-z0-9_]*$/), amount: z.number().int().min(1) })
+
+/**
+ * A counter on units (e.g. Faden's "Erstarrung"): rises through hits and effects up to `max`, and its levels
+ * change what the unit can do. Reset at the end of every encounter.
+ */
+export const CounterSchema = z.object({
+  id: z.string().regex(/^[a-z][a-z0-9_]*$/),
+  name: z.string().min(1),
+  /** Short description for the rulebook and tooltips. */
+  description: z.string().default(''),
+  max: z.number().int().min(1).max(20),
+  /** "Wachrütteln": a neighbouring ally can spend its action to lower the counter by this much (0 = not possible). */
+  rouse: z.number().int().min(0).default(0),
+  /** From level `at` on (the highest reached level wins per field; flags add up). */
+  levels: z
+    .array(
+      z.object({
+        at: z.number().int().min(1),
+        /** Hit rate change. */
+        hit: z.number().int().optional(),
+        /** Tag the unit gets (for effectiveness and auras). */
+        tag: z.string().optional(),
+        moveHalved: z.boolean().optional(),
+        noMove: z.boolean().optional(),
+        noCounter: z.boolean().optional(),
+        /** Can neither act nor be healed back up; counts as defeated for the victory check and the end of the fight. */
+        out: z.boolean().optional(),
+        /** What the level means: a few words for lists, a sentence for tooltips (German). */
+        short: z.string().default(''),
+        text: z.string().default(''),
+      }),
+    )
+    .default([]),
+})
+export type Counter = z.infer<typeof CounterSchema>
 const protectionSchema = z.object({ minus: z.number().int().min(0).optional(), immune: z.array(statusSchema).optional() })
 
 const condition = ConditionSchema.optional()
@@ -292,7 +330,7 @@ export const EffectSchema = z
       chance: chanceSchema.optional(),
       free: z.boolean().optional(),
     }),
-    z.object({ type: z.literal('song'), torporMinus: z.number().int().min(1).optional(), strengthen: z.boolean().optional() }),
+    z.object({ type: z.literal('song'), counterMinus: counterMinusSchema.optional(), strengthen: z.boolean().optional() }),
     z.object({ type: z.literal('range'), weaponType: z.array(weaponType).min(1), plus: z.number().int() }),
     z.object({ type: z.literal('check'), bonus: z.number().int(), against: z.string() }),
     z.object({
@@ -329,7 +367,7 @@ export const EffectSchema = z
     z.object({
       type: z.literal('phase'),
       healPercent: z.number().int().optional(),
-      torporMinus: z.number().int().optional(),
+      counterMinus: counterMinusSchema.optional(),
       radius: z.number().int().optional(),
       when: z.enum(['own', 'opposing']).optional(),
       status: z.object({ status: statusSchema, base: z.number().int().min(0).max(100), levels: z.number().int().min(1).optional() }).optional(),
@@ -347,7 +385,8 @@ export const EffectSchema = z
       damageType: z.enum(['physical', 'magical']),
       status: z.object({ status: statusSchema, base: z.number().int().min(0).max(100), levels: z.number().int().min(1).optional() }).optional(),
       targets: z.enum(['enemy', 'all']).optional(),
-      cloud: z.object({ rounds: z.number().int().min(1), base: z.number().int().min(0).max(100) }).optional(),
+      /** Lingering area: raises `counter` (default: the campaign's first counter) with a chance each phase. */
+      cloud: z.object({ rounds: z.number().int().min(1), base: z.number().int().min(0).max(100), counter: z.string().optional() }).optional(),
     }),
     z.object({ type: z.literal('after_combat'), healPercent: z.number().int().optional() }),
     z.object({ type: z.literal('action'), action: z.string() }),
@@ -601,7 +640,7 @@ export const ItemSchema = z.object({
   kind: z.enum(['consumable', 'key_item', 'lockpick', 'talisman']),
   /** Number of uses until the item is used up. */
   charges: z.number().int().min(1),
-  effect: z.object({ heal: z.union([z.number().int().min(1), z.literal('voll')]).optional(), torpor: z.number().int().min(1).optional() }).default({}),
+  effect: z.object({ heal: z.union([z.number().int().min(1), z.literal('voll')]).optional(), counterMinus: counterMinusSchema.optional() }).default({}),
   /** Key: for doors, chests or both. */
   key: z.enum(['door', 'chest', 'all']).optional(),
   /** Talisman: ability that applies while it is in the inventory (Bram's lantern). */

@@ -56,7 +56,7 @@ const unitPatch = z
     x: coord,
     y: coord,
     hp: int,
-    torpor: int,
+    counters: z.record(id, int),
     active: z.boolean(),
     hasActed: z.boolean(),
     hasMoved: z.boolean(),

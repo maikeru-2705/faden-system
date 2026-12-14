@@ -654,7 +654,7 @@ button.side-list-expand {
 .marker.enemy .hp-front {
   fill: #e0566f;
 }
-.torpor-dot {
+.counter-dot {
   fill: #f4f1e6;
   stroke: #6e6458;
   stroke-width: 1;

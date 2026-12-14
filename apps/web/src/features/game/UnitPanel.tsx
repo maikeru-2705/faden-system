@@ -3,6 +3,8 @@ import { useCommand, useNotify } from '../../lib/gameContext.tsx'
 import { useState } from 'react'
 import { manhattan, type Forecast } from '@faden/rules'
 import {
+  canBeRoused,
+  counterOf,
   attackForecast,
   exploredFree,
   isPredictable,
@@ -16,7 +18,7 @@ import {
 } from '@faden/game'
 import { content, contentFor, artName, shortStatus, weaponName, weaponExtra, hitStatus } from '../../lib/content.ts'
 import { ActionsPanel } from './ActionsPanel.tsx'
-import { torporTooltip, STAT_EXPLANATION } from '../../lib/explanations.ts'
+import { counterTooltip, STAT_EXPLANATION } from '../../lib/explanations.ts'
 import { Icon } from '../../components/Icon.tsx'
 
 interface Props {
@@ -41,7 +43,7 @@ export function UnitPanel({ state: gameState, unit: e, target, setTarget, contro
   const targetUnitOf = target ? gameState.units[target] : undefined
   const fc: Forecast | string | null =
     targetUnitOf && targetUnitOf.side !== e.side ? attackForecast(c, gameState, e.id, targetUnitOf.id, e.weapon, art || undefined) : null
-  const may = controllable && canAct(e) && !e.hasActed
+  const may = controllable && canAct(c, e) && !e.hasActed
   // Exploration (E-132): no combat commands
   const free = exploredFree(gameState)
 
@@ -55,7 +57,7 @@ export function UnitPanel({ state: gameState, unit: e, target, setTarget, contro
   const allies = Object.values(gameState.units).filter((u) => u.active && u.side === e.side && u.id !== e.id)
   const heal = healTargetsOf(c, gameState, e.id)
   const healTargets = heal.targets
-  const rouseTargets = allies.filter((u) => u.torpor > 0 && manhattan(e, u) === 1)
+  const rouseTargets = allies.filter((u) => canBeRoused(c, u) && manhattan(e, u) === 1)
 
   return (
     <section className="panel" aria-label={`Einheit ${e.name}`}>
@@ -77,12 +79,14 @@ export function UnitPanel({ state: gameState, unit: e, target, setTarget, contro
             {e.hp}/{e.maxHp}
           </dd>
         </div>
-        <div>
-          <dt className="explained" title={torporTooltip(e.torpor)}>
-            Erstarrung
-          </dt>
-          <dd title={torporTooltip(e.torpor)}>{e.torpor}</dd>
-        </div>
+        {[...c.counters.values()].map((def) => (
+          <div key={def.id}>
+            <dt className="explained" title={counterTooltip(def, counterOf(e, def.id))}>
+              {def.name}
+            </dt>
+            <dd title={counterTooltip(def, counterOf(e, def.id))}>{counterOf(e, def.id)}</dd>
+          </div>
+        ))}
         <div>
           <dt>Waffe</dt>
           <dd>{weaponName(e.weapon)}</dd>
@@ -128,7 +132,7 @@ export function UnitPanel({ state: gameState, unit: e, target, setTarget, contro
               hier.
             </p>
           )}
-          {!free && !e.hasActed && canAct(e) && (
+          {!free && !e.hasActed && canAct(c, e) && (
             <p className="hint">
               {e.hasMoved
                 ? 'Bewegt. Jetzt eine Aktion wählen oder warten.'

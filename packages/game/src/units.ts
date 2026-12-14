@@ -2,6 +2,7 @@
  * Bridge between game state and rules core: combat units, movement, ranges.
  */
 import { attackCells, manhattan, reachableCells, type CombatBonus, type CombatUnit, type SkillEffect, type Stats, type Weapon } from '@faden/rules'
+import { counterEffects } from './counters.ts'
 import { enemyUnit, characterUnit, movementGrid, talismanAbilities, terrainAt, characterWeapons, toWeapon, type Content, type GameMap } from '@faden/content'
 import { occupancy, isPredictable, type UnitState, type GameState } from './state.ts'
 import { hasStatus } from './statuses.ts'
@@ -33,7 +34,7 @@ export function artsOf(c: Content, e: UnitState): string[] {
 
 /**
  * Movement of the unit (01 §4.1): class + Mov abilities + Mov auras, then statuses:
- * torpor 2+ and burdened halve, immobilized/incapacitated/torpor 4 → 0, beast form +1 (04 §1, E-99, E-119).
+ * counters (e.g. torpor) and burdened halve, immobilized/incapacitated/counter "no move" → 0 (04 §1, E-99, E-119).
  */
 export function movOfUnit(c: Content, e: UnitState, gameState?: GameState): number {
   const classId =
@@ -44,12 +45,13 @@ export function movOfUnit(c: Content, e: UnitState, gameState?: GameState): numb
           const step = [...g.line].reverse().find((l) => l.fromLevel <= (e.source as { level: number }).level) ?? g.line[0]!
           return get(c.classes, step.classId, 'Klasse')
         })()
-  if (e.downed || e.torpor >= 4 || hasStatus(e, 'rooted') || hasStatus(e, 'incapacitated')) return 0
+  const counters = counterEffects(c, e)
+  if (e.downed || counters.noMove || hasStatus(e, 'rooted') || hasStatus(e, 'incapacitated')) return 0
   let mov = classId.mov
   for (const fx of baseUnitOf(c, e).effects ?? []) if (fx.type === 'movement' && fx.mov) mov += fx.mov
   if (gameState) mov += aurasEffect(c, gameState, e.id, baseUnitOf(c, e).tags).mov
   mov = Math.max(0, mov)
-  return e.torpor >= 2 || hasStatus(e, 'burdened') ? Math.floor(mov / 2) : mov
+  return counters.moveHalved || hasStatus(e, 'burdened') ? Math.floor(mov / 2) : mov
 }
 
 /** Remaining movement after an action (Canto, E-99): largest `restbewegung` among the abilities, otherwise 0. */
@@ -59,8 +61,9 @@ export function remainingMoveOf(c: Content, e: UnitState): number {
   return rest
 }
 
-/** Can this unit not counter as a defender? (torpor 3+, burdened, incapacitated – 04 §1, E-99) */
-export const withoutCounter = (z: UnitState): boolean => !!z.everywhere || z.torpor >= 3 || hasStatus(z, 'burdened') || hasStatus(z, 'incapacitated')
+/** Can this unit not counter as a defender? (a counter level such as torpor 3, burdened, incapacitated – 04 §1, E-99) */
+export const withoutCounter = (c: Pick<Content, 'counters'>, z: UnitState): boolean =>
+  !!z.everywhere || counterEffects(c, z).noCounter || hasStatus(z, 'burdened') || hasStatus(z, 'incapacitated')
 
 /** Distance for an attack: against units that stand everywhere (E-124), the weapon's shortest range. */
 export function combatDistance(c: Content, gameState: GameState, from: UnitState, target: UnitState, weaponId: string): number {
@@ -150,7 +153,7 @@ export function aurasEffect(c: Content, gameState: GameState, id: string, tags: 
 
 /**
  * Combat unit for the rules core from the game state:
- * values from the data, plus current HP, terrain under the unit, torpor, "predictable", movement.
+ * values from the data, plus current HP, terrain under the unit, counters, "predictable", movement.
  */
 export function combatUnit(c: Content, gameState: GameState, id: string, weaponId?: string): CombatUnit {
   const e = gameState.units[id]
@@ -164,9 +167,10 @@ export function combatUnit(c: Content, gameState: GameState, id: string, weaponI
   const w = c.weapons.get(weaponEntry)
   // Used-up spell: no weapon (no attack, no counterattack); otherwise a worn weapon is halved
   const weapon = u.weapon && w ? (spellsUsedUp(c, e, weaponEntry) ? null : wornOut(u.weapon, e.durability[weaponEntry], w.uses)) : u.weapon
-  const tags = e.torpor >= 1 ? [...u.tags, 'torpid'] : u.tags
+  const counters = counterEffects(c, e)
+  const tags = counters.tags.length ? [...u.tags, ...counters.tags.filter((t) => !u.tags.includes(t))] : u.tags
   const inCloud = gameState.clouds?.some((w) => w.tiles.includes(`${e.x},${e.y}`)) ?? false
-  const bonus: Partial<CombatBonus> = { ...u.bonus, hit: (u.bonus?.hit ?? 0) + (e.torpor >= 1 ? -10 : 0) + (inCloud ? -10 : 0) }
+  const bonus: Partial<CombatBonus> = { ...u.bonus, hit: (u.bonus?.hit ?? 0) + counters.hit + (inCloud ? -10 : 0) }
   const auras = aurasEffect(c, gameState, id, tags)
   for (const [k, v] of Object.entries(auras.bonus) as [keyof CombatBonus, number][]) bonus[k] = (bonus[k] ?? 0) + v
   // Values from auras ("Bindung", "Barriere", "Mutiger Beistand") and empowered ("Besonderer Tanz": Dex/Spd +3)
@@ -196,7 +200,7 @@ export function combatUnit(c: Content, gameState: GameState, id: string, weaponI
   }
 }
 
-/** Rule effect: target cannot counter (for defenders with torpor 3+, 04 §1). */
+/** Rule effect: target cannot counter (for defenders whose counters forbid it, 04 §1). */
 export const NO_COUNTER: SkillEffect = { type: 'rule', rule: 'no_enemy_counter' }
 
 /** Tiles on which the unit can end its turn, with costs. */

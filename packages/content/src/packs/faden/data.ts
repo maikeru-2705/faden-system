@@ -4,7 +4,7 @@
  * their Faden names and lore tags.
  */
 import type { z } from 'zod'
-import type { AbilitySchema, ClassSchema, ItemSchema, TerrainSchema, WeaponSchema } from '../../schemas.ts'
+import type { AbilitySchema, ClassSchema, CounterSchema, ItemSchema, TerrainSchema, WeaponSchema } from '../../schemas.ts'
 import type { PackPatch } from '../types.ts'
 
 type Ability = z.input<typeof AbilitySchema>
@@ -311,13 +311,37 @@ export const weapons: Array<z.input<typeof WeaponSchema>> = [
   },
 ]
 
+/** Erstarrung (04 §1, E-95): the Silence takes hold of a unit, level by level. */
+export const counters: Array<z.input<typeof CounterSchema>> = [
+  {
+    id: 'torpor',
+    name: 'Erstarrung',
+    max: 4,
+    rouse: 1,
+    description:
+      'Weg damit: Wachrütteln (Aktion einer benachbarten Figur, −1), ein Lied, das Erstarrung senkt, Benennen (−1 für alle Beteiligten), ein echtes Gefühl (−1, vergibt die SL) und nach dem Kampf bzw. im Lager. Heilung und Stäbe helfen nicht.',
+    levels: [
+      {
+        at: 1,
+        hit: -10,
+        tag: 'torpid',
+        short: 'Treffer −10',
+        text: 'Treffer −10 und −20 auf alle Proben (die SL rechnet es ein). Manche Gegner treffen Erstarrte härter.',
+      },
+      { at: 2, moveHalved: true, short: 'Mov halbiert', text: 'Bewegung halbiert (abgerundet).' },
+      { at: 3, noCounter: true, short: 'kein Gegenangriff', text: 'Kein Gegenangriff mehr, wenn die Figur angegriffen wird.' },
+      { at: 4, noMove: true, out: true, short: 'handlungsunfähig', text: 'Ganz erstarrt: kein Zug mehr, bis die Erstarrung sinkt.' },
+    ],
+  },
+]
+
 export const items: Array<z.input<typeof ItemSchema>> = [
   {
     id: 'glutwasser',
     name: 'Glutwasser',
     kind: 'consumable',
     charges: 2,
-    effect: { torpor: 1 },
+    effect: { counterMinus: { counter: 'torpor', amount: 1 } },
     description: 'Wasser aus der Ewigen Flamme: −1 Erstarrung (auch bei einer benachbarten Einheit).',
   },
   {
@@ -389,7 +413,7 @@ export const abilities: Ability[] = [
       K,
       'Wie „Lied“; wer das Lied hört, verliert zusätzlich 1 Stufe Erstarrung. Lios Wiegenlied gegen die Stille.',
       { type: 'action', action: 'lied' },
-      { type: 'song', torporMinus: 1 },
+      { type: 'song', counterMinus: { counter: 'torpor', amount: 1 } },
     ),
     origin: 'FW (Dance) + eigen (Erstarrung, Story)',
   },

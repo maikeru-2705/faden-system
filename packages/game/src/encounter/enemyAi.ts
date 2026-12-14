@@ -32,15 +32,15 @@ function expected(s: Forecast['attacker']): number {
 }
 
 /** The enemies that can still act in this phase (in fixed order). */
-export function openEnemies(gameState: GameState): UnitState[] {
+export function openEnemies(c: Pick<Content, 'counters'>, gameState: GameState): UnitState[] {
   return Object.values(gameState.units)
-    .filter((e) => e.side === 'enemy' && canAct(e) && !e.hasActed)
+    .filter((e) => e.side === 'enemy' && canAct(c, e) && !e.hasActed)
     .sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }))
 }
 
 export function enemySuggestion(c: Content, gameState: GameState, id: string): Suggestion | null {
   const e = gameState.units[id]
-  if (!e || e.side !== 'enemy' || !canAct(e) || e.hasActed) return null
+  if (!e || e.side !== 'enemy' || !canAct(c, e) || e.hasActed) return null
   const behavior = e.behavior ?? 'attack'
   const here: [number, number] = [e.x, e.y]
   const stay: Suggestion = { id, tile: here, cost: 0, attack: null, text: 'wartet' }

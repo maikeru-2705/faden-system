@@ -3,6 +3,7 @@
  * The server calls this; the browser may use it for previews, but the server is authoritative.
  */
 import { rollD100, type Rng, isUnitImageKey, imageCharacter } from '@faden/shared'
+import { changeCounter, counterOf, outByCounter, outText } from '../counters.ts'
 import { chanceOf, healAmount, healingBonus, manhattan, probeChance, rollProbe } from '@faden/rules'
 import { toWeapon, type Content } from '@faden/content'
 import { type GameEvent } from '../events.ts'
@@ -39,6 +40,14 @@ const AFTER_OUTCOME = new Set<Command['type']>([
   'cancel_check',
   'check',
 ])
+
+/** Units that are out by a counter when the fight ends (only listed if there are any). */
+function outList(c: Content, gameState: GameState): { out?: string[] } {
+  const out = Object.values(gameState.units)
+    .filter((e) => outByCounter(c, e))
+    .map((e) => e.id)
+  return out.length ? { out } : {}
+}
 
 export function executeCommand(contentData: Content, gameState: GameState, actor: Actor, b: Command, rng: Rng): Result {
   if (gameState.outcome && !AFTER_OUTCOME.has(b.type))
@@ -160,7 +169,7 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
       if (no) return no
       const a = gameState.announcements?.find((x) => x.id === b.announcement)
       if (!a) return fail('Diese Ankündigung gibt es nicht mehr.')
-      const e = checkCanAct(gameState, actor, a.from)
+      const e = checkCanAct(c, gameState, actor, a.from)
       if (typeof e === 'string') return fail(e)
       const w = resolveAnnounced(c, gameState, e, a.ability, a.option, rng)
       if (typeof w === 'string') return fail(w)
@@ -229,7 +238,14 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
       return ok({ type: 'camp/made', ...(hp ? { hp } : {}) })
     }
     case 'end_encounter':
-      return gmOnly() ?? ok(...idleProgress(c, gameState, rng), { type: 'encounter/ended', ...(gameState.outcome ? { outcome: gameState.outcome.kind } : {}) })
+      return (
+        gmOnly() ??
+        ok(...idleProgress(c, gameState, rng), {
+          type: 'encounter/ended',
+          ...(gameState.outcome ? { outcome: gameState.outcome.kind } : {}),
+          ...outList(c, gameState),
+        })
+      )
     case 'encounter_outcome': {
       const no = gmOnly()
       if (no) return no
@@ -246,7 +262,7 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
     }
     case 'move': {
       const canto = gameState.units[b.id]
-      const e = canto?.hasActed && (canto.rest ?? 0) > 0 && canAct(canto) ? canto : checkCanAct(gameState, actor, b.id)
+      const e = canto?.hasActed && (canto.rest ?? 0) > 0 && canAct(c, canto) ? canto : checkCanAct(c, gameState, actor, b.id)
       if (typeof e === 'string') return fail(e)
       if (e === canto && e.hasActed) {
         const d = mayControl(gameState, actor, e)
@@ -261,7 +277,7 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
       return ok(moved, ...(enters ? cloudRoll(c, apply(gameState, moved), cloud, { ...e, x: b.x, y: b.y }, rng, 'betreten') : []))
     }
     case 'undo_turn': {
-      const e = checkCanAct(gameState, actor, b.id)
+      const e = checkCanAct(c, gameState, actor, b.id)
       if (typeof e === 'string') return fail(e)
       if (!e.hasMoved) return fail(`${e.name} hat sich noch nicht bewegt.`)
       if (!e.before) return fail(`Der Zug von ${e.name} lässt sich nicht mehr zurücknehmen.`)
@@ -280,7 +296,7 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
     case 'attack':
       return attack(c, gameState, actor, b, rng)
     case 'heal': {
-      const e = checkCanAct(gameState, actor, b.id)
+      const e = checkCanAct(c, gameState, actor, b.id)
       if (typeof e === 'string') return fail(e)
       const target = gameState.units[b.target]
       if (!target || target.side !== e.side || !target.active) return fail('Nur verbündete Einheiten auf der Karte können geheilt werden.')
@@ -290,7 +306,7 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
       const [min, max] = range(c, gameState, e.id, staff.id)
       const d = manhattan(e, target)
       if (d < min || d > max) return fail(`${target.name} ist außer Reichweite von ${staff.name} (${min}–${max}).`)
-      if (target.downed && target.torpor >= 4) return fail(`${target.name} ist ganz erstarrt. Erst Wachrütteln oder Benennen, dann heilen.`)
+      if (target.downed && outByCounter(c, target)) return fail(outText(c, target))
       if (target.downed && target.stoodUpUsed) return fail(`${target.name} ist in diesem Kampf schon einmal durch Heilen aufgestanden.`)
       if (!target.downed && target.hp >= target.maxHp) return fail(`${target.name} hat volle HP.`)
       const healer = combatUnit(c, gameState, e.id, staff.id)
@@ -328,16 +344,20 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
       return ok(healing, ...remainingAfterAction(c, e), ...healProgress(c, gameState, healing, rng))
     }
     case 'rouse': {
-      const e = checkCanAct(gameState, actor, b.id)
+      const e = checkCanAct(c, gameState, actor, b.id)
       if (typeof e === 'string') return fail(e)
       const target = gameState.units[b.target]
       if (!target || target.side !== e.side || !target.active) return fail('Nur Verbündete lassen sich wachrütteln.')
       if (manhattan(e, target) !== 1) return fail('Wachrütteln geht nur bei benachbarten Einheiten.')
-      if (target.torpor <= 0) return fail(`${target.name} ist nicht erstarrt.`)
-      return ok({ type: 'roused', from: e.id, target: target.id, torporAfter: target.torpor - 1 })
+      // Every raised counter that can be roused drops by its amount
+      const raised = Object.keys(target.counters ?? {}).filter((id) => counterOf(target, id) > 0 && (c.counters.get(id)?.rouse ?? 0) > 0)
+      if (!raised.length) return fail(`${target.name} muss nicht wachgerüttelt werden.`)
+      let counters = target.counters ?? {}
+      for (const id of raised) counters = changeCounter(c, { counters }, id, -c.counters.get(id)!.rouse)
+      return ok({ type: 'roused', from: e.id, target: target.id, counters })
     }
     case 'wait': {
-      const e = checkCanAct(gameState, actor, b.id)
+      const e = checkCanAct(c, gameState, actor, b.id)
       if (typeof e === 'string') return fail(e)
       return ok({ type: 'waited', id: e.id })
     }
@@ -421,7 +441,7 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
       if (no) return no
       if (!gameState.encounter) return fail('Es läuft keine Begegnung.')
       if (gameState.phase !== 'enemy') return fail('Gegner ziehen in der Gegnerphase.')
-      const ids = b.id ? [b.id] : openEnemies(gameState).map((e) => e.id)
+      const ids = b.id ? [b.id] : openEnemies(c, gameState).map((e) => e.id)
       let s = gameState
       const out: GameEvent[] = []
       // Once the encounter is decided (e.g. the last hero falls), the remaining enemies stop; what happened so far stays

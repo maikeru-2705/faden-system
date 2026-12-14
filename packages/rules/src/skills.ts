@@ -47,8 +47,19 @@ export type ProcEffect =
   | 'damage_plus_30' // damage multiplier +0.3 ("×1.3")
   | 'survive' // lethal hit: survives with 1 HP (defense, "Knapp davongekommen")
 
-/** Statuses a hit can trigger (E-95); "zurueckstossen" takes effect immediately. */
-export type Status = 'torpor' | 'rooted' | 'incapacitated' | 'burdened' | 'knockback'
+/** Built-in statuses a hit can trigger (E-95); "knockback" takes effect immediately. */
+export const BUILT_IN_STATUSES = ['rooted', 'incapacitated', 'burdened', 'knockback'] as const
+/**
+ * A status a hit or effect can trigger: a built-in one, or the ID of a counter from the campaign's content
+ * (e.g. Faden's "torpor"), which then rises by `levels`.
+ */
+export type Status = string
+
+/** Lowers a counter (Faden: "Mamas Lied" lowers torpor). */
+export interface CounterMinus {
+  counter: string
+  amount: number
+}
 
 export type RuleEffect =
   | { rule: 'guaranteed_follow_up' }
@@ -75,7 +86,7 @@ export type SkillEffect =
    */
   | { type: 'healing'; plus: number; selfPercent?: number; chance?: Chance; free?: boolean }
   /** Extra for singing (Mamas Lied, Erstes Lied, E-98). */
-  | { type: 'song'; torporMinus?: number; strengthen?: boolean }
+  | { type: 'song'; counterMinus?: CounterMinus; strengthen?: boolean }
   | { type: 'range'; weaponType: readonly WeaponType[]; plus: number }
   | { type: 'check'; bonus: number; against: string }
   /** On hit: status with chance = base + ⌊(target's Mag − Res) / 2⌋ (E-95); `fest`: base applies unchanged. */
@@ -110,7 +121,7 @@ export type SkillEffect =
   | {
       type: 'phase'
       healPercent?: number
-      torporMinus?: number
+      counterMinus?: CounterMinus
       radius?: number
       /** At the start of the own phase (default) or the enemy phase (E-98). */
       when?: 'own' | 'opposing'
@@ -132,7 +143,7 @@ export type SkillEffect =
       damageType: 'physical' | 'magical'
       status?: { status: Status; base: number; levels?: number }
       targets?: 'enemy' | 'all'
-      cloud?: { rounds: number; base: number }
+      cloud?: { rounds: number; base: number; counter?: string }
     }
   | { type: 'after_combat'; healPercent?: number }
   | { type: 'action'; action: string }

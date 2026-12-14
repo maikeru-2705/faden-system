@@ -95,7 +95,6 @@ export interface Slots {
 export interface ChapterState {
   hp: number
   durability: Record<string, number>
-  torpor: number
   wounds: number
 }
 

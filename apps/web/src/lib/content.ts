@@ -1,8 +1,18 @@
 /** Game data in the browser (the same as on the server) and small display helpers. */
-import { ContentError, applyTermsToLabels, coreData, loadContent, withOwnContent, type Content, type TermsChange, CHECK_DIFFICULTY_LABEL } from '@faden/content'
+import {
+  ContentError,
+  legacyCounters,
+  applyTermsToLabels,
+  coreData,
+  loadContent,
+  withOwnContent,
+  type Content,
+  type TermsChange,
+  CHECK_DIFFICULTY_LABEL,
+} from '@faden/content'
 import {
   withCharacters,
-  hitStatus,
+  hitStatus as hitStatusIn,
   SUPPORT_NAMES,
   STAT_LABELS,
   STATUS_NAME,
@@ -10,6 +20,8 @@ import {
   type GameEvent,
   type StoredEvent,
   type GameState,
+  outByCounter,
+  sameCounters,
 } from '@faden/game'
 
 /**
@@ -84,7 +96,17 @@ export const artName = (id: string) => content.combatArts.get(id)?.name ?? id
 
 const name = (s: GameState, id: string) => s.units[id]?.name ?? id
 
-export { hitStatus }
+/** Status from a hit, short ("Erstarrung +1", "Festgesetzt" …) with the campaign's counters. */
+export const hitStatus = (z: { status: string; levels: number }) => hitStatusIn(content, z)
+
+/** Counters after an event, also for stored events from before counters (torpor). */
+const countersIn = (ev: { counters?: Record<string, number>; torpor?: number }) => ev.counters ?? legacyCounters(ev.torpor)
+/** "Erstarrung 2" for the log; a counter at 0 is named too ("Erstarrung 0"), so lowering shows. */
+const countersLine = (m: Record<string, number> | undefined, before?: Record<string, number>) =>
+  [...content.counters.values()]
+    .filter((d) => (m?.[d.id] ?? 0) > 0 || (before?.[d.id] ?? 0) > 0)
+    .map((d) => `${d.name} ${m?.[d.id] ?? 0}`)
+    .join(', ')
 
 /** A log entry as a German sentence. */
 export function describe(e: StoredEvent, s: GameState): string {
@@ -174,14 +196,14 @@ export function describe(e: StoredEvent, s: GameState): string {
     case 'healing':
       return `${name(s, ev.from)} heilt ${name(s, ev.target)}${content.weapons.get(ev.staff)?.spell ? ` mit ${weaponName(ev.staff)}` : ''} um ${ev.amount} HP${ev.standsUp ? ' – steht wieder auf' : ''}.${ev.triggered?.length ? ` ${ev.triggered.join(', ')}.` : ''}${ev.staff && content.weapons.get(ev.staff)?.spell && !ev.consumption && s.units[ev.from]?.source.kind === 'character' ? ' Keine Nutzung verbraucht.' : ''}`
     case 'roused':
-      return `${name(s, ev.from)} rüttelt ${name(s, ev.target)} wach (Erstarrung ${ev.torporAfter}).`
+      return `${name(s, ev.from)} rüttelt ${name(s, ev.target)} wach (${countersLine(countersIn({ ...ev, torpor: ev.torporAfter }), s.units[ev.target]?.counters) || 'nichts mehr'}).`
     case 'waited':
       return `${name(s, ev.id)} wartet.`
     case 'phase/changed': {
       const ground = ev.downed
         .map((b) =>
-          b.torpor >= 4 && b.downedState?.kind === 'countdown' && b.downedState.remaining <= 0
-            ? `${name(s, b.id)}: die Stille nimmt sie/ihn (Erstarrung 4).`
+          outByCounter(content, { counters: countersIn(b) }) && b.downedState?.kind === 'countdown' && b.downedState.remaining <= 0
+            ? `${name(s, b.id)} ist verloren (${countersLine(countersIn(b))}).`
             : !b.active
               ? `${name(s, b.id)} zieht sich zurück.`
               : `${name(s, b.id)}: Countdown ${b.downedState?.kind === 'countdown' ? b.downedState.remaining : '–'}.`,
@@ -197,7 +219,8 @@ export function describe(e: StoredEvent, s: GameState): string {
       return `${name(s, ev.id)} kann noch ${ev.rest} Felder weiterziehen.`
     case 'unit/status': {
       const z = ev.statuses.map((x) => STATUS_NAME[x.kind]).join(', ')
-      return `${name(s, ev.id)}: ${ev.reason ?? 'Zustand'}${ev.torpor !== undefined ? ` → Erstarrung ${ev.torpor}` : ''}${z ? ` (${z})` : ''}.`
+      const k = countersIn(ev)
+      return `${name(s, ev.id)}: ${ev.reason ?? 'Zustand'}${k ? ` → ${countersLine(k, s.units[ev.id]?.counters)}` : ''}${z ? ` (${z})` : ''}.`
     }
     case 'check':
       return `Probe ${ev.who} (${ev.value}): ${ev.roll} gegen ${ev.chance} % – ${ev.large ? 'großer Erfolg' : ev.success ? 'Erfolg' : ev.patzer ? 'Patzer' : 'Misserfolg'}${ev.note ? ` (${ev.note})` : ''}.`
@@ -226,7 +249,11 @@ export function describe(e: StoredEvent, s: GameState): string {
         .join(' · ')
     case 'phase/effects':
       return ev.changes
-        .map((x) => `${name(s, x.id)}: ${x.reason} → ${x.hp} HP${x.torpor !== (s.units[x.id]?.torpor ?? x.torpor) ? `, Erstarrung ${x.torpor}` : ''}`)
+        .map((x) => {
+          const k = countersIn(x)
+          const changed = k && !sameCounters(k, s.units[x.id]?.counters)
+          return `${name(s, x.id)}: ${x.reason} → ${x.hp} HP${changed ? `, ${countersLine(k, s.units[x.id]?.counters)}` : ''}`
+        })
         .join(' · ')
     case 'reinforcement/arrived':
       return `Verstärkung trifft ein: ${ev.units.map((x) => name(s, x.id)).join(', ')}.`

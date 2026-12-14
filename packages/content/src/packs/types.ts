@@ -3,7 +3,7 @@ import type { RawContent } from '../registry.ts'
 import type { TermsChange } from '../terms.ts'
 
 /** Kinds of rules data a pack can add to or change in the core. */
-export const PACK_KINDS = ['classes', 'weapons', 'items', 'terrain', 'abilities', 'combatArts', 'skills', 'origins', 'backgrounds'] as const
+export const PACK_KINDS = ['classes', 'weapons', 'items', 'terrain', 'abilities', 'combatArts', 'skills', 'origins', 'backgrounds', 'counters'] as const
 export type PackKind = (typeof PACK_KINDS)[number]
 
 /** Changes to core entries: fields given here replace the core's (the entry keeps its id). */

@@ -4,6 +4,7 @@
  * closing remains the GM's job (E-80).
  */
 import type { Content, Victory } from '@faden/content'
+import { outByCounter } from '../counters.ts'
 import { SPONTANEOUS, type Outcome, type UnitState, type GameState } from '../state.ts'
 
 export interface VictoryRow {
@@ -19,8 +20,8 @@ export interface VictoryState {
   gmOnly: boolean
 }
 
-/** Defeated = off the field (fallen/retreated) or completely torpid; waiting reinforcements do not count as defeated. */
-export const defeated = (e: UnitState) => (!e.active && e.status !== 'awaiting_deployment') || e.torpor >= 4
+/** Defeated = off the field (fallen/retreated) or out by a counter (e.g. fully torpid); waiting reinforcements are not. */
+export const defeated = (c: Pick<Content, 'counters'>, e: UnitState) => (!e.active && e.status !== 'awaiting_deployment') || outByCounter(c, e)
 
 export function victoryState(c: Content, gameState: GameState): VictoryState | null {
   const b = gameState.encounter ? c.encounters.get(gameState.encounter) : undefined
@@ -31,13 +32,13 @@ export function victoryState(c: Content, gameState: GameState): VictoryState | n
   const line = (s: Victory): VictoryRow => {
     switch (s.kind) {
       case 'defeat_all': {
-        const away = enemy.filter(defeated).length
+        const away = enemy.filter((e) => defeated(c, e)).length
         return { text: 'Alle Gegner besiegen', progress: `${away}/${enemy.length} besiegt`, fulfilled: enemy.length > 0 && away === enemy.length }
       }
       case 'defeat_target': {
         const targets = enemy.filter((e) => e.source.kind === 'enemy' && e.source.template === s.template)
         const name = c.enemies.get(s.template)?.name ?? s.template
-        const away = targets.filter(defeated).length
+        const away = targets.filter((e) => defeated(c, e)).length
         return {
           text: `${name} besiegen`,
           progress: targets.length > 1 ? `${away}/${targets.length} besiegt` : away ? 'besiegt' : 'steht noch',
@@ -87,7 +88,7 @@ export function checkOutcome(c: Content, gameState: GameState): Outcome | null {
   if (!gameState.encounter || gameState.outcome || gameState.outcomeOff || gameState.deployment) return null
   const units = Object.values(gameState.units)
   const heroes = units.filter((e) => e.side === 'player' && e.status !== 'awaiting_deployment')
-  if (heroes.length > 0 && heroes.every((e) => !e.active || e.downed !== null || e.torpor >= 4))
+  if (heroes.length > 0 && heroes.every((e) => !e.active || e.downed !== null || outByCounter(c, e)))
     return { kind: 'defeat', reason: 'Keiner der Helden steht mehr.', auto: true }
   const s = victoryState(c, gameState)
   if (s?.fulfilled)
@@ -101,7 +102,7 @@ export function checkOutcome(c: Content, gameState: GameState): Outcome | null {
     }
   if (!s && gameState.encounter === SPONTANEOUS) {
     const enemy = units.filter((e) => e.side === 'enemy')
-    if (enemy.length > 0 && enemy.every(defeated)) return { kind: 'victory', reason: 'Alle Gegner besiegt', auto: true }
+    if (enemy.length > 0 && enemy.every((e) => defeated(c, e))) return { kind: 'victory', reason: 'Alle Gegner besiegt', auto: true }
   }
   return null
 }

@@ -118,9 +118,9 @@ describe('Items (E-85)', () => {
   it('Glutwasser lowers torpor; without torpor there is nothing to do', () => {
     let s = change(start(), N, { inventory: ['glutwasser'], charges: { glutwasser: 2 } })
     expect(attempt(s, { type: 'use_item', id: N, item: 'glutwasser' })).toMatchObject({ ok: false })
-    s = change(s, N, { torpor: 2 })
+    s = change(s, N, { counters: { torpor: 2 } })
     s = game([{ type: 'use_item', id: N, item: 'glutwasser' }], s).state
-    expect(s.units[N]!.torpor).toBe(1)
+    expect(s.units[N]!.counters?.torpor ?? 0).toBe(1)
   })
 })
 
@@ -205,10 +205,10 @@ describe('Abilities with effect (E-98)', () => {
     expect(actionAbilities(c, s, Y)).toContain('lied')
     expect(attempt(s, { type: 'use_ability', id: Y, ability: 'lied', target: B })).toMatchObject({ ok: false })
     s = game([{ type: 'wait', id: B }], s).state
-    s = apply(s, { type: 'gm/unit', id: B, patch: { torpor: 2 } })
+    s = apply(s, { type: 'gm/unit', id: B, patch: { counters: { torpor: 2 } } })
     const r = game([{ type: 'use_ability', id: Y, ability: 'lied', target: B }], s)
     expect(r.all[0]).toMatchObject({ type: 'action/effect', from: Y, ability: 'lied', target: B })
-    expect(r.state.units[B]).toMatchObject({ hasActed: false, hasMoved: false, torpor: 1 })
+    expect(r.state.units[B]).toMatchObject({ hasActed: false, hasMoved: false, counters: { torpor: 1 } })
     expect(r.state.units[Y]!.hasActed).toBe(true)
     expect(attempt(s, { type: 'use_ability', id: B, ability: 'kristallwolke_zuenden' })).toMatchObject({ ok: false })
   })
@@ -270,17 +270,17 @@ describe('Chapter, wounds and camp (E-33, E-100)', () => {
     const p = mitPia()
     p.run(GM_ROLE, { type: 'start_encounter', encounter: 'halle' })
     const max = p.get().units['figur:sf_pia']!.maxHp
-    p.set(change(p.get(), 'figur:sf_pia', { hp: 7, torpor: 1 }))
+    p.set(change(p.get(), 'figur:sf_pia', { hp: 7, counters: { torpor: 1 } }))
     p.run(GM_ROLE, { type: 'end_encounter' })
-    expect(p.get().characters.sf_pia!.chapter).toMatchObject({ hp: 7, torpor: 0, wounds: 0 })
+    expect(p.get().characters.sf_pia!.chapter).toMatchObject({ hp: 7, wounds: 0 })
     p.run(GM_ROLE, { type: 'start_encounter', encounter: 'halle' })
-    expect(p.get().units['figur:sf_pia']).toMatchObject({ hp: 7, torpor: 0, maxHp: max })
+    expect(p.get().units['figur:sf_pia']).toMatchObject({ hp: 7, counters: {}, maxHp: max })
     expect(attempt(p.get(), { type: 'make_camp' })).toMatchObject({ ok: false })
     p.run(GM_ROLE, { type: 'end_encounter' })
     p.run(GM_ROLE, { type: 'make_camp' })
     expect(p.get().characters.sf_pia!.chapter).toBeUndefined()
     p.run(GM_ROLE, { type: 'start_encounter', encounter: 'halle' })
-    expect(p.get().units['figur:sf_pia']).toMatchObject({ hp: max, torpor: 0 })
+    expect(p.get().units['figur:sf_pia']).toMatchObject({ hp: max, counters: {} })
   })
 
   it('Retreat: 1 wound (−20 % max HP), with 2 wounds not deployable until camp', () => {

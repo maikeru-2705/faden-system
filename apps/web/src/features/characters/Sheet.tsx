@@ -17,7 +17,7 @@ import {
 import { MOVEMENT_RANK_TYPES, STAT_KEYS, WEAPON_TYPES, type MovementRankType, type WeaponType } from '@faden/rules'
 import { classUnlocked, withClassFloor, type Command, type CharacterState, type GameState } from '@faden/game'
 import { sheetData, sheetMarkdown, abilitySource, STAT_LABEL, type Entry, type AbilitiesData } from './sheetData.ts'
-import { explanation, torporTooltip, STAT_EXPLANATION } from '../../lib/explanations.ts'
+import { explanation, STAT_EXPLANATION } from '../../lib/explanations.ts'
 import { characterImageKey } from '@faden/shared'
 
 interface Props {
@@ -61,11 +61,6 @@ export function Sheet({ c, state: gameState, f, isGm, isOwner, image }: Props & 
               {f.chapter.wounds > 0 && (
                 <span className="badge enemy">
                   {f.chapter.wounds} {f.chapter.wounds === 1 ? 'Wunde' : 'Wunden'} (−{f.chapter.wounds * 20} % max HP)
-                </span>
-              )}
-              {f.chapter.torpor > 0 && (
-                <span className="badge explained" title={torporTooltip(f.chapter.torpor)}>
-                  Erstarrung {f.chapter.torpor}
                 </span>
               )}
             </p>

@@ -5,6 +5,7 @@
  * tables in `renames.ts` are the same ones the code was renamed with, so stored data and code agree.
  */
 import { KEY_RENAMES, VALUE_RENAMES } from './renames.ts'
+import { torporToCounters } from './counters.ts'
 
 export { KEY_RENAMES, VALUE_RENAMES }
 
@@ -140,10 +141,10 @@ function upcast(value: unknown, field: string | null, inArray = false): unknown 
 export const upcastContent = <T = unknown>(item: unknown): T => upcast(item, null) as T
 
 /** A stored event. */
-export const upcastEvent = <T = unknown>(event: unknown): T => upcast(event, null) as T
+export const upcastEvent = <T = unknown>(event: unknown): T => torporToCounters(upcast(event, null)) as T
 
 /** Any other stored JSON in the old model (settings values, crit presets). */
-export const upcastJson = <T = unknown>(json: unknown): T => upcast(json, null) as T
+export const upcastJson = <T = unknown>(json: unknown): T => torporToCounters(upcast(json, null)) as T
 
 /** A content kind as stored in the database and in exports (`karten` → `maps`). */
 export const upcastContentKind = (kind: string): string => KEY_RENAMES[kind] ?? kind

@@ -50,7 +50,6 @@ export const CHECK_DIFFICULTY_LABEL: Record<Difficulty, string> = {
 
 /** Statuses an effect can protect against (status_protection). */
 export const PROTECTABLE_STATUS_LABEL: Record<(typeof STATUSES)[number], string> = {
-  torpor: 'Erstarrung',
   rooted: 'Festgesetzt',
   incapacitated: 'Handlungsunfähig',
   burdened: 'Beschwert',

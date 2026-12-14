@@ -1,5 +1,6 @@
 /** One effect of an ability in the editor, with its condition fields. */
-import { type Effect, RULES, PROC_EFFECTS, STATUSES, WEAPON_TYPE_LABEL, MENTAL_LABEL, PROTECTABLE_STATUS_LABEL, TARGET_TAG_LABEL } from '@faden/content'
+import { type Effect, RULES, PROC_EFFECTS, WEAPON_TYPE_LABEL, MENTAL_LABEL, TARGET_TAG_LABEL, statusIds, statusLabel } from '@faden/content'
+import { content } from '../../../lib/content.ts'
 import { STAT_KEYS, MENTAL_KEYS, type WeaponType, WEAPON_TYPES } from '@faden/rules'
 import { useState, type ReactNode } from 'react'
 import { STAT_LABEL } from '../../characters/sheetData.ts'
@@ -201,14 +202,14 @@ export function EffectRow({ e, onChange, onDelete }: { e: Effect; onChange: (e: 
       tiles = (
         <div className="line-row wrap">
           {num(e.minus, (v) => onChange({ ...e, minus: v || undefined }), 'Chancen −')}
-          {STATUSES.map((z) => (
+          {statusIds(content).map((z) => (
             <label key={z} className="line-row">
               <input
                 type="checkbox"
                 checked={!!e.immune?.includes(z)}
                 onChange={(x) => onChange({ ...e, immune: x.target.checked ? [...(e.immune ?? []), z] : (e.immune ?? []).filter((y) => y !== z) })}
               />{' '}
-              immun: {PROTECTABLE_STATUS_LABEL[z]}
+              immun: {statusLabel(content, z)}
             </label>
           ))}
         </div>

@@ -6,6 +6,8 @@ import { useCommand, useNotify } from '../../lib/gameContext.tsx'
 import { useEffect, useState } from 'react'
 import { manhattan } from '@faden/rules'
 import {
+  canBeRoused,
+  countersText,
   activeAbilities,
   attackForecast,
   freeTilesNear,
@@ -103,7 +105,7 @@ export function CommandMenu({ state: gameState, e, mode, setMode, target, setTar
       (o.kind !== 'door' || o.closed),
   )
   const carried = e.carries ? gameState.units[e.carries] : undefined
-  const awake = neighbours.filter((u) => u.torpor > 0)
+  const awake = neighbours.filter((u) => canBeRoused(c, u))
   // Shove, rearrange, swap places, pull back (E-110)
   const helpers = possibleSupports(c, gameState, e)
   // Take back the turn (E-109) with "B"
@@ -318,7 +320,7 @@ export function CommandMenu({ state: gameState, e, mode, setMode, target, setTar
                     text: `Feld [${x}, ${y}]`,
                     b: { type: 'drop', id: e.id, x, y },
                   }))
-                : awake.map((u) => ({ key: u.id, text: `${u.name} (Erstarrung ${u.torpor})`, b: { type: 'rouse', id: e.id, target: u.id } }))
+                : awake.map((u) => ({ key: u.id, text: `${u.name} (${countersText(c, u)})`, b: { type: 'rouse', id: e.id, target: u.id } }))
     return (
       <div className="command-menu" role="menu">
         {list.map((x) => (

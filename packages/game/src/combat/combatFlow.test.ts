@@ -181,12 +181,12 @@ describe('Enemy phase: suggestions (E-78, E-79)', () => {
 
   it('"Alle ausführen" moves every open enemy exactly once; "Rückgängig" goes back event by event', () => {
     const s = enemyPhase()
-    expect(openEnemies(s)).toHaveLength(5)
+    expect(openEnemies(c, s)).toHaveLength(5)
     const r = executeCommand(c, s, GM_ROLE, { type: 'enemy_turn' }, seededRng(9))
     if (!r.ok) throw new Error(r.error)
     let after = s
     for (const e of r.events) after = apply(after, e)
-    expect(openEnemies(after)).toHaveLength(0)
+    expect(openEnemies(c, after)).toHaveLength(0)
     expect(r.events.filter((e) => e.type === 'combat').length).toBeGreaterThanOrEqual(1)
     expect(executeCommand(c, after, GM_ROLE, { type: 'enemy_turn' }, seededRng(1))).toMatchObject({ ok: false })
     // only in the enemy phase, only the GM

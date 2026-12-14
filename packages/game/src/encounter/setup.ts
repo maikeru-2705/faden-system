@@ -53,7 +53,7 @@ function baseUnit(
     maxHp: hp,
     weapon,
     durability: {},
-    torpor: 0,
+    counters: {},
     downed: null,
     stoodUpUsed: false,
     hasMoved: false,
@@ -83,11 +83,10 @@ export function heroUnits(c: Content, gameState: GameState, ids: string[], tiles
     // Inventory and charges live on the unit during the encounter (swapping, consumption)
     e.inventory = [...f.inventory]
     const pc = gameState.characters[f.id]
-    // Chapter (E-100): HP and durability since the last camp (torpor ends with the fight, E-128); wounds lower max HP
+    // Chapter (E-100): HP and durability since the last camp (counters end with the fight, E-128); wounds lower max HP
     if (pc?.chapter) {
       e.maxHp = maxHpWithWoundsOf(e.maxHp, pc.chapter.wounds)
       e.hp = Math.max(1, Math.min(e.maxHp, pc.chapter.hp))
-      e.torpor = pc.chapter.torpor
       for (const [wid, rest] of Object.entries(pc.chapter.durability)) if (wid in e.durability && !c.weapons.get(wid)?.spell) e.durability[wid] = rest
     }
     e.charges = {}

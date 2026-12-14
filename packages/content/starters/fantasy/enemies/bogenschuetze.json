@@ -1,0 +1,56 @@
+{
+  "id": "bogenschuetze",
+  "name": "Bogenschütze",
+  "category": "banditen",
+  "family": "human",
+  "role": "standard",
+  "base": {
+    "hp": 18,
+    "str": 6,
+    "mag": 1,
+    "spd": 5,
+    "dex": 6,
+    "def": 3,
+    "res": 1,
+    "lck": 2,
+    "cha": 2
+  },
+  "growthRates": {
+    "hp": 65,
+    "str": 45,
+    "mag": 5,
+    "spd": 35,
+    "dex": 55,
+    "def": 20,
+    "res": 15,
+    "lck": 20,
+    "cha": 5
+  },
+  "line": [
+    {
+      "fromLevel": 1,
+      "classId": "rekrut",
+      "weapon": "eisenbogen"
+    },
+    {
+      "fromLevel": 5,
+      "classId": "jaeger",
+      "weapon": "eisenbogen"
+    },
+    {
+      "fromLevel": 20,
+      "classId": "schuetze",
+      "weapon": "stahlbogen"
+    },
+    {
+      "fromLevel": 35,
+      "classId": "scharfschuetze",
+      "weapon": "silberbogen"
+    }
+  ],
+  "tags": [],
+  "actionsPerPhase": 1,
+  "abilities": [],
+  "dialogues": [],
+  "description": "Hält Abstand und schießt auf alles, was fliegt."
+}

@@ -1,0 +1,56 @@
+{
+  "id": "bandit",
+  "name": "Bandit",
+  "category": "banditen",
+  "family": "human",
+  "role": "footsoldier",
+  "base": {
+    "hp": 19,
+    "str": 6,
+    "mag": 0,
+    "spd": 6,
+    "dex": 5,
+    "def": 4,
+    "res": 1,
+    "lck": 3,
+    "cha": 2
+  },
+  "growthRates": {
+    "hp": 70,
+    "str": 45,
+    "mag": 0,
+    "spd": 45,
+    "dex": 40,
+    "def": 25,
+    "res": 10,
+    "lck": 25,
+    "cha": 10
+  },
+  "line": [
+    {
+      "fromLevel": 1,
+      "classId": "rekrut",
+      "weapon": "eisenschwert"
+    },
+    {
+      "fromLevel": 5,
+      "classId": "klingenlaeufer",
+      "weapon": "eisenschwert"
+    },
+    {
+      "fromLevel": 20,
+      "classId": "klingentaenzer",
+      "weapon": "stahlschwert"
+    },
+    {
+      "fromLevel": 35,
+      "classId": "schwertmeister",
+      "weapon": "silberschwert"
+    }
+  ],
+  "tags": [],
+  "actionsPerPhase": 1,
+  "abilities": [],
+  "dialogues": [],
+  "description": "Schnell und schlecht gerüstet. Greift lieber die Schwachen an."
+}

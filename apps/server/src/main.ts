@@ -51,6 +51,7 @@ if (adoption.reason) console.error(adoption.reason)
 function loadStarter(): ContentFiles | undefined {
   try {
     const files = loadContentFiles(STARTER_DIR)
+    if (files.maps.length === 0) throw new Error(`kein Inhalt in ${STARTER_DIR}`)
     loadContent(withOwnContent(coreData(), files))
     return files
   } catch (err) {

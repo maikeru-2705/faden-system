@@ -1,0 +1,7 @@
+{
+  "id": "begleiter",
+  "name": "Begleiter",
+  "kind": "character",
+  "color": "#4aa8a0",
+  "order": 1
+}

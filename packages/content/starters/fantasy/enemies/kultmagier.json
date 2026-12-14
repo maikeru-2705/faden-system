@@ -1,0 +1,56 @@
+{
+  "id": "kultmagier",
+  "name": "Kultmagier",
+  "category": "kult",
+  "family": "human",
+  "role": "standard",
+  "base": {
+    "hp": 16,
+    "str": 1,
+    "mag": 7,
+    "spd": 5,
+    "dex": 5,
+    "def": 2,
+    "res": 5,
+    "lck": 2,
+    "cha": 3
+  },
+  "growthRates": {
+    "hp": 55,
+    "str": 5,
+    "mag": 55,
+    "spd": 35,
+    "dex": 40,
+    "def": 10,
+    "res": 40,
+    "lck": 20,
+    "cha": 15
+  },
+  "line": [
+    {
+      "fromLevel": 1,
+      "classId": "novize",
+      "weapon": "glut"
+    },
+    {
+      "fromLevel": 5,
+      "classId": "willenslehrling",
+      "weapon": "glut"
+    },
+    {
+      "fromLevel": 20,
+      "classId": "flammenrufer",
+      "weapon": "flamme"
+    },
+    {
+      "fromLevel": 35,
+      "classId": "willensschmied",
+      "weapon": "lohe"
+    }
+  ],
+  "tags": [],
+  "actionsPerPhase": 1,
+  "abilities": [],
+  "dialogues": [],
+  "description": "Wirft Feuer aus zwei Feldern Entfernung. Gegen Magie schützt Widerstand, nicht Rüstung."
+}

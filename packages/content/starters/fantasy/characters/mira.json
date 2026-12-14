@@ -1,0 +1,51 @@
+{
+  "category": "begleiter",
+  "extraAbilities": [],
+  "companion": true,
+  "id": "mira",
+  "name": "Mira",
+  "title": "Die Heilerin",
+  "description": "Wandernde Heilerin, die mehr gesehen hat, als sie erzählt.",
+  "path": ["novize"],
+  "level": 3,
+  "base": {
+    "hp": 18,
+    "str": 4,
+    "mag": 7,
+    "spd": 6,
+    "dex": 5,
+    "def": 4,
+    "res": 7,
+    "lck": 4,
+    "cha": 7
+  },
+  "growthRates": {
+    "hp": 55,
+    "str": 20,
+    "mag": 50,
+    "spd": 40,
+    "dex": 35,
+    "def": 15,
+    "res": 50,
+    "lck": 35,
+    "cha": 50
+  },
+  "aptitudes": {
+    "knowledge": 3,
+    "wisdom": 3,
+    "will": 3,
+    "wish": 7
+  },
+  "personal": "heilwissen",
+  "ranks": {
+    "staff": "E",
+    "wish_magic": "E"
+  },
+  "inventory": ["heiltrank"],
+  "weapon": "funke",
+  "combatArts": [],
+  "profile": {
+    "quote": "Halt still. Das wird kurz brennen.",
+    "story": []
+  }
+}

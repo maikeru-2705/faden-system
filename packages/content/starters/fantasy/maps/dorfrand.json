@@ -1,0 +1,128 @@
+{
+  "id": "dorfrand",
+  "name": "Am Dorfrand",
+  "kind": "exploration",
+  "tileMeters": 3,
+  "legend": {
+    ".": "ebene",
+    "W": "wald",
+    "#": "mauer",
+    "w": "flachwasser",
+    ":": "truemmer",
+    "T": "treppe",
+    "S": "saeule",
+    "F": "festung"
+  },
+  "rows": [
+    "WWWWWWWWWWWWWWWWWWWWWWWW",
+    "WW.....WWWWW......WWWWWW",
+    "W.......WWW.........WWWW",
+    "W..###....W...###....WWW",
+    "W..#.#........#.#.....WW",
+    "W..#.#........###......W",
+    "W.............ww.......W",
+    "W............www.......W",
+    "WW.....:.....ww....::..W",
+    "WWW..........w.....::..W",
+    "WWW....###........WW...W",
+    "WW.....#.#.......WWW...W",
+    "W......###......WWWW...W",
+    "W..............WWWWW..WW",
+    "WW....WWW.....WWWWWW..WW",
+    "WWWWWWWWWWWWWWWWWWWWWWWW"
+  ],
+  "objects": [
+    {
+      "name": "Brunnen",
+      "tile": [8, 8],
+      "kind": "marking",
+      "hint": "Treffpunkt des Dorfes."
+    },
+    {
+      "name": "Kiste",
+      "tile": [4, 4],
+      "kind": "chest",
+      "content": "heiltrank"
+    },
+    {
+      "name": "Tür",
+      "tile": [16, 5],
+      "kind": "door",
+      "closed": true
+    }
+  ],
+  "zones": [
+    {
+      "id": "start",
+      "name": "Weg ins Dorf",
+      "kind": "start",
+      "tiles": [
+        [2, 12],
+        [3, 12],
+        [4, 12],
+        [5, 12],
+        [2, 13],
+        [3, 13],
+        [4, 13],
+        [5, 13]
+      ]
+    },
+    {
+      "id": "markt",
+      "name": "Marktplatz",
+      "kind": "area",
+      "tiles": [
+        [9, 6],
+        [10, 6],
+        [11, 6],
+        [12, 6],
+        [9, 7],
+        [10, 7],
+        [11, 7],
+        [12, 7],
+        [9, 8],
+        [10, 8],
+        [11, 8],
+        [12, 8],
+        [9, 9],
+        [10, 9],
+        [11, 9],
+        [12, 9]
+      ],
+      "hint": "Leer. Zu leer für die Tageszeit."
+    },
+    {
+      "id": "waldrand",
+      "name": "Waldrand",
+      "kind": "area",
+      "tiles": [
+        [19, 8],
+        [20, 8],
+        [21, 8],
+        [22, 8],
+        [19, 9],
+        [20, 9],
+        [21, 9],
+        [22, 9],
+        [19, 10],
+        [20, 10],
+        [21, 10],
+        [22, 10],
+        [19, 11],
+        [20, 11],
+        [21, 11],
+        [22, 11],
+        [19, 12],
+        [20, 12],
+        [21, 12],
+        [22, 12],
+        [19, 13],
+        [20, 13],
+        [21, 13],
+        [22, 13]
+      ],
+      "hint": "Spuren im Schlamm, frisch."
+    }
+  ],
+  "description": "Ein kleines Dorf am Waldrand. Zum Erkunden: Häuser, Brunnen, ein Pfad in den Wald."
+}

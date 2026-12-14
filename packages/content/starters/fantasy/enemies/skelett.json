@@ -1,0 +1,56 @@
+{
+  "id": "skelett",
+  "name": "Skelett",
+  "category": "kreaturen",
+  "family": "unique",
+  "role": "standard",
+  "base": {
+    "hp": 20,
+    "str": 7,
+    "mag": 0,
+    "spd": 4,
+    "dex": 5,
+    "def": 6,
+    "res": 0,
+    "lck": 0,
+    "cha": 0
+  },
+  "growthRates": {
+    "hp": 60,
+    "str": 45,
+    "mag": 0,
+    "spd": 25,
+    "dex": 40,
+    "def": 40,
+    "res": 0,
+    "lck": 0,
+    "cha": 0
+  },
+  "line": [
+    {
+      "fromLevel": 1,
+      "classId": "rekrut",
+      "weapon": "eisenlanze"
+    },
+    {
+      "fromLevel": 5,
+      "classId": "speertraeger",
+      "weapon": "eisenlanze"
+    },
+    {
+      "fromLevel": 20,
+      "classId": "waechter",
+      "weapon": "stahllanze"
+    },
+    {
+      "fromLevel": 35,
+      "classId": "bastion",
+      "weapon": "silberlanze"
+    }
+  ],
+  "tags": [],
+  "actionsPerPhase": 1,
+  "abilities": [],
+  "dialogues": [],
+  "description": "Hält stand, wo es steht. Fürchtet nichts und vergisst nichts."
+}

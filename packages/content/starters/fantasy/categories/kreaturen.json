@@ -1,0 +1,7 @@
+{
+  "id": "kreaturen",
+  "name": "Kreaturen",
+  "kind": "template",
+  "color": "#6a8a4a",
+  "order": 30
+}

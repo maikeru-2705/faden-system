@@ -1,0 +1,56 @@
+{
+  "id": "schlaeger",
+  "name": "Schläger",
+  "category": "banditen",
+  "family": "human",
+  "role": "standard",
+  "base": {
+    "hp": 26,
+    "str": 9,
+    "mag": 0,
+    "spd": 3,
+    "dex": 4,
+    "def": 5,
+    "res": 0,
+    "lck": 1,
+    "cha": 1
+  },
+  "growthRates": {
+    "hp": 90,
+    "str": 55,
+    "mag": 0,
+    "spd": 20,
+    "dex": 30,
+    "def": 30,
+    "res": 5,
+    "lck": 15,
+    "cha": 5
+  },
+  "line": [
+    {
+      "fromLevel": 1,
+      "classId": "rekrut",
+      "weapon": "eisenaxt"
+    },
+    {
+      "fromLevel": 5,
+      "classId": "axtkaempfer",
+      "weapon": "eisenaxt"
+    },
+    {
+      "fromLevel": 20,
+      "classId": "sturmbrecher",
+      "weapon": "stahlaxt"
+    },
+    {
+      "fromLevel": 35,
+      "classId": "kriegsherr",
+      "weapon": "silberaxt"
+    }
+  ],
+  "tags": [],
+  "actionsPerPhase": 1,
+  "abilities": [],
+  "dialogues": [],
+  "description": "Langsam, aber jeder Treffer sitzt. Nicht allein vor ihm stehen bleiben."
+}

@@ -1,0 +1,60 @@
+{
+  "id": "ueberfall_lichtung",
+  "name": "Überfall auf der Lichtung",
+  "place": "Fantasy-Starter, erster Kampf",
+  "map": "lichtung",
+  "difficulty": "medium",
+  "startZones": ["start"],
+  "enemies": [
+    {
+      "template": "bandit",
+      "level": 2,
+      "tile": [8, 3]
+    },
+    {
+      "template": "bandit",
+      "level": 2,
+      "tile": [11, 4]
+    },
+    {
+      "template": "bogenschuetze",
+      "level": 2,
+      "tile": [13, 2]
+    },
+    {
+      "template": "schlaeger",
+      "level": 3,
+      "tile": [6, 2]
+    },
+    {
+      "template": "kultheiler",
+      "level": 2,
+      "tile": [12, 1]
+    },
+    {
+      "template": "hauptmann",
+      "level": 4,
+      "tile": [10, 2],
+      "behavior": "hold",
+      "note": "Bleibt stehen, bis jemand in Reichweite kommt."
+    }
+  ],
+  "reinforcement": [
+    {
+      "round": 3,
+      "template": "wolf",
+      "level": 2,
+      "count": 2,
+      "zone": "verstaerkung"
+    }
+  ],
+  "victoryCondition": "Den Hauptmann besiegen. In Runde 3 kommen zwei Wölfe über den Pfad im Norden.",
+  "victory": [
+    {
+      "kind": "defeat_target",
+      "template": "hauptmann"
+    }
+  ],
+  "defeat": [],
+  "rules": ["Der Teich ist flaches Wasser: langsamer, aber passierbar."]
+}

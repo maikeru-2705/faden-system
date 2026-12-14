@@ -8,6 +8,7 @@ import { CONFIG, Database } from '../db/index.ts'
 import { PlatformDatabase } from '../db/platform.ts'
 import { adoptLegacyCampaign, LEGACY_CAMPAIGN_ID } from '../services/legacyCampaign.ts'
 import { passwordHash, secretHash, secretValue } from '../security.ts'
+import { STARTER_DIR, loadContentFiles } from '@faden/content/contentFiles'
 import { GM_NAME, TEST_PASSWORD, cookieFrom, createTestApp, writeFixtureContent } from '../test-utils.ts'
 
 const SETUP_CODE = 'einrichtungscode'
@@ -196,5 +197,23 @@ describe('Creating campaigns', () => {
     const t = await createTestApp({ campaignsDir: tempDir() })
     apps.push(t.app)
     expect((await post(t.app, '/api/campaigns', { name: 'Start', preset: 'starter' }, await t.gmCookie())).statusCode).toBe(503)
+  })
+
+  it('starter: the new campaign has the starter content and can start its encounter', async () => {
+    const t = await createTestApp({ campaignsDir: tempDir(), starter: loadContentFiles(STARTER_DIR) })
+    apps.push(t.app)
+    const gm = await t.gmCookie()
+    expect((await t.app.inject({ url: '/api/status' })).json()).toMatchObject({ starter: true })
+    const { id } = (await post(t.app, '/api/campaigns', { name: 'Start', preset: 'starter' }, gm)).json() as { id: string }
+    const rt = t.registry.get(id)!
+    expect([...rt.store.content.encounters.keys()]).toEqual(['ueberfall_lichtung'])
+    const started = rt.session.run(
+      rt.store.content,
+      { role: 'gm', name: 'SL' },
+      { type: 'start_encounter', encounter: 'ueberfall_lichtung', participants: ['kael', 'mira'] },
+      'SL',
+    )
+    expect(started).toMatchObject({ ok: true })
+    expect(rt.session.state.encounter).toBe('ueberfall_lichtung')
   })
 })

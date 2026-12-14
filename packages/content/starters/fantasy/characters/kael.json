@@ -1,0 +1,50 @@
+{
+  "category": "begleiter",
+  "extraAbilities": [],
+  "companion": true,
+  "id": "kael",
+  "name": "Kael",
+  "title": "Der Wachsame",
+  "description": "Ehemaliger Stadtwächter. Deckt die anderen und hält die Linie.",
+  "path": ["rekrut"],
+  "level": 3,
+  "base": {
+    "hp": 22,
+    "str": 7,
+    "mag": 4,
+    "spd": 4,
+    "dex": 4,
+    "def": 8,
+    "res": 5,
+    "lck": 4,
+    "cha": 6
+  },
+  "growthRates": {
+    "hp": 85,
+    "str": 45,
+    "mag": 5,
+    "spd": 25,
+    "dex": 35,
+    "def": 60,
+    "res": 30,
+    "lck": 30,
+    "cha": 35
+  },
+  "aptitudes": {
+    "knowledge": 2,
+    "wisdom": 4,
+    "will": 7,
+    "wish": 3
+  },
+  "personal": "meisterkonter",
+  "ranks": {
+    "lance": "D",
+    "sword": "E"
+  },
+  "inventory": ["eisenlanze", "wurfspeer"],
+  "combatArts": ["sturmlanze"],
+  "profile": {
+    "quote": "Hinter mir. Und bleibt da.",
+    "story": []
+  }
+}

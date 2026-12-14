@@ -414,62 +414,6 @@ details.fold[open] > summary::before {
 details.fold > summary:hover {
   color: var(--ink);
 }
-.settings-backdrop {
-  z-index: 50;
-}
-.settings {
-  width: min(620px, 100%);
-  max-height: calc(100vh - 32px);
-  overflow: auto;
-  background: var(--panel);
-  border: 1px solid var(--gold);
-  border-radius: 10px;
-  padding: 18px 20px;
-  box-shadow: var(--shadow-up);
-  display: grid;
-  gap: 14px;
-  align-content: start;
-}
-.settings:has(.crit-animation-editor) {
-  width: min(900px, 100%);
-}
-.settings-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-}
-.settings-header h2 {
-  margin: 0;
-  font-size: 1.25rem;
-}
-.settings-header p {
-  margin: 3px 0 0;
-}
-.settings-section {
-  display: grid;
-  gap: 8px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-.settings-section h3 {
-  margin: 0;
-  font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--muted);
-}
-.settings-section h4 {
-  margin: 4px 0 0;
-  font-size: 0.8rem;
-}
-.settings-section p {
-  margin: 0;
-}
-.settings .volume {
-  flex: 1;
-  width: auto;
-}
 .weapons-effects {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
@@ -557,66 +501,6 @@ details.fold > summary:hover {
   padding: 5px 8px;
   font-size: 0.78rem;
   color: var(--gold-light);
-}
-.animation-pace {
-  display: grid;
-  grid-template-columns: minmax(130px, 1fr) minmax(100px, 2fr) 3em;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.85rem;
-}
-.animation-pace > span:last-child {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.sound-volumes {
-  list-style: none;
-  margin: 0;
-  padding: 2px 6px 2px 0;
-  max-height: min(42vh, 340px);
-  overflow: auto;
-  display: grid;
-  gap: 2px;
-}
-.sound-volumes li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 32px;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 4px;
-  border-bottom: 1px solid var(--line);
-}
-.single-sound {
-  display: grid;
-  grid-template-columns: minmax(135px, 1fr) minmax(100px, 1.4fr) 3.2em;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.82rem;
-}
-.single-sound > span:last-child {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.setting-tile {
-  display: grid;
-  gap: 4px;
-  font-size: 0.85rem;
-}
-.setting-actions {
-  flex-wrap: wrap;
-}
-.file-select {
-  position: relative;
-  overflow: hidden;
-  cursor: pointer;
-}
-.file-select input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
 }
 .message-setting {
   margin: 0;

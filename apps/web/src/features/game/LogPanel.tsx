@@ -7,7 +7,6 @@ import { controllerOf, requestedCheck, skillsOf, type StoredEvent, type GameStat
 import type { Presence } from '../../lib/useGame.ts'
 import type { Me } from '../../lib/api.ts'
 import { describe, contentFor } from '../../lib/content.ts'
-import { readSceneSetting, writeSceneSetting, type SceneSetting } from '../combat/CombatScene.tsx'
 
 interface Props {
   state: GameState
@@ -68,7 +67,6 @@ export function LogPanel({ state: gameState, log, me, presence }: Props) {
         <button type="submit">Senden</button>
       </form>
       <CheckForm state={gameState} me={me} />
-      <SceneSelect />
     </div>
   )
 }
@@ -210,27 +208,5 @@ function CheckForm({ state: gameState, me }: Omit<Props, 'log' | 'presence'>) {
         </ul>
       )}
     </details>
-  )
-}
-
-/** Combat scene on/off – applies only to this browser (E-82). */
-function SceneSelect() {
-  const [value, setValue] = useState<SceneSetting>(readSceneSetting)
-  return (
-    <label className="scenes-choice">
-      Kampfszenen
-      <select
-        value={value}
-        onChange={(e) => {
-          const v = e.target.value as SceneSetting
-          writeSceneSetting(v)
-          setValue(v)
-        }}
-      >
-        <option value="on">immer zeigen</option>
-        <option value="bosses">nur bei Bossen</option>
-        <option value="off">nicht zeigen</option>
-      </select>
-    </label>
   )
 }

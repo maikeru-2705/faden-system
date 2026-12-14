@@ -39,7 +39,7 @@ import { SceneDisplay } from './Scenes.tsx'
 import { CheckRequests } from './CheckRequests.tsx'
 import { loadSounds, sfx } from '../audio/sfx.ts'
 import { Icon, type IconName } from '../../components/Icon.tsx'
-import { Settings } from './Settings.tsx'
+import { SettingsDialog } from '../settings/SettingsDialog.tsx'
 import { inFormField, useKeyLayer } from '../../hooks/useKeyLayer.ts'
 import { isUnitImageKey } from '@faden/shared'
 
@@ -384,7 +384,7 @@ export function Game({ game }: { game: GameStatus }) {
         {view === 'game' && gameState.encounter && gameState.targetAnnouncement && <TargetAnnouncement state={gameState} />}
         <EdgeHints log={game.log} state={gameState} myName={me?.name} />
         {view !== 'workshop' && <SceneDisplay state={gameState} isGm={isGm} names={Object.fromEntries(game.presence.player.map((p) => [p.id, p.name]))} />}
-        <Settings open={settingsOpen} isGm={!!isGm} close={closeSettings} />
+        <SettingsDialog open={settingsOpen} close={closeSettings} name={me?.name ?? ''} role={isGm ? 'Spielleitung' : 'Spieler'} />
         {view === 'characters' && me ? (
           <Characters
             state={gameState}

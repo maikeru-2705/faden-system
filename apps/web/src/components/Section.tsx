@@ -16,7 +16,7 @@ export function Section({
   className?: string
 }) {
   return (
-    <section className={`section ${className}`}>
+    <section className={className}>
       <header className="section-head">
         <h2>{title}</h2>
         {help && <Help>{help}</Help>}

@@ -1,0 +1,162 @@
+/* Settings dialog (features/settings): sections on the left, the chosen one on the right */
+.settings-backdrop {
+  z-index: 50;
+}
+.settings {
+  width: min(760px, 100%);
+  height: min(560px, calc(100vh - 32px));
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r3);
+  box-shadow: var(--shadow-up);
+  overflow: hidden;
+}
+.settings-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a1);
+  padding: var(--a4) var(--a2);
+  background: var(--bg-2);
+  border-right: 1px solid var(--line);
+}
+.settings-nav h2 {
+  margin: 0 var(--a2) var(--a3);
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+}
+.settings-nav button {
+  justify-content: flex-start;
+  gap: var(--a2);
+  width: 100%;
+  text-align: left;
+}
+.settings-nav button[aria-current='page'] {
+  background: var(--panel-2);
+  color: var(--gold);
+}
+.settings-nav-select {
+  display: none;
+}
+.settings-body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+}
+.settings-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--a3);
+  padding: var(--a4) var(--a5) var(--a2);
+}
+.settings-header h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.settings-header p {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+}
+.settings-content {
+  display: grid;
+  gap: var(--a2);
+  align-content: start;
+  padding: var(--a2) var(--a5) var(--a4);
+  overflow: auto;
+}
+.settings-foot {
+  margin: 0;
+  padding: var(--a2) var(--a5);
+  border-top: 1px solid var(--line);
+}
+.setting-subhead {
+  margin: var(--a3) 0 0;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  gap: var(--a2);
+  min-height: 34px;
+  font-size: 0.9rem;
+}
+.setting-label {
+  flex: 0 0 10rem;
+}
+.setting-row input[type='range'],
+.setting-row select {
+  flex: 1;
+  min-width: 0;
+}
+.setting-value {
+  flex: 0 0 3.5em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.sound-volumes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+@media (max-width: 640px) {
+  .settings {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: calc(100vh - 32px);
+  }
+  .settings-nav {
+    flex-direction: row;
+    align-items: center;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding: var(--a2) var(--a3);
+  }
+  .settings-nav h2 {
+    margin: 0;
+    flex: 1;
+  }
+  .settings-nav button {
+    display: none;
+  }
+  .settings-nav-select {
+    display: block;
+    width: auto;
+  }
+}
+
+/* Workshop › Klang & Effekte */
+.effects-editor {
+  display: grid;
+  grid-template-columns: minmax(340px, 1fr) minmax(0, 1.7fr);
+  gap: var(--a3);
+  align-items: start;
+}
+.effects-editor > .panel {
+  max-width: none;
+}
+@media (max-width: 1200px) {
+  .effects-editor {
+    grid-template-columns: 1fr;
+  }
+}
+.effects-sounds {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.effects-sounds li {
+  display: grid;
+  grid-template-columns: 32px minmax(120px, 1fr) auto auto 32px;
+  align-items: center;
+  gap: var(--a2);
+  padding: 3px 0;
+  border-bottom: 1px solid var(--line);
+}

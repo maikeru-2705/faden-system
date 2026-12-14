@@ -29,12 +29,23 @@ export function readSceneSetting(): SceneSetting {
     return 'on'
   }
 }
+const sceneListeners = new Set<(v: SceneSetting) => void>()
 export function writeSceneSetting(v: SceneSetting) {
   try {
     localStorage.setItem(KEY, v)
   } catch {
     /* does not matter */
   }
+  for (const l of sceneListeners) l(v)
+}
+/** When fight scenes are shown; follows changes from the settings dialog and from the scene itself. */
+export function useSceneSetting(): SceneSetting {
+  const [v, setV] = useState<SceneSetting>(readSceneSetting)
+  useEffect(() => {
+    sceneListeners.add(setV)
+    return () => void sceneListeners.delete(setV)
+  }, [])
+  return v
 }
 
 interface Fighter {
@@ -193,7 +204,11 @@ export function CombatScene({
   empty.current = queue.length === 0
   const report = useRef(shownUntil)
   report.current = shownUntil
-  const [setting, setSetting] = useState<SceneSetting>(readSceneSetting)
+  const setting = useSceneSetting()
+  // Switched off in the settings: drop the scenes still waiting
+  useEffect(() => {
+    if (setting === 'off') setQueue([])
+  }, [setting])
   const animations = useCombatSceneSettings()
   usePreloadCritImages([...Object.values(critAnimations.types), ...Object.values(critAnimations.weapons)], critAnimations.images)
   // Cut-outs for the crit bar, prepared while idle so a crit never waits
@@ -246,7 +261,6 @@ export function CombatScene({
       critAnimations={critAnimations}
       setSetting={(v) => {
         writeSceneSetting(v)
-        setSetting(v)
         if (v === 'off') setQueue([])
       }}
     />

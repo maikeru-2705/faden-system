@@ -637,14 +637,6 @@ button.symbol.active {
 .victory p {
   margin: 0;
 }
-.scenes-choice {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.scenes-choice select {
-  width: auto;
-}
 
 /* Goal of the encounter (E-84) */
 .target-strip {

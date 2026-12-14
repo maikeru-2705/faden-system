@@ -225,15 +225,6 @@ export function CritAnimationsEditor() {
 
   return (
     <section className="crit-animation-editor" aria-label="Krit-Presets für Waffen">
-      <div>
-        <h4>Waffen-Moves je Waffenart und Waffe</h4>
-        <p className="hint small">
-          Wähle einen fertigen Move je Waffenart. Einzelne Waffen können diesen Stil überschreiben. Der Kämpfer führt den Move selbst aus (Bogen und Magie
-          schießen ein Geschoss); der Einschlag fällt genau auf den kritischen Treffer. Der Move gilt für jeden Schlag; beim Krit fällt er größer aus. Ohne
-          eigenes Bild zeigt die Szene eine eingebaute Waffe; ein hochgeladenes Bild lässt sich unten drehen, verschieben und skalieren.
-        </p>
-      </div>
-
       {message && (
         <p className="message-setting" role="status">
           {message}

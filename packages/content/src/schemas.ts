@@ -178,7 +178,8 @@ export const EnemySchema = z.object({
   name: z.string(),
   /** GM category (E-136), kind "vorlage". */
   category: id,
-  family: z.enum(['human', 'wishless', 'willless', 'silent_hands', 'written', 'dream_eater', 'unique']),
+  /** An id from the campaign's families (Terms.families). */
+  family: z.string().min(1),
   role: z.enum(['footsoldier', 'standard', 'elite', 'boss']),
   /** Personal stats at level 1. */
   base: fullStats,

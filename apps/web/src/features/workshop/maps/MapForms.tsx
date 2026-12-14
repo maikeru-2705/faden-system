@@ -19,7 +19,7 @@ export function NewMap({ ids, onCreate }: { ids: string[]; onCreate: (k: GameMap
       className="actions"
       onSubmit={(e) => {
         e.preventDefault()
-        onCreate(emptyMap(id, name.trim() || 'Neue Karte', Math.max(1, Math.min(80, width)), Math.max(1, Math.min(80, height)), reason))
+        onCreate(emptyMap(id, name.trim() || 'Neue Karte', Math.max(1, Math.min(80, width)), Math.max(1, Math.min(80, height)), reason, content.terrain))
         setOpen(false)
       }}
     >

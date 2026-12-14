@@ -14,5 +14,6 @@ export const fadenPack: RulePack = {
     weaponTypes: { white_magic: 'Wunschmagie', black_magic: 'Willensmagie' },
     mental: { wish: 'Wunsch' },
     heir: { one: 'Erbe', many: 'Erben' },
+    families: { wishless: 'Wunschlose', willless: 'Willenlose', silent_hands: 'Stille Hände', written: 'Geschriebene', dream_eater: 'Traumfresser' },
   },
 }

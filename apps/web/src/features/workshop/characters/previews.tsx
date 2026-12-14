@@ -168,7 +168,7 @@ export function EnemyPreview({ g }: { g: Enemy }) {
           <div>
             <strong>{g.name || 'Ohne Namen'}</strong>
             <span className="muted small">
-              {[ENEMY_FAMILY_LABEL[g.family], ENEMY_ROLE_LABEL[g.role], k?.name, c.weapons.get(step.weapon)?.name].filter(Boolean).join(' · ')}
+              {[ENEMY_FAMILY_LABEL[g.family] ?? g.family, ENEMY_ROLE_LABEL[g.role], k?.name, c.weapons.get(step.weapon)?.name].filter(Boolean).join(' · ')}
             </span>
           </div>
         </div>

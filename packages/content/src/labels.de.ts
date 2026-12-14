@@ -77,13 +77,11 @@ export const ABILITY_SOURCE_LABEL: Record<(typeof ABILITY_SOURCES)[number], stri
   enemy: 'Gegner',
 }
 
-export const ENEMY_FAMILY_LABEL: Record<Enemy['family'], string> = {
+/** Enemy families of the core; rule packs and the GM add their own (Terms.families). */
+export const ENEMY_FAMILY_LABEL: Record<string, string> = {
   human: 'Mensch',
-  wishless: 'Wunschlose',
-  willless: 'Willenlose',
-  silent_hands: 'Stille Hände',
-  written: 'Geschriebene',
-  dream_eater: 'Traumfresser',
+  beast: 'Tier',
+  undead: 'Untot',
   unique: 'Einzigartig',
 }
 

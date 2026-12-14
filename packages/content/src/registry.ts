@@ -360,8 +360,9 @@ export function loadContent(raw: RawContent): Content {
     }
   }
 
-  if (problems.length > 0) throw new ContentError(problems)
   const terms = resolveTerms(...packTerms(raw.packs ?? []), raw.terms)
+  for (const g of enemy.values()) if (!(g.family in terms.families)) problems.push(`Gegner ${g.id}: Familie ${g.family} gibt es nicht`)
+  if (problems.length > 0) throw new ContentError(problems)
   for (const [id, name] of Object.entries(terms.classes)) {
     const k = classes.get(id)
     if (k) classes.set(id, { ...k, name })

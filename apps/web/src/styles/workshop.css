@@ -1381,3 +1381,18 @@ details.fold > summary:hover {
   border-radius: 6px;
   padding: 6px 10px 10px;
 }
+
+.rules-family-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.rules-family-add {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+.rules-family-add label {
+  flex: 1;
+}

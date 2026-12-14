@@ -174,7 +174,10 @@ export function EnemyForm({ g, setG, section: currentSection, state: gameState }
           <Tile title="Kategorie">
             <CategorySelect kind="template" value={g.category} set={(k) => set('category', k)} />
           </Tile>
-          <Tile title="Familie (Regeln)" help="Für Regeln wie „Tröstende Hand“ (heilt Geschriebene). Die Gruppierung in der Liste macht die Kategorie.">
+          <Tile
+            title="Familie (Regeln)"
+            help="Für Regeln, die nach der Familie fragen. Eigene Familien legst du unter „Kampagne“ an; die Gruppierung in der Liste macht die Kategorie."
+          >
             <select value={g.family} onChange={(e) => set('family', e.target.value as Enemy['family'])}>
               {Object.entries(ENEMY_FAMILY_LABEL).map(([k, n]) => (
                 <option key={k} value={k}>

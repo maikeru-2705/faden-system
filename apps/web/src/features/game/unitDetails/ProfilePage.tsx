@@ -13,7 +13,7 @@ export function ProfilePage({ c, state: gameState, e }: { c: Content; state: Gam
         <dl className="profile-data">
           <div>
             <dt>Familie</dt>
-            <dd>{ENEMY_FAMILY_LABEL[g.family]}</dd>
+            <dd>{ENEMY_FAMILY_LABEL[g.family] ?? g.family}</dd>
           </div>
           <div>
             <dt>Rolle</dt>

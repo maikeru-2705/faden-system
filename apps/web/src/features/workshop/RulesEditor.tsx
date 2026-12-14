@@ -21,6 +21,26 @@ export function RulesEditor(_: { contentVersion: number }) {
   const [terms, setTerms] = useState<Terms>(() => structuredClone(current.terms))
   const [message, setMessage] = useState<{ text: string; problems?: string[]; good: boolean } | null>(null)
   const [saving, setSaving] = useState(false)
+  const [newFamily, setNewFamily] = useState('')
+  /** Families enemy templates use: they cannot be taken away. */
+  const usedFamilies = new Set([...current.enemies.values()].map((g) => g.family))
+  const familyId = (name: string) =>
+    name
+      .toLowerCase()
+      .replace(/ä/g, 'ae')
+      .replace(/ö/g, 'oe')
+      .replace(/ü/g, 'ue')
+      .replace(/ß/g, 'ss')
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .replace(/^(?=[0-9])/, 'f_')
+      .slice(0, 40)
+  const addFamily = () => {
+    const id = familyId(newFamily)
+    if (!id || terms.families[id]) return
+    setTerms({ ...terms, families: { ...terms.families, [id]: newFamily.trim() } })
+    setNewFamily('')
+  }
   /** The names without the GM's own: what an empty field falls back to. */
   const base = resolveTerms(...packTerms(packs))
   const changed = packs.join() !== current.packs.join() || JSON.stringify(terms) !== JSON.stringify(current.terms)
@@ -38,6 +58,8 @@ export function RulesEditor(_: { contentVersion: number }) {
       heir: t.heir.one === before.heir.one && t.heir.many === before.heir.many ? after.heir : t.heir,
       companion: t.companion.one === before.companion.one && t.companion.many === before.companion.many ? after.companion : t.companion,
       classes: t.classes,
+      // Families of the new packs, plus those the GM named or added
+      families: { ...after.families, ...Object.fromEntries(Object.entries(t.families).filter(([id, n]) => before.families[id] !== n)) },
     }))
     setPacks(next)
   }
@@ -144,6 +166,57 @@ export function RulesEditor(_: { contentVersion: number }) {
           {MENTAL_KEYS.map((k) =>
             field(terms.mental[k], base.mental[k], (v) => setTerms({ ...terms, mental: { ...terms.mental, [k]: v } }), DEFAULT_TERMS.mental[k]),
           )}
+        </div>
+      </Section>
+
+      <Section
+        title="Gegnerfamilien"
+        help="Jede Gegnervorlage gehört zu einer Familie. Eigene Familien kommen hier dazu; eine Familie, die Vorlagen nutzen, bleibt."
+      >
+        <div className="rules-grid">
+          {Object.entries(terms.families).map(([id, name]) => (
+            <label key={id}>
+              <span className="rules-family-head">
+                {base.families[id] ?? 'Eigene Familie'}
+                {!(id in base.families) && !usedFamilies.has(id) && (
+                  <button
+                    type="button"
+                    className="quiet small"
+                    aria-label={`Familie ${name} entfernen`}
+                    onClick={() => {
+                      const families = { ...terms.families }
+                      delete families[id]
+                      setTerms({ ...terms, families })
+                    }}
+                  >
+                    ×
+                  </button>
+                )}
+              </span>
+              <input
+                value={name}
+                placeholder={base.families[id] ?? id}
+                maxLength={40}
+                onChange={(e) => setTerms({ ...terms, families: { ...terms.families, [id]: e.target.value } })}
+                onBlur={() => !name.trim() && setTerms({ ...terms, families: { ...terms.families, [id]: base.families[id] ?? id } })}
+              />
+            </label>
+          ))}
+          <form
+            className="rules-family-add"
+            onSubmit={(e) => {
+              e.preventDefault()
+              addFamily()
+            }}
+          >
+            <label>
+              Neue Familie
+              <input value={newFamily} maxLength={40} placeholder="z. B. Drachen" onChange={(e) => setNewFamily(e.target.value)} />
+            </label>
+            <button type="submit" className="quiet" disabled={!familyId(newFamily) || !!terms.families[familyId(newFamily)]}>
+              Hinzufügen
+            </button>
+          </form>
         </div>
       </Section>
 

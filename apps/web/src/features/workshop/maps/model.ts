@@ -13,6 +13,8 @@ export const TOOLS: Array<[Tool, string, string, IconName]> = [
   ['zone', 'Zone', 'Z', 'zone'],
   ['object', 'Objekt', 'O', 'object'],
 ]
+/** Zone kinds that only mark the map (no rules) and belong to the Faden setting: offered only with that pack. */
+export const FADEN_ZONE_KINDS: ReadonlySet<Zone['kind']> = new Set(['silence', 'crystal_cloud', 'rift'])
 export const ZONE_KINDS: Array<[Zone['kind'], string]> = [
   ['start', 'Start der Helden'],
   ['reinforcement', 'Verstärkung'],

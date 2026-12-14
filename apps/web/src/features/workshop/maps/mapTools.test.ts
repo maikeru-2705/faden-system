@@ -130,3 +130,11 @@ describe('workshop tools', () => {
     expect(idFromName('???', [])).toBe('neu')
   })
 })
+
+describe('emptyMap', () => {
+  it('keeps only terrain the campaign knows in the legend (no pack terrain without its pack)', () => {
+    const k = emptyMap('neu', 'Neu', 2, 2, 'ebene', new Set(['ebene', 'wald']))
+    expect(Object.values(k.legend).sort()).toEqual(['ebene', 'wald'])
+    expect(k.rows).toEqual(['..', '..'])
+  })
+})

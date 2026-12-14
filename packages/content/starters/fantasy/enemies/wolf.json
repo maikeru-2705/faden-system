@@ -2,7 +2,7 @@
   "id": "wolf",
   "name": "Wolf",
   "category": "kreaturen",
-  "family": "unique",
+  "family": "beast",
   "role": "footsoldier",
   "base": {
     "hp": 17,

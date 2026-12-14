@@ -144,8 +144,17 @@ export function toggleObject(k: GameMap, tile: Tile, isNew: Omit<MapObject, 'til
   return { ...k, objects: [...k.objects, { ...isNew, tile }] }
 }
 
-export function emptyMap(id: string, name: string, width: number, height: number, terrain = 'ebene'): GameMap {
-  const empty: GameMap = { id, name, kind: 'combat', tileMeters: 3, legend: { ...DEFAULT_LEGEND }, rows: ['.'], objects: [], zones: [], description: '' }
+/** A new map filled with one terrain; the legend keeps only terrain the campaign has (pack terrain stays out without its pack). */
+export function emptyMap(
+  id: string,
+  name: string,
+  width: number,
+  height: number,
+  terrain = 'ebene',
+  known: { has(id: string): boolean } = { has: () => true },
+): GameMap {
+  const legend = Object.fromEntries(Object.entries(DEFAULT_LEGEND).filter(([, g]) => known.has(g)))
+  const empty: GameMap = { id, name, kind: 'combat', tileMeters: 3, legend, rows: ['.'], objects: [], zones: [], description: '' }
   const { map, char } = charFor(empty, terrain)
   return { ...map, rows: Array.from({ length: height }, () => char.repeat(width)) }
 }

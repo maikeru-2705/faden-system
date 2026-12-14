@@ -4,7 +4,7 @@
  * Erbe …), and the GM can rename everything per campaign. Content carries the result (`content.terms`).
  */
 import { MENTAL_KEYS, WEAPON_TYPES, type MentalKey, type WeaponType } from '@faden/rules'
-import { MENTAL_LABEL, WEAPON_TYPE_LABEL } from './labels.de.ts'
+import { ENEMY_FAMILY_LABEL, MENTAL_LABEL, WEAPON_TYPE_LABEL } from './labels.de.ts'
 
 /** Singular and plural of a word. */
 export interface Word {
@@ -21,6 +21,8 @@ export interface Terms {
   companion: Word
   /** Class id → name in this campaign; classes not listed keep their own name. */
   classes: Record<string, string>
+  /** Enemy families (id → name): enemy templates name one of them. Packs and the GM add their own. */
+  families: Record<string, string>
 }
 
 /** What a pack or the GM changes; everything is optional. */
@@ -30,6 +32,7 @@ export interface TermsChange {
   heir?: Partial<Word>
   companion?: Partial<Word>
   classes?: Record<string, string>
+  families?: Record<string, string>
 }
 
 export const DEFAULT_TERMS: Terms = {
@@ -38,9 +41,12 @@ export const DEFAULT_TERMS: Terms = {
   heir: { one: 'Charakter', many: 'Charaktere' },
   companion: { one: 'Begleiter', many: 'Begleiter' },
   classes: {},
+  families: { ...ENEMY_FAMILY_LABEL },
 }
 
 const MAX = 40
+/** Family ids are stored in enemy templates: lowercase, digits and underscores. */
+export const FAMILY_ID = /^[a-z][a-z0-9_]{0,39}$/
 const clean = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim().slice(0, MAX) : undefined)
 const word = (base: Word, w: unknown): Word => {
   const x = (w ?? {}) as Partial<Word>
@@ -60,6 +66,10 @@ export function resolveTerms(...changes: Array<TermsChange | undefined>): Terms 
       const n = clean(name)
       if (n) out.classes[id] = n
     }
+    for (const [id, name] of Object.entries(c.families ?? {})) {
+      const n = clean(name)
+      if (n && FAMILY_ID.test(id)) out.families[id] = n
+    }
   }
   return out
 }
@@ -75,16 +85,20 @@ export function termsDiff(base: Terms, wanted: Terms): TermsChange {
   if (wanted.companion.one !== base.companion.one || wanted.companion.many !== base.companion.many) out.companion = wanted.companion
   const classes = Object.fromEntries(Object.entries(wanted.classes).filter(([id, n]) => base.classes[id] !== n))
   if (Object.keys(classes).length) out.classes = classes
+  const families = Object.fromEntries(Object.entries(wanted.families).filter(([id, n]) => base.families[id] !== n))
+  if (Object.keys(families).length) out.families = families
   return out
 }
 
-const LABEL_DEFAULTS = { weaponTypes: { ...WEAPON_TYPE_LABEL }, mental: { ...MENTAL_LABEL } }
+const LABEL_DEFAULTS = { weaponTypes: { ...WEAPON_TYPE_LABEL }, mental: { ...MENTAL_LABEL }, families: { ...ENEMY_FAMILY_LABEL } }
 
 /**
- * Puts the campaign's names into the shared label tables (WEAPON_TYPE_LABEL, MENTAL_LABEL). Only for the browser,
+ * Puts the campaign's names into the shared label tables (WEAPON_TYPE_LABEL, MENTAL_LABEL, ENEMY_FAMILY_LABEL). Only for the browser,
  * which shows one campaign at a time; the server never calls it.
  */
 export function applyTermsToLabels(t: Terms | undefined) {
   Object.assign(WEAPON_TYPE_LABEL, LABEL_DEFAULTS.weaponTypes, t?.weaponTypes ?? {})
   Object.assign(MENTAL_LABEL, LABEL_DEFAULTS.mental, t?.mental ?? {})
+  for (const k of Object.keys(ENEMY_FAMILY_LABEL)) delete ENEMY_FAMILY_LABEL[k]
+  Object.assign(ENEMY_FAMILY_LABEL, t?.families ?? LABEL_DEFAULTS.families)
 }

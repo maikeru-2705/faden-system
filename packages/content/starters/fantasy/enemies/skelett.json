@@ -2,7 +2,7 @@
   "id": "skelett",
   "name": "Skelett",
   "category": "kreaturen",
-  "family": "unique",
+  "family": "undead",
   "role": "standard",
   "base": {
     "hp": 20,

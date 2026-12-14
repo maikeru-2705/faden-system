@@ -52,7 +52,7 @@ export function UnitDetails({ state: gameState, e, close }: Props) {
   const armored = now.movement === 'armored' || now.tags.includes('armored')
   const enemy = e.source.kind === 'enemy' ? c.enemies.get(e.source.template) : undefined
   // Kind of unit (tags), without duplicates of movement, armor and family
-  const family = enemy ? ENEMY_FAMILY_LABEL[enemy.family]!.slice(0, 6) : ''
+  const family = enemy ? (ENEMY_FAMILY_LABEL[enemy.family] ?? enemy.family).slice(0, 6) : ''
   const kinds = [...new Set(now.tags.filter((t) => TAG_NAME[t] && t !== 'armored' && t !== now.movement && (!family || !TAG_NAME[t]!.startsWith(family))))]
 
   return (
@@ -74,8 +74,8 @@ export function UnitDetails({ state: gameState, e, close }: Props) {
                 <Icon name={armored ? 'armored' : 'unarmored'} size={16} /> {armored ? 'Rüstung' : 'Ohne Rüstung'}
               </li>
               {enemy && (
-                <li title={`Familie: ${ENEMY_FAMILY_LABEL[enemy.family]}`}>
-                  <Icon name="person" size={16} /> {ENEMY_FAMILY_LABEL[enemy.family]}
+                <li title={`Familie: ${ENEMY_FAMILY_LABEL[enemy.family] ?? enemy.family}`}>
+                  <Icon name="person" size={16} /> {ENEMY_FAMILY_LABEL[enemy.family] ?? enemy.family}
                 </li>
               )}
               {kinds.map((t) => (

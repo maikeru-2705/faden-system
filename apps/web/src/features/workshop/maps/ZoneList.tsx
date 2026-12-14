@@ -3,7 +3,8 @@ import type { GameMap } from '@faden/content'
 import { useState } from 'react'
 import { Z } from '../../game/map/MapGraphics.tsx'
 import { type Zone, idFromName } from './mapTools.ts'
-import { ZONE_COLOR, ZONE_KINDS } from './model.ts'
+import { FADEN_ZONE_KINDS, ZONE_COLOR, ZONE_KINDS } from './model.ts'
+import { content } from '../../../lib/content.ts'
 
 export function ZoneLayer({ map, active }: { map: GameMap; active: string | null }) {
   return (
@@ -73,7 +74,7 @@ export function ZoneList({
               value={z.kind}
               onChange={(e) => change((k) => ({ ...k, zones: k.zones.map((x) => (x.id === z.id ? { ...x, kind: e.target.value as Zone['kind'] } : x)) }))}
             >
-              {ZONE_KINDS.map(([a, n]) => (
+              {ZONE_KINDS.filter(([a]) => a === z.kind || !FADEN_ZONE_KINDS.has(a) || content.packs.includes('faden')).map(([a, n]) => (
                 <option key={a} value={a}>
                   {n}
                 </option>

@@ -23,7 +23,7 @@ const c = loadContent({
       ? {
           ...(f as object),
           path: ['rekrut', 'klingenlaeufer', 'spaeher', 'schattenklinge'],
-          ranks: { sword: 'B', wish_magic: 'C' },
+          ranks: { sword: 'B', white_magic: 'C' },
           inventory: ['seelenklinge'],
           combatArts: [],
           equipped: ['beschleunigen_plus'],

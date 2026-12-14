@@ -18,7 +18,7 @@ export type MovementType = (typeof MOVEMENT_TYPES)[number]
 export const MOVEMENT_RANK_TYPES = ['infantry', 'armored', 'cavalry', 'flier'] as const
 export type MovementRankType = (typeof MOVEMENT_RANK_TYPES)[number]
 
-export const WEAPON_TYPES = ['sword', 'lance', 'axe', 'bow', 'fist', 'wish_magic', 'will_magic', 'staff'] as const
+export const WEAPON_TYPES = ['sword', 'lance', 'axe', 'bow', 'fist', 'white_magic', 'black_magic', 'staff'] as const
 export type WeaponType = (typeof WEAPON_TYPES)[number]
 
 export const RANKS = ['E', 'D', 'C', 'B', 'A', 'S'] as const

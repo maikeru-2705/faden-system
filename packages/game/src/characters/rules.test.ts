@@ -97,7 +97,7 @@ describe('Check creation (02 §2)', () => {
     expect(p({ growthRates: { ...mira().growthRates, hp: 60 } })).toMatch(/350 %/)
     expect(p({ aptitudes: { knowledge: 1, wisdom: 5, will: 5, wish: 5 } })).toMatch(/Anlage Wissen/)
     expect(p({ talents: ['sword'] })).toMatch(/zwei verschiedene/)
-    expect(p({ talents: ['wish_magic', 'staff'] })).toMatch(/Kein Talent passt/)
+    expect(p({ talents: ['white_magic', 'staff'] })).toMatch(/Kein Talent passt/)
     expect(p({ personal: null })).toMatch(/Fähigkeit/)
     expect(p({ personal: null, personalText: 'Riecht Regen einen Tag vorher.' })).toBe('')
   })

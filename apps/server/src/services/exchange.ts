@@ -11,8 +11,8 @@ import { characterImageKey, critImageKey, enemyImageKey } from '@faden/shared'
 export const EXCHANGE_FORMAT = 'faden-content'
 /** Format name of version 1 files. */
 const LEGACY_EXCHANGE_FORMAT = 'faden-inhalte'
-/** 2: English kinds and fields (docs/glossar.md). Version 1 files are upcast on import. */
-export const EXCHANGE_VERSION = 2
+/** 2: English kinds and fields (docs/glossar.md). 3: magic kinds white/black. Older files are upcast on import. */
+export const EXCHANGE_VERSION = 3
 
 export interface Exchange {
   format: typeof EXCHANGE_FORMAT | typeof LEGACY_EXCHANGE_FORMAT
@@ -116,7 +116,12 @@ export function readExchange(raw: unknown): { entries: Array<Entry & { data: Rec
   if (!a || typeof a !== 'object' || (a.format !== EXCHANGE_FORMAT && a.format !== LEGACY_EXCHANGE_FORMAT)) return 'Das ist keine Inhalte-Datei der Plattform.'
   if (typeof a.version !== 'number' || a.version > EXCHANGE_VERSION) return 'Diese Datei stammt aus einer neueren Version der Plattform.'
   if (!a.content || typeof a.content !== 'object') return 'Die Datei enthält keine Inhalte.'
-  const content = a.version < 2 ? fromVersion1(a.content as unknown as Record<string, unknown>) : (a.content as Partial<ContentFiles>)
+  const content =
+    a.version < 2
+      ? fromVersion1(a.content as unknown as Record<string, unknown>)
+      : a.version < 3
+        ? upcastKinds(a.content as Partial<ContentFiles>)
+        : (a.content as Partial<ContentFiles>)
   const entries: Array<Entry & { data: Record<string, unknown> }> = []
   for (const kind of CONTENT_KINDS) {
     const list = content[kind] ?? []
@@ -133,6 +138,16 @@ export function readExchange(raw: unknown): { entries: Array<Entry & { data: Rec
   const images: Record<string, string> = {}
   for (const [k, v] of Object.entries(a.images ?? {})) if (typeof v === 'string') images[k] = v
   return { entries, images }
+}
+
+/** Version 2 used the old magic kinds (`wish_magic`); the upcast renames them. */
+function upcastKinds(content: Partial<ContentFiles>): Partial<ContentFiles> {
+  const out: Partial<Record<ContentKind, unknown>> = {}
+  for (const kind of CONTENT_KINDS) {
+    const list = content[kind]
+    if (list !== undefined) out[kind] = Array.isArray(list) ? list.map((x) => upcastContent(x)) : list
+  }
+  return out as Partial<ContentFiles>
 }
 
 /** Version 1 used German kinds (`karten` …) and fields. */

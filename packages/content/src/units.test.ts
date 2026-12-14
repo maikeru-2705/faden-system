@@ -10,7 +10,7 @@ const cls = (extra: object = {}): CharClass =>
     role: '',
     movementType: 'infantry',
     mov: 5,
-    weapons: { main: ['wish_magic', 'will_magic'] },
+    weapons: { main: ['white_magic', 'black_magic'] },
     description: '',
     ...extra,
   })
@@ -30,12 +30,12 @@ describe('default weapon', () => {
   const c = {
     classes: new Map([['k', cls()]]),
     weapons: new Map(
-      [spell('funke', 'wish_magic', 3), spell('lichtstrahl', 'wish_magic', 9, 'D'), spell('glut', 'will_magic', 12, 'D'), spell('heilung', 'staff', 10)].map(
+      [spell('funke', 'white_magic', 3), spell('lichtstrahl', 'white_magic', 9, 'D'), spell('glut', 'black_magic', 12, 'D'), spell('heilung', 'staff', 10)].map(
         (w) => [w.id, w],
       ),
     ),
   }
-  const caster = { ranks: { wish_magic: 'D', will_magic: 'D' }, path: ['k'], inventory: [] as string[] } as unknown as Parameters<typeof defaultWeapon>[1]
+  const caster = { ranks: { white_magic: 'D', black_magic: 'D' }, path: ['k'], inventory: [] as string[] } as unknown as Parameters<typeof defaultWeapon>[1]
 
   it('without a weapon in the inventory: the strongest attack spell, not the last magic type', () => {
     expect(defaultWeapon(c, caster)).toBe('glut')

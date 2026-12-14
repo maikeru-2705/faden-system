@@ -22,7 +22,7 @@ const combat = (bonus: Bonus, condition?: Cond): Fx => ({ type: 'combat', bonus,
 const withValue = (...weaponType: WeaponType[]) => ({ weaponType })
 const ATTACK = { initiated: true }
 const DEFENDED = { initiated: false }
-const MAGIC: WeaponType[] = ['wish_magic', 'will_magic']
+const MAGIC: WeaponType[] = ['white_magic', 'black_magic']
 const K = 'class'
 const M = 'mastery'
 
@@ -100,12 +100,12 @@ const mastery: In[] = [
 // ── Weapon rank abilities ("Schwert Lv. 1–5", the same for every weapon) ─────
 const KIND_NAME: Record<WeaponType, string> = {
   sword: 'Schwert', lance: 'Lanze', axe: 'Axt', bow: 'Bogen', fist: 'Faust',
-  wish_magic: 'Wunschmagie', will_magic: 'Willensmagie', staff: 'Stab',
+  white_magic: 'Weiße Magie', black_magic: 'Schwarze Magie', staff: 'Stab',
 }
 /** The weapon type as it appears in rank ability IDs (`rang_schwert_b`); IDs are stored and stay as they are. */
 const RANK_ID_PART: Record<WeaponType, string> = {
   sword: 'schwert', lance: 'lanze', axe: 'axt', bow: 'bogen', fist: 'faust',
-  wish_magic: 'wunschmagie', will_magic: 'willensmagie', staff: 'stab',
+  white_magic: 'wunschmagie', black_magic: 'willensmagie', staff: 'stab',
 }
 const rf = (kind: WeaponType, rankValue: 'D' | 'C' | 'B' | 'A' | 'S', name: string, text: string, origin: string, ...effects: Fx[]): In => ({
   ...f(`rang_${RANK_ID_PART[kind]}_${rankValue.toLowerCase()}`, name, 'weapon_rank', text, ...effects),

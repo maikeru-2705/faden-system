@@ -51,8 +51,8 @@ export const START_WEAPON: Partial<Record<WeaponType, string>> = {
   axe: 'eisenaxt',
   bow: 'eisenbogen',
   fist: 'eisenfaust',
-  wish_magic: 'heiltrank',
-  will_magic: 'heiltrank',
+  white_magic: 'heiltrank',
+  black_magic: 'heiltrank',
   staff: 'heiltrank',
 }
 

@@ -20,11 +20,11 @@ export type CompanionState = Pick<In, 'level' | 'path' | 'ranks' | 'inventory' |
 
 export const companionLevels: Record<string, CompanionState[]> = {
   lio: [
-    { when: 'Arc 1 (Beginn)', level: 3, path: ['novize'], ranks: { staff: 'E', wish_magic: 'E' }, inventory: ['heiltrank'], weapon: 'funke', combatArts: [] },
-    { when: 'Arc 1 (Mitte)', level: 10, path: ['novize', 'pfleger'], ranks: { staff: 'D', wish_magic: 'E' }, inventory: ['heiltrank'], weapon: 'funke', combatArts: [] },
-    { when: 'Arc 2 (Beginn)', level: 20, path: ['novize', 'pfleger', 'heiler'], ranks: { staff: 'C', wish_magic: 'D' }, inventory: ['heiltrank'], weapon: 'lichtstrahl', combatArts: [], equipped: ['weite_heilung', 'magiegrundlagen', 'kampfgrundlagen', 'rang_stab_c', 'rang_wunschmagie_d'] },
-    { when: 'Arc 3 (Beginn)', level: 35, path: ['novize', 'pfleger', 'heiler', 'lichttraeger'], ranks: { staff: 'B', wish_magic: 'C' }, inventory: ['heiltrank'], weapon: 'lichtstrahl', combatArts: [], equipped: ['weite_heilung_plus', 'froemmigkeit', 'magiegrundlagen', 'rang_stab_b', 'rang_wunschmagie_c'] },
-    { when: 'Finale', level: 45, path: ['novize', 'pfleger', 'heiler', 'lichttraeger'], ranks: { staff: 'A', wish_magic: 'C' }, inventory: ['heiltrank'], weapon: 'lichtstrahl', combatArts: [], equipped: ['weite_heilung_plus', 'froemmigkeit', 'magiegrundlagen', 'rang_stab_a', 'rang_stab_b'] },
+    { when: 'Arc 1 (Beginn)', level: 3, path: ['novize'], ranks: { staff: 'E', white_magic: 'E' }, inventory: ['heiltrank'], weapon: 'funke', combatArts: [] },
+    { when: 'Arc 1 (Mitte)', level: 10, path: ['novize', 'pfleger'], ranks: { staff: 'D', white_magic: 'E' }, inventory: ['heiltrank'], weapon: 'funke', combatArts: [] },
+    { when: 'Arc 2 (Beginn)', level: 20, path: ['novize', 'pfleger', 'heiler'], ranks: { staff: 'C', white_magic: 'D' }, inventory: ['heiltrank'], weapon: 'lichtstrahl', combatArts: [], equipped: ['weite_heilung', 'magiegrundlagen', 'kampfgrundlagen', 'rang_stab_c', 'rang_wunschmagie_d'] },
+    { when: 'Arc 3 (Beginn)', level: 35, path: ['novize', 'pfleger', 'heiler', 'lichttraeger'], ranks: { staff: 'B', white_magic: 'C' }, inventory: ['heiltrank'], weapon: 'lichtstrahl', combatArts: [], equipped: ['weite_heilung_plus', 'froemmigkeit', 'magiegrundlagen', 'rang_stab_b', 'rang_wunschmagie_c'] },
+    { when: 'Finale', level: 45, path: ['novize', 'pfleger', 'heiler', 'lichttraeger'], ranks: { staff: 'A', white_magic: 'C' }, inventory: ['heiltrank'], weapon: 'lichtstrahl', combatArts: [], equipped: ['weite_heilung_plus', 'froemmigkeit', 'magiegrundlagen', 'rang_stab_a', 'rang_stab_b'] },
   ],
   jorin: [
     { when: 'Arc 1 (Session 1–2)', level: 3, path: ['rekrut'], ranks: { lance: 'D', sword: 'E' }, inventory: ['eisenlanze', 'wurfspeer'], combatArts: ['sturmlanze'] },

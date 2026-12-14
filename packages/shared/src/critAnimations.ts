@@ -1,4 +1,4 @@
-export const CRIT_WEAPON_TYPES = ['sword', 'lance', 'axe', 'bow', 'fist', 'wish_magic', 'will_magic', 'staff'] as const
+export const CRIT_WEAPON_TYPES = ['sword', 'lance', 'axe', 'bow', 'fist', 'white_magic', 'black_magic', 'staff'] as const
 export type CritWeaponType = (typeof CRIT_WEAPON_TYPES)[number]
 
 export const CRIT_STYLES = ['slash', 'thrust', 'quick', 'projectile', 'beam', 'explosion', 'arrow', 'punch'] as const
@@ -49,8 +49,8 @@ export const CRIT_DEFAULTS: CritAnimations['types'] = {
   axe: { style: 'slash' },
   bow: { style: 'arrow' },
   fist: { style: 'punch' },
-  wish_magic: { style: 'projectile' },
-  will_magic: { style: 'explosion' },
+  white_magic: { style: 'projectile' },
+  black_magic: { style: 'explosion' },
   staff: { style: 'beam' },
 }
 

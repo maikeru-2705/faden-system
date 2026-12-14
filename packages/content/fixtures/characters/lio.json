@@ -38,7 +38,7 @@
   "extraAbilities": ["halt_der_ersten"],
   "ranks": {
     "staff": "E",
-    "wish_magic": "E"
+    "white_magic": "E"
   },
   "inventory": ["heiltrank"],
   "weapon": "funke",

@@ -248,11 +248,11 @@ const SOUNDS: Record<Exclude<Sound, 'strike'>, (c: AudioContext, t: number) => v
     tone(c, t, { f: 2600, until: 1600, start: 0.04, duration: 0.26, volume: 0.06 })
   },
   strike_fist: (c, t) => noiseSound(c, t, { filter: 'lowpass', f: 1600, until: 500, duration: 0.14, volume: 0.3 }),
-  strike_wish_magic: (c, t) => {
+  strike_white_magic: (c, t) => {
     arpeggio(c, t, [1047, 1319, 1568, 2093], 0.05, 0.4, 'sine', 0.1)
     noiseSound(c, t, { filter: 'highpass', f: 5000, duration: 0.4, volume: 0.06, attack: 0.15 })
   },
-  strike_will_magic: (c, t) => {
+  strike_black_magic: (c, t) => {
     noiseSound(c, t, { filter: 'lowpass', f: 400, until: 2500, duration: 0.45, volume: 0.4, attack: 0.12 })
     tone(c, t, { type: 'sawtooth', f: 80, until: 55, duration: 0.45, volume: 0.12, filter: { type: 'lowpass', f: 400 } })
   },

@@ -99,12 +99,12 @@ function WeaponIcon({ kind }: { kind: WeaponType }) {
         <svg viewBox="-50 -50 100 100" className="center">
           <path
             d="M0 -20Q-14 -28 -30 -24V22Q-14 18 0 26Q14 18 30 22V-24Q14 -28 0 -20Z"
-            fill={kind === 'will_magic' ? '#7a2a1e' : '#3c4f8a'}
+            fill={kind === 'black_magic' ? '#7a2a1e' : '#3c4f8a'}
             stroke="#f3dca0"
             strokeWidth="2.5"
           />
           <path d="M0 -20V26" stroke="#f3dca0" strokeWidth="2" />
-          <circle cy="-36" r="8" fill={kind === 'will_magic' ? '#ffb070' : '#ffe9a6'} opacity="0.9" />
+          <circle cy="-36" r="8" fill={kind === 'black_magic' ? '#ffb070' : '#ffe9a6'} opacity="0.9" />
         </svg>
       )
   }

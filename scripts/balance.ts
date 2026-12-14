@@ -50,15 +50,15 @@ const WEAPON_PER_TYPE: Partial<Record<WeaponType, [string, string, string]>> = {
   axe: ['eisenaxt', 'stahlaxt', 'silberaxt'],
   bow: ['eisenbogen', 'stahlbogen', 'silberbogen'],
   fist: ['eisenfaust', 'stahlfaust', 'silberfaust'],
-  wish_magic: ['funke', 'lichtstrahl', 'morgenlicht'],
-  will_magic: ['glut', 'flamme', 'lohe'],
+  white_magic: ['funke', 'lichtstrahl', 'morgenlicht'],
+  black_magic: ['glut', 'flamme', 'lohe'],
 }
 const weaponLevel = (lvl: number) => (lvl < 20 ? 0 : lvl < 35 ? 1 : 2)
 // Content IDs (German by design, see docs/glossar.md), not the movement type 'flier'.
 const ENEMIES = ['soldat', 'soeldner', 'kaempfer', 'bogenschuetze', 'ritter', 'flieger', 'wunschmagier', 'willensmagier']
 
 // ── Helden bauen ──────────────────────────────────────────────────────────
-const isMagicClass = (k: CharClass) => ['wish_magic', 'will_magic', 'staff'].includes(k.weapons.main[0]!)
+const isMagicClass = (k: CharClass) => ['white_magic', 'black_magic', 'staff'].includes(k.weapons.main[0]!)
 
 function hero(k: CharClass, lvl: number): CombatUnit | null {
   const p = isMagicClass(k) ? 'mag' : 'phys'

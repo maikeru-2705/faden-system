@@ -92,7 +92,7 @@ describe('Abilities and combat arts', () => {
   })
 
   it('one weapon rank ability per weapon type at D, C, B, A, S', () => {
-    for (const kind of ['sword', 'lance', 'axe', 'bow', 'fist', 'wish_magic', 'will_magic', 'staff'] as const) {
+    for (const kind of ['sword', 'lance', 'axe', 'bow', 'fist', 'white_magic', 'black_magic', 'staff'] as const) {
       const ranks = [...c.abilities.values()]
         .filter((s) => s.weaponRank?.kind === kind)
         .map((s) => s.weaponRank!.rank)
@@ -167,7 +167,7 @@ describe('Reference check', () => {
       expect(e).toBeInstanceOf(ContentError)
       const p = (e as ContentError).problems.join('\n')
       expect(p).toContain('unbekannter Vorgänger does_not_exist')
-      expect(p).toContain('kann Funke (Wunschmagie) nicht führen')
+      expect(p).toContain('kann Funke (Weiße Magie) nicht führen')
     }
   })
 

@@ -64,7 +64,23 @@ const MIGRATIONS: ReadonlyArray<(db: DatabaseSyncTyp) => void> = [
   (db) => db.exec('ALTER TABLE ereignisse ADD COLUMN command_id TEXT'),
   // 2: English names for tables, columns, config keys and stored JSON (docs/glossar.md)
   (db) => englishSchema(db),
+  // 3: magic kinds named for what they do (wish_magic → white_magic, will_magic → black_magic)
+  (db) => upcastStoredJson(db),
 ]
+
+/** Runs the upcast over every stored event, content item and JSON setting; values already current stay as they are. */
+function upcastStoredJson(db: DatabaseSyncTyp) {
+  const setEvent = db.prepare('UPDATE events SET json = ? WHERE seq = ?')
+  for (const r of db.prepare('SELECT seq, json FROM events').all() as Array<{ seq: number; json: string }>) setEvent.run(upcastText(r.json, upcastEvent), r.seq)
+  const setContent = db.prepare('UPDATE content SET json = ? WHERE kind = ? AND id = ?')
+  for (const r of db.prepare('SELECT kind, id, json FROM content').all() as Array<{ kind: string; id: string; json: string }>)
+    setContent.run(upcastText(r.json, upcastContent), r.kind, r.id)
+  const setConfig = db.prepare('UPDATE config SET value = ? WHERE name = ?')
+  for (const name of [CONFIG.musicState, CONFIG.musicBeforeCombat]) {
+    const row = db.prepare('SELECT value FROM config WHERE name = ?').get(name) as { value: string } | undefined
+    if (row) setConfig.run(upcastText(row.value, upcastJson), name)
+  }
+}
 
 function englishSchema(db: DatabaseSyncTyp) {
   const renames: Array<[string, string, Array<[string, string]>]> = [

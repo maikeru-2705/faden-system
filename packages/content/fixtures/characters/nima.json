@@ -38,7 +38,7 @@
   "extraAbilities": ["unberechenbar"],
   "ranks": {
     "bow": "B",
-    "wish_magic": "C"
+    "white_magic": "C"
   },
   "inventory": ["seelenbogen", "killerbogen"],
   "combatArts": ["magiepfeil", "spiralschuss", "vitalschuss", "schweifschuss", "warnschuss"],

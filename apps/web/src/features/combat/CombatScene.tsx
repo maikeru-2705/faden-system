@@ -632,7 +632,7 @@ function CritArt({ crit, abbreviation }: { crit: Fighter['crit']; abbreviation: 
  * (shaders, layers) – in testing this cost almost a second without a single frame, the opening “hung”.
  * So shortly after loading, draw an invisible mini scene with all effects once.
  */
-const KINDS = ['sword', 'lance', 'axe', 'bow', 'fist', 'wish_magic', 'will_magic', 'staff'] as const
+const KINDS = ['sword', 'lance', 'axe', 'bow', 'fist', 'white_magic', 'black_magic', 'staff'] as const
 export function ScenePrewarm({ image }: { image?: string | null }) {
   const [an, setAn] = useState(false)
   useEffect(() => {

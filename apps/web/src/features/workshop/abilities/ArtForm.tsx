@@ -7,7 +7,7 @@ import { STAT_LABEL } from '../../characters/sheetData.ts'
 export function WeaponSelect({ value, withoutStaff, onChange }: { value: WeaponType; withoutStaff: boolean; onChange: (a: WeaponType) => void }) {
   return (
     <select value={value} onChange={(e) => onChange(e.target.value as WeaponType)} aria-label="Waffenart">
-      {WEAPON_TYPES.filter((a) => !withoutStaff || !['staff', 'wish_magic', 'will_magic'].includes(a)).map((a) => (
+      {WEAPON_TYPES.filter((a) => !withoutStaff || !['staff', 'white_magic', 'black_magic'].includes(a)).map((a) => (
         <option key={a} value={a}>
           {WEAPON_TYPE_LABEL[a]}
         </option>

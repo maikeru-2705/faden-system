@@ -48,8 +48,8 @@ const DEFAULTS: CombatSceneSettings = {
     axe: 'weapon',
     bow: 'weapon',
     fist: 'weapon',
-    wish_magic: 'weapon',
-    will_magic: 'weapon',
+    white_magic: 'weapon',
+    black_magic: 'weapon',
     staff: 'weapon',
   },
   critParts: { cutin: true, charge: true, impact: true },
@@ -90,11 +90,14 @@ function read(): CombatSceneSettings {
   }
 }
 
-/** Settings saved before the English rename use German effect names and crit part keys. */
+/** Magic kinds before they were renamed for what they do (data version 3). */
+const LEGACY_KINDS: Record<string, string> = { wish_magic: 'white_magic', will_magic: 'black_magic' }
+
+/** Settings saved before the English rename use German effect names and crit part keys; older ones the old magic kinds. */
 function upcastStored(v: Partial<CombatSceneSettings> | null): Partial<CombatSceneSettings> | null {
   if (!v) return v
   const effects = Object.fromEntries(
-    Object.entries((v.attackEffects ?? {}) as Record<string, string>).map(([k, e]) => [k, LEGACY_EFFECTS[e] ?? e]),
+    Object.entries((v.attackEffects ?? {}) as Record<string, string>).map(([k, e]) => [LEGACY_KINDS[k] ?? k, LEGACY_EFFECTS[e] ?? e]),
   ) as CombatSceneSettings['attackEffects']
   const parts = Object.fromEntries(
     Object.entries((v.critParts ?? {}) as Record<string, boolean>).map(([k, on]) => [LEGACY_CRIT_PARTS[k] ?? k, on]),

@@ -17,7 +17,7 @@ export function TechniqueAndMagic({ c, e, now }: { c: Content; e: UnitState; now
   const f = e.source.kind === 'character' ? c.characters.get(e.source.id) : undefined
   const spell = f
     ? spellsOf(c, f)
-    : weaponsOf(c, e).filter((id) => ['wish_magic', 'will_magic'].includes(c.weapons.get(id)?.kind ?? '') || c.weapons.get(id)?.spell)
+    : weaponsOf(c, e).filter((id) => ['white_magic', 'black_magic'].includes(c.weapons.get(id)?.kind ?? '') || c.weapons.get(id)?.spell)
   const attack = spell.filter((id) => c.weapons.get(id)?.kind !== 'staff')
   const support = spell.filter((id) => c.weapons.get(id)?.kind === 'staff')
   const spellCard = (id: string) => {

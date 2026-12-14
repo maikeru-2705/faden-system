@@ -22,7 +22,7 @@ afterEach(() => {
 
 describe('schema migrations', () => {
   it('a new database is at the latest version', () => {
-    expect(userVersion(new Database(':memory:'))).toBe(2)
+    expect(userVersion(new Database(':memory:'))).toBe(3)
   })
 
   it('an existing database from before migrations keeps its events and gets the new column', () => {
@@ -34,12 +34,12 @@ describe('schema migrations', () => {
     old.close()
 
     const db = new Database(path)
-    expect(userVersion(db)).toBe(2)
+    expect(userVersion(db)).toBe(3)
     expect(types(db)).toEqual(['alt'])
     db.db.close()
     // Opening again does not run the migration twice
     const again = new Database(path)
-    expect(userVersion(again)).toBe(2)
+    expect(userVersion(again)).toBe(3)
     again.db.close()
   })
 
@@ -74,8 +74,8 @@ describe('schema migrations', () => {
     old.close()
 
     const db = new Database(path)
-    expect(userVersion(db)).toBe(2)
-    expect(readdirSync(dir).filter((f) => f.startsWith('faden-before-v2-'))).toHaveLength(1)
+    expect(userVersion(db)).toBe(3)
+    expect(readdirSync(dir).filter((f) => f.startsWith('faden-before-v3-'))).toHaveLength(1)
     expect(db.config(CONFIG.gmPassword)).toBe('hash')
     expect(JSON.parse(db.config(CONFIG.musicState)!)).toEqual({ title: 't1', start: null, position: 3, repeat: 'title', random: false })
     expect(db.player('p1')).toMatchObject({ name: 'Anna', revoked: 1, created: now })
@@ -84,6 +84,24 @@ describe('schema migrations', () => {
     expect(db.allEvents()).toEqual([{ seq: 1, time: now, from: 'SL', event: { type: 'assignment/set', character: 'bram', player: 'p1' } }])
     expect(db.musicList()).toEqual([{ id: 'm1', name: 'Lied', list: 'kampf', duration: 61.5, pos: 0, mime: 'audio/ogg', size: 100 }])
     expect(db.loadContentRows().enemies).toEqual([{ id: 'soldat', family: 'wishless', category: 'menschen' }])
+    db.db.close()
+  })
+
+  it('a version 2 database gets the new magic kinds in events and content', () => {
+    dir = mkdtempSync(join(tmpdir(), 'faden-db-'))
+    const path = join(dir, 'faden.db')
+    const v2 = new Database(path)
+    v2.db.exec('PRAGMA user_version = 2')
+    v2.appendEvents('SL', [{ type: 'character/rank_exp', character: 'nima', rankExp: { wish_magic: 3, sword: 1 } } as unknown as GameEvent], 'c1')
+    v2.db
+      .prepare('INSERT INTO content (kind, id, json, changed) VALUES (?, ?, ?, ?)')
+      .run('abilities', 'eigen_x', JSON.stringify({ id: 'eigen_x', effects: [{ type: 'range', weaponType: ['will_magic'], plus: 1 }] }), '2026-01-01')
+    v2.db.close()
+
+    const db = new Database(path)
+    expect(userVersion(db)).toBe(3)
+    expect(db.allEvents()[0]!.event).toEqual({ type: 'character/rank_exp', character: 'nima', rankExp: { white_magic: 3, sword: 1 } })
+    expect(db.loadContentRows().abilities).toEqual([{ id: 'eigen_x', effects: [{ type: 'range', weaponType: ['black_magic'], plus: 1 }] }])
     db.db.close()
   })
 })

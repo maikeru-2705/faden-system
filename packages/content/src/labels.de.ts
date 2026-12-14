@@ -10,8 +10,8 @@ export const WEAPON_TYPE_LABEL: Record<WeaponType, string> = {
   axe: 'Axt',
   bow: 'Bogen',
   fist: 'Faust',
-  wish_magic: 'Wunschmagie',
-  will_magic: 'Willensmagie',
+  white_magic: 'Weiße Magie',
+  black_magic: 'Schwarze Magie',
   staff: 'Stab',
 }
 

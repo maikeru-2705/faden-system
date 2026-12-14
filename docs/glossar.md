@@ -86,7 +86,7 @@
 |---|---|
 | Waffe / Waffenart | `weapon` / `weaponType` |
 | Schwert, Lanze, Axt, Bogen, Faust, Stab | `sword`, `lance`, `axe`, `bow`, `fist`, `staff` |
-| Wunschmagie / Willensmagie | `wish_magic` / `will_magic` |
+| Weiße / Schwarze Magie (in Faden: Wunschmagie / Willensmagie) | `white_magic` / `black_magic` |
 | Zauber | `spell` |
 | Mt (Macht) / Hit / Krit / Wt (Gewicht) | `might` / `hit` / `crit` / `weight` |
 | Rw (Reichweite) | `range` |

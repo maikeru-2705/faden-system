@@ -41,8 +41,8 @@ Dateien mit den früheren deutschen Namen (`treffer.ogg` …) gelten weiter.
 | `strike_axe` (früher `schlag_axt`) | Axthieb | < 0,6 s |
 | `strike_bow` (früher `schlag_bogen`) | Bogensehne, Pfeil | < 0,6 s |
 | `strike_fist` (früher `schlag_faust`) | Faustschlag | < 0,4 s |
-| `strike_wish_magic` (früher `schlag_wunschmagie`) | Wunschmagie (hell, funkelnd) | < 1 s |
-| `strike_will_magic` (früher `schlag_willensmagie`) | Willensmagie (Feuer, Wucht) | < 1 s |
+| `strike_white_magic` (früher `schlag_wunschmagie`) | Wunschmagie (hell, funkelnd) | < 1 s |
+| `strike_black_magic` (früher `schlag_willensmagie`) | Willensmagie (Feuer, Wucht) | < 1 s |
 | `strike_staff` (früher `schlag_stab`) | Stab (Heilmagie) | < 1 s |
 | `hit` (früher `treffer`) | Einschlag eines Treffers | < 0,6 s |
 | `crit` (früher `krit`) | Kritischer Treffer | < 1,5 s |

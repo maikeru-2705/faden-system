@@ -39,7 +39,7 @@
   "personal": "heilwissen",
   "ranks": {
     "staff": "E",
-    "wish_magic": "E"
+    "white_magic": "E"
   },
   "inventory": ["heiltrank"],
   "weapon": "funke",

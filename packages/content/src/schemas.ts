@@ -374,7 +374,7 @@ export type Ability = z.infer<typeof AbilitySchema>
 export const CombatArtSchema = z.object({
   id,
   name: z.string(),
-  kind: weaponType.refine((a) => !['staff', 'wish_magic', 'will_magic'].includes(a), 'Stäbe und Magie haben keine Kampftechniken'),
+  kind: weaponType.refine((a) => !['staff', 'white_magic', 'black_magic'].includes(a), 'Stäbe und Magie haben keine Kampftechniken'),
   /** Learned on reaching this rank. */
   rank,
   /** Class art (E-113): only learned while the character has this class (and has reached the rank). */

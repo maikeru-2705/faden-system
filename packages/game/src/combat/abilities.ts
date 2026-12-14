@@ -6,12 +6,12 @@
  */
 import { rollD100, type Rng } from '@faden/shared'
 import { changeCounter, counterFull, counterName, counterOf, isCounter, sameCounters } from '../counters.ts'
-import { downed, gambitForecast, manhattan } from '@faden/rules'
+import { downed, gambitForecast, manhattan, type ActionEffect } from '@faden/rules'
 import type { Content } from '@faden/content'
 import { combatUnit } from '../units.ts'
 import type { GameEvent } from '../events.ts'
 import { canAct, type UnitState, type GameState } from '../state.ts'
-import { thisPhaseEnd, hasStatus, withStatus, nextPhaseEnd } from '../statuses.ts'
+import { thisPhaseEnd, hasStatus, withStatus, nextPhaseEnd, type StatusKind } from '../statuses.ts'
 import { gambitTiles, gambitOptions, gambitTargets, DIRECTION_NAME, statusChanceOf, type GambitEffect } from './areas.ts'
 import { hitStatus } from '../texts.ts'
 
@@ -36,13 +36,17 @@ export const statusValue = (c: Pick<Content, 'counters'>, kind: string | undefin
   kind === undefined ? 0 : (STATUS_VALUE[kind] ?? (c.counters.has(kind) ? 10 : 0))
 
 interface Handler {
-  /** 'selbst' = no target choice. */
-  targets: (c: Content, gameState: GameState, e: UnitState) => AbilityTarget[] | 'self'
-  effect: (c: Content, gameState: GameState, e: UnitState, target: UnitState | null, rng: Rng) => Omit<EffectEvent, 'type' | 'from' | 'ability'>
+  /** 'selbst' = no target choice. `fx`: the ability's action effect with its parameters. */
+  targets: (c: Content, gameState: GameState, e: UnitState, fx: ActionEffect) => AbilityTarget[] | 'self'
+  effect: (
+    c: Content,
+    gameState: GameState,
+    e: UnitState,
+    target: UnitState | null,
+    rng: Rng,
+    fx: ActionEffect,
+  ) => Omit<EffectEvent, 'type' | 'from' | 'ability'>
 }
-
-/** The counter "Wort der Ruhe" raises (Faden's torpor). */
-const CALM = 'torpor'
 
 const allies = (gameState: GameState, e: UnitState) => Object.values(gameState.units).filter((u) => u.active && u.side === e.side && u.id !== e.id)
 const enemy = (gameState: GameState, e: UnitState) => Object.values(gameState.units).filter((u) => u.active && u.side !== e.side && !u.downed)
@@ -103,39 +107,61 @@ const HANDLER: Record<string, Handler> = {
       return { target: z!.id, changes, text: `${z!.name} heilt um ${changes[0]!.hp! - z!.hp} HP` }
     },
   },
-  /** Wort der Ruhe (Faden): like a status staff, range 1–6, torpor +1 (base 70). Moves into the Faden plugin later. */
-  wort_der_ruhe: {
-    targets: (c, gameState, e) =>
-      enemy(gameState, e)
-        .filter((u) => c.counters.has(CALM) && inRangeOf(e, u, 1, 6) && !counterFull(c, u, CALM))
+  /** Generic: a status or counter on an enemy in range, with a chance (like a status staff; "Wort der Ruhe"). */
+  inflict: {
+    targets: (c, gameState, e, fx) => {
+      const s = fx.status
+      if (!s) return []
+      const [min, max] = fx.range ?? [1, 1]
+      return enemy(gameState, e)
+        .filter((u) => inRangeOf(e, u, min, max) && !(isCounter(c, s.status) && counterFull(c, u, s.status)))
         .map((u) => {
-          const chance = statusChanceOf(c, gameState, e.id, u.id, CALM, 70) ?? 0
-          return { id: u.id, text: `${u.name} – ${counterName(c, CALM)} +1: ${chance} %`, value: (chance / 100) * statusValue(c, CALM) }
-        }),
-    effect: (c, gameState, e, z, rng) => {
-      const chance = statusChanceOf(c, gameState, e.id, z!.id, CALM, 70) ?? 0
+          const chance = statusChanceOf(c, gameState, e.id, u.id, s.status, s.base) ?? 0
+          return {
+            id: u.id,
+            text: `${u.name} – ${hitStatus(c, { status: s.status, levels: s.levels ?? 1 })}: ${chance} %`,
+            value: (chance / 100) * statusValue(c, s.status),
+          }
+        })
+    },
+    effect: (c, gameState, e, z, rng, fx) => {
+      const s = fx.status!
+      const chance = statusChanceOf(c, gameState, e.id, z!.id, s.status, s.base) ?? 0
       const roll = rollD100(rng)
       const success = roll <= chance
-      const counters = changeCounter(c, z!, CALM, 1)
+      const change: Change = { id: z!.id }
+      if (success && isCounter(c, s.status)) change.counters = changeCounter(c, z!, s.status, s.levels ?? 1)
+      else if (success) change.statuses = withStatus(z!.statuses, { kind: s.status as StatusKind, until: nextPhaseEnd(gameState, z!.side), source: e.name })
       return {
         target: z!.id,
-        changes: success ? [{ id: z!.id, counters }] : [],
+        changes: success ? [change] : [],
         roll: { roll, chance, success },
-        text: success ? `${z!.name}: ${counterName(c, CALM)} ${counters[CALM] ?? 0}` : `${z!.name} widersteht`,
+        text: success
+          ? isCounter(c, s.status)
+            ? `${z!.name}: ${counterName(c, s.status)} ${change.counters![s.status] ?? 0}`
+            : `${z!.name}: ${hitStatus(c, { status: s.status, levels: 1 })}`
+          : `${z!.name} widersteht`,
       }
     },
   },
-  /** Tröstende Hand: a written one (Geschriebener) within 1–3 tiles heals 15 HP (not the Gewissheitswächter). */
-  troestende_hand: {
-    targets: (c, gameState, e) =>
-      allies(gameState, e)
+  /** Generic: an ally in range heals a fixed amount; families and templates can limit who ("Tröstende Hand"). */
+  heal: {
+    targets: (c, gameState, e, fx) => {
+      const [min, max] = fx.range ?? [1, 1]
+      const amount = fx.heal ?? 0
+      return allies(gameState, e)
         .filter((u) => {
-          if (!inRangeOf(e, u, 1, 3) || u.hp >= u.maxHp || u.source.kind !== 'enemy') return false
-          return c.enemies.get(u.source.template)?.family === 'written' && u.source.template !== 'gewissheitswaechter'
+          if (!amount || !inRangeOf(e, u, min, max) || u.downed || u.hp >= u.maxHp) return false
+          const template = u.source.kind === 'enemy' ? u.source.template : undefined
+          if (fx.exceptTemplates?.length && template && fx.exceptTemplates.includes(template)) return false
+          if (!fx.onlyFamilies?.length) return true
+          const family = template ? c.enemies.get(template)?.family : undefined
+          return !!family && fx.onlyFamilies.includes(family)
         })
-        .map((u) => ({ id: u.id, text: `${u.name} (${hp(u)})`, value: Math.min(15, u.maxHp - u.hp) })),
-    effect: (c, gameState, e, z) => {
-      const changes = heal(c, gameState, e, z!, 15)
+        .map((u) => ({ id: u.id, text: `${u.name} (${hp(u)})`, value: Math.min(amount, u.maxHp - u.hp) }))
+    },
+    effect: (c, gameState, e, z, _rng, fx) => {
+      const changes = heal(c, gameState, e, z!, fx.heal ?? 0)
       return { target: z!.id, changes, text: `${z!.name} heilt um ${changes[0]!.hp! - z!.hp} HP` }
     },
   },
@@ -152,6 +178,10 @@ const HANDLER: Record<string, Handler> = {
     }),
   },
 }
+
+/** The action effect of an ability. */
+const actionEffectOf = (c: Content, ability: string): ActionEffect | undefined =>
+  c.abilities.get(ability)?.effects.find((x) => x.type === 'action') as ActionEffect | undefined
 
 /** Does the unit have an ability with this action? */
 function hasAction(c: Content, gameState: GameState, id: string, action: string): boolean {
@@ -251,11 +281,12 @@ function gambitEffect(
         id: `w${gameState.seq}`,
         tiles,
         untilRound: gameState.round + g.cloud.rounds - 1,
-        ...((g.cloud.counter ?? [...c.counters.keys()][0]) ? { counter: g.cloud.counter ?? [...c.counters.keys()][0] } : {}),
+        counter: g.cloud.counter,
+        hit: g.cloud.hit ?? 0,
         base: g.cloud.base,
         sourceMag: a.stats.mag,
         source: e.name,
-        name: [...c.abilities.values()].find((f) => f.effects.some((x) => JSON.stringify(x) === JSON.stringify(g)))?.name ?? 'Wolke',
+        name: [...c.abilities.values()].find((f) => f.effects.some((x) => JSON.stringify(x) === JSON.stringify(g)))?.name ?? 'Fläche',
       }
     : undefined
   return {
@@ -263,7 +294,7 @@ function gambitEffect(
     tiles,
     hits,
     ...(cloud ? { cloud } : {}),
-    text: cloud ? `eine Kristallwolke liegt auf ${tiles.length} Feldern (bis Ende Runde ${cloud.untilRound})` : `${hitUnits} von ${hits.length} getroffen`,
+    text: cloud ? `${cloud.name} liegt auf ${tiles.length} Feldern (bis Ende Runde ${cloud.untilRound})` : `${hitUnits} von ${hits.length} getroffen`,
   }
 }
 
@@ -284,10 +315,7 @@ export function resolveAnnounced(c: Content, gameState: GameState, e: UnitState,
 }
 
 /** Action (key) of an ability. */
-export function actionOf(c: Content, ability: string): string | undefined {
-  const fx = c.abilities.get(ability)?.effects.find((x) => x.type === 'action')
-  return fx && fx.type === 'action' ? fx.action : undefined
-}
+export const actionOf = (c: Content, ability: string): string | undefined => actionEffectOf(c, ability)?.action
 
 /** Uses and cooldown (E-97): null = free, otherwise the reason. */
 export function abilityAvailable(c: Content, gameState: GameState, e: UnitState, ability: string): string | null {
@@ -315,11 +343,13 @@ export interface ActiveAbility {
 export function activeAbilities(c: Content, gameState: GameState, id: string): ActiveAbility[] {
   const e = gameState.units[id]
   if (!e) return []
-  const own = new Set(effects(c, gameState, id, 'action').map((fx) => fx.action))
+  // The unit's own action effects (with parameters: two abilities may share a generic action)
+  const own = new Set(effects(c, gameState, id, 'action').map((fx) => JSON.stringify(fx)))
   const out: ActiveAbility[] = []
   for (const f of c.abilities.values()) {
-    const action = actionOf(c, f.id)
-    if (!action || !own.has(action) || NOT_IN_COMBAT.has(action)) continue
+    const fx = actionEffectOf(c, f.id)
+    const action = fx?.action
+    if (!action || !own.has(JSON.stringify(fx)) || NOT_IN_COMBAT.has(action)) continue
     const h = HANDLER[action]
     const g = gambitOf(c, f.id)
     out.push({
@@ -328,7 +358,7 @@ export function activeAbilities(c: Content, gameState: GameState, id: string): A
       action,
       automatic: !!h || !!g,
       locked: abilityAvailable(c, gameState, e, f.id),
-      targets: h ? h.targets(c, gameState, e) : g ? gambitList(c, gameState, e, g) : [],
+      targets: h ? h.targets(c, gameState, e, fx) : g ? gambitList(c, gameState, e, g) : [],
     })
   }
   return out
@@ -348,12 +378,13 @@ export function useAbility(c: Content, gameState: GameState, e: UnitState, abili
     return { type: 'action/effect', from: e.id, ability, ...gambitEffect(c, gameState, e, g, targetId, rng) }
   }
   if (!h) return 'Diese Fähigkeit hat keine automatische Wirkung.'
-  const targets = h.targets(c, gameState, e)
+  const fx = actionEffectOf(c, ability)!
+  const targets = h.targets(c, gameState, e, fx)
   let target: UnitState | null = null
   if (targets !== 'self') {
     if (!targetId) return 'Bitte ein Ziel wählen.'
     if (!targets.some((z) => z.id === targetId)) return 'Dieses Ziel ist nicht möglich (Reichweite, Zustand oder schon voll).'
     target = gameState.units[targetId]!
   }
-  return { type: 'action/effect', from: e.id, ability, ...h.effect(c, gameState, e, target, rng) }
+  return { type: 'action/effect', from: e.id, ability, ...h.effect(c, gameState, e, target, rng, fx) }
 }

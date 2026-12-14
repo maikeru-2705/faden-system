@@ -20,6 +20,7 @@ import {
   type GameEvent,
   type StoredEvent,
   type GameState,
+  countersText,
   outByCounter,
   sameCounters,
 } from '@faden/game'
@@ -163,7 +164,7 @@ export function describe(e: StoredEvent, s: GameState): string {
     case 'scene/ended':
       return 'Die Szene ist vorbei.'
     case 'camp/made':
-      return 'Die Gruppe schlägt ein Lager auf: alle sind wieder bei vollen Kräften, Wunden und Erstarrung sind weg.'
+      return 'Die Gruppe schlägt ein Lager auf: alle sind wieder bei vollen Kräften, Wunden sind verheilt.'
     case 'assignment/set':
       return `${content.characters.get(ev.character)?.name.split(' ')[0] ?? ev.character} wird gespielt von ${ev.playerName ?? (ev.player ? 'einem Spieler' : 'der SL')}.`
     case 'unit/moved':
@@ -360,7 +361,9 @@ export const shortStatus = (e: UnitState) =>
       ? e.downed.kind === 'countdown'
         ? e.downed.remaining > 0
           ? `am Boden (Countdown ${e.downed.remaining})`
-          : 'am Boden, ganz erstarrt'
+          : outByCounter(content, e)
+            ? `am Boden, ${countersText(content, e)}`
+            : 'am Boden, Zeit abgelaufen'
         : 'am Boden (Todesproben)'
       : e.hasActed
         ? 'hat gehandelt'

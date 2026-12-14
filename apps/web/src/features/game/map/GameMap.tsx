@@ -6,7 +6,7 @@
 import { useImages } from '../../../lib/gameContext.tsx'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { terrainAt } from '@faden/content'
-import { countersText, hiddenTiles, raisedCounters, STATUS_NAME, STATUS_TEXT, type UnitState, type GameState, type StatusKind } from '@faden/game'
+import { counterName, countersText, hiddenTiles, raisedCounters, STATUS_NAME, STATUS_TEXT, type UnitState, type GameState, type StatusKind } from '@faden/game'
 import { counterEffect } from '../../../lib/explanations.ts'
 import { content, TERRAIN_STYLE } from '../../../lib/content.ts'
 import { TerrainTiles, mapImageUrl, PatternDefs, Grid, Z } from './MapGraphics.tsx'
@@ -187,13 +187,13 @@ function MapSurface({
           )),
         )}
 
-        {/* Crystal clouds (E-98) */}
+        {/* Lingering clouds (E-98) */}
         {(gameState.clouds ?? []).flatMap((w) =>
           w.tiles.map((k) => {
             const [x, y] = k.split(',').map(Number) as [number, number]
             return (
               <rect key={`w${w.id}${k}`} className="cloud" x={x * Z} y={y * Z} width={Z} height={Z} pointerEvents="none">
-                <title>{`Kristallwolke (${w.source}) bis Ende Runde ${w.untilRound}: Erstarrung beim Betreten und zu Phasenbeginn, Treffer −10`}</title>
+                <title>{`${w.name} (${w.source}) bis Ende Runde ${w.untilRound}: ${counterName(content, w.counter)} beim Betreten und zu Phasenbeginn${w.hit ? `, Treffer ${w.hit > 0 ? '+' : '−'}${Math.abs(w.hit)}` : ''}`}</title>
               </rect>
             )
           }),
@@ -325,7 +325,14 @@ function MapSurface({
               [{hover.x}, {hover.y}]
             </span>
             {isGm && hidden.has(`${hover.x},${hover.y}`) && <span className="muted"> · verdeckt</span>}
-            {gameState.clouds?.some((w) => w.tiles.includes(`${hover.x},${hover.y}`)) && <span className="hint-state"> · Kristallwolke</span>}
+            {gameState.clouds
+              ?.filter((w) => w.tiles.includes(`${hover.x},${hover.y}`))
+              .map((w) => (
+                <span key={w.id} className="hint-state">
+                  {' '}
+                  · {w.name}
+                </span>
+              ))}
           </div>
           {hoverTerrain && (hoverTerrain.bonus.avoid || hoverTerrain.bonus.def || hoverTerrain.bonus.res) ? (
             <div className="hint">

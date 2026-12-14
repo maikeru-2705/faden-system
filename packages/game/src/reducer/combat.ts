@@ -1,5 +1,6 @@
 /** Events of a fight: movement, attacks, healing, phases, statuses, items and objects on the map. */
 import type { GameEvent } from '../events.ts'
+import { LEGACY_CLOUD } from '@faden/content'
 import { type GameState, type UnitState } from '../state.ts'
 import { withUnit, rememberAction, countersAfter } from './helpers.ts'
 import { afterPhaseEnd } from '../statuses.ts'
@@ -211,7 +212,8 @@ export function applyCombatEvent(s: GameState, ev: CombatEvent): GameState {
         const { id, torpor, ...rest } = a
         next = withUnit(next, id, (e) => ({ ...e, ...rest, ...countersAfter(e, { torpor, ...(rest.counters ? { counters: rest.counters } : {}) }) }))
       }
-      return ev.cloud ? { ...next, clouds: [...(next.clouds ?? []), ev.cloud] } : next
+      // Clouds stored before they carried counter, hit and name are Faden's crystal clouds
+      return ev.cloud ? { ...next, clouds: [...(next.clouds ?? []), { ...LEGACY_CLOUD, ...ev.cloud }] } : next
     }
     case 'reinforcement/arrived': {
       let next = s

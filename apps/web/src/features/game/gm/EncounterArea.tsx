@@ -45,8 +45,9 @@ export function EncounterArea({
           <h2>
             Kapitel und Lager{' '}
             <Help>
-              HP, Haltbarkeit und Wunden bleiben zwischen den Begegnungen; Erstarrung endet mit dem Kampf. Das Lager (etwa einmal pro Session) stellt alles
-              wieder her.
+              HP, Haltbarkeit und Wunden bleiben zwischen den Begegnungen; Zustände
+              {content.counters.size ? ` und ${[...content.counters.values()].map((z) => z.name).join(', ')}` : ''} enden mit dem Kampf. Das Lager (etwa einmal
+              pro Session) stellt alles wieder her.
             </Help>
           </h2>
           <ul className="list small">

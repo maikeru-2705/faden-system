@@ -213,8 +213,8 @@ export type GameEvent =
       /** Gambit (E-96): tiles hit and per target roll, hit, damage, status. */
       tiles?: string[]
       hits?: Array<{ id: string; roll: number; chance: number; hit: boolean; damage: number; status?: string }>
-      /** New crystal cloud. */
-      cloud?: Cloud
+      /** New lingering cloud (stored ones from before may lack counter, hit and name). */
+      cloud?: Omit<Cloud, 'counter' | 'hit' | 'name'> & Partial<Pick<Cloud, 'counter' | 'hit' | 'name'>>
     }
   /** Summoned unit ("Ruf der Leere", E-98). */
   | { type: 'unit/appeared'; unit: UnitState; source: string }

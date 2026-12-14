@@ -6,9 +6,24 @@ const LEGACY_COUNTER = 'torpor'
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
-/** Song and phase effects: `torporMinus: n` → `counterMinus: { counter: 'torpor', amount: n }`. */
+/** Faden's actions that were built into the engine, as generic actions with their parameters. */
+const LEGACY_ACTIONS: Record<string, Record<string, unknown>> = {
+  wort_der_ruhe: { action: 'inflict', range: [1, 6], status: { status: LEGACY_COUNTER, base: 70 } },
+  troestende_hand: { action: 'heal', heal: 15, range: [1, 3], onlyFamilies: ['written'], exceptTemplates: ['gewissheitswaechter'] },
+}
+/** Crystal clouds stored before they named their counter and hit change. */
+export const LEGACY_CLOUD = { counter: LEGACY_COUNTER, hit: -10, name: 'Kristallwolke' } as const
+
+/**
+ * Effects as stored before: song and phase `torporMinus: n` → `counterMinus`; Faden's built-in actions → generic
+ * ones; clouds without a counter → Faden's torpor with hit −10.
+ */
 export function upgradeEffect(fx: unknown): unknown {
-  if (!isObject(fx) || typeof fx.torporMinus !== 'number') return fx
+  if (!isObject(fx)) return fx
+  if (fx.type === 'action' && typeof fx.action === 'string' && LEGACY_ACTIONS[fx.action]) return { ...fx, ...LEGACY_ACTIONS[fx.action] }
+  if (fx.type === 'gambit' && isObject(fx.cloud) && fx.cloud.counter === undefined)
+    return { ...fx, cloud: { ...fx.cloud, counter: LEGACY_CLOUD.counter, hit: LEGACY_CLOUD.hit } }
+  if (typeof fx.torporMinus !== 'number') return fx
   const { torporMinus, ...rest } = fx
   return (torporMinus as number) > 0 ? { ...rest, counterMinus: { counter: LEGACY_COUNTER, amount: torporMinus } } : rest
 }
@@ -44,6 +59,15 @@ export function torporToCounters(value: unknown, field: string | null = null): u
     out[k] = torporToCounters(v, k)
   }
   return out
+}
+
+/** Markers of Faden's enemy templates from before templates could name their own (kept so maps look the same). */
+export const LEGACY_ABBREVIATIONS: Readonly<Record<string, string>> = {
+  geschriebener_soldat: 'GS',
+  geschriebener_brecher: 'GB',
+  vollstrecker: 'GV',
+  gewissheitswaechter: 'GW',
+  herold_der_stille: 'HS',
 }
 
 /** Old encounter-end events do not list who is out: a unit at torpor 4 (or a state from before counters) was. */

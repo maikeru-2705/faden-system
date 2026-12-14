@@ -1,6 +1,6 @@
 /**
  * Time-limited statuses of units (E-98/E-99): immobilized, incapacitated, burdened, marked,
- * empowered, beast form. Torpor remains a separate counter (04 §1).
+ * empowered, beast form. Counters (e.g. Faden's torpor) come from the content (counters.ts).
  */
 import type { Side, GameState } from './state.ts'
 

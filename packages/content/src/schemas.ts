@@ -177,6 +177,8 @@ export type Category = z.infer<typeof CategorySchema>
 export const EnemySchema = z.object({
   id,
   name: z.string(),
+  /** Short text on the map marker (up to 3 characters); without it, the first two letters of the ID. */
+  abbreviation: z.string().min(1).max(3).optional(),
   /** GM category (E-136), kind "vorlage". */
   category: id,
   /** An id from the campaign's families (Terms.families). */
@@ -283,6 +285,8 @@ export const CounterSchema = z.object({
   /** Short description for the rulebook and tooltips. */
   description: z.string().default(''),
   max: z.number().int().min(1).max(20),
+  /** One-shot fights without retreat: whoever runs out of time on the ground gets this counter's "out" level. */
+  takesDowned: z.boolean().default(false),
   /** "Wachrütteln": a neighbouring ally can spend its action to lower the counter by this much (0 = not possible). */
   rouse: z.number().int().min(0).default(0),
   /** From level `at` on (the highest reached level wins per field; flags add up). */
@@ -385,11 +389,22 @@ export const EffectSchema = z
       damageType: z.enum(['physical', 'magical']),
       status: z.object({ status: statusSchema, base: z.number().int().min(0).max(100), levels: z.number().int().min(1).optional() }).optional(),
       targets: z.enum(['enemy', 'all']).optional(),
-      /** Lingering area: raises `counter` (default: the campaign's first counter) with a chance each phase. */
-      cloud: z.object({ rounds: z.number().int().min(1), base: z.number().int().min(0).max(100), counter: z.string().optional() }).optional(),
+      /** Lingering area: raises `counter` with a chance each phase; `hit` changes the hit rate of whoever stands in it. */
+      cloud: z
+        .object({ rounds: z.number().int().min(1), base: z.number().int().min(0).max(100), counter: z.string(), hit: z.number().int().optional() })
+        .optional(),
     }),
     z.object({ type: z.literal('after_combat'), healPercent: z.number().int().optional() }),
-    z.object({ type: z.literal('action'), action: z.string() }),
+    z.object({
+      type: z.literal('action'),
+      action: z.string(),
+      /** Generic actions "inflict" and "heal": range, status with base chance, HP, who may be healed. */
+      range: z.tuple([z.number().int().min(0), z.number().int().min(0)]).optional(),
+      status: z.object({ status: statusSchema, base: z.number().int().min(0).max(100), levels: z.number().int().min(1).optional() }).optional(),
+      heal: z.number().int().min(1).optional(),
+      onlyFamilies: z.array(z.string()).optional(),
+      exceptTemplates: z.array(z.string()).optional(),
+    }),
     z.object({ type: z.literal('exp'), percent: z.number().int() }),
   ])
   .superRefine((e, ctx) => {

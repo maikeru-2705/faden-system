@@ -14,7 +14,7 @@ export const STAT_EXPLANATION: Record<string, string> = {
   spd: 'Tempo: ergibt das Angriffstempo (AT). Davon hängen Ausweichen und Nachsetzen ab.',
   dex: 'Geschick: Treffer mit Waffen. Zusammen mit Glück: Treffer mit Magie und Krit.',
   def: 'Verteidigung: wird von physischem Schaden abgezogen (Schutz).',
-  res: 'Widerstand: wird von magischem Schaden abgezogen (Abwehr). Senkt auch die Chance gegnerischer Zustände wie Erstarrung.',
+  res: 'Widerstand: wird von magischem Schaden abgezogen (Abwehr). Senkt auch die Chance gegnerischer Zustände.',
   lck: 'Glück: Krit-Ausweichen; die Hälfte zählt zum Ausweichen. Zusammen mit Geschick: Treffer mit Magie und Krit.',
   cha: 'Charisma: soziale Proben, Überzeugen, Führen.',
   mov: 'Bewegung: so viele Felder pro Zug. Schweres Gelände kostet mehr.',

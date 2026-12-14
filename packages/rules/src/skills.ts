@@ -74,6 +74,21 @@ export type RuleEffect =
   | { rule: 'ignore_terrain' } // terrain bonuses of the enemy do not count ("Schattenklinge")
   | { rule: 'damage_taken_percent'; value: number } // damage taken × value % ("Wächterpflicht": 90)
 
+/**
+ * An active ability. `action` names what it does: a built-in action ("lied" …) or one of the generic ones,
+ * whose parameters come with it: "inflict" (a status or counter on an enemy in `range`, with a chance from
+ * `status.base`) and "heal" (`heal` HP to an ally in `range`; `onlyFamilies`/`exceptTemplates` limit who).
+ */
+export interface ActionEffect {
+  type: 'action'
+  action: string
+  range?: readonly [number, number]
+  status?: { status: Status; base: number; levels?: number }
+  heal?: number
+  onlyFamilies?: readonly string[]
+  exceptTemplates?: readonly string[]
+}
+
 export type SkillEffect =
   | { type: 'stats'; stats: Partial<Stats> }
   | { type: 'mental'; stats: Partial<MentalStats> }
@@ -143,10 +158,10 @@ export type SkillEffect =
       damageType: 'physical' | 'magical'
       status?: { status: Status; base: number; levels?: number }
       targets?: 'enemy' | 'all'
-      cloud?: { rounds: number; base: number; counter?: string }
+      cloud?: { rounds: number; base: number; counter: string; hit?: number }
     }
   | { type: 'after_combat'; healPercent?: number }
-  | { type: 'action'; action: string }
+  | ActionEffect
   | { type: 'exp'; percent: number }
 
 /** Chance of a trigger: value × factor or fixed (in %). */

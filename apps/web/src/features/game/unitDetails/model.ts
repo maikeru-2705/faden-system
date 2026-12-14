@@ -1,6 +1,6 @@
 /** Labels and helpers of the unit details: bonuses, ability sources, movement, tags, effects and auras. */
 import { ABILITY_SOURCE_LABEL, type Content, characterAbilities, type CharClass, characterUnit, enemyUnit, statusLabel, terrainAt } from '@faden/content'
-import { type UnitState, type GameState, combatUnit, STATUS_NAME, STATUS_TEXT, isPredictable, raisedCounters } from '@faden/game'
+import { type UnitState, type GameState, combatUnit, STATUS_NAME, STATUS_TEXT, isPredictable, raisedCounters, counterName } from '@faden/game'
 import { type CombatBonus, type MovementType, type CombatUnit, manhattan } from '@faden/rules'
 import type { IconName } from '../../../components/Icon.tsx'
 import { counterEffect, counterTooltip } from '../../../lib/explanations.ts'
@@ -129,8 +129,15 @@ export function effectList(c: Content, gameState: GameState, e: UnitState): Effe
       good: false,
     })
   if (e.carries) out.push({ name: 'Trägt jemanden', text: `Spd und Dex halbiert (trägt ${gameState.units[e.carries]?.name ?? '…'}).`, good: false })
-  if (gameState.clouds?.some((w) => w.tiles.includes(`${e.x},${e.y}`)))
-    out.push({ name: 'In einer Kristallwolke', text: 'Treffer −10; zu Beginn der Phase droht Erstarrung.', good: false })
+  for (const w of gameState.clouds?.filter((w) => w.tiles.includes(`${e.x},${e.y}`)) ?? [])
+    out.push({
+      name: `In: ${w.name}`,
+      text:
+        [w.hit ? `Treffer ${w.hit > 0 ? '+' : '−'}${Math.abs(w.hit)}` : '', `zu Beginn der Phase droht ${counterName(c, w.counter)}`]
+          .filter(Boolean)
+          .join('; ') + '.',
+      good: false,
+    })
   const map = gameState.map ? c.maps.get(gameState.map) : undefined
   const g = map ? terrainAt(c, map, e.x, e.y) : undefined
   if (g && (g.bonus.avoid || g.bonus.def || g.bonus.res))

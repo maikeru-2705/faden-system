@@ -1,6 +1,7 @@
 /** Map layers of the encounter editor: start/reinforcement/target zones, reinforcement tiles and placed enemies. */
 import type { Encounter, GameMap } from '@faden/content'
 import { abbreviationOf } from '@faden/game'
+import { content } from '../../../lib/content.ts'
 import { Z } from '../../game/map/MapGraphics.tsx'
 import { ZONE_COLOR } from '../maps/model.ts'
 
@@ -37,7 +38,7 @@ export function EncounterLayers({ b, map, selected }: { b: Encounter; map: GameM
         <g key={i} className={`marker enemy ${i === selected ? 'selected' : ''}`} pointerEvents="none">
           <circle cx={g.tile[0] * Z + Z / 2} cy={g.tile[1] * Z + Z / 2} r={15} className="marker-ring" />
           <text x={g.tile[0] * Z + Z / 2} y={g.tile[1] * Z + Z / 2 + 1} className="marker-text">
-            {abbreviationOf(g.template)}
+            {abbreviationOf(content, g.template)}
           </text>
           <text x={g.tile[0] * Z + Z - 3} y={g.tile[1] * Z + Z - 3} className="level-text">
             {g.level}

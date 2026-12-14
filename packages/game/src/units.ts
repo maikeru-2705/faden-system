@@ -169,8 +169,8 @@ export function combatUnit(c: Content, gameState: GameState, id: string, weaponI
   const weapon = u.weapon && w ? (spellsUsedUp(c, e, weaponEntry) ? null : wornOut(u.weapon, e.durability[weaponEntry], w.uses)) : u.weapon
   const counters = counterEffects(c, e)
   const tags = counters.tags.length ? [...u.tags, ...counters.tags.filter((t) => !u.tags.includes(t))] : u.tags
-  const inCloud = gameState.clouds?.some((w) => w.tiles.includes(`${e.x},${e.y}`)) ?? false
-  const bonus: Partial<CombatBonus> = { ...u.bonus, hit: (u.bonus?.hit ?? 0) + counters.hit + (inCloud ? -10 : 0) }
+  const cloudHit = gameState.clouds?.find((w) => w.tiles.includes(`${e.x},${e.y}`))?.hit ?? 0
+  const bonus: Partial<CombatBonus> = { ...u.bonus, hit: (u.bonus?.hit ?? 0) + counters.hit + cloudHit }
   const auras = aurasEffect(c, gameState, id, tags)
   for (const [k, v] of Object.entries(auras.bonus) as [keyof CombatBonus, number][]) bonus[k] = (bonus[k] ?? 0) + v
   // Values from auras ("Bindung", "Barriere", "Mutiger Beistand") and empowered ("Besonderer Tanz": Dex/Spd +3)

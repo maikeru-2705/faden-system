@@ -53,8 +53,8 @@ function changePhaseWithoutMarker(c: Content, gameState: GameState): GameEvent[]
       statusEntry = t.state
       if (t.outcome === 'retreat') {
         if (gameState.rules.noRetreat) {
-          // One-shot: no retreat (04 §11) – the first counter that can take a unit out does (Faden: the Silence takes the heir)
-          const taker = [...c.counters.values()].find((z) => z.levels.some((l) => l.out))
+          // One-shot: no retreat (04 §11) – a counter that takes the downed puts them out (Faden: the Silence takes the heir)
+          const taker = [...c.counters.values()].find((z) => z.takesDowned && z.levels.some((l) => l.out))
           if (taker) counters = withCounter(c, e, taker.id, Math.min(...taker.levels.filter((l) => l.out).map((l) => l.at)))
         } else {
           active = false

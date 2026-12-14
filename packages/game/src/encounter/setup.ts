@@ -2,18 +2,13 @@
  * Setting up an encounter: the heroes and enemies it starts with, markers and their names.
  */
 import { enemyUnit, characterUnit, characterWeapons, defaultWeapon, type Content } from '@faden/content'
+import { LEGACY_ABBREVIATIONS } from '@faden/content'
 import { type UnitState, type Side, type GameState } from '../state.ts'
 import { maxHpWithWoundsOf, WOUND_LIMIT } from '../characters/rules.ts'
 
-const ABBREVIATIONS: Record<string, string> = {
-  geschriebener_soldat: 'GS',
-  geschriebener_brecher: 'GB',
-  vollstrecker: 'GV',
-  gewissheitswaechter: 'GW',
-  herold_der_stille: 'HS',
-}
 /** Abbreviation of an enemy template for the marker on the map. */
-export const abbreviationOf = (template: string) => ABBREVIATIONS[template] ?? template.slice(0, 2).toUpperCase()
+export const abbreviationOf = (c: Pick<Content, 'enemies'>, template: string) =>
+  c.enemies.get(template)?.abbreviation ?? LEGACY_ABBREVIATIONS[template] ?? template.slice(0, 2).toUpperCase()
 
 // ── Setting up an encounter ───────────────────────────────────────────────
 /**
@@ -106,7 +101,7 @@ export function enemyUnitOf(c: Content, id: string, template: string, level: num
   const g = c.enemies.get(template)!
   const step = [...g.line].reverse().find((l) => l.fromLevel <= level) ?? g.line[0]!
   const hp = enemyUnit(c, template, level).stats.hp
-  const e = baseUnit(id, name, abbreviationOf(template), 'enemy', x, y, hp, step.weapon, { kind: 'enemy', template, level })
+  const e = baseUnit(id, name, abbreviationOf(c, template), 'enemy', x, y, hp, step.weapon, { kind: 'enemy', template, level })
   for (const wid of new Set(g.line.map((l) => l.weapon))) e.durability[wid] = c.weapons.get(wid)?.uses ?? 0
   if (g.barrier) e.barrier = { circles: g.barrier.circles, points: g.barrier.points, max: g.barrier.points, sealed: g.barrier.sealed }
   if (g.everywhere) e.everywhere = true

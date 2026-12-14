@@ -1,5 +1,5 @@
 /**
- * Areas (E-96, E-98): gambit shapes on the grid, crystal clouds as map zones with duration,
+ * Areas (E-96, E-98): gambit shapes on the grid, lingering clouds as map zones with duration,
  * phase effects with status chance (Sog, Gewicht der Gewissheit) and summonings (Ruf der Leere).
  */
 import { rollD100, type Rng } from '@faden/shared'
@@ -20,13 +20,15 @@ export interface Cloud {
   tiles: string[]
   /** Lasts until the end of this round. */
   untilRound: number
-  /** Counter the area raises by 1 per roll, base chance and Mag of the source (E-95). Old areas: the first counter. */
-  counter?: string
+  /** Counter the area raises by 1 per roll, base chance and Mag of the source (E-95). */
+  counter: string
+  /** Hit change for whoever stands in it. */
+  hit: number
   base: number
   sourceMag: number
   source: string
-  /** Name for the log (the ability that left it); old areas: "Kristallwolke". */
-  name?: string
+  /** Name for the log (the ability that left it). */
+  name: string
 }
 
 export const DIRECTIONS = { n: [0, -1], o: [1, 0], s: [0, 1], w: [-1, 0] } as const
@@ -79,9 +81,6 @@ export function gambitTargets(gameState: GameState, e: UnitState, g: GambitEffec
 /** Is the tile in a cloud? */
 export const cloudAt = (gameState: GameState, x: number, y: number): Cloud | undefined => gameState.clouds?.find((w) => w.tiles.includes(k(x, y)))
 
-/** The counter an area raises (old stored areas name none: the campaign's first counter). */
-export const cloudCounter = (c: Content, w: Cloud): string | undefined => w.counter ?? [...c.counters.keys()][0]
-
 /** Chance of the cloud against a unit (its counter +1; protection from abilities and auras). */
 export function cloudChance(c: Content, gameState: GameState, w: Cloud, target: string): number | null {
   const z = combatUnit(c, gameState, target)
@@ -91,15 +90,12 @@ export function cloudChance(c: Content, gameState: GameState, w: Cloud, target: 
     protection.minus += fx.minus ?? 0
     protection.immune.push(...(fx.immune ?? []))
   }
-  const counter = cloudCounter(c, w)
-  if (!counter) return null
-  return statusChance({ stats: { mag: w.sourceMag } }, z, { status: counter, base: w.base, fixed: false }, protection, false)
+  return statusChance({ stats: { mag: w.sourceMag } }, z, { status: w.counter, base: w.base, fixed: false }, protection, false)
 }
 
 /** Counter roll of a cloud against a unit; event only on success. */
 export function cloudRoll(c: Content, gameState: GameState, w: Cloud, e: UnitState, rng: Rng, occasion: string): GameEvent[] {
-  const counter = cloudCounter(c, w)
-  if (!counter || counterFull(c, e, counter)) return []
+  if (!c.counters.has(w.counter) || counterFull(c, e, w.counter)) return []
   const chance = cloudChance(c, gameState, w, e.id) ?? 0
   const roll = rollD100(rng)
   if (roll > chance) return []
@@ -108,8 +104,8 @@ export function cloudRoll(c: Content, gameState: GameState, w: Cloud, e: UnitSta
       type: 'unit/status',
       id: e.id,
       statuses: e.statuses ?? [],
-      counters: changeCounter(c, e, counter, 1),
-      reason: `${w.name ?? 'Wolke'} (${w.source}, ${occasion}: ${roll} gegen ${chance} %)`,
+      counters: changeCounter(c, e, w.counter, 1),
+      reason: `${w.name} (${w.source}, ${occasion}: ${roll} gegen ${chance} %)`,
     },
   ]
 }

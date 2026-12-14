@@ -168,7 +168,8 @@ export function loadContent(raw: RawContent): Content {
     for (const fx of effects) {
       const named: string[] = []
       if (fx.type === 'on_hit') named.push(fx.status)
-      if ((fx.type === 'phase' || fx.type === 'gambit') && fx.status) named.push(fx.status.status)
+      if ((fx.type === 'phase' || fx.type === 'gambit' || fx.type === 'action') && fx.status) named.push(fx.status.status)
+      if (fx.type === 'gambit' && fx.cloud && !counters.has(fx.cloud.counter)) problems.push(`${who}: Zähler ${fx.cloud.counter} gibt es nicht`)
       if (fx.type === 'status_protection') named.push(...(fx.immune ?? []))
       if (fx.type === 'aura') named.push(...(fx.protection?.immune ?? []))
       for (const s of named) if (!isStatus(s)) problems.push(`${who}: Zustand oder Zähler ${s} gibt es nicht`)

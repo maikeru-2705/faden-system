@@ -318,6 +318,7 @@ export const counters: Array<z.input<typeof CounterSchema>> = [
     name: 'Erstarrung',
     max: 4,
     rouse: 1,
+    takesDowned: true,
     description:
       'Weg damit: Wachrütteln (Aktion einer benachbarten Figur, −1), ein Lied, das Erstarrung senkt, Benennen (−1 für alle Beteiligten), ein echtes Gefühl (−1, vergibt die SL) und nach dem Kampf bzw. im Lager. Heilung und Stäbe helfen nicht.',
     levels: [
@@ -469,7 +470,16 @@ export const abilities: Ability[] = [
       'enemy',
       'Aktion, 1× pro Begegnung, Reichweite 3: Kristallwolke auf 3×3 Feldern für 3 Runden. Wer darin eine Phase beginnt oder sie betritt: Erstarrung +1, Chance 40 + (Mag der Hand − Res) / 2. Treffer in der Wolke −10 (04 §2).',
       { type: 'action', action: 'kristallwolke' },
-      { type: 'gambit', form: 'square', size: 1, around: 'target', range: 3, hit: 100, damageType: 'magical', cloud: { rounds: 3, base: 40 } },
+      {
+        type: 'gambit',
+        form: 'square',
+        size: 1,
+        around: 'target',
+        range: 3,
+        hit: 100,
+        damageType: 'magical',
+        cloud: { rounds: 3, base: 40, counter: 'torpor', hit: -10 },
+      },
     ),
     use: { perEncounter: 1 },
   },
@@ -522,7 +532,9 @@ export const abilities: Ability[] = [
   ),
   f('wort_der_ruhe', 'Wort der Ruhe', 'enemy', 'Aktion: ein Ziel in 1–6 Feldern: Erstarrung +1, Chance 70 + (Mag − Res des Ziels) / 2.', {
     type: 'action',
-    action: 'wort_der_ruhe',
+    action: 'inflict',
+    range: [1, 6],
+    status: { status: 'torpor', base: 70 },
   }),
   {
     ...f(
@@ -578,7 +590,11 @@ export const abilities: Ability[] = [
   ),
   f('troestende_hand', 'Tröstende Hand', 'enemy', 'Aktion: ein Geschriebener in 1–3 Feldern heilt 15 HP. Wirkt nicht auf den Gewissheitswächter.', {
     type: 'action',
-    action: 'troestende_hand',
+    action: 'heal',
+    heal: 15,
+    range: [1, 3],
+    onlyFamilies: ['written'],
+    exceptTemplates: ['gewissheitswaechter'],
   }),
   f(
     'ich_vergebe_dir',

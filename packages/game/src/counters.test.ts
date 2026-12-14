@@ -8,6 +8,7 @@ import { canAct, emptyState, type GameState } from './state.ts'
 import { counterEffects, countersText, withCounter } from './counters.ts'
 import { movOfUnit, withoutCounter } from './units.ts'
 import { defeated } from './encounter/victory.ts'
+import { activeAbilities, useAbility } from './combat/abilities.ts'
 import { type Actor } from './result.ts'
 import { type Command } from './commands/types.ts'
 
@@ -116,5 +117,80 @@ describe('counters in the content', () => {
     const loaded = loadContent({ ...core, abilities: [...core.abilities, song] })
     expect(loaded.abilities.get('eigen_lied')!.effects[0]).toEqual({ type: 'song', counterMinus: { counter: 'torpor', amount: 2 } })
     expect(loaded.items.get('glutwasser')!.effect).toEqual({ counterMinus: { counter: 'torpor', amount: 1 } })
+  })
+})
+
+describe('generic actions and areas (data instead of built-in Faden rules)', () => {
+  const RALLY = {
+    id: 'eigen_drohung',
+    name: 'Drohung',
+    source: 'enemy',
+    description: '-',
+    effects: [{ type: 'action', action: 'inflict', range: [1, 10], status: { status: 'morale', base: 100 } }],
+  }
+  const MEND = {
+    id: 'eigen_flicken',
+    name: 'Flicken',
+    source: 'enemy',
+    description: '-',
+    effects: [{ type: 'action', action: 'heal', heal: 7, range: [0, 10], onlyFamilies: ['nobody'] }],
+  }
+  const withAbilities = loadContent({
+    ...core,
+    counters: [...(core.counters ?? []), MORALE],
+    abilities: [...core.abilities, RALLY, MEND],
+    enemies: (core.enemies as Array<{ id: string; abilities: string[] }>).map((g) =>
+      g.id === 'treibender' ? { ...g, abilities: [...g.abilities, RALLY.id, MEND.id] } : g,
+    ),
+    maps: [MAP],
+    encounters: [ENCOUNTER],
+  })
+
+  it('"inflict" raises a counter of the target; "heal" only offers allowed families', () => {
+    const r = executeCommand(withAbilities, emptyState(), GM, { type: 'start_encounter', encounter: 'test', participants: ['ysolde'] }, seededRng(1))
+    let s = emptyState()
+    for (const e of r.ok ? r.events : []) s = apply(s, e)
+    const enemy = Object.values(s.units).find((e) => e.side === 'enemy')!
+    const hero = Object.values(s.units).find((e) => e.side === 'player')!
+    const list = activeAbilities(withAbilities, s, enemy.id)
+    const threat = list.find((a) => a.id === RALLY.id)!
+    expect(threat.targets).toEqual([expect.objectContaining({ id: hero.id, text: expect.stringContaining('Moral +1') })])
+    expect(list.find((a) => a.id === MEND.id)!.targets).toEqual([])
+    const ev = useAbility(withAbilities, s, enemy, RALLY.id, hero.id, () => 0)
+    expect(ev).toMatchObject({ changes: [{ id: hero.id, counters: { morale: 1 } }], roll: { success: true } })
+  })
+
+  it("Faden's old built-in actions and clouds load as data", () => {
+    const old = [
+      { id: 'eigen_wort', name: 'Wort', source: 'enemy', description: '-', effects: [{ type: 'action', action: 'wort_der_ruhe' }] },
+      {
+        id: 'eigen_wolke',
+        name: 'Wolke',
+        source: 'enemy',
+        description: '-',
+        effects: [{ type: 'gambit', form: 'square', size: 1, hit: 100, damageType: 'magical', cloud: { rounds: 2, base: 40 } }],
+      },
+    ]
+    const loaded = loadContent({ ...core, abilities: [...core.abilities, ...old] })
+    expect(loaded.abilities.get('eigen_wort')!.effects[0]).toEqual({
+      type: 'action',
+      action: 'inflict',
+      range: [1, 6],
+      status: { status: 'torpor', base: 70 },
+    })
+    expect(loaded.abilities.get('eigen_wolke')!.effects[0]).toMatchObject({ cloud: { counter: 'torpor', hit: -10 } })
+  })
+
+  it('a stored cloud without counter and hit is a crystal cloud; standing in it costs hit', () => {
+    let s = start()
+    const hero = Object.values(s.units).find((e) => e.side === 'player')!
+    const cloud = { id: 'w1', tiles: [`${hero.x},${hero.y}`], untilRound: 9, base: 40, sourceMag: 10, source: 'Hand' }
+    s = apply(s, { type: 'action/effect', from: hero.id, ability: 'x', changes: [], text: '', cloud })
+    expect(s.clouds?.[0]).toMatchObject({ counter: 'torpor', hit: -10, name: 'Kristallwolke' })
+    expect(counterEffects(c, s.units[hero.id]!).hit).toBe(0)
+  })
+
+  it('one-shot: whoever runs out of time on the ground gets the out level of the counter that takes the downed', () => {
+    expect([...c.counters.values()].filter((z) => z.takesDowned).map((z) => z.id)).toEqual(['torpor'])
   })
 })

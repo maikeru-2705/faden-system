@@ -5,7 +5,7 @@
 import { useCommand, useImages } from '../lib/gameContext.tsx'
 import { useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react'
 import type { Crop, GameState } from '@faden/game'
-import { api } from '../lib/api.ts'
+import { api, inCampaign } from '../lib/api.ts'
 import { Icon } from './Icon.tsx'
 import { useKeyLayer } from '../hooks/useKeyLayer.ts'
 import { useDialogFocus } from '../hooks/useDialogFocus.ts'
@@ -27,7 +27,7 @@ export function critImage(base: string, images: Record<string, number>, gameStat
   const crit = `krit_${base}`
   const key = images[crit] ? crit : images[base] ? base : null
   if (!key) return null
-  return { key, url: `/api/images/${key}?v=${images[key]}`, crop: gameState.crops?.[key] ?? null }
+  return { key, url: inCampaign(`/images/${key}?v=${images[key]}`), crop: gameState.crops?.[key] ?? null }
 }
 
 /**
@@ -42,7 +42,7 @@ export function dialogueImage(base: string, images: Record<string, number>, game
   const cropKey = dialogueCropKey(base)
   return {
     key: base,
-    url: `/api/images/${base}?v=${images[base]}`,
+    url: inCampaign(`/images/${base}?v=${images[base]}`),
     crop: gameState.crops?.[cropKey] ?? null,
     cropKey,
   }

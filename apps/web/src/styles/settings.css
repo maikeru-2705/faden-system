@@ -160,3 +160,8 @@
   padding: 3px 0;
   border-bottom: 1px solid var(--line);
 }
+.setting-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--a2);
+}

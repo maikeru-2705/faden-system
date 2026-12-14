@@ -2,6 +2,7 @@
 import { memo } from 'react'
 import { terrainAt, type GameMap } from '@faden/content'
 import { content, TERRAIN_STYLE } from '../../../lib/content.ts'
+import { inCampaign } from '../../../lib/api.ts'
 
 /** Pixels per tile. */
 export const Z = 40
@@ -46,7 +47,7 @@ const TileMemo = memo(Tile)
 
 /** Image URL of the map image (E-105), if uploaded and enabled. */
 export const mapImageUrl = (map: GameMap, images: Record<string, number>) =>
-  map.image && images[`karte_${map.id}`] ? `/api/images/karte_${map.id}?v=${images[`karte_${map.id}`]}` : null
+  map.image && images[`karte_${map.id}`] ? inCampaign(`/images/karte_${map.id}?v=${images[`karte_${map.id}`]}`) : null
 
 /**
  * All tiles of a map. A tile only redraws when its terrain changes (important while painting);

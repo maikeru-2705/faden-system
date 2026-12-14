@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react'
 import { LEGACY_SOUND_NAMES, SOUND_NAMES, soundName, type SoundName } from '@faden/shared'
 import { audioContext, resumeAudio } from './audioContext.ts'
+import { inCampaign } from '../../lib/api.ts'
 
 export type Sound = SoundName
 export { SOUND_NAMES as SOUND_CHOICES }
@@ -102,11 +103,11 @@ export async function loadSounds(renew = false) {
   if (loaded && !renew) return
   const mine = ++charge
   try {
-    const list = (await (await fetch('/api/sounds')).json()) as Array<{ file: string; sound: string; v: number }>
+    const list = (await (await fetch(inCampaign('/sounds'))).json()) as Array<{ file: string; sound: string; v: number }>
     const isNew = new Map<string, ArrayBuffer[]>()
     await Promise.all(
       list.map(async (k) => {
-        const r = await fetch(`/api/sounds/${encodeURIComponent(k.file)}?v=${k.v}`)
+        const r = await fetch(inCampaign(`/sounds/${encodeURIComponent(k.file)}?v=${k.v}`))
         if (!r.ok) return
         isNew.set(k.sound, [...(isNew.get(k.sound) ?? []), await r.arrayBuffer()])
       }),

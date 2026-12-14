@@ -1,6 +1,7 @@
 /** Small helpers for the server HTTP API. */
 import type { CritAnimations, CritAnimationsResponse, ImportStatus } from '@faden/shared'
 
+/** Who one is in the open campaign (from the game connection). */
 export interface Me {
   role: 'gm' | 'player'
   id: string | null
@@ -18,7 +19,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
+async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T> {
   const res = await fetch(path, {
     method,
     credentials: 'same-origin',
@@ -50,14 +51,72 @@ export interface ImportResponse {
   imageError?: string[]
 }
 
-export const api = {
-  me: () => request<Me>('GET', '/api/me'),
-  status: () => request<{ gmSetUp: boolean }>('GET', '/api/status'),
-  gmLogin: (password: string) => request<Me>('POST', '/api/gm/login', { password }),
+// ── The platform: accounts and campaigns ─────────────────────────────────────
+
+export interface Account {
+  id: string
+  name: string
+  isAdmin: boolean
+}
+export interface CampaignEntry {
+  id: string
+  name: string
+  description: string
+  role: 'gm' | 'player'
+  archived: boolean
+}
+/** Who is logged in and where they play. */
+export interface Session {
+  account: Account
+  campaigns: CampaignEntry[]
+}
+export type Preset = { preset: 'empty' } | { preset: 'starter' } | { preset: 'copy'; from: string }
+
+const token = (t: string) => encodeURIComponent(t)
+
+export const platform = {
+  status: () => request<{ setupNeeded: boolean; starter: boolean }>('GET', '/api/status'),
+  setup: (code: string, name: string, password: string) => request<Session>('POST', '/api/setup', { code, name, password }),
+  login: (name: string, password: string) => request<Session>('POST', '/api/login', { name, password }),
   logout: () => request<{ ok: true }>('POST', '/api/logout', {}),
-  acceptInvitation: (token: string, name?: string) => request<Me>('POST', '/api/invitation', { token, ...(name ? { name } : {}) }),
-  invitePlayer: (name: string) => request<{ id: string; name: string; path: string }>('POST', '/api/gm/players', { name }),
-  revokePlayer: (id: string) => request<{ ok: true }>('POST', `/api/gm/players/${encodeURIComponent(id)}/revoke`, {}),
+  /** The logged-in account, or null without a session. */
+  session: async (): Promise<Session | null> => {
+    try {
+      return await request<Session>('GET', '/api/me')
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) return null
+      throw err
+    }
+  },
+  changePassword: (current: string, next: string) => request<{ ok: true }>('POST', '/api/account/password', { current, next }),
+  joinInfo: (t: string) => request<{ campaign: string; seat: string; used: boolean }>('GET', `/api/join/${token(t)}`),
+  /** Without a session, name and password create the account. */
+  join: (t: string, account?: { name: string; password: string }) => request<Session & { joined: string }>('POST', `/api/join/${token(t)}`, account ?? {}),
+  signupValid: (t: string) => request<{ ok: true }>('GET', `/api/signup/${token(t)}`),
+  signup: (t: string, name: string, password: string) => request<Session>('POST', `/api/signup/${token(t)}`, { name, password }),
+  createSignupLink: () => request<{ path: string; days: number }>('POST', '/api/admin/signup-links', {}),
+  accounts: () => request<Array<Account & { created: string }>>('GET', '/api/admin/accounts'),
+  setAccountPassword: (id: string, password: string) => request<{ ok: true }>('POST', `/api/admin/accounts/${encodeURIComponent(id)}/password`, { password }),
+  createCampaign: (input: { name: string; description: string } & Preset) => request<{ id: string }>('POST', '/api/campaigns', input),
+  updateCampaign: (id: string, change: { name?: string; description?: string; archived?: boolean }) =>
+    request<{ ok: true }>('PATCH', `/api/campaigns/${encodeURIComponent(id)}`, change),
+}
+
+// ── The open campaign ─────────────────────────────────────────────────────────
+
+let campaign = { id: '', name: '' }
+/** The campaign this page shows (set once from the address /c/<id>). */
+export function enterCampaign(id: string, name: string) {
+  campaign = { id, name }
+}
+export const currentCampaign = () => campaign
+/** Path of a route of the open campaign: inCampaign('/images/x') → /api/c/<id>/images/x (also for <img src>). */
+export const inCampaign = (path: string) => `/api/c/${encodeURIComponent(campaign.id)}${path}`
+
+/** The routes of the open campaign. */
+export const api = {
+  invitePlayer: (name: string) => request<{ id: string; name: string; path: string }>('POST', inCampaign('/gm/players'), { name }),
+  revokePlayer: (id: string) => request<{ ok: true }>('POST', inCampaign(`/gm/players/${encodeURIComponent(id)}/revoke`), {}),
   /** Workshop: save several maps/encounters at once (`daten: null` = delete). */
   saveContent: (
     changes: Array<{
@@ -65,10 +124,10 @@ export const api = {
       id: string
       data: unknown | null
     }>,
-  ) => request<{ ok: true }>('POST', '/api/gm/content', { changes }),
+  ) => request<{ ok: true }>('POST', inCampaign('/gm/content'), { changes }),
   /** Exchange (E-141): download content as a file (dependencies come along automatically). */
   exportContent: async (selection: Array<{ kind: string; id: string }> | undefined, images: boolean): Promise<{ blob: Blob; name: string }> => {
-    const res = await fetch('/api/gm/content/export', {
+    const res = await fetch(inCampaign('/gm/content/export'), {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'content-type': 'application/json' },
@@ -83,14 +142,14 @@ export const api = {
   },
   /** Exchange (E-141): without `uebernehmen` only preview and validation. */
   importContent: (file: unknown, selection?: string[], take = false) =>
-    request<ImportResponse>('POST', '/api/gm/content/import', { file, ...(selection ? { selection } : {}), take }),
-  deleteScene: (id: string) => request<{ ok: true }>('DELETE', `/api/gm/scenes/${encodeURIComponent(id)}`),
-  deleteMap: (id: string) => request<{ ok: true }>('DELETE', `/api/gm/maps/${encodeURIComponent(id)}`),
-  deleteEncounter: (id: string) => request<{ ok: true }>('DELETE', `/api/gm/encounters/${encodeURIComponent(id)}`),
+    request<ImportResponse>('POST', inCampaign('/gm/content/import'), { file, ...(selection ? { selection } : {}), take }),
+  deleteScene: (id: string) => request<{ ok: true }>('DELETE', inCampaign(`/gm/scenes/${encodeURIComponent(id)}`)),
+  deleteMap: (id: string) => request<{ ok: true }>('DELETE', inCampaign(`/gm/maps/${encodeURIComponent(id)}`)),
+  deleteEncounter: (id: string) => request<{ ok: true }>('DELETE', inCampaign(`/gm/encounters/${encodeURIComponent(id)}`)),
   /** Upload music (raw data, E-75). The server checks the format itself. */
   uploadMusic: async (file: File, name: string, list: string, duration: number) => {
     const q = new URLSearchParams({ name, list, duration: String(Math.round(duration * 10) / 10) })
-    const res = await fetch(`/api/gm/music?${q}`, {
+    const res = await fetch(inCampaign(`/gm/music?${q}`), {
       method: 'PUT',
       credentials: 'same-origin',
       headers: { 'content-type': file.type.startsWith('audio/') ? file.type : 'audio/x-unbekannt' },
@@ -100,11 +159,12 @@ export const api = {
     if (!res.ok) throw new ApiError(res.status, json.error ?? `Fehler ${res.status}`)
     return json
   },
-  changeMusic: (id: string, p: { name?: string; list?: string; pos?: number }) => request<{ ok: true }>('POST', `/api/gm/music/${encodeURIComponent(id)}`, p),
-  deleteMusic: (id: string) => request<{ ok: true }>('DELETE', `/api/gm/music/${encodeURIComponent(id)}`),
+  changeMusic: (id: string, p: { name?: string; list?: string; pos?: number }) =>
+    request<{ ok: true }>('POST', inCampaign(`/gm/music/${encodeURIComponent(id)}`), p),
+  deleteMusic: (id: string) => request<{ ok: true }>('DELETE', inCampaign(`/gm/music/${encodeURIComponent(id)}`)),
   /** Image for the combat scene (E-81). Key "figur_<id>" or "gegner_<vorlage>". */
   uploadImage: async (key: string, file: File) => {
-    const res = await fetch(`/api/images/${encodeURIComponent(key)}`, {
+    const res = await fetch(inCampaign(`/images/${encodeURIComponent(key)}`), {
       method: 'PUT',
       credentials: 'same-origin',
       headers: { 'content-type': file.type.startsWith('image/') ? file.type : 'image/x-unbekannt' },
@@ -113,12 +173,12 @@ export const api = {
     const json = (await res.json().catch(() => ({}))) as { error?: string }
     if (!res.ok) throw new ApiError(res.status, json.error ?? `Fehler ${res.status}`)
   },
-  deleteImage: (key: string) => request<{ ok: true }>('DELETE', `/api/images/${encodeURIComponent(key)}`),
-  sounds: () => request<Array<{ file: string; sound: string; v: number }>>('GET', '/api/sounds'),
-  critAnimations: () => request<CritAnimationsResponse>('GET', '/api/crit-animations'),
-  saveCritAnimations: (animations: CritAnimations) => request<{ ok: true }>('PUT', '/api/gm/crit-animations', animations),
+  deleteImage: (key: string) => request<{ ok: true }>('DELETE', inCampaign(`/images/${encodeURIComponent(key)}`)),
+  sounds: () => request<Array<{ file: string; sound: string; v: number }>>('GET', inCampaign('/sounds')),
+  critAnimations: () => request<CritAnimationsResponse>('GET', inCampaign('/crit-animations')),
+  saveCritAnimations: (animations: CritAnimations) => request<{ ok: true }>('PUT', inCampaign('/gm/crit-animations'), animations),
   uploadCritAnimationImage: async (id: string, file: File) => {
-    const res = await fetch(`/api/gm/crit-animations/images/${encodeURIComponent(id)}`, {
+    const res = await fetch(inCampaign(`/gm/crit-animations/images/${encodeURIComponent(id)}`), {
       method: 'PUT',
       credentials: 'same-origin',
       headers: { 'content-type': file.type.startsWith('image/') ? file.type : 'image/x-unbekannt' },
@@ -128,9 +188,9 @@ export const api = {
     if (!res.ok) throw new ApiError(res.status, json.error ?? `Fehler ${res.status}`)
     return json
   },
-  deleteCritAnimationImage: (id: string) => request<{ ok: true }>('DELETE', `/api/gm/crit-animations/images/${encodeURIComponent(id)}`),
+  deleteCritAnimationImage: (id: string) => request<{ ok: true }>('DELETE', inCampaign(`/gm/crit-animations/images/${encodeURIComponent(id)}`)),
   uploadSound: async (sound: string, file: File) => {
-    const res = await fetch(`/api/gm/sounds/${encodeURIComponent(sound)}`, {
+    const res = await fetch(inCampaign(`/gm/sounds/${encodeURIComponent(sound)}`), {
       method: 'PUT',
       credentials: 'same-origin',
       headers: { 'content-type': file.type.startsWith('audio/') ? file.type : 'audio/x-unbekannt' },
@@ -140,6 +200,6 @@ export const api = {
     if (!res.ok) throw new ApiError(res.status, json.error ?? `Fehler ${res.status}`)
     return json
   },
-  deleteSound: (sound: string) => request<{ ok: true }>('DELETE', `/api/gm/sounds/${encodeURIComponent(sound)}`),
-  newLink: (id: string) => request<{ id: string; name: string; path: string }>('POST', `/api/gm/players/${encodeURIComponent(id)}/new-link`, {}),
+  deleteSound: (sound: string) => request<{ ok: true }>('DELETE', inCampaign(`/gm/sounds/${encodeURIComponent(sound)}`)),
+  newLink: (id: string) => request<{ id: string; name: string; path: string }>('POST', inCampaign(`/gm/players/${encodeURIComponent(id)}/new-link`), {}),
 }

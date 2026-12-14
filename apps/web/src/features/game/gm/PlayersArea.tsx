@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import type { Command, GameState } from '@faden/game'
 import { useNotify } from '../../../lib/gameContext.tsx'
-import { api } from '../../../lib/api.ts'
+import { api, inCampaign } from '../../../lib/api.ts'
 import { content } from '../../../lib/content.ts'
 import type { Presence } from '../../../lib/useGame.ts'
 import { LinkBox } from './ExplorationControls.tsx'
@@ -55,7 +55,13 @@ export function PlayersArea({
                 <div className="line-row">
                   <span className={online ? 'dot online' : 'dot'} aria-label={online ? 'online' : 'offline'} />
                   <strong>{s.name}</strong>
-                  {s.revoked && <span className="warn">widerrufen</span>}
+                  {s.revoked ? (
+                    <span className="warn">widerrufen</span>
+                  ) : s.account === null ? (
+                    <span className="muted">Link noch nicht angenommen</span>
+                  ) : (
+                    s.account && s.account !== s.name && <span className="muted">Konto: {s.account}</span>
+                  )}
                   <span className="grow" />
                   <button
                     className="quiet"
@@ -119,7 +125,7 @@ export function PlayersArea({
           </Help>
         </h2>
         <div className="button-row">
-          <a className="button" href="/api/gm/backup" download>
+          <a className="button" href={inCampaign('/gm/backup')} download>
             Sicherung herunterladen
           </a>
         </div>

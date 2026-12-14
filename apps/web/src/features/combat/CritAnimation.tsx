@@ -10,10 +10,11 @@ import type { WeaponType } from '@faden/rules'
 import { CRIT_IMAGE_PLACEMENT_DEFAULT, CRIT_DEFAULTS, type CritAnimationImage, type CritPreset, type CritStyle } from '@faden/shared'
 import { CRIT_CHARGE_MS, CRIT_STRIKE_MS, CRIT_HIT_MS } from './combatSceneSettings.ts'
 import './combatScene.css'
+import { inCampaign } from '../../lib/api.ts'
 
 export function critImageUrl(id: string, images: CritAnimationImage[]) {
   const image = images.find((x) => x.id === id)
-  return image ? `/api/crit-animations/images/${encodeURIComponent(id)}?v=${image.v}` : ''
+  return image ? inCampaign(`/crit-animations/images/${encodeURIComponent(id)}?v=${image.v}`) : ''
 }
 
 /** Styles in which a projectile flies; the fighter stays in place. */

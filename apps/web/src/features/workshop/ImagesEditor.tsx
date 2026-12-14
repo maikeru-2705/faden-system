@@ -5,7 +5,7 @@ import { CritImageManager } from '../../components/Crop.tsx'
 import { EmptyState } from '../../components/EmptyState.tsx'
 import { Help } from '../../components/Help.tsx'
 import type { GameState } from '@faden/game'
-import { api } from '../../lib/api.ts'
+import { api, inCampaign } from '../../lib/api.ts'
 import { content } from '../../lib/content.ts'
 import { characterImageKey, enemyImageKey, isUnitImageKey } from '@faden/shared'
 
@@ -63,7 +63,7 @@ export function ImagesEditor({ state: gameState }: { state: GameState }) {
                       aria-pressed={e.key === selected}
                       onClick={() => setSelected(e.key)}
                     >
-                      <span className="image-preview">{v ? <img src={`/api/images/${e.key}?v=${v}`} alt="" /> : e.abbreviation}</span>
+                      <span className="image-preview">{v ? <img src={inCampaign(`/images/${e.key}?v=${v}`)} alt="" /> : e.abbreviation}</span>
                       <span className="image-tile-name">{e.name}</span>
                     </button>
                   )
@@ -97,7 +97,7 @@ function ImageDetail({
   return (
     <section className="panel image-detail">
       <h2>{e.name}</h2>
-      <div className="image-preview large">{v ? <img src={`/api/images/${e.key}?v=${v}`} alt={e.name} /> : e.abbreviation}</div>
+      <div className="image-preview large">{v ? <img src={inCampaign(`/images/${e.key}?v=${v}`)} alt={e.name} /> : e.abbreviation}</div>
       <div className="line-row">
         <label className="button-file">
           {v ? 'Bild ändern' : 'Bild wählen'}

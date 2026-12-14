@@ -26,15 +26,20 @@ function serverRoutes(): RegExp[] {
   return out
 }
 
+/** Platform paths written out, and campaign paths through inCampaign('/…') (with a sample campaign). */
 function clientPaths(): string[] {
   const text = readFileSync(join(here, 'api.ts'), 'utf8')
-  return [...text.matchAll(/['`](\/api\/[^'`]*)['`]/g)].map((m) => m[1]!.replace(/\$\{[^}]*\}/g, 'x').split('?')[0]!)
+  const clean = (p: string) => p.replace(/\$\{[^}]*\}/g, 'x').split('?')[0]!
+  const platform = [...text.matchAll(/['`](\/api\/(?!c\/)[^'`]*)['`]/g)].map((m) => clean(m[1]!))
+  const campaign = [...text.matchAll(/inCampaign\(['`](\/[^'`]*)['`]\)/g)].map((m) => '/api/c/kampagne' + clean(m[1]!))
+  return [...platform, ...campaign]
 }
 
 describe('API contract', () => {
   it('every path the client calls is a server route', () => {
     const routes = serverRoutes()
     expect(routes.length).toBeGreaterThan(10)
+    expect(clientPaths().filter((p) => p.startsWith('/api/c/')).length).toBeGreaterThan(15)
     const missing = clientPaths().filter((p) => !routes.some((r) => r.test(p)))
     expect(missing).toEqual([])
   })

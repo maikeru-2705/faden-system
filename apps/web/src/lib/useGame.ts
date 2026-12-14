@@ -4,13 +4,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { apply, emptyState, type Command, type StoredEvent, type MusicAction, type MusicTrack, type MusicState, type GameState } from '@faden/game'
 import type { CritAnimationsResponse } from '@faden/shared'
-import type { Me } from './api.ts'
+import { inCampaign, type Me } from './api.ts'
 import { setContent } from './content.ts'
 import { loadSounds } from '../features/audio/sfx.ts'
 
 export interface Presence {
   online: Array<{ id: string; name: string }>
-  player: Array<{ id: string; name: string; revoked: boolean }>
+  /** Seats; for the GM also the account holding each one (null = link not taken yet). */
+  player: Array<{ id: string; name: string; revoked: boolean; account?: string | null }>
 }
 
 export interface MusicData {
@@ -89,7 +90,7 @@ export function useGame(): Game {
       setMusic({ status: d.status, title: d.title })
     }
     const connect = () => {
-      const url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`
+      const url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${inCampaign('/ws')}`
       const sock = new WebSocket(url)
       ws.current = sock
       sock.onopen = () => {

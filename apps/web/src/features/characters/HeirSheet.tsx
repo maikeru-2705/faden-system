@@ -11,6 +11,7 @@ import { heirSheetData, STAT_LABEL } from './sheetData.ts'
 import { Abilities } from './Sheet.tsx'
 import { explanation, STAT_EXPLANATION } from '../../lib/explanations.ts'
 import { characterImageKey } from '@faden/shared'
+import { inCampaign } from '../../lib/api.ts'
 
 interface Props {
   c: Content
@@ -33,7 +34,7 @@ export function HeirSheet({ c, state: gameState, id, isGm, playing, playerName, 
       <header className="sheet-header">
         <div className="portrait">
           <div className="portrait-image">
-            {image ? <img src={`/api/images/${characterImageKey(id)}?v=${image}`} alt={`Bild von ${d.name}`} /> : <span>{d.name[0] ?? '?'}</span>}
+            {image ? <img src={inCampaign(`/images/${characterImageKey(id)}?v=${image}`)} alt={`Bild von ${d.name}`} /> : <span>{d.name[0] ?? '?'}</span>}
           </div>
         </div>
         <div className="grow">

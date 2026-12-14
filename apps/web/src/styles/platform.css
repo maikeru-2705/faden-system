@@ -1,0 +1,241 @@
+/* The platform around the game: entry pages, lobby, campaign wizard (features/platform) */
+
+a.button.primary {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--on-gold);
+  justify-self: start;
+}
+.card-form h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+.card-form p {
+  margin: 0;
+}
+.card-form label {
+  display: grid;
+  gap: var(--a1);
+}
+.card-form label > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--a1);
+}
+
+/* Lobby */
+.lobby {
+  min-height: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+.lobby-header {
+  display: flex;
+  align-items: center;
+  gap: var(--a3);
+  padding: var(--a3) var(--a5);
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+.lobby-title {
+  font-size: 1.1rem;
+  margin-right: auto;
+}
+.lobby-main {
+  width: min(880px, 100%);
+  margin: 0 auto;
+  padding: var(--a5) var(--a4);
+  display: grid;
+  gap: var(--a5);
+  align-content: start;
+}
+.lobby-section {
+  display: grid;
+  gap: var(--a3);
+}
+.lobby-section h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.lobby-archived-toggle {
+  justify-self: start;
+}
+.campaign-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--a3);
+}
+.campaign-card {
+  display: grid;
+  gap: var(--a1);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r3);
+  box-shadow: var(--shadow);
+  padding: var(--a2);
+}
+.campaign-card.archived {
+  opacity: 0.6;
+}
+.campaign-card > .quiet {
+  justify-self: end;
+}
+.campaign-open {
+  display: grid;
+  gap: var(--a1);
+  justify-items: start;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: var(--a2);
+  border-radius: var(--r2);
+  white-space: normal;
+}
+.campaign-open:hover {
+  background: var(--bg-2);
+}
+.campaign-open strong {
+  font-size: 1.05rem;
+}
+.password-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--a3);
+  align-items: end;
+}
+.password-form label {
+  display: grid;
+  gap: var(--a1);
+}
+.password-form-actions {
+  display: flex;
+  gap: var(--a3);
+  align-items: center;
+}
+.admin-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--a2);
+  align-items: center;
+}
+.link-field {
+  flex: 1 1 280px;
+  min-width: 0;
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+}
+.admin-subhead {
+  margin: var(--a2) 0 0;
+  font-size: 0.9rem;
+}
+.account-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--a1);
+}
+.account-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--a2);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--a1) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Campaign wizard */
+.wizard {
+  padding: var(--a5);
+  display: grid;
+  gap: var(--a4);
+}
+.wizard-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--a3);
+}
+.wizard-head h2 {
+  margin: 0;
+}
+.wizard-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: var(--a4);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.wizard-steps li[aria-current='step'] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.wizard-step-number {
+  display: inline-grid;
+  place-items: center;
+  width: 1.4em;
+  height: 1.4em;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  font-size: 0.75rem;
+}
+.wizard-body {
+  display: grid;
+  gap: var(--a3);
+}
+.wizard-body label {
+  display: grid;
+  gap: var(--a1);
+}
+.wizard-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--a2);
+}
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--a3);
+}
+.preset-card {
+  display: grid;
+  gap: var(--a2);
+  align-content: start;
+  border: 1px solid var(--line);
+  border-radius: var(--r3);
+  padding: var(--a2);
+  background: var(--panel-2);
+}
+.preset-card.selected {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 35%, transparent);
+}
+.preset-choose {
+  display: grid;
+  gap: var(--a1);
+  justify-items: start;
+  text-align: left;
+  white-space: normal;
+  background: none;
+  border: 0;
+  padding: var(--a2);
+}
+.wizard-summary {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--a1) var(--a4);
+  margin: 0;
+}
+.wizard-summary dt {
+  color: var(--muted);
+}
+.wizard-summary dd {
+  margin: 0;
+}

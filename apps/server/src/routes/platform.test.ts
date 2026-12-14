@@ -35,14 +35,14 @@ const post = (app: FastifyInstance, url: string, payload: unknown, cookie?: stri
 describe('First setup', () => {
   it('needs the code from the server log, makes the first account admin, and happens only once', async () => {
     const { app } = await freshPlatform()
-    expect((await app.inject({ url: '/api/status' })).json()).toEqual({ setupNeeded: true })
+    expect((await app.inject({ url: '/api/status' })).json()).toEqual({ setupNeeded: true, starter: false })
     expect((await post(app, '/api/setup', { code: 'geraten', name: 'Ada', password: TEST_PASSWORD })).statusCode).toBe(403)
     expect((await post(app, '/api/setup', { code: SETUP_CODE, name: 'Ada', password: 'kurz' })).statusCode).toBe(400)
     const res = await post(app, '/api/setup', { code: SETUP_CODE, name: 'Ada', password: TEST_PASSWORD })
     expect(res.statusCode).toBe(200)
     expect(res.json()).toMatchObject({ account: { name: 'Ada', isAdmin: true }, campaigns: [] })
     expect(cookieFrom(res)).not.toBe('')
-    expect((await app.inject({ url: '/api/status' })).json()).toEqual({ setupNeeded: false })
+    expect((await app.inject({ url: '/api/status' })).json()).toEqual({ setupNeeded: false, starter: false })
     expect((await post(app, '/api/setup', { code: SETUP_CODE, name: 'Bob', password: TEST_PASSWORD })).statusCode).toBe(409)
   })
 })

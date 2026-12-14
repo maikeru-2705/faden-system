@@ -13,6 +13,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { musicPosition } from '@faden/game'
 import type { MusicData } from '../../lib/useGame.ts'
 import { audioContext, audioRunning, onAudioRunning } from './audioContext.ts'
+import { inCampaign } from '../../lib/api.ts'
 
 const CROSSFADE_MS = 1500
 const QUIET_MS = 700
@@ -258,7 +259,7 @@ export function useMusicPlayback(music: MusicData | null, clockOffset: number) {
       const switchTo = () => {
         if (abort.signal.aborted) return
         a.playbackRate = 1
-        a.src = `/api/music/${trackTitle.id}`
+        a.src = inCampaign(`/music/${trackTitle.id}`)
         a.dataset.title = trackTitle.id
         volumeLevel.current?.fadeTo(0, 0)
         if (a.readyState >= 1) atPosition()

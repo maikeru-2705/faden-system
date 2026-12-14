@@ -16,7 +16,7 @@ import {
   type UnitState,
   type StoredEvent,
 } from '@faden/game'
-import { api } from '../../lib/api.ts'
+import { inCampaign, currentCampaign, platform } from '../../lib/api.ts'
 import { UnitPanel } from './UnitPanel.tsx'
 import { UnitDetails } from './unitDetails/UnitDetails.tsx'
 import { content, contentFor } from '../../lib/content.ts'
@@ -300,7 +300,7 @@ export function Game({ game }: { game: GameStatus }) {
   }, [mapOutcome])
   // A portrait for warming up the combat scene (E-106)
   const portraitKey = Object.keys(game.images).find((k) => isUnitImageKey(k))
-  const prewarmImage = portraitKey ? `/api/images/${portraitKey}?v=${game.images[portraitKey]}` : null
+  const prewarmImage = portraitKey ? inCampaign(`/images/${portraitKey}?v=${game.images[portraitKey]}`) : null
   useEventSounds(game.log)
   useEffect(() => {
     if (gameState.targetAnnouncement && targetAnnouncementBefore.current !== true) sfx('objective')
@@ -554,8 +554,13 @@ function UserMenu({ name, role, settings }: { name: string; role: string; settin
           <p className="collapsible-header">
             <strong>{name}</strong>
             <br />
-            <span className="muted">{role}</span>
+            <span className="muted">
+              {role} · {currentCampaign().name}
+            </span>
           </p>
+          <a role="menuitem" className="button quiet" href="/">
+            <Icon name="left" /> Zur Übersicht
+          </a>
           <button
             role="menuitem"
             className="quiet"
@@ -566,7 +571,7 @@ function UserMenu({ name, role, settings }: { name: string; role: string; settin
           >
             <Icon name="gear" /> Einstellungen
           </button>
-          <button role="menuitem" className="quiet" onClick={() => api.logout().finally(() => (location.href = '/'))}>
+          <button role="menuitem" className="quiet" onClick={() => platform.logout().finally(() => (location.href = '/'))}>
             <Icon name="logout" /> Abmelden
           </button>
         </div>

@@ -14,6 +14,7 @@ import { useMapView } from './useMapView.ts'
 import { useStableCallback } from '../../../hooks/useStableCallback.ts'
 import { Icon } from '../../../components/Icon.tsx'
 import { unitImageKey } from '@faden/shared'
+import { inCampaign } from '../../../lib/api.ts'
 
 export interface Areas {
   movement: Set<string>
@@ -413,7 +414,7 @@ function Marker({
             <circle cx={c} cy={c - 2} r={13} />
           </clipPath>
           <image
-            href={`/api/images/${imageKey(e)}?v=${image}`}
+            href={inCampaign(`/images/${imageKey(e)}?v=${image}`)}
             x={c - 13}
             y={c - 15}
             width={26}

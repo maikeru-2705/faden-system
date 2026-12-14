@@ -5,11 +5,12 @@ import type { Scene } from '@faden/content'
 import type { GameState } from '@faden/game'
 import { content } from '../../lib/content.ts'
 import { Icon } from '../../components/Icon.tsx'
+import { inCampaign } from '../../lib/api.ts'
 
 export function SceneCard({ scene, image, hint, onSmall }: { scene: Scene; image?: number; hint?: string; onSmall?: () => void }) {
   return (
     <article className="scenes-card" aria-label={`Szene: ${scene.title}`}>
-      {image ? <img className="scenes-image" src={`/api/images/szene_${scene.id}?v=${image}`} alt="" /> : null}
+      {image ? <img className="scenes-image" src={inCampaign(`/images/szene_${scene.id}?v=${image}`)} alt="" /> : null}
       <div className="scenes-content">
         <header className="scenes-header">
           <h2>{scene.title}</h2>

@@ -57,7 +57,7 @@ export function registerPlatformRoutes(
   }
 
   // ── First setup ─────────────────────────────────────────────────────────────
-  app.get('/api/status', async () => ({ setupNeeded: platform.accountCount() === 0 }))
+  app.get('/api/status', async () => ({ setupNeeded: platform.accountCount() === 0, starter: !!opt.starter }))
 
   /**
    * The first account becomes admin and GM of every campaign that has no GM yet (the campaign of an install

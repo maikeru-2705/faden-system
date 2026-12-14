@@ -131,7 +131,7 @@
 | Todespunkt | `deathPoint` |
 | Benennen | `naming` (Befehl `name_target`) |
 | Wunschlose / Willenlose | `wishless` / `willless` |
-| Stille Hände / Traumfresser (Familien) | `silent_hands` / `dream_eater` |
+| Stille Hände / Traumfresser / Geschriebene (Familien des Regelwerks Faden) | `silent_hands` / `dream_eater` / `written` |
 | Tags: geschrieben, gebrochen, leer, erstarrt | `written`, `broken`, `hollow`, `torpid` (`torpid` bekommt eine Einheit im Spiel ab 1 Stufe Erstarrung) |
 | Ungeschriebene / Geschriebene | `unwritten` / `written` |
 | Einklang (Leiste, Angriff) | `harmony` |
@@ -142,6 +142,10 @@
 | Deutsch | Code |
 |---|---|
 | Werkstatt | `workshop` |
+| Regelwerk (Faden, …) | `rulePack` / `packs` (`packages/content/src/packs/`; Konfiguration `rule_packs`) |
+| Namen der Kampagne (Magie, mentale Werte, Erbe/Charakter, Klassen, Gegnerfamilien) | `terms` (`packages/content/src/terms.ts`; Konfiguration `terms` speichert nur die eigenen) |
+| Gegnerfamilie | `family` (Grundregeln: `human`, `beast`, `undead`, `unique`) |
+| Werkstatt › Kampagne | `RulesEditor`, Route `PUT /gm/rules` |
 | Austausch (Import/Export) | `exchange` |
 | Inhalte | `content` |
 | Bild / Porträt / Ausschnitt | `image` / `portrait` / `crop` |

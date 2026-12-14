@@ -38,10 +38,12 @@ npm start          # baut die Web-App und startet den Server auf http://127.0.0.
 
 Im Browser öffnen und anmelden. Die **Übersicht** zeigt deine Kampagnen: oben die, die du leitest, darunter die, in denen du mitspielst. Eine Karte anklicken öffnet die Kampagne; zurück geht es über das Personen-Menü oben rechts → **Zur Übersicht**.
 
-**Neue Kampagne:** Übersicht → **Neue Kampagne** → Name und Beschreibung → Vorlage → **Kampagne anlegen**. Vorlagen:
+**Neue Kampagne:** Übersicht → **Neue Kampagne** → Name und Beschreibung → Vorlage → Namen → **Kampagne anlegen**. Vorlagen:
 - **Fantasy-Starter:** zwei Karten (ein Dorf zum Erkunden, eine Lichtung zum Kämpfen), eine Begegnung mit Boss und Verstärkung, acht Gegnertypen, zwei Begleiter. Sofort spielbar, alles in der Werkstatt anpassbar.
 - **Leer:** du baust alles selbst.
-- **Kopie einer Kampagne**, die du leitest: Inhalte, Bilder, Klänge und Krit-Animationen. Spielstand, Spieler und Musik kommen nicht mit.
+- **Kopie einer Kampagne**, die du leitest: Inhalte, Bilder, Klänge und Krit-Animationen, dazu ihre Regelwerke und Namen. Spielstand, Spieler und Musik kommen nicht mit.
+
+Im Schritt **Namen** wählst du die Regelwerke (§9, **Kampagne**) und wie die Welt die Dinge nennt: vorgefertigte Figuren (z. B. „Charakter“, in Faden „Erbe“), Begleiter und die beiden Magiearten. Alles lässt sich später ändern. Eine Kopie überspringt den Schritt.
 
 Zum Testen einen Spieler einladen und den Link in einem **privaten Fenster** öffnen – im selben Fenster würde das neue Konto deine Anmeldung ersetzen (ein Browser, ein Cookie).
 
@@ -312,6 +314,11 @@ Spieler sehen weder Sonderregeln noch Notizen (E-68).
 1. **Exportieren:** Einträge anhaken (oder **Alles exportieren**). Was sie brauchen – Karte, Gegnervorlagen, Kategorien, eigene Fähigkeiten –, kommt von selbst mit. **Bilder mitnehmen** packt Porträts, Kartenbilder und Szenenbilder dazu. Heraus kommt eine Datei `faden-inhalte-<Datum>.json`.
 2. **Importieren:** die Datei wählen. Die Vorschau zeigt jeden Eintrag als **neu**, **schon da (anders)** oder **schon da (gleich)**. Neues ist vorausgewählt; Vorhandenes ersetzt du nur, wenn du es anhakst. Passt etwas nicht zusammen (z. B. eine Begegnung ohne ihre Karte), steht die Liste der Probleme darunter und nichts wird übernommen.
 3. **Übernehmen.** Bilder kommen mit ihren Einträgen.
+
+**Kampagne** (Regelwerke und Namen):
+- **Regelwerke** bringen Inhalte zu den Grundregeln dazu. Die Grundregeln sind ohne eigene Welt: neutrale Klassen, Waffen, Fähigkeiten, Herkünfte. Das Regelwerk **Faden** bringt die Lore-Klassen, Waffen der Erben, Lore-Gegner und ihre Fähigkeiten, Herkünfte aus Elyndra und Durnmark, die Kartenzonen Stille, Kristallwolke und Riss und die Namen aus Faden (Wunschmagie, Willensmagie, Wunsch, Erbe). Brauchen Inhalte ein Regelwerk, lässt es sich nicht abschalten; die Liste sagt, was fehlen würde. Importierst du Inhalte, die ein Regelwerk brauchen, schaltet der Import es mit ein.
+- **Namen:** vorgefertigte Figuren und Begleiter (Einzahl, Mehrzahl), die acht Waffenarten (darunter die beiden Magiearten), die vier mentalen Werte und die spielbaren Klassen. Ein leeres Feld nimmt den Namen des Regelwerks. Die Namen gelten überall: auf Bögen, bei Proben, in der Erschaffung und in den SL-Bereichen.
+- **Gegnerfamilien:** Jede Gegnervorlage gehört zu einer Familie. Die Grundregeln haben Mensch, Tier, Untot und Einzigartig, Faden bringt seine fünf dazu. Eigene legst du mit **Neue Familie** an; eine Familie, die eine Vorlage nutzt, bleibt.
 
 ## 10. Sichern
 

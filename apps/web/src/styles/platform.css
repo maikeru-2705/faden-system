@@ -85,6 +85,7 @@ a.button.primary {
 }
 .campaign-open {
   display: grid;
+  justify-content: stretch;
   gap: var(--a1);
   justify-items: start;
   text-align: left;
@@ -219,6 +220,7 @@ a.button.primary {
 }
 .preset-choose {
   display: grid;
+  justify-content: stretch;
   gap: var(--a1);
   justify-items: start;
   text-align: left;

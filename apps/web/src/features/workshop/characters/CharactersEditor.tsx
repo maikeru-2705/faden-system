@@ -24,6 +24,7 @@ import { EnemyPreview, HeirPreview } from './previews.tsx'
 import { HeirForm } from './HeirForm.tsx'
 import { EnemyForm } from './EnemyForm.tsx'
 import { CharacterList } from './CharacterList.tsx'
+import { SideList } from '../../../components/SideList.tsx'
 import { EntryHeader, ValidationList } from './EntryHeader.tsx'
 import { useDraftValidation } from './useDraftValidation.ts'
 import { errorNotice, NoticeView, type Notice } from '../Notice.tsx'
@@ -158,20 +159,25 @@ export function CharactersEditor({
 
   return (
     <main className="characters-workshop">
-      <CharacterList
-        state={gameState}
-        playerNames={playerNames}
-        kind={kind}
-        id={id}
-        isNew={isNew}
-        player={player}
-        newPlayer={newPlayer}
-        changed={changed}
-        choose={choose}
-        choosePlayer={choosePlayer}
-        create={create}
-        setMessage={setMessage}
-      />
+      <SideList name="characters" label="Figurenliste">
+        {(collapseButton) => (
+          <CharacterList
+            collapseButton={collapseButton}
+            state={gameState}
+            playerNames={playerNames}
+            kind={kind}
+            id={id}
+            isNew={isNew}
+            player={player}
+            newPlayer={newPlayer}
+            changed={changed}
+            choose={choose}
+            choosePlayer={choosePlayer}
+            create={create}
+            setMessage={setMessage}
+          />
+        )}
+      </SideList>
 
       {player || newPlayer ? (
         <section className="characters-workshop-player">

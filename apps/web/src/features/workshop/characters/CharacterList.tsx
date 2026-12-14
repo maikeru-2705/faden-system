@@ -1,5 +1,5 @@
 /** Left column of the characters view: search, the player characters, and the GM's categories with their entries. */
-import { useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { type Character, type Enemy, type Category, ENEMY_ROLE_LABEL } from '@faden/content'
 import type { GameState } from '@faden/game'
 import { content } from '../../../lib/content.ts'
@@ -9,6 +9,7 @@ import { Kind, categoriesSorted } from './model.ts'
 import { CategoryForm } from './CategoryForm.tsx'
 
 export function CharacterList({
+  collapseButton,
   state: gameState,
   playerNames,
   kind,
@@ -22,6 +23,8 @@ export function CharacterList({
   create,
   setMessage,
 }: {
+  /** Collapses the list (SideList). */
+  collapseButton: ReactNode
   state: GameState
   playerNames: Record<string, string>
   kind: Kind
@@ -57,8 +60,9 @@ export function CharacterList({
 
   return (
     <section className="panel characters-workshop-list">
-      <div className="ability-search">
+      <div className="ability-search side-list-top">
         <input type="search" placeholder="Alle Figuren durchsuchen …" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Suchen" />
+        {collapseButton}
       </div>
       {/* Player characters: fixed group at the top (creation, approval, sheet) */}
       <div className="category-group" style={{ '--category': 'var(--player)' } as CSSProperties}>
@@ -108,7 +112,7 @@ export function CharacterList({
       {groups.map(({ k, entries, total }) => (
         <div key={k.id} className="category-group" style={{ '--category': k.color } as CSSProperties}>
           <div className="category-header">
-            <button className="category-toggle" aria-expanded={!closed.has(k.id)} onClick={() => toggle(k.id)}>
+            <button className="category-toggle" aria-expanded={!closed.has(k.id)} onClick={() => toggle(k.id)} title={k.name}>
               <span className="category-pointer-arrow" aria-hidden="true">
                 {closed.has(k.id) ? '▸' : '▾'}
               </span>

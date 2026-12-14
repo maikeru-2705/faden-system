@@ -403,6 +403,60 @@ label.check > input {
   }
 }
 
+/* List column that collapses and resizes (components/SideList.tsx) */
+.side-list {
+  position: relative;
+  width: var(--side-width, 280px);
+  min-height: 0;
+  display: grid;
+}
+.side-list > .panel {
+  margin: 0;
+  min-height: 0;
+  overflow-y: auto;
+  align-content: start;
+}
+.side-list-top {
+  display: flex;
+  gap: var(--a1);
+  align-items: center;
+}
+.side-list-top > input {
+  flex: 1;
+  min-width: 0;
+}
+.side-list-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -9px;
+  width: 8px;
+  cursor: col-resize;
+  border-radius: 4px;
+  touch-action: none;
+}
+.side-list-resizer:hover,
+.side-list-resizer:focus-visible {
+  background: color-mix(in srgb, var(--gold) 45%, transparent);
+  outline: none;
+}
+.side-list.collapsed {
+  width: auto;
+}
+button.side-list-expand {
+  height: 100%;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: var(--a2) var(--a1);
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.side-list-expand-label {
+  writing-mode: vertical-rl;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
 /* Building blocks: section with header, card, badge */
 .section-header {
   display: flex;

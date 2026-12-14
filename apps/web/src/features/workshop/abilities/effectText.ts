@@ -1,5 +1,5 @@
 /** Rules text generated from effects and conditions, offered as the description of an ability. */
-import { RULES, PROC_EFFECTS, type Effect, WEAPON_TYPE_LABEL, MENTAL_LABEL, PROTECTABLE_STATUS_LABEL } from '@faden/content'
+import { RULES, PROC_EFFECTS, type Effect, WEAPON_TYPE_LABEL, MENTAL_LABEL, PROTECTABLE_STATUS_LABEL, TARGET_TAG_LABEL } from '@faden/content'
 import type { MentalKey } from '@faden/rules'
 import { STAT_LABEL } from '../../characters/sheetData.ts'
 
@@ -40,6 +40,11 @@ export function conditionText(b: Extract<Effect, { type: 'combat' }>['condition'
   if (b.hpFromPercent) t.push(`ab ${b.hpFromPercent} % HP`)
   if (b.distanceMin) t.push(`auf ${b.distanceMin} oder mehr Felder`)
   if (b.movedMin) t.push(`nach mindestens ${b.movedMin} Feldern Bewegung`)
+  if (b.withArt === true) t.push('mit Kampftechnik')
+  if (b.withArt === false) t.push('ohne Kampftechnik')
+  if (b.targetTags?.length) t.push(`gegen ${b.targetTags.map((x) => TARGET_TAG_LABEL[x] ?? x).join('/')}`)
+  if (b.targetPredictable) t.push('wenn das Ziel zweimal nacheinander dieselbe Waffe oder Technik nutzt')
+  if (b.selfPredictable) t.push('wenn die Figur zweimal nacheinander dieselbe Waffe oder Technik nutzt')
   if (!t.length) return ''
   const s = t.join(', ')
   return s[0]!.toUpperCase() + s.slice(1) + ': '

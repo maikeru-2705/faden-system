@@ -23,6 +23,15 @@ export const MOVEMENT_RANK_LABEL: Record<MovementRankType, string> = {
   flier: 'Fliegen',
 }
 
+/** Kinds of target an effect can be limited to (the movement type a unit carries as a tag). */
+export const TARGET_TAG_LABEL: Record<string, string> = {
+  infantry: 'Infanterie',
+  armored: 'Gepanzerte',
+  cavalry: 'Berittene',
+  flier: 'Flieger',
+  beast: 'Tiere',
+}
+
 export const MENTAL_LABEL: Record<MentalKey, string> = {
   knowledge: 'Wissen',
   wisdom: 'Weisheit',

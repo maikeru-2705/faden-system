@@ -1,5 +1,5 @@
 /** One effect of an ability in the editor, with its condition fields. */
-import { type Effect, RULES, PROC_EFFECTS, STATUSES, WEAPON_TYPE_LABEL, MENTAL_LABEL, PROTECTABLE_STATUS_LABEL } from '@faden/content'
+import { type Effect, RULES, PROC_EFFECTS, STATUSES, WEAPON_TYPE_LABEL, MENTAL_LABEL, PROTECTABLE_STATUS_LABEL, TARGET_TAG_LABEL } from '@faden/content'
 import { STAT_KEYS, MENTAL_KEYS, type WeaponType, WEAPON_TYPES } from '@faden/rules'
 import { useState, type ReactNode } from 'react'
 import { STAT_LABEL } from '../../characters/sheetData.ts'
@@ -247,6 +247,71 @@ function ConditionFields({
               </option>
             ))}
           </select>
+        </label>
+        <label>
+          Gegen Waffe
+          <select
+            value={x.enemyWeaponType?.[0] ?? ''}
+            onChange={(e) => set({ ...x, enemyWeaponType: e.target.value ? [e.target.value as WeaponType] : undefined })}
+          >
+            <option value="">jede</option>
+            {WEAPON_TYPES.map((a) => (
+              <option key={a} value={a}>
+                {WEAPON_TYPE_LABEL[a]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Gegen
+          <select value={x.targetTags?.[0] ?? ''} onChange={(e) => set({ ...x, targetTags: e.target.value ? [e.target.value] : undefined })}>
+            <option value="">jedes Ziel</option>
+            {Object.entries(TARGET_TAG_LABEL).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Kampftechnik
+          <select
+            value={x.withArt === undefined ? '' : x.withArt ? 'with' : 'without'}
+            onChange={(e) => set({ ...x, withArt: e.target.value === '' ? undefined : e.target.value === 'with' })}
+          >
+            <option value="">egal</option>
+            <option value="with">nur mit</option>
+            <option value="without">nur ohne</option>
+          </select>
+        </label>
+        <label>
+          Wiederholung
+          <select
+            value={x.targetPredictable ? 'target' : x.selfPredictable ? 'self' : ''}
+            onChange={(e) =>
+              set({ ...x, targetPredictable: e.target.value === 'target' || undefined, selfPredictable: e.target.value === 'self' || undefined })
+            }
+            title="Zweimal nacheinander dieselbe Waffe oder Technik"
+          >
+            <option value="">egal</option>
+            <option value="target">Ziel wiederholt sich</option>
+            <option value="self">Figur wiederholt sich</option>
+          </select>
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={!!x.hpFull} onChange={(e) => set({ ...x, hpFull: e.target.checked || undefined })} />
+          Bei vollen HP
+        </label>
+        <label>
+          Ab % HP
+          <input
+            type="number"
+            min={0}
+            max={100}
+            className="narrow"
+            value={x.hpFromPercent ?? 0}
+            onChange={(e) => set({ ...x, hpFromPercent: Number(e.target.value) || undefined })}
+          />
         </label>
         <label>
           Unter % HP

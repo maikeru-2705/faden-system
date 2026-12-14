@@ -1,6 +1,8 @@
 /** Head of an entry in the characters view: kind, name, save/discard/copy/delete, section tabs; and the live validation list. */
-import type { CSSProperties } from 'react'
-import type { Category, Character, Enemy } from '@faden/content'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { ENEMY_ROLE_LABEL, type Category, type Character, type Enemy } from '@faden/content'
+import { content } from '../../../lib/content.ts'
+import { Icon } from '../../../components/Icon.tsx'
 import { Kind, Section, sectionOfProblem } from './model.ts'
 
 export function EntryHeader({
@@ -33,34 +35,33 @@ export function EntryHeader({
   save: () => void
 }) {
   const problemSections = new Set(problemList.map((p) => sectionOfProblem(kind, p)))
+  const summary =
+    'title' in current
+      ? [current.title, `Stufe ${current.level}`, content.classes.get(current.path.at(-1) ?? '')?.name]
+      : [ENEMY_ROLE_LABEL[current.role], current.line.map((l) => content.classes.get(l.classId)?.name ?? l.classId).join(' → ')]
   return (
-    <header className="workshop-header">
-      <div>
-        <span className="hint small workshop-header-kind">
+    <header className="workshop-header entry-header">
+      <div className="entry-header-identity">
+        <div className="entry-header-meta">
           {category && (
             <span className="category-marker" style={{ '--category': category.color } as CSSProperties}>
               {category.name}
             </span>
           )}
-          {kind === 'characters' ? 'Figur' : 'Gegnervorlage'}
-          {isNew ? ' · neu' : ` · ${current.id}`}
-        </span>
+          <span className="muted small">
+            {kind === 'characters' ? 'Figur' : 'Gegnervorlage'}
+            {isNew ? ' · neu' : ` · ${current.id}`}
+          </span>
+        </div>
         <h2>{current.name || 'Ohne Namen'}</h2>
+        <p className="entry-header-summary muted">{summary.filter(Boolean).join(' · ')}</p>
       </div>
-      <div className="button-row">
-        {changed && <span className="badge gold">ungespeichert</span>}
-        <button onClick={discard} disabled={!changed}>
-          Verwerfen
-        </button>
-        {!isNew && (
-          <button onClick={copyItem} disabled={changed} title="Als neuen Eintrag in derselben Kategorie kopieren">
-            Kopieren
-          </button>
-        )}
-        {!isNew && (
-          <button className="danger" onClick={remove} disabled={changed} title="Löschen (nicht, solange eine Begegnung sie nutzt oder ein Spieler sie spielt)">
-            Löschen
-          </button>
+      <div className="entry-header-actions">
+        {changed && (
+          <>
+            <span className="badge gold">ungespeichert</span>
+            <button onClick={discard}>Verwerfen</button>
+          </>
         )}
         <button
           className="primary"
@@ -70,6 +71,7 @@ export function EntryHeader({
         >
           Speichern
         </button>
+        {!isNew && <EntryMenu disabled={changed} copyItem={copyItem} remove={remove} />}
       </div>
       <div role="tablist" className="tab section-tab" aria-label="Abschnitte">
         {sections.map((a) => (
@@ -84,6 +86,64 @@ export function EntryHeader({
         ))}
       </div>
     </header>
+  )
+}
+
+/** Copy and delete behind "…": rare actions, kept away from Save. */
+function EntryMenu({ disabled, copyItem, remove }: { disabled: boolean; copyItem: () => void; remove: () => void }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const away = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false)
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('keydown', esc)
+    return () => {
+      document.removeEventListener('pointerdown', away)
+      document.removeEventListener('keydown', esc)
+    }
+  }, [open])
+  return (
+    <div className="entry-menu" ref={ref}>
+      <button
+        className="symbol"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label="Weitere Aktionen"
+        title={disabled ? 'Erst speichern oder verwerfen' : 'Weitere Aktionen'}
+        disabled={disabled}
+        onClick={() => setOpen(!open)}
+      >
+        <Icon name="more" />
+      </button>
+      {open && (
+        <div className="collapsible" role="menu">
+          <button
+            role="menuitem"
+            className="quiet"
+            title="Als neuen Eintrag in derselben Kategorie kopieren"
+            onClick={() => {
+              setOpen(false)
+              copyItem()
+            }}
+          >
+            Kopieren
+          </button>
+          <button
+            role="menuitem"
+            className="quiet danger"
+            title="Nicht, solange eine Begegnung sie nutzt oder ein Spieler sie spielt"
+            onClick={() => {
+              setOpen(false)
+              remove()
+            }}
+          >
+            <Icon name="delete" /> Löschen
+          </button>
+        </div>
+      )}
+    </div>
   )
 }
 

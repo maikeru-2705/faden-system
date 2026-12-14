@@ -8,6 +8,8 @@ import { api } from '../../../lib/api.ts'
 import { content } from '../../../lib/content.ts'
 import { idFromName } from '../maps/mapTools.ts'
 import { Icon } from '../../../components/Icon.tsx'
+import { EmptyState } from '../../../components/EmptyState.tsx'
+import { Help } from '../../../components/Help.tsx'
 import { Kind, emptyAbility, emptyArt, groupBy, artData, markers } from './model.ts'
 import { errorNotice, NoticeView, type Notice } from '../Notice.tsx'
 import { ArtForm } from './ArtForm.tsx'
@@ -117,28 +119,26 @@ export function AbilitiesEditor({ contentVersion }: { contentVersion: number }) 
         </div>
         <div className="ability-search">
           <input type="search" placeholder="Name oder Regeltext suchen …" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Suchen" />
+          <select value={group ?? ''} onChange={(e) => setGroup(e.target.value || null)} aria-label="Gruppe">
+            <option value="">Alle Gruppen ({hits.length})</option>
+            {allGroups.map((g) => (
+              <option key={g.key} value={g.key}>
+                {g.title} ({g.entries.length})
+              </option>
+            ))}
+          </select>
           <button className="primary" disabled={changed && !isNew && !!id} onClick={() => create()}>
             <Icon name="plus" /> {kind === 'abilities' ? 'Neue Fähigkeit' : 'Neue Technik'}
           </button>
         </div>
-        <div className="filter-chips" role="group" aria-label="Gruppe">
-          <button className={group === null ? 'selected' : ''} onClick={() => setGroup(null)}>
-            Alle <span>{hits.length}</span>
-          </button>
-          {allGroups.map((g) => (
-            <button key={g.key} className={group === g.key ? 'selected' : ''} onClick={() => setGroup(group === g.key ? null : g.key)}>
-              {g.title} <span>{g.entries.length}</span>
-            </button>
-          ))}
-        </div>
         <div className="ability-groups">
-          {groups.length === 0 && <p className="hint">Nichts gefunden.</p>}
+          {groups.length === 0 && <EmptyState icon="book">Nichts gefunden.</EmptyState>}
           {groups.map((g) => (
             <section key={g.key} className="ability-group">
               <h3>
                 {g.title} <span className="ability-counter">{g.entries.length}</span>
               </h3>
-              {g.hint && <p className="hint small">{g.hint}</p>}
+              {g.hint && <p className="muted small">{g.hint}</p>}
               <ul className="ability-entries">
                 {g.entries.map((x) => (
                   <li key={x.id}>
@@ -167,16 +167,14 @@ export function AbilitiesEditor({ contentVersion }: { contentVersion: number }) 
       </section>
       <aside className="side workshop-side">
         {!isNew && !id ? (
-          <section className="panel">
-            <p className="hint">
-              Links etwas wählen oder neu anlegen. Eingebautes lässt sich ansehen und als eigene Vorlage kopieren. Verliehen wird auf dem Figurenbogen
-              (Spielleitung → Verleihen).
-            </p>
-          </section>
+          <EmptyState icon="book">
+            Links etwas wählen oder neu anlegen.{' '}
+            <Help>Eingebautes lässt sich ansehen und als eigene Vorlage kopieren. Verliehen wird auf dem Figurenbogen (Spielleitung → Verleihen).</Help>
+          </EmptyState>
         ) : (
           <section className="panel">
             <header className="ability-editor-header">
-              <span className="hint small">
+              <span className="muted small">
                 {kind === 'abilities' ? 'Fähigkeit' : 'Kampftechnik'} · {isNew ? 'neu' : own ? 'eigen' : 'eingebaut'}
               </span>
               <h2>{current.name || 'Ohne Namen'}</h2>

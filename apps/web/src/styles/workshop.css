@@ -231,6 +231,10 @@ code {
   gap: 8px;
   flex-wrap: wrap;
 }
+.exchange-search {
+  margin-left: auto;
+  max-width: 260px;
+}
 .exchange-groups {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -582,6 +586,10 @@ details.fold > summary:hover {
 }
 .ability-search input {
   flex: 1;
+}
+.ability-search select {
+  width: auto;
+  max-width: 220px;
 }
 .filter-chips {
   display: flex;

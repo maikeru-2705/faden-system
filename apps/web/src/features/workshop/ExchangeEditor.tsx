@@ -7,6 +7,8 @@ import { OWN_PREFIX } from '@faden/content'
 import type { ImportStatus } from '@faden/shared'
 import { api, ApiError, type ImportResponse } from '../../lib/api.ts'
 import { content } from '../../lib/content.ts'
+import { EmptyState } from '../../components/EmptyState.tsx'
+import { Help } from '../../components/Help.tsx'
 
 const KINDS = [
   ['encounters', 'Begegnungen'],
@@ -41,6 +43,11 @@ export function ExchangeEditor(_: { contentVersion: number }) {
   )
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [withImages, setWithImages] = useState(true)
+  const [search, setSearch] = useState('')
+  const needle = search.trim().toLowerCase()
+  const shown = groups
+    .map((g) => ({ ...g, entries: g.entries.filter((e) => !needle || `${e.name} ${e.id}`.toLowerCase().includes(needle)) }))
+    .filter((g) => g.entries.length > 0)
   const [exportMessage, setExportMessage] = useState<{ text: string; good: boolean } | null>(null)
   const toggle = (key: string[], an: boolean) =>
     setSelected((old) => {
@@ -120,21 +127,36 @@ export function ExchangeEditor(_: { contentVersion: number }) {
   return (
     <main className="characters-content exchange">
       <section className="panel">
-        <h1>Inhalte austauschen</h1>
-        <p className="hint">
-          Alles, was du hier baust, liegt in der Datenbank (daten/faden.db). Um Begegnungen, Figuren oder Karten an andere Runden weiterzugeben – oder von ihnen
-          zu bekommen –, exportierst du sie als Datei und importierst sie dort. Was ein Eintrag braucht (Karte, Gegnervorlagen, Kategorien, eigene Fähigkeiten),
-          kommt von selbst mit.
-        </p>
+        <div className="section-head">
+          <h1>Inhalte austauschen</h1>
+          <Help>
+            Um Begegnungen, Figuren oder Karten an andere Runden weiterzugeben – oder von ihnen zu bekommen –, exportierst du sie als Datei und importierst sie
+            dort. Was ein Eintrag braucht (Karte, Gegnervorlagen, Kategorien, eigene Fähigkeiten), kommt von selbst mit.
+          </Help>
+        </div>
       </section>
 
       <section className="panel">
-        <h2>Exportieren</h2>
+        <div className="section-head">
+          <h2>Exportieren</h2>
+          {groups.length > 0 && (
+            <input
+              className="exchange-search"
+              type="search"
+              placeholder="Name oder ID suchen …"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Export-Liste durchsuchen"
+            />
+          )}
+        </div>
         {groups.length === 0 ? (
-          <p className="hint">Noch nichts angelegt.</p>
+          <EmptyState icon="object">Noch nichts angelegt.</EmptyState>
+        ) : shown.length === 0 ? (
+          <p className="muted">Nichts gefunden.</p>
         ) : (
           <div className="exchange-groups">
-            {groups.map((g) => {
+            {shown.map((g) => {
               const all = g.entries.map((e) => k(g.kind, e.id))
               const allIncluded = all.every((s) => selected.has(s))
               return (
@@ -148,7 +170,7 @@ export function ExchangeEditor(_: { contentVersion: number }) {
                     <label key={e.id} className="check exchange-entry">
                       <input type="checkbox" checked={selected.has(k(g.kind, e.id))} onChange={(ev) => toggle([k(g.kind, e.id)], ev.target.checked)} />
                       <span>
-                        {e.name} <span className="hint">{e.id}</span>
+                        {e.name} <span className="muted small">{e.id}</span>
                       </span>
                     </label>
                   ))}
@@ -180,7 +202,7 @@ export function ExchangeEditor(_: { contentVersion: number }) {
         </label>
         {lines.length > 0 && (
           <>
-            <p className="hint">Neues ist vorausgewählt. Was es hier schon gibt, wird nur ersetzt, wenn du es anhakst; Unverändertes bleibt, wie es ist.</p>
+            <p className="muted small">Neues ist vorausgewählt; Vorhandenes wird nur ersetzt, wenn du es anhakst.</p>
             <table className="exchange-table">
               <thead>
                 <tr>
@@ -204,7 +226,7 @@ export function ExchangeEditor(_: { contentVersion: number }) {
                     </td>
                     <td>{KIND_NAME[z.kind] ?? z.kind}</td>
                     <td>
-                      {z.name} <span className="hint">{z.id}</span>
+                      {z.name} <span className="muted small">{z.id}</span>
                     </td>
                     <td>{STATUS_NAME[z.status]}</td>
                     <td>{z.images || ''}</td>

@@ -8,6 +8,8 @@ import { content } from '../../lib/content.ts'
 import type { MusicData } from '../../lib/useGame.ts'
 import { idFromName } from './maps/mapTools.ts'
 import { SceneCard } from '../game/Scenes.tsx'
+import { EmptyState } from '../../components/EmptyState.tsx'
+import { Icon } from '../../components/Icon.tsx'
 
 const empty = (): Scene => ({ id: '', title: '', text: '' })
 
@@ -51,7 +53,22 @@ export function ScenesEditor({ contentVersion, music }: { contentVersion: number
   return (
     <main className="stage">
       <div className="scenes-preview">
-        {s.title ? <SceneCard scene={s} image={images[imageKey]} hint="Vorschau" /> : <p className="hint">Rechts eine Szene wählen oder anlegen.</p>}
+        {s.title ? (
+          <SceneCard scene={s} image={images[imageKey]} hint="Vorschau" />
+        ) : (
+          <EmptyState
+            icon="eye"
+            action={
+              !changed && (
+                <button className="primary" onClick={() => (setIsNew(true), setS(empty()), setMessage(null))}>
+                  <Icon name="plus" /> Neue Szene
+                </button>
+              )
+            }
+          >
+            Szenen sind Bilder mit Text, die du im Spiel allen zeigst. Rechts eine wählen oder eine neue anlegen.
+          </EmptyState>
+        )}
       </div>
       <aside className="side workshop-side">
         <section className="panel">
@@ -111,7 +128,7 @@ export function ScenesEditor({ contentVersion, music }: { contentVersion: number
               <textarea rows={3} value={s.note ?? ''} onChange={(e) => setS({ ...s, note: e.target.value || undefined })} />
             </label>
             {isNew ? (
-              <p className="hint">Bild nach dem ersten Speichern.</p>
+              <p className="muted">Bild nach dem ersten Speichern.</p>
             ) : (
               <div className="line-row">
                 <label className="button-file">

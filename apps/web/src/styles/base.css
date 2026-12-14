@@ -290,6 +290,9 @@ label.check > input {
 .muted {
   color: var(--muted);
 }
+.small {
+  font-size: 0.8rem;
+}
 
 /* Help behind a "?" button (components/Help.tsx) */
 .help {

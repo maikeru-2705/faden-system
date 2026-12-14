@@ -7,13 +7,12 @@ import type { FastifyInstance } from 'fastify'
 import { WebSocket } from 'ws'
 import { loadCoreContent } from '@faden/content/contentFiles'
 import { nextTrack, type MusicTrack } from '@faden/game'
-import { buildApp, setGmPassword } from '../app.ts'
+import { C, createTestApp, type TestApp } from '../test-utils.ts'
 import { CONFIG, Database } from '../db/index.ts'
 import { MAX_MUSIC_BYTES, MusicService } from './music.ts'
 import { detectAudio } from './mediaStore.ts'
 import { COOKIE } from '../auth.ts'
 
-const PASSWORD = 'ein-sicheres-sl-passwort'
 /** Smallest "MP3": ID3 header + some content. */
 const MP3 = Buffer.concat([Buffer.from('ID3\x04\x00\x00\x00\x00\x00\x00', 'latin1'), Buffer.alloc(2000, 7)])
 
@@ -44,15 +43,16 @@ describe('Next track', () => {
 
 describe('Music over server and connection', () => {
   let app: FastifyInstance
+  let t: TestApp
   let db: Database
   let dir: string
   let base: string
 
   beforeEach(async () => {
     db = new Database(':memory:')
-    await setGmPassword(db, PASSWORD)
     dir = mkdtempSync(join(tmpdir(), 'faden-musik-'))
-    app = await buildApp({ db, content: loadCoreContent(), musicDir: dir })
+    t = await createTestApp({ db, content: loadCoreContent(), musicDir: dir })
+    app = t.app
     base = await app.listen({ port: 0, host: '127.0.0.1' })
   })
   afterEach(async () => {
@@ -60,19 +60,19 @@ describe('Music over server and connection', () => {
   })
 
   const cookie = (res: { cookies: Array<{ name: string; value: string }> }) => `${COOKIE}=${res.cookies.find((c) => c.name === COOKIE)!.value}`
-  const gm = async () => cookie(await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
+  const gm = async () => cookie(await t.gmLogin())
   const player = async (gmCookieValue: string) => {
-    const r = await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name: 'Pia' }, headers: { cookie: gmCookieValue } })
+    const r = await app.inject({ method: 'POST', url: C + '/gm/players', payload: { name: 'Pia' }, headers: { cookie: gmCookieValue } })
     const token = (r.json() as { path: string }).path.split('/').pop()!
-    return cookie(await app.inject({ method: 'POST', url: '/api/invitation', payload: { token } }))
+    return cookie(await t.acceptInvite(token))
   }
   const upload = (c: string, body: Buffer, type = 'audio/mpeg', q = 'name=Schlacht&list=Kampf&duration=120') =>
-    app.inject({ method: 'PUT', url: `/api/gm/music?${q}`, payload: body, headers: { cookie: c, 'content-type': type } })
+    app.inject({ method: 'PUT', url: `${C}/gm/music?${q}`, payload: body, headers: { cookie: c, 'content-type': type } })
 
   it('only the GM uploads; the format is checked; nothing invalid is left behind', async () => {
     const s = await gm()
     const p = await player(s)
-    expect((await upload(p, MP3)).statusCode).toBe(401)
+    expect((await upload(p, MP3)).statusCode).toBe(403)
     expect((await upload(s, MP3, 'application/octet-stream')).statusCode).toBe(415)
     const wrong = await upload(s, Buffer.from('<html>kein Audio</html>'))
     expect(wrong.statusCode).toBe(400)
@@ -97,15 +97,15 @@ describe('Music over server and connection', () => {
     const s = await gm()
     const p = await player(s)
     const id = (await upload(s, MP3)).json().id as string
-    expect((await app.inject({ url: `/api/music/${id}` })).statusCode).toBe(401)
-    const whole = await app.inject({ url: `/api/music/${id}`, headers: { cookie: p } })
+    expect((await app.inject({ url: `${C}/music/${id}` })).statusCode).toBe(401)
+    const whole = await app.inject({ url: `${C}/music/${id}`, headers: { cookie: p } })
     expect(whole.statusCode).toBe(200)
     expect(whole.rawPayload.equals(MP3)).toBe(true)
-    const part = await app.inject({ url: `/api/music/${id}`, headers: { cookie: p, range: 'bytes=0-9' } })
+    const part = await app.inject({ url: `${C}/music/${id}`, headers: { cookie: p, range: 'bytes=0-9' } })
     expect(part.statusCode).toBe(206)
     expect(part.headers['content-range']).toBe(`bytes 0-9/${MP3.length}`)
     expect(part.rawPayload.equals(MP3.subarray(0, 10))).toBe(true)
-    expect((await app.inject({ url: '/api/music/../../geheim', headers: { cookie: p } })).statusCode).toBe(404)
+    expect((await app.inject({ url: C + '/music/../../geheim', headers: { cookie: p } })).statusCode).toBe(404)
   })
 
   it('the GM controls music; everyone gets state changes and the end of an encounter stops the track', async () => {
@@ -114,7 +114,7 @@ describe('Music over server and connection', () => {
     const id = (await upload(s, MP3)).json().id as string
     const connect = (c: string) =>
       new Promise<{ ws: WebSocket; next: (type: string) => Promise<Record<string, unknown>> }>((resolve, reject) => {
-        const ws = new WebSocket(base.replace('http', 'ws') + '/ws', { headers: { cookie: c } })
+        const ws = new WebSocket(base.replace('http', 'ws') + `${C}/ws`, { headers: { cookie: c } })
         const buffer: Array<Record<string, unknown>> = []
         const waiter: Array<{ type: string; f: (m: Record<string, unknown>) => void }> = []
         ws.on('message', (raw: Buffer) => {
@@ -174,7 +174,7 @@ describe('Music over server and connection', () => {
       ],
       objects: [],
     }
-    expect((await app.inject({ method: 'PUT', url: '/api/gm/maps/hoehle', payload: map, headers: { cookie: s } })).statusCode).toBe(200)
+    expect((await app.inject({ method: 'PUT', url: C + '/gm/maps/hoehle', payload: map, headers: { cookie: s } })).statusCode).toBe(200)
     const enc = {
       name: 'Boss',
       place: '-',
@@ -185,8 +185,8 @@ describe('Music over server and connection', () => {
       enemies: [{ template: 'geschriebener_soldat', level: 1, tile: [5, 1] }],
       music: { title: boss },
     }
-    expect((await app.inject({ method: 'PUT', url: '/api/gm/encounters/hoehle_boss', payload: enc, headers: { cookie: s } })).statusCode).toBe(200)
-    const ws = new WebSocket(base.replace('http', 'ws') + '/ws', { headers: { cookie: s } })
+    expect((await app.inject({ method: 'PUT', url: C + '/gm/encounters/hoehle_boss', payload: enc, headers: { cookie: s } })).statusCode).toBe(200)
+    const ws = new WebSocket(base.replace('http', 'ws') + `${C}/ws`, { headers: { cookie: s } })
     await new Promise((r) => ws.once('open', r))
     let n = 0
     const send = (msgText: Record<string, unknown>) =>

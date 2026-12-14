@@ -1,23 +1,31 @@
-/** Security headers, the origin check and login sessions (cookie → GM or player). */
+/**
+ * Security headers, the origin check, account sessions (cookie → account) and campaign roles
+ * (account + campaign → GM or player of that campaign).
+ */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
-import type { Database } from './db/index.ts'
-import type { Options } from './app.ts'
+import type { PlatformDatabase } from './db/platform.ts'
+import type { Me } from './campaign/runtime.ts'
 import { secretHash, secretValue } from './security.ts'
 
+export type { Me } from './campaign/runtime.ts'
+
 export const COOKIE = 'faden_session'
-/** Cookie name before the English rename; still accepted and moved to COOKIE, so nobody gets logged out. */
+/** Cookie name before the English rename; still accepted and moved to COOKIE. */
 export const LEGACY_COOKIE = 'faden_sitzung'
 const SESSION_DAYS = 30
-export const GM_NAME = 'Spielleitung'
 
-export interface Me {
-  role: 'gm' | 'player'
-  id: string | null
-  name: string
+export interface SecurityOptions {
+  secureCookies?: boolean
+  origins?: string[]
 }
 
-export function setUpSecurity(app: FastifyInstance, opt: Options) {
-  // ── Security headers and origin check ──────────────────────────────────
+export interface Account {
+  id: string
+  name: string
+  isAdmin: boolean
+}
+
+export function setUpSecurity(app: FastifyInstance, opt: SecurityOptions) {
   app.addHook('onSend', async (_req, reply) => {
     reply.header('X-Content-Type-Options', 'nosniff')
     reply.header('Referrer-Policy', 'no-referrer')
@@ -46,23 +54,10 @@ export function setUpSecurity(app: FastifyInstance, opt: Options) {
   return { foreignOrigin }
 }
 
-export function setUpSessions(app: FastifyInstance, db: Database, opt: Options) {
-  // ── Sessions ──────────────────────────────────────────────────────────────
+export function setUpSessions(app: FastifyInstance, platform: PlatformDatabase, opt: SecurityOptions) {
   // Behind Tailscale Funnel (HTTPS) start with FADEN_SECURE=1; locally (http://localhost) without it.
-  const isSecure = () => opt.secureCookies === true
-  const startSession = (_req: FastifyRequest, reply: FastifyReply, role: 'gm' | 'player', playerId: string | null) => {
-    const id = secretValue()
-    db.createSession(secretHash(id), role, playerId, SESSION_DAYS)
-    setSessionCookie(reply, id)
-  }
   const setSessionCookie = (reply: FastifyReply, id: string) =>
-    reply.setCookie(COOKIE, id, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: isSecure(),
-      path: '/',
-      maxAge: SESSION_DAYS * 86_400,
-    })
+    reply.setCookie(COOKIE, id, { httpOnly: true, sameSite: 'lax', secure: opt.secureCookies === true, path: '/', maxAge: SESSION_DAYS * 86_400 })
   const sessionId = (req: FastifyRequest): string | undefined => req.cookies[COOKIE] ?? req.cookies[LEGACY_COOKIE]
   app.addHook('onRequest', async (req, reply) => {
     const legacy = req.cookies[LEGACY_COOKIE]
@@ -70,19 +65,46 @@ export function setUpSessions(app: FastifyInstance, db: Database, opt: Options) 
     if (req.cookies[COOKIE] === undefined) setSessionCookie(reply, legacy)
     reply.clearCookie(LEGACY_COOKIE, { path: '/' })
   })
-  const meFrom = (req: FastifyRequest): Me | null => {
+
+  const startSession = (reply: FastifyReply, accountId: string) => {
+    const id = secretValue()
+    platform.createSession(secretHash(id), accountId, SESSION_DAYS)
+    setSessionCookie(reply, id)
+    return id
+  }
+  const endSession = (req: FastifyRequest, reply: FastifyReply) => {
+    const id = sessionId(req)
+    if (id) platform.deleteSession(secretHash(id))
+    reply.clearCookie(COOKIE, { path: '/' })
+    reply.clearCookie(LEGACY_COOKIE, { path: '/' })
+  }
+  /** The logged-in account, or null. */
+  const accountFrom = (req: FastifyRequest): Account | null => {
     const id = sessionId(req)
     if (!id) return null
-    const s = db.session(secretHash(id))
-    if (!s) return null
-    if (s.role === 'gm') return { role: 'gm', id: null, name: GM_NAME }
-    const sp = s.player_id ? db.player(s.player_id) : undefined
-    if (!sp || sp.revoked) return null
-    return { role: 'player', id: sp.id, name: sp.name }
+    const accountId = platform.sessionAccount(secretHash(id))
+    const a = accountId ? platform.account(accountId) : undefined
+    return a ? { id: a.id, name: a.name, isAdmin: a.is_admin === 1 } : null
   }
-  const gmOnly = async (req: FastifyRequest, reply: FastifyReply) => {
-    const me = meFrom(req)
-    if (me?.role !== 'gm') return reply.code(401).send({ error: 'Nur für die Spielleitung.' })
+  /** The role of the logged-in account in a campaign, or null if it is not a member (or the seat was revoked). */
+  const meIn = (req: FastifyRequest, campaignId: string, playerName: (playerId: string) => { name: string; revoked: boolean } | undefined): Me | null => {
+    const account = accountFrom(req)
+    if (!account) return null
+    const m = platform.membership(campaignId, account.id)
+    if (!m) return null
+    if (m.role === 'gm') return { role: 'gm', id: null, name: account.name, accountId: account.id }
+    const seat = m.player_id ? playerName(m.player_id) : undefined
+    if (!seat || seat.revoked) return null
+    return { role: 'player', id: m.player_id, name: seat.name, accountId: account.id }
   }
-  return { startSession, setSessionCookie, sessionId, meFrom, gmOnly }
+  const loggedIn = async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!accountFrom(req)) return reply.code(401).send({ error: 'Nicht angemeldet.' })
+  }
+  const adminOnly = async (req: FastifyRequest, reply: FastifyReply) => {
+    const a = accountFrom(req)
+    if (!a) return reply.code(401).send({ error: 'Nicht angemeldet.' })
+    if (!a.isAdmin) return reply.code(403).send({ error: 'Nur für die Verwaltung.' })
+  }
+  return { sessionId, startSession, endSession, accountFrom, meIn, loggedIn, adminOnly }
 }
+export type Sessions = ReturnType<typeof setUpSessions>

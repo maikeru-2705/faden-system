@@ -8,7 +8,19 @@
 import { existsSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 
+/** The files of one campaign: its game database and media folders. */
+export interface CampaignPaths {
+  dbPath: string
+  musicDir: string
+  imageDir: string
+  soundsDir: string
+  critAnimationsDir: string
+}
+
 export interface DataPaths {
+  /** The data folder: platform.db, campaigns/ and, in an install from before the platform, the first campaign. */
+  dataDir: string
+  platformDbPath: string
   dbPath: string
   musicDir: string
   imageDir: string
@@ -23,6 +35,21 @@ export interface DataPaths {
 /** Env vars renamed to English; the old names still work. */
 export const env = (vars: NodeJS.ProcessEnv, name: string, legacy?: string): string | undefined => vars[name] ?? (legacy ? vars[legacy] : undefined)
 
+/**
+ * Folders of a campaign kept in `dir` (data/campaigns/<id>, or the data folder itself for the campaign of an
+ * install from before the platform). German folder names from before the rename are still used.
+ */
+export function campaignPaths(dir: string, exists: (path: string) => boolean = existsSync): CampaignPaths {
+  const pick = (name: string, legacy: string) => (exists(resolve(dir, name)) || !exists(resolve(dir, legacy)) ? resolve(dir, name) : resolve(dir, legacy))
+  return {
+    dbPath: resolve(dir, 'faden.db'),
+    musicDir: pick('music', 'musik'),
+    imageDir: pick('images', 'bilder'),
+    soundsDir: pick('sounds', 'klaenge'),
+    critAnimationsDir: pick('crit-animations', 'krit-animationen'),
+  }
+}
+
 export function resolveDataPaths(root: string, vars: NodeJS.ProcessEnv = process.env, exists: (path: string) => boolean = existsSync): DataPaths {
   const legacyNames: string[] = []
   const pick = (base: string, name: string, legacy: string) => {
@@ -35,6 +62,8 @@ export function resolveDataPaths(root: string, vars: NodeJS.ProcessEnv = process
   const dir = dirname(dbPath)
   const contentDir = env(vars, 'FADEN_CONTENT_DIR', 'FADEN_INHALTE')
   return {
+    dataDir: dir,
+    platformDbPath: resolve(dir, 'platform.db'),
     dbPath,
     musicDir: pick(dir, 'music', 'musik'),
     imageDir: pick(dir, 'images', 'bilder'),

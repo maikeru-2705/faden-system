@@ -253,6 +253,16 @@ export class Database {
   player(id: string): PlayerRow | undefined {
     return this.db.prepare('SELECT id, name, revoked, created FROM players WHERE id = ?').get(id) as PlayerRow | undefined
   }
+  /** Seats with their invitation hash (the platform takes the links over once). */
+  playerTokens(): Array<{ id: string; token_hash: string; revoked: number }> {
+    return this.db.prepare('SELECT id, token_hash, revoked FROM players').all() as unknown as Array<{ id: string; token_hash: string; revoked: number }>
+  }
+  eventCount(): number {
+    return (this.db.prepare('SELECT COUNT(*) AS n FROM events').get() as { n: number }).n
+  }
+  close() {
+    this.db.close()
+  }
   renamePlayer(id: string, name: string) {
     this.db.prepare('UPDATE players SET name = ? WHERE id = ?').run(name, id)
   }

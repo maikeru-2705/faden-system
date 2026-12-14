@@ -10,13 +10,17 @@ import { describe, expect, it } from 'vitest'
 const here = dirname(fileURLToPath(import.meta.url))
 const serverSrc = resolve(here, '../../../server/src')
 
+/** Campaign routes are registered without their prefix (/api/c/:campaign, campaign/scope.ts); platform routes in full. */
 function serverRoutes(): RegExp[] {
+  const prefix = /CAMPAIGN_PREFIX = '([^']+)'/.exec(readFileSync(join(serverSrc, 'campaign', 'scope.ts'), 'utf8'))![1]!
   const files = [...readdirSync(join(serverSrc, 'routes')).map((f) => join(serverSrc, 'routes', f)), join(serverSrc, 'ws', 'gameSocket.ts')]
   const out: RegExp[] = []
   for (const f of files) {
     if (f.endsWith('.test.ts')) continue
+    const scoped = !f.endsWith('platform.ts')
     for (const m of readFileSync(f, 'utf8').matchAll(/app\.(?:get|post|put|patch|delete)\(\s*'([^']+)'/g)) {
-      out.push(new RegExp('^' + m[1]!.replace(/:[A-Za-z]+/g, '[^/]+') + '$'))
+      const path = (scoped ? prefix : '') + m[1]!
+      out.push(new RegExp('^' + path.replace(/:[A-Za-z]+/g, '[^/]+') + '$'))
     }
   }
   return out

@@ -2,21 +2,20 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import { WebSocket } from 'ws'
 import { loadCoreContent } from '@faden/content/contentFiles'
-import { buildApp, setGmPassword } from './app.ts'
+import { C, createTestApp, type TestApp } from './test-utils.ts'
 import { Database } from './db/index.ts'
 import { COOKIE } from './auth.ts'
 
-const PASSWORD = 'ein-sicheres-sl-passwort'
-
 describe('Szenen (E-102)', () => {
   let app: FastifyInstance
+  let t: TestApp
   let base: string
   let db: Database
 
   beforeEach(async () => {
     db = new Database(':memory:')
-    await setGmPassword(db, PASSWORD)
-    app = await buildApp({ db, content: loadCoreContent() })
+    t = await createTestApp({ db, content: loadCoreContent() })
+    app = t.app
     base = await app.listen({ port: 0, host: '127.0.0.1' })
   })
   afterEach(async () => {
@@ -27,7 +26,7 @@ describe('Szenen (E-102)', () => {
   /** Connect, wait for the welcome and return the scenes in it. */
   const scenesAtWelcome = (c: string) =>
     new Promise<Array<{ id: string; text: string; note?: string }>>((resolve, reject) => {
-      const ws = new WebSocket(base.replace('http', 'ws') + '/ws', { headers: { cookie: c } })
+      const ws = new WebSocket(base.replace('http', 'ws') + `${C}/ws`, { headers: { cookie: c } })
       ws.on('message', (raw: Buffer) => {
         const m = JSON.parse(raw.toString()) as { type: string; content?: { scenes: Array<{ id: string; text: string; note?: string }> } }
         if (m.type === 'welcome') {
@@ -39,7 +38,7 @@ describe('Szenen (E-102)', () => {
     })
   const command = (c: string, b: unknown) =>
     new Promise<void>((resolve, reject) => {
-      const ws = new WebSocket(base.replace('http', 'ws') + '/ws', { headers: { cookie: c } })
+      const ws = new WebSocket(base.replace('http', 'ws') + `${C}/ws`, { headers: { cookie: c } })
       ws.on('message', (raw: Buffer) => {
         const m = JSON.parse(raw.toString()) as { type: string; text?: string }
         if (m.type === 'error') reject(new Error(m.text))
@@ -54,7 +53,7 @@ describe('Szenen (E-102)', () => {
   /** A player who stays connected: resolves with the next content message after `act` runs. */
   const contentWhileConnected = (c: string, act: () => Promise<void>) =>
     new Promise<Record<string, unknown>>((resolve, reject) => {
-      const ws = new WebSocket(base.replace('http', 'ws') + '/ws', { headers: { cookie: c } })
+      const ws = new WebSocket(base.replace('http', 'ws') + `${C}/ws`, { headers: { cookie: c } })
       const timer = setTimeout(() => {
         ws.close()
         reject(new Error('no content message arrived'))
@@ -72,19 +71,19 @@ describe('Szenen (E-102)', () => {
     })
 
   it('is stored as a file; only the intended players get the text, never the GM note', async () => {
-    const gm = cookie(await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
+    const gm = cookie(await t.gmLogin())
     const invite = async (name: string) => {
-      const r = (await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name }, headers: { cookie: gm } })).json() as {
+      const r = (await app.inject({ method: 'POST', url: C + '/gm/players', payload: { name }, headers: { cookie: gm } })).json() as {
         id: string
         path: string
       }
-      return { id: r.id, c: cookie(await app.inject({ method: 'POST', url: '/api/invitation', payload: { token: r.path.split('/').pop() } })) }
+      return { id: r.id, c: cookie(await t.acceptInvite(r.path.split('/').pop())) }
     }
     const anna = await invite('Anna')
     const ben = await invite('Ben')
     const put = await app.inject({
       method: 'PUT',
-      url: '/api/gm/scenes/brief',
+      url: C + '/gm/scenes/brief',
       payload: { title: 'Ein Brief', text: 'Nur für Anna.', note: 'geheim' },
       headers: { cookie: gm },
     })
@@ -101,20 +100,20 @@ describe('Szenen (E-102)', () => {
     expect(await scenesAtWelcome(ben.c)).toEqual([])
     expect((await scenesAtWelcome(gm)).map((s) => s.note)).toEqual(['geheim'])
     // A shown scene cannot be deleted; after it ends it can
-    expect((await app.inject({ method: 'DELETE', url: '/api/gm/scenes/brief', headers: { cookie: gm } })).statusCode).toBe(409)
+    expect((await app.inject({ method: 'DELETE', url: C + '/gm/scenes/brief', headers: { cookie: gm } })).statusCode).toBe(409)
     await command(gm, { type: 'end_scene' })
     expect(await scenesAtWelcome(anna.c)).toEqual([])
-    expect((await app.inject({ method: 'DELETE', url: '/api/gm/scenes/brief', headers: { cookie: gm } })).statusCode).toBe(200)
+    expect((await app.inject({ method: 'DELETE', url: C + '/gm/scenes/brief', headers: { cookie: gm } })).statusCode).toBe(200)
   })
 
   it('only sender, recipient and GM see whispers; no other player sees "GM only" (E-103)', async () => {
-    const gm = cookie(await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
+    const gm = cookie(await t.gmLogin())
     const invite = async (name: string) => {
-      const r = (await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name }, headers: { cookie: gm } })).json() as {
+      const r = (await app.inject({ method: 'POST', url: C + '/gm/players', payload: { name }, headers: { cookie: gm } })).json() as {
         id: string
         path: string
       }
-      return { id: r.id, c: cookie(await app.inject({ method: 'POST', url: '/api/invitation', payload: { token: r.path.split('/').pop() } })) }
+      return { id: r.id, c: cookie(await t.acceptInvite(r.path.split('/').pop())) }
     }
     const anna = await invite('Anna')
     const ben = await invite('Ben')
@@ -123,7 +122,7 @@ describe('Szenen (E-102)', () => {
     await command(anna.c, { type: 'chat', text: 'nur für die SL', gmOnly: true })
     const texts = (c: string) =>
       new Promise<string[]>((resolve) => {
-        const ws = new WebSocket(base.replace('http', 'ws') + '/ws', { headers: { cookie: c } })
+        const ws = new WebSocket(base.replace('http', 'ws') + `${C}/ws`, { headers: { cookie: c } })
         ws.on('message', (raw: Buffer) => {
           const m = JSON.parse(raw.toString()) as { type: string; events?: Array<{ event: { type: string; text?: string } }> }
           if (m.type === 'welcome') {

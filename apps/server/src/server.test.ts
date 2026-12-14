@@ -3,15 +3,24 @@ import type { FastifyInstance } from 'fastify'
 import { WebSocket } from 'ws'
 import { loadCoreContent } from '@faden/content/contentFiles'
 import { CONTENT_KINDS, loadContentFiles } from '@faden/content/contentFiles'
-import { buildApp, setGmPassword } from './app.ts'
+import { C, GM_NAME, TEST_PASSWORD, createTestApp, type TestApp, type TestAppOptions } from './test-utils.ts'
 import { Database } from './db/index.ts'
 import { COOKIE, LEGACY_COOKIE } from './auth.ts'
 import { contentFromDatabase } from './services/contentStore.ts'
 
 const content = loadCoreContent()
-const PASSWORD = 'ein-sicheres-sl-passwort'
 let app: FastifyInstance
 let db: Database
+
+/** Each app comes with its own test platform (GM account, campaign "test" on the given database). */
+const platforms = new Map<FastifyInstance, TestApp>()
+async function buildApp(opt: TestAppOptions) {
+  const t = await createTestApp(opt)
+  platforms.set(t.app, t)
+  return t.app
+}
+const loginOn = (a: FastifyInstance) => platforms.get(a)!.gmLogin()
+const acceptOn = (a: FastifyInstance, token: string) => platforms.get(a)!.acceptInvite(token)
 
 /** Test data (E-141) into the database; the workshop reads and writes there. */
 const fixturesInDb = () => {
@@ -24,7 +33,6 @@ const fromDb = (kind: (typeof CONTENT_KINDS)[number], id: string) =>
 
 beforeEach(async () => {
   db = new Database(':memory:')
-  await setGmPassword(db, PASSWORD)
   app = await buildApp({ db, content })
   base = await app.listen({ port: 0, host: '127.0.0.1' })
 })
@@ -38,27 +46,31 @@ const cookieFrom = (res: { cookies: Array<{ name: string; value: string }> }) =>
 }
 
 async function gmLogin() {
-  const res = await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } })
+  const res = await loginOn(app)
   expect(res.statusCode).toBe(200)
   return cookieFrom(res)
 }
 
 async function invitePlayerRoute(gmCookieValue: string, name: string) {
-  const res = await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name }, headers: { cookie: gmCookieValue } })
+  const res = await app.inject({ method: 'POST', url: C + '/gm/players', payload: { name }, headers: { cookie: gmCookieValue } })
   expect(res.statusCode).toBe(200)
   return res.json() as { id: string; name: string; path: string }
 }
 
+/** Takes the invitation with a new account (named after the seat, or `name`). */
 async function acceptInvitation(path: string, name?: string) {
   const token = path.split('/').pop()!
-  return app.inject({ method: 'POST', url: '/api/invitation', payload: { token, ...(name ? { name } : {}) } })
+  const info = await app.inject({ url: `/api/join/${token}` })
+  const account = name ?? (info.statusCode === 200 ? (info.json() as { seat: string }).seat + ' ' + ++accounts : 'Jemand ' + ++accounts)
+  return app.inject({ method: 'POST', url: `/api/join/${token}`, payload: { name: account, password: TEST_PASSWORD } })
 }
+let accounts = 0
 
 /** Real WebSocket connection to the running server (port is assigned at startup). */
 let base = ''
 function connect(cookie?: string): Promise<WebSocket> {
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket(base.replace('http', 'ws') + '/ws', cookie ? { headers: { cookie } } : {})
+    const ws = new WebSocket(base.replace('http', 'ws') + `${C}/ws`, cookie ? { headers: { cookie } } : {})
     watch(ws)
     ws.once('open', () => resolve(ws))
     ws.once('error', reject)
@@ -88,47 +100,55 @@ function nextOne(ws: WebSocket, type: string): Promise<Record<string, unknown>> 
   return new Promise((resolve) => waiter.get(ws)!.push({ type, resolve }))
 }
 
-describe('Login of the GM', () => {
-  it('richtiges Passwort → Sitzungs-Cookie (httpOnly, SameSite=Lax)', async () => {
-    const res = await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } })
+const login = (payload: Record<string, unknown>, headers: Record<string, string> = {}, on = app) =>
+  on.inject({ method: 'POST', url: '/api/login', payload, headers })
+
+describe('Login', () => {
+  it('right password → session cookie (httpOnly, SameSite=Lax); /api/me lists the campaigns with role', async () => {
+    const res = await login({ name: GM_NAME, password: TEST_PASSWORD })
     expect(res.statusCode).toBe(200)
     const c = res.cookies.find((x) => x.name === COOKIE)!
     expect(c.httpOnly).toBe(true)
     expect(c.sameSite).toBe('Lax')
     const me = await app.inject({ method: 'GET', url: '/api/me', headers: { cookie: cookieFrom(res) } })
-    expect(me.json()).toMatchObject({ role: 'gm' })
+    expect(me.json()).toMatchObject({ account: { name: GM_NAME, isAdmin: true }, campaigns: [{ id: 'test', role: 'gm' }] })
+    // the name is matched without case
+    expect((await login({ name: GM_NAME.toUpperCase(), password: TEST_PASSWORD })).statusCode).toBe(200)
   })
 
   it('a session cookie from before the English rename still works and is moved to the new name', async () => {
-    const res = await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } })
+    const res = await login({ name: GM_NAME, password: TEST_PASSWORD })
     const id = res.cookies.find((x) => x.name === COOKIE)!.value
     const me = await app.inject({ method: 'GET', url: '/api/me', headers: { cookie: `${LEGACY_COOKIE}=${id}` } })
-    expect(me.json()).toMatchObject({ role: 'gm' })
+    expect(me.json()).toMatchObject({ account: { name: GM_NAME } })
     expect(me.cookies.find((x) => x.name === COOKIE)?.value).toBe(id)
     expect(me.cookies.find((x) => x.name === LEGACY_COOKIE)?.value).toBe('')
   })
 
-  it('wrong password → 401, no cookie', async () => {
-    const res = await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: 'falsch' } })
-    expect(res.statusCode).toBe(401)
-    expect(cookieFrom(res)).toBe('')
+  it('wrong password or unknown name → the same 401, no cookie', async () => {
+    const wrong = await login({ name: GM_NAME, password: 'falsch-falsch' })
+    const unknown = await login({ name: 'Niemand', password: TEST_PASSWORD })
+    expect(wrong.statusCode).toBe(401)
+    expect(unknown.statusCode).toBe(401)
+    expect(wrong.json()).toEqual(unknown.json())
+    expect(cookieFrom(wrong)).toBe('')
+  })
+
+  it('logging out ends the session', async () => {
+    const gm = await gmLogin()
+    await app.inject({ method: 'POST', url: '/api/logout', headers: { cookie: gm } })
+    expect((await app.inject({ url: '/api/me', headers: { cookie: gm } })).statusCode).toBe(401)
   })
 
   it('requests from foreign sites are rejected', async () => {
-    const res = await app.inject({
-      method: 'POST',
-      url: '/api/gm/login',
-      payload: { password: PASSWORD },
-      headers: { origin: 'https://boese.example', host: 'localhost' },
-    })
+    const res = await login({ name: GM_NAME, password: TEST_PASSWORD }, { origin: 'https://boese.example', host: 'localhost' })
     expect(res.statusCode).toBe(403)
   })
 
   it('behind a proxy: the configured public address counts as own origin', async () => {
     const proxyApp = await buildApp({ db, content, origins: ['https://pc.beispiel.ts.net'] })
     try {
-      const request = (origin: string) =>
-        proxyApp.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD }, headers: { origin, host: '127.0.0.1:8080' } })
+      const request = (origin: string) => login({ name: GM_NAME, password: TEST_PASSWORD }, { origin, host: '127.0.0.1:8080' }, proxyApp)
       expect((await request('https://pc.beispiel.ts.net')).statusCode).toBe(200)
       expect((await request('https://boese.example')).statusCode).toBe(403)
     } finally {
@@ -143,50 +163,110 @@ describe('Login of the GM', () => {
   })
 })
 
+describe('Campaign access', () => {
+  it('without login 401, without a seat in the campaign 403, unknown campaign 404', async () => {
+    expect((await app.inject({ url: `${C}/sounds` })).statusCode).toBe(401)
+    const t = platforms.get(app)!
+    const { passwordHash } = await import('./security.ts')
+    t.platform.createAccount({ id: 'fremd', name: 'Fremde', passwordHash: await passwordHash(TEST_PASSWORD), isAdmin: false })
+    const stranger = cookieFrom(await login({ name: 'Fremde', password: TEST_PASSWORD }))
+    expect((await app.inject({ url: `${C}/sounds`, headers: { cookie: stranger } })).statusCode).toBe(403)
+    expect((await app.inject({ url: '/api/c/gibtsnicht/sounds', headers: { cookie: stranger } })).statusCode).toBe(404)
+    // nor over the WebSocket
+    const ws = new WebSocket(base.replace('http', 'ws') + `${C}/ws`, { headers: { cookie: stranger } })
+    expect(await new Promise<number>((r) => ws.on('close', (c) => r(c)))).toBe(4401)
+  })
+})
+
 describe('Einladungen', () => {
   it('only the GM can invite', async () => {
-    const res = await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name: 'Anna' } })
-    expect(res.statusCode).toBe(401)
-  })
-
-  it('accepting a link → logged in as player, name can be changed', async () => {
+    expect((await app.inject({ method: 'POST', url: C + '/gm/players', payload: { name: 'Anna' } })).statusCode).toBe(401)
     const gm = await gmLogin()
     const { path } = await invitePlayerRoute(gm, 'Anna')
-    expect(path).toMatch(/^\/invite\/[A-Za-z0-9_-]{40,}$/)
+    const anna = cookieFrom(await acceptInvitation(path))
+    expect((await app.inject({ method: 'POST', url: C + '/gm/players', payload: { name: 'Ben' }, headers: { cookie: anna } })).statusCode).toBe(403)
+  })
+
+  it('accepting a link → a new account, logged in, a player of the campaign; the seat takes the account name', async () => {
+    const gm = await gmLogin()
+    const { path } = await invitePlayerRoute(gm, 'Anna')
+    expect(path).toMatch(/^\/join\/[A-Za-z0-9_-]{40,}$/)
+    const info = await app.inject({ url: `/api/join/${path.split('/').pop()}` })
+    expect(info.json()).toMatchObject({ campaign: 'Testkampagne', seat: 'Anna', used: false })
     const res = await acceptInvitation(path, 'Anna K.')
     expect(res.statusCode).toBe(200)
     const me = await app.inject({ method: 'GET', url: '/api/me', headers: { cookie: cookieFrom(res) } })
-    expect(me.json()).toMatchObject({ role: 'player', name: 'Anna K.' })
+    expect(me.json()).toMatchObject({ account: { name: 'Anna K.', isAdmin: false }, campaigns: [{ id: 'test', role: 'player' }] })
+    const players = (await app.inject({ url: C + '/gm/players', headers: { cookie: gm } })).json() as Array<{ name: string }>
+    expect(players.map((p) => p.name)).toContain('Anna K.')
   })
 
-  it('the token is not stored in plain text', async () => {
+  it('a link takes one account only; a logged-in account can take a link without a new account', async () => {
+    const gm = await gmLogin()
+    const { path } = await invitePlayerRoute(gm, 'Anna')
+    expect((await acceptInvitation(path)).statusCode).toBe(200)
+    expect((await acceptInvitation(path)).statusCode).toBe(410)
+    // an account that exists (here: a second seat for the same person is refused, the GM already leads the campaign)
+    const second = await invitePlayerRoute(gm, 'Zweitfigur')
+    const res = await app.inject({ method: 'POST', url: `/api/join/${second.path.split('/').pop()}`, headers: { cookie: gm } })
+    expect(res.statusCode).toBe(409)
+  })
+
+  it('weak passwords and taken names are refused', async () => {
     const gm = await gmLogin()
     const { path } = await invitePlayerRoute(gm, 'Anna')
     const token = path.split('/').pop()!
-    const lines = db.db.prepare('SELECT token_hash FROM players').all() as Array<{ token_hash: string }>
-    expect(lines[0]!.token_hash).not.toBe(token)
+    const join = (name: string, password: string) => app.inject({ method: 'POST', url: `/api/join/${token}`, payload: { name, password } })
+    expect((await join('Anna', 'kurz')).statusCode).toBe(400)
+    expect((await join(GM_NAME.toLowerCase(), TEST_PASSWORD)).statusCode).toBe(400)
   })
 
-  it('revoking ends sessions and invalidates the link; a new link works again', async () => {
+  it('the token is stored only as a hash', async () => {
+    const gm = await gmLogin()
+    const { path } = await invitePlayerRoute(gm, 'Anna')
+    const token = path.split('/').pop()!
+    const t = platforms.get(app)!
+    const rows = t.platform.db.prepare('SELECT token_hash FROM invites').all() as Array<{ token_hash: string }>
+    expect(rows).toHaveLength(1)
+    expect(rows[0]!.token_hash).not.toBe(token)
+    const seats = db.db.prepare('SELECT token_hash FROM players').all() as Array<{ token_hash: string }>
+    expect(seats[0]!.token_hash).not.toBe(token)
+  })
+
+  it('revoking removes the account from the campaign and invalidates the link; a new link works again', async () => {
     const gm = await gmLogin()
     const { id, path } = await invitePlayerRoute(gm, 'Ben')
     const session = cookieFrom(await acceptInvitation(path))
-    await app.inject({ method: 'POST', url: `/api/gm/players/${id}/revoke`, headers: { cookie: gm } })
-    expect((await app.inject({ method: 'GET', url: '/api/me', headers: { cookie: session } })).statusCode).toBe(401)
+    expect((await app.inject({ url: `${C}/sounds`, headers: { cookie: session } })).statusCode).toBe(200)
+    expect((await app.inject({ method: 'POST', url: `${C}/gm/players/${id}/revoke`, headers: { cookie: gm } })).statusCode).toBe(200)
+    // the account stays, the seat is gone
+    expect((await app.inject({ url: '/api/me', headers: { cookie: session } })).json()).toMatchObject({ campaigns: [] })
+    expect((await app.inject({ url: `${C}/sounds`, headers: { cookie: session } })).statusCode).toBe(403)
     expect((await acceptInvitation(path)).statusCode).toBe(404)
-    const isNew = (await app.inject({ method: 'POST', url: `/api/gm/players/${id}/new-link`, headers: { cookie: gm } })).json() as { path: string }
+    const isNew = (await app.inject({ method: 'POST', url: `${C}/gm/players/${id}/new-link`, headers: { cookie: gm } })).json() as { path: string }
     expect((await acceptInvitation(isNew.path)).statusCode).toBe(200)
     expect((await acceptInvitation(path)).statusCode).toBe(404)
   })
 
+  it('a new link moves the seat to whoever takes it next', async () => {
+    const gm = await gmLogin()
+    const { id, path } = await invitePlayerRoute(gm, 'Cara')
+    const first = cookieFrom(await acceptInvitation(path))
+    const isNew = (await app.inject({ method: 'POST', url: `${C}/gm/players/${id}/new-link`, headers: { cookie: gm } })).json() as { path: string }
+    expect((await app.inject({ url: `${C}/sounds`, headers: { cookie: first } })).statusCode).toBe(403)
+    const second = cookieFrom(await acceptInvitation(isNew.path))
+    const me = await app.inject({ url: `${C}/sounds`, headers: { cookie: second } })
+    expect(me.statusCode).toBe(200)
+  })
+
   it('made-up links are rejected', async () => {
-    expect((await acceptInvitation('/invite/' + 'x'.repeat(43))).statusCode).toBe(404)
+    expect((await acceptInvitation('/join/' + 'x'.repeat(43))).statusCode).toBe(404)
   })
 })
 
 describe('Live game over WebSocket', () => {
   it('without login the connection is closed', async () => {
-    const ws = new WebSocket(base.replace('http', 'ws') + '/ws')
+    const ws = new WebSocket(base.replace('http', 'ws') + `${C}/ws`)
     const code = await new Promise<number>((r) => ws.on('close', (c) => r(c)))
     expect(code).toBe(4401)
   })
@@ -236,8 +316,9 @@ describe('Live game over WebSocket', () => {
     // Events are stored: a new server with the same DB has the same game state
     const app2 = await buildApp({ db, content })
     const base2 = await app2.listen({ port: 0, host: '127.0.0.1' })
+    const gm2 = cookieFrom(await loginOn(app2))
     const ws3 = await new Promise<WebSocket>((res) => {
-      const w = new WebSocket(base2.replace('http', 'ws') + '/ws', { headers: { cookie: gm } })
+      const w = new WebSocket(base2.replace('http', 'ws') + `${C}/ws`, { headers: { cookie: gm2 } })
       watch(w)
       w.once('open', () => res(w))
     })
@@ -315,13 +396,13 @@ describe('Workshop: saving maps and encounters (E-66, E-68)', () => {
 
   const ws = (cookie: string) =>
     new Promise<WebSocket>((resolve, reject) => {
-      const s = new WebSocket(workshopBase.replace('http', 'ws') + '/ws', { headers: { cookie } })
+      const s = new WebSocket(workshopBase.replace('http', 'ws') + `${C}/ws`, { headers: { cookie } })
       watch(s)
       s.once('open', () => resolve(s))
       s.once('error', reject)
     })
   const login = async () => {
-    const res = await workshop.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } })
+    const res = await loginOn(workshop)
     return cookieFrom(res)
   }
   const newMap = {
@@ -346,7 +427,7 @@ describe('Workshop: saving maps and encounters (E-66, E-68)', () => {
     const gm = await login()
     const s = await ws(gm)
     await nextOne(s, 'welcome')
-    const res = await workshop.inject({ method: 'PUT', url: '/api/gm/maps/testwiese', payload: newMap, headers: { cookie: gm } })
+    const res = await workshop.inject({ method: 'PUT', url: C + '/gm/maps/testwiese', payload: newMap, headers: { cookie: gm } })
     expect(res.statusCode).toBe(200)
     const file = fromDb('maps', 'testwiese')
     expect(file).toMatchObject({ id: 'testwiese', tileMeters: 3, objects: [], rows: newMap.rows })
@@ -358,26 +439,26 @@ describe('Workshop: saving maps and encounters (E-66, E-68)', () => {
   it('invalid map → 400 with all problems; invalid ID → 400; player → 401', async () => {
     const gm = await login()
     const broken = { ...newMap, rows: ['....', '.?#'] }
-    const res = await workshop.inject({ method: 'PUT', url: '/api/gm/maps/kaputt', payload: broken, headers: { cookie: gm } })
+    const res = await workshop.inject({ method: 'PUT', url: C + '/gm/maps/kaputt', payload: broken, headers: { cookie: gm } })
     expect(res.statusCode).toBe(400)
     const problemList = (res.json() as { problems: string[] }).problems.join('\n')
     expect(problemList).toMatch(/Zeile 1 hat 3 statt 4/)
     expect(problemList).toMatch(/„\?“/)
-    expect((await workshop.inject({ method: 'PUT', url: '/api/gm/maps/Böse..', payload: newMap, headers: { cookie: gm } })).statusCode).toBe(400)
-    expect((await workshop.inject({ method: 'PUT', url: '/api/gm/maps/testwiese', payload: newMap })).statusCode).toBe(401)
+    expect((await workshop.inject({ method: 'PUT', url: C + '/gm/maps/Böse..', payload: newMap, headers: { cookie: gm } })).statusCode).toBe(400)
+    expect((await workshop.inject({ method: 'PUT', url: C + '/gm/maps/testwiese', payload: newMap })).statusCode).toBe(401)
     expect(fromDb('maps', 'kaputt')).toBeUndefined()
   })
 
   it('a map used by an encounter cannot be deleted; an unused one can', async () => {
     const gm = await login()
-    expect((await workshop.inject({ method: 'DELETE', url: '/api/gm/maps/traeumergaerten', headers: { cookie: gm } })).statusCode).toBe(409)
-    await workshop.inject({ method: 'PUT', url: '/api/gm/maps/testwiese', payload: newMap, headers: { cookie: gm } })
-    expect((await workshop.inject({ method: 'DELETE', url: '/api/gm/maps/testwiese', headers: { cookie: gm } })).statusCode).toBe(200)
+    expect((await workshop.inject({ method: 'DELETE', url: C + '/gm/maps/traeumergaerten', headers: { cookie: gm } })).statusCode).toBe(409)
+    await workshop.inject({ method: 'PUT', url: C + '/gm/maps/testwiese', payload: newMap, headers: { cookie: gm } })
+    expect((await workshop.inject({ method: 'DELETE', url: C + '/gm/maps/testwiese', headers: { cookie: gm } })).statusCode).toBe(200)
   })
 
   it('saving an encounter checks enemies against the map; the running encounter cannot be deleted', async () => {
     const gm = await login()
-    await workshop.inject({ method: 'PUT', url: '/api/gm/maps/testwiese', payload: newMap, headers: { cookie: gm } })
+    await workshop.inject({ method: 'PUT', url: C + '/gm/maps/testwiese', payload: newMap, headers: { cookie: gm } })
     const encounter = {
       name: 'Probe',
       place: 'Test',
@@ -387,25 +468,25 @@ describe('Workshop: saving maps and encounters (E-66, E-68)', () => {
       enemies: [{ template: 'geschriebener_soldat', level: 5, tile: [1, 1] }],
       victoryCondition: 'Alle besiegt.',
     }
-    const wall = await workshop.inject({ method: 'PUT', url: '/api/gm/encounters/probe', payload: encounter, headers: { cookie: gm } })
+    const wall = await workshop.inject({ method: 'PUT', url: C + '/gm/encounters/probe', payload: encounter, headers: { cookie: gm } })
     expect(wall.statusCode).toBe(400)
     expect((wall.json() as { problems: string[] }).problems.join()).toMatch(/nicht betretbar/)
     const good = { ...encounter, enemies: [{ template: 'geschriebener_soldat', level: 5, tile: [3, 2] }] }
-    expect((await workshop.inject({ method: 'PUT', url: '/api/gm/encounters/probe', payload: good, headers: { cookie: gm } })).statusCode).toBe(200)
+    expect((await workshop.inject({ method: 'PUT', url: C + '/gm/encounters/probe', payload: good, headers: { cookie: gm } })).statusCode).toBe(200)
 
     const s = await ws(gm)
     await nextOne(s, 'welcome')
     s.send(JSON.stringify({ type: 'command', command: { type: 'start_encounter', encounter: 'probe', participants: ['ysolde'] } }))
     await nextOne(s, 'events')
-    expect((await workshop.inject({ method: 'DELETE', url: '/api/gm/encounters/probe', headers: { cookie: gm } })).statusCode).toBe(409)
+    expect((await workshop.inject({ method: 'DELETE', url: C + '/gm/encounters/probe', headers: { cookie: gm } })).statusCode).toBe(409)
     s.close()
   })
 
   it('players get encounters without special rules and notes, the GM with them', async () => {
     const gm = await login()
-    const invitation = await workshop.inject({ method: 'POST', url: '/api/gm/players', payload: { name: 'Bea' }, headers: { cookie: gm } })
+    const invitation = await workshop.inject({ method: 'POST', url: C + '/gm/players', payload: { name: 'Bea' }, headers: { cookie: gm } })
     const token = (invitation.json() as { path: string }).path.split('/').pop()!
-    const player = cookieFrom(await workshop.inject({ method: 'POST', url: '/api/invitation', payload: { token } }))
+    const player = cookieFrom(await acceptOn(workshop, token))
     type B = { id: string; rules: string[]; enemies: Array<{ note?: string }> }
     const act1 = async (cookie: string) => {
       const s = await ws(cookie)
@@ -434,7 +515,7 @@ describe('Workshop: several changes at once', () => {
     fixturesInDb()
     const w = await buildApp({ db })
     try {
-      const gm = cookieFrom(await w.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
+      const gm = cookieFrom(await loginOn(w))
       const map = fromDb('maps', 'traeumergaerten')
       const encounter = fromDb('encounters', 'oneshot_akt1_geschriebene')
       // Insert a row at the top without shifting the encounter → enemies are misplaced → rejected
@@ -446,7 +527,7 @@ describe('Workshop: several changes at once', () => {
       }
       const alone = await w.inject({
         method: 'POST',
-        url: '/api/gm/content',
+        url: C + '/gm/content',
         payload: { changes: [{ kind: 'maps', id: 'traeumergaerten', data: higher }] },
         headers: { cookie: gm },
       })
@@ -455,7 +536,7 @@ describe('Workshop: several changes at once', () => {
       const shifted = { ...encounter, enemies: encounter.enemies.map((g: { tile: number[] }) => ({ ...g, tile: [g.tile[0], g.tile[1]! + 1] })) }
       const together = await w.inject({
         method: 'POST',
-        url: '/api/gm/content',
+        url: C + '/gm/content',
         payload: {
           changes: [
             { kind: 'maps', id: 'traeumergaerten', data: higher },
@@ -467,7 +548,7 @@ describe('Workshop: several changes at once', () => {
       expect(together.statusCode).toBe(200)
       expect(fromDb('maps', 'traeumergaerten').rows.length).toBe(map.rows.length + 1)
       // PUT without content does not delete
-      expect((await w.inject({ method: 'PUT', url: '/api/gm/maps/traeumergaerten', headers: { cookie: gm } })).statusCode).toBe(400)
+      expect((await w.inject({ method: 'PUT', url: C + '/gm/maps/traeumergaerten', headers: { cookie: gm } })).statusCode).toBe(400)
     } finally {
       await w.close()
     }
@@ -508,9 +589,9 @@ describe('Player characters over WebSocket (2b)', () => {
 
 describe('Sicherung (E-101)', () => {
   it('only the GM downloads an SQLite copy', async () => {
-    expect((await app.inject({ url: '/api/gm/backup' })).statusCode).toBe(401)
+    expect((await app.inject({ url: C + '/gm/backup' })).statusCode).toBe(401)
     const gm = await gmLogin()
-    const r = await app.inject({ url: '/api/gm/backup', headers: { cookie: gm } })
+    const r = await app.inject({ url: C + '/gm/backup', headers: { cookie: gm } })
     expect(r.statusCode).toBe(200)
     expect(r.headers['content-disposition']).toMatch(/attachment; filename="faden-sicherung-.*\.db"/)
     expect(r.rawPayload.subarray(0, 15).toString('latin1')).toBe('SQLite format 3')
@@ -522,8 +603,8 @@ describe('Workshop: custom abilities and combat arts (E-114)', () => {
     fixturesInDb()
     const w = await buildApp({ db })
     try {
-      const gm = cookieFrom(await w.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
-      const save = (changes: unknown[]) => w.inject({ method: 'POST', url: '/api/gm/content', headers: { cookie: gm }, payload: { changes } })
+      const gm = cookieFrom(await loginOn(w))
+      const save = (changes: unknown[]) => w.inject({ method: 'POST', url: C + '/gm/content', headers: { cookie: gm }, payload: { changes } })
       const ability = { name: 'Lied der Laterne', source: 'lore', description: 'Res +2.', effects: [{ type: 'stats', stats: { res: 2 } }] }
       const art = { name: 'Funkenhieb', kind: 'sword', rank: 'C', uses: 3, mt: 2, description: 'Ein Hieb voller Funken.' }
       expect(
@@ -543,7 +624,7 @@ describe('Workshop: custom abilities and combat arts (E-114)', () => {
       expect(broken.statusCode).toBe(400)
       expect(broken.json().problems.length).toBeGreaterThan(0)
       // Players may not
-      expect((await w.inject({ method: 'POST', url: '/api/gm/content', payload: { changes: [] } })).statusCode).toBe(401)
+      expect((await w.inject({ method: 'POST', url: C + '/gm/content', payload: { changes: [] } })).statusCode).toBe(401)
       expect((await save([{ kind: 'combatArts', id: 'eigen_funkenhieb', data: null }])).statusCode).toBe(200)
       expect(fromDb('combatArts', 'eigen_funkenhieb')).toBeUndefined()
     } finally {
@@ -558,8 +639,8 @@ describe('Workshop: characters, enemies and categories (E-122, E-135, E-136)', (
     const base = contentFromDatabase(db)
     const w = await buildApp({ db })
     try {
-      const gm = cookieFrom(await w.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
-      const save = (changes: unknown[]) => w.inject({ method: 'POST', url: '/api/gm/content', headers: { cookie: gm }, payload: { changes } })
+      const gm = cookieFrom(await loginOn(w))
+      const save = (changes: unknown[]) => w.inject({ method: 'POST', url: C + '/gm/content', headers: { cookie: gm }, payload: { changes } })
       const tavi = { ...base.characters.get('tavi')!, level: 40, profile: { ...base.characters.get('tavi')!.profile!, birthday: '3. Sternmond' } }
       expect((await save([{ kind: 'characters', id: 'tavi', data: tavi }])).statusCode).toBe(200)
       expect(fromDb('characters', 'tavi')).toBeDefined()

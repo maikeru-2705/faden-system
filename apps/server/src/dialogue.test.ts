@@ -2,20 +2,19 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import { WebSocket } from 'ws'
 import { coreWithCharacters, loadCoreContent } from '@faden/content/contentFiles'
-import { buildApp, setGmPassword } from './app.ts'
+import { C, createTestApp, type TestApp } from './test-utils.ts'
 import { Database } from './db/index.ts'
 import { COOKIE } from './auth.ts'
 
-const PASSWORD = 'ein-sicheres-sl-passwort'
-
 describe('Battle dialogue: only visible to players during the fight (E-133)', () => {
   let app: FastifyInstance
+  let t: TestApp
   let base: string
 
   beforeEach(async () => {
     const db = new Database(':memory:')
-    await setGmPassword(db, PASSWORD)
-    app = await buildApp({ db, content: loadCoreContent() })
+    t = await createTestApp({ db, content: loadCoreContent() })
+    app = t.app
     base = await app.listen({ port: 0, host: '127.0.0.1' })
   })
   afterEach(async () => {
@@ -26,7 +25,7 @@ describe('Battle dialogue: only visible to players during the fight (E-133)', ()
   const welcome = (c: string) =>
     new Promise<{ enemies: Array<{ id: string; dialogues?: unknown[] }>; encounters: Array<{ id: string; enemies: Array<{ dialogues?: unknown[] }> }> }>(
       (resolve, reject) => {
-        const ws = new WebSocket(base.replace('http', 'ws') + '/ws', { headers: { cookie: c } })
+        const ws = new WebSocket(base.replace('http', 'ws') + `${C}/ws`, { headers: { cookie: c } })
         ws.on('message', (raw: Buffer) => {
           const m = JSON.parse(raw.toString()) as { type: string; content?: never }
           if (m.type === 'welcome') {
@@ -39,9 +38,9 @@ describe('Battle dialogue: only visible to players during the fight (E-133)', ()
     )
 
   it('players get the texts neither with the template nor with the encounter; the GM does', async () => {
-    const gm = cookie(await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
-    const r = (await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name: 'Anna' }, headers: { cookie: gm } })).json() as { path: string }
-    const anna = cookie(await app.inject({ method: 'POST', url: '/api/invitation', payload: { token: r.path.split('/').pop() } }))
+    const gm = cookie(await t.gmLogin())
+    const r = (await app.inject({ method: 'POST', url: C + '/gm/players', payload: { name: 'Anna' }, headers: { cookie: gm } })).json() as { path: string }
+    const anna = cookie(await t.acceptInvite(r.path.split('/').pop()))
     const soldier = (coreWithCharacters().enemies ?? []).find((g) => (g as { id: string }).id === 'geschriebener_soldat') as Record<string, unknown>
     const { id: _id, ...data } = soldier
     const secret = { rows: [{ speaker: 'enemy', text: 'Geheim!' }] }
@@ -67,7 +66,7 @@ describe('Battle dialogue: only visible to players during the fight (E-133)', ()
       { kind: 'maps', id: 'gang', data: k },
       { kind: 'encounters', id: 'gang', data: b },
     ]
-    const answer = await app.inject({ method: 'POST', url: '/api/gm/content', payload: { changes }, headers: { cookie: gm } })
+    const answer = await app.inject({ method: 'POST', url: C + '/gm/content', payload: { changes }, headers: { cookie: gm } })
     expect(answer.statusCode, answer.body).toBe(200)
 
     const forAnna = await welcome(anna)

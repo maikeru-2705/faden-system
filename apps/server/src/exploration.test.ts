@@ -2,11 +2,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import { WebSocket } from 'ws'
 import { loadCoreContent } from '@faden/content/contentFiles'
-import { buildApp, setGmPassword } from './app.ts'
+import { C, createTestApp, type TestApp } from './test-utils.ts'
 import { Database } from './db/index.ts'
 import { COOKIE } from './auth.ts'
 
-const PASSWORD = 'ein-sicheres-sl-passwort'
 const VAULT = {
   name: 'Gewölbe',
   kind: 'exploration',
@@ -47,12 +46,13 @@ type K = { id: string; rows: string[]; legend: Record<string, string>; objects: 
 
 describe('Exploration: fog for players (E-132)', () => {
   let app: FastifyInstance
+  let t: TestApp
   let base: string
 
   beforeEach(async () => {
     const db = new Database(':memory:')
-    await setGmPassword(db, PASSWORD)
-    app = await buildApp({ db, content: loadCoreContent() })
+    t = await createTestApp({ db, content: loadCoreContent() })
+    app = t.app
     base = await app.listen({ port: 0, host: '127.0.0.1' })
   })
   afterEach(async () => {
@@ -62,7 +62,7 @@ describe('Exploration: fog for players (E-132)', () => {
   const cookie = (r: { cookies: Array<{ name: string; value: string }> }) => `${COOKIE}=${r.cookies.find((c) => c.name === COOKIE)!.value}`
   const mapAtWelcome = (c: string) =>
     new Promise<K>((resolve, reject) => {
-      const ws = new WebSocket(base.replace('http', 'ws') + '/ws', { headers: { cookie: c } })
+      const ws = new WebSocket(base.replace('http', 'ws') + `${C}/ws`, { headers: { cookie: c } })
       ws.on('message', (raw: Buffer) => {
         const m = JSON.parse(raw.toString()) as { type: string; content?: { maps: K[] } }
         if (m.type === 'welcome') {
@@ -74,7 +74,7 @@ describe('Exploration: fog for players (E-132)', () => {
     })
   const command = (c: string, b: unknown) =>
     new Promise<void>((resolve, reject) => {
-      const ws = new WebSocket(base.replace('http', 'ws') + '/ws', { headers: { cookie: c } })
+      const ws = new WebSocket(base.replace('http', 'ws') + `${C}/ws`, { headers: { cookie: c } })
       ws.on('message', (raw: Buffer) => {
         const m = JSON.parse(raw.toString()) as { type: string; text?: string }
         if (m.type === 'error') reject(new Error(m.text))
@@ -88,7 +88,7 @@ describe('Exploration: fog for players (E-132)', () => {
 
   const stateAtWelcome = (c: string) =>
     new Promise<{ units: Record<string, { x: number; y: number }> }>((resolve, reject) => {
-      const ws = new WebSocket(base.replace('http', 'ws') + '/ws', { headers: { cookie: c } })
+      const ws = new WebSocket(base.replace('http', 'ws') + `${C}/ws`, { headers: { cookie: c } })
       ws.on('message', (raw: Buffer) => {
         const m = JSON.parse(raw.toString()) as { type: string; state?: { units: Record<string, { x: number; y: number }> } }
         if (m.type === 'welcome') {
@@ -102,7 +102,7 @@ describe('Exploration: fog for players (E-132)', () => {
   /** A player who stays connected: resolves with the next content message after `act` runs. */
   const contentWhileConnected = (c: string, act: () => Promise<void>) =>
     new Promise<Record<string, unknown>>((resolve, reject) => {
-      const ws = new WebSocket(base.replace('http', 'ws') + '/ws', { headers: { cookie: c } })
+      const ws = new WebSocket(base.replace('http', 'ws') + `${C}/ws`, { headers: { cookie: c } })
       const timer = setTimeout(() => {
         ws.close()
         reject(new Error('no content message arrived'))
@@ -120,10 +120,10 @@ describe('Exploration: fog for players (E-132)', () => {
     })
 
   it('players only see markers in hidden areas once the area is uncovered', async () => {
-    const gm = cookie(await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
-    const r = (await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name: 'Anna' }, headers: { cookie: gm } })).json() as { path: string }
-    const anna = cookie(await app.inject({ method: 'POST', url: '/api/invitation', payload: { token: r.path.split('/').pop() } }))
-    expect((await app.inject({ method: 'PUT', url: '/api/gm/maps/gewoelbe', payload: VAULT, headers: { cookie: gm } })).statusCode).toBe(200)
+    const gm = cookie(await t.gmLogin())
+    const r = (await app.inject({ method: 'POST', url: C + '/gm/players', payload: { name: 'Anna' }, headers: { cookie: gm } })).json() as { path: string }
+    const anna = cookie(await t.acceptInvite(r.path.split('/').pop()))
+    expect((await app.inject({ method: 'PUT', url: C + '/gm/maps/gewoelbe', payload: VAULT, headers: { cookie: gm } })).statusCode).toBe(200)
     await command(gm, { type: 'start_exploration', map: 'gewoelbe', participants: ['bram'] })
     await command(gm, { type: 'place_marker', template: 'geschriebener_soldat', level: 1, x: 5, y: 1 })
     const inTreasury = (s: { units: Record<string, { x: number; y: number }> }) => Object.values(s.units).filter((e) => e.x === 5 && e.y === 1)
@@ -135,11 +135,11 @@ describe('Exploration: fog for players (E-132)', () => {
   })
 
   it('hidden fields arrive as "unknown" without objects and area names; the GM sees everything; uncovering reveals it', async () => {
-    const gm = cookie(await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } }))
-    const r = (await app.inject({ method: 'POST', url: '/api/gm/players', payload: { name: 'Anna' }, headers: { cookie: gm } })).json() as { path: string }
-    const anna = cookie(await app.inject({ method: 'POST', url: '/api/invitation', payload: { token: r.path.split('/').pop() } }))
+    const gm = cookie(await t.gmLogin())
+    const r = (await app.inject({ method: 'POST', url: C + '/gm/players', payload: { name: 'Anna' }, headers: { cookie: gm } })).json() as { path: string }
+    const anna = cookie(await t.acceptInvite(r.path.split('/').pop()))
     const map = VAULT
-    expect((await app.inject({ method: 'PUT', url: '/api/gm/maps/gewoelbe', payload: map, headers: { cookie: gm } })).statusCode).toBe(200)
+    expect((await app.inject({ method: 'PUT', url: C + '/gm/maps/gewoelbe', payload: map, headers: { cookie: gm } })).statusCode).toBe(200)
 
     const before = await mapAtWelcome(anna)
     expect(before.rows[1]).toBe('....???')

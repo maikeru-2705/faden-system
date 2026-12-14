@@ -1,6 +1,6 @@
 /**
- * The server: login (GM password, invitation links), live game over WebSocket, serving the web app.
- * Specification: docs/specs/05, plan: docs/plaene/phase-4-meilenstein-1.md
+ * The server: the platform (accounts, campaigns, login) and, under /api/c/<campaign>, each campaign's live game,
+ * workshop and media. Serves the web app.
  */
 import { existsSync } from 'node:fs'
 import Fastify, { type FastifyInstance } from 'fastify'
@@ -8,41 +8,27 @@ import fastifyCookie from '@fastify/cookie'
 import fastifyRateLimit from '@fastify/rate-limit'
 import fastifyStatic from '@fastify/static'
 import fastifyWebsocket from '@fastify/websocket'
-import type { WebSocket } from 'ws'
-import { type Content } from '@faden/content'
-
-import { type ContentKind } from '@faden/content/contentFiles'
-
-import { CONFIG, Database } from './db/index.ts'
-import { projectLogFor, projectStateFor, LOG_LENGTH, projectContentFor } from './projection.ts'
-import { GameSession } from './services/gameSession.ts'
-import { MusicService } from './services/music.ts'
-import { ImageService } from './services/images.ts'
-import { SoundService } from './services/sounds.ts'
-import { CritAnimationService } from './services/critAnimations.ts'
+import type { ContentFiles } from '@faden/content/contentFiles'
+import type { PlatformDatabase } from './db/platform.ts'
+import { setUpSecurity, setUpSessions } from './auth.ts'
+import { CAMPAIGN_PREFIX, campaignScope } from './campaign/scope.ts'
+import { CampaignRegistry } from './services/campaignRegistry.ts'
+import { registerPlatformRoutes } from './routes/platform.ts'
 import { registerPlayerRoutes } from './routes/players.ts'
 import { registerMediaRoutes } from './routes/media.ts'
 import { registerContentRoutes } from './routes/content.ts'
 import { registerGameSocket } from './ws/gameSocket.ts'
-import { passwordHash } from './security.ts'
-import { type Me, setUpSecurity, setUpSessions } from './auth.ts'
-import { contentFromDatabase, checkContentChanges } from './services/contentStore.ts'
+
+export type { Change, Result, Connection } from './campaign/runtime.ts'
 
 export interface Options {
-  db: Database
-  /**
-   * Content at startup. If missing: from the database (E-141), which is how the server starts. Tests pass test data
-   * here; changes from the workshop always end up in the database.
-   */
-  content?: Content
-  /** Folder for uploaded music (E-75). Without it there is no music. */
-  musicDir?: string
-  /** Folder for images of the battle scene (E-81). */
-  imageDir?: string
-  /** Custom sound files (E-92), e.g. data/sounds. */
-  soundsDir?: string
-  /** Shared crit animations and their graphics. */
-  critAnimationsDir?: string
+  platform: PlatformDatabase
+  /** Where new campaigns get their folder (data/campaigns). */
+  campaignsDir: string
+  /** Code for the first setup (printed to the log at start). */
+  setupCode?: string
+  /** Content of the fantasy starter, already validated. */
+  starter?: ContentFiles
   /** Folder of the built web app (apps/web/dist); if it is missing, the server serves only the API. */
   webRoot?: string
   /** Always set cookies with "Secure" (behind HTTPS, e.g. Tailscale Funnel). */
@@ -59,155 +45,36 @@ export interface Options {
   heartbeatMs?: number
 }
 
-export interface Connection {
-  socket: WebSocket
-  me: Me
-}
-
-export type Change = { kind: ContentKind; id: string; data: unknown | null }
-export type Result = { ok: true } | { ok: false; code: number; error: string; problems?: string[] }
-
-/** Everything the routes and the WebSocket share: the app, the database, content, game state, sessions, connections, services. */
-export async function createContext(opt: Options) {
-  const { db } = opt
+/** The app plus the campaign registry (tests put campaigns with in-memory databases into it). */
+export async function createServer(opt: Options) {
   const app = Fastify({ logger: opt.logger ?? false, bodyLimit: 16 * 1024, trustProxy: opt.trustProxy ?? false })
-  /** The loaded content; replaced as a whole when the GM changes something. */
-  const store: { content: Content } = {
-    content:
-      opt.content ??
-      contentFromDatabase(db, (skipped) => {
-        for (const s of skipped) app.log.error({ kind: s.kind, id: s.id, problems: s.problems }, 'stored content does not load; left out until it is fixed')
-      }),
-  }
-
   await app.register(fastifyCookie)
   await app.register(fastifyRateLimit, { global: false })
   await app.register(fastifyWebsocket, { options: { maxPayload: 64 * 1024 } })
 
   const { foreignOrigin } = setUpSecurity(app, opt)
-  const { startSession, setSessionCookie, sessionId, meFrom, gmOnly } = setUpSessions(app, db, opt)
+  const sessions = setUpSessions(app, opt.platform, opt)
+  const registry = new CampaignRegistry(opt.platform, opt.campaignsDir, app.log)
+  app.addHook('onClose', async () => registry.close())
 
-  // ── Game state ───────────────────────────────────────────────────────────
-  const session = new GameSession(db, app.log)
-  const connections = new Set<Connection>()
+  registerPlatformRoutes(app, opt.platform, registry, sessions, { setupCode: opt.setupCode, starter: opt.starter })
 
-  /** State and log as this viewer may see them (projection.ts): players get no GM secrets. */
-  const stateFor = (me: Me) => projectStateFor(me, session.state, store.content)
-  const logFor = (me: Me) => projectLogFor(me, session.events, session.state, store.content).slice(-LOG_LENGTH)
-  const send = (v: Connection, msgText: unknown) => {
-    if (v.socket.readyState === v.socket.OPEN) v.socket.send(JSON.stringify(msgText))
-  }
-  const present = () => {
-    const online = new Map<string, string>()
-    for (const v of connections) online.set(v.me.id ?? 'gm', v.me.name)
-    return [...online.entries()].map(([id, name]) => ({ id, name }))
-  }
-  const playersFor = (me: Me) =>
-    db
-      .listPlayers()
-      .filter((s) => !s.revoked || me.role === 'gm')
-      .map((s) => ({ id: s.id, name: s.name, revoked: !!s.revoked }))
-  const sendPresence = () => {
-    for (const v of connections) send(v, { type: 'presence', online: present(), player: playersFor(v.me) })
-  }
-  const sendState = () => {
-    for (const v of connections) {
-      send(v, { type: 'state', state: stateFor(v.me), events: logFor(v.me) })
-    }
-  }
-
-  // ── Music (E-75 to E-77) ──────────────────────────────────────────────────
-  const musicData = () => (music ? { status: music.status, title: music.trackTitle(), now: Date.now() } : null)
-  const music = opt.musicDir
-    ? new MusicService(db, opt.musicDir, () => {
-        for (const v of connections) send(v, { type: 'music', music: musicData() })
+  const scope = campaignScope(registry, sessions)
+  await app.register(
+    async (campaign) => {
+      // Every campaign route needs a seat in the campaign; the WebSocket answers with a close code instead
+      campaign.addHook('preHandler', async (req, reply) => {
+        if ((req as { ws?: boolean }).ws) return
+        return scope.member(req, reply)
       })
-    : null
-  app.addHook('onClose', async () => music?.end())
+      registerPlayerRoutes(campaign, scope, opt.platform)
+      registerMediaRoutes(campaign, scope)
+      registerContentRoutes(campaign, scope)
+      registerGameSocket(campaign, scope, registry, { heartbeatMs: opt.heartbeatMs, foreignOrigin })
+    },
+    { prefix: CAMPAIGN_PREFIX },
+  )
 
-  // ── Images for the battle scene (E-81) ───────────────────────────────────────
-  const images = opt.imageDir
-    ? new ImageService(opt.imageDir, () => {
-        for (const v of connections) send(v, { type: 'images', images: images!.list() })
-      })
-    : null
-
-  // ── Content: maps and encounters (E-66, E-68) ───────────────────────────
-  const contentFor = (me: Me) => projectContentFor(me, session.state, store.content)
-  const sendContent = () => {
-    for (const v of connections) send(v, { type: 'content', content: contentFor(v.me) })
-  }
-  /**
-   * Validates all content with the changes (`daten: null` = delete). Only if everything fits are the
-   * files written and all connections given the new state.
-   */
-  /**
-   * Checks all content with the changes (`data: null` = delete). Only if everything fits are they stored
-   * and every connection gets the new content.
-   */
-  const changeContent = (changes: Change[], { atMost = 100, checkOnly = false } = {}): Result => {
-    const checked = checkContentChanges(store.content, session.state, changes, atMost)
-    if (!checked.ok) return checked
-    const isNew = checked.next
-    if (checkOnly) return { ok: true }
-    // Into the database (E-141): validated and normalized, all changes in one go
-    db.writeContent(changes.map(({ kind, id, data }) => ({ kind, id, data: data === null ? null : (isNew[kind] as ReadonlyMap<string, unknown>).get(id) })))
-    store.content = isNew
-    sendContent()
-    return { ok: true }
-  }
-
-  const sounds = opt.soundsDir
-    ? new SoundService(opt.soundsDir, () => {
-        for (const v of connections) send(v, { type: 'sounds' })
-      })
-    : null
-  const critAnimations = opt.critAnimationsDir
-    ? new CritAnimationService(opt.critAnimationsDir, () => {
-        for (const v of connections) send(v, { type: 'critAnimations', ...critAnimations!.answer() })
-      })
-    : null
-  return {
-    app,
-    db,
-    opt,
-    store,
-    session,
-    foreignOrigin,
-    startSession,
-    setSessionCookie,
-    sessionId,
-    meFrom,
-    gmOnly,
-    connections,
-    stateFor,
-    logFor,
-    send,
-    present,
-    playersFor,
-    sendPresence,
-    sendState,
-    musicData,
-    music,
-    images,
-    contentFor,
-    sendContent,
-    changeContent,
-    sounds,
-    critAnimations,
-  }
-}
-export type ServerContext = Awaited<ReturnType<typeof createContext>>
-
-export async function buildApp(opt: Options): Promise<FastifyInstance> {
-  const ctx = await createContext(opt)
-  const { app } = ctx
-  registerPlayerRoutes(ctx)
-  registerMediaRoutes(ctx)
-  registerContentRoutes(ctx)
-  registerGameSocket(ctx)
-
-  // ── Web app ────────────────────────────────────────────────────────────────
   if (opt.webRoot && existsSync(opt.webRoot)) {
     // wildcard: files are looked up per request, so a new build needs no restart
     await app.register(fastifyStatic, { root: opt.webRoot, wildcard: true })
@@ -219,12 +86,9 @@ export async function buildApp(opt: Options): Promise<FastifyInstance> {
       return reply.code(404).send({ error: 'Nicht gefunden.' })
     })
   }
-
-  return app
+  return { app, registry, sessions }
 }
 
-/** Set the GM password (command line or first start). */
-export async function setGmPassword(db: Database, password: string) {
-  if (password.length < 10) throw new Error('Das SL-Passwort braucht mindestens 10 Zeichen.')
-  db.setConfig(CONFIG.gmPassword, await passwordHash(password))
+export async function buildApp(opt: Options): Promise<FastifyInstance> {
+  return (await createServer(opt)).app
 }

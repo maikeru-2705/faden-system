@@ -10,7 +10,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Database } from './db/index.ts'
 import { migrateContentFiles } from './services/contentFolderImport.ts'
-import { startTestServer, type Message, type TestServer } from './test-utils.ts'
+import { C, startTestServer, type Message, type TestServer } from './test-utils.ts'
 
 type Units = Record<string, { x: number; y: number; hp: number; status?: string; use?: unknown; side: string }>
 
@@ -226,16 +226,16 @@ describe('editing content during a fight', () => {
     }
     const map = contentData.maps.find((k) => k.id === gameState.map)!
     const others = contentData.encounters.find((b) => b.id !== encounter)!
-    expect((await put(`/api/gm/maps/${map.id}`, map)).statusCode).toBe(409)
+    expect((await put(`${C}/gm/maps/${map.id}`, map)).statusCode).toBe(409)
     expect(
       (
         await put(
-          `/api/gm/encounters/${encounter}`,
+          `${C}/gm/encounters/${encounter}`,
           contentData.encounters.find((b) => b.id === encounter),
         )
       ).statusCode,
     ).toBe(409)
-    expect((await put(`/api/gm/encounters/${others.id}`, others)).statusCode).toBe(200)
+    expect((await put(`${C}/gm/encounters/${others.id}`, others)).statusCode).toBe(200)
   })
 })
 

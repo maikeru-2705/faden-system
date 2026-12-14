@@ -15,6 +15,8 @@ import { upcastContent } from './migrations/index.ts'
  * it starts empty or with whatever is in the database.
  */
 export const FIXTURES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../fixtures')
+/** Content of the fantasy starter a new campaign can begin with. */
+export const STARTER_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../starters/fantasy')
 
 export const CONTENT_KINDS = ['maps', 'encounters', 'scenes', 'abilities', 'combatArts', 'characters', 'enemies', 'categories'] as const
 export type ContentKind = (typeof CONTENT_KINDS)[number]

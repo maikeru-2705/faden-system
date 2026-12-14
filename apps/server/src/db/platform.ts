@@ -104,9 +104,12 @@ export class PlatformDatabase {
     }
   }
 
-  /** Runs `work` in one transaction: all of it or nothing. */
+  private depth = 0
+  /** Runs `work` in one transaction: all of it or nothing. Inside another transaction it simply joins it. */
   transaction<T>(work: () => T): T {
+    if (this.depth > 0) return work()
     this.db.exec('BEGIN')
+    this.depth++
     try {
       const result = work()
       this.db.exec('COMMIT')
@@ -114,6 +117,8 @@ export class PlatformDatabase {
     } catch (err) {
       this.db.exec('ROLLBACK')
       throw err
+    } finally {
+      this.depth--
     }
   }
 
@@ -185,6 +190,12 @@ export class PlatformDatabase {
       .prepare('UPDATE campaigns SET name = ?, description = ?, archived = ? WHERE id = ?')
       .run(p.name ?? old.name, p.description ?? old.description, p.archived === undefined ? old.archived : p.archived ? 1 : 0, id)
     return true
+  }
+  /** Campaigns nobody leads yet (the campaign of an install from before the platform, until the first setup). */
+  campaignsWithoutGm(): CampaignRow[] {
+    return this.db
+      .prepare("SELECT * FROM campaigns c WHERE NOT EXISTS (SELECT 1 FROM memberships m WHERE m.campaign_id = c.id AND m.role = 'gm') ORDER BY created")
+      .all() as unknown as CampaignRow[]
   }
   /** The campaigns an account belongs to, with its role there. */
   campaignsOf(accountId: string): Array<CampaignRow & { role: CampaignRole; player_id: string | null }> {

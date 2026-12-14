@@ -22,8 +22,9 @@
     "sheets": "tsx scripts/sheets.ts",
     "calculator": "tsx scripts/calculator.ts",
     "server": "tsx apps/server/src/main.ts",
-    "gm-password": "tsx apps/server/src/gmPassword.ts",
-    "sl-passwort": "tsx apps/server/src/gmPassword.ts",
+    "reset-password": "tsx apps/server/src/resetPassword.ts",
+    "gm-password": "tsx apps/server/src/resetPassword.ts",
+    "sl-passwort": "tsx apps/server/src/resetPassword.ts",
     "web:dev": "vite --config apps/web/vite.config.ts",
     "web:build": "vite build --config apps/web/vite.config.ts",
     "start": "npm run web:build && npm run server"

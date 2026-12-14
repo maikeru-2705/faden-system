@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import { createRequire } from 'node:module'
 import type { FastifyInstance } from 'fastify'
 import { CONTENT_KINDS, loadContentFiles, FIXTURES_DIR } from '@faden/content/contentFiles'
-import { buildApp, setGmPassword } from '../app.ts'
+import { C, createTestApp } from '../test-utils.ts'
 import { Database } from '../db/index.ts'
 import { migrateContentFiles } from './contentFolderImport.ts'
 import { COOKIE } from '../auth.ts'
@@ -13,7 +13,6 @@ import { COOKIE } from '../auth.ts'
 /** German (version 1) content samples, kept for the migration tests. */
 const V1_DIR = join(dirname(createRequire(import.meta.url).resolve('@faden/content/migrations')), 'v1')
 
-const PASSWORD = 'ein-sicheres-sl-passwort'
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(200, 3)])
 const open: FastifyInstance[] = []
 afterEach(async () => {
@@ -25,10 +24,10 @@ const fixturesInDb = (db: Database) => {
   db.writeContent(CONTENT_KINDS.flatMap((kind) => (t[kind] as Array<{ id: string }>).map((x) => ({ kind, id: x.id, data: x }))))
 }
 async function round(db: Database, imageDir?: string) {
-  await setGmPassword(db, PASSWORD)
-  const app = await buildApp({ db, ...(imageDir ? { imageDir } : {}) })
+  const t = await createTestApp({ db, ...(imageDir ? { imageDir } : {}) })
+  const app = t.app
   open.push(app)
-  const r = await app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: PASSWORD } })
+  const r = await t.gmLogin()
   const gm = `${COOKIE}=${r.cookies.find((c) => c.name === COOKIE)!.value}`
   return { app, gm }
 }
@@ -39,13 +38,13 @@ describe('Content in the database (E-141)', () => {
     const db1 = new Database(path)
     const { app, gm } = await round(db1)
     const map = { name: 'Wiese', legend: { '.': 'ebene' }, rows: ['..', '..'], zones: [], description: '' }
-    expect((await app.inject({ method: 'PUT', url: '/api/gm/maps/wiese', payload: map, headers: { cookie: gm } })).statusCode).toBe(200)
+    expect((await app.inject({ method: 'PUT', url: C + '/gm/maps/wiese', payload: map, headers: { cookie: gm } })).statusCode).toBe(200)
     await app.close()
     open.length = 0
     db1.db.close()
     const db2 = new Database(path)
     const { app: app2, gm: gm2 } = await round(db2)
-    const r = await app2.inject({ method: 'POST', url: '/api/gm/content/export', payload: {}, headers: { cookie: gm2 } })
+    const r = await app2.inject({ method: 'POST', url: C + '/gm/content/export', payload: {}, headers: { cookie: gm2 } })
     expect(r.json().content.maps.map((k: { id: string }) => k.id)).toEqual(['wiese'])
     expect(r.json().content.characters).toEqual([])
     db2.db.close()
@@ -60,15 +59,15 @@ describe('Exchange: export and import (E-141)', () => {
     fixturesInDb(dbA)
     const a = await round(dbA, sourceImages)
     expect(
-      (await a.app.inject({ method: 'PUT', url: '/api/gm/images/karte_traeumergaerten', payload: PNG, headers: { cookie: a.gm, 'content-type': 'image/png' } }))
+      (await a.app.inject({ method: 'PUT', url: C + '/gm/images/karte_traeumergaerten', payload: PNG, headers: { cookie: a.gm, 'content-type': 'image/png' } }))
         .statusCode,
     ).toBe(200)
 
     // Only the player side may not
-    expect((await a.app.inject({ method: 'POST', url: '/api/gm/content/export', payload: {} })).statusCode).toBe(401)
+    expect((await a.app.inject({ method: 'POST', url: C + '/gm/content/export', payload: {} })).statusCode).toBe(401)
     const ex = await a.app.inject({
       method: 'POST',
-      url: '/api/gm/content/export',
+      url: C + '/gm/content/export',
       payload: { selection: [{ kind: 'encounters', id: 'oneshot_akt1_geschriebene' }], images: true },
       headers: { cookie: a.gm },
     })
@@ -85,7 +84,7 @@ describe('Exchange: export and import (E-141)', () => {
 
     // Into an empty game
     const b = await round(new Database(':memory:'), targetImages)
-    const imp = (payload: object) => b.app.inject({ method: 'POST', url: '/api/gm/content/import', payload, headers: { cookie: b.gm } })
+    const imp = (payload: object) => b.app.inject({ method: 'POST', url: C + '/gm/content/import', payload, headers: { cookie: b.gm } })
     expect((await imp({ file: { format: 'etwas' } })).statusCode).toBe(400)
     const preview = (await imp({ file })).json()
     expect(preview.preview.every((v: { status: string }) => v.status === 'new')).toBe(true)
@@ -108,7 +107,7 @@ describe('Exchange: export and import (E-141)', () => {
     expect(v2.preview.find((v: { id: string }) => v.id === 'traeumergaerten').status).toBe('existing')
     expect(v2.selection).toEqual([])
     expect((await imp({ file: changed, take: true, selection: ['maps:traeumergaerten'] })).statusCode).toBe(200)
-    const laterOn = (await b.app.inject({ method: 'POST', url: '/api/gm/content/export', payload: {}, headers: { cookie: b.gm } })).json()
+    const laterOn = (await b.app.inject({ method: 'POST', url: C + '/gm/content/export', payload: {}, headers: { cookie: b.gm } })).json()
     expect(laterOn.content.maps[0].name).toBe('Andere Gärten')
 
     // Invalid items are not imported
@@ -126,14 +125,14 @@ describe('Exchange: export and import (E-141)', () => {
       for (const f of readdirSync(join(V1_DIR, dir))) old[dir].push(JSON.parse(readFileSync(join(V1_DIR, dir, f), 'utf8')))
     const b = await round(new Database(':memory:'))
     const file = { format: 'faden-inhalte', version: 1, created: '2026-01-01T00:00:00Z', content: old }
-    const r = (await b.app.inject({ method: 'POST', url: '/api/gm/content/import', payload: { file }, headers: { cookie: b.gm } })).json()
+    const r = (await b.app.inject({ method: 'POST', url: C + '/gm/content/import', payload: { file }, headers: { cookie: b.gm } })).json()
     expect(r.check).toMatchObject({ ok: true })
     expect(r.preview).toHaveLength(Object.values(old).flat().length)
-    expect((await b.app.inject({ method: 'POST', url: '/api/gm/content/import', payload: { file, take: true }, headers: { cookie: b.gm } })).statusCode).toBe(
+    expect((await b.app.inject({ method: 'POST', url: C + '/gm/content/import', payload: { file, take: true }, headers: { cookie: b.gm } })).statusCode).toBe(
       200,
     )
     const fixtures = loadContentFiles()
-    const ex = (await b.app.inject({ method: 'POST', url: '/api/gm/content/export', payload: {}, headers: { cookie: b.gm } })).json()
+    const ex = (await b.app.inject({ method: 'POST', url: C + '/gm/content/export', payload: {}, headers: { cookie: b.gm } })).json()
     expect(ex.version).toBe(2)
     expect(ex.content.enemies).toEqual(fixtures.enemies.filter((x) => ex.content.enemies.some((y: { id: string }) => y.id === (x as { id: string }).id)))
     expect(ex.content.maps.map((x: { id: string }) => x.id)).toEqual(['kammer_unterbruecke', 'traeumergaerten'])

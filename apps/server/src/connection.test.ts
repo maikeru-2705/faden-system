@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { WebSocket } from 'ws'
-import { startTestServer, type TestServer } from './test-utils.ts'
+import { startTestServer, wsUrl, type TestServer } from './test-utils.ts'
 
 let server: TestServer | undefined
 afterEach(async () => {
@@ -15,7 +15,7 @@ describe('connection health', () => {
   it('drops a connection that stops answering pings, keeps a healthy one', async () => {
     server = await startTestServer(undefined, { heartbeatMs: 250 })
     const cookie = await server.gmLogin()
-    const url = server.base.replace('http', 'ws') + '/ws'
+    const url = wsUrl(server.base)
     // A client whose network went away: it never answers the server's pings
     // autoPong exists in ws 8.17+, the installed @types/ws predates it
     const deadOptions = { headers: { cookie }, autoPong: false }
@@ -43,7 +43,7 @@ describe('connection health', () => {
   it('rate limits per client behind a trusted proxy, not for everyone at once', async () => {
     server = await startTestServer(undefined, { trustProxy: 'loopback' })
     const login = (ip: string) =>
-      server!.app.inject({ method: 'POST', url: '/api/gm/login', payload: { password: 'falsch' }, headers: { 'x-forwarded-for': ip } })
+      server!.app.inject({ method: 'POST', url: '/api/login', payload: { name: 'Spielleitung', password: 'falsch' }, headers: { 'x-forwarded-for': ip } })
     for (let i = 0; i < 8; i++) expect((await login('203.0.113.7')).statusCode).toBe(401)
     expect((await login('203.0.113.7')).statusCode).toBe(429)
     // Another player behind the same proxy is not locked out

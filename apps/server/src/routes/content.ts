@@ -11,12 +11,15 @@ import { allEntries, displayName, readExchange, imageKey, dataUrlBytes, exportCo
 import { MAX_IMAGE_BYTES } from '../services/images.ts'
 import { Readable } from 'node:stream'
 
-import { type ServerContext, type Result, type Change } from '../app.ts'
+import type { FastifyInstance } from 'fastify'
+import type { CampaignScope } from '../campaign/scope.ts'
+import type { Result, Change } from '../campaign/runtime.ts'
 
-export function registerContentRoutes(ctx: ServerContext) {
-  const { app, db, store, session, gmOnly, images, changeContent } = ctx
+export function registerContentRoutes(app: FastifyInstance, c: CampaignScope) {
+  const { gmOnly } = c
   // ── Backup (E-101) ───────────────────────────────────────────────────────
-  app.get('/api/gm/backup', { preHandler: gmOnly }, async (_req, reply) => {
+  app.get('/gm/backup', { preHandler: gmOnly }, async (req, reply) => {
+    const { db } = c.rt(req)
     const dir = mkdtempSync(join(tmpdir(), 'faden-sicherung-'))
     const file = join(dir, 'faden.db')
     db.backup(file)
@@ -36,13 +39,15 @@ export function registerContentRoutes(ctx: ServerContext) {
     e.ok ? { ok: true } : reply.code(e.code).send({ error: e.error, ...(e.problems ? { problems: e.problems } : {}) })
 
   /** Several changes at once, e.g. enlarge a map and shift its encounters along with it. */
-  app.post('/api/gm/content', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
+  app.post('/gm/content', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
+    const { changeContent } = c.rt(req)
     const { changes } = (req.body ?? {}) as { changes?: unknown }
     if (!Array.isArray(changes)) return reply.code(400).send({ error: 'aenderungen fehlt.' })
     return answer(reply, changeContent(changes as Change[]))
   })
   // ── Exchange (E-141): export as a file, import with preview ─────────────────
-  app.post('/api/gm/content/export', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
+  app.post('/gm/content/export', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
+    const { store, images } = c.rt(req)
     const { selection, images: withImages } = (req.body ?? {}) as { selection?: unknown; images?: unknown }
     const selected = Array.isArray(selection)
       ? (selection as Entry[]).filter((e) => e && (CONTENT_KINDS as readonly string[]).includes(e.kind) && typeof e.id === 'string')
@@ -65,7 +70,8 @@ export function registerContentRoutes(ctx: ServerContext) {
    * Import: first "pruefen" (preview: new, existing, unchanged; validated as when saving), then "uebernehmen"
    * with the selection. Existing items are replaced only if selected. Images come with their entries.
    */
-  app.post('/api/gm/content/import', { bodyLimit: 200 * 1024 * 1024, preHandler: gmOnly }, async (req, reply) => {
+  app.post('/gm/content/import', { bodyLimit: 200 * 1024 * 1024, preHandler: gmOnly }, async (req, reply) => {
+    const { store, images, changeContent } = c.rt(req)
     const { file, take, selection } = (req.body ?? {}) as { file?: unknown; take?: unknown; selection?: unknown }
     const read = readExchange(file)
     if (typeof read === 'string') return reply.code(400).send({ error: read })
@@ -101,11 +107,13 @@ export function registerContentRoutes(ctx: ServerContext) {
         }
     return { ok: true, taken: changes.length, imageError: error }
   })
-  app.put('/api/gm/maps/:id', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
+  app.put('/gm/maps/:id', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
+    const { changeContent } = c.rt(req)
     const { id } = req.params as { id: string }
     return answer(reply, changeContent([{ kind: 'maps', id, data: req.body ?? {} }]))
   })
-  app.delete('/api/gm/maps/:id', { preHandler: gmOnly }, async (req, reply) => {
+  app.delete('/gm/maps/:id', { preHandler: gmOnly }, async (req, reply) => {
+    const { store, session, changeContent } = c.rt(req)
     const { id } = req.params as { id: string }
     if (!store.content.maps.has(id)) return reply.code(404).send({ error: 'Karte nicht gefunden.' })
     if (session.state.map === id) return reply.code(409).send({ error: 'Auf dieser Karte läuft gerade eine Begegnung.' })
@@ -113,20 +121,24 @@ export function registerContentRoutes(ctx: ServerContext) {
     if (user.length > 0) return reply.code(409).send({ error: `Diese Karte nutzen noch: ${user.join(', ')}.` })
     return answer(reply, changeContent([{ kind: 'maps', id, data: null }]))
   })
-  app.put('/api/gm/scenes/:id', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
+  app.put('/gm/scenes/:id', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
+    const { changeContent } = c.rt(req)
     const { id } = req.params as { id: string }
     return answer(reply, changeContent([{ kind: 'scenes', id, data: req.body ?? {} }]))
   })
-  app.delete('/api/gm/scenes/:id', { preHandler: gmOnly }, async (req, reply) => {
+  app.delete('/gm/scenes/:id', { preHandler: gmOnly }, async (req, reply) => {
+    const { store, changeContent } = c.rt(req)
     const { id } = req.params as { id: string }
     if (!store.content.scenes.has(id)) return reply.code(404).send({ error: 'Szene nicht gefunden.' })
     return answer(reply, changeContent([{ kind: 'scenes', id, data: null }]))
   })
-  app.put('/api/gm/encounters/:id', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
+  app.put('/gm/encounters/:id', { ...LARGE, preHandler: gmOnly }, async (req, reply) => {
+    const { changeContent } = c.rt(req)
     const { id } = req.params as { id: string }
     return answer(reply, changeContent([{ kind: 'encounters', id, data: req.body ?? {} }]))
   })
-  app.delete('/api/gm/encounters/:id', { preHandler: gmOnly }, async (req, reply) => {
+  app.delete('/gm/encounters/:id', { preHandler: gmOnly }, async (req, reply) => {
+    const { store, session, changeContent } = c.rt(req)
     const { id } = req.params as { id: string }
     if (!store.content.encounters.has(id)) return reply.code(404).send({ error: 'Begegnung nicht gefunden.' })
     if (session.state.encounter === id) return reply.code(409).send({ error: 'Diese Begegnung läuft gerade.' })

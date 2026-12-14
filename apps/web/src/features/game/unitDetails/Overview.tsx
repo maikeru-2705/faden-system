@@ -7,6 +7,7 @@ import { STAT_EXPLANATION, explanation } from '../../../lib/explanations.ts'
 import { STAT_LABEL } from '../../characters/sheetData.ts'
 import { effectList, abilitiesOf, classAndLevel, vz } from './model.ts'
 import { weaponRow, ranksOfUnit, movementRanksOfUnit, abilityRow, effectRow } from './rows.tsx'
+import { Help } from '../../../components/Help.tsx'
 
 // ── Page 1: Overview ───────────────────────────────────────────────────────
 export function Overview({
@@ -77,7 +78,9 @@ export function Overview({
   return (
     <div className="details-raster">
       <section>
-        <h3>Statuswerte</h3>
+        <h3>
+          Statuswerte <Help align="start">Farbige Zahlen: was gerade dazukommt oder fehlt (Gelände, Auren, Zustände).</Help>
+        </h3>
         <ul className="status-bar">
           {stats.map((w) => {
             const d = w.value - w.reason
@@ -123,11 +126,11 @@ export function Overview({
             <Icon name={weapon.spell ? 'spell' : 'attack'} />
             <div>
               <strong>{weapon.name}</strong>
-              <span className="hint">{weaponRow(c, e, weapon.id)}</span>
+              <span className="muted">{weaponRow(c, e, weapon.id)}</span>
             </div>
           </div>
         ) : (
-          <p className="hint">Nichts.</p>
+          <p className="muted">Nichts.</p>
         )}
         <h3>Inventar</h3>
         <ul className="details-list">
@@ -136,10 +139,10 @@ export function Overview({
               <strong>{x.name}</strong>
               {x.active && <span className="badge">ausgerüstet</span>}
               {x.talisman && <span className="badge">getragen</span>}
-              <span className="hint">{x.info}</span>
+              <span className="muted">{x.info}</span>
             </li>
           ))}
-          {inventory.length === 0 && <li className="hint">Leer.</li>}
+          {inventory.length === 0 && <li className="muted">Leer.</li>}
         </ul>
       </section>
 
@@ -180,7 +183,7 @@ export function Overview({
           </>
         )}
         <h3>Individuelle Fähigkeit</h3>
-        {personal.length ? <ul className="details-list">{personal.map((x) => abilityRow(x))}</ul> : <p className="hint">Keine.</p>}
+        {personal.length ? <ul className="details-list">{personal.map((x) => abilityRow(x))}</ul> : <p className="muted">Keine.</p>}
         {line.length > 0 && (
           <ul className="line-list">
             {line.map((l) => {
@@ -190,27 +193,26 @@ export function Overview({
               return (
                 <li key={l.id} className={learned ? 'learned' : 'locked'} title={x.description}>
                   <span className="badge">Stufe {l.startAt}</span> <strong>{x.name}</strong>
-                  {an ? <span className="badge good">ausgerüstet</span> : learned ? null : <span className="hint small"> noch nicht gelernt</span>}
-                  <span className="hint">{x.description}</span>
+                  {an ? <span className="badge good">ausgerüstet</span> : learned ? null : <span className="muted small"> noch nicht gelernt</span>}
+                  <span className="muted">{x.description}</span>
                 </li>
               )
             })}
           </ul>
         )}
         <h3>Ausgerüstete Fähigkeiten</h3>
-        {rest.length ? <ul className="details-list">{rest.map((x) => abilityRow(x))}</ul> : <p className="hint">Keine.</p>}
+        {rest.length ? <ul className="details-list">{rest.map((x) => abilityRow(x))}</ul> : <p className="muted">Keine.</p>}
       </section>
 
       <section className="details-state">
         <div>
           <h3>Stärkungen</h3>
-          {good.length === 0 ? <p className="hint">Keine.</p> : <ul className="details-list">{good.map((w) => effectRow(w))}</ul>}
+          {good.length === 0 ? <p className="muted">Keine.</p> : <ul className="details-list">{good.map((w) => effectRow(w))}</ul>}
         </div>
         <div>
           <h3>Schwächungen</h3>
-          {bad.length === 0 ? <p className="hint">Keine.</p> : <ul className="details-list">{bad.map((w) => effectRow(w))}</ul>}
+          {bad.length === 0 ? <p className="muted">Keine.</p> : <ul className="details-list">{bad.map((w) => effectRow(w))}</ul>}
         </div>
-        <p className="hint small">Farbige Zahlen: was gerade dazukommt oder fehlt (Gelände, Auren, Zustände).</p>
       </section>
     </div>
   )

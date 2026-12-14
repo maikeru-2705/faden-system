@@ -15,6 +15,7 @@ import {
 import { api } from '../../lib/api.ts'
 import { content } from '../../lib/content.ts'
 import { CritPreview, isThrown } from './CritAnimation.tsx'
+import { Help } from '../../components/Help.tsx'
 
 const STYLE_NAME: Record<CritStyle, string> = {
   slash: 'Schlag / Klingenschwung',
@@ -158,9 +159,9 @@ export function CritAnimationsEditor() {
   const imageAction = (preset: CritPreset, target: 'type' | 'weapon') => (
     <div className="crit-image-action">
       {preset.imageId ? (
-        <span className="hint small">{images.find((image) => image.id === preset.imageId) ? 'Eigenes Waffenbild aktiv' : 'Waffenbild wird geladen …'}</span>
+        <span className="muted small">{images.find((image) => image.id === preset.imageId) ? 'Eigenes Waffenbild aktiv' : 'Waffenbild wird geladen …'}</span>
       ) : (
-        <span className="hint small">Ohne Waffenbild (nur die Bewegung)</span>
+        <span className="muted small">Ohne Waffenbild (nur die Bewegung)</span>
       )}
       <button
         type="button"
@@ -195,7 +196,7 @@ export function CritAnimationsEditor() {
     return (
       <fieldset className="crit-placement" onFocus={() => setPreview((v) => (v.target === target ? v : { target, id: 0 }))}>
         <legend>
-          Lage in der Hand <span className="hint small">(Griff auf den pinken Drehpunkt legen, Klinge nach oben)</span>
+          Lage in der Hand <span className="muted small">(Griff auf den pinken Drehpunkt legen, Klinge nach oben)</span>
         </legend>
         {(Object.keys(PLACEMENT_NAME) as Array<keyof CritImagePlacement>).map((k) => (
           <label key={k} className="crit-placement-slider">
@@ -210,7 +211,7 @@ export function CritAnimationsEditor() {
                 setPreset(target, { ...preset, imagePlacement: { ...placement, [k]: k === 'y' ? -Number(ev.target.value) : Number(ev.target.value) } })
               }
             />
-            <span className="hint small">
+            <span className="muted small">
               {k === 'y' ? -placement.y : placement[k]}
               {PLACEMENT_NAME[k][1]}
             </span>
@@ -345,7 +346,7 @@ export function CritAnimationsEditor() {
           <button type="button" className="primary" disabled={saving || loading} onClick={() => void save()}>
             {saving ? 'Wird veröffentlicht …' : 'Krit-Presets für alle speichern'}
           </button>
-          <p className="hint small">Waffenbilder: PNG/JPEG/WebP/GIF, bis 8 MB. JPEG enthält keine Transparenz; Schachbrettmuster sind Teil des Bilds.</p>
+          <Help align="start">Waffenbilder: PNG/JPEG/WebP/GIF, bis 8 MB. JPEG enthält keine Transparenz; Schachbrettmuster sind Teil des Bilds.</Help>
         </>
       )}
     </section>

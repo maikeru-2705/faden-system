@@ -27,6 +27,8 @@ import { CharacterList } from './CharacterList.tsx'
 import { EntryHeader, ValidationList } from './EntryHeader.tsx'
 import { useDraftValidation } from './useDraftValidation.ts'
 import { errorNotice, NoticeView, type Notice } from '../Notice.tsx'
+import { Help } from '../../../components/Help.tsx'
+import { EmptyState } from '../../../components/EmptyState.tsx'
 
 export function CharactersEditor({
   contentVersion,
@@ -183,14 +185,14 @@ export function CharactersEditor({
         </section>
       ) : !current ? (
         <section className="panel characters-workshop-empty">
-          <p className="hint">
-            Links eine Figur oder Gegnervorlage wählen, oder mit <strong>+</strong> neben einer Kategorie etwas Neues anlegen. Kategorien legst du unten mit „+
-            Kategorie“ an; das Zahnrad ändert Name, Farbe und Reihenfolge.
-          </p>
-          <p className="hint">
-            <strong>Figuren</strong> (Erben, Begleiter, NSCs) sind einzelne Personen mit fester Stufe und Inventar. <strong>Gegnervorlagen</strong> wachsen mit
-            der Stufe und können beliebig oft in Begegnungen stehen.
-          </p>
+          <EmptyState icon="characters">
+            Links eine Figur oder Gegnervorlage wählen, oder mit <strong>+</strong> neben einer Kategorie etwas Neues anlegen.{' '}
+            <Help>
+              <strong>Figuren</strong> (Erben, Begleiter, NSCs) sind einzelne Personen mit fester Stufe und Inventar. <strong>Gegnervorlagen</strong> wachsen
+              mit der Stufe und können beliebig oft in Begegnungen stehen. Kategorien legst du unten mit „+ Kategorie“ an; das Zahnrad ändert Name, Farbe und
+              Reihenfolge.
+            </Help>
+          </EmptyState>
         </section>
       ) : (
         <>
@@ -215,11 +217,11 @@ export function CharactersEditor({
             {kind === 'characters' && character && shown !== 'game' && <HeirForm f={character} setF={setCharacter} section={shown} />}
             {kind === 'characters' && character && shown === 'game' && (
               <div className="workshop-in-game">
-                <p className="hint small">
+                <Help align="start">
                   Der Bogen im laufenden Spiel: Hier belegst du Fähigkeiten und Techniken (im Lager), verleihst und entziehst. Änderungen gelten sofort, ohne
                   Speichern.
                   {changed && ' Ungespeicherte Änderungen oben gelten hier noch nicht.'}
-                </p>
+                </Help>
                 <HeirSheet
                   key={character.id}
                   c={contentFor(gameState)}

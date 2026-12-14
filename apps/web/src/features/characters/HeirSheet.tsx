@@ -133,7 +133,7 @@ export function HeirSheet({ c, state: gameState, id, isGm, playing, playerName, 
                 <span>
                   <strong>{x.name}</strong>
                   <br />
-                  <span className="hint">{x.info}</span>
+                  <span className="muted">{x.info}</span>
                 </span>
               </li>
             ))}

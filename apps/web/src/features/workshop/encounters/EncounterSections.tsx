@@ -2,6 +2,7 @@
 import type { Encounter, GameMap } from '@faden/content'
 import type { ReactNode } from 'react'
 import type { MusicData } from '../../../lib/useGame.ts'
+import { Help } from '../../../components/Help.tsx'
 
 export function StartZones({ b, map, change }: { b: Encounter; map: GameMap | undefined; change: (f: (b: Encounter) => Encounter, step?: boolean) => void }) {
   return (
@@ -46,10 +47,10 @@ export function BriefingAndMusic({
 }) {
   return (
     <section className="panel">
-      <h2>Zielansage und Musik</h2>
-      <p className="hint small">
-        Nach der Aufstellung sehen alle eine Ansage mit Sieg (aus den Bedingungen oben) und Niederlage. Wer sie schließt, startet die Musik.
-      </p>
+      <h2>
+        Zielansage und Musik{' '}
+        <Help>Nach der Aufstellung sehen alle eine Ansage mit Sieg (aus den Bedingungen oben) und Niederlage. Wer sie schließt, startet die Musik.</Help>
+      </h2>
       <label>
         Niederlage (eine pro Zeile; leer = „Alle eure Figuren fallen.“)
         <textarea

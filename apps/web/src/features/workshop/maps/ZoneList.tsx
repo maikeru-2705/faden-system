@@ -51,7 +51,7 @@ export function ZoneList({
             >
               <span className="color-sample" style={{ background: ZONE_COLOR[zz.kind] }} />
               {zz.name}{' '}
-              <span className="hint">
+              <span className="muted">
                 ({ZONE_KINDS.find(([a]) => a === zz.kind)?.[1]}, {zz.tiles.length} Felder)
               </span>
             </button>

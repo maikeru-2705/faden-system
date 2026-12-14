@@ -297,8 +297,8 @@ export function Abilities({
     <section className="panel abilities-panel">
       <div className="ability-header">
         <h2>Fähigkeiten und Kampftechniken</h2>
-        {canChoose && !choice && <span className="hint">Karte anklicken zum Aus- oder Ablegen.</span>}
-        {may && !canChoose && <span className="hint">Ausrüsten geht im Lager.</span>}
+        {canChoose && !choice && <span className="muted">Karte anklicken zum Aus- oder Ablegen.</span>}
+        {may && !canChoose && <span className="muted">Ausrüsten geht im Lager.</span>}
       </div>
       <h3>Immer aktiv</h3>
       <ul className="ability-grid ability-always">
@@ -397,7 +397,7 @@ function Inventory({
               <strong>{x.name}</strong>
               {i === 0 && ' (ausgerüstet)'}
               <br />
-              <span className="hint">{x.info}</span>
+              <span className="muted">{x.info}</span>
             </span>
             {may && camp && (
               <span className="button-row">
@@ -412,7 +412,7 @@ function Inventory({
       </ul>
       <h2>Konvoi der Gruppe ({gameState.konvoi.length})</h2>
       {gameState.konvoi.length === 0 ? (
-        <p className="hint">Leer.</p>
+        <p className="muted">Leer.</p>
       ) : (
         <ul className="list small">
           {gameState.konvoi.map((id, i) => (
@@ -483,7 +483,7 @@ function ClassChange({ c, f, may, camp, isGm, off }: { c: Content; f: CharacterS
                     >
                       {k.name}
                     </button>
-                    <span className="hint">{k.id === f.classId ? 'aktuell' : free.free ? 'frei' : free.reason}</span>
+                    <span className="muted">{k.id === f.classId ? 'aktuell' : free.free ? 'frei' : free.reason}</span>
                   </li>
                 )
               })}

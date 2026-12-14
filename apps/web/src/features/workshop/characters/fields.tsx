@@ -18,7 +18,7 @@ export function Tile({ title: trackTitle, children, wide, help: helpText }: { ti
     <label className={wide ? 'wide' : ''}>
       {trackTitle}
       {children}
-      {helpText && <span className="hint small">{helpText}</span>}
+      {helpText && <span className="muted small">{helpText}</span>}
     </label>
   )
 }

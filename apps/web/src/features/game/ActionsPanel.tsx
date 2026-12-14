@@ -46,7 +46,7 @@ export function ActionsPanel({ state: gameState, e, may, execute }: Props) {
                 Absetzen auf [{x}, {y}]
               </button>
             ))}
-            {dropTiles.length === 0 && <span className="hint">Kein freies Nachbarfeld.</span>}
+            {dropTiles.length === 0 && <span className="muted">Kein freies Nachbarfeld.</span>}
           </div>
         </div>
       )}
@@ -62,7 +62,7 @@ export function ActionsPanel({ state: gameState, e, may, execute }: Props) {
                 <li key={`${id}${i}`} className="item">
                   <span title={g!.description}>
                     {g!.name}{' '}
-                    <span className="hint">
+                    <span className="muted">
                       ({rest}/{g!.charges})
                     </span>
                   </span>
@@ -143,14 +143,14 @@ export function ActionsPanel({ state: gameState, e, may, execute }: Props) {
                   <strong>{a.name}</strong>
                   {a.locked && <span className="badge">{a.locked}</span>}
                   <br />
-                  <span className="hint">{content.abilities.get(a.id)?.description}</span>
+                  <span className="muted">{content.abilities.get(a.id)?.description}</span>
                 </div>
                 {a.targets === 'self' ? (
                   <button disabled={!may || !!a.locked} onClick={() => execute({ type: 'use_ability', id: e.id, ability: a.id })}>
                     Einsetzen
                   </button>
                 ) : a.targets.length === 0 ? (
-                  <span className="hint">kein Ziel in Reichweite</span>
+                  <span className="muted">kein Ziel in Reichweite</span>
                 ) : (
                   <div className="button-row">
                     {a.targets.map((z) => (
@@ -266,7 +266,7 @@ function AbilityButton({
       <div>
         <strong>{f?.name ?? ability}</strong>
         <br />
-        <span className="hint">{f?.description}</span>
+        <span className="muted">{f?.description}</span>
       </div>
       <div className="line-row">
         <select value={target} onChange={(ev) => setTarget(ev.target.value)} aria-label={`Ziel für ${f?.name}`}>

@@ -9,7 +9,7 @@ export function abilityRow(x: { id: string; name: string; source: string; text: 
     <li key={x.id}>
       <strong>{x.name}</strong> <span className="badge">{SOURCE_NAME[x.source] ?? x.source}</span>
       {x.use && <span className="badge">{x.use}</span>}
-      <span className="hint">{x.text}</span>
+      <span className="muted">{x.text}</span>
     </li>
   )
 }
@@ -51,7 +51,7 @@ export function effectRow(w: EffectDef) {
     <li key={w.name + w.text} title={w.tooltip}>
       <strong className={w.good ? 'good' : 'bad'}>{w.name}</strong>
       {w.duration && <span className="badge">{w.duration}</span>}
-      <span className="hint">{w.text}</span>
+      <span className="muted">{w.text}</span>
       {w.levels && (
         <ol className="levels-list">
           {w.levels.map((s) => (

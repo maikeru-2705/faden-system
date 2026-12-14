@@ -2,6 +2,7 @@
 import { type UnitState, type GameState, type Command, gambitAnnounceable, openEnemies, enemySuggestion, victoryState } from '@faden/game'
 import { useState } from 'react'
 import { content, contentFor } from '../../../lib/content.ts'
+import { Help } from '../../../components/Help.tsx'
 
 /** Circles of a barrier (E-124): display, release seals (the turn), break a circle (a spoken sentence). */
 export function BarrierTool({ e, state: gameState, execute }: { e: UnitState; state: GameState; execute: (b: Command) => Promise<void> | void }) {
@@ -16,7 +17,7 @@ export function BarrierTool({ e, state: gameState, execute }: { e: UnitState; st
         {Array.from({ length: total }, (_, i) => (
           <span key={i} className={`circle ${i >= b.circles ? 'broken' : b.sealed ? 'sealed' : ''}`} />
         ))}
-        <span className="hint small">{b.sealed ? 'versiegelt – Treffer bewirken nichts' : `äußerer Kreis ${b.points}/${b.max}`}</span>
+        <span className="muted small">{b.sealed ? 'versiegelt – Treffer bewirken nichts' : `äußerer Kreis ${b.points}/${b.max}`}</span>
       </div>
       <div className="button-row">
         {b.sealed && <button onClick={() => execute({ type: 'open_barrier', id: e.id })}>Siegel lösen (die Wende)</button>}
@@ -124,7 +125,7 @@ export function EnemyTurn({ state: gameState, execute }: { state: GameState; exe
                 <strong>{e.name}</strong>
                 {v && (v.tile[0] !== e.x || v.tile[1] !== e.y) ? ` → [${v.tile[0]}, ${v.tile[1]}]` : ''}
                 <br />
-                <span className="hint">{v?.text ?? '–'}</span>
+                <span className="muted">{v?.text ?? '–'}</span>
               </span>
               <button disabled={running || !v} onClick={() => go({ type: 'enemy_turn', id: e.id })}>
                 Ausführen
@@ -218,13 +219,13 @@ export function Reinforcement({ state: gameState, execute }: { state: GameState;
   if (waitingOnes.length === 0) return null
   return (
     <div>
-      <p className="hint">Verstärkung: ohne Bedingung kommt sie von selbst zu Beginn der Gegnerphase ihrer Runde; mit Bedingung lässt du sie erscheinen.</p>
+      <Help align="start">Verstärkung: ohne Bedingung kommt sie von selbst zu Beginn der Gegnerphase ihrer Runde; mit Bedingung lässt du sie erscheinen.</Help>
       <ul className="list small">
         {waitingOnes.map((e) => (
           <li key={e.id} className="enemy-turn-line-row">
             <span>
               {e.name}{' '}
-              <span className="hint">{e.use ? `Runde ${e.use.round}${e.use.condition ? ` · Bedingung: ${e.use.condition}` : ' · automatisch'}` : ''}</span>
+              <span className="muted">{e.use ? `Runde ${e.use.round}${e.use.condition ? ` · Bedingung: ${e.use.condition}` : ' · automatisch'}` : ''}</span>
             </span>
             <button onClick={() => execute({ type: 'gm_unit', id: e.id, patch: { active: true, status: 'ready' } })}>Jetzt</button>
           </li>

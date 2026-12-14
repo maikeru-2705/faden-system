@@ -320,10 +320,10 @@ function MapSurface({
           <div className="hint-terrain">
             <span className="color-sample" style={{ background: TERRAIN_STYLE[hoverTerrain?.id ?? 'ebene']?.fill }} />
             {hoverTerrain?.name ?? '?'}{' '}
-            <span className="hint">
+            <span className="muted">
               [{hover.x}, {hover.y}]
             </span>
-            {isGm && hidden.has(`${hover.x},${hover.y}`) && <span className="hint"> · verdeckt</span>}
+            {isGm && hidden.has(`${hover.x},${hover.y}`) && <span className="muted"> · verdeckt</span>}
             {gameState.clouds?.some((w) => w.tiles.includes(`${hover.x},${hover.y}`)) && <span className="hint-state"> · Kristallwolke</span>}
           </div>
           {hoverTerrain && (hoverTerrain.bonus.avoid || hoverTerrain.bonus.def || hoverTerrain.bonus.res) ? (

@@ -144,7 +144,7 @@ export function CropPicker({
             </div>
           </div>
           <div className="crop-side">
-            <span className="hint">Vorschau</span>
+            <span className="muted">Vorschau</span>
             {a && band && <BandPreview url={url} crop={a} />}
             {a && !band && <div className={`crop-preview ${form}`} style={cropStyle(url, a)} />}
             {!band && (
@@ -224,7 +224,7 @@ export function CritImageManager({ base, state: gameState, message }: { base: st
         />
       ) : null}
       <div className="crit-buttons">
-        <span className="hint">
+        <span className="muted">
           Krit-Balken{k ? (images[near] ? ' · eigenes Krit-Bild' : ' · aus dem Porträt') : ''}
           {k ? (k.crop ? ' · Gesicht gewählt' : ' · Gesicht automatisch (oben im Bild)') : ''}
         </span>
@@ -269,7 +269,7 @@ export function CritImageManager({ base, state: gameState, message }: { base: st
             aria-label="Gesicht im Kampfgespräch wählen"
           />
           <div className="crit-buttons">
-            <span className="hint">Gesicht im Kampfgespräch (aus dem Porträt){g.crop ? ' · Ausschnitt gesetzt' : ' · automatisch (oben im Bild)'}</span>
+            <span className="muted">Gesicht im Kampfgespräch (aus dem Porträt){g.crop ? ' · Ausschnitt gesetzt' : ' · automatisch (oben im Bild)'}</span>
             <div className="line-row">
               <button className="quiet" onClick={() => setFaceOpen(true)}>
                 Ausschnitt …

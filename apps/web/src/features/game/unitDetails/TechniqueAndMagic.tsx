@@ -32,7 +32,7 @@ export function TechniqueAndMagic({ c, e, now }: { c: Content; e: UnitState; now
         <span className="badge">{`${WEAPON_TYPE_LABEL[w.kind]} ${w.rank}`}</span>
         {n && <span className={`badge ${empty ? 'enemy' : ''}`} title="Nutzungen in dieser Begegnung">{`${n.rest}/${n.max}`}</span>}
         {id === e.weapon && <span className="badge">ausgerüstet</span>}
-        <span className="hint">
+        <span className="muted">
           {heal !== null ? `Heilt ${heal} HP · Rw ${w.range[0] === w.range[1] ? w.range[0] : w.range.join('–')}` : weaponRow(c, e, id)}
           {w.effectiveAgainst.length ? ` · effektiv gegen ${w.effectiveAgainst.join(', ')}` : ''}
           {w.description ? ` · ${w.description}` : ''}
@@ -47,14 +47,14 @@ export function TechniqueAndMagic({ c, e, now }: { c: Content; e: UnitState; now
           <Icon name="attack" size={14} /> Kampftechniken
         </h3>
         {arts.length === 0 ? (
-          <p className="hint">Keine.</p>
+          <p className="muted">Keine.</p>
         ) : (
           <ul className="details-list">
             {arts.map((k) => (
               <li key={k.id} className={k.fits ? '' : 'off'}>
                 <strong>{k.name}</strong> <span className="badge">{`${WEAPON_TYPE_LABEL[k.kind]} ${k.rank}`}</span>
                 {!k.fits && <span className="badge">braucht {WEAPON_TYPE_LABEL[k.kind]}</span>}
-                <span className="hint">{k.text}</span>
+                <span className="muted">{k.text}</span>
               </li>
             ))}
           </ul>
@@ -65,13 +65,13 @@ export function TechniqueAndMagic({ c, e, now }: { c: Content; e: UnitState; now
         <h3>
           <Icon name="spell" size={14} /> Angriffsmagie
         </h3>
-        {attack.length ? <ul className="details-list">{attack.map(spellCard)}</ul> : <p className="hint">Keine.</p>}
+        {attack.length ? <ul className="details-list">{attack.map(spellCard)}</ul> : <p className="muted">Keine.</p>}
       </section>
       <section>
         <h3>
           <Icon name="heal" size={14} /> Beistehmagie
         </h3>
-        {support.length ? <ul className="details-list">{support.map(spellCard)}</ul> : <p className="hint">Keine.</p>}
+        {support.length ? <ul className="details-list">{support.map(spellCard)}</ul> : <p className="muted">Keine.</p>}
         <p className="hint small">Zauber lernt man über den Rang. Jeder Einsatz kostet eine Nutzung; nach dem Kampf sind alle wieder voll.</p>
       </section>
     </div>

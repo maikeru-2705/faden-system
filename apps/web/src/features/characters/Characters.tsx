@@ -127,7 +127,7 @@ function PlayerCharacters({ state: gameState, me, playerNames }: { state: GameSt
                 >
                   <strong>{x.creation.name}</strong>
                   <span className={`status-marker ${x.status}`}>{STATUS[x.status]}</span>
-                  <span className="hint">
+                  <span className="muted">
                     {[
                       x.status === 'released' ? `${content.classes.get(x.classId)?.name} · Stufe ${x.level}` : null,
                       isGm || x.owner !== me.id ? x.ownerName : null,
@@ -158,7 +158,7 @@ function PlayerCharacters({ state: gameState, me, playerNames }: { state: GameSt
                       }}
                     >
                       <strong>{x.name}</strong>
-                      <span className="hint">
+                      <span className="muted">
                         {[x.title, `Stufe ${x.level}`, isGm ? (sp ? (playerNames[sp] ?? 'ein Spieler') : 'Spielleitung') : null].filter(Boolean).join(' · ')}
                       </span>
                     </button>

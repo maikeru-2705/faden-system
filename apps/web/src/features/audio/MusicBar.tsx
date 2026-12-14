@@ -8,6 +8,7 @@ import { mmss, useMusicPlayback } from './useMusicPlayback.ts'
 import { useKeyLayer } from '../../hooks/useKeyLayer.ts'
 import { useDialogFocus } from '../../hooks/useDialogFocus.ts'
 import { Icon } from '../../components/Icon.tsx'
+import { Help } from '../../components/Help.tsx'
 
 const SUGGESTIONS = ['Kampf', 'Boss', 'Erkundung', 'Lager', 'Stimmung', 'Spannung']
 
@@ -225,10 +226,10 @@ function MusicWindow({
           <p className="music-now">
             {trackTitle ? (
               <>
-                <strong>{trackTitle.name}</strong> <span className="hint">· {trackTitle.list}</span>
+                <strong>{trackTitle.name}</strong> <span className="muted">· {trackTitle.list}</span>
               </>
             ) : (
-              <span className="hint">Es läuft nichts.</span>
+              <span className="muted">Es läuft nichts.</span>
             )}
           </p>
           {trackTitle && (
@@ -291,9 +292,9 @@ function MusicWindow({
             aria-label="Musikdateien wählen"
             onChange={(e) => e.target.files && upload(e.target.files)}
           />
-          <p className="hint">
+          <Help align="start">
             MP3, OGG/Opus, M4A, WAV oder FLAC, je bis 60 MB. Die Dateien liegen auf deinem PC in daten/musik/ und gehen nur an angemeldete Spieler.
-          </p>
+          </Help>
           {status.length > 0 && (
             <ul className="list small">
               {status.map((s, i) => (
@@ -311,7 +312,7 @@ function MusicWindow({
           listen.map(([name, trackList]) => (
             <section className="panel" key={name}>
               <h2>
-                {name} <span className="hint">({trackList.length})</span>
+                {name} <span className="muted">({trackList.length})</span>
               </h2>
               <ul className="list music-title-list">
                 {trackList.map((t) => (

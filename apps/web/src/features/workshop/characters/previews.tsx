@@ -91,8 +91,8 @@ export function HeirPreview({ f, image }: { f: Character; image?: number }) {
           </div>
           <div>
             <strong>{f.name || 'Ohne Namen'}</strong>
-            <span className="hint small">{[f.title, k?.name, `Stufe ${f.level}`].filter(Boolean).join(' · ')}</span>
-            <span className="hint small">
+            <span className="muted small">{[f.title, k?.name, `Stufe ${f.level}`].filter(Boolean).join(' · ')}</span>
+            <span className="muted small">
               {Object.entries(f.ranks)
                 .map(([a, r]) => `${WEAPON_TYPE_LABEL[a as keyof typeof WEAPON_TYPE_LABEL] ?? a} ${r}`)
                 .join(' · ') || 'keine Ränge'}
@@ -166,7 +166,7 @@ export function EnemyPreview({ g }: { g: Enemy }) {
           </div>
           <div>
             <strong>{g.name || 'Ohne Namen'}</strong>
-            <span className="hint small">
+            <span className="muted small">
               {[ENEMY_FAMILY_LABEL[g.family], ENEMY_ROLE_LABEL[g.role], k?.name, c.weapons.get(step.weapon)?.name].filter(Boolean).join(' · ')}
             </span>
           </div>

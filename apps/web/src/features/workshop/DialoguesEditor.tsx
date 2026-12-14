@@ -4,6 +4,7 @@
  */
 import type { Dialogue } from '@faden/content'
 import { Icon } from '../../components/Icon.tsx'
+import { Help } from '../../components/Help.tsx'
 
 type Line = Dialogue['rows'][number]
 
@@ -40,10 +41,10 @@ export function DialoguesEditor({
 
   return (
     <div className="dialogues-editor">
-      <p className="hint">
+      <Help align="start">
         {hint ??
           'Läuft vor dem ersten Kampf eines Helden mit diesem Gegner in einer Begegnung, egal wer angreift. Ein Gespräch mit genau diesem Helden geht dem allgemeinen vor. „Held“ ist, wer gerade kämpft.'}
-      </p>
+      </Help>
       {value.map((g, i) => (
         <fieldset key={g.withValue ?? '*'} className="dialogue-card">
           <legend>

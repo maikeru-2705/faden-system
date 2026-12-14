@@ -2,6 +2,7 @@
 import { type GameState, type Command, SPONTANEOUS, exploredFree } from '@faden/game'
 import { useState, useEffect } from 'react'
 import { contentFor, content } from '../../../lib/content.ts'
+import { Help } from '../../../components/Help.tsx'
 
 /** Exploration (E-132): start, reveal areas, stop movement, markers, start combat here, end. */
 export function ExplorationControls({
@@ -127,7 +128,7 @@ export function ExplorationControls({
                     checked={gameState.exploration!.revealed.includes(z.id)}
                     onChange={(e) => execute({ type: 'reveal_area', area: z.id, revealed: e.target.checked })}
                   />
-                  {z.name} <span className="hint">({z.tiles.length} Felder)</span>
+                  {z.name} <span className="muted">({z.tiles.length} Felder)</span>
                 </label>
                 {z.hint && <div className="hint">{z.hint}</div>}
               </li>
@@ -137,8 +138,9 @@ export function ExplorationControls({
       </section>
       {free && (
         <section className="panel">
-          <h2>Marken und Figuren</h2>
-          <p className="hint">Gegner spontan aus einer Vorlage setzen. Verdeckte Felder sehen die Spieler nicht – auch keine Marken darauf.</p>
+          <h2>
+            Marken und Figuren <Help>Gegner spontan aus einer Vorlage setzen. Verdeckte Felder sehen die Spieler nicht – auch keine Marken darauf.</Help>
+          </h2>
           <div className="raster-2">
             <label>
               Vorlage
@@ -213,7 +215,7 @@ export function ExplorationControls({
                 <li key={e.id} className="line-row">
                   <span className="grow">
                     {e.name}{' '}
-                    <span className="hint">
+                    <span className="muted">
                       [{e.x}, {e.y}]
                     </span>
                   </span>
@@ -228,8 +230,10 @@ export function ExplorationControls({
       )}
       {free && (
         <section className="panel">
-          <h2>Kampf hier beginnen</h2>
-          <p className="hint">Alle bleiben, wo sie stehen. Eine vorbereitete Begegnung dieser Karte bringt ihre Gegner mit; die Marken kämpfen immer mit.</p>
+          <h2>
+            Kampf hier beginnen{' '}
+            <Help>Alle bleiben, wo sie stehen. Eine vorbereitete Begegnung dieser Karte bringt ihre Gegner mit; die Marken kämpfen immer mit.</Help>
+          </h2>
           <label>
             Gegner
             <select value={combat} onChange={(e) => setCombat(e.target.value)}>

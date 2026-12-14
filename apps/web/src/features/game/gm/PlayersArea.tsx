@@ -6,6 +6,7 @@ import { api } from '../../../lib/api.ts'
 import { content } from '../../../lib/content.ts'
 import type { Presence } from '../../../lib/useGame.ts'
 import { LinkBox } from './ExplorationControls.tsx'
+import { Help } from '../../../components/Help.tsx'
 
 export function PlayersArea({
   state: gameState,
@@ -111,10 +112,12 @@ export function PlayersArea({
         </div>
       </section>
       <section className="panel">
-        <h2>Sicherung</h2>
-        <p className="hint">
-          Kopie des Spielstands (Figuren, Protokoll, Spieler) als Datei. Musik, Bilder und Klänge liegen in daten/ und werden mit dem Ordner gesichert.
-        </p>
+        <h2>
+          Sicherung{' '}
+          <Help>
+            Kopie des Spielstands (Figuren, Protokoll, Spieler) als Datei. Musik, Bilder und Klänge liegen in daten/ und werden mit dem Ordner gesichert.
+          </Help>
+        </h2>
         <div className="button-row">
           <a className="button" href="/api/gm/backup" download>
             Sicherung herunterladen

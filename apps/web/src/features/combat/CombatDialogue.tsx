@@ -117,7 +117,7 @@ export function CombatDialogue({ dialogue, done }: { dialogue: RunningDialogue; 
             </span>
           </p>
           <div className="dialogue-footer">
-            <span className="hint">Esc überspringt</span>
+            <span className="muted">Esc überspringt</span>
             <span className={`dialogue-next ${whole ? 'ready' : ''}`} aria-hidden="true">
               ▶
             </span>

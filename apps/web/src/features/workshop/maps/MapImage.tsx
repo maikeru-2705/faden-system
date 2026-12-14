@@ -3,6 +3,7 @@ import type { GameMap } from '@faden/content'
 import { api } from '../../../lib/api.ts'
 import { useImages } from '../../../lib/gameContext.tsx'
 import { widthOf, heightOf } from './mapTools.ts'
+import { Help } from '../../../components/Help.tsx'
 
 /** Painted map image (E-105): sits below the grid in the game; the terrain colors are toned down above it. */
 export function MapImage({
@@ -21,11 +22,13 @@ export function MapImage({
   const here = !!images[key]
   return (
     <details className="panel fold" open={!!map.image || undefined}>
-      <summary>Kartenbild{map.image && here ? ' (an)' : ''}</summary>
-      <p className="hint">
-        Ein gemaltes Bild der Karte (PNG, JPEG, WebP), z. B. aus einem Kartenprogramm. Es wird auf {widthOf(map)} × {heightOf(map)} Felder gestreckt, am besten
-        hat es dasselbe Seitenverhältnis. Alle sehen es im Spiel; die Felder und ihre Regeln bleiben die aus dem Raster.
-      </p>
+      <summary>
+        Kartenbild{map.image && here ? ' (an)' : ''}{' '}
+        <Help>
+          Ein gemaltes Bild der Karte (PNG, JPEG, WebP), z. B. aus einem Kartenprogramm. Es wird auf {widthOf(map)} × {heightOf(map)} Felder gestreckt, am
+          besten hat es dasselbe Seitenverhältnis. Alle sehen es im Spiel; die Felder und ihre Regeln bleiben die aus dem Raster.
+        </Help>
+      </summary>
       {isNew ? (
         <p className="hint">Erst speichern, dann ein Bild hochladen.</p>
       ) : (

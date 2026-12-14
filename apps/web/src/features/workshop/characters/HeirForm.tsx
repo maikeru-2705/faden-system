@@ -17,6 +17,7 @@ import { content } from '../../../lib/content.ts'
 import { Card, Tile, CategorySelect, num, StatsTable, ChipSelect, list } from './fields.tsx'
 import { Section, MENTAL } from './model.ts'
 import { previewStats } from './previews.tsx'
+import { Help } from '../../../components/Help.tsx'
 
 // ── Heirs ────────────────────────────────────────────────────────────────────
 export function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f: Character) => void; section: Section }) {
@@ -106,7 +107,7 @@ export function HeirForm({ f, setF, section: currentSection }: { f: Character; s
               <p className="hint small">Von hier geht es nicht weiter.</p>
             )
           })()}
-          <p className="hint small">Ändert man eine Klasse, fallen die danach weg: Jede Stufe zeigt nur, was auf die vorige folgen kann.</p>
+          <Help align="start">Ändert man eine Klasse, fallen die danach weg: Jede Stufe zeigt nur, was auf die vorige folgen kann.</Help>
         </Card>
 
         <Card
@@ -176,7 +177,7 @@ export function HeirForm({ f, setF, section: currentSection }: { f: Character; s
                   <span>
                     <strong>{name(x)}</strong>
                     {w && (
-                      <span className="hint small">
+                      <span className="muted small">
                         {' '}
                         {WEAPON_TYPE_LABEL[w.kind]} {w.rank} · Mt {w.mt} · Rw {w.range[0] === w.range[1] ? w.range[0] : `${w.range[0]}–${w.range[1]}`}
                       </span>

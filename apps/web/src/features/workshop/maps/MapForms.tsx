@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { api } from '../../../lib/api.ts'
 import { content } from '../../../lib/content.ts'
 import { idFromName, emptyMap, widthOf, heightOf, type Edges } from './mapTools.ts'
+import { Help } from '../../../components/Help.tsx'
 
 export function NewMap({ ids, onCreate }: { ids: string[]; onCreate: (k: GameMap) => void }) {
   const [open, setOpen] = useState(false)
@@ -73,9 +74,9 @@ export function Resize({ onApply }: { onApply: (r: Edges, fill: string) => void 
     <details className="panel fold">
       <summary>Größe ändern</summary>
       <div className="actions">
-        <p className="hint">
+        <Help align="start">
           Positiv = Reihen/Spalten anfügen, negativ = abschneiden. Zonen, Objekte und die Gegner der Begegnungen auf dieser Karte wandern mit.
-        </p>
+        </Help>
         <div className="raster-2">
           {tile('top', 'Oben')}
           {tile('bottom', 'Unten')}
@@ -187,10 +188,10 @@ export function MapProperties({ map, change }: { map: GameMap; change: (f: (k: G
         </select>
       </label>
       {map.kind === 'exploration' && (
-        <p className="hint">
+        <Help align="start">
           Erkundung: eine Startzone und Zonen der Art „Bereich“ für alles, was die Spieler erst sehen, wenn du es aufdeckst. Begegnungen auf dieser Karte
           startest du im Spiel mit „Kampf hier beginnen“.
-        </p>
+        </Help>
       )}
       <p className="hint">
         ID <code>{map.id}</code> · {widthOf(map)} × {heightOf(map)} Felder ({widthOf(map) * 3} × {heightOf(map) * 3} m)
@@ -213,11 +214,13 @@ export function TracingTemplate({
 }) {
   return (
     <details className="panel fold" open={!!url || undefined}>
-      <summary>Vorlagebild (zum Abpausen)</summary>
-      <p className="hint">
-        Ein Bild zum Abpausen, z. B. das SVG aus dem Vault{map.template ? ` (${map.template})` : ''}. Es bleibt in deinem Browser; gespeichert wird nur die
-        Ausrichtung.
-      </p>
+      <summary>
+        Vorlagebild (zum Abpausen){' '}
+        <Help>
+          Ein Bild zum Abpausen, z. B. das SVG aus dem Vault{map.template ? ` (${map.template})` : ''}. Es bleibt in deinem Browser; gespeichert wird nur die
+          Ausrichtung.
+        </Help>
+      </summary>
       <input
         type="file"
         accept="image/svg+xml,image/png,image/jpeg,image/webp"

@@ -1,6 +1,7 @@
 /** "Begegnung" area of the GM panel: chapter state and camp, choosing and starting an encounter with its participants. */
 import { defaultParticipants, WOUND_LIMIT, type Command, type GameState } from '@faden/game'
 import { content, contentFor } from '../../../lib/content.ts'
+import { Help } from '../../../components/Help.tsx'
 
 export interface EncounterChoice {
   encounter: string
@@ -41,11 +42,13 @@ export function EncounterArea({
     <>
       {!gameState.encounter && Object.values(gameState.characters).some((f) => f.status === 'released') && (
         <section className="panel">
-          <h2>Kapitel und Lager</h2>
-          <p className="hint">
-            HP, Haltbarkeit und Wunden bleiben zwischen den Begegnungen; Erstarrung endet mit dem Kampf. Das Lager (etwa einmal pro Session) stellt alles wieder
-            her.
-          </p>
+          <h2>
+            Kapitel und Lager{' '}
+            <Help>
+              HP, Haltbarkeit und Wunden bleiben zwischen den Begegnungen; Erstarrung endet mit dem Kampf. Das Lager (etwa einmal pro Session) stellt alles
+              wieder her.
+            </Help>
+          </h2>
           <ul className="list small">
             {Object.values(gameState.characters)
               .filter((f) => f.status === 'released')
@@ -53,13 +56,13 @@ export function EncounterArea({
                 <li key={f.id}>
                   <strong>{f.creation.name}</strong>{' '}
                   {f.chapter ? (
-                    <span className="hint">
+                    <span className="muted">
                       HP {f.chapter.hp}
                       {f.chapter.wounds ? ` · ${f.chapter.wounds} ${f.chapter.wounds === 1 ? 'Wunde' : 'Wunden'}` : ''}
                       {f.chapter.torpor ? ` · Erstarrung ${f.chapter.torpor}` : ''}
                     </span>
                   ) : (
-                    <span className="hint">ausgeruht</span>
+                    <span className="muted">ausgeruht</span>
                   )}
                 </li>
               ))}

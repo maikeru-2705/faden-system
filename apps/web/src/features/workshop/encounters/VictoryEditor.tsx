@@ -1,6 +1,7 @@
 /** Victory and defeat conditions of an encounter. */
 import type { Victory, Encounter } from '@faden/content'
 import { content } from '../../../lib/content.ts'
+import { Help } from '../../../components/Help.tsx'
 
 const VICTORY_KINDS: Array<[Victory['kind'], string]> = [
   ['defeat_all', 'Alle Gegner besiegen'],
@@ -23,13 +24,13 @@ export function VictoryEditor({ b, change }: { b: Encounter; change: (f: (b: Enc
   const set = (i: number, s: Victory) => change((x) => ({ ...x, victory: x.victory.map((y, j) => (j === i ? s : y)) }))
   return (
     <section className="panel">
-      <h2>Ziel (für alle sichtbar)</h2>
-      <p className="hint">
-        Die Spieler sehen das Ziel mit Fortschritt über der Karte. Eine erfüllte Bedingung genügt; ohne Bedingung sagst du das Ziel selbst an.
-      </p>
+      <h2>
+        Ziel (für alle sichtbar){' '}
+        <Help>Die Spieler sehen das Ziel mit Fortschritt über der Karte. Eine erfüllte Bedingung genügt; ohne Bedingung sagst du das Ziel selbst an.</Help>
+      </h2>
       {b.victory.map((s, i) => (
         <div key={i} className="reinforcements-line-row">
-          {i > 0 && <span className="hint">oder</span>}
+          {i > 0 && <span className="muted">oder</span>}
           <div className="raster-2">
             <label>
               Bedingung

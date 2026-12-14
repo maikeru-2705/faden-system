@@ -29,7 +29,7 @@ export function Essentials({ c, e }: { c: Content; e: UnitState }) {
           ))}
         </ul>
       ) : (
-        <p className="hint">Keine.</p>
+        <p className="muted">Keine.</p>
       )}
     </section>
   )

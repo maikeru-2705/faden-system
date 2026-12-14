@@ -298,6 +298,8 @@ label.check > input {
 .help {
   position: relative;
   display: inline-flex;
+  justify-self: start;
+  align-self: start;
   vertical-align: middle;
 }
 .help-button {

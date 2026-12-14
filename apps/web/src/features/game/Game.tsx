@@ -554,7 +554,7 @@ function UserMenu({ name, role, settings }: { name: string; role: string; settin
           <p className="collapsible-header">
             <strong>{name}</strong>
             <br />
-            <span className="hint">{role}</span>
+            <span className="muted">{role}</span>
           </p>
           <button
             role="menuitem"
@@ -694,7 +694,7 @@ function TargetBar({ state: gameState }: { state: GameStatus['state'] }) {
     <div className="target-strip" role="status" aria-label="Ziel der Begegnung">
       <strong>Ziel</strong>
       {s.gmOnly ? (
-        <span className="hint">sagt die Spielleitung an</span>
+        <span className="muted">sagt die Spielleitung an</span>
       ) : (
         s.rows.map((z, i) => (
           <span key={i} className={`target ${z.fulfilled ? 'met' : ''}`}>

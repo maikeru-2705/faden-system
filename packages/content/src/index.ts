@@ -9,6 +9,7 @@ export {
   OWN_PLUGIN_PREFIX,
   PLUGIN_KINDS,
   PLUGIN_SCRIPT_MAX,
+  PLUGIN_SLOTS,
   PluginSchema,
   availablePlugins,
   knownPlugins,
@@ -16,6 +17,7 @@ export {
   pluginTerms,
   withPlugins,
   type Plugin,
+  type PluginSlot,
 } from './plugins/index.ts'
 export * from './terms.ts'
 export { LEGACY_ABBREVIATIONS, LEGACY_CLOUD, legacyCounters, legacyOut } from './migrations/counters.ts'

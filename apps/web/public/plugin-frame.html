@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>Plugin</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--faden-background, transparent);
+        color: var(--faden-text, #ddd);
+        font: 14px/1.4 var(--faden-font, system-ui, sans-serif);
+      }
+    </style>
+    <!--
+      Host for a plugin's interface. It is only ever shown in <iframe sandbox="allow-scripts">: an origin of its
+      own, no cookies, no storage, and the server's CSP lets it load and reach nothing. The platform sends the
+      plugin's HTML, then the game state as this viewer sees it; the plugin talks back only through `faden`.
+    -->
+    <script>
+      ;(() => {
+        'use strict'
+        const parent = window.parent
+        let state = null
+        let viewer = null
+        let slot = null
+        let loaded = false
+        let nextRequest = 1
+        const listeners = []
+        const pending = new Map()
+        const post = (message) => parent.postMessage(message, '*')
+
+        window.faden = Object.freeze({
+          /** The game state as this viewer sees it (null until the first update). */
+          get state() {
+            return state
+          },
+          /** Who is looking: { role: 'gm' | 'player', id, name }. */
+          get viewer() {
+            return viewer
+          },
+          /** Where the interface is shown: 'game' or 'gm'. */
+          get slot() {
+            return slot
+          },
+          /** Calls fn(state, viewer) now (if known) and whenever the game changes. */
+          onUpdate(fn) {
+            listeners.push(fn)
+            if (state) fn(state, viewer)
+          },
+          /** Uses one of this plugin's actions as the viewer; resolves to null or the error text. */
+          action(unit, action, target) {
+            const id = nextRequest++
+            post({ type: 'faden:action', id, unit, action, target })
+            return new Promise((resolve) => pending.set(id, resolve))
+          },
+        })
+
+        const resize = () => post({ type: 'faden:height', height: Math.ceil(document.documentElement.scrollHeight) })
+
+        /** Puts the plugin's HTML in place; scripts are recreated so they run, in order. */
+        function load(html) {
+          const doc = new DOMParser().parseFromString(String(html), 'text/html')
+          const take = (from, to) => {
+            for (const node of [...from.childNodes]) {
+              if (node.nodeName === 'SCRIPT') {
+                const s = document.createElement('script')
+                s.textContent = node.textContent
+                to.appendChild(s)
+              } else to.appendChild(document.importNode(node, true))
+            }
+          }
+          take(doc.head, document.head)
+          take(doc.body, document.body)
+          new ResizeObserver(resize).observe(document.documentElement)
+          resize()
+          post({ type: 'faden:ready' })
+        }
+
+        window.addEventListener('message', (event) => {
+          if (event.source !== parent) return
+          const m = event.data
+          if (!m || typeof m !== 'object') return
+          if (m.type === 'faden:load' && !loaded) {
+            loaded = true
+            slot = m.slot
+            for (const [k, v] of Object.entries(m.theme || {})) document.documentElement.style.setProperty(`--faden-${k}`, String(v))
+            // The same colour scheme as the page, or the browser paints the frame white
+            if (m.theme && m.theme.scheme) document.documentElement.style.colorScheme = String(m.theme.scheme)
+            load(m.html)
+          } else if (m.type === 'faden:state') {
+            state = m.state
+            viewer = m.viewer
+            for (const fn of listeners) {
+              try {
+                fn(state, viewer)
+              } catch (err) {
+                console.error(err)
+              }
+            }
+          } else if (m.type === 'faden:result') {
+            pending.get(m.id)?.(m.error || null)
+            pending.delete(m.id)
+          }
+        })
+        post({ type: 'faden:boot' })
+      })()
+    </script>
+  </head>
+  <body></body>
+</html>

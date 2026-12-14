@@ -25,10 +25,21 @@ export interface Account {
   isAdmin: boolean
 }
 
+/** Static page that hosts a plugin's interface (apps/web/public), shown only in a sandboxed frame. */
+export const PLUGIN_FRAME = '/plugin-frame.html'
+export const PLUGIN_FRAME_CSP =
+  "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
+
 export function setUpSecurity(app: FastifyInstance, opt: SecurityOptions) {
-  app.addHook('onSend', async (_req, reply) => {
+  app.addHook('onSend', async (req, reply) => {
     reply.header('X-Content-Type-Options', 'nosniff')
     reply.header('Referrer-Policy', 'no-referrer')
+    if (req.url.split('?')[0] === PLUGIN_FRAME) {
+      // The frame for plugin interfaces: the platform's own pages may show it; its scripts may run but reach nothing
+      reply.header('X-Frame-Options', 'SAMEORIGIN')
+      reply.header('Content-Security-Policy', PLUGIN_FRAME_CSP)
+      return
+    }
     reply.header('X-Frame-Options', 'DENY')
     reply.header(
       'Content-Security-Policy',

@@ -37,6 +37,7 @@ import { CommandMenu, attackable, type MenuMode } from './CommandMenu.tsx'
 import { PhaseBanner, EdgeHints, useEventSounds } from './Feedback.tsx'
 import { SceneDisplay } from './Scenes.tsx'
 import { CheckRequests } from './CheckRequests.tsx'
+import { PluginFrame, pluginsIn } from './PluginFrame.tsx'
 import { loadSounds, sfx } from '../audio/sfx.ts'
 import { Icon, type IconName } from '../../components/Icon.tsx'
 import { EmptyState } from '../../components/EmptyState.tsx'
@@ -45,7 +46,7 @@ import { SettingsDialog } from '../settings/SettingsDialog.tsx'
 import { inFormField, useKeyLayer } from '../../hooks/useKeyLayer.ts'
 import { isUnitImageKey } from '@faden/shared'
 
-type Tab = 'unit' | 'log' | 'gm'
+type Tab = 'unit' | 'log' | 'gm' | `plugin:${string}`
 type View = 'game' | 'characters' | 'workshop'
 
 export function Game({ game }: { game: GameStatus }) {
@@ -69,6 +70,16 @@ export function Game({ game }: { game: GameStatus }) {
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
   const targetAnnouncementBefore = useRef<boolean | undefined>(undefined)
   const isGm = me?.role === 'gm'
+  // Plugin interfaces beside the map: for everyone, and those only the GM sees
+  const frames = [
+    ...pluginsIn(content.ownPlugins, content.packs, 'game').map((p) => ({ p, slot: 'game' as const })),
+    ...(isGm ? pluginsIn(content.ownPlugins, content.packs, 'gm').filter((p) => !(p.slots ?? ['game']).includes('game')) : []).map((p) => ({
+      p,
+      slot: 'gm' as const,
+    })),
+  ]
+  const frame = frames.find((f) => tab === `plugin:${f.p.id}`)
+  const viewer = useMemo(() => (me ? { role: me.role, id: me.id, name: me.name } : null), [me])
   const controllable = useCallback((e: UnitState) => isGm || (e.side === 'player' && e.playerId === me?.id), [isGm, me?.id])
   const selected = selection ? (gameState.units[selection] ?? null) : null
   const barCharacter = [selected, last ? gameState.units[last] : undefined].find((e): e is UnitState => !!e && e.active && controllable(e)) ?? null
@@ -480,7 +491,13 @@ export function Game({ game }: { game: GameStatus }) {
                     SL
                   </button>
                 )}
+                {frames.map(({ p }) => (
+                  <button key={p.id} role="tab" aria-selected={tab === `plugin:${p.id}`} onClick={() => setTab(`plugin:${p.id}`)}>
+                    {p.name}
+                  </button>
+                ))}
               </div>
+              {frame && viewer && <PluginFrame plugin={frame.p} slot={frame.slot} state={gameState} viewer={viewer} />}
               {tab === 'unit' &&
                 (selected ? (
                   <UnitPanel

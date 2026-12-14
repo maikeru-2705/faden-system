@@ -5,7 +5,7 @@ import { loadCoreContent } from '@faden/content/contentFiles'
 import { CONTENT_KINDS, loadContentFiles } from '@faden/content/contentFiles'
 import { C, GM_NAME, TEST_PASSWORD, createTestApp, type TestApp, type TestAppOptions } from './test-utils.ts'
 import { Database } from './db/index.ts'
-import { COOKIE, LEGACY_COOKIE } from './auth.ts'
+import { COOKIE, LEGACY_COOKIE, PLUGIN_FRAME, PLUGIN_FRAME_CSP } from './auth.ts'
 import { contentFromDatabase } from './services/contentStore.ts'
 
 const content = loadCoreContent()
@@ -160,6 +160,17 @@ describe('Login', () => {
     const res = await app.inject({ method: 'GET', url: '/api/status' })
     expect(res.headers['referrer-policy']).toBe('no-referrer')
     expect(res.headers['content-security-policy']).toContain("default-src 'self'")
+    expect(res.headers['x-frame-options']).toBe('DENY')
+  })
+
+  it('the plugin frame may be shown by the platform only, and its scripts reach nothing', async () => {
+    const res = await app.inject({ method: 'GET', url: `${PLUGIN_FRAME}?x=1` })
+    expect(res.headers['x-frame-options']).toBe('SAMEORIGIN')
+    const csp = String(res.headers['content-security-policy'])
+    expect(csp).toBe(PLUGIN_FRAME_CSP)
+    expect(csp).toContain("default-src 'none'")
+    expect(csp).toContain("frame-ancestors 'self'")
+    expect(csp).not.toContain('connect-src')
   })
 })
 

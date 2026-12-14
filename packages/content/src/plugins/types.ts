@@ -32,7 +32,12 @@ export interface Plugin {
   rules?: string
   /** Interface (HTML with script), shown in a sandboxed frame in the browser. */
   ui?: string
+  /** Where the interface shows: a tab beside the map for everyone ('game') or only for the GM ('gm'). Default: game. */
+  slots?: PluginSlot[]
 }
+
+export const PLUGIN_SLOTS = ['game', 'gm'] as const
+export type PluginSlot = (typeof PLUGIN_SLOTS)[number]
 
 /** Own plugins start with this, so they never clash with built-in ones. */
 export const OWN_PLUGIN_PREFIX = 'eigen_'
@@ -53,6 +58,7 @@ export const PluginSchema = z.object({
   terms: z.record(z.unknown()).optional(),
   rules: z.string().max(PLUGIN_SCRIPT_MAX).optional(),
   ui: z.string().max(PLUGIN_SCRIPT_MAX).optional(),
+  slots: z.array(z.enum(PLUGIN_SLOTS)).max(PLUGIN_SLOTS.length).optional(),
 })
 
 /** Reads an own plugin; null with the problems if it is not one. */

@@ -4,7 +4,18 @@ import type { TermsChange } from '../terms.ts'
 import { fadenPlugin } from './faden/index.ts'
 import { PLUGIN_KINDS, type Plugin } from './types.ts'
 
-export { PLUGIN_KINDS, OWN_PLUGIN_PREFIX, PLUGIN_SCRIPT_MAX, PluginSchema, parsePlugin, type PluginKind, type PluginPatch, type Plugin } from './types.ts'
+export {
+  PLUGIN_KINDS,
+  OWN_PLUGIN_PREFIX,
+  PLUGIN_SCRIPT_MAX,
+  PLUGIN_SLOTS,
+  PluginSchema,
+  parsePlugin,
+  type PluginKind,
+  type PluginPatch,
+  type Plugin,
+  type PluginSlot,
+} from './types.ts'
 
 export const BUILT_IN_PLUGINS: ReadonlyMap<string, Plugin> = new Map([[fadenPlugin.id, fadenPlugin]])
 

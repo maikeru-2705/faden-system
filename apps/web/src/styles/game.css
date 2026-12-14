@@ -1624,3 +1624,11 @@ a.button {
   stroke: var(--gold-light);
   stroke-width: 4;
 }
+
+/* A plugin's interface (sandboxed frame) in the side panel */
+.plugin-frame {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+}

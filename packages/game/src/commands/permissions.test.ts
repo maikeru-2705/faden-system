@@ -6,7 +6,7 @@ import { apply, executeCommand, emptyCreation, emptyState, OPEN_DRAFTS } from '.
 import { type Actor } from '../result.ts'
 import { type Command } from './types.ts'
 
-const c = loadContent(withOwnContent(coreData(), loadContentFiles()))
+const c = loadContent(withOwnContent(coreData(['faden']), loadContentFiles()))
 const PIA: Actor = { role: 'player', id: 'p1', name: 'Pia' }
 const GM_ROLE: Actor = { role: 'gm', name: 'Spielleitung' }
 const draft = (name: string): Command => ({

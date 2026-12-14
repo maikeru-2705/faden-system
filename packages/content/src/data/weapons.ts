@@ -73,25 +73,24 @@ export const weapons: In[] = [
 
   // ── Wish magic (attack magic, spells E-121): light, images, possibility ─
   // hb = Nutzungen je Begegnung.
-  // Only the strong spells (from rank B) are effective against the Geschriebene (E-53).
+  // The Faden pack makes the strong spells (from rank B) effective against its lore enemies (E-53).
   ...row('white_magic', zauber12, [
     ['funke', 'Funke', 4, 90, 0, 3, 12, 'E'],
     ['lichtstrahl', 'Lichtstrahl', 7, 85, 5, 5, 8, 'D'],
   ]),
-  ...row('white_magic', { ...zauber12, effectiveAgainst: ['written'] }, [
+  ...row('white_magic', zauber12, [
     ['morgenlicht', 'Morgenlicht', 11, 80, 5, 7, 5, 'B'],
     ['erstes_licht', 'Erstes Licht', 14, 85, 10, 8, 3, 'A'],
   ]),
 
-  // ── Willensmagie (Angriffsmagie, Zauber E-121): Feuer, Bann, Kraft ───────
-  // Only the strong spells (from rank B) are effective against the Leere (E-53).
+  // ── Black magic (attack magic, spells E-121): fire, banishing, force ──────
   ...row('black_magic', zauber12, [
     ['glut', 'Glut', 5, 85, 0, 4, 12, 'E'],
     ['flamme', 'Flamme', 8, 80, 0, 6, 8, 'D'],
   ]),
-  ...row('black_magic', { ...zauber12, effectiveAgainst: ['hollow'] }, [
+  ...row('black_magic', zauber12, [
     ['lohe', 'Lohe', 12, 75, 5, 8, 5, 'B'],
-    ['ewige_flamme', 'Ewige Flamme', 15, 80, 10, 9, 3, 'A'],
+    ['ewige_flamme', 'Höllenfeuer', 15, 80, 10, 9, 3, 'A'],
   ]),
 
   // ── Beistehmagie (Heilzauber, E-121): Rang Stab; Heilung = Macht + ⌊Mag / 3⌋ ─
@@ -105,21 +104,9 @@ export const weapons: In[] = [
   { id: 'genesungsstab', name: 'Genesungsstab', kind: 'staff', mt: 20, hit: 0, crit: 0, wt: 3, uses: 0, rank: 'C', range: [1, 1], damageType: 'magical' },
   { id: 'fernheilstab', name: 'Fernheilstab', kind: 'staff', mt: 10, hit: 0, crit: 0, wt: 3, uses: 0, rank: 'B', range: [1, 3], damageType: 'magical' },
 
-  // ── Einzigartige Waffen (One-Shot-Erben) ─────────────────────────────────
-  { id: 'jorins_grossschwert', name: 'Jorins Großschwert', kind: 'sword', mt: 13, hit: 75, crit: 5, wt: 12, uses: 20, rank: 'B', range: [1, 1], damageType: 'physical', description: 'Jorins Schwert vom letzten Tor von Korth. Schwer, nur für Bram.' },
-  { id: 'seelenklinge', name: 'Seelenklinge', kind: 'sword', mt: 10, hit: 95, crit: 15, wt: 1, uses: 25, rank: 'B', range: [1, 2], damageType: 'physical', attackStat: 'str_dex', description: 'Klinge aus purem Gedanken. Kann geworfen werden. Angriffswert ist der Schnitt aus Str und Dex. (Früher Nimas Waffe, bleibt für ältere Spielstände.)' },
-  { id: 'seelenbogen', name: 'Seelenbogen', kind: 'bow', mt: 10, hit: 90, crit: 15, wt: 1, uses: 25, rank: 'B', range: [2, 3], damageType: 'physical', attackStat: 'str_dex', superEffectiveAgainst: ['flier'], description: 'Nimas Bogen aus purem Gedanken; Sehne und Pfeil denkt sie sich. Angriffswert ist der Schnitt aus Str und Dex. Niemand schreibt vor, wohin die Pfeile fliegen.' },
+  // ── Special weapons ──────────────────────────────────────────────────────
   { id: 'dolchpaar', name: 'Dolchpaar', kind: 'sword', mt: 5, hit: 100, crit: 10, wt: 2, uses: 25, rank: 'C', range: [1, 2], damageType: 'physical', description: 'Zwei leichte Dolche, auch zum Werfen.' },
 
   // ── Tiergestalt (Druidenlinie, E-119) ─────────────────────────────────────
   // ── Natural weapons of the lore enemies ────────────────────────────────────
-  { id: 'leere_haende', name: 'Leere Hände', kind: 'fist', mt: 3, hit: 80, crit: 0, wt: 0, uses: 0, rank: 'E', ...phys1, natural: true, description: 'Wunschlose greifen nach dem, was sie verloren haben.' },
-  { id: 'sog', name: 'Sog', kind: 'black_magic', mt: 6, hit: 80, crit: 0, wt: 0, uses: 0, rank: 'E', ...mag12, natural: true, description: 'Wunschbrunnen und Traumfresser ziehen Wünsche heraus.' },
-  { id: 'stiller_dolch', name: 'Stiller Dolch', kind: 'sword', mt: 4, hit: 95, crit: 10, wt: 2, uses: 20, rank: 'E', range: [1, 2], damageType: 'physical', natural: true, description: 'Waffe der Stillen Hände, auch zum Werfen.' },
-  { id: 'feder_des_erzaehlers', name: 'Feder des Erzählers', kind: 'black_magic', mt: 0, hit: 100, crit: 0, wt: 0, uses: 0, rank: 'E', range: [1, 1], damageType: 'magical', natural: true, description: 'Omnis greift nicht an. Er schreibt (seine Seiten, E-124).' },
-  { id: 'beruehrung_der_stille', name: 'Berührung der Stille', kind: 'black_magic', mt: 10, hit: 90, crit: 0, wt: 0, uses: 0, rank: 'E', range: [1, 1], damageType: 'magical', natural: true, description: 'Der Herold berührt nur. Es fühlt sich an wie Müdigkeit.' },
-  { id: 'kristallhieb', name: 'Kristallhieb', kind: 'axe', mt: 13, hit: 75, crit: 0, wt: 0, uses: 0, rank: 'E', range: [1, 1], damageType: 'physical', natural: true, description: 'Die Faust des Gewissheitswächters, ein Block aus weißem Kristall.' },
-  { id: 'kristallhammer', name: 'Kristallhammer', kind: 'axe', mt: 14, hit: 65, crit: 0, wt: 0, uses: 0, rank: 'E', range: [1, 1], damageType: 'physical', effectiveAgainst: ['armored'], natural: true, description: 'Ein Schmiedehammer, zu Kristall geworden. Effektiv gegen Gepanzerte.' },
-  { id: 'vollstreckerklinge', name: 'Vollstreckerklinge', kind: 'sword', mt: 11, hit: 85, crit: 0, wt: 0, uses: 0, rank: 'E', range: [1, 1], damageType: 'physical', natural: true, description: 'Ein Großschwert, das schon weiß, wo es trifft.' },
-  { id: 'drehbuchklinge', name: 'Drehbuchklinge', kind: 'sword', mt: 7, hit: 90, crit: 0, wt: 5, uses: 0, rank: 'E', ...phys1, natural: true, description: 'Die Geschriebenen schlagen im Gleichtakt.' },
 ]

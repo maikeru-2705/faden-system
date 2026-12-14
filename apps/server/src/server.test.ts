@@ -505,7 +505,7 @@ describe('Workshop: saving maps and encounters (E-66, E-68)', () => {
     const raw = (await nextOne(s, 'welcome')).content as { maps: unknown[]; encounters: unknown[] }
     s.close()
     const { coreData, loadContent, withOwnContent } = await import('@faden/content')
-    expect(() => loadContent(withOwnContent(coreData(), raw))).not.toThrow()
+    expect(() => loadContent(withOwnContent(coreData((raw as { packs?: string[] }).packs), raw))).not.toThrow()
     expect((raw as { characters?: unknown[] }).characters?.length).toBeGreaterThan(0)
   })
 })

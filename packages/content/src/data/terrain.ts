@@ -47,20 +47,4 @@ export const terrain: In[] = [
   },
   { id: 'abgrund', name: 'Abgrund', category: 'obstacle', cost: k(null, null, null, 1), bonus: none, hint: 'Auch tiefes Wasser. Nur Flieger.' },
   { id: 'mauer', name: 'Mauer', category: 'obstacle', cost: k(null, null, null, null), bonus: none, hint: 'Auch Fels. Nur mit Kletter-Fähigkeit.' },
-  {
-    id: 'stillstaub',
-    name: 'Stillstaub-Feld',
-    category: 'lore',
-    cost: k(1, 1, 1, 1),
-    bonus: none,
-    hint: 'Beim Betreten Erstarrungsprobe (Weisheit), auch für Flieger (04 §1).',
-  },
-  {
-    id: 'riss_rand',
-    name: 'Riss-Rand',
-    category: 'lore',
-    cost: k(1, 1, 1, 1),
-    bonus: none,
-    hint: 'Wer verschoben wird: Spd-Probe gegen Sturz → zeitverloren (04 §10).',
-  },
 ]

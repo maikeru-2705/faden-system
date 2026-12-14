@@ -7,4 +7,4 @@ export type InjectedContent = Parameters<typeof withOwnContent>[1]
  * Built-in rules data plus the injected content. Custom abilities and combat arts are added to the built-in ones;
  * a plain object spread would replace them and break validation of every class.
  */
-export const calculatorContent = (injected: InjectedContent): Content => loadContent(withOwnContent(coreData(), injected))
+export const calculatorContent = (injected: InjectedContent): Content => loadContent(withOwnContent(coreData(['faden']), injected))

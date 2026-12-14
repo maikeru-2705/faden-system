@@ -3,7 +3,7 @@
  * import with a preview: new, already present (different) or identical. Validated the same way as on save.
  */
 import { useMemo, useState } from 'react'
-import { OWN_PREFIX } from '@faden/content'
+import { OWN_PREFIX, RULE_PACKS } from '@faden/content'
 import type { ImportStatus } from '@faden/shared'
 import { api, ApiError, type ImportResponse } from '../../lib/api.ts'
 import { content } from '../../lib/content.ts'
@@ -234,6 +234,12 @@ export function ExchangeEditor(_: { contentVersion: number }) {
                 ))}
               </tbody>
             </table>
+            {preview?.addPacks?.length ? (
+              <p className="hint">
+                Die Inhalte brauchen das Regelwerk {preview.addPacks.map((p) => `„${RULE_PACKS.get(p)?.name ?? p}“`).join(', ')}. Es wird für diese Kampagne
+                eingeschaltet.
+              </p>
+            ) : null}
             {preview?.check && !preview.check.ok && (
               <div className="message-setting error">
                 So passt es nicht zusammen: {preview.check.error}

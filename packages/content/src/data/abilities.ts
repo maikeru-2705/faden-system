@@ -50,10 +50,6 @@ const classId: In[] = [
   wpn('Flying Avo +7')(f('flug_ausweichen_7', 'Flug-Ausweichen +7', K, 'Ausweichen +7.', combat({ avoid: 7 }))),
   wpn('Locktouch', '3H')(f('schloesser_oeffnen', 'Schlossknacker', K, 'Öffnet Türen und Truhen ohne Schlüssel.', { type: 'action', action: 'schloss_oeffnen' })),
   wpn('Dance', '3H')(f('lied', 'Lied', K, 'Befehl „Singen“ (wie „Tanzen“): Eine benachbarte verbündete Einheit, die schon gehandelt hat, darf noch einmal ziehen und handeln (nicht auf andere Singende).', { type: 'action', action: 'lied' })),
-  {
-    ...f('lied_der_ersten', 'Lied der Ersten', K, 'Wie „Lied“; wer das Lied hört, verliert zusätzlich 1 Stufe Erstarrung. Lios Wiegenlied gegen die Stille.', { type: 'action', action: 'lied' }, { type: 'song', torporMinus: 1 }),
-    origin: 'FW (Dance) + eigen (Erstarrung, Story)',
-  },
 ]
 
 // ── Meisterungen (einmal gelernt, belegen einen Slot) ────────────────────
@@ -212,77 +208,20 @@ const personal: In[] = [
   ].map(old),
 ]
 
-// ── Lore (player side; always apply, take no slot) ──────────────────
-const lore: In[] = [
-  f('ungeschrieben', 'Ungeschrieben', 'lore', 'Alle SCs ab Session 1: Zustandschancen gegen sie −20; +20 auf Proben gegen Erstarrung und gegen Kräfte von Omnis (04 §9, E-95).', { type: 'status_protection', minus: 20 }, { type: 'check', bonus: 20, against: 'torpor' }, { type: 'check', bonus: 20, against: 'omnis' }),
-  f('halt_der_ersten', 'Halt der Ersten', 'lore', 'Lio und Jorin: halber Schaden durch Flächeneffekte (04 §8).'),
-  f('laterne_der_ewigen_flamme', 'Laterne der Ewigen Flamme', 'lore', 'Wer die Laterne trägt und benachbarte Verbündete: Zustandschancen gegen sie −20, nicht handlungsunfähig zu machen (E-95). Wirkt, solange die Laterne im Inventar ist.', { type: 'aura', radius: 1, target: 'allies', bonus: {}, self: true, protection: { minus: 20, immune: ['incapacitated'] } }),
-  f('unberechenbar', 'Unberechenbar', 'lore', 'Nima: Wenn sie selbst vorhersehbar ist, bekommt sie Ausweichen +20 und Krit-Ausweichen +10. „Das Drehbuch kennt dich“ bringt gegen sie also nur noch +10 Treffer und keinen Krit-Bonus.', combat({ avoid: 20, critAvoid: 10 }, { selfPredictable: true })),
-]
-
 // ── Gegner ───────────────────────────────────────────────────────────────────
 const enemy: In[] = [
-  f('drehbuch_kennt_dich', 'Das Drehbuch kennt dich', 'enemy', '+30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kampftechnik oder denselben Zauber genutzt haben (04 §3).', combat({ hit: 30, crit: 10 }, { targetPredictable: true })),
-  f('gleichtakt', 'Gleichtakt', 'enemy', 'Benachbarte Geschriebene: Treffer +5.', { type: 'aura', radius: 1, target: 'allies', bonus: { hit: 5 }, targetTags: ['written'] }),
+  f('drehbuch_kennt_dich', 'Durchschaut', 'enemy', '+30 Treffer und +10 Krit gegen Ziele, die zweimal hintereinander dieselbe Waffe, Kampftechnik oder denselben Zauber genutzt haben.', combat({ hit: 30, crit: 10 }, { targetPredictable: true })),
   f('urteil', 'Urteil', 'enemy', 'Vorhersehbare Ziele können nicht kontern.', { type: 'rule', rule: 'no_enemy_counter', condition: { targetPredictable: true } }),
-  f('gewissheit', 'Gewissheit', 'enemy', 'Gegner im Umkreis von 2 Feldern: Mov −2.', { type: 'aura', radius: 2, target: 'enemy', bonus: {}, mov: -2 }),
-  f('erstarrung_bei_treffer', 'Erstarrender Griff', 'enemy', 'Beim Treffer: Erstarrung +1, Chance 30 + (Mag − Res des Ziels) / 2 (E-95).', { type: 'on_hit', status: 'torpor', base: 30 }),
-  f('erstarrung_bei_treffer_schwer', 'Tiefer Griff', 'enemy', 'Beim Treffer: Erstarrung +1, Chance 50 + (Mag − Res des Ziels) / 2 (E-95).', { type: 'on_hit', status: 'torpor', base: 50 }),
+  f('gewissheit', 'Bannende Präsenz', 'enemy', 'Gegner im Umkreis von 2 Feldern: Mov −2.', { type: 'aura', radius: 2, target: 'enemy', bonus: {}, mov: -2 }),
   f('zehren', 'Zehren', 'enemy', 'Heilt sich um den verursachten Schaden.', { type: 'trigger', chance: { fixed: 100 }, effect: 'heal_from_damage' }),
-  f('hohl', 'Hohl', 'enemy', 'Benachbarte Gegner: Mov −2.', { type: 'aura', radius: 1, target: 'enemy', bonus: {}, mov: -2 }),
-  f('sog_aura', 'Sog', 'enemy', 'Zu Beginn der Gegnerphase: jede gegnerische Einheit in 2 Feldern: Erstarrung +1, Chance 40 + (Mag − Res) / 2.', { type: 'phase', when: 'own', radius: 2, target: 'enemy', status: { status: 'torpor', base: 40 } }),
-  f('ruft_treibende', 'Ruf der Leere', 'enemy', 'Zu Beginn jeder Gegnerphase erscheint 1 Treibender auf einem freien Feld in der Nähe, in geraden Runden 2.', { type: 'phase', summon: { template: 'treibender', count: 1, countEven: 2 } }),
-  f('name_dringt_durch', 'Zurückholbar', 'enemy', '„Der Name dringt durch“ wirkt: Wer den Namen kennt, macht das Ziel mit einer Aktion bis zum Ende der nächsten Gegnerphase handlungsunfähig (04 §6).'),
-  f('gehorsam', 'Gehorsam', 'enemy', 'Handelt nur auf Befehl. Ohne Befehlshaber: Drittpartei.'),
-  f('befehligbar', 'Befehligbar', 'enemy', 'Kann mit Cha- oder Wille-Probe (Normal) befehligt werden (04 §6).'),
-  f('befehligbar_schwer', 'Schwer befehligbar', 'enemy', 'Kann mit Cha- oder Wille-Probe (Schwer) befehligt werden (04 §6).'),
-  f('befehlstraeger', 'Befehlsträger', 'enemy', 'Willenlose im Umkreis von 3 Feldern: Treffer +10.', { type: 'aura', radius: 3, target: 'allies', bonus: { hit: 10 }, targetTags: ['broken'] }),
-  f('befehlstraeger_fall', 'Fallender Befehl', 'enemy', 'Fällt das Gefäß, werden nahe Willenlose zur Drittpartei.'),
-  {
-    ...f('kristallwolke_zuenden', 'Kristallwolke zünden', 'enemy', 'Aktion, 1× pro Begegnung, Reichweite 3: Kristallwolke auf 3×3 Feldern für 3 Runden. Wer darin eine Phase beginnt oder sie betritt: Erstarrung +1, Chance 40 + (Mag der Hand − Res) / 2. Treffer in der Wolke −10 (04 §2).', { type: 'action', action: 'kristallwolke' }, { type: 'gambit', form: 'square', size: 1, around: 'target', range: 3, hit: 100, damageType: 'magical', cloud: { rounds: 3, base: 40 } }),
-    use: { perEncounter: 1 },
-  },
+  f('hohl', 'Lähmende Nähe', 'enemy', 'Benachbarte Gegner: Mov −2.', { type: 'aura', radius: 1, target: 'enemy', bonus: {}, mov: -2 }),
   f('verschwinden', 'Verschwinden', 'enemy', 'Nach dem Angriff: 2 Felder Restbewegung.', { type: 'movement', remainingMove: 2 }),
-  {
-    ...f('stille_predigt', 'Stille Predigt', 'enemy', 'Aktion, 1× pro Runde: Gambit im Kreis von 3 Feldern um ihn, ohne Schaden: Erstarrung +1, Chance 50 + (Mag − Res) / 2.', { type: 'action', action: 'stille_predigt' }, { type: 'gambit', form: 'circle', size: 3, around: 'self', hit: 100, damageType: 'magical', status: { status: 'torpor', base: 50 } }),
-    use: { cooldown: 1 },
-  },
-  f('kristallzerfall', 'Kristallzerfall', 'enemy', 'Bei 0 HP erstarrt der Geschriebene zu weißem Kristall und zerspringt.'),
-  { ...f('vorbestimmter_schlag', 'Vorbestimmter Schlag', 'enemy', 'Aktion, 1× alle zwei Runden: markiert ein Ziel in 1–6 Feldern. Bewegt es sich in seiner nächsten Phase höchstens 1 Feld, nimmt es am Ende dieser Phase 30 % seiner max HP als Schaden. (Das Drehbuch hat erwartet, dass du stehen bleibst.)', { type: 'action', action: 'vorbestimmter_schlag' }), use: { cooldown: 2 } },
   f('unverrueckbar', 'Unverrückbar', 'enemy', 'Kann nicht zurückgestoßen oder festgesetzt werden.', { type: 'rule', rule: 'immovable' }),
   f('wegstossen', 'Wegstoßen', 'enemy', 'Beim Treffer: Ziel 1 Feld zurückstoßen, wenn das Feld frei ist. Dahinter Abgrund: Sturz (zu Boden, 04 §10).', { type: 'on_hit', status: 'knockback', base: 100, fixed: true }),
-  {
-    ...f('strahl_der_gewissheit', 'Strahl der Gewissheit', 'enemy', 'Aktion, 1× alle zwei Runden: Gambit in einer Linie von 6 Feldern, Mt 10 physisch, Treffer 80; Treffer: festgesetzt bis zum Ende seiner nächsten Phase, Chance 60 + (Mag − Res) / 2. Kein Gegenangriff.', { type: 'action', action: 'strahl_der_gewissheit' }, { type: 'gambit', form: 'line', size: 6, mt: 10, hit: 80, damageType: 'physical', status: { status: 'rooted', base: 60 } }),
-    use: { cooldown: 2 },
-  },
-  f('gewicht_der_gewissheit', 'Gewicht der Gewissheit', 'enemy', 'Wer seine Phase neben dem Herold beginnt, ist bis zum Ende dieser Phase beschwert (halbe Mov, kein Gegenangriff), Chance 50 + (Mag − Res) / 2. („Setz dich doch. Du bist so müde.“)', { type: 'phase', when: 'opposing', radius: 1, target: 'enemy', status: { status: 'burdened', base: 50 } }),
-  f('stille_beruehrt_erstarrte', 'Stille berührt Erstarrte', 'enemy', 'Gegen Ziele mit mindestens 1 Stufe Erstarrung: Angriff +8.', combat({ atk: 8 }, { targetTags: ['torpid'] })),
-  f('wort_der_ruhe', 'Wort der Ruhe', 'enemy', 'Aktion: ein Ziel in 1–6 Feldern: Erstarrung +1, Chance 70 + (Mag − Res des Ziels) / 2.', { type: 'action', action: 'wort_der_ruhe' }),
-  {
-    ...f('predigt_der_erloesung', 'Predigt der Erlösung', 'enemy', 'Aktion, 1× alle zwei Runden: Gambit im Kegel von 3 Feldern, Mt 10 magisch, Treffer 85; Treffer: bis zum Ende seiner nächsten Phase handlungsunfähig, lächelnd, Chance 40 + (Mag − Res) / 2. Brams Laterne schützt ihn und seine Nachbarn davor. Kein Gegenangriff.', { type: 'action', action: 'predigt_der_erloesung' }, { type: 'gambit', form: 'cone', size: 3, mt: 10, hit: 85, damageType: 'magical', status: { status: 'incapacitated', base: 40 } }),
-    use: { cooldown: 2 },
-  },
-  // Omnis in the heart of the rift (E-124): pages are announced one phase ahead
-  { ...f('satz_der_gewissheit', 'Satz der Gewissheit', 'enemy', 'Seite (wird angekündigt): ein Erbe irgendwo auf der Karte; das Feld und seine Nachbarn leuchten bis zur nächsten Gegnerphase. Wer dann dort steht: Mt 10 magisch, Treffer 100; Erstarrung +1, Chance 40 + (Mag − Res) / 2. Der Spieler hört einen wahren Satz über seine Figur.', { type: 'action', action: 'satz_der_gewissheit' }, { type: 'gambit', form: 'circle', size: 1, around: 'target', range: 99, mt: 10, hit: 100, damageType: 'magical', status: { status: 'torpor', base: 40 } }), origin: 'eigen' },
-  { ...f('ende_des_absatzes', 'Ende des Absatzes', 'enemy', 'Seite (wird angekündigt): um einen Erben herum 2 Felder; leuchten bis zur nächsten Gegnerphase. Wer dann dort steht: festgesetzt bis zum Ende seiner nächsten Phase, Chance 60 + (Mag − Res) / 2. Kein Schaden.', { type: 'action', action: 'ende_des_absatzes' }, { type: 'gambit', form: 'circle', size: 2, around: 'target', range: 99, hit: 100, damageType: 'magical', status: { status: 'rooted', base: 60 } }), origin: 'eigen' },
-  f('die_geschriebenen_kommen', 'Die Geschriebenen kommen', 'enemy', 'Seite: Zwei Geschriebene Soldaten erscheinen auf freien Feldern nach Wahl der SL (Verstärkung „Jetzt“; im One-Shot Stufe 35 auf einer Insel, im Finale von Arc 3 auf der Stufe der Gruppe). Höchstens 4 gleichzeitig.', { type: 'action', action: 'die_geschriebenen_kommen' }),
-  f('kreise_aus_gold', 'Kreise aus Gold', 'enemy', 'Omnis verliert nie HP. Um ihn drehen sich Kreise (Barriere): Bis zur Wende sind sie versiegelt, nichts geschieht. Danach trifft Schaden den äußeren Kreis; ist er leer, zerbricht er. Ein gesprochener Satz zerbricht einen Kreis sofort. Sind alle gebrochen, öffnet sich die Naht.'),
-  f('ueberall_zugleich', 'Überall zugleich', 'enemy', 'Omnis steht an der Naht und auf jeder Insel. Jeder kann ihn von jedem Feld aus angreifen (Reichweite egal). Er kontert nie.'),
-  f('troestende_hand', 'Tröstende Hand', 'enemy', 'Aktion: ein Geschriebener in 1–3 Feldern heilt 15 HP. Wirkt nicht auf den Gewissheitswächter.', { type: 'action', action: 'troestende_hand' }),
-  f('ich_vergebe_dir', 'Ich vergebe dir', 'enemy', 'Beim Verteidigen: Schutz/Abwehr +10. Hat der Angreifer in diesem Zug mit ihm gesprochen, gilt es gegen ihn nicht (SL schaltet es ab).', combat({ prot: 10 }, { initiated: false })),
-  f('wir_sehen_uns_am_anfang', 'Wir sehen uns am Anfang', 'enemy', 'Bei 0 HP stirbt der Herold nicht. Er sinkt auf die Knie, und die Prozession trägt ihn nach Norden.'),
-  f('die_maske', 'Die Maske', 'enemy', 'Sie lässt sich durch nichts lösen. Gefragt, wer er ist, schweigt er; er lügt nie.'),
-  // Arc 3 (original, carried over from the campaign's 5e values, 08 §3)
-  f('aldeon_drei_phasen', 'Drei Phasen', 'enemy', 'Drei HP-Balken (Phase 1 und 2 je voll, Phase 3 halb). Fällt ein Balken auf 0, verfällt jeder weitere Schaden gegen ihn bis zum Ende dieser Spielerphase, und die nächste Phase beginnt. Phase 1 „Der Prediger“: Predigt der Erlösung höchstens einmal. Phase 2 „Der Herold“: Maske, er schwebt (bewegt sich wie ein Flieger), Predigt alle zwei Runden, und zu Beginn jeder Gegnerphase zusätzlich eine Seite (Ende des Absatzes, Die Geschriebenen kommen oder Die Seite füllt sich). Phase 3 „Der Mensch“: nur noch 1 Aktion, keine Predigt, keine Seiten.'),
-  f('die_seite_fuellt_sich', 'Die Seite füllt sich', 'enemy', 'Seite (nur Phase 2): Jede gegnerische Einheit mit mindestens 1 Stufe Erstarrung erhält eine weitere.'),
-  f('fenster_der_erloesung', 'Das Fenster der Erlösung', 'enemy', 'Phase 3, nur mit mindestens 4 Zweifeln: Wer ihn erreichen will, nutzt seine Aktion für einen Zweifel-Moment und eine Cha- oder Weisheit-Probe. 3 Erfolge in zwei Runden: Er lebt. Sonst spricht er die Letzte Predigt (Kampagne: Arc 3 – Gegner des Finales).'),
-  f('feld_der_stille', 'Feld der Stille', 'enemy', 'Zu Beginn der Gegnerphase: jede gegnerische Einheit in 2 Feldern: Erstarrung +1, Chance 40 + (Mag − Res) / 2.', { type: 'phase', when: 'own', radius: 2, target: 'enemy', status: { status: 'torpor', base: 40 } }),
-  f('die_routine_ist_beendet', 'Die Routine ist beendet', 'enemy', 'Bekommt Torvek eine Wahl statt eines Urteils (Aldeons Ring oder ein Brief, Aktion neben ihm, keine Probe), befiehlt er es: Alle Willenlosen scheiden aus der Begegnung aus.'),
-  f('benannt_werden', 'Goreth Vael', 'enemy', 'Benennt ihn seine Schwester (Aktion neben ihm), handelt er eine Runde nicht, gibt alle gestohlenen Träume frei und scheidet als gewöhnlicher Wunschloser aus.'),
   f('koerperlos', 'Körperlos', 'enemy', 'Physischer Schaden gegen ihn ist halbiert.', { type: 'rule', rule: 'incorporeal' }),
 ]
 
-export const abilities: In[] = [...classId, ...mastery, ...weaponRank, ...personal, ...lore, ...enemy]
+export const abilities: In[] = [...classId, ...mastery, ...weaponRank, ...personal, ...enemy]
 
 /**
  * Classes with a model (E-117): class ability (beginners have none), mastery,
@@ -336,7 +275,7 @@ export const CLASS_ABILITIES: Record<string, ClassWeapons> = {
   wunschwirker: { wpn: 'Bischof (Bishop)', ability: 'heilung_10', mastery: 'barriere' },
   lichttraeger: { wpn: 'Bischof (Bishop)', ability: 'heilung_10', mastery: 'barriere' },
   willensschmied: { wpn: 'Schmied (Blacksmith)', ability: 'axt_treffer_5', mastery: 'notbehelf' },
-  erste_stimme: { wpn: 'Tänzer (Dancer)', ability: 'lied_der_ersten', mastery: 'besonderes_lied', artSlots: 2 },
+  erste_stimme: { wpn: 'Tänzer (Dancer)', ability: 'lied', mastery: 'besonderes_lied', artSlots: 2 },
   sternenleser: { wpn: 'Ovate', ability: 'magie_treffer_5', mastery: 'bindung_spd' },
   // Meister
   klingenheilige: { wpn: 'Schwertmeister (Swordmaster)', ability: 'schwert_krit_7', masterArt: 'astra', artSlots: 3 },

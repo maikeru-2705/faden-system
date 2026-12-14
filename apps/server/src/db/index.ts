@@ -18,6 +18,8 @@ export const CONFIG = {
   musicState: 'music_state',
   musicBeforeCombat: 'music_before_combat',
   contentMigrated: 'content_migrated',
+  /** Rule packs of the campaign (JSON list of pack ids). */
+  rulePacks: 'rule_packs',
 } as const
 
 export interface PlayerRow {

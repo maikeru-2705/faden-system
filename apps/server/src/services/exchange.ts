@@ -3,7 +3,7 @@
  * Dependencies come along automatically: an encounter brings its map and enemy templates, characters and
  * templates their category and custom abilities/techniques, summoners the summoned template.
  */
-import { OWN_PREFIX, type Content } from '@faden/content'
+import { OWN_PREFIX, coreData, knownPacks, loadContent, withOwnContent, type Content } from '@faden/content'
 import { ID_PATTERN, CONTENT_KINDS, LEGACY_KIND_DIRS, emptyContent, type ContentKind, type ContentFiles } from '@faden/content/contentFiles'
 import { upcastContent } from '@faden/content/migrations'
 import { characterImageKey, critImageKey, enemyImageKey } from '@faden/shared'
@@ -21,6 +21,8 @@ export interface Exchange {
   content: ContentFiles
   /** Image key → data URL (base64). */
   images?: Record<string, string>
+  /** Rule packs the content needs (version 3). */
+  packs?: string[]
 }
 
 export interface Entry {
@@ -107,11 +109,13 @@ export function exportContent(c: Content, entries: Entry[]): Exchange {
     const x = (c[e.kind] as ReadonlyMap<string, unknown>).get(e.id)
     if (x) content[e.kind].push(x)
   }
-  return { format: EXCHANGE_FORMAT, version: EXCHANGE_VERSION, created: new Date().toISOString(), content }
+  return { format: EXCHANGE_FORMAT, version: EXCHANGE_VERSION, created: new Date().toISOString(), content, packs: [...c.packs] }
 }
 
 /** Checks the envelope of an exchange file; returns the entries with data or an error text. */
-export function readExchange(raw: unknown): { entries: Array<Entry & { data: Record<string, unknown> }>; images: Record<string, string> } | string {
+export function readExchange(
+  raw: unknown,
+): { entries: Array<Entry & { data: Record<string, unknown> }>; images: Record<string, string>; packs: string[] } | string {
   const a = raw as Partial<Exchange> | null
   if (!a || typeof a !== 'object' || (a.format !== EXCHANGE_FORMAT && a.format !== LEGACY_EXCHANGE_FORMAT)) return 'Das ist keine Inhalte-Datei der Plattform.'
   if (typeof a.version !== 'number' || a.version > EXCHANGE_VERSION) return 'Diese Datei stammt aus einer neueren Version der Plattform.'
@@ -137,7 +141,18 @@ export function readExchange(raw: unknown): { entries: Array<Entry & { data: Rec
   }
   const images: Record<string, string> = {}
   for (const [k, v] of Object.entries(a.images ?? {})) if (typeof v === 'string') images[k] = v
-  return { entries, images }
+  return { entries, images, packs: filePacks(a, content) }
+}
+
+/** Rule packs of a file; files from before packs (version < 3) need the Faden pack if their content does not load without it. */
+function filePacks(a: Partial<Exchange>, content: Partial<ContentFiles>): string[] {
+  if (Array.isArray(a.packs)) return knownPacks(a.packs.filter((x): x is string => typeof x === 'string'))
+  try {
+    loadContent(withOwnContent(coreData(), content))
+    return []
+  } catch {
+    return ['faden']
+  }
 }
 
 /** Version 2 used the old magic kinds (`wish_magic`); the upcast renames them. */

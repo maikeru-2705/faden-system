@@ -17,8 +17,9 @@ import {
  * because the GM can change them in the workshop. `content` is a live binding: after
  * `inhaltSetzen` all modules see the new state.
  */
-const CORE = coreData()
-export let content: Content = loadContent(withOwnContent(CORE, {}))
+/** Core rules data plus the campaign's rule packs (they come with the content from the server). */
+let core = coreData()
+export let content: Content = loadContent(withOwnContent(core, {}))
 /** Game data incl. released player characters of this state (for all rule calls with game state). */
 /** `basis`: pass the content object a memo depends on (it is replaced as a whole when new content arrives). */
 export const contentFor = (s: GameState, base: Content = content): Content => withCharacters(base, s.characters, s.heirSlots)
@@ -34,6 +35,7 @@ type OwnContent = {
   characters?: unknown[]
   enemies?: unknown[]
   categories?: unknown[]
+  packs?: readonly string[]
 }
 /** Most recently loaded custom workshop content (for validating drafts). */
 let own: OwnContent = { maps: [], encounters: [] }
@@ -45,7 +47,7 @@ let own: OwnContent = { maps: [], encounters: [] }
 export function checkDraft(kind: 'characters' | 'enemies', data: { id: string }): string[] {
   const old = (own[kind] ?? []).filter((x) => (x as { id?: string }).id !== data.id)
   try {
-    loadContent(withOwnContent(CORE, { ...own, [kind]: [...old, data] }))
+    loadContent(withOwnContent(core, { ...own, [kind]: [...old, data] }))
     return []
   } catch (err) {
     if (!(err instanceof ContentError)) return [(err as Error).message]
@@ -57,7 +59,9 @@ export function checkDraft(kind: 'characters' | 'enemies', data: { id: string })
 export function setContent(contentData: OwnContent) {
   own = contentData
   try {
-    content = loadContent(withOwnContent(CORE, contentData))
+    const packs = contentData.packs ?? []
+    if (packs.join() !== core.packs?.join()) core = coreData(packs)
+    content = loadContent(withOwnContent(core, contentData))
   } catch (err) {
     // Better keep playing with the old state than crash the page
     console.error('Karten/Begegnungen vom Server sind fehlerhaft, alter Stand bleibt:', err)

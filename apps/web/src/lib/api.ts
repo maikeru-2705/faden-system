@@ -46,6 +46,8 @@ export interface ImportResponse {
   preview?: ImportRow[]
   selection?: string[]
   check?: { ok: boolean; error?: string; problems?: string[] }
+  /** Rule packs the import switches on for this campaign. */
+  addPacks?: string[]
   ok?: boolean
   taken?: number
   imageError?: string[]

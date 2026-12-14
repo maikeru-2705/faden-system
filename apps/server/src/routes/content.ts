@@ -85,10 +85,12 @@ export function registerContentRoutes(app: FastifyInstance, c: CampaignScope) {
     const changes = read.entries
       .filter((e) => selected.has(`${e.kind}:${e.id}`) && preview.find((v) => v.kind === e.kind && v.id === e.id)!.status !== 'same')
       .map((e) => ({ kind: e.kind, id: e.id, data: e.data }))
-    const check = changes.length ? changeContent(changes, { atMost: 5000, checkOnly: true }) : ({ ok: true } as Result)
-    if (take !== true) return { preview, selection: [...selected], check }
+    // Content that needs a rule pack the campaign does not use yet switches it on (Faden content needs the Faden pack)
+    const addPacks = read.packs.filter((p) => !store.content.packs.includes(p))
+    const check = changes.length ? changeContent(changes, { atMost: 5000, checkOnly: true, addPacks }) : ({ ok: true } as Result)
+    if (take !== true) return { preview, selection: [...selected], check, addPacks }
     if (!changes.length) return reply.code(400).send({ error: 'Nichts zu übernehmen.' })
-    const r = changeContent(changes, { atMost: 5000 })
+    const r = changeContent(changes, { atMost: 5000, addPacks })
     if (!r.ok) return answer(reply, r)
     // Images of the imported entries
     const error: string[] = []

@@ -26,4 +26,5 @@ export function scriptContentFiles(): ContentFiles {
   return loadContentFiles()
 }
 
-export const scriptContent = (): Content => loadContent(withOwnContent(coreData(), scriptContentFiles()))
+/** The scripts (rulebook, sheets, balance) are Faden's tools: they calculate with the Faden rule pack. */
+export const scriptContent = (): Content => loadContent(withOwnContent(coreData(['faden']), scriptContentFiles()))

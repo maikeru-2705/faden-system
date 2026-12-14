@@ -35,12 +35,14 @@ export function migrateContentFiles(db: Database, candidates: Array<string | und
   }
   if (readErrors.length) return { kind: 'error', problems: readErrors, sources }
   try {
-    const c = loadContent(withOwnContent(coreData(), together))
+    // Content folders are from before the platform: Faden's content, which needs the Faden rule pack
+    const c = loadContent(withOwnContent(coreData(['faden']), together))
     const changes = CONTENT_KINDS.flatMap((kind) =>
       (together[kind] as Array<{ id: string }>).map((x) => ({ kind, id: x.id, data: (c[kind] as ReadonlyMap<string, unknown>).get(x.id) ?? x })),
     )
     db.writeContent(changes)
     db.setConfig(CONFIG.contentMigrated, JSON.stringify({ time: new Date().toISOString(), sources }))
+    db.setConfig(CONFIG.rulePacks, JSON.stringify(['faden']))
     return { kind: 'migrated', count: changes.length, sources }
   } catch (err) {
     if (err instanceof ContentError) return { kind: 'error', problems: err.problems, sources }

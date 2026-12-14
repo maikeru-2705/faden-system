@@ -1,9 +1,42 @@
 /** Content in the database: loading it, and checking changes from the workshop before they are stored. */
-import { ContentError, OWN_PREFIX, own, coreData, loadContent, withOwnContent, type Content } from '@faden/content'
+import { ContentError, OWN_PREFIX, own, coreData, knownPacks, loadContent, withOwnContent, type Content } from '@faden/content'
 import { ID_PATTERN, type ContentKind, type ContentFiles, CONTENT_KINDS, emptyContent } from '@faden/content/contentFiles'
 import { type GameState } from '@faden/game'
 import type { Change, Result } from '../app.ts'
-import { Database } from '../db/index.ts'
+import { CONFIG, Database } from '../db/index.ts'
+
+/** Whether the stored content loads with these rule packs. */
+function loadsWith(packs: readonly string[], content: ContentFiles): boolean {
+  try {
+    loadContent(withOwnContent(coreData(packs), content))
+    return true
+  } catch (err) {
+    if (!(err instanceof ContentError)) throw err
+    return false
+  }
+}
+
+/**
+ * The campaign's rule packs. Campaigns from before rule packs have none stored: their content shows which they
+ * need (Faden's content only loads with the Faden pack); the answer is stored, so this happens once.
+ */
+export function campaignPacks(db: Database): string[] {
+  const stored = db.config(CONFIG.rulePacks)
+  if (stored !== undefined) {
+    try {
+      const ids = JSON.parse(stored) as unknown
+      if (Array.isArray(ids)) return knownPacks(ids.filter((x): x is string => typeof x === 'string'))
+    } catch {
+      // unreadable: decide again below
+    }
+  }
+  const content = db.loadContentRows()
+  const packs = loadsWith([], content) ? [] : ['faden']
+  setCampaignPacks(db, packs)
+  return packs
+}
+
+export const setCampaignPacks = (db: Database, packs: readonly string[]) => db.setConfig(CONFIG.rulePacks, JSON.stringify(knownPacks(packs)))
 
 /** A stored content item that did not load and was left out. */
 export interface SkippedContent {
@@ -21,15 +54,16 @@ export interface SkippedContent {
  */
 export function contentFromDatabase(db: Database, onSkipped?: (skipped: SkippedContent[]) => void): Content {
   const content = db.loadContentRows()
+  const core = coreData(campaignPacks(db))
   try {
-    return loadContent(withOwnContent(coreData(), content))
+    return loadContent(withOwnContent(core, content))
   } catch (err) {
     if (!(err instanceof ContentError)) throw err
   }
   const accepted = emptyContent()
   const accepts = (kind: ContentKind, item: unknown) => {
     try {
-      loadContent(withOwnContent(coreData(), { ...accepted, [kind]: [...accepted[kind], item] }))
+      loadContent(withOwnContent(core, { ...accepted, [kind]: [...accepted[kind], item] }))
       return null
     } catch (err) {
       if (!(err instanceof ContentError)) throw err
@@ -56,7 +90,7 @@ export function contentFromDatabase(db: Database, onSkipped?: (skipped: SkippedC
     rest = next
   }
   onSkipped?.(rest.map(({ kind, item }) => ({ kind, id: String((item as { id?: unknown }).id), problems: last.get(item) ?? [] })))
-  return loadContent(withOwnContent(coreData(), accepted))
+  return loadContent(withOwnContent(core, accepted))
 }
 
 export const rawContent = (content: Content): ContentFiles => ({
@@ -72,7 +106,8 @@ export const rawContent = (content: Content): ContentFiles => ({
 
 export type CheckResult = Exclude<Result, { ok: true }> | { ok: true; next: Content }
 
-export function checkContentChanges(content: Content, gameState: GameState, changes: Change[], atMost = 100): CheckResult {
+/** `addPacks`: rule packs to switch on with the changes (an import of content that needs them). */
+export function checkContentChanges(content: Content, gameState: GameState, changes: Change[], atMost = 100, addPacks: readonly string[] = []): CheckResult {
   if (changes.length === 0 || changes.length > atMost) return { ok: false, code: 400, error: 'Keine oder zu viele Änderungen.' }
   const raw = rawContent(content)
   const listen: Record<ContentKind, Array<{ id: string }>> = {
@@ -135,7 +170,7 @@ export function checkContentChanges(content: Content, gameState: GameState, chan
   }
   let isNew: Content
   try {
-    isNew = loadContent(withOwnContent(coreData(), listen))
+    isNew = loadContent(withOwnContent(coreData([...content.packs, ...addPacks]), listen))
   } catch (err) {
     if (err instanceof ContentError) return { ok: false, code: 400, error: 'Die Prüfung hat Fehler gefunden.', problems: err.problems }
     throw err

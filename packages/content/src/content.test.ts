@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MOVEMENT_TYPES, forecast, reachableCells } from '@faden/rules'
-import { companionsOn, companionLevels } from './data/companions.ts'
+import { companionsOn, companionLevels } from './packs/faden/companions.ts'
 import { abilities } from './data/abilities.ts'
 import { combatArts } from './data/combatArts.ts'
 import { terrain } from './data/terrain.ts'

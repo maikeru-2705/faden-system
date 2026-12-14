@@ -14,7 +14,7 @@ import { MusicService } from '../services/music.ts'
 import { ImageService } from '../services/images.ts'
 import { SoundService } from '../services/sounds.ts'
 import { CritAnimationService } from '../services/critAnimations.ts'
-import { contentFromDatabase, checkContentChanges } from '../services/contentStore.ts'
+import { contentFromDatabase, checkContentChanges, setCampaignPacks } from '../services/contentStore.ts'
 
 /** Who is looking: GM or player of this campaign (id = the player's ID inside the campaign, null for the GM). */
 export interface Me {
@@ -109,11 +109,12 @@ export function createCampaignRuntime(opt: RuntimeOptions) {
    * Checks all content with the changes (`data: null` = delete). Only if everything fits are they stored
    * and every connection gets the new content.
    */
-  const changeContent = (changes: Change[], { atMost = 100, checkOnly = false } = {}): Result => {
-    const checked = checkContentChanges(store.content, session.state, changes, atMost)
+  const changeContent = (changes: Change[], { atMost = 100, checkOnly = false, addPacks = [] as readonly string[] } = {}): Result => {
+    const checked = checkContentChanges(store.content, session.state, changes, atMost, addPacks)
     if (!checked.ok) return checked
     const next = checked.next
     if (checkOnly) return { ok: true }
+    if (next.packs.join() !== store.content.packs.join()) setCampaignPacks(db, next.packs)
     db.writeContent(changes.map(({ kind, id, data }) => ({ kind, id, data: data === null ? null : (next[kind] as ReadonlyMap<string, unknown>).get(id) })))
     store.content = next
     sendContent()

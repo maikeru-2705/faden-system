@@ -41,6 +41,7 @@ import {
 } from './schemas.ts'
 import type { z } from 'zod'
 import { learnedAbilities } from './units.ts'
+import { withPacks } from './packs/index.ts'
 import { WEAPON_TYPE_LABEL, rankTypeLabel } from './labels.de.ts'
 import { RANKS, STAT_KEYS, type Rank } from '@faden/rules'
 
@@ -59,6 +60,8 @@ export interface Content {
   scenes: ReadonlyMap<string, Scene>
   /** GM categories for characters and enemy templates (E-136). */
   categories: ReadonlyMap<string, Category>
+  /** Rule packs on top of the core (`packs/`); a check of changed content uses the same ones. */
+  packs: readonly string[]
 }
 
 export interface RawContent {
@@ -74,6 +77,8 @@ export interface RawContent {
   encounters?: unknown[]
   scenes?: unknown[]
   categories?: unknown[]
+  /** Rule packs the data was built with (`coreData(packs)`). */
+  packs?: readonly string[]
 }
 
 export class ContentError extends Error {
@@ -343,6 +348,7 @@ export function loadContent(raw: RawContent): Content {
     encounters,
     scenes,
     categories,
+    packs: raw.packs ?? [],
   }
 }
 
@@ -385,17 +391,21 @@ export const own = <T extends { id: string }>(m: ReadonlyMap<string, T>): T[] =>
 /**
  * The bundled rules data: classes, weapons, items, terrain, abilities, combat techniques.
  * Maps, encounters, scenes, characters, enemy templates and categories live as files in `inhalte/` (E-66, E-135).
+ * `packs`: rule packs the campaign uses on top of the core (`packs/`).
  * Browser-safe; in Node, `loadCoreContent` from `@faden/content/contentFiles` loads everything together.
  */
-export function coreData(): RawContent {
-  return {
-    classes: classesData,
-    weapons: weaponsData,
-    items: itemsData,
-    terrain: terrainData,
-    enemies: [],
-    abilities: abilitiesData,
-    combatArts: combatArtsData,
-    characters: [],
-  }
+export function coreData(packs: readonly string[] = []): RawContent {
+  return withPacks(
+    {
+      classes: classesData,
+      weapons: weaponsData,
+      items: itemsData,
+      terrain: terrainData,
+      enemies: [],
+      abilities: abilitiesData,
+      combatArts: combatArtsData,
+      characters: [],
+    },
+    packs,
+  )
 }

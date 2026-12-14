@@ -98,12 +98,15 @@ export function hasContent(folder: string): boolean {
  * Rules data plus characters, enemy templates and categories of the test data (E-135), without maps, encounters and scenes.
  * For tests that bring their own maps but need the heirs and enemies of the one-shot.
  */
-export function coreWithCharacters(folder = FIXTURES_DIR): RawContent {
+export function coreWithCharacters(folder = FIXTURES_DIR, packs = packsOf(folder)): RawContent {
   const { characters, enemies: enemy, categories } = loadContentFiles(folder)
-  return { ...coreData(), characters, enemies: enemy, categories }
+  return { ...coreData(packs), characters, enemies: enemy, categories }
 }
 
 /** Core data + content of a folder (default: test data), validated. */
-export function loadCoreContent(folder = FIXTURES_DIR): Content {
-  return loadContent(withOwnContent(coreData(), loadContentFiles(folder)))
+export function loadCoreContent(folder = FIXTURES_DIR, packs = packsOf(folder)): Content {
+  return loadContent(withOwnContent(coreData(packs), loadContentFiles(folder)))
 }
+
+/** The test data is Faden's one-shot and needs the Faden rule pack; other folders (starters) use the core alone. */
+export const packsOf = (folder: string): string[] => (folder === FIXTURES_DIR ? ['faden'] : [])

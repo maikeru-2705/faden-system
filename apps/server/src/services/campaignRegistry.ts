@@ -8,6 +8,7 @@ import type { FastifyBaseLogger } from 'fastify'
 import type { Content } from '@faden/content'
 import { CONTENT_KINDS, type ContentFiles } from '@faden/content/contentFiles'
 import { Database } from '../db/index.ts'
+import { setCampaignPacks } from './contentStore.ts'
 import type { PlatformDatabase } from '../db/platform.ts'
 import { campaignPaths } from '../dataPaths.ts'
 import { createCampaignRuntime, type CampaignRuntime, type RuntimeOptions } from '../campaign/runtime.ts'
@@ -62,6 +63,7 @@ export class CampaignRegistry {
     mkdirSync(dir, { recursive: true })
     const target = campaignPaths(dir)
     const db = new Database(target.dbPath)
+    setCampaignPacks(db, [])
     if (input.preset.kind === 'starter') {
       const files = input.preset.content
       db.writeContent(CONTENT_KINDS.flatMap((kind) => (files[kind] as Array<{ id: string }>).map((x) => ({ kind, id: x.id, data: x }))))
@@ -71,6 +73,7 @@ export class CampaignRegistry {
       const sourceRow = this.platform.campaign(input.preset.from)
       if (!source || !sourceRow) throw new Error('Quelle nicht gefunden.')
       const rows = source.db.loadContentRows()
+      setCampaignPacks(db, source.store.content.packs)
       db.writeContent(CONTENT_KINDS.flatMap((kind) => (rows[kind] as Array<{ id: string }>).map((x) => ({ kind, id: x.id, data: x }))))
       const from = campaignPaths(sourceRow.dir)
       for (const key of ['imageDir', 'soundsDir', 'critAnimationsDir'] as const) if (existsSync(from[key])) cpSync(from[key], target[key], { recursive: true })

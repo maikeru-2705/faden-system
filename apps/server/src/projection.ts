@@ -122,6 +122,7 @@ export function projectContentFor(
   characters: unknown[]
   enemies: unknown[]
   categories: unknown[]
+  packs: readonly string[]
 } {
   const maps = [...content.maps.values()]
   const encounters = [...content.encounters.values()]
@@ -133,6 +134,7 @@ export function projectContentFor(
     characters: [...content.characters.values()],
     enemies: [...content.enemies.values()],
     categories: [...content.categories.values()],
+    packs: content.packs,
   }
   if (me.role === 'gm') return { maps, encounters, scenes: [...content.scenes.values()], ...rules }
   const shown =

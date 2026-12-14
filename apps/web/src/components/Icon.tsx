@@ -55,6 +55,7 @@ const PATHS = {
   zone: 'M4 4h6v6H4zM14 14h6v6h-6zM14 4h6v6h-6',
   object: 'M12 2 3 7v10l9 5 9-5V7l-9-5zM3 7l9 5 9-5M12 12v10',
   redo: 'M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3',
+  help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01',
 } as const
 
 export type IconName = keyof typeof PATHS

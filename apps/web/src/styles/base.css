@@ -286,6 +286,117 @@ label.check > input {
 .warn {
   color: var(--warn);
 }
+/* Secondary data (counts, sub-lines, "none"): quieter than the main text, but not an instruction */
+.muted {
+  color: var(--muted);
+}
+
+/* Help behind a "?" button (components/Help.tsx) */
+.help {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+}
+.help-button {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+}
+.help-button:hover,
+.help-button[aria-expanded='true'] {
+  color: var(--gold);
+  background: var(--panel-2);
+}
+.help-popover {
+  position: absolute;
+  top: calc(100% + var(--a1));
+  z-index: 50;
+  width: max-content;
+  max-width: min(320px, 80vw);
+  padding: var(--a2) var(--a3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r2);
+  background: var(--panel-2);
+  box-shadow: var(--shadow-up);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: normal;
+  text-transform: none;
+  letter-spacing: normal;
+  line-height: 1.4;
+  white-space: normal;
+}
+.help-popover.end {
+  right: 0;
+}
+.help-popover.start {
+  left: 0;
+}
+
+/* Empty area (components/EmptyState.tsx) */
+.empty-state {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--a2);
+  padding: var(--a6) var(--a4);
+  color: var(--muted);
+  text-align: center;
+}
+.empty-state p {
+  margin: 0;
+  max-width: 36ch;
+}
+
+/* Titled block (components/Section.tsx) */
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: var(--a1);
+}
+.section-head h2 {
+  margin: 0;
+}
+.section-actions {
+  display: flex;
+  gap: var(--a2);
+  margin-left: auto;
+}
+
+/* List + detail (components/SplitView.tsx) */
+.split-view {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: var(--a3);
+  padding: var(--a3);
+  min-height: 0;
+  overflow: hidden;
+}
+.split-view.with-aside {
+  grid-template-columns: 280px minmax(0, 1fr) 300px;
+}
+.split-list,
+.split-detail,
+.split-aside {
+  min-height: 0;
+  overflow: auto;
+  align-content: start;
+}
+@media (max-width: 1100px) {
+  .split-view,
+  .split-view.with-aside {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+  .split-aside {
+    grid-column: 2;
+  }
+}
 
 /* Building blocks: section with header, card, badge */
 .section-header {

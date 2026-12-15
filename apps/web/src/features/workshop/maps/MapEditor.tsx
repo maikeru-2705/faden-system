@@ -1,4 +1,5 @@
 /** Map editor of the workshop (E-67, specification 07 §2). */
+import { NoteLinkButton } from '../../vault/VaultPicker.tsx'
 import { useImages } from '../../../lib/gameContext.tsx'
 import { useEffect, useMemo, useState } from 'react'
 import type { GameMap } from '@faden/content'
@@ -267,6 +268,7 @@ export function MapEditor(_props: { contentVersion: number }) {
               </div>
               <NoticeView notice={message} />
               <MapProperties map={map} change={change} />
+              {!isNew && <NoteLinkButton kind="maps" id={map.id} name={map.name} />}
             </section>
 
             <ToolPanel

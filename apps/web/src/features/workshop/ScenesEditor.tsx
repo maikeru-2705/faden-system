@@ -1,4 +1,5 @@
 /** Workshop: prepare scenes and handouts (E-102). Stored in the database (E-141), images in daten/bilder/. */
+import { VaultImageButton } from '../vault/VaultPicker.tsx'
 import { useImages } from '../../lib/gameContext.tsx'
 import { useEffect, useMemo, useState } from 'react'
 import type { Scene } from '@faden/content'
@@ -148,6 +149,16 @@ export function ScenesEditor({ contentVersion, music }: { contentVersion: number
                     }}
                   />
                 </label>
+                <VaultImageButton
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  onFile={async (file) => {
+                    try {
+                      await api.uploadImage(imageKey, file)
+                    } catch (err) {
+                      setMessage({ text: (err as Error).message })
+                    }
+                  }}
+                />
                 {images[imageKey] && (
                   <button className="quiet" onClick={() => api.deleteImage(imageKey).catch((err: Error) => setMessage({ text: err.message }))}>
                     Bild entfernen

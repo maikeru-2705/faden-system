@@ -1,4 +1,5 @@
 /** Head of an entry in the characters view: kind, name, save/discard/copy/delete, section tabs; and the live validation list. */
+import { NoteLinkButton } from '../../vault/VaultPicker.tsx'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { ENEMY_ROLE_LABEL, type Category, type Character, type Enemy } from '@faden/content'
 import { content } from '../../../lib/content.ts'
@@ -71,6 +72,7 @@ export function EntryHeader({
         >
           Speichern
         </button>
+        {!isNew && <NoteLinkButton kind={kind} id={current.id} name={current.name} />}
         {!isNew && <EntryMenu disabled={changed} copyItem={copyItem} remove={remove} />}
       </div>
       <div role="tablist" className="tab section-tab" aria-label="Abschnitte">

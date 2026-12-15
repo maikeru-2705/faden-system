@@ -1,10 +1,13 @@
 /** Small forms of the map editor: new map, resize, properties, tracing template, delete. */
+import { VaultImageButton } from '../../vault/VaultPicker.tsx'
 import type { GameMap } from '@faden/content'
 import { useState } from 'react'
 import { api } from '../../../lib/api.ts'
 import { content } from '../../../lib/content.ts'
 import { idFromName, emptyMap, widthOf, heightOf, type Edges } from './mapTools.ts'
 import { Help } from '../../../components/Help.tsx'
+
+const TEMPLATE_TYPES = 'image/svg+xml,image/png,image/jpeg,image/webp'
 
 export function NewMap({ ids, onCreate }: { ids: string[]; onCreate: (k: GameMap) => void }) {
   const [open, setOpen] = useState(false)
@@ -212,6 +215,18 @@ export function TracingTemplate({
   url: string | null
   onLoaded: (url: string, aspectRatio: number) => void
 }) {
+  /** Shows a template image; `name` is remembered as a hint which image belongs to the map. */
+  const load = (file: File, name: string) => {
+    const objectUrl = URL.createObjectURL(file)
+    const image = new Image()
+    image.onload = () => {
+      onLoaded(objectUrl, image.naturalHeight / image.naturalWidth || 1)
+      if (!map.templateAlignment) change((k) => ({ ...k, templateAlignment: { x: 0, y: 0, width: widthOf(k), opacity: 0.5 } }))
+      if (!map.template) change((k) => ({ ...k, template: name }), false)
+    }
+    image.src = objectUrl
+  }
+
   return (
     <details className="panel fold" open={!!url || undefined}>
       <summary>
@@ -221,23 +236,18 @@ export function TracingTemplate({
           Ausrichtung.
         </Help>
       </summary>
-      <input
-        type="file"
-        accept="image/svg+xml,image/png,image/jpeg,image/webp"
-        aria-label="Vorlagebild wählen"
-        onChange={(e) => {
-          const file = e.target.files?.[0]
-          if (!file) return
-          const objectUrl = URL.createObjectURL(file)
-          const image = new Image()
-          image.onload = () => {
-            onLoaded(objectUrl, image.naturalHeight / image.naturalWidth || 1)
-            if (!map.templateAlignment) change((k) => ({ ...k, templateAlignment: { x: 0, y: 0, width: widthOf(k), opacity: 0.5 } }))
-            if (!map.template) change((k) => ({ ...k, template: `Art/Karten/Kampfkarten/${file.name}` }), false)
-          }
-          image.src = objectUrl
-        }}
-      />
+      <div className="line-row">
+        <input
+          type="file"
+          accept={TEMPLATE_TYPES}
+          aria-label="Vorlagebild wählen"
+          onChange={(e) => {
+            const file = e.target.files?.[0]
+            if (file) load(file, `Art/Karten/Kampfkarten/${file.name}`)
+          }}
+        />
+        <VaultImageButton accept={TEMPLATE_TYPES} onFile={(file, path) => load(file, path)} />
+      </div>
       {map.templateAlignment && (
         <TemplateSliders
           a={map.templateAlignment}

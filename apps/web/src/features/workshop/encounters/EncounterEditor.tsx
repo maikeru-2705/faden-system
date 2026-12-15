@@ -1,4 +1,5 @@
 /** Encounter editor of the workshop (06 M4): map, enemies, reinforcements, start zones, budget. */
+import { NoteLinkButton } from '../../vault/VaultPicker.tsx'
 import { useImages } from '../../../lib/gameContext.tsx'
 import { useEffect, useMemo, useState, type PointerEvent as RPointerEvent } from 'react'
 import { type Encounter } from '@faden/content'
@@ -222,6 +223,7 @@ export function EncounterEditor({
                 {hover && map && ` · Feld [${hover[0]}, ${hover[1]}]`}
               </p>
               <EncounterBasics b={b} change={change} onMapChange={() => setSelected(null)} />
+              {!isNew && <NoteLinkButton kind="encounters" id={b.id} name={b.name} />}
             </section>
 
             <EnemyPanel

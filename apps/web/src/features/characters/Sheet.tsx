@@ -1,4 +1,8 @@
 /** Character sheet (06 M2): stats, combat stats, ranks, abilities, inventory, class change, GM tools. */
+import { NoteLinkButton } from '../vault/VaultPicker.tsx'
+import { SaveToVaultButton, VAULT_FOLDER } from '../vault/SaveToVault.tsx'
+import { safeName } from '../vault/vaultFs.ts'
+import { VaultImageButton } from '../vault/VaultPicker.tsx'
 import { useCommand } from '../../lib/gameContext.tsx'
 import { useState } from 'react'
 import { api, inCampaign } from '../../lib/api.ts'
@@ -74,7 +78,11 @@ export function Sheet({ c, state: gameState, f, isGm, isOwner, image }: Props & 
             <div style={{ width: `${Math.min(100, (d.exp / d.expNext) * 100)}%` }} />
           </div>
         </div>
-        <button onClick={download}>Als Markdown herunterladen</button>
+        <div className="line-row">
+          <button onClick={download}>Als Markdown herunterladen</button>
+          <SaveToVaultButton path={`${VAULT_FOLDER}/Figuren/${safeName(f.creation.name)}.md`} text={() => sheetMarkdown(c, f)} replace />
+          <NoteLinkButton kind="characters" id={f.id} name={f.creation.name} />
+        </div>
       </header>
       {message && (
         <p className="warn" role="alert">
@@ -719,6 +727,17 @@ function Portrait({ f, image, may, message }: { f: Props['f']; image?: number; m
               }}
             />
           </label>
+          <VaultImageButton
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            onFile={async (file) => {
+              try {
+                await api.uploadImage(key, file)
+                message(null)
+              } catch (err) {
+                message((err as Error).message)
+              }
+            }}
+          />
           {image ? (
             <button className="quiet" onClick={() => api.deleteImage(key).catch((err: Error) => message(err.message))}>
               Entfernen

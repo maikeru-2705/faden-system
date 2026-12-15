@@ -1,5 +1,5 @@
 /**
- * Code editor for plugins (CodeMirror 6). Loaded only when the Plugins tab opens (React.lazy), so the game does
+ * Code editor for plugins and vault notes (CodeMirror 6). Loaded only when needed (React.lazy), so the game does
  * not carry it. A problem with a line ("… (Zeile 3)") shows as a marker in that line.
  */
 import { useEffect, useRef } from 'react'
@@ -8,12 +8,13 @@ import { EditorState, Compartment } from '@codemirror/state'
 import { javascript } from '@codemirror/lang-javascript'
 import { html } from '@codemirror/lang-html'
 import { json } from '@codemirror/lang-json'
+import { markdown } from '@codemirror/lang-markdown'
 import { oneDark } from '@codemirror/theme-one-dark'
 import { lintGutter, setDiagnostics, type Diagnostic } from '@codemirror/lint'
 
-export type CodeLanguage = 'javascript' | 'html' | 'json'
+export type CodeLanguage = 'javascript' | 'html' | 'json' | 'markdown'
 
-const LANGUAGE = { javascript: () => javascript(), html: () => html(), json: () => json() }
+const LANGUAGE = { javascript: () => javascript(), html: () => html(), json: () => json(), markdown: () => [markdown(), EditorView.lineWrapping] }
 
 /** The line a problem text names ("… (Zeile 3)"), if any. */
 export const problemLine = (text: string): number | null => {

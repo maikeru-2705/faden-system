@@ -275,6 +275,19 @@ Oben in der Kopfzeile sieht jeder den laufenden Titel und hat einen eigenen **La
 
 Tipp: Für einen Kampf die Liste „Kampf“ anspielen. Beim Wechsel zu einem anderen Titel blendet die Musik weich über.
 
+## 8b. Notizen: der eigene Vault
+
+Jede Person kann einen Ordner auf ihrem Rechner verbinden, z. B. ihren Obsidian-Vault. Die Plattform liest und schreibt die Dateien direkt im Browser; **zum Server geht nichts**. Das geht nur in **Chrome oder Edge auf dem Computer**; andere Browser zeigen einen Hinweis, alles andere geht dort trotzdem.
+
+- **Notizen** (oben, neben Spiel und Figuren) → **Vault verbinden** und den Ordner wählen. Der Ordner gilt für diese Kampagne in diesem Browser. Nach dem Neuladen fragt der Browser einmal, ob die Plattform den Ordner wieder lesen darf (**Wieder verbinden**).
+- Links die Liste mit Suche, rechts die Notiz. Links wie `[[Nima]]` und Bilder wie `![[karte.png]]` funktionieren wie in Obsidian; ein Link auf eine Notiz, die es noch nicht gibt, legt sie an. **+** legt eine neue Notiz an.
+- **Bearbeiten**, dann **Speichern** (Strg+S). Hat sich die Datei inzwischen außerhalb geändert (z. B. in Obsidian), fragt die Plattform, bevor sie überschreibt. Nach Änderungen in Obsidian holt **Neu einlesen** die Liste neu.
+- Im Spiel gibt es den Reiter **Notizen** auch neben der Karte.
+- **Notiz verknüpfen** steht bei Begegnungen, Karten, Figuren und Gegnervorlagen in der Werkstatt und auf dem Figurenbogen. Ein Klick öffnet die Notiz später. Die Verknüpfungen merkt sich nur dein Browser.
+- **In den Vault** speichert den Figurenbogen nach `Faden/Figuren/` (fragt vor dem Ersetzen) und das Protokoll (Reiter **Protokoll**) nach `Faden/Protokolle/`.
+- **Aus dem Vault** steht neben jedem Bild-Upload (Porträts, Szenen, Kartenbild, Vorlagebild): Das Bild kommt aus dem verbundenen Ordner statt aus dem Dateidialog.
+- **Vault trennen** (unten in der Liste) lässt den Ordner los; die Dateien bleiben unverändert.
+
 ## 9. Werkstatt: Karten und Begegnungen bauen
 
 Oben rechts **Werkstatt** (nur für die SL): Karten, Begegnungen, Szenen, Fähigkeiten, Klassen, Bilder, Klang & Effekte, Austausch, Plugins und Kampagne. Figuren, NSCs und Gegnervorlagen pflegst du in **Figuren** (§6). Was du speicherst, landet in der Datenbank (`data/faden.db`, E-141). Wer gerade spielt, sieht Änderungen sofort. Löschen lässt sich nicht rückgängig machen – wer unsicher ist, exportiert vorher (siehe **Austausch**).

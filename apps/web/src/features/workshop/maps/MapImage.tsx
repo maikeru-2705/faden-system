@@ -1,4 +1,5 @@
 /** Background image of a map: upload, replace, remove and scale. */
+import { VaultImageButton } from '../../vault/VaultPicker.tsx'
 import type { GameMap } from '@faden/content'
 import { api } from '../../../lib/api.ts'
 import { useImages } from '../../../lib/gameContext.tsx'
@@ -52,6 +53,18 @@ export function MapImage({
               }}
             />
           </label>
+          <VaultImageButton
+            accept="image/png,image/jpeg,image/webp"
+            onFile={async (file) => {
+              try {
+                await api.uploadImage(key, file)
+                if (!map.image) change((k) => ({ ...k, image: { terrain: 0.25 } }))
+                setMessage(null)
+              } catch (err) {
+                setMessage((err as Error).message)
+              }
+            }}
+          />
           {here && (
             <button
               className="quiet"

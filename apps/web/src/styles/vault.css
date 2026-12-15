@@ -1,0 +1,174 @@
+/* Vault: notes from the person's own folder (features/vault) */
+
+.notes {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--a3);
+  padding: var(--a3);
+  min-height: 0;
+  overflow: hidden;
+}
+.notes-connect {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: center;
+}
+.notes.compact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a2);
+  padding: var(--a2);
+  overflow-y: auto;
+}
+.notes-side,
+.notes-detail {
+  margin: 0;
+  min-height: 0;
+  overflow-y: auto;
+  align-content: start;
+}
+.notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a2);
+  min-height: 0;
+}
+.notes-list > .line-row > strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* List of notes or files (notes view and picker) */
+.vault-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1px;
+}
+.vault-list button {
+  width: 100%;
+  display: grid;
+  justify-items: start;
+  gap: 0;
+  text-align: left;
+  padding: var(--a1) var(--a2);
+  min-height: 0;
+}
+.vault-list button > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vault-list button[aria-current='page'] {
+  background: var(--bg-2);
+  font-weight: 600;
+}
+
+.vault-picker {
+  width: min(560px, 100%);
+  max-height: min(640px, calc(100vh - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: var(--a2);
+  overflow: hidden;
+}
+.vault-picker h2 {
+  margin: 0;
+}
+.vault-picker .vault-list {
+  overflow-y: auto;
+  min-height: 0;
+}
+
+/* A note */
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a3);
+  min-height: 0;
+}
+.note-header {
+  align-items: center;
+}
+.note-header h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.note .code-editor {
+  min-height: 420px;
+}
+.notes.compact .note .code-editor {
+  min-height: 260px;
+}
+.note-view {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  max-width: 78ch;
+}
+.note-view h2,
+.note-view h3,
+.note-view h4 {
+  margin: 1.2em 0 0.4em;
+}
+.note-view blockquote {
+  margin: var(--a2) 0;
+  padding: var(--a1) var(--a3);
+  border-left: 3px solid var(--line-strong);
+  color: var(--muted);
+}
+.note-view pre {
+  overflow-x: auto;
+  padding: var(--a2);
+  background: var(--bg-2);
+  border-radius: var(--r2);
+}
+.note-view li > input[type='checkbox'] {
+  margin: 0 var(--a1) 0 0;
+}
+.note-table {
+  overflow-x: auto;
+}
+.note-table table {
+  border-collapse: collapse;
+}
+.note-table th,
+.note-table td {
+  border: 1px solid var(--line);
+  padding: var(--a1) var(--a2);
+}
+.note-image {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  margin: var(--a2) 0;
+  border-radius: var(--r2);
+}
+/* A link inside the text: looks like a link, works as a button (it opens a note of the vault) */
+button.note-link {
+  display: inline;
+  padding: 0;
+  min-height: 0;
+  border: 0;
+  background: none;
+  color: var(--player);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.note-missing {
+  color: var(--muted);
+  text-decoration-style: dashed;
+}
+
+/* Buttons that link or save to the vault */
+.note-link-button,
+.save-to-vault {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--a1);
+  flex-wrap: wrap;
+}

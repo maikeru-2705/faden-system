@@ -6,9 +6,15 @@ import { MENTAL_KEYS, type Difficulty } from '@faden/rules'
 import { controllerOf, requestedCheck, skillsOf, type StoredEvent, type GameState } from '@faden/game'
 import type { Presence } from '../../lib/useGame.ts'
 import type { Me } from '../../lib/api.ts'
-import { describe, contentFor } from '../../lib/content.ts'
+import { describe, contentFor, content } from '../../lib/content.ts'
+import { SaveToVaultButton, VAULT_FOLDER } from '../vault/SaveToVault.tsx'
+import { logNote, today } from '../vault/logNote.ts'
+import { safeName } from '../vault/vaultFs.ts'
 
 type Filter = 'all' | 'combat' | 'chat'
+
+/** Name for the saved log: the running encounter, else "Protokoll". */
+const encounterName = (s: GameState) => (s.encounter && content.encounters.get(s.encounter)?.name) || 'Protokoll'
 const FILTERS: Array<[Filter, string]> = [
   ['all', 'Alle'],
   ['combat', 'Würfe'],
@@ -44,6 +50,17 @@ export function LogPanel({ state: gameState, log, me, presence }: Props) {
             {name}
           </button>
         ))}
+        <SaveToVaultButton
+          label="In den Vault"
+          replace={false}
+          path={`${VAULT_FOLDER}/Protokolle/${today()} ${safeName(encounterName(gameState))}.md`}
+          text={() =>
+            logNote(
+              `${encounterName(gameState)} – ${today()}`,
+              log.map((e) => ({ time: e.time, text: describe(e, gameState), ...(e.event.type === 'chat' ? { from: e.event.from } : {}) })),
+            )
+          }
+        />
       </nav>
       <ol className="log" aria-live="polite">
         {log.map((e) => {

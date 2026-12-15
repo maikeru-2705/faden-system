@@ -1,4 +1,5 @@
 /** Workshop: assign images for the combat scene (E-81). */
+import { VaultImageButton } from '../vault/VaultPicker.tsx'
 import { useImages } from '../../lib/gameContext.tsx'
 import { useState } from 'react'
 import { CritImageManager } from '../../components/Crop.tsx'
@@ -118,6 +119,17 @@ function ImageDetail({
             }}
           />
         </label>
+        <VaultImageButton
+          accept="image/png,image/jpeg,image/webp,image/gif"
+          onFile={async (file) => {
+            try {
+              await api.uploadImage(e.key, file)
+              setMessage(null)
+            } catch (err) {
+              setMessage(`${e.name}: ${(err as Error).message}`)
+            }
+          }}
+        />
         {v && (
           <button className="quiet" onClick={() => api.deleteImage(e.key).catch((err) => setMessage((err as Error).message))}>
             Entfernen

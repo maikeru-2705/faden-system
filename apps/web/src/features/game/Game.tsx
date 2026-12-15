@@ -1,7 +1,7 @@
 /** The game screen: header, map with command menu, side panel (UI rework E-88 to E-90). */
 import { GameProvider } from '../../lib/gameContext.tsx'
 import { useCommand, useNotify } from '../../lib/gameContext.tsx'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { manhattan, type Strike } from '@faden/rules'
 import {
   attackRange,
@@ -45,9 +45,13 @@ import { Help } from '../../components/Help.tsx'
 import { SettingsDialog } from '../settings/SettingsDialog.tsx'
 import { inFormField, useKeyLayer } from '../../hooks/useKeyLayer.ts'
 import { isUnitImageKey } from '@faden/shared'
+import { useVault, vault } from '../vault/vaultStore.ts'
 
-type Tab = 'unit' | 'log' | 'gm' | `plugin:${string}`
-type View = 'game' | 'characters' | 'workshop'
+// The notes (with the Markdown reader) load only when someone opens them
+const NotesView = lazy(() => import('../vault/NotesView.tsx').then((m) => ({ default: m.NotesView })))
+
+type Tab = 'unit' | 'log' | 'gm' | 'notes' | `plugin:${string}`
+type View = 'game' | 'characters' | 'notes' | 'workshop'
 
 export function Game({ game }: { game: GameStatus }) {
   const { state: gameState, me, command } = game
@@ -324,10 +328,18 @@ export function Game({ game }: { game: GameStatus }) {
     targetAnnouncementBefore.current = !!gameState.targetAnnouncement
   }, [gameState.targetAnnouncement])
   useEffect(() => void loadSounds(), [])
+  // The vault: this browser's notes folder for the campaign; a note asked for elsewhere opens the notes view
+  useEffect(() => void vault.init(), [])
+  const { wanted } = useVault()
+  useEffect(() => {
+    // Unless the notes panel beside the map is open: it shows the note itself
+    if (wanted && !(view === 'game' && tab === 'notes')) setView('notes')
+  }, [wanted, view, tab])
 
   const views: Array<[View, string, IconName]> = [
     ['game', 'Spiel', 'map'],
     ['characters', 'Figuren', 'characters'],
+    ['notes', 'Notizen', 'book'],
     ...(isGm ? ([['workshop', 'Werkstatt', 'workshop']] as Array<[View, string, IconName]>) : []),
   ]
 
@@ -336,7 +348,9 @@ export function Game({ game }: { game: GameStatus }) {
       <div className="game">
         <header className="header">
           <div className="title">
-            <strong className="title-name">{view === 'workshop' ? 'Werkstatt' : view === 'characters' ? 'Figuren' : trackTitle}</strong>
+            <strong className="title-name">
+              {view === 'workshop' ? 'Werkstatt' : view === 'characters' ? 'Figuren' : view === 'notes' ? 'Notizen' : trackTitle}
+            </strong>
             {view === 'game' && gameState.encounter && (
               <span className={`phase ${gameState.phase}`}>
                 {gameState.round === 0 ? 'Hinterhalt' : `Runde ${gameState.round}`} · {gameState.phase === 'player' ? 'Spielerphase' : 'Gegnerphase'}
@@ -413,6 +427,10 @@ export function Game({ game }: { game: GameStatus }) {
             contentVersion={game.contentVersion}
             playerNames={Object.fromEntries(game.presence.player.map((p) => [p.id, p.name]))}
           />
+        ) : view === 'notes' ? (
+          <Suspense fallback={null}>
+            <NotesView />
+          </Suspense>
         ) : view === 'workshop' && isGm ? (
           <Workshop
             contentVersion={game.contentVersion}
@@ -491,6 +509,9 @@ export function Game({ game }: { game: GameStatus }) {
                     SL
                   </button>
                 )}
+                <button role="tab" aria-selected={tab === 'notes'} onClick={() => setTab('notes')}>
+                  Notizen
+                </button>
                 {frames.map(({ p }) => (
                   <button key={p.id} role="tab" aria-selected={tab === `plugin:${p.id}`} onClick={() => setTab(`plugin:${p.id}`)}>
                     {p.name}
@@ -533,6 +554,11 @@ export function Game({ game }: { game: GameStatus }) {
                     )}
                   </EmptyState>
                 ))}
+              {tab === 'notes' && (
+                <Suspense fallback={null}>
+                  <NotesView compact />
+                </Suspense>
+              )}
               {tab === 'log' && me && <LogPanel state={gameState} log={game.log} me={me} presence={game.presence} />}
               {tab === 'gm' && isGm && (
                 <GmPanel

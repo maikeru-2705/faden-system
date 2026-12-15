@@ -121,3 +121,20 @@ describe('Own plugins of a campaign', () => {
     expect(t.db.pluginRows()).toHaveLength(1)
   })
 })
+
+describe('the example in docs/plugins.md', () => {
+  it('loads, fits the Faden content and its action works', async () => {
+    const { readFileSync } = await import('node:fs')
+    const doc = readFileSync(new URL('../../../../docs/plugins.md', import.meta.url), 'utf8')
+    const json = /## Beispiel: Moral[\s\S]*?```json\n([\s\S]*?)\n```/.exec(doc)![1]!
+    const example = JSON.parse(json) as Record<string, unknown>
+    const t = await createTestApp({ db: withFaden() })
+    const cookie = await t.gmCookie()
+    const put = await t.app.inject({ method: 'PUT', url: `${C}/gm/plugins/eigen_moral`, headers: { cookie }, payload: example })
+    expect(put.json()).toMatchObject({ ok: true, actions: [expect.objectContaining({ id: 'rally' })] })
+    expect(put.json()).not.toHaveProperty('scriptError')
+    const on = await t.app.inject({ method: 'PUT', url: `${C}/gm/rules`, headers: { cookie }, payload: { packs: ['faden', 'eigen_moral'] } })
+    expect(on.statusCode).toBe(200)
+    expect(t.campaign.store.content.counters.get('morale')?.levels).toHaveLength(3)
+  })
+})

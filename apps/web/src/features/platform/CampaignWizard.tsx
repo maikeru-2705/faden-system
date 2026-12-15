@@ -155,7 +155,7 @@ export function CampaignWizard({
         <div className="wizard-body">
           <p className="muted">Wie heißen die Dinge in deiner Welt? Alles lässt sich später in der Werkstatt unter „Kampagne“ ändern.</p>
           <fieldset className="wizard-fieldset">
-            <legend>Regelwerke</legend>
+            <legend>Plugins</legend>
             {[...BUILT_IN_PLUGINS.values()].map((p) => (
               <label key={p.id} className="check">
                 <input type="checkbox" checked={packs.includes(p.id)} onChange={(e) => togglePack(p.id, e.target.checked)} />
@@ -164,7 +164,7 @@ export function CampaignWizard({
                 </span>
               </label>
             ))}
-            {packs.length === 0 && <p className="muted small">Ohne Regelwerk gelten die Grundregeln.</p>}
+            {packs.length === 0 && <p className="muted small">Ohne Plugin gelten die Grundregeln.</p>}
           </fieldset>
           <div className="wizard-names">
             <fieldset className="wizard-fieldset">
@@ -209,7 +209,7 @@ export function CampaignWizard({
             <dd>{presetText(preset)}</dd>
             {!isCopy && (
               <>
-                <dt>Regelwerke</dt>
+                <dt>Plugins</dt>
                 <dd>{packs.length ? packs.map((p) => BUILT_IN_PLUGINS.get(p)?.name ?? p).join(', ') : 'Grundregeln'}</dd>
                 <dt>Namen</dt>
                 <dd>

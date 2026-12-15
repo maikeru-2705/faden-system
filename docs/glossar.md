@@ -122,7 +122,7 @@
 
 | Deutsch | Code |
 |---|---|
-| Erstarrung (Stufen, Zustand) | `torpor` |
+| Erstarrung (Zähler des Plugins Faden) | Zähler `torpor` |
 | Tiefe Erstarrung | `deep_torpor` |
 | Stille / Stille-Zone | `silence` / `silenceZone` |
 | Kristallwolke | `crystalCloud` |
@@ -131,7 +131,7 @@
 | Todespunkt | `deathPoint` |
 | Benennen | `naming` (Befehl `name_target`) |
 | Wunschlose / Willenlose | `wishless` / `willless` |
-| Stille Hände / Traumfresser / Geschriebene (Familien des Regelwerks Faden) | `silent_hands` / `dream_eater` / `written` |
+| Stille Hände / Traumfresser / Geschriebene (Familien des Plugins Faden) | `silent_hands` / `dream_eater` / `written` |
 | Tags: geschrieben, gebrochen, leer, erstarrt | `written`, `broken`, `hollow`, `torpid` (`torpid` bekommt eine Einheit im Spiel ab 1 Stufe Erstarrung) |
 | Ungeschriebene / Geschriebene | `unwritten` / `written` |
 | Einklang (Leiste, Angriff) | `harmony` |
@@ -142,7 +142,14 @@
 | Deutsch | Code |
 |---|---|
 | Werkstatt | `workshop` |
-| Regelwerk (Faden, …) | `rulePack` / `packs` (`packages/content/src/plugins/`; Konfiguration `rule_packs`) |
+| Plugin (eingebaut: Faden; eigene: `eigen_…`) | `Plugin` (`packages/content/src/plugins/`); eingeschaltete: `packs` (Konfiguration `plugins`, früher `rule_packs`); eigene in der Tabelle `plugins` |
+| Regeln eines Plugins (Skript) | `rules`; läuft in `PluginRunner` / `pluginWorker.mjs` (QuickJS) |
+| Zeitpunkt (encounterStart …) | `hook` (`HookName`) |
+| Plugin-Aktion | `plugin_action` (Befehl), `PluginActionInfo` |
+| Wirkungen eines Plugins | `plugin/effects` (Ereignis), `PluginChange` |
+| Oberfläche eines Plugins | `ui`, Plätze `slots` (`game`, `gm`); `PluginFrame`, `plugin-frame.html` |
+| Zähler (Erstarrung, Moral …) | `counter` / `counters` (Inhaltsart; Einheit: `counters`) |
+| Werkstatt › Plugins | `PluginsEditor`, Routen `PUT`/`DELETE /gm/plugins/:id` |
 | Namen der Kampagne (Magie, mentale Werte, Erbe/Charakter, Klassen, Gegnerfamilien) | `terms` (`packages/content/src/terms.ts`; Konfiguration `terms` speichert nur die eigenen) |
 | Gegnerfamilie | `family` (Grundregeln: `human`, `beast`, `undead`, `unique`) |
 | Werkstatt › Kampagne | `RulesEditor`, Route `PUT /gm/rules` |

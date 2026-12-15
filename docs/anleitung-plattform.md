@@ -41,9 +41,9 @@ Im Browser öffnen und anmelden. Die **Übersicht** zeigt deine Kampagnen: oben 
 **Neue Kampagne:** Übersicht → **Neue Kampagne** → Name und Beschreibung → Vorlage → Namen → **Kampagne anlegen**. Vorlagen:
 - **Fantasy-Starter:** zwei Karten (ein Dorf zum Erkunden, eine Lichtung zum Kämpfen), eine Begegnung mit Boss und Verstärkung, acht Gegnertypen, zwei Begleiter. Sofort spielbar, alles in der Werkstatt anpassbar.
 - **Leer:** du baust alles selbst.
-- **Kopie einer Kampagne**, die du leitest: Inhalte, Bilder, Klänge und Krit-Animationen, dazu ihre Regelwerke und Namen. Spielstand, Spieler und Musik kommen nicht mit.
+- **Kopie einer Kampagne**, die du leitest: Inhalte, Bilder, Klänge und Krit-Animationen, dazu ihre Plugins und Namen. Spielstand, Spieler und Musik kommen nicht mit.
 
-Im Schritt **Namen** wählst du die Regelwerke (§9, **Kampagne**) und wie die Welt die Dinge nennt: vorgefertigte Figuren (z. B. „Charakter“, in Faden „Erbe“), Begleiter und die beiden Magiearten. Alles lässt sich später ändern. Eine Kopie überspringt den Schritt.
+Im Schritt **Namen** wählst du die Plugins (§9, **Plugins**) und wie die Welt die Dinge nennt: vorgefertigte Figuren (z. B. „Charakter“, in Faden „Erbe“), Begleiter und die beiden Magiearten. Alles lässt sich später ändern. Eine Kopie überspringt den Schritt.
 
 Zum Testen einen Spieler einladen und den Link in einem **privaten Fenster** öffnen – im selben Fenster würde das neue Konto deine Anmeldung ersetzen (ein Browser, ein Cookie).
 
@@ -277,7 +277,7 @@ Tipp: Für einen Kampf die Liste „Kampf“ anspielen. Beim Wechsel zu einem an
 
 ## 9. Werkstatt: Karten und Begegnungen bauen
 
-Oben rechts **Werkstatt** (nur für die SL): Karten, Begegnungen, Szenen, Fähigkeiten, Bilder und Austausch. Figuren, NSCs und Gegnervorlagen pflegst du in **Figuren** (§6). Was du speicherst, landet in der Datenbank (`data/faden.db`, E-141). Wer gerade spielt, sieht Änderungen sofort. Löschen lässt sich nicht rückgängig machen – wer unsicher ist, exportiert vorher (siehe **Austausch**).
+Oben rechts **Werkstatt** (nur für die SL): Karten, Begegnungen, Szenen, Fähigkeiten, Klassen, Bilder, Klang & Effekte, Austausch, Plugins und Kampagne. Figuren, NSCs und Gegnervorlagen pflegst du in **Figuren** (§6). Was du speicherst, landet in der Datenbank (`data/faden.db`, E-141). Wer gerade spielt, sieht Änderungen sofort. Löschen lässt sich nicht rückgängig machen – wer unsicher ist, exportiert vorher (siehe **Austausch**).
 
 **Karten**
 1. **Neue Karte …** → Name, Breite, Höhe (Felder à 3 m), Grundgelände. Die ID wird zum Dateinamen und lässt sich später nicht ändern.
@@ -311,7 +311,7 @@ Oben rechts **Werkstatt** (nur für die SL): Karten, Begegnungen, Szenen, Fähig
 Spieler sehen weder Sonderregeln noch Notizen (E-68).
 
 **Austausch** (E-141): Inhalte an andere Runden weitergeben oder von ihnen übernehmen.
-1. **Exportieren:** Einträge anhaken (oder **Alles exportieren**). Was sie brauchen – Karte, Gegnervorlagen, Kategorien, eigene Fähigkeiten –, kommt von selbst mit. **Bilder mitnehmen** packt Porträts, Kartenbilder und Szenenbilder dazu. Heraus kommt eine Datei `faden-inhalte-<Datum>.json`.
+1. **Exportieren:** Einträge anhaken (oder **Alles exportieren**). Was sie brauchen – Karte, Gegnervorlagen, Kategorien, eigene Fähigkeiten, eingeschaltete eigene Plugins –, kommt von selbst mit. **Bilder mitnehmen** packt Porträts, Kartenbilder und Szenenbilder dazu. Heraus kommt eine Datei `faden-inhalte-<Datum>.json`.
 2. **Importieren:** die Datei wählen. Die Vorschau zeigt jeden Eintrag als **neu**, **schon da (anders)** oder **schon da (gleich)**. Neues ist vorausgewählt; Vorhandenes ersetzt du nur, wenn du es anhakst. Passt etwas nicht zusammen (z. B. eine Begegnung ohne ihre Karte), steht die Liste der Probleme darunter und nichts wird übernommen.
 3. **Übernehmen.** Bilder kommen mit ihren Einträgen.
 
@@ -320,10 +320,14 @@ Spieler sehen weder Sonderregeln noch Notizen (E-68).
 - Die **Meisterung** lernt man mit genug Klassen-EP; danach lässt sie sich in jeder Klasse in einen der 5 Slots legen.
 - Eine eigene Klasse, in der gerade eine Spielerfigur ist, lässt sich nicht löschen. Eigene und geänderte Klassen gehen beim **Austausch** mit.
 
-**Kampagne** (Regelwerke und Namen):
-- **Regelwerke** bringen Inhalte zu den Grundregeln dazu. Die Grundregeln sind ohne eigene Welt: neutrale Klassen, Waffen, Fähigkeiten, Herkünfte. Das Regelwerk **Faden** bringt die Lore-Klassen, Waffen der Erben, Lore-Gegner und ihre Fähigkeiten, Herkünfte aus Elyndra und Durnmark, die Kartenzonen Stille, Kristallwolke und Riss und die Namen aus Faden (Wunschmagie, Willensmagie, Wunsch, Erbe). Brauchen Inhalte ein Regelwerk, lässt es sich nicht abschalten; die Liste sagt, was fehlen würde. Importierst du Inhalte, die ein Regelwerk brauchen, schaltet der Import es mit ein.
+**Plugins** bringen Inhalte, Regeln und Oberflächen zu den Grundregeln dazu. Die Grundregeln sind ohne eigene Welt: neutrale Klassen, Waffen, Fähigkeiten, Herkünfte.
+- Das eingebaute Plugin **Faden** bringt die Lore-Klassen, Waffen der Erben, Lore-Gegner und ihre Fähigkeiten, Herkünfte aus Elyndra und Durnmark, die Erstarrung, die Kartenzonen Stille, Kristallwolke und Riss und die Namen aus Faden (Wunschmagie, Willensmagie, Wunsch, Erbe).
+- Das Häkchen vor einem Plugin schaltet es ein oder aus. Brauchen Inhalte ein Plugin, lässt es sich nicht abschalten; die Liste sagt, was fehlen würde. Importierst du Inhalte, die ein Plugin brauchen, schaltet der Import es mit ein und richtet eigene Plugins aus der Datei ein.
+- **Eigene Plugins** schreibst du im Editor: Beschreibung, Inhalte (JSON), Regeln (JavaScript, läuft abgeschirmt auf dem Server) und Oberfläche (HTML, erscheint als Reiter neben der Karte). **Prüfen** testet, ohne zu speichern; Fehler im Skript stehen mit ihrer Zeile da. Aktionen eines Plugins erscheinen im Befehlsmenü der Einheiten. Alles Weitere, mit Beispiel: [plugins.md](plugins.md).
+
+**Kampagne** (Namen):
 - **Namen:** vorgefertigte Figuren und Begleiter (Einzahl, Mehrzahl), die acht Waffenarten (darunter die beiden Magiearten) und die vier mentalen Werte. Klassen benennst du im Tab **Klassen**.
-- **Erfahrung:** wie viel EP eine Stufe braucht (Grundwert und Zuwachs je Stufe). Ein leeres Feld nimmt den Namen des Regelwerks. Die Namen gelten überall: auf Bögen, bei Proben, in der Erschaffung und in den SL-Bereichen.
+- **Erfahrung:** wie viel EP eine Stufe braucht (Grundwert und Zuwachs je Stufe). Ein leeres Feld nimmt den Namen der Plugins. Die Namen gelten überall: auf Bögen, bei Proben, in der Erschaffung und in den SL-Bereichen.
 - **Gegnerfamilien:** Jede Gegnervorlage gehört zu einer Familie. Die Grundregeln haben Mensch, Tier, Untot und Einzigartig, Faden bringt seine fünf dazu. Eigene legst du mit **Neue Familie** an; eine Familie, die eine Vorlage nutzt, bleibt.
 
 ## 10. Sichern

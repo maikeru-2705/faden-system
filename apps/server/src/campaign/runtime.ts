@@ -160,7 +160,7 @@ export function createCampaignRuntime(opt: RuntimeOptions) {
       next = loadContent(withOwnContent({ ...coreData(packs, plugins), terms: own }, rawContent(store.content)))
     } catch (err) {
       if (err instanceof ContentError)
-        return { ok: false, code: 400, error: 'Die Inhalte der Kampagne passen nicht zu diesen Regelwerken.', problems: err.problems }
+        return { ok: false, code: 400, error: 'Die Inhalte der Kampagne passen nicht zu diesen Plugins.', problems: err.problems }
       throw err
     }
     setCampaignPacks(db, packs, plugins)

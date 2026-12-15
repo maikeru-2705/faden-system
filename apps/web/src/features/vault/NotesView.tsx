@@ -59,10 +59,11 @@ export function NotesView({ compact = false }: { compact?: boolean }) {
   }, [])
 
   const open = useCallback(
-    async (path: string, create = false) => {
+    /** `discard`: drop unsaved changes of the open note instead of saving them first. */
+    async (path: string, create = false, discard = false) => {
       const root = vault.root()
       if (!root) return
-      if (!(await save())) return
+      if (!discard && !(await save())) return
       setError(null)
       setConflict(false)
       try {
@@ -207,7 +208,7 @@ export function NotesView({ compact = false }: { compact?: boolean }) {
           <button className="danger" onClick={() => void save(true)}>
             Trotzdem speichern
           </button>
-          <button onClick={() => void open(note.path)}>Neu laden (eigene Änderungen verwerfen)</button>
+          <button onClick={() => void open(note.path, false, true)}>Neu laden (eigene Änderungen verwerfen)</button>
         </div>
       )}
       {note.draft === null ? (

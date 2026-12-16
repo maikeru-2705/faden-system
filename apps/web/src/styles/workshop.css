@@ -1516,3 +1516,28 @@ button.entry[aria-current='true'] {
 button.entry:disabled:not([aria-current='true']) {
   opacity: 0.55;
 }
+
+/* Picture tiles instead of dropdowns (components/IconChoice.tsx) */
+.icon-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--a1);
+}
+.icon-choice-tile {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 78px;
+  padding: var(--a1) var(--a2);
+  font-size: var(--fs-2);
+  white-space: normal;
+  text-align: center;
+}
+.icon-choice-tile.selected {
+  border-color: var(--gold);
+  background: var(--bg-3, #2b2440);
+}
+.class-movement {
+  display: grid;
+  gap: var(--a1);
+}

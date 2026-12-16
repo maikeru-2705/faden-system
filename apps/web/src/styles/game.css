@@ -979,37 +979,68 @@ button.symbol.active {
   }
 }
 
-/* Sub-tabs of the GM panel (E-88) */
-.subtab {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
+/* Navigation of the GM panel: three groups, one row of at most four areas under the active group */
+.gm-nav {
+  display: grid;
+  gap: var(--a2);
   margin: 10px 12px 0;
+}
+.gm-groups {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   padding: 3px;
   background: var(--bg-2);
   border: 1px solid var(--line);
   border-radius: var(--r2);
 }
-.gm-panel .subtab {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-}
-.subtab button {
-  flex: 1;
+.gm-group,
+.gm-area {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   border: 0;
-  padding: 5px 8px;
-  font-size: var(--fs-3);
   background: transparent;
   color: var(--muted);
 }
-.subtab button:hover:not(:disabled) {
-  color: var(--ink);
-  background: var(--panel-2);
+.gm-group {
+  padding: 6px 8px;
+  font-weight: 600;
+  border-radius: var(--r1);
 }
-.subtab button[aria-pressed='true'] {
+.gm-group:hover:not(:disabled),
+.gm-area:hover:not(:disabled) {
+  color: var(--ink);
+}
+.gm-group[aria-pressed='true'] {
   background: var(--panel-2);
   color: var(--gold-light);
-  box-shadow: inset 0 -2px 0 var(--gold);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+.gm-areas {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+}
+.gm-area {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 7px 4px;
+  font-size: var(--fs-3);
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.gm-area[aria-pressed='true'] {
+  color: var(--ink);
+  border-bottom-color: var(--gold);
+}
+.gm-live {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--player);
+  flex: none;
 }
 
 /* Statuses (E-95, E-99) */

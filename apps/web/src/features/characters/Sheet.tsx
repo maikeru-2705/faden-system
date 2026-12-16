@@ -56,13 +56,21 @@ export function Sheet({ c, state: gameState, f, isGm, isOwner, image }: Props & 
   return (
     <div className="bow">
       <header className="sheet-header">
-        <Portrait f={f} image={image} may={may && f.status === 'released'} message={setMessage} />
-        {may && f.status === 'released' && <CritImageManager base={characterImageKey(f.id)} state={gameState} message={setMessage} />}
-        <div className="grow">
+        <div className="sheet-portrait">
+          <Portrait f={f} image={image} may={may && f.status === 'released'} message={setMessage} />
+          <span className="level-badge" aria-label={`Stufe ${d.level}`}>
+            <small>Stufe</small>
+            {d.level}
+          </span>
+        </div>
+        <div className="sheet-identity">
           <h1>{d.name}</h1>
-          <p className="hint">
-            {d.classId} · Stufe {d.level} · {d.background} · {d.origin} · gespielt von {f.ownerName} · {f.gold ?? 0} Gold
+          <p className="sheet-facts">
+            <strong>{d.classId}</strong>
+            <span>{d.background}</span>
+            <span>{d.origin}</span>
           </p>
+          <p className="muted small">Gespielt von {f.ownerName}</p>
           {f.chapter && (
             <p className="chapter-line-row">
               Seit dem letzten Lager: HP {f.chapter.hp}
@@ -74,16 +82,25 @@ export function Sheet({ c, state: gameState, f, isGm, isOwner, image }: Props & 
             </p>
           )}
         </div>
-        <div className="xp-strip" role="meter" aria-label="Erfahrung" aria-valuemin={0} aria-valuemax={d.expNext} aria-valuenow={d.exp}>
-          <span>
-            EP {d.exp}/{d.expNext}
-          </span>
-          <div className="xp-bar">
-            <div style={{ width: `${Math.min(100, (d.exp / d.expNext) * 100)}%` }} />
+        <div className="sheet-vitals">
+          <div className="xp-strip" role="meter" aria-label="Erfahrung" aria-valuemin={0} aria-valuemax={d.expNext} aria-valuenow={d.exp}>
+            <span>
+              Erfahrung <strong>{d.exp}</strong>/{d.expNext}
+            </span>
+            <div className="xp-bar">
+              <div style={{ width: `${Math.min(100, (d.exp / d.expNext) * 100)}%` }} />
+            </div>
           </div>
+          <p className="gold-line">
+            <GameIcon name="shiny-purse" size={18} />
+            <strong>{f.gold ?? 0}</strong> Gold
+          </p>
         </div>
-        <div className="line-row">
-          <button onClick={download}>Als Markdown herunterladen</button>
+        <div className="sheet-tools">
+          {may && f.status === 'released' && <CritImageManager base={characterImageKey(f.id)} state={gameState} message={setMessage} />}
+          <button className="quiet" onClick={download}>
+            Als Markdown herunterladen
+          </button>
           <SaveToVaultButton path={`${VAULT_FOLDER}/Figuren/${safeName(f.creation.name)}.md`} text={() => sheetMarkdown(c, f)} replace />
           <NoteLinkButton kind="characters" id={f.id} name={f.creation.name} />
         </div>
@@ -706,16 +723,30 @@ function Portrait({ f, image, may, message }: { f: Props['f']; image?: number; m
         {image ? <img src={inCampaign(`/images/${key}?v=${image}`)} alt={`Bild von ${f.creation.name}`} /> : <span>{f.creation.name[0] ?? '?'}</span>}
       </div>
       {may && (
-        <div className="portrait-buttons">
-          <label className="button-file">
-            {image ? 'Bild ändern' : 'Bild wählen'}
-            <input
-              type="file"
+        <details className="portrait-edit">
+          <summary>Bild bearbeiten</summary>
+          <div className="portrait-buttons">
+            <label className="button-file">
+              {image ? 'Bild ändern' : 'Bild wählen'}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                onChange={async (ev) => {
+                  const file = ev.target.files?.[0]
+                  ev.target.value = ''
+                  if (!file) return
+                  try {
+                    await api.uploadImage(key, file)
+                    message(null)
+                  } catch (err) {
+                    message((err as Error).message)
+                  }
+                }}
+              />
+            </label>
+            <VaultImageButton
               accept="image/png,image/jpeg,image/webp,image/gif"
-              onChange={async (ev) => {
-                const file = ev.target.files?.[0]
-                ev.target.value = ''
-                if (!file) return
+              onFile={async (file) => {
                 try {
                   await api.uploadImage(key, file)
                   message(null)
@@ -724,24 +755,13 @@ function Portrait({ f, image, may, message }: { f: Props['f']; image?: number; m
                 }
               }}
             />
-          </label>
-          <VaultImageButton
-            accept="image/png,image/jpeg,image/webp,image/gif"
-            onFile={async (file) => {
-              try {
-                await api.uploadImage(key, file)
-                message(null)
-              } catch (err) {
-                message((err as Error).message)
-              }
-            }}
-          />
-          {image ? (
-            <button className="quiet" onClick={() => api.deleteImage(key).catch((err: Error) => message(err.message))}>
-              Entfernen
-            </button>
-          ) : null}
-        </div>
+            {image ? (
+              <button className="quiet" onClick={() => api.deleteImage(key).catch((err: Error) => message(err.message))}>
+                Entfernen
+              </button>
+            ) : null}
+          </div>
+        </details>
       )}
     </div>
   )

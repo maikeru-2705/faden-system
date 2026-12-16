@@ -183,18 +183,123 @@ td.at-limit {
   gap: 12px;
   max-width: 1200px;
 }
+/* Header of a character: portrait with level, who they are, the numbers that matter, then the tools */
 .sheet-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(200px, 260px);
+  grid-template-areas:
+    'portrait identity vitals'
+    'tools tools tools';
+  gap: var(--a4) var(--a6, 24px);
+  align-items: start;
+  padding: var(--a4, 16px) var(--a5, 20px);
+  background: linear-gradient(135deg, var(--panel), var(--bg-2));
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.sheet-portrait {
+  grid-area: portrait;
+  position: relative;
+  display: grid;
+  gap: var(--a2);
+  justify-items: center;
+}
+.sheet-identity {
+  grid-area: identity;
+  display: grid;
+  gap: var(--a1);
+  align-content: start;
+  min-width: 0;
+}
+.sheet-identity h1 {
+  margin: 0;
+  font-size: var(--fs-6);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.sheet-identity p {
+  margin: 0;
+}
+.sheet-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--a1) var(--a3);
+  color: var(--muted);
+}
+.sheet-facts strong {
+  color: var(--gold-light);
+}
+.sheet-facts span + span::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin-right: var(--a3);
+  vertical-align: middle;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+.sheet-vitals {
+  grid-area: vitals;
+  display: grid;
+  gap: var(--a3);
+  align-content: start;
+}
+.gold-line {
+  display: flex;
+  align-items: center;
+  gap: var(--a2);
+  margin: 0;
+}
+.sheet-tools {
+  grid-area: tools;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px 20px;
+  gap: var(--a2);
+  padding-top: var(--a3);
+  border-top: 1px solid var(--line);
 }
-.sheet-header h1 {
-  font-size: var(--fs-6);
+.level-badge {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 2px solid var(--gold);
+  color: var(--gold-light);
+  font: 700 1.15rem/1 var(--font);
+  box-shadow: var(--shadow);
 }
-.sheet-header p {
-  margin: 2px 0 0;
+.level-badge small {
+  font-size: 0.62rem;
+  font-weight: 500;
+  color: var(--muted);
+  line-height: 1;
+}
+@media (max-width: 720px) {
+  .sheet-header {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'portrait identity'
+      'vitals vitals'
+      'tools tools';
+  }
+}
+.portrait-edit summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: var(--fs-3);
+  text-align: center;
+}
+.portrait-edit[open] .portrait-buttons {
+  margin-top: var(--a2);
+  flex-wrap: wrap;
+  justify-content: center;
 }
 .sheet-description {
   margin: 0;
@@ -564,9 +669,6 @@ details > summary {
 }
 
 /* Portrait on the character sheet (E-94) */
-.sheet-header {
-  align-items: center;
-}
 .portrait {
   display: grid;
   justify-items: center;
@@ -574,8 +676,8 @@ details > summary {
   flex: none;
 }
 .portrait-image {
-  width: 96px;
-  height: 120px;
+  width: 120px;
+  height: 150px;
   border-radius: var(--r2);
   overflow: hidden;
   display: grid;

@@ -1,12 +1,13 @@
 /**
  * Entry point and the few addresses of the app:
  *   /                     setup (no account yet), login or the lobby
- *   /c/<campaign>         the game of a campaign
+ *   /c/<campaign>         the game of a campaign; /c/<campaign>/<view>/<sub> is a view inside it (lib/router.ts)
  *   /join/<token>         joining through an invitation (also /invite/ and /einladung/ from older links)
  *   /signup/<token>       a new account through an admin sign-up link
  */
 import { useEffect, useState } from 'react'
 import { enterCampaign, platform, type Session } from '../lib/api.ts'
+import { parseCampaignPath } from '../lib/router.ts'
 import { Game } from '../features/game/Game.tsx'
 import { useGame } from '../lib/useGame.ts'
 import { JoinPage, LoginPage, SetupPage, SignupPage } from '../features/platform/AuthPages.tsx'
@@ -20,8 +21,8 @@ function route(path: string): Route {
   if (join) return { page: 'join', token: join }
   const signup = path.match(new RegExp(`^/signup/${TOKEN}$`))?.[1]
   if (signup) return { page: 'signup', token: signup }
-  const campaign = path.match(/^\/c\/([A-Za-z0-9_-]{1,40})\/?$/)?.[1]
-  if (campaign) return { page: 'campaign', id: campaign }
+  const campaign = parseCampaignPath(path)
+  if (campaign) return { page: 'campaign', id: campaign.id }
   return { page: 'home' }
 }
 

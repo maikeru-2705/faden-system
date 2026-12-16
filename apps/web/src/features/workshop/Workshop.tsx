@@ -1,5 +1,7 @@
 /** Workshop of the GM: maps, encounters, scenes, abilities, images, exchange (milestone 2a, E-114, E-141). The GM maintains characters and enemies in “Figuren” (E-136). */
-import { useState } from 'react'
+import { Tabs } from '../../components/Tabs.tsx'
+import { currentCampaign } from '../../lib/api.ts'
+import { navigate, useCampaignRoute, workshopAreaOf, workshopPath, type WorkshopArea } from '../../lib/router.ts'
 import { EncounterEditor } from './encounters/EncounterEditor.tsx'
 import { MapEditor } from './maps/MapEditor.tsx'
 import { ImagesEditor } from './ImagesEditor.tsx'
@@ -13,6 +15,19 @@ import { PluginsEditor } from './plugins/PluginsEditor.tsx'
 import type { MusicData } from '../../lib/useGame.ts'
 import type { GameState } from '@faden/game'
 
+const AREAS: Array<[WorkshopArea, string]> = [
+  ['maps', 'Karten'],
+  ['encounters', 'Begegnungen'],
+  ['scenes', 'Szenen'],
+  ['abilities', 'Fähigkeiten'],
+  ['classes', 'Klassen'],
+  ['images', 'Bilder'],
+  ['effects', 'Klang & Effekte'],
+  ['exchange', 'Austausch'],
+  ['plugins', 'Plugins'],
+  ['rules', 'Kampagne'],
+]
+
 export function Workshop({
   contentVersion,
   startInGame,
@@ -24,41 +39,12 @@ export function Workshop({
   state: GameState
   music: MusicData | null
 }) {
-  const [area, setArea] = useState<'maps' | 'encounters' | 'scenes' | 'abilities' | 'classes' | 'images' | 'effects' | 'exchange' | 'plugins' | 'rules'>('maps')
+  // The area is part of the address (/c/<id>/werkstatt/karten), so Back and reload keep it
+  const area = workshopAreaOf(useCampaignRoute()?.sub ?? null)
+  const setArea = (a: WorkshopArea) => navigate(workshopPath(currentCampaign().id, a))
   return (
     <div className="workshop">
-      <div role="tablist" className="tab workshop-tab">
-        <button role="tab" aria-selected={area === 'maps'} onClick={() => setArea('maps')}>
-          Karten
-        </button>
-        <button role="tab" aria-selected={area === 'encounters'} onClick={() => setArea('encounters')}>
-          Begegnungen
-        </button>
-        <button role="tab" aria-selected={area === 'scenes'} onClick={() => setArea('scenes')}>
-          Szenen
-        </button>
-        <button role="tab" aria-selected={area === 'abilities'} onClick={() => setArea('abilities')}>
-          Fähigkeiten
-        </button>
-        <button role="tab" aria-selected={area === 'classes'} onClick={() => setArea('classes')}>
-          Klassen
-        </button>
-        <button role="tab" aria-selected={area === 'images'} onClick={() => setArea('images')}>
-          Bilder
-        </button>
-        <button role="tab" aria-selected={area === 'effects'} onClick={() => setArea('effects')}>
-          Klang & Effekte
-        </button>
-        <button role="tab" aria-selected={area === 'exchange'} onClick={() => setArea('exchange')}>
-          Austausch
-        </button>
-        <button role="tab" aria-selected={area === 'plugins'} onClick={() => setArea('plugins')}>
-          Plugins
-        </button>
-        <button role="tab" aria-selected={area === 'rules'} onClick={() => setArea('rules')}>
-          Kampagne
-        </button>
-      </div>
+      <Tabs className="workshop-tab" items={AREAS.map(([id, label]) => ({ id, label }))} value={area} onChange={setArea} />
       {area === 'maps' ? (
         <MapEditor contentVersion={contentVersion} />
       ) : area === 'encounters' ? (

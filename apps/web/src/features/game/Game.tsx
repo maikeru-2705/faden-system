@@ -17,6 +17,7 @@ import {
   type StoredEvent,
 } from '@faden/game'
 import { inCampaign, currentCampaign, platform } from '../../lib/api.ts'
+import { buildCampaignPath, navigate, useCampaignRoute, type View } from '../../lib/router.ts'
 import { Tabs } from '../../components/Tabs.tsx'
 import { UnitPanel } from './UnitPanel.tsx'
 import { UnitDetails } from './unitDetails/UnitDetails.tsx'
@@ -52,7 +53,6 @@ import { useVault, vault } from '../vault/vaultStore.ts'
 const NotesView = lazy(() => import('../vault/NotesView.tsx').then((m) => ({ default: m.NotesView })))
 
 type Tab = 'unit' | 'log' | 'gm' | 'notes' | `plugin:${string}`
-type View = 'game' | 'characters' | 'notes' | 'workshop'
 
 export function Game({ game }: { game: GameStatus }) {
   const { state: gameState, me, command } = game
@@ -67,7 +67,6 @@ export function Game({ game }: { game: GameStatus }) {
   const setPlacing = useCallback((f: ((x: number, y: number) => void) | null) => setPlacingRaw(f ? { f } : null), [])
   const [message, setMessage] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('unit')
-  const [view, setView] = useState<View>('game')
   const [menuOpen, setMenuOpen] = useState(false)
   const [mode, setMode] = useState<MenuMode>('menu')
   const [preview, setPreview] = useState<string[] | null>(null)
@@ -75,6 +74,15 @@ export function Game({ game }: { game: GameStatus }) {
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
   const targetAnnouncementBefore = useRef<boolean | undefined>(undefined)
   const isGm = me?.role === 'gm'
+  // The view lives in the address (/c/<id>/spiel, /figuren, /notizen, /werkstatt/...), so Back and reload keep it.
+  // Only the GM has a Werkstatt: for everybody else that address shows the game.
+  const route = useCampaignRoute()
+  const campaignId = currentCampaign().id
+  const view: View = route?.view === 'workshop' && !isGm ? 'game' : (route?.view ?? 'game')
+  const setView = useCallback((v: View) => navigate(buildCampaignPath(campaignId, v)), [campaignId])
+  useEffect(() => {
+    if (route?.view === 'workshop' && !isGm) navigate(buildCampaignPath(campaignId, 'game'), { replace: true })
+  }, [route?.view, isGm, campaignId])
   // Plugin interfaces beside the map: for everyone, and those only the GM sees
   const frames = [
     ...pluginsIn(content.ownPlugins, content.packs, 'game').map((p) => ({ p, slot: 'game' as const })),
@@ -335,7 +343,7 @@ export function Game({ game }: { game: GameStatus }) {
   useEffect(() => {
     // Unless the notes panel beside the map is open: it shows the note itself
     if (wanted && !(view === 'game' && tab === 'notes')) setView('notes')
-  }, [wanted, view, tab])
+  }, [wanted, view, tab, setView])
 
   const views: Array<[View, string, IconName]> = [
     ['game', 'Spiel', 'map'],

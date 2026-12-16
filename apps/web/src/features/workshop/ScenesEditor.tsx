@@ -7,6 +7,7 @@ import type { Scene } from '@faden/content'
 import { api } from '../../lib/api.ts'
 import { errorNotice, NoticeView, type Notice } from './Notice.tsx'
 import { content, useContentVersion } from '../../lib/content.ts'
+import { EditorWithList } from './EntryList.tsx'
 import { useEntityDraft } from './useEntityDraft.ts'
 import type { MusicData } from '../../lib/useGame.ts'
 import { idFromName } from './maps/mapTools.ts'
@@ -56,95 +57,103 @@ export function ScenesEditor({ music }: { music: MusicData | null }) {
 
   const imageKey = `szene_${s.id}`
   return (
-    <main className="stage">
-      <div className="scenes-preview">
-        {s.title ? (
-          <SceneCard scene={s} image={images[imageKey]} hint="Vorschau" />
-        ) : (
-          <EmptyState
-            icon="eye"
-            action={
-              !changed && (
-                <button className="primary" onClick={() => (setIsNew(true), setS(empty()), setMessage(null))}>
-                  <Icon name="plus" /> Neue Szene
+    <EditorWithList
+      name="scenes"
+      label="Szenen"
+      entries={ids.map((x) => ({ id: x, title: content.scenes.get(x)?.title ?? x }))}
+      selected={id}
+      isNew={isNew}
+      locked={changed}
+      select={setId}
+      empty="Noch keine Szene."
+      create={<button onClick={() => (setIsNew(true), setS(empty()), setMessage(null))}>Neue Szene …</button>}
+    >
+      <main className="stage">
+        <div className="scenes-preview">
+          {s.title ? (
+            <SceneCard scene={s} image={images[imageKey]} hint="Vorschau" />
+          ) : (
+            <EmptyState
+              icon="eye"
+              action={
+                !changed && (
+                  <button className="primary" onClick={() => (setIsNew(true), setS(empty()), setMessage(null))}>
+                    <Icon name="plus" /> Neue Szene
+                  </button>
+                )
+              }
+            >
+              Szenen sind Bilder mit Text, die du im Spiel allen zeigst. Links eine wählen oder eine neue anlegen.
+            </EmptyState>
+          )}
+        </div>
+        <aside className="side workshop-side">
+          {(isNew || id) && (
+            <section className="panel">
+              <div className="button-row">
+                <button className="primary" onClick={save} disabled={!changed}>
+                  Speichern
                 </button>
-              )
-            }
-          >
-            Szenen sind Bilder mit Text, die du im Spiel allen zeigst. Rechts eine wählen oder eine neue anlegen.
-          </EmptyState>
-        )}
-      </div>
-      <aside className="side workshop-side">
-        <section className="panel">
-          <label>
-            Szene
-            <select value={isNew ? '' : (id ?? '')} disabled={changed && !isNew ? true : isNew} onChange={(e) => setId(e.target.value)}>
-              {isNew && <option value="">(neu, ungespeichert)</option>}
-              {ids.map((x) => (
-                <option key={x} value={x}>
-                  {content.scenes.get(x)?.title ?? x}
-                </option>
-              ))}
-            </select>
-          </label>
-          {!changed && <button onClick={() => (setIsNew(true), setS(empty()), setMessage(null))}>Neue Szene …</button>}
-        </section>
-        {(isNew || id) && (
-          <section className="panel">
-            <div className="button-row">
-              <button className="primary" onClick={save} disabled={!changed}>
-                Speichern
-              </button>
-              <button
-                onClick={() => {
-                  setIsNew(false)
-                  discard()
-                  setMessage(null)
-                }}
-                disabled={!changed}
-              >
-                Verwerfen
-              </button>
-              {changed && <span className="badge gold">ungespeichert</span>}
-            </div>
-            <NoticeView notice={message} />
-            <label>
-              Titel
-              <input value={s.title} onChange={(e) => setS({ ...s, title: e.target.value })} />
-            </label>
-            <label>
-              Text für die Spieler (Absätze durch Leerzeilen)
-              <textarea rows={8} value={s.text} onChange={(e) => setS({ ...s, text: e.target.value })} />
-            </label>
-            <label>
-              Musik beim Zeigen
-              <select value={s.music ?? ''} onChange={(e) => setS({ ...s, music: e.target.value || undefined })}>
-                <option value="">keine (läuft weiter)</option>
-                {(music?.title ?? []).map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.list} – {t.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Notiz (nur SL)
-              <textarea rows={3} value={s.note ?? ''} onChange={(e) => setS({ ...s, note: e.target.value || undefined })} />
-            </label>
-            {isNew ? (
-              <p className="muted">Bild nach dem ersten Speichern.</p>
-            ) : (
-              <div className="line-row">
-                <label className="button-file">
-                  {images[imageKey] ? 'Bild ersetzen' : 'Bild hochladen'}
-                  <input
-                    type="file"
+                <button
+                  onClick={() => {
+                    setIsNew(false)
+                    discard()
+                    setMessage(null)
+                  }}
+                  disabled={!changed}
+                >
+                  Verwerfen
+                </button>
+                {changed && <span className="badge gold">ungespeichert</span>}
+              </div>
+              <NoticeView notice={message} />
+              <label>
+                Titel
+                <input value={s.title} onChange={(e) => setS({ ...s, title: e.target.value })} />
+              </label>
+              <label>
+                Text für die Spieler (Absätze durch Leerzeilen)
+                <textarea rows={8} value={s.text} onChange={(e) => setS({ ...s, text: e.target.value })} />
+              </label>
+              <label>
+                Musik beim Zeigen
+                <select value={s.music ?? ''} onChange={(e) => setS({ ...s, music: e.target.value || undefined })}>
+                  <option value="">keine (läuft weiter)</option>
+                  {(music?.title ?? []).map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.list} – {t.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Notiz (nur SL)
+                <textarea rows={3} value={s.note ?? ''} onChange={(e) => setS({ ...s, note: e.target.value || undefined })} />
+              </label>
+              {isNew ? (
+                <p className="muted">Bild nach dem ersten Speichern.</p>
+              ) : (
+                <div className="line-row">
+                  <label className="button-file">
+                    {images[imageKey] ? 'Bild ersetzen' : 'Bild hochladen'}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      onChange={async (ev) => {
+                        const file = ev.target.files?.[0]
+                        ev.target.value = ''
+                        if (!file) return
+                        try {
+                          await api.uploadImage(imageKey, file)
+                        } catch (err) {
+                          setMessage({ text: (err as Error).message })
+                        }
+                      }}
+                    />
+                  </label>
+                  <VaultImageButton
                     accept="image/png,image/jpeg,image/webp,image/gif"
-                    onChange={async (ev) => {
-                      const file = ev.target.files?.[0]
-                      ev.target.value = ''
-                      if (!file) return
+                    onFile={async (file) => {
                       try {
                         await api.uploadImage(imageKey, file)
                       } catch (err) {
@@ -152,41 +161,31 @@ export function ScenesEditor({ music }: { music: MusicData | null }) {
                       }
                     }}
                   />
-                </label>
-                <VaultImageButton
-                  accept="image/png,image/jpeg,image/webp,image/gif"
-                  onFile={async (file) => {
+                  {images[imageKey] && (
+                    <button className="quiet" onClick={() => api.deleteImage(imageKey).catch((err: Error) => setMessage({ text: err.message }))}>
+                      Bild entfernen
+                    </button>
+                  )}
+                </div>
+              )}
+              {!isNew && (
+                <ConfirmButton
+                  onConfirm={async () => {
                     try {
-                      await api.uploadImage(imageKey, file)
+                      await api.deleteScene(s.id)
+                      setId(ids.find((x) => x !== s.id) ?? null)
                     } catch (err) {
                       setMessage({ text: (err as Error).message })
                     }
                   }}
-                />
-                {images[imageKey] && (
-                  <button className="quiet" onClick={() => api.deleteImage(imageKey).catch((err: Error) => setMessage({ text: err.message }))}>
-                    Bild entfernen
-                  </button>
-                )}
-              </div>
-            )}
-            {!isNew && (
-              <ConfirmButton
-                onConfirm={async () => {
-                  try {
-                    await api.deleteScene(s.id)
-                    setId(ids.find((x) => x !== s.id) ?? null)
-                  } catch (err) {
-                    setMessage({ text: (err as Error).message })
-                  }
-                }}
-              >
-                Szene löschen
-              </ConfirmButton>
-            )}
-          </section>
-        )}
-      </aside>
-    </main>
+                >
+                  Szene löschen
+                </ConfirmButton>
+              )}
+            </section>
+          )}
+        </aside>
+      </main>
+    </EditorWithList>
   )
 }

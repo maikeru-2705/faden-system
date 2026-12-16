@@ -10,6 +10,7 @@ import { TerrainTiles, mapImageUrl, PatternDefs, Grid, Z } from '../../game/map/
 import { historyKey, useHistory } from '../useHistory.ts'
 import { useMapView } from '../../game/map/useMapView.ts'
 import { Icon } from '../../../components/Icon.tsx'
+import { EditorWithList } from '../EntryList.tsx'
 import { HistoryButtons, ZoomButtons } from '../EditorToolbar.tsx'
 import { errorNotice, NoticeView, type Notice } from '../Notice.tsx'
 import { moveEncounter, widthOf, terrainAt, resize, heightOf } from './mapTools.ts'
@@ -158,169 +159,166 @@ export function MapEditor() {
   }
 
   return (
-    <main className="stage">
-      <div className="map-frame">
-        {map && (
-          <div className="workshop-tools" role="toolbar" aria-label="Werkzeuge">
-            <div role="radiogroup" aria-label="Werkzeug" className="tool-group">
-              {TOOLS.map(([w, name, k, sym]) => (
-                <button
-                  key={w}
-                  role="radio"
-                  aria-checked={tool === w}
-                  aria-label={name}
-                  className={`symbol ${tool === w ? 'active' : ''}`}
-                  onClick={() => setTool(w)}
-                  title={`${name} (Taste ${k})`}
-                >
-                  <Icon name={sym} />
-                </button>
-              ))}
-            </div>
-            <span className="tool-divider" />
-            <HistoryButtons history={history} />
-            <span className="tool-divider" />
-            <ZoomButtons view={view} keys />
-          </div>
-        )}
-        {map && hover && (
-          <div className="workshop-tile-info" role="status">
-            [{hover[0]}, {hover[1]}] {content.terrain.get(terrainAt(map, hover) ?? '')?.name ?? ''}
-          </div>
-        )}
-        {map ? (
-          <svg
-            ref={view.svgRef}
-            className={`map workshop-surface tool-${tool}`}
-            viewBox={view.viewBox}
-            onPointerDown={down}
-            onPointerMove={move}
-            onPointerUp={up}
-            onPointerCancel={view.handler.onPointerCancel}
-            onAuxClick={(e) => e.preventDefault()}
-            onPointerLeave={() => setHover(null)}
-            role="application"
-            aria-label={`Karte ${map.name} bearbeiten, ${widthOf(map)} mal ${heightOf(map)} Felder`}
-          >
-            <PatternDefs />
-            <TerrainTiles map={map} image={mapImageUrl(map, images)} />
-            <Grid width={widthOf(map)} height={heightOf(map)} />
-            {templateUrl && map.templateAlignment && (
-              <image
-                href={templateUrl}
-                x={map.templateAlignment.x * Z}
-                y={map.templateAlignment.y * Z}
-                width={map.templateAlignment.width * Z}
-                height={map.templateAlignment.width * Z * aspectRatio}
-                opacity={map.templateAlignment.opacity}
-                preserveAspectRatio="none"
-                pointerEvents="none"
-              />
-            )}
-            <ZoneLayer map={map} active={activeZone} />
-            <ObjectMarkers map={map} />
-            {hover && <rect x={hover[0] * Z} y={hover[1] * Z} width={Z} height={Z} className="workshop-pointer" pointerEvents="none" />}
-          </svg>
-        ) : (
-          <div className="map-empty">
-            <p>Keine Karte gewählt. Rechts eine Karte wählen oder eine neue anlegen.</p>
-          </div>
-        )}
-      </div>
-
-      <aside className="side workshop-side">
-        <section className="panel">
-          <div className="line-row">
-            <label className="grow">
-              Karte
-              <select value={isNew ? '' : (id ?? '')} disabled={changed} onChange={(e) => setId(e.target.value)}>
-                {isNew && <option value="">(neu, ungespeichert)</option>}
-                {ids.map((k) => (
-                  <option key={k} value={k}>
-                    {content.maps.get(k)?.name ?? k}
-                  </option>
+    <EditorWithList
+      name="maps"
+      label="Karten"
+      entries={ids.map((k) => {
+        const m = content.maps.get(k)
+        return { id: k, title: m?.name ?? k, ...(m ? { hint: `${widthOf(m)} × ${heightOf(m)} Felder` } : {}) }
+      })}
+      selected={id}
+      isNew={isNew}
+      locked={changed}
+      select={setId}
+      empty="Noch keine Karte."
+      create={
+        <NewMap
+          ids={ids}
+          onCreate={(k) => {
+            setIsNew(true)
+            history.reset({ map: k, offset: { dx: 0, dy: 0 } })
+            setActiveZone(null)
+            setMessage(null)
+          }}
+        />
+      }
+    >
+      <main className="stage">
+        <div className="map-frame">
+          {map && (
+            <div className="workshop-tools" role="toolbar" aria-label="Werkzeuge">
+              <div role="radiogroup" aria-label="Werkzeug" className="tool-group">
+                {TOOLS.map(([w, name, k, sym]) => (
+                  <button
+                    key={w}
+                    role="radio"
+                    aria-checked={tool === w}
+                    aria-label={name}
+                    className={`symbol ${tool === w ? 'active' : ''}`}
+                    onClick={() => setTool(w)}
+                    title={`${name} (Taste ${k})`}
+                  >
+                    <Icon name={sym} />
+                  </button>
                 ))}
-              </select>
-            </label>
-          </div>
-          {changed && <p className="hint">Ungespeicherte Änderungen: erst speichern oder verwerfen, dann wechseln.</p>}
-          {!changed && (
-            <NewMap
-              ids={ids}
-              onCreate={(k) => {
-                setIsNew(true)
-                history.reset({ map: k, offset: { dx: 0, dy: 0 } })
-                setActiveZone(null)
-                setMessage(null)
-              }}
-            />
-          )}
-        </section>
-
-        {map && (
-          <>
-            <section className="panel">
-              <div className="button-row">
-                <button className="primary" onClick={save} disabled={!changed}>
-                  Speichern
-                </button>
-                <button onClick={discard} disabled={!changed}>
-                  Verwerfen
-                </button>
-                {changed && <span className="badge gold">ungespeichert</span>}
               </div>
-              <NoticeView notice={message} />
-              <MapProperties map={map} change={change} />
-              {!isNew && <NoteLinkButton kind="maps" id={map.id} name={map.name} />}
-            </section>
+              <span className="tool-divider" />
+              <HistoryButtons history={history} />
+              <span className="tool-divider" />
+              <ZoomButtons view={view} keys />
+            </div>
+          )}
+          {map && hover && (
+            <div className="workshop-tile-info" role="status">
+              [{hover[0]}, {hover[1]}] {content.terrain.get(terrainAt(map, hover) ?? '')?.name ?? ''}
+            </div>
+          )}
+          {map ? (
+            <svg
+              ref={view.svgRef}
+              className={`map workshop-surface tool-${tool}`}
+              viewBox={view.viewBox}
+              onPointerDown={down}
+              onPointerMove={move}
+              onPointerUp={up}
+              onPointerCancel={view.handler.onPointerCancel}
+              onAuxClick={(e) => e.preventDefault()}
+              onPointerLeave={() => setHover(null)}
+              role="application"
+              aria-label={`Karte ${map.name} bearbeiten, ${widthOf(map)} mal ${heightOf(map)} Felder`}
+            >
+              <PatternDefs />
+              <TerrainTiles map={map} image={mapImageUrl(map, images)} />
+              <Grid width={widthOf(map)} height={heightOf(map)} />
+              {templateUrl && map.templateAlignment && (
+                <image
+                  href={templateUrl}
+                  x={map.templateAlignment.x * Z}
+                  y={map.templateAlignment.y * Z}
+                  width={map.templateAlignment.width * Z}
+                  height={map.templateAlignment.width * Z * aspectRatio}
+                  opacity={map.templateAlignment.opacity}
+                  preserveAspectRatio="none"
+                  pointerEvents="none"
+                />
+              )}
+              <ZoneLayer map={map} active={activeZone} />
+              <ObjectMarkers map={map} />
+              {hover && <rect x={hover[0] * Z} y={hover[1] * Z} width={Z} height={Z} className="workshop-pointer" pointerEvents="none" />}
+            </svg>
+          ) : (
+            <div className="map-empty">
+              <p>Keine Karte gewählt. Links eine Karte wählen oder eine neue anlegen.</p>
+            </div>
+          )}
+        </div>
 
-            <ToolPanel
-              tool={tool}
-              map={map}
-              terrain={terrain}
-              setTerrain={setTerrain}
-              activeZone={activeZone}
-              setActiveZone={setActiveZone}
-              objectTemplate={objectTemplate}
-              setObjectTemplate={setObjectTemplate}
-              change={(f) => change(f)}
-            />
+        <aside className="side workshop-side">
+          {map && (
+            <>
+              <section className="panel">
+                <div className="button-row">
+                  <button className="primary" onClick={save} disabled={!changed}>
+                    Speichern
+                  </button>
+                  <button onClick={discard} disabled={!changed}>
+                    Verwerfen
+                  </button>
+                  {changed && <span className="badge gold">ungespeichert</span>}
+                </div>
+                <NoticeView notice={message} />
+                <MapProperties map={map} change={change} />
+                {!isNew && <NoteLinkButton kind="maps" id={map.id} name={map.name} />}
+              </section>
 
-            <Resize
-              key={map.id}
-              onApply={(r, fill) => {
-                try {
-                  history.set((s) => (s ? { map: resize(s.map, r, fill), offset: { dx: s.offset.dx + r.left, dy: s.offset.dy + r.top } } : s))
-                  setMessage(null)
-                } catch (err) {
-                  setMessage({ text: (err as Error).message })
-                }
-              }}
-            />
+              <ToolPanel
+                tool={tool}
+                map={map}
+                terrain={terrain}
+                setTerrain={setTerrain}
+                activeZone={activeZone}
+                setActiveZone={setActiveZone}
+                objectTemplate={objectTemplate}
+                setObjectTemplate={setObjectTemplate}
+                change={(f) => change(f)}
+              />
 
-            <MapImage map={map} isNew={isNew} change={(f) => change(f)} setMessage={(t) => setMessage(t ? { text: t } : null)} />
+              <Resize
+                key={map.id}
+                onApply={(r, fill) => {
+                  try {
+                    history.set((s) => (s ? { map: resize(s.map, r, fill), offset: { dx: s.offset.dx + r.left, dy: s.offset.dy + r.top } } : s))
+                    setMessage(null)
+                  } catch (err) {
+                    setMessage({ text: (err as Error).message })
+                  }
+                }}
+              />
 
-            <TracingTemplate
-              map={map}
-              change={change}
-              url={templateUrl}
-              onLoaded={(url, ratio) => {
-                setAspectRatio(ratio)
-                setTemplateUrl(url)
-              }}
-            />
+              <MapImage map={map} isNew={isNew} change={(f) => change(f)} setMessage={(t) => setMessage(t ? { text: t } : null)} />
 
-            <details className="panel fold">
-              <summary>Beschreibung und Löschen</summary>
-              <label>
-                Beschreibung (für die Spielleitung)
-                <textarea rows={3} value={map.description} onChange={(e) => change((k) => ({ ...k, description: e.target.value }), false)} />
-              </label>
-              {!isNew && <MapDelete id={map.id} onDeleted={() => setId(ids.find((x) => x !== map.id) ?? null)} setMessage={setMessage} />}
-            </details>
-          </>
-        )}
-      </aside>
-    </main>
+              <TracingTemplate
+                map={map}
+                change={change}
+                url={templateUrl}
+                onLoaded={(url, ratio) => {
+                  setAspectRatio(ratio)
+                  setTemplateUrl(url)
+                }}
+              />
+
+              <details className="panel fold">
+                <summary>Beschreibung und Löschen</summary>
+                <label>
+                  Beschreibung (für die Spielleitung)
+                  <textarea rows={3} value={map.description} onChange={(e) => change((k) => ({ ...k, description: e.target.value }), false)} />
+                </label>
+                {!isNew && <MapDelete id={map.id} onDeleted={() => setId(ids.find((x) => x !== map.id) ?? null)} setMessage={setMessage} />}
+              </details>
+            </>
+          )}
+        </aside>
+      </main>
+    </EditorWithList>
   )
 }

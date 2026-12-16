@@ -101,6 +101,8 @@ export const platform = {
   signup: (t: string, name: string, password: string) => request<Session>('POST', `/api/signup/${token(t)}`, { name, password }),
   createSignupLink: () => request<{ path: string; days: number }>('POST', '/api/admin/signup-links', {}),
   accounts: () => request<Array<Account & { created: string }>>('GET', '/api/admin/accounts'),
+  /** The server's own daily backups: when the last one was written and how many days are kept. */
+  backups: () => request<{ enabled: boolean; last: { day: string; at: string } | null; keep: number }>('GET', '/api/admin/backups'),
   setAccountPassword: (id: string, password: string) => request<{ ok: true }>('POST', `/api/admin/accounts/${encodeURIComponent(id)}/password`, { password }),
   createCampaign: (input: { name: string; description: string; packs?: string[]; terms?: Terms } & Preset) =>
     request<{ id: string }>('POST', '/api/campaigns', input),

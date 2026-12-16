@@ -13,6 +13,8 @@ import type { PlatformDatabase } from './db/platform.ts'
 import { setUpSecurity, setUpSessions } from './auth.ts'
 import { CAMPAIGN_PREFIX, campaignScope } from './campaign/scope.ts'
 import { CampaignRegistry } from './services/campaignRegistry.ts'
+import { BackupService } from './services/backups.ts'
+import { campaignPaths } from './dataPaths.ts'
 import { registerPlatformRoutes } from './routes/platform.ts'
 import { registerPlayerRoutes } from './routes/players.ts'
 import { registerMediaRoutes } from './routes/media.ts'
@@ -25,6 +27,8 @@ export interface Options {
   platform: PlatformDatabase
   /** Where new campaigns get their folder (data/campaigns). */
   campaignsDir: string
+  /** The data folder. With it, the server backs up all databases into <dataDir>/backups once a day. */
+  dataDir?: string
   /** Code for the first setup (printed to the log at start). */
   setupCode?: string
   /** Content of the fantasy starter, already validated. */
@@ -56,8 +60,15 @@ export async function createServer(opt: Options) {
   const sessions = setUpSessions(app, opt.platform, opt)
   const registry = new CampaignRegistry(opt.platform, opt.campaignsDir, app.log)
   app.addHook('onClose', async () => registry.close())
+  const backups = opt.dataDir
+    ? new BackupService({ dataDir: opt.dataDir, platform: opt.platform, campaignDb: (row) => campaignPaths(registry.dirOf(row)).dbPath, log: app.log })
+    : undefined
+  if (backups) {
+    backups.start()
+    app.addHook('onClose', async () => backups.stop())
+  }
 
-  registerPlatformRoutes(app, opt.platform, registry, sessions, { setupCode: opt.setupCode, starter: opt.starter })
+  registerPlatformRoutes(app, opt.platform, registry, sessions, { setupCode: opt.setupCode, starter: opt.starter, backups })
 
   const scope = campaignScope(registry, sessions)
   await app.register(

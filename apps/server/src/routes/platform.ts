@@ -9,6 +9,7 @@ import { CONFIG } from '../db/index.ts'
 import type { PlatformDatabase } from '../db/platform.ts'
 import type { Sessions } from '../auth.ts'
 import type { CampaignRegistry, Preset } from '../services/campaignRegistry.ts'
+import type { BackupService } from '../services/backups.ts'
 import { passwordHash, secretHash, secretValue, shortId, verifyPassword } from '../security.ts'
 
 export const PASSWORD_MIN = 8
@@ -18,6 +19,8 @@ const SIGNUP_DAYS = 14
 export interface PlatformRouteOptions {
   /** Code printed to the server log at start; needed for the first setup (nobody else can claim the server). */
   setupCode?: string
+  /** Automatic backups, if the server runs them. */
+  backups?: BackupService
   /** Content of the fantasy starter (packages/content/starters/fantasy), validated at start. */
   starter?: ContentFiles
 }
@@ -142,21 +145,31 @@ export function registerPlatformRoutes(
   app.post('/api/join/:token', RATE, async (req, reply) => {
     const found = inviteOf(req)
     if (!found) return reply.code(404).send({ error: GONE })
-    if (found.invite.used_by !== null)
-      return reply.code(410).send({ error: 'Dieser Link wurde schon benutzt. Melde dich an, oder bitte die Spielleitung um einen neuen.' })
-    let accountId = accountFrom(req)?.id
-    if (!accountId) {
+    const USED = 'Dieser Link wurde schon benutzt. Melde dich an, oder bitte die Spielleitung um einen neuen.'
+    if (found.invite.used_by !== null) return reply.code(410).send({ error: USED })
+    const existing = accountFrom(req)?.id
+    let fresh: { name: string; hash: string } | undefined
+    if (!existing) {
       const checked = checkNewAccount((req.body ?? {}) as Body)
       if (typeof checked === 'string') return reply.code(400).send({ error: checked })
-      accountId = await createAccount(checked.name, checked.password)
-      startSession(reply, accountId)
-    }
-    if (platform.membership(found.campaign.id, accountId)) return reply.code(409).send({ error: 'Du gehörst schon zu dieser Kampagne.' })
-    const id = accountId
-    platform.transaction(() => {
+      fresh = { name: checked.name, hash: await passwordHash(checked.password) }
+    } else if (platform.membership(found.campaign.id, existing)) return reply.code(409).send({ error: 'Du gehörst schon zu dieser Kampagne.' })
+    // Hashing the password took a moment in which a second request with the same link may have come in.
+    // From here on nothing waits: the link is checked again and taken in one step, so it works exactly once.
+    const id = existing ?? shortId()
+    const claimed = platform.transaction((): 'ok' | 'used' | 'name' => {
+      if (platform.invite(found.hash)?.used_by !== null) return 'used'
+      if (fresh) {
+        if (platform.accountByName(fresh.name)) return 'name'
+        platform.createAccount({ id, name: fresh.name, passwordHash: fresh.hash, isAdmin: false })
+      }
       platform.addMember({ campaignId: found.campaign.id, accountId: id, role: 'player', playerId: found.seat.id })
       platform.markInviteUsed(found.hash, id)
+      return 'ok'
     })
+    if (claimed === 'used') return reply.code(410).send({ error: USED })
+    if (claimed === 'name') return reply.code(400).send({ error: 'Diesen Namen gibt es schon.' })
+    if (fresh) startSession(reply, id)
     // The seat shows the account's name, so the table knows who is who
     found.rt.db.renamePlayer(found.seat.id, platform.account(id)!.name)
     found.rt.sendPresence()
@@ -169,6 +182,12 @@ export function registerPlatformRoutes(
     platform.createSignupLink(secretHash(token), accountFrom(req)!.id, SIGNUP_DAYS)
     return { path: `/signup/${token}`, days: SIGNUP_DAYS }
   })
+  /** When the databases were last backed up by themselves (shown to the admin in the lobby). */
+  app.get('/api/admin/backups', { preHandler: adminOnly }, async () => ({
+    enabled: !!opt.backups,
+    last: opt.backups?.latest() ?? null,
+    keep: opt.backups?.keep ?? 0,
+  }))
   app.get('/api/admin/accounts', { preHandler: adminOnly }, async () =>
     platform.listAccounts().map((a) => ({ id: a.id, name: a.name, isAdmin: a.is_admin === 1, created: a.created })),
   )
@@ -192,8 +211,18 @@ export function registerPlatformRoutes(
     if (!platform.signupLinkValid(hash)) return reply.code(404).send({ error: 'Dieser Link gilt nicht (mehr).' })
     const checked = checkNewAccount((req.body ?? {}) as Body)
     if (typeof checked === 'string') return reply.code(400).send({ error: checked })
-    const id = await createAccount(checked.name, checked.password)
-    platform.useSignupLink(hash, id)
+    const pw = await passwordHash(checked.password)
+    // As with invitations: checked again and taken in one step after the wait, so one link makes one account
+    const id = shortId()
+    const claimed = platform.transaction((): 'ok' | 'used' | 'name' => {
+      if (!platform.signupLinkValid(hash)) return 'used'
+      if (platform.accountByName(checked.name)) return 'name'
+      platform.createAccount({ id, name: checked.name, passwordHash: pw, isAdmin: false })
+      platform.useSignupLink(hash, id)
+      return 'ok'
+    })
+    if (claimed === 'used') return reply.code(404).send({ error: 'Dieser Link gilt nicht (mehr).' })
+    if (claimed === 'name') return reply.code(400).send({ error: 'Diesen Namen gibt es schon.' })
     startSession(reply, id)
     return meAnswer(id)
   })

@@ -183,6 +183,20 @@ function upcastText(text: string, upcast: (value: unknown) => unknown): string {
   }
 }
 
+/**
+ * A database written by a newer version of the platform must not be opened by an older one: the older code would
+ * read and write a layout it does not know. Closes the file and says what to do.
+ */
+export function refuseNewer(db: DatabaseSyncTyp, known: number, path: string) {
+  const found = (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version
+  if (found <= known) return
+  db.close()
+  throw new Error(
+    `Die Datenbank ${path} stammt von einer neueren Version der Plattform (Stand ${found}, diese Version kennt ${known}). ` +
+      'Bitte die Plattform aktualisieren, statt sie mit dem älteren Stand zu öffnen.',
+  )
+}
+
 /** A stored event row that could not be read back. */
 export interface CorruptEvent {
   seq: number
@@ -200,6 +214,7 @@ export class Database {
   constructor(path: string) {
     if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true })
     this.db = new DatabaseSync(path)
+    refuseNewer(this.db, MIGRATIONS.length, path)
     this.db.exec('PRAGMA journal_mode = WAL')
     if (this.version() === 0) this.db.exec(SCHEMA_V0)
     this.migrate(path)

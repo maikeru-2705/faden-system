@@ -7,6 +7,8 @@ import { dirname } from 'node:path'
 import { createRequire } from 'node:module'
 import type { DatabaseSync as DatabaseSyncType } from 'node:sqlite'
 
+import { refuseNewer } from './index.ts'
+
 const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as typeof import('node:sqlite')
 
 export type CampaignRole = 'gm' | 'player'
@@ -84,9 +86,19 @@ export class PlatformDatabase {
   constructor(path: string) {
     if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true })
     this.db = new DatabaseSync(path)
+    refuseNewer(this.db, MIGRATIONS.length, path)
     this.db.exec('PRAGMA journal_mode = WAL')
     this.db.exec('PRAGMA foreign_keys = ON')
     this.migrate()
+  }
+
+  close() {
+    this.db.close()
+  }
+
+  /** Consistent copy of the database into a file, also while the server runs. */
+  backup(target: string) {
+    this.db.prepare('VACUUM INTO ?').run(target)
   }
 
   private migrate() {
@@ -179,6 +191,13 @@ export class PlatformDatabase {
   }
   campaign(id: string): CampaignRow | undefined {
     return this.db.prepare('SELECT * FROM campaigns WHERE id = ?').get(id) as CampaignRow | undefined
+  }
+  campaigns(): CampaignRow[] {
+    return this.db.prepare('SELECT * FROM campaigns ORDER BY created').all() as unknown as CampaignRow[]
+  }
+  /** Where the campaign's folder is: relative to the data folder, or absolute for a folder outside it. */
+  setCampaignDir(id: string, dir: string) {
+    this.db.prepare('UPDATE campaigns SET dir = ? WHERE id = ?').run(dir, id)
   }
   campaignCount(): number {
     return (this.db.prepare('SELECT COUNT(*) AS n FROM campaigns').get() as { n: number }).n

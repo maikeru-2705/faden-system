@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { platform, type CampaignEntry, type Session } from '../../lib/api.ts'
 import { Section } from '../../components/Section.tsx'
+import { Help } from '../../components/Help.tsx'
 import { EmptyState } from '../../components/EmptyState.tsx'
 import { Icon } from '../../components/Icon.tsx'
 import { CampaignWizard } from './CampaignWizard.tsx'
@@ -113,11 +114,16 @@ function AdminSection() {
   const [accounts, setAccounts] = useState<Array<{ id: string; name: string; isAdmin: boolean }>>([])
   const [reset, setReset] = useState<{ id: string; password: string } | null>(null)
   const [notice, setNotice] = useState<{ text: string; good: boolean } | null>(null)
+  const [backups, setBackups] = useState<Awaited<ReturnType<typeof platform.backups>> | null>(null)
   useEffect(() => {
     platform
       .accounts()
       .then(setAccounts)
       .catch(() => setAccounts([]))
+    platform
+      .backups()
+      .then(setBackups)
+      .catch(() => setBackups(null))
   }, [])
   return (
     <Section
@@ -144,6 +150,21 @@ function AdminSection() {
           </>
         )}
       </div>
+
+      {backups?.enabled && (
+        <>
+          <h3 className="admin-subhead">Sicherung</h3>
+          <p className="muted">
+            {backups.last
+              ? `Letzte Sicherung: ${new Date(backups.last.at).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}.`
+              : 'Noch keine Sicherung geschrieben.'}
+            <Help>
+              Der Server sichert Konten, Kampagnen und Spielstände einmal am Tag von selbst in den Ordner „backups“ und behält die letzten {backups.keep} Tage.
+              Musik, Bilder und Klänge sind nicht dabei; dafür den ganzen Datenordner kopieren.
+            </Help>
+          </p>
+        </>
+      )}
 
       <h3 className="admin-subhead">Konten</h3>
       <ul className="account-list">

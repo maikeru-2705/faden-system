@@ -345,9 +345,11 @@ Spieler sehen weder Sonderregeln noch Notizen (E-68).
 
 ## 10. Sichern
 
+**Von selbst:** Der Server schreibt einmal am Tag (beim Start und danach, sobald der Tag wechselt) eine Kopie aller Datenbanken nach `data/backups/<Datum>/`: `platform.db` (Konten, Kampagnen) und je Kampagne `<id>.db` (Spielstand und Inhalte). Die letzten 7 Tage bleiben. Die Verwaltung sieht in der Übersicht unter **Verwaltung → Sicherung**, wann zuletzt gesichert wurde. Musik, Bilder und Klänge sind nicht dabei. **Zurückholen:** Server beenden, `platform.db` aus dem Sicherungsordner nach `data/` kopieren und `<id>.db` als `faden.db` in den Ordner der Kampagne (`data/campaigns/<id>/`, bei der „Ersten Kampagne“ `data/` selbst).
+
 Schnell zwischendurch: **SL → Spieler → Sicherung herunterladen** (eine Kopie des Spielstands, auch während des Spiels). Alles liegt in `data/` (`faden.db` plus `faden.db-wal` / `-shm`, solange der Server läuft). Nach der Session den Server mit Strg+C beenden und den Ordner `data/` kopieren – darin liegt alles: Spielstand, Karten, Begegnungen, Szenen, Figuren, Gegner, Kategorien (E-141), dazu Musik, Bilder und eigene Klänge.
 
-**Auf einen anderen PC umziehen:** dort das Repo klonen, `npm install`, dann bei beendetem Server den ganzen Ordner `data/` hinüberkopieren . Konten und Passwörter stecken in `platform.db` und ziehen mit. Nur Inhalte ohne Spielstand weitergeben: **Werkstatt → Austausch** (§9).
+**Auf einen anderen PC umziehen:** dort das Repo klonen, `npm install`, dann bei beendetem Server den ganzen Ordner `data/` hinüberkopieren. Der Ordner darf an einem anderen Ort liegen als vorher; die Kampagnen findet der Server darin wieder. Konten und Passwörter stecken in `platform.db` und ziehen mit. Nur Inhalte ohne Spielstand weitergeben: **Werkstatt → Austausch** (§9).
 
 ## 11. Wenn etwas hakt
 

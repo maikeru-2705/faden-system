@@ -65,6 +65,7 @@ const setupCode = platform.accountCount() === 0 ? secretValue().slice(0, 12) : u
 const app = await buildApp({
   platform,
   campaignsDir: resolve(paths.dataDir, 'campaigns'),
+  dataDir: paths.dataDir,
   setupCode,
   starter: loadStarter(),
   webRoot: resolve(root, 'apps/web/dist'),
@@ -85,6 +86,19 @@ process.on('uncaughtException', (err) => {
   app.log.fatal({ err }, 'uncaught exception; shutting down')
   void app.close().finally(() => process.exit(1))
 })
+
+// Ctrl+C or a stop signal: close connections and databases in order instead of dropping them mid-write
+let stopping = false
+for (const signal of ['SIGINT', 'SIGTERM'] as const)
+  process.on(signal, () => {
+    if (stopping) process.exit(1)
+    stopping = true
+    console.log('\nServer wird beendet …')
+    void app
+      .close()
+      .then(() => platform.close())
+      .finally(() => process.exit(0))
+  })
 
 await app.listen({ port, host })
 if (setupCode) {

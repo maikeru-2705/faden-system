@@ -48,7 +48,17 @@ describe('content for players', () => {
     const withWave: Encounter = {
       ...original,
       rules: ['Der Herold flieht in Runde 5.'],
-      reinforcement: [{ round: 3, template: 'geschriebener_soldat', level: 20, count: 4, tiles: [], zone: original.startZones[0], condition: 'wenn der Herold unter halbe HP fällt' }],
+      reinforcement: [
+        {
+          round: 3,
+          template: 'geschriebener_soldat',
+          level: 20,
+          count: 4,
+          tiles: [],
+          zone: original.startZones[0],
+          condition: 'wenn der Herold unter halbe HP fällt',
+        },
+      ],
     }
     const changed = { ...content, encounters: new Map([...content.encounters, [HEROLD, withWave]]) }
     const [b] = projectContentFor(anna, inEncounter(changed, HEROLD), changed).encounters
@@ -68,7 +78,9 @@ describe('content for players', () => {
     }
     const changed = { ...content, encounters: new Map([...content.encounters, [HEROLD, late]]) }
     const projected = projectContentFor(anna, inEncounter(changed, HEROLD), changed)
-    expect(projected.encounters[0]!.reinforcement).toEqual([{ round: 1, template: boss.template, level: boss.level, count: 1, tiles: [], zone: original.startZones[0] }])
+    expect(projected.encounters[0]!.reinforcement).toEqual([
+      { round: 1, template: boss.template, level: boss.level, count: 1, tiles: [], zone: original.startZones[0] },
+    ])
     // The browser checks what it gets with the same rules as the server: it must still load
     expect(() => loadContent(withOwnContent(coreData(projected.packs, projected.plugins), projected))).not.toThrow()
   })
@@ -128,7 +140,12 @@ describe('fetching images', () => {
     const gmCookie = await t.gmCookie()
     const player = await t.invitePlayer(gmCookie, 'Anna')
     const scene = [...t.campaign.store.content.scenes.keys()][0] ?? 'brief'
-    const put = await t.app.inject({ method: 'PUT', url: `${C}/gm/images/szene_${scene}`, payload: PNG, headers: { cookie: gmCookie, 'content-type': 'image/png' } })
+    const put = await t.app.inject({
+      method: 'PUT',
+      url: `${C}/gm/images/szene_${scene}`,
+      payload: PNG,
+      headers: { cookie: gmCookie, 'content-type': 'image/png' },
+    })
     expect(put.statusCode).toBe(200)
     const get = (cookie: string) => t.app.inject({ method: 'GET', url: `${C}/images/szene_${scene}`, headers: { cookie } })
     expect((await get(gmCookie)).statusCode).toBe(200)

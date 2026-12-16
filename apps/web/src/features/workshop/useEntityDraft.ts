@@ -5,6 +5,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { useContentVersion } from '../../lib/content.ts'
+import { useDirty } from '../../lib/dirty.ts'
 
 interface Options<T> {
   /** The selected entry; null for none. */
@@ -22,6 +23,8 @@ export function useEntityDraft<T>({ id, isNew, stored, empty, clone = structured
   const [draft, setDraft] = useState<T>(empty)
   const [saved, setSaved] = useState('')
   const changed = isNew || JSON.stringify(draft) !== saved
+  // A new entry nobody has typed into yet is nothing to lose
+  useDirty(isNew ? JSON.stringify(draft) !== JSON.stringify(empty()) : changed)
 
   const latest = useRef({ stored, empty, clone, changed, draft })
   latest.current = { stored, empty, clone, changed, draft }

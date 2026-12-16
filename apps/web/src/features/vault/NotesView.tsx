@@ -11,6 +11,7 @@ import { NoteView } from './NoteView.tsx'
 import { search } from './VaultPicker.tsx'
 import { freePath, modifiedAt, noteTitle, pathParts, readNote, safeName, writeFile, INDEX_LIMIT } from './vaultFs.ts'
 import { useVault, vault } from './vaultStore.ts'
+import { useDirty } from '../../lib/dirty.ts'
 
 const CodeEditor = lazy(() => import('../workshop/plugins/CodeEditor.tsx'))
 const SHOWN = 300
@@ -36,6 +37,7 @@ export function NotesView({ compact = false }: { compact?: boolean }) {
   noteRef.current = note
 
   const dirty = !!note && note.draft !== null && note.draft !== note.text
+  useDirty(dirty)
 
   const save = useCallback(async (force = false): Promise<boolean> => {
     const n = noteRef.current

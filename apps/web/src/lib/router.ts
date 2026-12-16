@@ -4,6 +4,7 @@
  * No library: pushState plus popstate, read through useSyncExternalStore.
  */
 import { useSyncExternalStore } from 'react'
+import { hasUnsavedChanges, mayLeave } from './dirty.ts'
 
 export type View = 'game' | 'characters' | 'notes' | 'workshop'
 export type WorkshopArea = 'maps' | 'encounters' | 'scenes' | 'abilities' | 'classes' | 'images' | 'effects' | 'exchange' | 'plugins' | 'rules'
@@ -81,7 +82,10 @@ function subscribe(listener: () => void) {
 /** Moves to another address of the app without reloading; `replace` overwrites the current history entry. */
 export function navigate(path: string, { replace = false }: { replace?: boolean } = {}) {
   if (path === location.pathname + location.search) return
+  // Replacing is the app correcting an address itself (no choice of the person), so it never asks
+  if (!replace && !mayLeave()) return
   history[replace ? 'replaceState' : 'pushState'](null, '', path)
+  settledPath = location.pathname + location.search
   notify()
 }
 
@@ -96,4 +100,19 @@ export const usePath = () =>
 /** The campaign route of the current address, or null outside a campaign. */
 export function useCampaignRoute(): CampaignRoute | null {
   return parseCampaignPath(usePath())
+}
+
+// The Back and Forward buttons cannot be stopped, only undone: when the person does not want to lose the draft, the old
+// address is put back. Registered before the listeners of the components, so they never see the move.
+let settledPath = typeof location === 'undefined' ? '' : location.pathname + location.search
+if (typeof window !== 'undefined') {
+  window.addEventListener('popstate', (ev) => {
+    const now = location.pathname + location.search
+    if (now !== settledPath && hasUnsavedChanges() && !mayLeave()) {
+      ev.stopImmediatePropagation()
+      history.pushState(null, '', settledPath)
+      return
+    }
+    settledPath = now
+  })
 }

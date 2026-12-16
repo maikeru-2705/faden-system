@@ -16,6 +16,7 @@ import { PlayerCharacterView } from '../../characters/Characters.tsx'
 import { Creation } from '../../characters/Creation.tsx'
 import { api } from '../../../lib/api.ts'
 import { content, contentFor, useContentVersion } from '../../../lib/content.ts'
+import { useDirty } from '../../../lib/dirty.ts'
 import { HeirSheet } from '../../characters/HeirSheet.tsx'
 import { idFromName } from '../maps/mapTools.ts'
 import { characterImageKey } from '@faden/shared'
@@ -48,6 +49,7 @@ export function CharactersEditor({ state: gameState, me, playerNames }: { state:
 
   const current = player || newPlayer ? null : kind === 'characters' ? character : enemy
   const changed = isNew || (!!current && JSON.stringify(current) !== saved)
+  useDirty(changed)
 
   // Load the entry; if only new content arrives (e.g. a category was saved), an unsaved draft is kept
   const loaded = useRef<string | null>(null)

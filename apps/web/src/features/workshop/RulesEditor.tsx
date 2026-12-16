@@ -7,6 +7,7 @@ import { DEFAULT_TERMS, pluginTerms, resolveTerms, type Terms } from '@faden/con
 import { MENTAL_KEYS, WEAPON_TYPES, expToNext } from '@faden/rules'
 import { api, ApiError } from '../../lib/api.ts'
 import { content, useContentVersion } from '../../lib/content.ts'
+import { useDirty } from '../../lib/dirty.ts'
 import { Section } from '../../components/Section.tsx'
 
 const WORDS = [
@@ -45,6 +46,7 @@ export function RulesEditor() {
   /** The names without the GM's own: what an empty field falls back to. */
   const base = resolveTerms(...pluginTerms(packs, current.ownPlugins))
   const changed = JSON.stringify(terms) !== JSON.stringify(current.terms)
+  useDirty(changed)
 
   const save = async () => {
     setSaving(true)

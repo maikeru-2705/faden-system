@@ -7,6 +7,7 @@ import { type GameState } from '@faden/game'
 import type { MusicData } from '../../../lib/useGame.ts'
 import { api } from '../../../lib/api.ts'
 import { content, useContentVersion } from '../../../lib/content.ts'
+import { useDirty } from '../../../lib/dirty.ts'
 import { TerrainTiles, mapImageUrl, PatternDefs, Grid, Z } from '../../game/map/MapGraphics.tsx'
 import { historyKey, useHistory } from '../useHistory.ts'
 import { useMapView } from '../../game/map/useMapView.ts'
@@ -35,6 +36,7 @@ export function EncounterEditor({ startInGame, music, state: gameState }: { star
   const [savedJson, setSavedJson] = useState('')
   const b = history.value
   const changed = !!b && (isNew || JSON.stringify(b) !== savedJson)
+  useDirty(changed)
   const map = b ? content.maps.get(b.map) : undefined
 
   const [selected, setSelected] = useState<number | null>(null)

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { GameMap } from '@faden/content'
 import { api } from '../../../lib/api.ts'
 import { content, useContentVersion } from '../../../lib/content.ts'
+import { useDirty } from '../../../lib/dirty.ts'
 import { TerrainTiles, mapImageUrl, PatternDefs, Grid, Z } from '../../game/map/MapGraphics.tsx'
 import { historyKey, useHistory } from '../useHistory.ts'
 import { useMapView } from '../../game/map/useMapView.ts'
@@ -34,6 +35,7 @@ export function MapEditor() {
   const edited = history.value
   const map = edited?.map ?? null
   const changed = !!map && (isNew || JSON.stringify(map) !== savedJson)
+  useDirty(changed)
 
   const [tool, setTool] = useState<Tool>('brush')
   const [terrain, setTerrain] = useState('mauer')

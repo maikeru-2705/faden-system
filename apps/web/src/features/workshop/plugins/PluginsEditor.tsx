@@ -9,6 +9,7 @@ import { Tabs } from '../../../components/Tabs.tsx'
 import { BUILT_IN_PLUGINS, OWN_PLUGIN_PREFIX, PLUGIN_SLOTS, parsePlugin, type Plugin, type PluginSlot } from '@faden/content'
 import { api } from '../../../lib/api.ts'
 import { content, useContentVersion } from '../../../lib/content.ts'
+import { useDirty } from '../../../lib/dirty.ts'
 import { Icon } from '../../../components/Icon.tsx'
 import { EmptyState } from '../../../components/EmptyState.tsx'
 import { Help } from '../../../components/Help.tsx'
@@ -136,6 +137,7 @@ export function PluginsEditor() {
 
   const builtIn = selected ? BUILT_IN_PLUGINS.get(selected) : undefined
   const changed = !!draft && (isNew || JSON.stringify(draft) !== JSON.stringify(saved))
+  useDirty(changed)
 
   // A saved plugin follows the server (e.g. after saving: the stored version)
   useEffect(() => {

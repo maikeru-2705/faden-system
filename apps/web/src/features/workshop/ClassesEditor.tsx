@@ -4,6 +4,7 @@
  * while a character is in the class; the mastery ability is learned with enough class EP and works in any class.
  */
 import { useMemo, useState } from 'react'
+import { SaveBar } from './EditorToolbar.tsx'
 import { ConfirmButton } from '../../components/ConfirmButton.tsx'
 import { CLASS_TIER_LABEL, CLASS_TIERS, MENTAL_LABEL, OWN_PREFIX, WEAPON_TYPE_LABEL, type CharClass } from '@faden/content'
 import { MENTAL_KEYS, MOVEMENT_TYPES, STAT_KEYS, WEAPON_TYPES, type WeaponType } from '@faden/rules'
@@ -65,6 +66,7 @@ export function ClassesEditor() {
     setDraft: setK,
     changed,
     discard,
+    history,
   } = useEntityDraft<CharClass>({
     id,
     isNew,
@@ -216,16 +218,9 @@ export function ClassesEditor() {
               <span className="muted small">Klasse · {isNew ? 'neu' : builtIn ? (overridden ? 'eingebaut, geändert' : 'eingebaut') : 'eigen'}</span>
               <h2>{k.name || 'Ohne Namen'}</h2>
             </header>
-            <div className="button-row">
-              <button className="primary" onClick={save} disabled={!changed}>
-                Speichern
-              </button>
-              <button onClick={() => (isNew ? setIsNew(false) : discard(), setMessage(null))} disabled={!changed}>
-                Verwerfen
-              </button>
-              {changed && <span className="badge gold">ungespeichert</span>}
+            <SaveBar history={history} changed={changed} save={save} discard={() => (isNew ? setIsNew(false) : discard(), setMessage(null))}>
               {!isNew && !changed && <button onClick={() => create(k)}>Als neue Klasse kopieren</button>}
-            </div>
+            </SaveBar>
             <NoticeView notice={message} />
             <div className="ability-form class-form">
               <label>

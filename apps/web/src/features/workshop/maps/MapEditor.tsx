@@ -11,7 +11,7 @@ import { historyKey, useHistory } from '../useHistory.ts'
 import { useMapView } from '../../game/map/useMapView.ts'
 import { Icon } from '../../../components/Icon.tsx'
 import { EditorWithList } from '../EntryList.tsx'
-import { HistoryButtons, ZoomButtons } from '../EditorToolbar.tsx'
+import { SaveBar, HistoryButtons, ZoomButtons } from '../EditorToolbar.tsx'
 import { errorNotice, NoticeView, type Notice } from '../Notice.tsx'
 import { moveEncounter, widthOf, terrainAt, resize, heightOf } from './mapTools.ts'
 import { inFormField, useKeyLayer } from '../../../hooks/useKeyLayer.ts'
@@ -257,15 +257,7 @@ export function MapEditor() {
           {map && (
             <>
               <section className="panel">
-                <div className="button-row">
-                  <button className="primary" onClick={save} disabled={!changed}>
-                    Speichern
-                  </button>
-                  <button onClick={discard} disabled={!changed}>
-                    Verwerfen
-                  </button>
-                  {changed && <span className="badge gold">ungespeichert</span>}
-                </div>
+                <SaveBar changed={changed} save={save} discard={discard} />
                 <NoticeView notice={message} />
                 <MapProperties map={map} change={change} />
                 {!isNew && <NoteLinkButton kind="maps" id={map.id} name={map.name} />}

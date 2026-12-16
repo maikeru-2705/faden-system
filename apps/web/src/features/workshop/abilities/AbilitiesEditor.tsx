@@ -3,6 +3,7 @@
  * IDs with “eigen_”. Built-in ones can only be viewed and copied. The GM grants them on the character sheet.
  */
 import { useMemo, useState } from 'react'
+import { SaveBar } from '../EditorToolbar.tsx'
 import { ConfirmButton } from '../../../components/ConfirmButton.tsx'
 import { Tabs } from '../../../components/Tabs.tsx'
 import { OWN_PREFIX, type Ability, type CombatArtDef } from '@faden/content'
@@ -184,16 +185,12 @@ export function AbilitiesEditor() {
             <div className="button-row">
               {own ? (
                 <>
-                  <button className="primary" onClick={save} disabled={!changed}>
-                    Speichern
-                  </button>
-                  <button
-                    onClick={() => (isNew ? setIsNew(false) : kind === 'abilities' ? abilityDraft.discard() : artDraft.discard(), setMessage(null))}
-                    disabled={!changed}
-                  >
-                    Verwerfen
-                  </button>
-                  {changed && <span className="badge gold">ungespeichert</span>}
+                  <SaveBar
+                    history={(kind === 'abilities' ? abilityDraft : artDraft).history}
+                    changed={changed}
+                    save={save}
+                    discard={() => (isNew ? setIsNew(false) : kind === 'abilities' ? abilityDraft.discard() : artDraft.discard(), setMessage(null))}
+                  />
                 </>
               ) : (
                 <>

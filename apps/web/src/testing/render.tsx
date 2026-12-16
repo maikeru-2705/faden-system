@@ -30,8 +30,8 @@ export function click(el: Element) {
   })
 }
 
-export function press(key: string, target: EventTarget = document.body) {
+export function press(key: string, target: EventTarget = document.body, init: KeyboardEventInit = {}) {
   act(() => {
-    target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+    target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }))
   })
 }

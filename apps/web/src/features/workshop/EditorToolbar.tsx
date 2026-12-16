@@ -1,6 +1,8 @@
-/** Toolbar buttons shared by the map and encounter editors: undo/redo and zoom. */
+/** Toolbar buttons shared by the editors: save/discard, undo/redo and zoom. */
+import type { ReactNode } from 'react'
 import { Icon } from '../../components/Icon.tsx'
-import type { useHistory } from './useHistory.ts'
+import { inFormField, useKeyLayer } from '../../hooks/useKeyLayer.ts'
+import { historyKey, type useHistory } from './useHistory.ts'
 import type { useMapView } from '../game/map/useMapView.ts'
 
 export function HistoryButtons({ history }: { history: Pick<ReturnType<typeof useHistory>, 'undo' | 'repeat' | 'canUndo' | 'canRedo'> }) {
@@ -36,5 +38,47 @@ export function ZoomButtons({ view, keys = false }: { view: Pick<ReturnType<type
         <Icon name="fit" />
       </button>
     </>
+  )
+}
+
+/**
+ * Save and discard for one open entry, with the "ungespeichert" badge; Strg+S saves. Extra buttons go in as children.
+ * The unsaved-changes guard itself is lib/dirty.ts (the editors register through their drafts).
+ */
+export function SaveBar({
+  changed,
+  save,
+  discard,
+  history,
+  children,
+}: {
+  changed: boolean
+  save: () => void
+  discard: () => void
+  /** Shows undo and redo, and Strg+Z / Strg+Y outside text fields (there the field's own undo applies). */
+  history?: Pick<ReturnType<typeof useHistory>, 'undo' | 'repeat' | 'canUndo' | 'canRedo'>
+  children?: ReactNode
+}) {
+  useKeyLayer(
+    (ev) => {
+      if (history && !inFormField(ev) && historyKey(ev, history)) return true
+      if (!(ev.ctrlKey || ev.metaKey) || ev.key.toLowerCase() !== 's' || !changed) return false
+      save()
+      return true
+    },
+    { level: 'screen' },
+  )
+  return (
+    <div className="button-row">
+      <button className="primary" onClick={save} disabled={!changed} title="Strg+S">
+        Speichern
+      </button>
+      <button onClick={discard} disabled={!changed}>
+        Verwerfen
+      </button>
+      {changed && <span className="badge gold">ungespeichert</span>}
+      {history && <HistoryButtons history={history} />}
+      {children}
+    </div>
   )
 }

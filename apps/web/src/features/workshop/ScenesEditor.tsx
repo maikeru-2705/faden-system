@@ -1,5 +1,6 @@
 /** Workshop: prepare scenes and handouts (E-102). Stored in the database (E-141), images in daten/bilder/. */
 import { VaultImageButton } from '../vault/VaultPicker.tsx'
+import { SaveBar } from './EditorToolbar.tsx'
 import { ConfirmButton } from '../../components/ConfirmButton.tsx'
 import { useImages } from '../../lib/gameContext.tsx'
 import { useMemo, useState } from 'react'
@@ -31,6 +32,7 @@ export function ScenesEditor({ music }: { music: MusicData | null }) {
     changed,
     markSaved,
     discard,
+    history,
   } = useEntityDraft<Scene>({
     id,
     isNew,
@@ -90,22 +92,16 @@ export function ScenesEditor({ music }: { music: MusicData | null }) {
         <aside className="side workshop-side">
           {(isNew || id) && (
             <section className="panel">
-              <div className="button-row">
-                <button className="primary" onClick={save} disabled={!changed}>
-                  Speichern
-                </button>
-                <button
-                  onClick={() => {
-                    setIsNew(false)
-                    discard()
-                    setMessage(null)
-                  }}
-                  disabled={!changed}
-                >
-                  Verwerfen
-                </button>
-                {changed && <span className="badge gold">ungespeichert</span>}
-              </div>
+              <SaveBar
+                history={history}
+                changed={changed}
+                save={save}
+                discard={() => {
+                  setIsNew(false)
+                  discard()
+                  setMessage(null)
+                }}
+              />
               <NoticeView notice={message} />
               <label>
                 Titel

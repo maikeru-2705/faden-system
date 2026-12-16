@@ -19,6 +19,7 @@ function Probe({ id, isNew = false }: { id: string | null; isNew?: boolean }) {
       <button id="edit" onClick={() => d.setDraft({ name: 'Eigene Änderung' })} />
       <button id="save" onClick={() => d.markSaved(d.draft)} />
       <button id="discard" onClick={d.discard} />
+      <button id="undo" onClick={d.history.undo} />
     </div>
   )
 }
@@ -71,6 +72,14 @@ describe('useEntityDraft', () => {
     click(container.querySelector('#edit')!)
     store = { ...store, a: { name: 'Eigene Änderung' } }
     arrive()
+    expect(text(container, 'i')).toBe('false')
+  })
+
+  it('undo takes a change back', () => {
+    const { container } = render(<Probe id="a" />)
+    click(container.querySelector('#edit')!)
+    click(container.querySelector('#undo')!)
+    expect(text(container, 'output')).toBe('Alpha')
     expect(text(container, 'i')).toBe('false')
   })
 

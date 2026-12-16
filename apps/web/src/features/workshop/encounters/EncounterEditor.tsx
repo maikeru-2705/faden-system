@@ -12,7 +12,7 @@ import { TerrainTiles, mapImageUrl, PatternDefs, Grid, Z } from '../../game/map/
 import { historyKey, useHistory } from '../useHistory.ts'
 import { useMapView } from '../../game/map/useMapView.ts'
 import { EditorWithList } from '../EntryList.tsx'
-import { HistoryButtons, ZoomButtons } from '../EditorToolbar.tsx'
+import { SaveBar, HistoryButtons, ZoomButtons } from '../EditorToolbar.tsx'
 import { errorNotice, NoticeView, type Notice } from '../Notice.tsx'
 import { widthOf, heightOf, onField, type Tile } from '../maps/mapTools.ts'
 import { tileAt } from '../maps/pointer.ts'
@@ -197,18 +197,11 @@ export function EncounterEditor({ startInGame, music, state: gameState }: { star
           {b && (
             <>
               <section className="panel">
-                <div className="button-row">
-                  <button className="primary" onClick={save} disabled={!changed}>
-                    Speichern
-                  </button>
-                  <button onClick={discard} disabled={!changed}>
-                    Verwerfen
-                  </button>
-                  {changed && <span className="badge gold">ungespeichert</span>}
+                <SaveBar changed={changed} save={save} discard={discard}>
                   <button onClick={() => startInGame(b.id)} disabled={changed || isNew} title={changed ? 'Erst speichern' : undefined}>
                     Im Spiel starten
                   </button>
-                </div>
+                </SaveBar>
                 <NoticeView notice={message} />
                 <p className="hint">
                   ID <code>{b.id}</code>

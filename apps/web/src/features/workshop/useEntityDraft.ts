@@ -3,9 +3,10 @@
  * content store. New content from the server (someone saved something, a category changed) reloads the draft only
  * while it has no unsaved changes; switching to another entry always loads it.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useContentVersion } from '../../lib/content.ts'
 import { useDirty } from '../../lib/dirty.ts'
+import { useHistory } from './useHistory.ts'
 
 interface Options<T> {
   /** The selected entry; null for none. */
@@ -20,7 +21,11 @@ interface Options<T> {
 
 export function useEntityDraft<T>({ id, isNew, stored, empty, clone = structuredClone }: Options<T>) {
   const contentVersion = useContentVersion()
-  const [draft, setDraft] = useState<T>(empty)
+  // Every change is a step of the undo history (Strg+Z); loading and saving start a new one
+  const history = useHistory<T>(empty())
+  const draft = history.value
+  const setDraft = useCallback((value: T) => history.set(() => value), [history.set]) // eslint-disable-line react-hooks/exhaustive-deps
+  const { reset } = history
   const [saved, setSaved] = useState('')
   const changed = isNew || JSON.stringify(draft) !== saved
   // A new entry nobody has typed into yet is nothing to lose
@@ -45,9 +50,9 @@ export function useEntityDraft<T>({ id, isNew, stored, empty, clone = structured
     }
     loadedId.current = id
     const copy = now.stored ? now.clone(now.stored) : now.empty()
-    setDraft(copy)
+    reset(copy)
     setSaved(JSON.stringify(copy))
-  }, [id, isNew, contentVersion])
+  }, [id, isNew, contentVersion, reset])
 
   return {
     draft,
@@ -56,10 +61,12 @@ export function useEntityDraft<T>({ id, isNew, stored, empty, clone = structured
     changed,
     /** After saving: the draft is the saved state. */
     markSaved: (value: T) => {
-      setDraft(value)
+      reset(value)
       setSaved(JSON.stringify(value))
     },
     /** Back to the saved state. */
-    discard: () => setDraft(saved ? (JSON.parse(saved) as T) : empty()),
+    discard: () => reset(saved ? (JSON.parse(saved) as T) : empty()),
+    /** Undo and redo of the changes since loading, for SaveBar. */
+    history,
   }
 }

@@ -87,6 +87,7 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
     case 'start_encounter': {
       const no = gmOnly()
       if (no) return no
+      if (gameState.conversation) return fail('Erst das Gespräch beenden, dann die Begegnung starten.')
       if (gameState.exploration) return fail('Während der Erkundung beginnt der Kampf auf der Karte („Kampf hier beginnen“).')
       const units = encounterUnits(c, gameState, b.encounter, b.startZone, b.participants)
       if (typeof units === 'string') return fail(units)
@@ -219,6 +220,46 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
       if (no) return no
       if (!gameState.checkRequests?.some((a) => a.id === b.id)) return fail('Diese Anfrage gibt es nicht mehr.')
       return ok({ type: 'check/cancelled', id: b.id })
+    }
+    case 'open_conversation': {
+      const no = gmOnly()
+      if (no) return no
+      if (gameState.encounter) return fail('Während einer Begegnung gibt es kein Gespräch auf der Bühne.')
+      if (gameState.conversation) return fail('Es läuft schon ein Gespräch. Erst beenden.')
+      const people = [...new Set(b.participants)]
+      const unknown = people.find((p) => !c.characters.has(p))
+      if (unknown) return fail('Diese Figur gibt es nicht.')
+      if (b.backdrop && !c.scenes.has(b.backdrop)) return fail('Diese Szene gibt es nicht.')
+      const title = b.title.trim()
+      if (!title) return fail('Bitte einen Titel angeben.')
+      return ok({ type: 'conversation/started', id: `ge${gameState.seq}`, title, backdrop: b.backdrop ?? null, participants: people, playersMaySpeak: true })
+    }
+    case 'say': {
+      const talk = gameState.conversation
+      if (!talk) return fail('Es läuft kein Gespräch.')
+      const text = b.text.trim()
+      if (!text) return fail('Leere Nachricht.')
+      if (actor.role === 'gm') {
+        if (b.character !== null && !talk.participants.includes(b.character)) return fail('Diese Figur ist nicht im Gespräch.')
+      } else {
+        if (!talk.playersMaySpeak) return fail('Die Spielleitung hat das Sprechen gerade nicht freigegeben.')
+        if (b.character === null || !talk.participants.includes(b.character))
+          return fail('Du kannst nur als deine Figur sprechen, und sie muss im Gespräch sein.')
+        if (controllerOf(gameState, b.character) !== actor.id) return fail('Diese Figur wird nicht von dir gesteuert.')
+      }
+      return ok({ type: 'conversation/line', who: b.character, text: text.slice(0, 1000), by: actor.role === 'gm' ? null : actor.id })
+    }
+    case 'conversation_settings': {
+      const no = gmOnly()
+      if (no) return no
+      if (!gameState.conversation) return fail('Es läuft kein Gespräch.')
+      return ok({ type: 'conversation/settings', playersMaySpeak: b.playersMaySpeak })
+    }
+    case 'close_conversation': {
+      const no = gmOnly()
+      if (no) return no
+      if (!gameState.conversation) return fail('Es läuft kein Gespräch.')
+      return ok({ type: 'conversation/ended' })
     }
     case 'show_scene': {
       const no = gmOnly()

@@ -4,6 +4,7 @@
  * also supplies the other views (figures, notes, Werkstatt) through `renderView`.
  */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ConversationStage } from '../conversation/ConversationStage.tsx'
 import { WithBadge, waitingForApproval } from '../../components/WithBadge.tsx'
 import { manhattan } from '@faden/rules'
 import { attackRange, threat, moveRange, exploredFree, explorationRange, staffRange, canAct, range, type UnitState } from '@faden/game'
@@ -379,6 +380,7 @@ export function Game({
       {view === 'game' && <PhaseBanner state={gameState} />}
       {view === 'game' && gameState.encounter && gameState.targetAnnouncement && <TargetAnnouncement state={gameState} />}
       <EdgeHints log={game.log} state={gameState} myName={me?.name} />
+      {view !== 'workshop' && me && <ConversationStage state={gameState} me={me} />}
       {view !== 'workshop' && <SceneDisplay state={gameState} isGm={isGm} names={Object.fromEntries(game.presence.player.map((p) => [p.id, p.name]))} />}
       {otherView ?? (
         <main className="stage">

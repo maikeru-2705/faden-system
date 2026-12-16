@@ -71,6 +71,11 @@ export type GameEvent =
     }
   /** Camp (E-33, E-100): all player characters fully restored, wounds and counters gone. hp: full HP of the units on the exploration map (E-132). */
   | { type: 'camp/made'; hp?: Record<string, number> }
+  /** A conversation on stage: opened, someone speaks, the settings change, closed. */
+  | { type: 'conversation/started'; id: string; title: string; backdrop: string | null; participants: string[]; playersMaySpeak: boolean }
+  | { type: 'conversation/line'; who: string | null; text: string; by: string | null }
+  | { type: 'conversation/settings'; playersMaySpeak: boolean }
+  | { type: 'conversation/ended' }
   /** Show and end scene/handout (E-102). */
   | { type: 'scene/shown'; scene: string; on: string[] | null }
   | { type: 'scene/ended' }

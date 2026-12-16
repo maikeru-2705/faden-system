@@ -264,6 +264,14 @@ export function describe(e: StoredEvent, s: GameState): string {
     }
     case 'check':
       return `Probe ${ev.who} (${ev.value}): ${ev.roll} gegen ${ev.chance} % – ${ev.large ? 'großer Erfolg' : ev.success ? 'Erfolg' : ev.patzer ? 'Patzer' : 'Misserfolg'}${ev.note ? ` (${ev.note})` : ''}.`
+    case 'conversation/started':
+      return `Gespräch „${ev.title}“ beginnt: ${ev.participants.map((p) => content.characters.get(p)?.name ?? p).join(', ')}.`
+    case 'conversation/line':
+      return ev.who ? `${content.characters.get(ev.who)?.name ?? ev.who}: ${ev.text}` : `(Erzähler) ${ev.text}`
+    case 'conversation/settings':
+      return ev.playersMaySpeak ? 'Die Spieler dürfen wieder sprechen.' : 'Die Spielleitung hält das Wort: Spieler sprechen gerade nicht.'
+    case 'conversation/ended':
+      return 'Das Gespräch endet.'
     case 'chat':
       return ev.on ? `(geflüstert an ${(ev.toNames ?? ev.on).join(', ')}) ${ev.text}` : ev.gmOnly ? `(an die SL) ${ev.text}` : ev.text
     case 'barrier/hit': {

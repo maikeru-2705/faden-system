@@ -110,6 +110,8 @@ export interface GameState {
   clouds?: Cloud[]
   /** Scene currently shown (E-102): an = player IDs, null = everyone. */
   scene?: { id: string; on: string[] | null } | null
+  /** The conversation on stage, if any: who is in it, whether players may write, and what was said (the last 200 lines). */
+  conversation?: Conversation | null
   /** Open checks requested by the GM (E-103). */
   checkRequests?: CheckRequest[]
   /** Setup before the fight (E-104): tiles of the start zone; missing = the fight is running. */
@@ -176,6 +178,27 @@ export interface Crop {
 }
 
 /** A requested check (E-103): the character's player rolls it themselves. */
+export interface ConversationLine {
+  /** Character who speaks; null = the narrator (the GM). */
+  who: string | null
+  text: string
+  seq: number
+}
+
+export interface Conversation {
+  id: string
+  title: string
+  /** Scene whose image is the backdrop. */
+  backdrop: string | null
+  /** Characters on stage (NPCs and player characters), in the order they stand. */
+  participants: string[]
+  playersMaySpeak: boolean
+  lines: ConversationLine[]
+}
+
+export const CONVERSATION_MAX_PARTICIPANTS = 6
+export const CONVERSATION_MAX_LINES = 200
+
 export interface CheckRequest {
   id: string
   character: string

@@ -1,7 +1,7 @@
 /** Events of the session: encounters starting and ending, scenes, dialogues, checks, chat, image crops, assignments. */
 import type { GameEvent } from '../events.ts'
 import { legacyOut } from '@faden/content'
-import { type GameState, SPONTANEOUS, type UnitState } from '../state.ts'
+import { type GameState, CONVERSATION_MAX_LINES, SPONTANEOUS, type UnitState } from '../state.ts'
 import { chapterFromUnits, freshUnit, withUnit } from './helpers.ts'
 
 const TYPES = new Set<GameEvent['type']>([
@@ -16,6 +16,10 @@ const TYPES = new Set<GameEvent['type']>([
   'check/requested',
   'check/cancelled',
   'scene/shown',
+  'conversation/started',
+  'conversation/line',
+  'conversation/settings',
+  'conversation/ended',
   'scene/ended',
   'camp/made',
   'assignment/set',
@@ -37,6 +41,10 @@ export type SessionEvent = Extract<
       | 'check/requested'
       | 'check/cancelled'
       | 'scene/shown'
+      | 'conversation/started'
+      | 'conversation/line'
+      | 'conversation/settings'
+      | 'conversation/ended'
       | 'scene/ended'
       | 'camp/made'
       | 'assignment/set'
@@ -121,6 +129,22 @@ export function applySessionEvent(s: GameState, ev: SessionEvent): GameState {
       return { ...s, checkRequests: [...(s.checkRequests ?? []), ev.request] }
     case 'check/cancelled':
       return { ...s, checkRequests: (s.checkRequests ?? []).filter((a) => a.id !== ev.id) }
+    case 'conversation/started':
+      return {
+        ...s,
+        conversation: { id: ev.id, title: ev.title, backdrop: ev.backdrop, participants: ev.participants, playersMaySpeak: ev.playersMaySpeak, lines: [] },
+      }
+    case 'conversation/line':
+      return s.conversation
+        ? {
+            ...s,
+            conversation: { ...s.conversation, lines: [...s.conversation.lines, { who: ev.who, text: ev.text, seq: s.seq }].slice(-CONVERSATION_MAX_LINES) },
+          }
+        : s
+    case 'conversation/settings':
+      return s.conversation ? { ...s, conversation: { ...s.conversation, playersMaySpeak: ev.playersMaySpeak } } : s
+    case 'conversation/ended':
+      return { ...s, conversation: null }
     case 'scene/shown':
       return { ...s, scene: { id: ev.scene, on: ev.on } }
     case 'scene/ended':

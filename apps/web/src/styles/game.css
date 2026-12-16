@@ -1652,3 +1652,109 @@ a.button {
   border: 0;
   background: transparent;
 }
+
+/* Conversation on stage (features/conversation) */
+.conversation-stage {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 44;
+  width: min(900px, calc(100vw - 24px));
+  max-height: 56vh;
+  display: grid;
+  gap: var(--a2);
+  padding: var(--a3);
+  background: var(--panel) center / cover;
+  border: 1px solid var(--line);
+  border-radius: var(--r3);
+  box-shadow: var(--shadow);
+}
+.conversation-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--a3);
+  flex-wrap: wrap;
+}
+.conversation-gm {
+  display: flex;
+  align-items: center;
+  gap: var(--a3);
+}
+.conversation-faces {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--a3);
+}
+.conversation-side {
+  display: flex;
+  gap: var(--a2);
+}
+.conversation-side.right {
+  flex-direction: row-reverse;
+}
+.conversation-person {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  opacity: 0.6;
+  font-size: var(--fs-2);
+}
+.conversation-person.speaking {
+  opacity: 1;
+}
+.conversation-person.speaking .stage-face {
+  border-color: var(--gold);
+}
+.stage-face {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--r2);
+  border: 2px solid var(--line);
+  background-color: var(--bg-2);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  overflow: hidden;
+}
+.stage-face.circle {
+  border-radius: 50%;
+}
+.conversation-bubble {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r3);
+  padding: var(--a2) var(--a3);
+}
+.conversation-bubble p {
+  margin: 4px 0 0;
+  font-size: var(--fs-4);
+}
+.conversation-history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 14vh;
+  overflow-y: auto;
+  font-size: var(--fs-2);
+  color: var(--muted, #9a93b3);
+}
+.conversation-input {
+  display: flex;
+  gap: var(--a2);
+  align-items: center;
+}
+.conversation-input select {
+  flex: none;
+  width: auto;
+  max-width: 40%;
+}
+.conversation-input input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+.conversation-hint {
+  margin: 0;
+}

@@ -7,9 +7,10 @@ import { Icon, type IconName } from '../../components/Icon.tsx'
 import { Dialog } from '../../components/Dialog.tsx'
 import { SoundSettings } from './SoundSettings.tsx'
 import { CombatSceneSettings } from './CombatSceneSettings.tsx'
+import { ViewSettings } from './ViewSettings.tsx'
 import { AccountSettings } from './AccountSettings.tsx'
 
-type Area = 'sound' | 'scenes' | 'account'
+type Area = 'sound' | 'scenes' | 'view' | 'account'
 
 export function SettingsDialog({ open, close, name, role }: { open: boolean; close: () => void; name: string; role: string }) {
   const [area, setArea] = useState<Area>('sound')
@@ -32,6 +33,7 @@ export function SettingsDialog({ open, close, name, role }: { open: boolean; clo
       local: true,
       body: <CombatSceneSettings />,
     },
+    { id: 'view', name: 'Ansicht', icon: 'map', note: 'Wie die Karte aussieht.', local: true, body: <ViewSettings /> },
     { id: 'account', name: 'Konto', icon: 'person', note: '', local: false, body: <AccountSettings name={name} role={role} /> },
   ]
   const current = areas.find((a) => a.id === area)!

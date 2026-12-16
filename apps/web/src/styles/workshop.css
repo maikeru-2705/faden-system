@@ -2090,3 +2090,33 @@ button.entry:disabled:not([aria-current='true']) {
   color: var(--muted);
   pointer-events: none;
 }
+
+/* Head of a character or enemy template: one rounded card; the sections as round tabs */
+.entry-header {
+  padding: var(--a4);
+  background: linear-gradient(135deg, var(--panel-2), var(--panel));
+  border: 1px solid var(--line);
+  border-radius: var(--r3);
+}
+.entry-header .section-tab {
+  margin: 0;
+  padding: 0;
+  gap: var(--a1);
+  border-bottom: 0;
+}
+.entry-header .section-tab [role='tab'] {
+  padding: 7px 16px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+}
+.entry-header .section-tab [role='tab']:hover {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.entry-header .section-tab [role='tab'][aria-selected='true'] {
+  background: color-mix(in srgb, var(--gold) 18%, transparent);
+  border-color: color-mix(in srgb, var(--gold) 55%, transparent);
+  color: var(--ink);
+}
+.entry-avatar {
+  border-radius: 16px;
+}

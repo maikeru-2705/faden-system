@@ -1748,3 +1748,17 @@ button.entry:disabled:not([aria-current='true']) {
 .quick-amounts input {
   width: 64px;
 }
+
+/* Help (features/help) */
+.help-dialog .help-body {
+  overflow-y: auto;
+  padding: var(--a3);
+  max-height: 70vh;
+}
+.rules-reference {
+  display: grid;
+  gap: var(--a4, 24px);
+}
+.table-scroll {
+  overflow-x: auto;
+}

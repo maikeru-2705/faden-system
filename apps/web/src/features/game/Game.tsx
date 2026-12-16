@@ -4,6 +4,7 @@
  * also supplies the other views (figures, notes, Werkstatt) through `renderView`.
  */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { WithBadge, waitingForApproval } from '../../components/WithBadge.tsx'
 import { manhattan } from '@faden/rules'
 import { attackRange, threat, moveRange, exploredFree, explorationRange, staffRange, canAct, range, type UnitState } from '@faden/game'
 import { currentCampaign, inCampaign } from '../../lib/api.ts'
@@ -437,7 +438,7 @@ export function Game({
               items={[
                 { id: 'unit', label: 'Einheit' },
                 { id: 'log', label: 'Protokoll' },
-                ...(isGm ? [{ id: 'gm' as const, label: 'SL' }] : []),
+                ...(isGm ? [{ id: 'gm' as const, label: <WithBadge count={waitingForApproval(gameState)}>SL</WithBadge> }] : []),
                 { id: 'notes', label: 'Notizen' },
                 ...frames.map(({ p }) => ({ id: `plugin:${p.id}` as const, label: p.name })),
               ]}

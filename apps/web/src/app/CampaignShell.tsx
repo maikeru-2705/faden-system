@@ -4,6 +4,8 @@
  * board itself is features/game/Game.tsx.
  */
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { HelpDialog } from '../features/help/HelpDialog.tsx'
+import { WithBadge, waitingForApproval } from '../components/WithBadge.tsx'
 import { CampaignHome } from '../features/home/CampaignHome.tsx'
 import { exploredFree } from '@faden/game'
 import { GameProvider } from '../lib/gameContext.tsx'
@@ -30,6 +32,7 @@ export function CampaignShell({ game }: { game: GameStatus }) {
   useContentVersion()
   const [message, setMessage] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
   const isGm = me?.role === 'gm'
   // The view lives in the address (/c/<id>/spiel, /figuren, /notizen, /werkstatt/...), so Back and reload keep it.
@@ -82,7 +85,7 @@ export function CampaignShell({ game }: { game: GameStatus }) {
             {views.map(([a, text, symbol]) => (
               <button key={a} aria-pressed={view === a} onClick={() => setView(a)}>
                 <Icon name={symbol} />
-                <span>{text}</span>
+                <span>{a === 'characters' && isGm ? <WithBadge count={waitingForApproval(gameState)}>{text}</WithBadge> : text}</span>
               </button>
             ))}
           </nav>
@@ -94,7 +97,7 @@ export function CampaignShell({ game }: { game: GameStatus }) {
               aria-label={game.connected ? 'verbunden' : 'Verbindung wird aufgebaut'}
               role="status"
             />
-            <UserMenu name={me?.name ?? ''} role={isGm ? 'Spielleitung' : 'Spieler'} settings={() => setSettingsOpen(true)} />
+            <UserMenu name={me?.name ?? ''} role={isGm ? 'Spielleitung' : 'Spieler'} settings={() => setSettingsOpen(true)} help={() => setHelpOpen(true)} />
           </div>
         </header>
 
@@ -134,6 +137,7 @@ export function CampaignShell({ game }: { game: GameStatus }) {
             ) : null
           }
         />
+        {helpOpen && <HelpDialog isGm={isGm} close={() => setHelpOpen(false)} />}
         <SettingsDialog open={settingsOpen} close={closeSettings} name={me?.name ?? ''} role={isGm ? 'Spielleitung' : 'Spieler'} />
       </div>
     </GameProvider>

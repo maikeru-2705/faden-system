@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react'
 import { enterCampaign, platform, type Session } from '../lib/api.ts'
 import { parseCampaignPath } from '../lib/router.ts'
-import { Game } from '../features/game/Game.tsx'
+import { CampaignShell } from './CampaignShell.tsx'
 import { useGame } from '../lib/useGame.ts'
 import { JoinPage, LoginPage, SetupPage, SignupPage } from '../features/platform/AuthPages.tsx'
 import { Lobby } from '../features/platform/Lobby.tsx'
@@ -69,5 +69,5 @@ function GamePage() {
   // Only once the server has sent the state including the log: otherwise the UI would take the whole
   // log for "just happened" and play all old fights as scenes.
   if (!game.me) return <div className="center">Verbinde …</div>
-  return <Game game={game} />
+  return <CampaignShell game={game} />
 }

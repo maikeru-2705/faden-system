@@ -145,12 +145,40 @@ function MapSurface({
     setMenuPos({ top: Math.max(60, Math.min(r.height - 260, p.y - r.top - 20)), right: p.x - r.left < r.width / 2 })
   }, [menu, view.viewBox, view.svgRef])
 
+  // Keyboard: arrows move a cursor over the tiles, Enter acts like a click, Escape puts it away
+  const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null)
+  const onKey = (ev: React.KeyboardEvent) => {
+    if (ev.target !== ev.currentTarget) return
+    const step: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
+    const d = step[ev.key]
+    if (d) {
+      ev.preventDefault()
+      const from = cursor ?? (selection && gameState.units[selection] ? gameState.units[selection] : { x: 0, y: 0 })
+      const first = cursor === null
+      setCursor({ x: Math.max(0, Math.min(width - 1, from.x + (first ? 0 : d[0]))), y: Math.max(0, Math.min(height - 1, from.y + (first ? 0 : d[1]))) })
+    } else if ((ev.key === 'Enter' || ev.key === ' ') && cursor) {
+      ev.preventDefault()
+      const there = units.find((e) => e.x === cursor.x && e.y === cursor.y)
+      if (there) onUnit(there.id)
+      else onTileStable(cursor.x, cursor.y)
+    } else if (ev.key === 'Escape') setCursor(null)
+  }
+  const cursorUnit = cursor ? units.find((e) => e.x === cursor.x && e.y === cursor.y) : undefined
+  const cursorTerrain = cursor ? terrainAt(content, map, cursor.x, cursor.y) : undefined
   const hoverUnit = hover ? units.find((e) => e.x === hover.x && e.y === hover.y) : undefined
   const ghosts = useFading(gameState, units)
   const hoverTerrain = hover ? terrainAt(content, map, hover.x, hover.y) : undefined
 
   return (
-    <div className="map-frame" ref={frame}>
+    <div
+      className="map-frame"
+      ref={frame}
+      tabIndex={0}
+      role="group"
+      aria-label="Karte. Pfeiltasten wählen ein Feld, Enter wirkt wie ein Klick."
+      onKeyDown={onKey}
+      onBlur={() => setCursor(null)}
+    >
       <svg
         ref={view.svgRef}
         className="map"
@@ -256,6 +284,7 @@ function MapSurface({
             onClick={() => onUnit(e.id)}
           />
         ))}
+        {cursor && <rect className="map-pointer keyboard" x={cursor.x * Z} y={cursor.y * Z} width={Z} height={Z} pointerEvents="none" />}
         {hover && (
           <rect
             className={`map-pointer ${areas.withoutColor ? (areas.movement.has(`${hover.x},${hover.y}`) ? 'target' : 'locked') : ''}`}
@@ -268,6 +297,10 @@ function MapSurface({
         )}
       </svg>
 
+      <span className="visually-hidden" aria-live="polite">
+        {cursor &&
+          `Feld ${cursor.x}, ${cursor.y}: ${cursorTerrain?.name ?? ''}${cursorUnit ? `, ${cursorUnit.name} ${cursorUnit.hp} von ${cursorUnit.maxHp} HP` : ''}`}
+      </span>
       {/* Toolbar and quick select on the map */}
       <div className="map-tools" role="toolbar" aria-label="Kartenansicht">
         <button className="symbol" onClick={view.zoomIn} aria-label="Hineinzoomen" title="Hineinzoomen (Mausrad)">

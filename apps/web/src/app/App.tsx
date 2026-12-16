@@ -6,6 +6,7 @@
  *   /signup/<token>       a new account through an admin sign-up link
  */
 import { useEffect, useState } from 'react'
+import { TouchHints } from '../components/TouchHints.tsx'
 import { enterCampaign, platform, type Session } from '../lib/api.ts'
 import { parseCampaignPath } from '../lib/router.ts'
 import { CampaignShell } from './CampaignShell.tsx'
@@ -39,6 +40,15 @@ interface Loaded {
 }
 
 export function App() {
+  return (
+    <>
+      <AppPages />
+      <TouchHints />
+    </>
+  )
+}
+
+function AppPages() {
   const [here] = useState(() => route(location.pathname))
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [error, setError] = useState<string | null>(null)

@@ -11,6 +11,7 @@ import { attackRange, threat, moveRange, exploredFree, explorationRange, staffRa
 import { currentCampaign, inCampaign } from '../../lib/api.ts'
 import { buildCampaignPath, GM_SUB, gmPath, navigate, useCampaignRoute, type View } from '../../lib/router.ts'
 import { Tabs } from '../../components/Tabs.tsx'
+import { TurnHint } from './TurnHint.tsx'
 import { UnitPanel } from './UnitPanel.tsx'
 import { UnitDetails } from './unitDetails/UnitDetails.tsx'
 import { content, contentFor } from '../../lib/content.ts'
@@ -390,6 +391,7 @@ export function Game({
       {view !== 'workshop' && <SceneDisplay state={gameState} isGm={isGm} names={Object.fromEntries(game.presence.player.map((p) => [p.id, p.name]))} />}
       {otherView ?? (
         <main className="stage">
+          {!isGm && <TurnHint state={gameState} mine={own} selected={selected} />}
           <GameMap
             state={mapState}
             selection={selection}

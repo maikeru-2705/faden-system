@@ -1947,3 +1947,43 @@ a.button {
 .welcome .home-checklist {
   margin: 0;
 }
+
+/* Turn hint above the map, keyboard cursor, touch hints */
+.turn-hint {
+  padding: var(--a2) var(--a4);
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+.turn-hint.your-turn {
+  color: var(--text);
+  border-bottom-color: var(--gold-light);
+  font-weight: 600;
+}
+.map-pointer.keyboard {
+  stroke-width: 3;
+  opacity: 1;
+}
+.map-frame:focus-visible {
+  outline: 2px solid var(--gold-light);
+  outline-offset: -2px;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.touch-hint {
+  position: fixed;
+  z-index: 200;
+  max-width: 220px;
+  padding: var(--a2) var(--a3);
+  background: var(--panel);
+  border: 1px solid var(--gold-light);
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}

@@ -5,6 +5,8 @@ import { Tabs } from '../../../components/Tabs.tsx'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { ENEMY_ROLE_LABEL, type Category, type Character, type Enemy } from '@faden/content'
 import { content } from '../../../lib/content.ts'
+import { inCampaign } from '../../../lib/api.ts'
+import { characterImageKey } from '@faden/shared'
 import { Icon } from '../../../components/Icon.tsx'
 import { Kind, Section, sectionOfProblem } from './model.ts'
 
@@ -18,6 +20,7 @@ export function EntryHeader({
   sections,
   shown,
   setCurrentSection,
+  image,
   discard,
   copyItem,
   remove,
@@ -32,6 +35,8 @@ export function EntryHeader({
   sections: ReadonlyArray<{ id: Section; name: string }>
   shown: Section
   setCurrentSection: (s: Section) => void
+  /** Version of the portrait image (heirs only). */
+  image?: number | undefined
   discard: () => void
   copyItem: () => void
   remove: () => void
@@ -44,7 +49,16 @@ export function EntryHeader({
       : [ENEMY_ROLE_LABEL[current.role], current.line.map((l) => content.classes.get(l.classId)?.name ?? l.classId).join(' → ')]
   return (
     <header className="workshop-header entry-header">
+      <div className="entry-avatar" style={{ '--category': category?.color ?? 'var(--line-strong)' } as CSSProperties} aria-hidden="true">
+        {kind === 'characters' && image ? (
+          <img src={inCampaign(`/images/${characterImageKey(current.id)}?v=${image}`)} alt="" />
+        ) : (
+          <span>{(current.name || '?')[0]}</span>
+        )}
+      </div>
       <div className="entry-header-identity">
+        <h2>{current.name || 'Ohne Namen'}</h2>
+        <p className="entry-header-summary">{summary.filter(Boolean).join(' · ')}</p>
         <div className="entry-header-meta">
           {category && (
             <span className="category-marker" style={{ '--category': category.color } as CSSProperties}>
@@ -53,29 +67,25 @@ export function EntryHeader({
           )}
           <span className="muted small">
             {kind === 'characters' ? 'Figur' : 'Gegnervorlage'}
-            {isNew ? ' · neu' : ` · ${current.id}`}
+            {isNew ? ', neu' : `, ${current.id}`}
           </span>
         </div>
-        <h2>{current.name || 'Ohne Namen'}</h2>
-        <p className="entry-header-summary muted">{summary.filter(Boolean).join(' · ')}</p>
       </div>
       <div className="entry-header-actions">
-        {changed && (
-          <>
-            <span className="badge gold">ungespeichert</span>
-            <button onClick={discard}>Verwerfen</button>
-          </>
-        )}
-        <button
-          className="primary"
-          onClick={save}
-          disabled={!changed}
-          title={problemList.length ? 'Die Prüfung meldet noch Probleme; der Server lehnt sie ab.' : undefined}
-        >
-          Speichern
-        </button>
-        {!isNew && <NoteLinkButton kind={kind} id={current.id} name={current.name} />}
-        {!isNew && <EntryMenu disabled={changed} copyItem={copyItem} remove={remove} />}
+        {changed && <span className="badge gold">ungespeichert</span>}
+        <div className="entry-header-buttons">
+          {changed && <button onClick={discard}>Verwerfen</button>}
+          <button
+            className="primary"
+            onClick={save}
+            disabled={!changed}
+            title={problemList.length ? 'Die Prüfung meldet noch Probleme; der Server lehnt sie ab.' : undefined}
+          >
+            Speichern
+          </button>
+          {!isNew && <NoteLinkButton kind={kind} id={current.id} name={current.name} />}
+          {!isNew && <EntryMenu disabled={changed} copyItem={copyItem} remove={remove} />}
+        </div>
       </div>
       <Tabs
         className="section-tab"

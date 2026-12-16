@@ -1,5 +1,8 @@
 /** Form for heirs and companions: base data, class and values, weapons, abilities, profile. */
 import { Icon } from '../../../components/Icon.tsx'
+import { GameIcon } from '../../../components/GameIcon.tsx'
+import { WEAPON_TYPE_ICON } from '../../../lib/gameIcons.ts'
+import { STAT_LABEL } from '../../characters/sheetData.ts'
 import {
   type Character,
   learnedAbilities,
@@ -11,7 +14,7 @@ import {
   CLASS_TIER_LABEL,
   ABILITY_SOURCE_LABEL,
 } from '@faden/content'
-import { WEAPON_TYPES, type Rank, RANKS } from '@faden/rules'
+import { WEAPON_TYPES, type Rank, RANKS, STAT_KEYS } from '@faden/rules'
 import { useState } from 'react'
 import { content } from '../../../lib/content.ts'
 import { Card, Tile, CategorySelect, num, StatsTable, ChipSelect, list } from './fields.tsx'
@@ -20,7 +23,17 @@ import { previewStats } from './previews.tsx'
 import { Help } from '../../../components/Help.tsx'
 
 // ── Heirs ────────────────────────────────────────────────────────────────────
-export function HeirForm({ f, setF, section: currentSection }: { f: Character; setF: (f: Character) => void; section: Section }) {
+export function HeirForm({
+  f,
+  setF,
+  section: currentSection,
+  go,
+}: {
+  f: Character
+  setF: (f: Character) => void
+  section: Section
+  go?: (s: Section) => void
+}) {
   const c = content
   const set = <K extends keyof Character>(k: K, v: Character[K]) => setF({ ...f, [k]: v })
   const sb = f.profile ?? { story: [], mag: [], notMag: [], interests: [], important: [] }
@@ -38,33 +51,83 @@ export function HeirForm({ f, setF, section: currentSection }: { f: Character; s
   const name = (id: string) => c.weapons.get(id)?.name ?? c.items.get(id)?.name ?? id
   const personal = c.abilities.get(f.personal)
 
-  if (currentSection === 'base')
+  if (currentSection === 'base') {
+    const { result } = previewStats(f)
+    const checks: Array<{ ok: boolean; text: string; to: Section }> = [
+      { ok: f.path.length > 0, text: active ? `Klasse: ${active.name}` : 'Keine Klasse gewählt', to: 'class' },
+      {
+        ok: f.inventory.length > 0,
+        text: f.inventory.length ? `${f.inventory.length} ${f.inventory.length === 1 ? 'Ding' : 'Dinge'} im Inventar` : 'Das Inventar ist leer',
+        to: 'weapons',
+      },
+      { ok: !!personal, text: personal ? `Persönliche Fähigkeit: ${personal.name}` : 'Keine persönliche Fähigkeit', to: 'abilities' },
+      { ok: f.description.trim().length > 0, text: f.description.trim() ? 'Beschreibung geschrieben' : 'Beschreibung fehlt noch', to: 'base' },
+      { ok: sb.story.length > 0, text: sb.story.length ? 'Steckbrief hat eine Geschichte' : 'Steckbrief ohne Geschichte', to: 'profile' },
+    ]
     return (
       <div className="workshop-form">
-        <Card title="Grunddaten">
-          <div className="tile-raster">
-            <Tile title="Name">
-              <input value={f.name} onChange={(e) => set('name', e.target.value)} />
-            </Tile>
-            <Tile title="Kategorie">
-              <CategorySelect kind="character" value={f.category} set={(k) => set('category', k)} />
-            </Tile>
-            <Tile title="Titel">
-              <input value={f.title} onChange={(e) => set('title', e.target.value)} />
-            </Tile>
-            <Tile title="Stufe">
-              <input type="number" min={1} max={99} value={f.level} onChange={(e) => set('level', Math.max(1, num(e.target.value)))} />
-            </Tile>
-            <Tile title="Tiergestalt">
-              <input value={f.beastForm ?? ''} onChange={(e) => setF({ ...f, beastForm: e.target.value || undefined } as Character)} />
-            </Tile>
-            <Tile title="Beschreibung" wide>
-              <textarea rows={3} value={f.description} onChange={(e) => set('description', e.target.value)} />
-            </Tile>
-          </div>
+        <div className="base-layout">
+          <Card title="Wer ist das?">
+            <div className="tile-raster">
+              <Tile title="Name" wide>
+                <input value={f.name} onChange={(e) => set('name', e.target.value)} />
+              </Tile>
+              <Tile title="Titel">
+                <input value={f.title} onChange={(e) => set('title', e.target.value)} />
+              </Tile>
+              <Tile title="Kategorie">
+                <CategorySelect kind="character" value={f.category} set={(k) => set('category', k)} />
+              </Tile>
+              <Tile title="Stufe">
+                <input type="number" min={1} max={99} value={f.level} onChange={(e) => set('level', Math.max(1, num(e.target.value)))} />
+              </Tile>
+              <Tile title="Tiergestalt">
+                <input value={f.beastForm ?? ''} onChange={(e) => setF({ ...f, beastForm: e.target.value || undefined } as Character)} />
+              </Tile>
+            </div>
+          </Card>
+          <Card title="Beschreibung">
+            <textarea
+              className="description-field"
+              rows={9}
+              value={f.description}
+              onChange={(e) => set('description', e.target.value)}
+              aria-label="Beschreibung"
+            />
+          </Card>
+        </div>
+        {result && (
+          <Card title="Auf einen Blick" hint="Werte auf der Stufe der Figur, ohne Fähigkeiten.">
+            <ul className="glance">
+              {STAT_KEYS.map((s) => (
+                <li key={s} className={`stat-${s}`}>
+                  <span>{STAT_LABEL[s]}</span>
+                  <strong>{result[s]}</strong>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+        <Card title="Ist die Figur fertig?">
+          <ul className="checklist">
+            {checks.map((k) => (
+              <li key={k.text} className={k.ok ? 'ok' : 'open'}>
+                <span className="check-mark" aria-label={k.ok ? 'in Ordnung' : 'offen'}>
+                  {k.ok ? <Icon name="check" size={14} /> : '!'}
+                </span>
+                <span className="grow">{k.text}</span>
+                {go && k.to !== 'base' && (
+                  <button className="quiet" onClick={() => go(k.to)}>
+                    Öffnen
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
         </Card>
       </div>
     )
+  }
 
   if (currentSection === 'class')
     return (
@@ -73,7 +136,7 @@ export function HeirForm({ f, setF, section: currentSection }: { f: Character; s
           title="Klassenweg"
           hint="In der Reihenfolge, in der die Figur die Klassen durchlaufen hat. Die letzte ist aktiv; alle davor gelten als gemeistert."
         >
-          <ol className="path-list">
+          <ol className="path-steps">
             {f.path.map((kid, i) => {
               const before = f.path[i - 1]
               const possible = i === 0 ? classes.filter((k) => k.level === 'base') : classes.filter((k) => before && k.from.includes(before))
@@ -118,11 +181,23 @@ export function HeirForm({ f, setF, section: currentSection }: { f: Character; s
             setGrowthRates={(k, v) => set('growthRates', { ...f.growthRates, [k]: v })}
             {...previewStats(f)}
           />
-          <div className="tile-raster narrow">
+          <h4 className="card-subtitle">Anlagen</h4>
+          <div className="aptitude-cards">
             {MENTAL.map((m) => (
-              <Tile key={m} title={`Anlage ${MENTAL_LABEL[m]}`}>
-                <input type="number" min={0} max={10} value={f.aptitudes[m]} onChange={(e) => set('aptitudes', { ...f.aptitudes, [m]: num(e.target.value) })} />
-              </Tile>
+              <label key={m} className="aptitude-card">
+                <span className="stat-name">{MENTAL_LABEL[m]}</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={10}
+                  value={f.aptitudes[m]}
+                  onChange={(e) => set('aptitudes', { ...f.aptitudes, [m]: num(e.target.value) })}
+                  aria-label={`Anlage ${MENTAL_LABEL[m]}`}
+                />
+                <span className="stat-bar" aria-hidden="true">
+                  <span style={{ width: `${Math.min(100, (f.aptitudes[m] / 10) * 100)}%` }} />
+                </span>
+              </label>
             ))}
           </div>
         </Card>
@@ -133,7 +208,11 @@ export function HeirForm({ f, setF, section: currentSection }: { f: Character; s
         >
           <div className="rank-editor">
             {WEAPON_TYPES.map((a) => (
-              <Tile key={a} title={WEAPON_TYPE_LABEL[a]}>
+              <label key={a} className={`rank-card${wieldable.has(a) ? ' wieldable' : ''}`}>
+                <span className="rank-card-head">
+                  <GameIcon name={WEAPON_TYPE_ICON[a]} size={18} />
+                  {WEAPON_TYPE_LABEL[a]}
+                </span>
                 <select
                   className={wieldable.has(a) ? 'commandable' : ''}
                   value={f.ranks[a] ?? ''}
@@ -151,7 +230,7 @@ export function HeirForm({ f, setF, section: currentSection }: { f: Character; s
                     </option>
                   ))}
                 </select>
-              </Tile>
+              </label>
             ))}
           </div>
         </Card>

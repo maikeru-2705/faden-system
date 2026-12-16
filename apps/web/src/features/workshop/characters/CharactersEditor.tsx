@@ -206,6 +206,7 @@ export function CharactersEditor({ state: gameState, me, playerNames }: { state:
               sections={sections}
               shown={shown}
               setCurrentSection={setCurrentSection}
+              image={kind === 'characters' && character?.id ? images[characterImageKey(character.id)] : undefined}
               discard={discard}
               copyItem={copyItem}
               remove={remove}
@@ -213,7 +214,7 @@ export function CharactersEditor({ state: gameState, me, playerNames }: { state:
             />
             <NoticeView notice={message} />
             <ValidationList kind={kind} problemList={problemList} setCurrentSection={setCurrentSection} />
-            {kind === 'characters' && character && shown !== 'game' && <HeirForm f={character} setF={setCharacter} section={shown} />}
+            {kind === 'characters' && character && shown !== 'game' && <HeirForm f={character} setF={setCharacter} section={shown} go={setCurrentSection} />}
             {kind === 'characters' && character && shown === 'game' && (
               <div className="workshop-in-game">
                 <Help align="start">

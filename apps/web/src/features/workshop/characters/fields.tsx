@@ -138,7 +138,7 @@ export function ChipSelect({
     </div>
   )
 }
-/** Table of the nine stats: base and growth (same for heirs and enemies). */
+/** The nine stats as cards: the result on the level (with a bar to the class cap), and base and growth to edit. */
 export function StatsTable({
   base,
   growthRates,
@@ -155,23 +155,30 @@ export function StatsTable({
   limit?: Record<string, number>
 }) {
   return (
-    <div className="stats-editor-shell">
-      <table className="stats-editor">
-        <thead>
-          <tr>
-            <th />
-            {STAT_KEYS.map((s) => (
-              <th key={s} title={STAT_EXPLANATION[s]}>
-                {STAT_LABEL[s]}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th>Basis (Stufe 1)</th>
-            {STAT_KEYS.map((s) => (
-              <td key={s}>
+    <div className="stat-cards">
+      {STAT_KEYS.map((s) => {
+        const value = result?.[s]
+        const cap = limit?.[s]
+        const full = value !== undefined && cap !== undefined && value >= cap
+        return (
+          <div key={s} className={`stat-card stat-${s}`}>
+            <div className="stat-card-head" title={STAT_EXPLANATION[s]}>
+              <span className="stat-name">{STAT_LABEL[s]}</span>
+              {value !== undefined && (
+                <span className={`stat-value${full ? ' at-limit' : ''}`}>
+                  {value}
+                  {cap !== undefined && <small>/{cap}</small>}
+                </span>
+              )}
+            </div>
+            {value !== undefined && cap !== undefined && (
+              <div className="stat-bar" aria-hidden="true">
+                <span style={{ width: `${Math.min(100, (value / Math.max(1, cap)) * 100)}%` }} />
+              </div>
+            )}
+            <div className="stat-inputs">
+              <label>
+                <span>Basis</span>
                 <input
                   type="number"
                   min={0}
@@ -180,13 +187,9 @@ export function StatsTable({
                   onChange={(e) => setBase(s, num(e.target.value))}
                   aria-label={`Basis ${STAT_LABEL[s]}`}
                 />
-              </td>
-            ))}
-          </tr>
-          <tr>
-            <th>Wachstum %</th>
-            {STAT_KEYS.map((s) => (
-              <td key={s}>
+              </label>
+              <label>
+                <span>Wachstum %</span>
                 <input
                   type="number"
                   min={0}
@@ -196,21 +199,11 @@ export function StatsTable({
                   onChange={(e) => setGrowthRates(s, num(e.target.value))}
                   aria-label={`Wachstum ${STAT_LABEL[s]}`}
                 />
-              </td>
-            ))}
-          </tr>
-          {result && (
-            <tr className="stats-result">
-              <th>Auf der Stufe</th>
-              {STAT_KEYS.map((s) => (
-                <td key={s} className={limit && result[s]! >= limit[s]! ? 'at-limit' : ''} title={limit ? `Grenze ${limit[s]}` : ''}>
-                  {result[s]}
-                </td>
-              ))}
-            </tr>
-          )}
-        </tbody>
-      </table>
+              </label>
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
 }

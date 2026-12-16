@@ -911,26 +911,25 @@ details.fold > summary:hover {
 }
 .workshop-form {
   display: grid;
-  gap: 12px;
-  margin-top: 12px;
+  gap: var(--a4);
+  margin-top: var(--a4);
   align-content: start;
 }
 .workshop-card {
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 10px 14px 14px;
+  border-radius: 10px;
+  padding: var(--a3) var(--a5) var(--a5);
   display: grid;
-  gap: 8px;
+  gap: var(--a3);
   align-content: start;
+  background: color-mix(in srgb, var(--panel-2) 40%, transparent);
 }
 .workshop-card legend {
-  font-family: var(--title);
+  font-family: var(--font);
   font-weight: 700;
-  font-size: var(--fs-3);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--gold);
-  padding: 0 6px;
+  font-size: var(--fs-4);
+  color: var(--ink);
+  padding: 0 var(--a2);
 }
 .workshop-card h4 {
   margin: 6px 0 0;
@@ -1066,20 +1065,46 @@ details.fold > summary:hover {
 
 /* Head of a character or enemy template: who it is on the left, Save and "…" on the right */
 .entry-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'avatar identity actions'
+    'tabs tabs tabs';
   align-items: center;
-  gap: var(--a2) var(--a4);
+  gap: var(--a3) var(--a4);
+  padding-bottom: 0;
+}
+.entry-avatar {
+  grid-area: avatar;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--panel-2);
+  border: 2px solid var(--category, var(--line-strong));
+  font: 700 1.6rem var(--title);
+  color: var(--muted);
+}
+.entry-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
 }
 .entry-header-identity {
+  grid-area: identity;
   display: grid;
   gap: 2px;
   min-width: 0;
-  flex: 1 1 260px;
 }
 .entry-header-meta {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--a2);
+  margin-top: var(--a1);
 }
 .entry-header-meta .category-marker {
   margin-right: 0;
@@ -1087,16 +1112,36 @@ details.fold > summary:hover {
 .entry-header h2 {
   margin: 0;
   font-size: var(--fs-6);
+  line-height: 1.15;
 }
 .entry-header-summary {
   margin: 0;
-  font-size: var(--fs-3);
+  font-size: var(--fs-4);
+  color: var(--ink);
+}
+@media (max-width: 760px) {
+  .entry-header {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'avatar identity'
+      'actions actions'
+      'tabs tabs';
+  }
+  .entry-header-actions {
+    justify-items: start;
+  }
 }
 .entry-header-actions {
+  grid-area: actions;
+  display: grid;
+  justify-items: end;
+  gap: var(--a2);
+  align-self: start;
+}
+.entry-header-buttons {
   display: flex;
   align-items: center;
   gap: var(--a2);
-  flex: none;
 }
 .entry-menu {
   position: relative;
@@ -1107,8 +1152,8 @@ details.fold > summary:hover {
 
 /* Workshop heirs/enemies: sections as tabs, review, chip selection, preview card */
 .workshop-header .section-tab {
-  flex-basis: 100%;
-  margin: 4px -4px -9px;
+  grid-area: tabs;
+  margin: 0 calc(var(--a2) * -1);
   overflow-x: auto;
 }
 .section-tab [role='tab'] {
@@ -1773,4 +1818,250 @@ button.entry:disabled:not([aria-current='true']) {
   gap: var(--a1);
   padding-left: var(--a3);
   border-left: 2px solid var(--line);
+}
+
+/* Heir editor: stat cards, aptitudes, weapon ranks, class path, overview and checklist */
+.stat-hp {
+  --stat: #d9605a;
+}
+.stat-str {
+  --stat: #d98a4a;
+}
+.stat-mag {
+  --stat: #a98be8;
+}
+.stat-spd {
+  --stat: #4fc0b5;
+}
+.stat-dex {
+  --stat: #8cc065;
+}
+.stat-def {
+  --stat: #6f9bd6;
+}
+.stat-res {
+  --stat: #c58ad6;
+}
+.stat-lck {
+  --stat: #e0b54e;
+}
+.stat-cha {
+  --stat: #e08ab0;
+}
+.stat-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: var(--a3);
+}
+.stat-card,
+.aptitude-card,
+.rank-card {
+  display: grid;
+  gap: var(--a2);
+  padding: var(--a3);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.stat-card {
+  border-left: 4px solid var(--stat);
+}
+.stat-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--a2);
+}
+.stat-name {
+  font-weight: 700;
+  color: var(--ink);
+}
+.stat-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.stat-value small {
+  font-size: var(--fs-2);
+  font-weight: 400;
+  color: var(--muted);
+}
+.stat-value.at-limit {
+  color: var(--gold-light);
+}
+.stat-bar {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+.stat-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--stat, var(--gold));
+}
+.stat-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--a2);
+}
+.stat-inputs label,
+.aptitude-card {
+  color: var(--muted);
+  font-size: var(--fs-2);
+}
+.stat-inputs label {
+  display: grid;
+  gap: 2px;
+}
+.stat-inputs input,
+.aptitude-card input {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-size: var(--fs-4);
+  font-weight: 600;
+  color: var(--ink);
+}
+.card-subtitle {
+  margin: var(--a3) 0 0;
+  font-size: var(--fs-4);
+  font-weight: 700;
+  color: var(--ink);
+}
+.aptitude-cards,
+.rank-editor {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--a3);
+}
+.aptitude-card {
+  --stat: var(--gold);
+}
+.rank-card.wieldable {
+  border-color: color-mix(in srgb, var(--gold) 70%, var(--line));
+  background: color-mix(in srgb, var(--gold) 8%, var(--panel-2));
+}
+.rank-card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--a2);
+  font-weight: 700;
+  color: var(--ink);
+}
+.rank-card select {
+  font-size: var(--fs-4);
+  font-weight: 600;
+}
+.path-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--a2) var(--a3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.path-steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--a2);
+  padding: var(--a1) var(--a2);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.path-steps li + li {
+  position: relative;
+}
+.path-steps li + li::before {
+  content: '›';
+  position: absolute;
+  left: calc(var(--a3) * -1 + 1px);
+  top: 50%;
+  transform: translateY(-55%);
+  color: var(--muted);
+}
+.path-steps li:last-child {
+  border-color: var(--gold);
+}
+.path-steps select {
+  min-width: 11em;
+  border: 0;
+  background: transparent;
+}
+.base-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: var(--a4);
+  align-items: stretch;
+}
+@media (max-width: 900px) {
+  .base-layout {
+    grid-template-columns: 1fr;
+  }
+}
+.description-field {
+  width: 100%;
+  min-height: 12em;
+  resize: vertical;
+  line-height: 1.5;
+}
+.glance {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: var(--a2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.glance li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: var(--a2);
+  background: var(--panel-2);
+  border-top: 3px solid var(--stat);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: var(--fs-2);
+}
+.glance strong {
+  font-size: 1.3rem;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.checklist {
+  display: grid;
+  gap: var(--a1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.checklist li {
+  display: flex;
+  align-items: center;
+  gap: var(--a3);
+  padding: var(--a1) 0;
+  border-bottom: 1px solid var(--line);
+}
+.check-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: var(--fs-2);
+  font-weight: 700;
+  flex: none;
+}
+.checklist .ok .check-mark {
+  background: color-mix(in srgb, var(--player) 25%, transparent);
+  color: var(--player);
+}
+.checklist .open .check-mark {
+  background: color-mix(in srgb, var(--warn) 25%, transparent);
+  color: var(--warn);
 }

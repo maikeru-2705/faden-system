@@ -16,6 +16,16 @@ export function AccountSettings({ name, role }: { name: string; role: string }) 
         <strong>{currentCampaign().name}</strong>
       </div>
       <PasswordForm />
+      <p className="muted small">
+        Bildsymbole von Lorc, Delapouite und weiteren Zeichnern,{' '}
+        <a href="https://game-icons.net" target="_blank" rel="noreferrer">
+          game-icons.net
+        </a>
+        , Lizenz CC BY 3.0.{' '}
+        <a href="/icons/CREDITS.txt" target="_blank" rel="noreferrer">
+          Alle Nachweise
+        </a>
+      </p>
       <div className="setting-actions">
         <a className="button" href="/">
           <Icon name="left" /> Zur Übersicht

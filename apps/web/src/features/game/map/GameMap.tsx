@@ -4,10 +4,12 @@
  * room for the command menu next to a unit.
  */
 import { useImages } from '../../../lib/gameContext.tsx'
+import { GameIcon } from '../../../components/GameIcon.tsx'
+import { STATUS_ICON } from '../../../lib/gameIcons.ts'
 import { imageKey } from '../../../lib/unitImage.ts'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { terrainAt } from '@faden/content'
-import { counterName, countersText, hiddenTiles, raisedCounters, STATUS_NAME, STATUS_TEXT, type UnitState, type GameState, type StatusKind } from '@faden/game'
+import { counterName, countersText, hiddenTiles, raisedCounters, STATUS_NAME, STATUS_TEXT, type UnitState, type GameState } from '@faden/game'
 import { counterEffect } from '../../../lib/explanations.ts'
 import { content, TERRAIN_STYLE } from '../../../lib/content.ts'
 import { TerrainTiles, mapImageUrl, PatternDefs, Grid, Z } from './MapGraphics.tsx'
@@ -309,7 +311,7 @@ function MapSurface({
                 ` · Kreise ${hoverUnit.barrier.circles}${hoverUnit.barrier.sealed ? ' (versiegelt)' : ` · äußerer ${hoverUnit.barrier.points}/${hoverUnit.barrier.max}`}`}
               {(hoverUnit.statuses ?? []).map((z) => (
                 <div key={z.kind} className={`hint-state z-${z.kind}`}>
-                  {STATUS_NAME[z.kind]}: {STATUS_TEXT[z.kind]}
+                  <GameIcon name={STATUS_ICON[z.kind]} size={14} /> {STATUS_NAME[z.kind]}: {STATUS_TEXT[z.kind]}
                   {z.until ? ` (bis Ende ${z.until.phase === 'player' ? 'Spieler' : 'Gegner'}phase R${z.until.round})` : ''}
                 </div>
               ))}
@@ -356,7 +358,6 @@ function MapSurface({
 }
 
 const plus = (n: number) => (n > 0 ? `+${n}` : `${n}`)
-const STATUS_ABBREVIATIONS: Record<StatusKind, string> = { rooted: 'F', incapacitated: 'H', burdened: 'B', marked: '!', empowered: '+' }
 
 function overlay(k: string, classId: string, onTile: (x: number, y: number) => void) {
   const [x, y] = k.split(',').map(Number) as [number, number]
@@ -461,7 +462,7 @@ function Marker({
         <g key={z.kind} className={`state-marker z-${z.kind}`} transform={`translate(${Z - 8 - i * 11}, 8)`}>
           <title>{STATUS_NAME[z.kind]}</title>
           <circle r={5.5} />
-          <text y={0.5}>{STATUS_ABBREVIATIONS[z.kind]}</text>
+          <use className="state-icon" href={`/icons/sprite.svg#${STATUS_ICON[z.kind]}`} x={-3.8} y={-3.8} width={7.6} height={7.6} />
         </g>
       ))}
       {e.downed?.kind === 'countdown' && (

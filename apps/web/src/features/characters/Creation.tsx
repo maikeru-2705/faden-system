@@ -1,5 +1,7 @@
 /** Guided character creation (02 §2, E-69 to E-72). */
 import { useCommand } from '../../lib/gameContext.tsx'
+import { GameIcon } from '../../components/GameIcon.tsx'
+import { classIcon, WEAPON_TYPE_ICON } from '../../lib/gameIcons.ts'
 import { useState } from 'react'
 import { CREATION, BASE_CLASSES, MENTAL_LABEL, personalLine, WEAPON_TYPE_LABEL } from '@faden/content'
 import { MENTAL_KEYS, STAT_KEYS, WEAPON_TYPES, type Stats, type WeaponType } from '@faden/rules'
@@ -119,7 +121,7 @@ export function Creation({ draft, done }: { draft?: CharacterState; done: (id?: 
                     <label key={id} className="check">
                       <input type="radio" name="base-class" checked={e.baseClass === id} onChange={() => set({ baseClass: id })} />
                       <span>
-                        <strong>{k.name}</strong> – {k.description}{' '}
+                        <GameIcon name={classIcon(k)} size={22} /> <strong>{k.name}</strong> – {k.description}{' '}
                         <span className="muted">({[...k.weapons.main, ...k.weapons.beside].map((a) => WEAPON_TYPE_LABEL[a]).join(', ')})</span>
                       </span>
                     </label>
@@ -141,7 +143,7 @@ export function Creation({ draft, done }: { draft?: CharacterState; done: (id?: 
                         disabled={!e.talents.includes(kind) && e.talents.length >= 2}
                         onChange={(x) => set({ talents: x.target.checked ? [...e.talents, kind] : e.talents.filter((t) => t !== kind) })}
                       />
-                      {WEAPON_TYPE_LABEL[kind]}
+                      <GameIcon name={WEAPON_TYPE_ICON[kind]} size={18} /> {WEAPON_TYPE_LABEL[kind]}
                     </label>
                   ))}
                 </div>

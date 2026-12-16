@@ -3,6 +3,8 @@
  * abilities and combat arts are slotted as for player characters; the GM grants and revokes.
  */
 import { WEAPON_TYPE_LABEL } from '@faden/content'
+import { GameIcon } from '../../components/GameIcon.tsx'
+import { WEAPON_TYPE_ICON } from '../../lib/gameIcons.ts'
 import { content } from '../../lib/content.ts'
 import { useCommand } from '../../lib/gameContext.tsx'
 import { useState } from 'react'
@@ -116,7 +118,9 @@ export function HeirSheet({ c, state: gameState, id, isGm, playing, playerName, 
           <ul className="list small">
             {d.ranks.map((r) => (
               <li key={r.kind} className="rank-line-row">
-                <span>{WEAPON_TYPE_LABEL[r.kind]}</span>
+                <span>
+                  <GameIcon name={WEAPON_TYPE_ICON[r.kind]} size={16} /> {WEAPON_TYPE_LABEL[r.kind]}
+                </span>
                 <strong>{r.rank}</strong>
                 {r.unlocking && <span className="hint rank-free">{r.unlocking}</span>}
               </li>

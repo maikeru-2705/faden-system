@@ -1026,6 +1026,9 @@ button.symbol.active {
   text-anchor: middle;
   dominant-baseline: middle;
 }
+.state-marker .state-icon {
+  color: #e8e0ff;
+}
 .state-marker.z-empowered circle {
   fill: #4a3a10;
   stroke: var(--gold);

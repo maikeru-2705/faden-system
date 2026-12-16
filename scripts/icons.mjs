@@ -1,0 +1,154 @@
+/**
+ * Builds the bundled icon set from a checkout of https://github.com/game-icons/icons (CC BY 3.0, a few CC0; see its license.txt).
+ *   node scripts/icons.mjs <path to the checkout>
+ * Writes apps/web/public/icons/sprite.svg (one <symbol> per icon, drawn in currentColor), apps/web/public/icons/CREDITS.txt
+ * and apps/web/src/lib/gameIconNames.ts. The list below is the curated subset; add to it and run again.
+ */
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
+import { join } from 'node:path'
+
+const source = process.argv[2]
+if (!source || !existsSync(join(source, 'license.txt'))) {
+  console.error('Usage: node scripts/icons.mjs <checkout of game-icons/icons>')
+  process.exit(1)
+}
+
+/** folder → author as named in the set's license.txt, and whether the author put the icons under CC0. */
+const AUTHORS = {
+  lorc: ['Lorc', false],
+  delapouite: ['Delapouite', false],
+  skoll: ['Skoll', false],
+  sbed: ['sbed', false],
+  'carl-olsen': ['Carl Olsen', false],
+  'caro-asercion': ['Caro Asercion', false],
+}
+
+/** author/file, grouped by what the game uses it for (the groups are only for people reading this list). */
+const ICONS = [
+  // weapon kinds and special weapons
+  'lorc/broadsword',
+  'lorc/spears',
+  'lorc/battle-axe',
+  'delapouite/bow-arrow',
+  'lorc/punch',
+  'delapouite/sparkles',
+  'delapouite/fire-spell-cast',
+  'lorc/wizard-staff',
+  'lorc/daggers',
+  'delapouite/warhammer',
+  'lorc/thrown-spear',
+  'carl-olsen/crossbow',
+  // movement
+  'skoll/footsteps',
+  'lorc/visored-helm',
+  'delapouite/cavalry',
+  'lorc/wing-cloak',
+  'lorc/paw-print',
+  // mental values
+  'lorc/brain',
+  'lorc/owl',
+  'delapouite/biceps',
+  'delapouite/falling-star',
+  // statuses
+  'lorc/cobweb',
+  'skoll/knockout',
+  'delapouite/weight-lifting-up',
+  'lorc/target-arrows',
+  'lorc/rolling-energy',
+  // items and objects
+  'delapouite/health-potion',
+  'delapouite/magic-potion',
+  'caro-asercion/round-potion',
+  'delapouite/lockpicks',
+  'sbed/key',
+  'lorc/padlock',
+  'lorc/fizzing-flask',
+  'lorc/lantern',
+  'delapouite/chest',
+  'delapouite/door',
+  'lorc/shiny-purse',
+  'delapouite/torch',
+  'lorc/campfire',
+  // terrain
+  'delapouite/grass',
+  'lorc/flowers',
+  'delapouite/broken-wall',
+  'delapouite/sand-castle',
+  'lorc/pine-tree',
+  'lorc/stone-block',
+  'delapouite/castle',
+  'delapouite/stairs',
+  'delapouite/rope-bridge',
+  'delapouite/cliff-crossing',
+  'delapouite/stone-wall',
+  'lorc/silence',
+  'lorc/cracked-glass',
+  'sbed/water-drop',
+  'delapouite/fog',
+  // enemy families
+  'delapouite/pikeman',
+  'lorc/wolf-head',
+  'lorc/skull-crossed-bones',
+  'lorc/crown',
+  'delapouite/shattered-heart',
+  'lorc/sleepy',
+  'delapouite/hand-of-god',
+  'lorc/quill-ink',
+  'delapouite/moon-bats',
+  // classes (by line) and the rest of the game
+  'delapouite/knight-banner',
+  'delapouite/griffin-symbol',
+  'lorc/horse-head',
+  'delapouite/healing',
+  'lorc/winged-shield',
+  'lorc/star-swirl',
+  'lorc/ghost',
+  'lorc/book-cover',
+  'lorc/scroll-unfurled',
+  'lorc/treasure-map',
+  'lorc/crossed-swords',
+  'delapouite/ages',
+]
+
+const symbols = []
+const credits = []
+const names = []
+for (const entry of ICONS) {
+  const [folder, name] = entry.split('/')
+  const author = AUTHORS[folder]
+  if (!author) throw new Error(`Unknown author folder: ${folder}`)
+  if (names.includes(name)) throw new Error(`Two icons called ${name}`)
+  const file = join(source, folder, `${name}.svg`)
+  if (!existsSync(file)) throw new Error(`Missing in the checkout: ${entry}`)
+  const svg = readFileSync(file, 'utf8')
+  const viewBox = /viewBox="([^"]+)"/.exec(svg)?.[1] ?? '0 0 512 512'
+  // The files are a black square with white shapes: drop the square, let the shapes take the text colour
+  const inner = svg
+    .replace(/^[\s\S]*?<svg[^>]*>/, '')
+    .replace(/<\/svg>\s*$/, '')
+    .replace(/<path d="M0 0h512v512H0z"\/>/, '')
+    .replace(/ fill="#fff"/g, '')
+  symbols.push(`<symbol id="${name}" viewBox="${viewBox}" fill="currentColor">${inner}</symbol>`)
+  credits.push(`${name}: ${author[0]}${author[1] ? ' (CC0)' : ''} – https://game-icons.net/1x1/${folder}/${name}.html`)
+  names.push(name)
+}
+
+const out = join('apps', 'web', 'public', 'icons')
+mkdirSync(out, { recursive: true })
+writeFileSync(join(out, 'sprite.svg'), `<svg xmlns="http://www.w3.org/2000/svg" style="display:none">\n${symbols.join('\n')}\n</svg>\n`)
+writeFileSync(
+  join(out, 'CREDITS.txt'),
+  [
+    'Icons made by Lorc, Delapouite, Skoll, sbed, Carl Olsen and Caro Asercion.',
+    'Available on https://game-icons.net, licensed under Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/).',
+    'Changed: the black background square was removed and the shapes are drawn in the surrounding text colour.',
+    '',
+    ...credits,
+    '',
+  ].join('\n'),
+)
+writeFileSync(
+  join('apps', 'web', 'src', 'lib', 'gameIconNames.ts'),
+  `/** Generated by scripts/icons.mjs: the icons in public/icons/sprite.svg. */\nexport const GAME_ICON_NAMES = ${JSON.stringify(names)} as const\nexport type GameIconName = (typeof GAME_ICON_NAMES)[number]\n`,
+)
+console.log(`${names.length} icons written`)

@@ -1,5 +1,7 @@
 /** Character sheet (06 M2): stats, combat stats, ranks, abilities, inventory, class change, GM tools. */
 import { NoteLinkButton } from '../vault/VaultPicker.tsx'
+import { GameIcon } from '../../components/GameIcon.tsx'
+import { WEAPON_TYPE_ICON } from '../../lib/gameIcons.ts'
 import { ConfirmButton } from '../../components/ConfirmButton.tsx'
 import { SaveToVaultButton, VAULT_FOLDER } from '../vault/SaveToVault.tsx'
 import { safeName } from '../vault/vaultFs.ts'
@@ -156,7 +158,7 @@ export function Sheet({ c, state: gameState, f, isGm, isOwner, image }: Props & 
             {d.ranks.map((r) => (
               <li key={r.kind} className="rank-line-row">
                 <span>
-                  {WEAPON_TYPE_LABEL[r.kind]}
+                  <GameIcon name={WEAPON_TYPE_ICON[r.kind]} size={16} /> {WEAPON_TYPE_LABEL[r.kind]}
                   {r.talent ? ' ★' : ''}
                 </span>
                 <strong>{r.rank}</strong>

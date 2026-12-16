@@ -823,3 +823,10 @@ button.side-list-expand {
 .confirm-button .warn {
   flex-basis: 100%;
 }
+
+/* Picture icons (components/GameIcon.tsx) */
+.game-icon {
+  flex: none;
+  vertical-align: -0.2em;
+  color: inherit;
+}

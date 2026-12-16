@@ -4,6 +4,8 @@
  * while a character is in the class; the mastery ability is learned with enough class EP and works in any class.
  */
 import { useMemo, useState } from 'react'
+import { GameIcon } from '../../components/GameIcon.tsx'
+import { classIcon } from '../../lib/gameIcons.ts'
 import { SaveBar } from './EditorToolbar.tsx'
 import { ConfirmButton } from '../../components/ConfirmButton.tsx'
 import { CLASS_TIER_LABEL, CLASS_TIERS, MENTAL_LABEL, OWN_PREFIX, WEAPON_TYPE_LABEL, type CharClass } from '@faden/content'
@@ -184,6 +186,7 @@ export function ClassesEditor() {
                       onClick={() => select(x.id)}
                     >
                       <span className="ability-entry-header">
+                        <GameIcon name={classIcon(x)} size={20} />
                         <strong>{x.name}</strong>
                         {!x.playable && <span className="badge">nur Gegner</span>}
                         {x.id.startsWith(OWN_PREFIX) ? (

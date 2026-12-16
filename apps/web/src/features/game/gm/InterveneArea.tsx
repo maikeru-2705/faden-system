@@ -1,5 +1,7 @@
 /** "Eingreifen" area of the GM panel: change the selected unit directly (HP, counters, statuses, position, turn, downed, on/off the field). */
 import { content } from '../../../lib/content.ts'
+import { GameIcon } from '../../../components/GameIcon.tsx'
+import { STATUS_ICON } from '../../../lib/gameIcons.ts'
 import {
   counterOf,
   withCounter,
@@ -94,7 +96,7 @@ export function InterveneArea({
                 })
               }
             />
-            {STATUS_NAME[kind]}
+            <GameIcon name={STATUS_ICON[kind]} size={16} /> {STATUS_NAME[kind]}
           </label>
         ))}
       </fieldset>

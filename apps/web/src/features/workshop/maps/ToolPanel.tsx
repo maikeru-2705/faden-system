@@ -1,5 +1,7 @@
 /** Side panel of the active map tool: terrain palette, zone list or object settings. */
 import type { GameMap } from '@faden/content'
+import { GameIcon } from '../../../components/GameIcon.tsx'
+import { terrainIcon } from '../../../lib/gameIcons.ts'
 import { content, TERRAIN_STYLE } from '../../../lib/content.ts'
 import { Icon } from '../../../components/Icon.tsx'
 import { TOOLS, type Tool } from './model.ts'
@@ -37,7 +39,7 @@ export function ToolPanel(p: {
               title={g.name}
             >
               <span className="color-sample" style={{ background: TERRAIN_STYLE[g.id]?.fill }} />
-              {g.name}
+              <GameIcon name={terrainIcon(g.id)} size={16} /> {g.name}
             </button>
           ))}
         </div>

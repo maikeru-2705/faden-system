@@ -6,8 +6,8 @@ import { cleanup, render } from '../testing/render.tsx'
 
 describe('campaign paths', () => {
   it('parses view and sub', () => {
-    expect(parseCampaignPath('/c/abc')).toEqual({ id: 'abc', view: 'game', sub: null, entry: null })
-    expect(parseCampaignPath('/c/abc/')).toEqual({ id: 'abc', view: 'game', sub: null, entry: null })
+    expect(parseCampaignPath('/c/abc')).toEqual({ id: 'abc', view: 'home', sub: null, entry: null })
+    expect(parseCampaignPath('/c/abc/')).toEqual({ id: 'abc', view: 'home', sub: null, entry: null })
     expect(parseCampaignPath('/c/abc/figuren')).toEqual({ id: 'abc', view: 'characters', sub: null, entry: null })
     expect(parseCampaignPath('/c/a_b-1/werkstatt/karten')).toEqual({ id: 'a_b-1', view: 'workshop', sub: 'karten', entry: null })
   })
@@ -19,7 +19,7 @@ describe('campaign paths', () => {
     expect(parseCampaignPath('/c/')).toBeNull()
   })
   it('builds what it parses', () => {
-    for (const view of ['game', 'characters', 'notes', 'workshop'] as const) {
+    for (const view of ['home', 'game', 'characters', 'notes', 'workshop'] as const) {
       expect(parseCampaignPath(buildCampaignPath('x1', view))).toEqual({ id: 'x1', view, sub: null, entry: null })
     }
     expect(buildCampaignPath('x1', 'workshop', 'karten')).toBe('/c/x1/werkstatt/karten')

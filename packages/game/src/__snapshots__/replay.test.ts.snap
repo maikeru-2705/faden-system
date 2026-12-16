@@ -548,6 +548,33 @@ exports[`event log replay > matches the recorded session (update the snapshot on
       "type": "phase/changed",
     },
     {
+      "pair": [
+        "ysolde",
+        "bram",
+      ],
+      "points": 1,
+      "reason": "Gemeinsam im Kampf",
+      "type": "bond/grown",
+    },
+    {
+      "pair": [
+        "bram",
+        "nima",
+      ],
+      "points": 1,
+      "reason": "Gemeinsam im Kampf",
+      "type": "bond/grown",
+    },
+    {
+      "pair": [
+        "nima",
+        "tavi",
+      ],
+      "points": 1,
+      "reason": "Gemeinsam im Kampf",
+      "type": "bond/grown",
+    },
+    {
       "rolls": [
         {
           "ability": "Regieanweisung",
@@ -704,6 +731,60 @@ exports[`event log replay > matches the recorded session (update the snapshot on
       "type": "phase/changed",
     },
     {
+      "pair": [
+        "ysolde",
+        "bram",
+      ],
+      "points": 1,
+      "reason": "Gemeinsam im Kampf",
+      "type": "bond/grown",
+    },
+    {
+      "pair": [
+        "ysolde",
+        "nima",
+      ],
+      "points": 1,
+      "reason": "Gemeinsam im Kampf",
+      "type": "bond/grown",
+    },
+    {
+      "pair": [
+        "ysolde",
+        "tavi",
+      ],
+      "points": 1,
+      "reason": "Gemeinsam im Kampf",
+      "type": "bond/grown",
+    },
+    {
+      "pair": [
+        "bram",
+        "nima",
+      ],
+      "points": 1,
+      "reason": "Gemeinsam im Kampf",
+      "type": "bond/grown",
+    },
+    {
+      "pair": [
+        "bram",
+        "tavi",
+      ],
+      "points": 1,
+      "reason": "Gemeinsam im Kampf",
+      "type": "bond/grown",
+    },
+    {
+      "pair": [
+        "nima",
+        "tavi",
+      ],
+      "points": 1,
+      "reason": "Gemeinsam im Kampf",
+      "type": "bond/grown",
+    },
+    {
       "rolls": [
         {
           "ability": "Regieanweisung",
@@ -807,6 +888,14 @@ exports[`event log replay > matches the recorded session (update the snapshot on
       "bram": "p2",
       "ysolde": "p1",
     },
+    "bonds": {
+      "bram|nima": 2,
+      "bram|tavi": 1,
+      "bram|ysolde": 2,
+      "nima|tavi": 2,
+      "nima|ysolde": 1,
+      "tavi|ysolde": 1,
+    },
     "characters": {},
     "clouds": [],
     "deployment": null,
@@ -827,7 +916,7 @@ exports[`event log replay > matches the recorded session (update the snapshot on
     "rules": {
       "noRetreat": true,
     },
-    "seq": 41,
+    "seq": 50,
     "targetAnnouncement": true,
     "units": {
       "figur:bram": {

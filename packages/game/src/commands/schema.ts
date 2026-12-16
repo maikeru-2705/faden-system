@@ -110,6 +110,7 @@ const commands = [
   c('encounter_outcome', { kind: z.enum(['victory', 'defeat']).nullable(), reason: text(500).optional() }),
   c('make_camp', {}),
   c('open_conversation', { title: text(120), backdrop: id.optional(), participants: z.array(id).min(1).max(6), script: z.boolean().optional() }),
+  c('award_bond', { pair: z.tuple([id, id]), points: z.number().int().min(-50).max(50) }),
   c('script_next', {}),
   c('script_choose', { option: z.number().int().min(0).max(3) }),
   c('script_leave', {}),

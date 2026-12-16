@@ -37,6 +37,7 @@ export type Command =
   | { type: 'encounter_outcome'; kind: 'victory' | 'defeat' | null; reason?: string }
   | { type: 'make_camp' }
   | { type: 'open_conversation'; title: string; backdrop?: string; participants: string[]; script?: boolean }
+  | { type: 'award_bond'; pair: [string, string]; points: number }
   | { type: 'script_next' }
   | { type: 'script_choose'; option: number }
   | { type: 'script_leave' }

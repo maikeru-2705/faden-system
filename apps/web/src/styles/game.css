@@ -1836,3 +1836,13 @@ a.button {
   align-items: center;
   gap: var(--a2);
 }
+
+.bond-marker text {
+  font-size: 9px;
+  font-weight: 700;
+  fill: #ff8fa8;
+  stroke: #000;
+  stroke-width: 2px;
+  paint-order: stroke;
+  pointer-events: none;
+}

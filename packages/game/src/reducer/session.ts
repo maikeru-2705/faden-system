@@ -1,6 +1,7 @@
 /** Events of the session: encounters starting and ending, scenes, dialogues, checks, chat, image crops, assignments. */
 import type { GameEvent } from '../events.ts'
 import { legacyOut } from '@faden/content'
+import { BOND_MAX, bondKey } from '../bonds.ts'
 import { type GameState, CONVERSATION_MAX_LINES, SPONTANEOUS, type UnitState } from '../state.ts'
 import { chapterFromUnits, freshUnit, withUnit } from './helpers.ts'
 
@@ -21,6 +22,8 @@ const TYPES = new Set<GameEvent['type']>([
   'check/group',
   'scene/shown',
   'conversation/started',
+  'bond/grown',
+  'bond/talk',
   'conversation/script',
   'conversation/line',
   'conversation/settings',
@@ -51,6 +54,8 @@ export type SessionEvent = Extract<
       | 'check/group'
       | 'scene/shown'
       | 'conversation/started'
+      | 'bond/grown'
+      | 'bond/talk'
       | 'conversation/script'
       | 'conversation/line'
       | 'conversation/settings'
@@ -176,6 +181,12 @@ export function applySessionEvent(s: GameState, ev: SessionEvent): GameState {
           ...(ev.script ? { script: ev.script } : {}),
         },
       }
+    case 'bond/grown': {
+      const key = bondKey(ev.pair[0], ev.pair[1])
+      return { ...s, bonds: { ...s.bonds, [key]: Math.max(0, Math.min(BOND_MAX, (s.bonds?.[key] ?? 0) + ev.points)) } }
+    }
+    case 'bond/talk':
+      return { ...s, bondTalks: [...new Set([...(s.bondTalks ?? []), ev.scene])] }
     case 'conversation/script':
       return s.conversation ? { ...s, conversation: { ...s.conversation, script: ev.script } } : s
     case 'conversation/line':

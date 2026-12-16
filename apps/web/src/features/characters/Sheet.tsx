@@ -1,5 +1,6 @@
 /** Character sheet (06 M2): stats, combat stats, ranks, abilities, inventory, class change, GM tools. */
 import { NoteLinkButton } from '../vault/VaultPicker.tsx'
+import { BondList } from '../bonds/BondList.tsx'
 import { GameIcon } from '../../components/GameIcon.tsx'
 import { WEAPON_TYPE_ICON, inventoryIcon } from '../../lib/gameIcons.ts'
 import { ConfirmButton } from '../../components/ConfirmButton.tsx'
@@ -152,6 +153,7 @@ export function Sheet({ c, state: gameState, f, isGm, isOwner, image }: Props & 
           <p className="hint">Fertigkeiten: {d.skills.join(', ') || '–'}</p>
         </section>
 
+        <BondList state={gameState} character={f.id} />
         <section className="panel">
           <h2>Ränge</h2>
           <ul className="list small">

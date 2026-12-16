@@ -2,6 +2,7 @@
  * Phase changes: countdowns, effects at the start of a phase and arriving reinforcements.
  */
 import { type Rng } from '@faden/shared'
+import { roundGrowth } from '../bonds.ts'
 import { changeCounter, withCounter } from '../counters.ts'
 import { downed, manhattan, tickCountdown, type DownedState, type SkillEffect } from '@faden/rules'
 import { movementGrid, type Content } from '@faden/content'
@@ -34,7 +35,8 @@ export function changePhase(c: Content, gameState: GameState, rng: Rng): GameEve
   const change = changePhaseWithoutMarker(c, after)
   // Then: clouds, phase effects with status, summonings (E-98)
   const afterwards = change.reduce((s, ev) => apply(s, ev), after)
-  return [...before, ...change, ...phaseStart(c, afterwards, afterwards.phase, rng)]
+  const growth = afterwards.phase === 'player' ? roundGrowth(afterwards) : []
+  return [...before, ...change, ...growth, ...phaseStart(c, afterwards, afterwards.phase, rng)]
 }
 
 function changePhaseWithoutMarker(c: Content, gameState: GameState): GameEvent[] {

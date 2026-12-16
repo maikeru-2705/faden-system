@@ -79,6 +79,10 @@ export type GameEvent =
     }
   /** Camp (E-33, E-100): all player characters fully restored, wounds and counters gone. hp: full HP of the units on the exploration map (E-132). */
   | { type: 'camp/made'; hp?: Record<string, number> }
+  /** A pair of characters grows closer (or, with a negative GM award, further apart); `rank` when a new rank is reached. */
+  | { type: 'bond/grown'; pair: [string, string]; points: number; reason: string; rank?: 'C' | 'B' | 'A' }
+  /** A support talk is being played. */
+  | { type: 'bond/talk'; scene: string }
   /** A conversation on stage: opened, someone speaks, the settings change, closed. */
   | {
       type: 'conversation/started'

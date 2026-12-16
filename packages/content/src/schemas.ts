@@ -726,6 +726,8 @@ export const SceneSchema = z.object({
   music: z.string().optional(),
   /** GM only. */
   note: z.string().optional(),
+  /** Support talk: the scene's script is the talk between these two characters at this bond rank. */
+  support: z.object({ a: z.string(), b: z.string(), rank: z.enum(['C', 'B', 'A']) }).optional(),
   /** Script for a conversation that uses this scene as its backdrop. */
   script: z.array(ScriptStepSchema).max(80).optional(),
 })

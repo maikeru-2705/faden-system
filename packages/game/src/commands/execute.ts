@@ -2,6 +2,7 @@
  * Commands: who may do what, and what follows from it? The result is events (with all dice rolls) or an error.
  * The server calls this; the browser may use it for previews, but the server is authoritative.
  */
+import { bondGrowth } from '../bonds.ts'
 import { type ScriptStep } from '@faden/content'
 import { rollD100, rollDie, type Rng, isUnitImageKey, imageCharacter } from '@faden/shared'
 import { changeCounter, counterOf, outByCounter, outText } from '../counters.ts'
@@ -335,7 +336,8 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
       const missing = [...new Set(steps.map((x) => x.who).filter((w): w is string => !!w))].filter((w) => !people.includes(w))
       if (missing.length)
         return fail(`Im Drehbuch sprechen Figuren, die nicht im Gespräch sind: ${missing.map((m) => c.characters.get(m)?.name ?? m).join(', ')}.`)
-      return ok({
+      const support = b.script && b.backdrop ? c.scenes.get(b.backdrop)?.support : undefined
+      return ok(...(support ? [{ type: 'bond/talk' as const, scene: b.backdrop! }] : []), {
         type: 'conversation/started',
         id: `ge${gameState.seq}`,
         title,
@@ -344,6 +346,15 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
         playersMaySpeak: true,
         ...(steps.length ? { script: { scene: b.backdrop!, cursor: steps[0]!.id, pending: null } } : {}),
       })
+    }
+    case 'award_bond': {
+      const no = gmOnly()
+      if (no) return no
+      const [p, q] = b.pair
+      if (p === q) return fail('Eine Figur kann keine Bindung mit sich selbst haben.')
+      if (!c.characters.has(p) || !c.characters.has(q)) return fail('Diese Figur gibt es nicht.')
+      if (b.points === 0) return fail('Null Punkte ändern nichts.')
+      return ok(bondGrowth(gameState, p, q, b.points, 'Spielleitung'))
     }
     case 'script_next': {
       const no = gmOnly()

@@ -135,8 +135,11 @@ describe('event log replay', () => {
       events: unknown[]
       state: unknown
     }
-    const stored = JSON.parse(JSON.stringify({ events, state })) as typeof old
-    expect(old.events.map((e) => upcastEvent(e))).toEqual(stored.events)
-    expect(upcastJson(old.state)).toEqual(stored.state)
+    const stored = JSON.parse(JSON.stringify({ events, state })) as { events: Array<{ type: string }>; state: Record<string, unknown> }
+    // Bonds came after that recording: leave their events and state out; everything else (combat included) must match
+    const { bonds: _bonds, seq: _seq, ...withoutBonds } = stored.state
+    expect(old.events.map((e) => upcastEvent(e))).toEqual(stored.events.filter((e) => e.type !== 'bond/grown'))
+    const { seq: _old, ...before } = upcastJson(old.state) as Record<string, unknown>
+    expect(before).toEqual(withoutBonds)
   })
 })

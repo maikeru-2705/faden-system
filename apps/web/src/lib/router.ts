@@ -53,7 +53,7 @@ export function buildCampaignPath(id: string, view: View, sub?: string | null, e
   return `/c/${encodeURIComponent(id)}/${VIEW_SEGMENT[view]}${sub ? `/${sub}` : ''}${sub && entry ? `/${entry}` : ''}`
 }
 
-export type GmArea = 'round' | 'exploration' | 'intervene' | 'encounter' | 'scene' | 'conversation' | 'player'
+export type GmArea = 'round' | 'exploration' | 'intervene' | 'encounter' | 'scene' | 'conversation' | 'bonds' | 'player'
 const GM_SEGMENT: Record<GmArea, string> = {
   round: 'runde',
   exploration: 'erkundung',
@@ -61,6 +61,7 @@ const GM_SEGMENT: Record<GmArea, string> = {
   encounter: 'begegnung',
   scene: 'szene',
   conversation: 'gespraech',
+  bonds: 'bindungen',
   player: 'spieler',
 }
 /** The Spielleitung tab beside the board; without an area the panel picks the one that fits the game. */

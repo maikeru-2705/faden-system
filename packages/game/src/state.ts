@@ -112,6 +112,10 @@ export interface GameState {
   scene?: { id: string; on: string[] | null } | null
   /** The conversation on stage, if any: who is in it, whether players may write, and what was said (the last 200 lines). */
   conversation?: Conversation | null
+  /** Bond points per pair of characters (key `a|b`, sorted). */
+  bonds?: Record<string, number>
+  /** Support talks (scene IDs) that have been played. */
+  bondTalks?: string[]
   /** Open checks requested by the GM (E-103). */
   checkRequests?: CheckRequest[]
   /** Group checks in progress, by group ID. */

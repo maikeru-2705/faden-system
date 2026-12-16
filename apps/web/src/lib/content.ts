@@ -278,6 +278,13 @@ export function describe(e: StoredEvent, s: GameState): string {
       return `${ev.from} würfelt ${ev.results.length}W${ev.sides}: ${ev.results.join(' + ')}${ev.results.length > 1 ? ` = ${ev.total}` : ''}.`
     case 'conversation/script':
       return ''
+    case 'bond/grown': {
+      const names = ev.pair.map((p) => content.characters.get(p)?.name.split(' ')[0] ?? p).join(' und ')
+      if (ev.rank) return `Bindung ${names}: Rang ${ev.rank} erreicht!`
+      return ev.reason === 'Spielleitung' ? `Bindung ${names}: ${ev.points > 0 ? '+' : ''}${ev.points} Punkte.` : ''
+    }
+    case 'bond/talk':
+      return 'Ein Unterstützungsgespräch beginnt.'
     case 'conversation/started':
       return `Gespräch „${ev.title}“ beginnt: ${ev.participants.map((p) => content.characters.get(p)?.name ?? p).join(', ')}.`
     case 'conversation/line':

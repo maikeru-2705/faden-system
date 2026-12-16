@@ -53,6 +53,7 @@ export function ScenesEditor({ music }: { music: MusicData | null }) {
         ...(s.music ? {} : { music: undefined }),
         ...(s.note ? {} : { note: undefined }),
         ...(s.script?.length ? {} : { script: undefined }),
+        ...(s.support?.a && s.support.b && s.script?.length ? {} : { support: undefined }),
       }
       await api.saveContent([{ kind: 'scenes', id: sid, data }])
       setIsNew(false)
@@ -133,6 +134,44 @@ export function ScenesEditor({ music }: { music: MusicData | null }) {
                 Notiz (nur SL)
                 <textarea rows={3} value={s.note ?? ''} onChange={(e) => setS({ ...s, note: e.target.value || undefined })} />
               </label>
+              <fieldset className="statuses-choice">
+                <legend>Unterstützungsgespräch (Bindung)</legend>
+                <div className="raster-2">
+                  {(['a', 'b'] as const).map((k) => (
+                    <label key={k}>
+                      {k === 'a' ? 'Figur' : 'und'}
+                      <select
+                        value={s.support?.[k] ?? ''}
+                        onChange={(e) => {
+                          const next = { a: s.support?.a ?? '', b: s.support?.b ?? '', rank: s.support?.rank ?? ('C' as const), [k]: e.target.value }
+                          setS({ ...s, support: next.a || next.b ? next : undefined })
+                        }}
+                      >
+                        <option value="">keine</option>
+                        {[...current.characters.values()].map((f) => (
+                          <option key={f.id} value={f.id}>
+                            {f.name.split(' ')[0]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+                  <label>
+                    Ab Rang
+                    <select
+                      value={s.support?.rank ?? 'C'}
+                      onChange={(e) => s.support && setS({ ...s, support: { ...s.support, rank: e.target.value as 'C' | 'B' | 'A' } })}
+                    >
+                      <option value="C">C</option>
+                      <option value="B">B</option>
+                      <option value="A">A</option>
+                    </select>
+                  </label>
+                </div>
+                <p className="hint">
+                  Mit einem Drehbuch wird die Szene zum Gespräch, das die SL im Bereich „Bindungen“ startet, sobald die beiden den Rang erreicht haben.
+                </p>
+              </fieldset>
               <ScriptEditor
                 steps={s.script ?? []}
                 set={(steps) => setS({ ...s, script: steps })}

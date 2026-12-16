@@ -9,7 +9,7 @@ import { STATUS_ICON } from '../../../lib/gameIcons.ts'
 import { imageKey } from '../../../lib/unitImage.ts'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { terrainAt } from '@faden/content'
-import { counterName, countersText, hiddenTiles, raisedCounters, STATUS_NAME, STATUS_TEXT, type UnitState, type GameState } from '@faden/game'
+import { adjacentBond, counterName, countersText, hiddenTiles, raisedCounters, STATUS_NAME, STATUS_TEXT, type UnitState, type GameState } from '@faden/game'
 import { counterEffect } from '../../../lib/explanations.ts'
 import { content, TERRAIN_STYLE } from '../../../lib/content.ts'
 import { TerrainTiles, mapImageUrl, PatternDefs, Grid, Z } from './MapGraphics.tsx'
@@ -252,6 +252,7 @@ function MapSurface({
             controllable={controllable(e)}
             image={images[imageKey(e)]}
             hits={hits?.[e.id]}
+            bond={adjacentBond(gameState, e.id)?.rank}
             onClick={() => onUnit(e.id)}
           />
         ))}
@@ -371,6 +372,7 @@ function Marker({
   controllable,
   image,
   hits,
+  bond,
   onClick,
   fading = false,
 }: {
@@ -379,6 +381,8 @@ function Marker({
   controllable: boolean
   image?: number
   hits?: { text: string; crit: boolean; n: number }
+  /** Rank of the bond that gives this unit a bonus right now. */
+  bond?: 'C' | 'B' | 'A'
   onClick: () => void
   fading?: boolean
 }) {
@@ -465,6 +469,12 @@ function Marker({
           <use className="state-icon" href={`/icons/sprite.svg#${STATUS_ICON[z.kind]}`} x={-3.8} y={-3.8} width={7.6} height={7.6} />
         </g>
       ))}
+      {bond && (
+        <g className="bond-marker" transform={`translate(10, ${Z - 12})`}>
+          <title>{`Bindung Rang ${bond}: Bonus durch den Nachbarn`}</title>
+          <text>{`♥${bond}`}</text>
+        </g>
+      )}
       {e.downed?.kind === 'countdown' && (
         <text x={Z - 7} y={12} className="countdown">
           {e.downed.remaining}

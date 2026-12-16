@@ -155,6 +155,8 @@ export function aurasEffect(c: Content, gameState: GameState, id: string, tags: 
  * Combat unit for the rules core from the game state:
  * values from the data, plus current HP, terrain under the unit, counters, "predictable", movement.
  */
+import { bondBonus } from './bonds.ts'
+
 export function combatUnit(c: Content, gameState: GameState, id: string, weaponId?: string): CombatUnit {
   const e = gameState.units[id]
   if (!e) throw new Error(`Einheit ${id} nicht gefunden`)
@@ -173,6 +175,7 @@ export function combatUnit(c: Content, gameState: GameState, id: string, weaponI
   const bonus: Partial<CombatBonus> = { ...u.bonus, hit: (u.bonus?.hit ?? 0) + counters.hit + cloudHit }
   const auras = aurasEffect(c, gameState, id, tags)
   for (const [k, v] of Object.entries(auras.bonus) as [keyof CombatBonus, number][]) bonus[k] = (bonus[k] ?? 0) + v
+  for (const [k, v] of Object.entries(bondBonus(gameState, id)) as [keyof CombatBonus, number][]) bonus[k] = (bonus[k] ?? 0) + v
   // Values from auras ("Bindung", "Barriere", "Mutiger Beistand") and empowered ("Besonderer Tanz": Dex/Spd +3)
   const stats = { ...u.stats }
   for (const [k, v] of Object.entries(auras.stats) as [keyof Stats, number][]) stats[k] = Math.max(0, stats[k] + v)

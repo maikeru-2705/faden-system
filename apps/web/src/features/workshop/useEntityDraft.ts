@@ -19,7 +19,7 @@ interface Options<T> {
   clone?: (x: T) => T
 }
 
-export function useEntityDraft<T>({ id, isNew, stored, empty, clone = structuredClone }: Options<T>) {
+export function useEntityDraft<T>({ id, isNew, stored, empty, clone = (x) => structuredClone(x) }: Options<T>) {
   const contentVersion = useContentVersion()
   // Every change is a step of the undo history (Strg+Z); loading and saving start a new one
   const history = useHistory<T>(empty())

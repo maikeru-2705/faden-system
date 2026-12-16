@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setContent } from '../../lib/content.ts'
 import { click, cleanup, render } from '../../testing/render.tsx'
 import { useEntityDraft } from './useEntityDraft.ts'
@@ -73,6 +73,20 @@ describe('useEntityDraft', () => {
     store = { ...store, a: { name: 'Eigene Änderung' } }
     arrive()
     expect(text(container, 'i')).toBe('false')
+  })
+
+  it('clones with the global function, as browsers insist (no method call: "Illegal invocation")', () => {
+    const real = structuredClone
+    vi.stubGlobal('structuredClone', function (this: unknown, x: unknown) {
+      if (this !== undefined && this !== globalThis) throw new TypeError('Illegal invocation')
+      return real(x)
+    })
+    try {
+      const { container } = render(<Probe id="a" />)
+      expect(text(container, 'output')).toBe('Alpha')
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('undo takes a change back', () => {

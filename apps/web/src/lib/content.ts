@@ -283,6 +283,8 @@ export function describe(e: StoredEvent, s: GameState): string {
       if (ev.rank) return `Bindung ${names}: Rang ${ev.rank} erreicht!`
       return ev.reason === 'Spielleitung' ? `Bindung ${names}: ${ev.points > 0 ? '+' : ''}${ev.points} Punkte.` : ''
     }
+    case 'camp/broken':
+      return 'Die Gruppe bricht das Lager ab.'
     case 'gold/changed':
       return `${content.characters.get(ev.character)?.name.split(' ')[0] ?? s.characters[ev.character]?.creation.name.split(' ')[0] ?? ev.character}: ${ev.delta > 0 ? '+' : ''}${ev.delta} Gold (${ev.reason}).`
     case 'loot/added':

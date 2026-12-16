@@ -1870,3 +1870,22 @@ a.button {
 .trade-dialog {
   min-width: min(480px, 92vw);
 }
+
+/* Camp screen (features/camp) */
+.camp-chip {
+  position: fixed;
+  left: 16px;
+  bottom: 56px;
+  z-index: 43;
+  box-shadow: var(--shadow);
+}
+.camp-dialog {
+  min-width: min(520px, 92vw);
+}
+.camp-body {
+  display: grid;
+  gap: var(--a4);
+}
+.camp-body h3 {
+  margin: 0 0 var(--a2);
+}

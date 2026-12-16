@@ -109,6 +109,7 @@ const commands = [
   c('end_encounter', {}),
   c('encounter_outcome', { kind: z.enum(['victory', 'defeat']).nullable(), reason: text(500).optional() }),
   c('make_camp', {}),
+  c('break_camp', {}),
   c('open_conversation', { title: text(120), backdrop: id.optional(), participants: z.array(id).min(1).max(6), script: z.boolean().optional() }),
   c('grant_gold', { character: id.nullable(), amount: z.number().int().min(-99999).max(99999) }),
   c('add_loot', { items: z.array(id).min(1).max(20) }),

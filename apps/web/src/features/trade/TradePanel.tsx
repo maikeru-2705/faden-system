@@ -28,7 +28,7 @@ export function TradePanel({ state: gameState, me }: { state: GameState; me: Me 
   )
 }
 
-function TradeBody({ state: gameState, me }: { state: GameState; me: Me }) {
+export function TradeBody({ state: gameState, me }: { state: GameState; me: Me }) {
   const command = useCommand()
   const message = useNotify()
   const c = contentFor(gameState)

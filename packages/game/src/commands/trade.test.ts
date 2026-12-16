@@ -130,3 +130,16 @@ describe('encounter reward', () => {
     expect(events.at(-1)).toEqual({ type: 'loot/added', items: [item] })
   })
 })
+
+describe('camp', () => {
+  it('making camp opens it for everyone; only the GM breaks it; a fight ends it', () => {
+    const t = table()
+    expect(t.state.camp).toBeUndefined()
+    t.run(GM, { type: 'make_camp' })
+    expect(t.state.camp).toBe(true)
+    expect(t.run(PIA, { type: 'break_camp' })).toMatchObject({ ok: false })
+    expect(t.run(GM, { type: 'break_camp' }).ok).toBe(true)
+    expect(t.state.camp).toBe(false)
+    expect(t.run(GM, { type: 'break_camp' })).toMatchObject({ ok: false })
+  })
+})

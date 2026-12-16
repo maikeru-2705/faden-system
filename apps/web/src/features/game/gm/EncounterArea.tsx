@@ -71,10 +71,8 @@ export function EncounterArea({
           <div className="button-row">
             <button
               onClick={() => execute({ type: 'make_camp' })}
-              disabled={
-                !Object.values(gameState.characters).some((f) => f.chapter) &&
-                !Object.values(gameState.units).some((e) => e.side === 'player' && e.hp < e.maxHp)
-              }
+              disabled={!!gameState.camp}
+              title={gameState.camp ? 'Das Lager läuft schon (Lager-Knopf unten links)' : 'Heilt alle und öffnet das Lager mit Laden und Beute'}
             >
               Lager aufschlagen
             </button>

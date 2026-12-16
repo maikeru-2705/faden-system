@@ -527,6 +527,11 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
       const hp = campHp(c, gameState)
       return ok({ type: 'camp/made', ...(hp ? { hp } : {}) })
     }
+    case 'break_camp': {
+      const no = gmOnly()
+      if (no) return no
+      return gameState.camp ? ok({ type: 'camp/broken' }) : fail('Die Gruppe lagert nicht.')
+    }
     case 'end_encounter':
       return (
         gmOnly() ??

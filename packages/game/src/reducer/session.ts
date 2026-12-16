@@ -35,6 +35,7 @@ const TYPES = new Set<GameEvent['type']>([
   'conversation/ended',
   'scene/ended',
   'camp/made',
+  'camp/broken',
   'assignment/set',
   'check',
   'chat',
@@ -72,6 +73,7 @@ export type SessionEvent = Extract<
       | 'conversation/ended'
       | 'scene/ended'
       | 'camp/made'
+      | 'camp/broken'
       | 'assignment/set'
       | 'check'
       | 'chat'
@@ -87,6 +89,7 @@ export function applySessionEvent(s: GameState, ev: SessionEvent): GameState {
         ...s,
         outcome: null,
         outcomeOff: false,
+        ...(s.camp ? { camp: false } : {}),
         encounter: ev.encounter,
         map: ev.map,
         round: ev.starts === 'enemy' ? 0 : 1,
@@ -233,8 +236,10 @@ export function applySessionEvent(s: GameState, ev: SessionEvent): GameState {
       // On the exploration map (E-132): the heroes there are fully restored
       const units = { ...s.units }
       for (const [id, hp] of Object.entries(ev.hp ?? {})) if (units[id]) units[id] = { ...units[id]!, hp, maxHp: hp, counters: {} }
-      return { ...s, characters, units }
+      return { ...s, characters, units, camp: true }
     }
+    case 'camp/broken':
+      return { ...s, camp: false }
     case 'assignment/set': {
       const units = { ...s.units }
       const id = `figur:${ev.character}`

@@ -79,6 +79,7 @@ export type GameEvent =
     }
   /** Camp (E-33, E-100): all player characters fully restored, wounds and counters gone. hp: full HP of the units on the exploration map (E-132). */
   | { type: 'camp/made'; hp?: Record<string, number> }
+  | { type: 'camp/broken' }
   /** Gold of a character goes up or down. */
   | { type: 'gold/changed'; character: string; delta: number; reason: string }
   | { type: 'loot/added'; items: string[] }

@@ -36,6 +36,7 @@ export type Command =
   /** GM: declare victory or defeat; null = undo and keep fighting (E-138). */
   | { type: 'encounter_outcome'; kind: 'victory' | 'defeat' | null; reason?: string }
   | { type: 'make_camp' }
+  | { type: 'break_camp' }
   | { type: 'open_conversation'; title: string; backdrop?: string; participants: string[]; script?: boolean }
   | { type: 'grant_gold'; character: string | null; amount: number }
   | { type: 'add_loot'; items: string[] }

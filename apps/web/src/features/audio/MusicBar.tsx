@@ -293,7 +293,7 @@ function MusicWindow({
             onChange={(e) => e.target.files && upload(e.target.files)}
           />
           <Help align="start">
-            MP3, OGG/Opus, M4A, WAV oder FLAC, je bis 60 MB. Die Dateien liegen auf deinem PC in daten/musik/ und gehen nur an angemeldete Spieler.
+            MP3, OGG/Opus, M4A, WAV oder FLAC, je bis 60 MB. Die Dateien liegen auf dem Rechner der Spielleitung und gehen nur an angemeldete Spieler.
           </Help>
           {status.length > 0 && (
             <ul className="list small">

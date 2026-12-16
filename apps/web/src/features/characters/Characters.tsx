@@ -190,7 +190,7 @@ function Check({ f, isGm, isOwner, edit }: { f: CharacterState; isGm: boolean; i
       </p>
       {f.comment && (
         <p className="comment">
-          <strong>Anmerkung der SL:</strong> {f.comment}
+          <strong>Anmerkung der Spielleitung:</strong> {f.comment}
         </p>
       )}
       <Overview e={f.creation} />

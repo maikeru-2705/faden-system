@@ -216,7 +216,7 @@ export function EncounterEditor({ startInGame, music, state: gameState }: { star
                 ID <code>{b.id}</code>
                 {hover && map && ` · Feld [${hover[0]}, ${hover[1]}]`}
               </p>
-              <EncounterBasics b={b} change={change} onMapChange={() => setSelected(null)} />
+              <EncounterBasics b={b} change={change} onMapChange={() => setSelected(null)} state={gameState} />
               {!isNew && <NoteLinkButton kind="encounters" id={b.id} name={b.name} />}
             </section>
 

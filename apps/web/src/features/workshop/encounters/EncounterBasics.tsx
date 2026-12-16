@@ -1,5 +1,6 @@
 /** Basic data of an encounter: name, place, map, difficulty, and the budget against the heroes' levels. */
 import { useState } from 'react'
+import type { GameState } from '@faden/game'
 import { budgetOf, DIFFICULTY_TARGET, type Encounter } from '@faden/content'
 import { content } from '../../../lib/content.ts'
 import { DIFFICULTIES } from './model.ts'
@@ -9,12 +10,19 @@ export function EncounterBasics({
   b,
   change,
   onMapChange,
+  state: gameState,
 }: {
   b: Encounter
   change: (f: (b: Encounter) => Encounter, step?: boolean) => void
   onMapChange: () => void
+  state: GameState
 }) {
-  const [heroText, setHeroText] = useState('38, 38, 38, 38')
+  // The levels of the released characters, until the GM types others
+  const released = Object.values(gameState.characters)
+    .filter((x) => x.status === 'released')
+    .map((x) => x.level)
+  const [typed, setHeroText] = useState<string | null>(null)
+  const heroText = typed ?? released.join(', ')
   const heroLevels = heroText
     .split(/[ ,;]+/)
     .map(Number)
@@ -69,7 +77,7 @@ export function EncounterBasics({
         <div className="budget">
           <label>
             Stufen der Helden
-            <input value={heroText} onChange={(e) => setHeroText(e.target.value)} />
+            <input value={heroText} placeholder="Stufe je Held, z. B. 12, 12, 10" onChange={(e) => setHeroText(e.target.value)} />
           </label>
           <p>
             Gegnerkraft {Math.round(budget.enemyPower)} ÷ Gruppenkraft {Math.round(budget.groupPower)} ={' '}

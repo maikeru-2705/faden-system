@@ -360,7 +360,9 @@ export function Game({
       {view === 'game' && gameState.deployment && (
         <div className="deployment-strip" role="status">
           <strong>Aufstellung</strong>
-          <span className="grow">Eigene Einheit wählen, dann ein Startfeld oder eine andere eigene Einheit (tauschen). Die SL beginnt den Kampf.</span>
+          <span className="grow">
+            Eigene Einheit wählen, dann ein Startfeld oder eine andere eigene Einheit (tauschen). Die Spielleitung beginnt den Kampf.
+          </span>
           {isGm && (
             <button className="primary" onClick={async () => setMessage(await command({ type: 'begin_combat' }))}>
               Kampf beginnen

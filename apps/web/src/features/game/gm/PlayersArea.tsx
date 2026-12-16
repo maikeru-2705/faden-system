@@ -126,7 +126,7 @@ export function PlayersArea({
         <h2>
           Sicherung{' '}
           <Help>
-            Kopie des Spielstands (Figuren, Protokoll, Spieler) als Datei. Musik, Bilder und Klänge liegen in daten/ und werden mit dem Ordner gesichert.
+            Kopie des Spielstands (Figuren, Protokoll, Spieler) als Datei. Musik, Bilder und Klänge gehören nicht dazu; sie liegen im Datenordner des Servers.
           </Help>
         </h2>
         <div className="button-row">

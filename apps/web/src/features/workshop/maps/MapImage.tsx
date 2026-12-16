@@ -98,7 +98,7 @@ export function MapImage({
           />
         </label>
       )}
-      {map.image && !here && <p className="warn">Das Bild fehlt in daten/bilder/ – neu hochladen.</p>}
+      {map.image && !here && <p className="warn">Das Bild fehlt auf dem Server – bitte neu hochladen.</p>}
     </details>
   )
 }

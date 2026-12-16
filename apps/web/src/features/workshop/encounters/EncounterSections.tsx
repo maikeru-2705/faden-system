@@ -103,7 +103,7 @@ export function GmNotes({ b, change, children }: { b: Encounter; change: (f: (b:
         <input value={b.victoryCondition} onChange={(e) => change((x) => ({ ...x, victoryCondition: e.target.value }), false)} />
       </label>
       <label>
-        Sonderregeln (eine pro Zeile, nur die SL sieht sie)
+        Sonderregeln (eine pro Zeile, nur die Spielleitung sieht sie)
         <textarea
           rows={4}
           value={b.rules.join('\n')}

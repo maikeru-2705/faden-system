@@ -216,7 +216,7 @@ export function EffectRow({ e, onChange, onDelete }: { e: Effect; onChange: (e: 
       )
       break
     case 'action':
-      tiles = <p className="hint">Erscheint als Befehl im Spiel; die SL handhabt die Wirkung (E-87).</p>
+      tiles = <p className="hint">Erscheint als Befehl im Spiel; die Spielleitung handhabt die Wirkung.</p>
       break
   }
   return (

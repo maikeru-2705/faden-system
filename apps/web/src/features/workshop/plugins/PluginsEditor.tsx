@@ -25,7 +25,7 @@ const AREAS: Array<[Area, string]> = [
   ['rules', 'Regeln'],
   ['ui', 'Oberfläche'],
 ]
-const SLOT_LABEL: Record<PluginSlot, string> = { game: 'Reiter neben der Karte, für alle', gm: 'Reiter neben der Karte, nur für die SL' }
+const SLOT_LABEL: Record<PluginSlot, string> = { game: 'Reiter neben der Karte, für alle', gm: 'Reiter neben der Karte, nur für die Spielleitung' }
 
 /** What the editor holds: the plugin, with its content as JSON text (so half-typed JSON is not lost). */
 interface Draft {

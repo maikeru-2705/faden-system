@@ -172,7 +172,7 @@ export function MapProperties({ map, change }: { map: GameMap; change: (f: (k: G
         Name
         <input value={map.name} onChange={(e) => change((k) => ({ ...k, name: e.target.value }), false)} />
       </label>
-      <label title="Kampfkarte: nur für Begegnungen. Erkundungskarte: die Gruppe zieht frei, die SL deckt Bereiche auf und beginnt Kämpfe auf der Karte (E-132).">
+      <label title="Kampfkarte: nur für Begegnungen. Erkundungskarte: die Gruppe zieht frei, die Spielleitung deckt Bereiche auf und beginnt Kämpfe auf der Karte.">
         Art
         <select value={map.kind ?? 'combat'} onChange={(e) => change((k) => ({ ...k, kind: e.target.value as 'combat' | 'exploration' }), false)}>
           <option value="combat">Kampfkarte</option>

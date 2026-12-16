@@ -55,7 +55,7 @@ export function AbilityForm({ f, setF }: { f: Ability; setF: (f: Ability) => voi
           </option>
         ))}
       </select>
-      {!f.effects.length && <p className="hint">Ohne Wirkung handhabt die SL die Fähigkeit nach dem Text.</p>}
+      {!f.effects.length && <p className="hint">Ohne Wirkung handhabt die Spielleitung die Fähigkeit nach dem Text.</p>}
       <label>
         Regeltext (Beschreibung)
         <textarea rows={3} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />

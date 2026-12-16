@@ -18,7 +18,7 @@ export function CheckRequests({ state: gameState, me }: { state: GameState; me: 
         const p = requestedCheck(c, gameState, a)
         return (
           <div key={a.id} className="check-request">
-            <p className="command-title">Die SL fordert eine Probe</p>
+            <p className="command-title">Die Spielleitung fordert eine Probe</p>
             <p>
               <strong>{p.who}</strong> – {p.statName} ({p.number}), {CHECK_DIFFICULTY_LABEL[a.difficulty]}
               {p.note ? ` · ${p.note}` : ''}

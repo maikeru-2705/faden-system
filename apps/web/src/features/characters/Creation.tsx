@@ -51,7 +51,7 @@ export function Creation({ draft, done }: { draft?: CharacterState; done: (id?: 
         <h1>{draft ? `${draft.creation.name} überarbeiten` : 'Neue Figur'}</h1>
         {draft?.status === 'returned' && draft.comment && (
           <p className="comment">
-            <strong>Anmerkung der SL:</strong> {draft.comment}
+            <strong>Anmerkung der Spielleitung:</strong> {draft.comment}
           </p>
         )}
         <ol className="steps" aria-label="Schritte">
@@ -233,7 +233,7 @@ export function Creation({ draft, done }: { draft?: CharacterState; done: (id?: 
               <legend>Persönliche Fähigkeit</legend>
               <p className="hint">
                 Eine, fest – sie prägt die Figur und gilt immer. Ab Stufe 20 und 35 lernt die Figur dazu je eine Stufenfähigkeit, die man ausrüstet. Oder selbst
-                beschreiben; die SL macht bei der Freigabe eine Regel daraus.
+                beschreiben; die Spielleitung macht bei der Freigabe eine Regel daraus.
               </p>
               {personalChoice().map((f) => (
                 <label key={f.id} className="check">
@@ -279,7 +279,7 @@ export function Creation({ draft, done }: { draft?: CharacterState; done: (id?: 
                   </ul>
                 </div>
               ) : (
-                <p className="hint">Alles passt. Nach dem Einreichen prüft die SL die Figur und gibt sie frei.</p>
+                <p className="hint">Alles passt. Nach dem Einreichen prüft die Spielleitung die Figur und gibt sie frei.</p>
               )}
               {message && <p className="warn">{message}</p>}
               <div className="button-row">

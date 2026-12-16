@@ -313,7 +313,7 @@ export function MapEditor() {
             <details className="panel fold">
               <summary>Beschreibung und Löschen</summary>
               <label>
-                Beschreibung (für die SL)
+                Beschreibung (für die Spielleitung)
                 <textarea rows={3} value={map.description} onChange={(e) => change((k) => ({ ...k, description: e.target.value }), false)} />
               </label>
               {!isNew && <MapDelete id={map.id} onDeleted={() => setId(ids.find((x) => x !== map.id) ?? null)} setMessage={setMessage} />}

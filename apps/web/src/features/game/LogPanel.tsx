@@ -91,7 +91,7 @@ export function LogPanel({ state: gameState, log, me, presence }: Props) {
         <input id="chat-text" value={text} onChange={(e) => setText(e.target.value)} placeholder={an ? 'Flüstern …' : 'Nachricht an alle'} maxLength={1000} />
         <select id="chat-to" value={an} onChange={(e) => setAn(e.target.value)} aria-label="An wen?">
           <option value="">an alle</option>
-          <option value="gm">{me.role === 'gm' ? 'verdeckt (nur SL)' : 'nur an die SL'}</option>
+          <option value="gm">{me.role === 'gm' ? 'verdeckt (nur SL)' : 'nur an die Spielleitung'}</option>
           {others.map((p) => (
             <option key={p.id} value={p.id}>
               an {p.name}

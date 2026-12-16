@@ -167,7 +167,7 @@ export function ActionsPanel({ state: gameState, e, may, execute }: Props) {
       {abilities.length > 0 && (
         <div className="action-group">
           <h3>{activeOnes.some((a) => a.automatic) ? 'Weitere Fähigkeiten' : 'Fähigkeiten'}</h3>
-          <p className="hint">Wird angesagt und protokolliert; die Wirkung handhabt die SL.</p>
+          <p className="hint">Wird angesagt und protokolliert; die Wirkung handhabt die Spielleitung.</p>
           {abilities.map((f) => (
             <AbilityButton key={f} state={gameState} e={e} ability={f} may={may} execute={execute} />
           ))}

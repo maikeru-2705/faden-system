@@ -9,7 +9,7 @@
   min-width: 0;
 }
 .music-title {
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
   color: var(--muted);
   max-width: 22ch;
   overflow: hidden;
@@ -27,7 +27,7 @@ button.music-title {
   border: 0;
   background: transparent;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
 }
 button.music-title:hover {
   color: var(--gold-light);
@@ -121,7 +121,7 @@ input.volume {
   z-index: 1;
 }
 .music-header h2 {
-  font-size: 1.1rem;
+  font-size: var(--fs-5);
   color: var(--ink);
   text-transform: none;
   letter-spacing: 0;

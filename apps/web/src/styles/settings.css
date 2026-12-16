@@ -23,7 +23,7 @@
 }
 .settings-nav h2 {
   margin: 0 var(--a2) var(--a3);
-  font-size: 0.95rem;
+  font-size: var(--fs-4);
   letter-spacing: 0.02em;
 }
 .settings-nav button {
@@ -53,11 +53,11 @@
 }
 .settings-header h3 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--fs-4);
 }
 .settings-header p {
   margin: 2px 0 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
 }
 .settings-content {
   display: grid;
@@ -73,7 +73,7 @@
 }
 .setting-subhead {
   margin: var(--a3) 0 0;
-  font-size: 0.78rem;
+  font-size: var(--fs-2);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--muted);
@@ -83,7 +83,7 @@
   align-items: center;
   gap: var(--a2);
   min-height: 34px;
-  font-size: 0.9rem;
+  font-size: var(--fs-3);
 }
 .setting-label {
   flex: 0 0 10rem;

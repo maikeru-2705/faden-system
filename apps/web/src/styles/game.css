@@ -27,7 +27,7 @@
   min-width: 0;
 }
 .title-name {
-  font-size: 1.05rem;
+  font-size: var(--fs-4);
   letter-spacing: 0.02em;
   color: var(--gold-light);
   white-space: nowrap;
@@ -38,7 +38,7 @@
   justify-self: center;
 }
 .phase {
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
   padding: 2px 8px;
   border-radius: 999px;
 }
@@ -139,7 +139,7 @@
 .chip {
   padding: 3px 10px;
   border-radius: 999px;
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
   font-variant-numeric: tabular-nums;
 }
 .chip.active {
@@ -147,7 +147,7 @@
   color: var(--player);
 }
 .connection {
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
 }
 .connection.on {
   color: var(--ok);
@@ -264,7 +264,7 @@ button.symbol.active {
   opacity: 0.55;
 }
 .chip-name {
-  font-size: 0.82rem;
+  font-size: var(--fs-2);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -288,7 +288,7 @@ button.symbol.active {
   gap: 3px;
   padding: 6px 10px;
   max-width: 260px;
-  font-size: 0.82rem;
+  font-size: var(--fs-2);
   background: var(--panel);
   border: 1px solid var(--line-strong);
   border-radius: var(--r2);
@@ -442,7 +442,7 @@ button.symbol.active {
   gap: 8px;
 }
 .unit-name {
-  font-size: 1.2rem;
+  font-size: var(--fs-5);
   text-transform: none;
   letter-spacing: 0;
   color: var(--ink);
@@ -455,7 +455,7 @@ button.symbol.active {
 }
 .status {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
 }
 .stats-line-row {
   display: flex;
@@ -464,7 +464,7 @@ button.symbol.active {
   margin: 0;
 }
 .stats-line-row dt {
-  font-size: 0.75rem;
+  font-size: var(--fs-2);
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -535,7 +535,7 @@ button.symbol.active {
   padding-left: 18px;
   display: grid;
   gap: 4px;
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
 }
 
 /* Forecast */
@@ -573,7 +573,7 @@ button.symbol.active {
 }
 .fc-label {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-2);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   align-self: center;
@@ -582,7 +582,7 @@ button.symbol.active {
   margin: 0;
   padding: 6px 10px;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
 }
 
 /* Log */
@@ -601,7 +601,7 @@ button.symbol.active {
 }
 .log-filter button {
   padding: 2px 10px;
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
   color: var(--muted);
 }
 .log-filter button[aria-pressed='true'] {
@@ -620,14 +620,14 @@ button.symbol.active {
   display: grid;
   gap: 4px;
   align-content: start;
-  font-size: 0.88rem;
+  font-size: var(--fs-3);
 }
 .log li {
   line-height: 1.35;
 }
 .log li.system {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
 }
 .log li.throw {
   padding: 3px 0 3px 8px;
@@ -692,7 +692,7 @@ button.symbol.active {
   padding: 6px 16px;
   border-bottom: 1px solid var(--line);
   background: color-mix(in srgb, var(--gold) 7%, var(--panel));
-  font-size: 0.88rem;
+  font-size: var(--fs-3);
 }
 .target-strip strong {
   color: var(--gold);
@@ -727,7 +727,7 @@ button.symbol.active {
 }
 .action-group h3 {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--muted);
@@ -806,14 +806,14 @@ button.symbol.active {
 }
 .command-title {
   margin: 2px 6px 4px;
-  font-size: 0.78rem;
+  font-size: var(--fs-2);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--gold);
 }
 .command-menu > .hint {
   margin: 0 6px 4px;
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
 }
 .command {
   justify-content: flex-start;
@@ -836,7 +836,7 @@ button.symbol.active {
 .command-back {
   justify-content: flex-start;
   margin-top: 2px;
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
   color: var(--muted);
 }
 .forecast-window {
@@ -887,7 +887,7 @@ button.symbol.active {
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
 }
 .phases-round {
-  font-size: 0.95rem;
+  font-size: var(--fs-4);
   letter-spacing: 0.2em;
   text-transform: uppercase;
   opacity: 0.85;
@@ -947,7 +947,7 @@ button.symbol.active {
 }
 .edge-hint {
   padding: 10px 14px;
-  font-size: 0.88rem;
+  font-size: var(--fs-3);
   background: var(--panel);
   border: 1px solid var(--line-strong);
   border-left: 4px solid var(--gold);
@@ -997,7 +997,7 @@ button.symbol.active {
   flex: 1;
   border: 0;
   padding: 5px 8px;
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
   background: transparent;
   color: var(--muted);
 }
@@ -1040,7 +1040,7 @@ button.symbol.active {
 }
 .hint-state {
   color: #b9a8e8;
-  font-size: 0.78rem;
+  font-size: var(--fs-2);
 }
 .state-pop {
   display: block;
@@ -1059,7 +1059,7 @@ button.symbol.active {
 }
 .statuses-choice legend {
   padding: 0 4px;
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
   color: var(--muted);
 }
 
@@ -1088,12 +1088,12 @@ button.symbol.active {
 .gambit-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
   font-variant-numeric: tabular-nums;
 }
 .gambit-table th {
   text-align: left;
-  font-size: 0.72rem;
+  font-size: var(--fs-1);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--muted);
@@ -1118,7 +1118,7 @@ button.symbol.active {
   align-items: center;
   gap: 6px;
   margin: 4px 0 0;
-  font-size: 0.88rem;
+  font-size: var(--fs-3);
   color: var(--muted);
 }
 a.button {
@@ -1174,7 +1174,7 @@ a.button {
 .scenes-header h2 {
   flex: 1;
   margin: 0;
-  font-size: 1.3rem;
+  font-size: var(--fs-6);
   color: var(--gold-light);
   text-transform: none;
   letter-spacing: 0.01em;
@@ -1227,7 +1227,7 @@ a.button {
   padding: 6px 16px;
   border-bottom: 1px solid var(--line);
   background: color-mix(in srgb, var(--player) 10%, var(--panel));
-  font-size: 0.88rem;
+  font-size: var(--fs-3);
 }
 .deployment-strip strong {
   color: var(--player);
@@ -1240,7 +1240,7 @@ a.button {
   padding: 6px 16px;
   border-bottom: 1px solid var(--line);
   background: color-mix(in srgb, var(--gold) 10%, var(--panel));
-  font-size: 0.88rem;
+  font-size: var(--fs-3);
 }
 .exploration-strip strong {
   color: var(--gold);
@@ -1356,14 +1356,14 @@ a.button {
 .target-announcement-place {
   margin: 0;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 .target-announcement h2 {
   margin: -6px 0 4px;
   font-family: var(--title, inherit);
-  font-size: 1.5rem;
+  font-size: var(--fs-6);
   letter-spacing: 0.02em;
   text-transform: none;
   color: var(--ink);
@@ -1498,7 +1498,7 @@ a.button {
 }
 .outcome-reason {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--fs-4);
   color: color-mix(in srgb, var(--title-color) 85%, transparent);
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
   animation: outcome-veil 500ms ease-out 1000ms both;
@@ -1515,7 +1515,7 @@ a.button {
   margin: 0;
   text-align: center;
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: var(--fs-4);
   animation: outcome-veil 500ms ease-out 1400ms both;
 }
 .outcome.gm .outcome-footer {

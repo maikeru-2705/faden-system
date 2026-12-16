@@ -1,5 +1,12 @@
 /* Faden-System – game interface (UI rework, E-88): calm dark with gold, the light mode is fully supported. */
 :root {
+  /* Font sizes: six steps instead of loose rem values */
+  --fs-1: 0.72rem;
+  --fs-2: 0.8rem;
+  --fs-3: 0.87rem;
+  --fs-4: 1rem;
+  --fs-5: 1.12rem;
+  --fs-6: 1.4rem;
   /* Surfaces and text (light) */
   --bg: #ecebe6;
   --bg-2: #e2e0d9;
@@ -121,19 +128,19 @@ h3 {
   font-family: var(--title);
 }
 h1 {
-  font-size: 1.55rem;
+  font-size: var(--fs-6);
   font-weight: 700;
   letter-spacing: 0.02em;
 }
 h2 {
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
   font-weight: 700;
 }
 h3 {
-  font-size: 0.95rem;
+  font-size: var(--fs-4);
   font-weight: 600;
   letter-spacing: 0.03em;
 }
@@ -256,7 +263,7 @@ input[type='radio'] {
 label {
   display: grid;
   gap: 3px;
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
   color: var(--muted);
   min-width: 0;
 }
@@ -280,7 +287,7 @@ label.check > input {
 }
 .hint {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
   margin: 0;
 }
 .warn {
@@ -291,7 +298,7 @@ label.check > input {
   color: var(--muted);
 }
 .small {
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
 }
 
 /* Help behind a "?" button (components/Help.tsx) */
@@ -330,7 +337,7 @@ label.check > input {
   background: var(--panel-2);
   box-shadow: var(--shadow-up);
   color: var(--ink);
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
   font-weight: normal;
   text-transform: none;
   letter-spacing: normal;
@@ -425,7 +432,7 @@ button.side-list-expand {
 .side-list-expand-label {
   writing-mode: vertical-rl;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
 }
 
 /* Building blocks: section with header, card, badge */
@@ -447,7 +454,7 @@ button.side-list-expand {
   gap: 4px;
   padding: 1px 8px;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--fs-2);
   background: color-mix(in srgb, var(--muted) 16%, transparent);
   color: var(--muted);
 }
@@ -491,7 +498,7 @@ button.side-list-expand {
 .levels-list {
   margin: 4px 0 0;
   padding-left: 18px;
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
   color: var(--muted);
 }
 .levels-list li.active {
@@ -502,7 +509,7 @@ button.side-list-expand {
   margin: 0 0 4px;
   padding: 0 8px;
   max-width: 260px;
-  font-size: 0.75rem;
+  font-size: var(--fs-2);
   color: var(--muted);
 }
 .area-target {
@@ -755,7 +762,7 @@ button.side-list-expand {
 .error-page pre {
   max-height: 16rem;
   overflow: auto;
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
   white-space: pre-wrap;
 }
 
@@ -799,7 +806,7 @@ button.side-list-expand {
   text-transform: none;
   letter-spacing: 0;
   color: var(--ink);
-  font-size: 1.15rem;
+  font-size: var(--fs-5);
 }
 .dialog-body {
   display: grid;

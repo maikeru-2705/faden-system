@@ -8,7 +8,7 @@ a.button.primary {
 }
 .card-form h1 {
   margin: 0;
-  font-size: 1.4rem;
+  font-size: var(--fs-6);
 }
 .card-form p {
   margin: 0;
@@ -38,7 +38,7 @@ a.button.primary {
   background: var(--panel);
 }
 .lobby-title {
-  font-size: 1.1rem;
+  font-size: var(--fs-5);
   margin-right: auto;
 }
 .lobby-main {
@@ -55,7 +55,7 @@ a.button.primary {
 }
 .lobby-section h2 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--fs-4);
 }
 .lobby-archived-toggle {
   justify-self: start;
@@ -99,7 +99,7 @@ a.button.primary {
   background: var(--bg-2);
 }
 .campaign-open strong {
-  font-size: 1.05rem;
+  font-size: var(--fs-4);
 }
 .password-form {
   display: flex;
@@ -126,11 +126,11 @@ a.button.primary {
   flex: 1 1 280px;
   min-width: 0;
   font-family: ui-monospace, monospace;
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
 }
 .admin-subhead {
   margin: var(--a2) 0 0;
-  font-size: 0.9rem;
+  font-size: var(--fs-3);
 }
 .account-list {
   list-style: none;
@@ -172,7 +172,7 @@ a.button.primary {
   display: flex;
   gap: var(--a4);
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
 }
 .wizard-steps li[aria-current='step'] {
   color: var(--ink);
@@ -185,7 +185,7 @@ a.button.primary {
   height: 1.4em;
   border-radius: 50%;
   border: 1px solid currentColor;
-  font-size: 0.75rem;
+  font-size: var(--fs-2);
 }
 .wizard-body {
   display: grid;

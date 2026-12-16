@@ -88,7 +88,7 @@ button[aria-checked='true'] {
   gap: 8px;
   text-align: left;
   padding: 4px 8px;
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
 }
 .color-sample {
   width: 18px;
@@ -100,7 +100,7 @@ button[aria-checked='true'] {
 }
 .list.small {
   gap: 2px;
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
 }
 .zones-button {
   display: flex;
@@ -181,7 +181,7 @@ button[aria-checked='true'] {
 .budget {
   display: grid;
   gap: 4px;
-  font-size: 0.9rem;
+  font-size: var(--fs-3);
 }
 .budget p {
   margin: 0;
@@ -256,15 +256,15 @@ code {
   padding: 0 4px;
 }
 .exchange-entry {
-  font-size: 0.9rem;
+  font-size: var(--fs-3);
 }
 .exchange-entry .hint {
-  font-size: 0.78rem;
+  font-size: var(--fs-2);
 }
 .exchange-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.9rem;
+  font-size: var(--fs-3);
 }
 .exchange-table th,
 .exchange-table td {
@@ -288,7 +288,7 @@ code {
   justify-items: start;
 }
 .status-marker {
-  font-size: 0.75rem;
+  font-size: var(--fs-2);
   justify-self: start;
   padding: 1px 8px;
   border-radius: 999px;
@@ -325,7 +325,7 @@ fieldset {
 legend {
   padding: 0 4px;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
 }
 label.check > span {
   color: var(--ink);
@@ -368,7 +368,7 @@ label.check > span {
   bottom: 12px;
   z-index: 4;
   padding: 3px 10px;
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
   font-variant-numeric: tabular-nums;
   color: var(--muted);
   background: color-mix(in srgb, var(--panel) 90%, transparent);
@@ -394,7 +394,7 @@ details.fold > summary {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.78rem;
+  font-size: var(--fs-2);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -428,7 +428,7 @@ details.fold > summary:hover {
   grid-template-columns: minmax(80px, auto) minmax(150px, 1fr);
   align-items: center;
   gap: 8px;
-  font-size: 0.82rem;
+  font-size: var(--fs-2);
 }
 .weapons-effect select {
   min-width: 0;
@@ -443,7 +443,7 @@ details.fold > summary:hover {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.82rem;
+  font-size: var(--fs-2);
 }
 .crit-animation-editor {
   display: grid;
@@ -469,7 +469,7 @@ details.fold > summary:hover {
 .crit-preset-tile {
   display: grid;
   gap: 4px;
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
 }
 .crit-weapon-choice select,
 .crit-preset-tile select {
@@ -503,7 +503,7 @@ details.fold > summary:hover {
 .crit-animation-preview > span {
   display: block;
   padding: 5px 8px;
-  font-size: 0.78rem;
+  font-size: var(--fs-2);
   color: var(--gold-light);
 }
 .message-setting {
@@ -548,7 +548,7 @@ details.fold > summary:hover {
 }
 .ability-form h3 {
   margin: 6px 0 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -567,11 +567,11 @@ details.fold > summary:hover {
 .line-row.wrap label {
   display: grid;
   gap: 2px;
-  font-size: 0.78rem;
+  font-size: var(--fs-2);
 }
 .condition summary {
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
   color: var(--muted);
 }
 .art-preview {
@@ -598,14 +598,14 @@ details.fold > summary:hover {
 }
 .filter-chips button {
   padding: 2px 10px;
-  font-size: 0.82rem;
+  font-size: var(--fs-2);
   border-radius: 999px;
   border-color: var(--line);
   background: none;
 }
 .filter-chips button span {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--fs-2);
 }
 .filter-chips button.selected {
   background: color-mix(in srgb, var(--gold) 18%, transparent);
@@ -626,7 +626,7 @@ details.fold > summary:hover {
   margin: 0 0 4px;
   padding-bottom: 4px;
   border-bottom: 1px solid var(--line);
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--muted);
@@ -667,14 +667,14 @@ details.fold > summary:hover {
 }
 .ability-entry-header strong {
   font-family: var(--title);
-  font-size: 0.92rem;
+  font-size: var(--fs-4);
   margin-right: 2px;
 }
 .ability-entry-header .badge {
-  font-size: 0.68rem;
+  font-size: var(--fs-1);
 }
 .ability-entry-text {
-  font-size: 0.82rem;
+  font-size: var(--fs-2);
   line-height: 1.35;
   color: var(--muted);
   font-weight: 400;
@@ -687,7 +687,7 @@ details.fold > summary:hover {
   border-bottom: 1px solid var(--line);
 }
 .ability-editor-header h2 {
-  font-size: 1.15rem;
+  font-size: var(--fs-5);
   text-transform: none;
   letter-spacing: 0.02em;
   color: var(--ink);
@@ -783,13 +783,13 @@ details.fold > summary:hover {
 .category-pointer-arrow {
   width: 1em;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
 }
 .category-name {
   min-width: 0;
   font-family: var(--title);
   font-weight: 700;
-  font-size: 0.86rem;
+  font-size: var(--fs-3);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   overflow: hidden;
@@ -798,7 +798,7 @@ details.fold > summary:hover {
 }
 .category-number {
   margin-left: auto;
-  font-size: 0.75rem;
+  font-size: var(--fs-2);
   color: var(--muted);
   background: color-mix(in srgb, var(--category) 22%, transparent);
   border-radius: 999px;
@@ -855,7 +855,7 @@ details.fold > summary:hover {
   padding-top: 4px;
 }
 .workshop-header h2 {
-  font-size: 1.25rem;
+  font-size: var(--fs-5);
   text-transform: none;
   letter-spacing: 0.02em;
   color: var(--ink);
@@ -877,7 +877,7 @@ details.fold > summary:hover {
 .workshop-card legend {
   font-family: var(--title);
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--gold);
@@ -885,7 +885,7 @@ details.fold > summary:hover {
 }
 .workshop-card h4 {
   margin: 6px 0 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
   color: var(--muted);
 }
 .workshop-card > .hint {
@@ -906,7 +906,7 @@ details.fold > summary:hover {
   display: grid;
   gap: 3px;
   align-content: start;
-  font-size: 0.82rem;
+  font-size: var(--fs-2);
   color: var(--muted);
 }
 .tile-raster label.wide {
@@ -920,7 +920,7 @@ details.fold > summary:hover {
 .stats-editor {
   border-collapse: collapse;
   width: 100%;
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
 }
 .stats-editor th,
 .stats-editor td {
@@ -982,7 +982,7 @@ details.fold > summary:hover {
 .line-editor {
   border-collapse: collapse;
   width: 100%;
-  font-size: 0.88rem;
+  font-size: var(--fs-3);
 }
 .line-editor th {
   text-align: left;
@@ -1006,7 +1006,7 @@ details.fold > summary:hover {
 }
 .characters-workshop-preview h3 {
   margin: 6px 0 2px;
-  font-size: 0.78rem;
+  font-size: var(--fs-2);
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1037,11 +1037,11 @@ details.fold > summary:hover {
 }
 .entry-header h2 {
   margin: 0;
-  font-size: 1.45rem;
+  font-size: var(--fs-6);
 }
 .entry-header-summary {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--fs-3);
 }
 .entry-header-actions {
   display: flex;
@@ -1078,7 +1078,7 @@ details.fold > summary:hover {
   border-radius: 50%;
   background: var(--warn);
   color: #fff;
-  font-size: 0.7rem;
+  font-size: var(--fs-1);
   font-weight: 700;
 }
 .validation {
@@ -1141,7 +1141,7 @@ details.fold > summary:hover {
   border: 1px solid color-mix(in srgb, var(--gold) 55%, var(--line));
   border-radius: var(--r2);
   background: color-mix(in srgb, var(--gold) 7%, var(--panel-2));
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
 }
 .chip.unknown {
   border-color: var(--warn);
@@ -1159,11 +1159,11 @@ details.fold > summary:hover {
   gap: 4px 6px;
 }
 .chip-name .badge {
-  font-size: 0.66rem;
+  font-size: var(--fs-1);
 }
 .chip-text {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-2);
   line-height: 1.3;
 }
 .chip-search {
@@ -1215,7 +1215,7 @@ details.fold > summary:hover {
   border-radius: var(--r1);
   background: none;
   color: var(--ink);
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
 }
 .chip-hit li > button:hover,
 .chip-hit li > button:focus-visible {
@@ -1265,7 +1265,7 @@ details.fold > summary:hover {
 .preview-markers li {
   padding: 1px 8px;
   border-radius: 999px;
-  font-size: 0.76rem;
+  font-size: var(--fs-2);
   background: color-mix(in srgb, var(--muted) 12%, transparent);
   cursor: default;
 }
@@ -1295,14 +1295,14 @@ details.fold > summary:hover {
 }
 .crit-placement legend {
   padding: 0 4px;
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
 }
 .crit-placement-slider {
   display: grid;
   grid-template-columns: 110px 1fr 3.5em;
   align-items: center;
   gap: 8px;
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
 }
 .crit-placement-slider input {
   width: auto;

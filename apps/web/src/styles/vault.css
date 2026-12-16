@@ -111,15 +111,15 @@
   color: var(--ink);
 }
 .note-view h2 {
-  font-size: 1.4rem;
+  font-size: var(--fs-6);
 }
 .note-view h3 {
-  font-size: 1.2rem;
+  font-size: var(--fs-5);
 }
 .note-view h4,
 .note-view h5,
 .note-view h6 {
-  font-size: 1rem;
+  font-size: var(--fs-4);
 }
 .note-view blockquote {
   margin: var(--a2) 0;

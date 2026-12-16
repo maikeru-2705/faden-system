@@ -44,7 +44,7 @@
   border: 0;
   background: transparent;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
 }
 .step-button:hover:not(:disabled) {
   background: transparent;
@@ -140,16 +140,16 @@
 }
 .stats-table thead th {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-2);
   font-weight: 500;
 }
 .stats-table.small {
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
 }
 .stats-table caption {
   text-align: left;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
   padding-bottom: 4px;
 }
 td.number {
@@ -157,7 +157,7 @@ td.number {
   font-family: var(--mono);
 }
 td.large {
-  font-size: 1.1rem;
+  font-size: var(--fs-5);
   font-weight: 600;
 }
 td.at-limit {
@@ -171,7 +171,7 @@ td.at-limit {
 }
 .overview dt {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
 }
 .overview dd {
   margin: 0;
@@ -191,7 +191,7 @@ td.at-limit {
   gap: 10px 20px;
 }
 .sheet-header h1 {
-  font-size: 1.6rem;
+  font-size: var(--fs-6);
 }
 .sheet-header p {
   margin: 2px 0 0;
@@ -205,7 +205,7 @@ td.at-limit {
   display: grid;
   gap: 4px;
   min-width: 180px;
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
   font-variant-numeric: tabular-nums;
 }
 .xp-bar,
@@ -240,7 +240,7 @@ td.at-limit {
   margin: 0;
 }
 .stats-list dt {
-  font-size: 0.75rem;
+  font-size: var(--fs-2);
   color: var(--muted);
 }
 .stats-list dd {
@@ -255,7 +255,7 @@ td.at-limit {
 }
 .rank-free {
   grid-column: 1 / -1;
-  font-size: 0.78rem;
+  font-size: var(--fs-2);
   margin-top: -4px;
 }
 .sheet-raster > .abilities-panel {
@@ -263,7 +263,7 @@ td.at-limit {
 }
 .abilities-panel h3 {
   margin: 14px 0 6px;
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -273,7 +273,7 @@ td.at-limit {
 }
 .abilities-panel h4 {
   margin: 12px 0 6px;
-  font-size: 0.78rem;
+  font-size: var(--fs-2);
   font-weight: 600;
   color: var(--muted);
 }
@@ -338,7 +338,7 @@ td.at-limit {
   align-items: center;
   justify-content: center;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
   background: none;
 }
 .ability-content {
@@ -366,10 +366,10 @@ label.ability-content {
   padding-right: 20px;
 }
 .ability-name .badge {
-  font-size: 0.68rem;
+  font-size: var(--fs-1);
 }
 .ability-text {
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
   line-height: 1.35;
   color: var(--muted);
 }
@@ -378,7 +378,7 @@ label.ability-content {
   right: 6px;
   bottom: 6px;
   padding: 1px 6px;
-  font-size: 0.72rem;
+  font-size: var(--fs-1);
   opacity: 0;
   transition: opacity 120ms;
 }
@@ -424,7 +424,7 @@ label.ability-content {
 }
 .preview-class h3 {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--fs-4);
 }
 input.narrow {
   width: 80px;
@@ -460,18 +460,18 @@ details > summary {
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
 }
 .levelup h2 {
   text-transform: none;
   letter-spacing: 0;
   color: var(--ink);
-  font-size: 1.3rem;
+  font-size: var(--fs-6);
 }
 .levelup h2 span {
   color: var(--muted);
   font-weight: 400;
-  font-size: 0.95rem;
+  font-size: var(--fs-4);
 }
 .levelup-stats {
   list-style: none;
@@ -602,7 +602,7 @@ details > summary {
   display: inline-flex;
   align-items: center;
   padding: 4px 10px;
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
   border: 1px solid var(--line-strong);
   border-radius: var(--r1);
   background: var(--panel-2);

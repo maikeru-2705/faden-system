@@ -27,7 +27,7 @@
 }
 .details-header h2 {
   margin: 0;
-  font-size: 1.4rem;
+  font-size: var(--fs-6);
   text-transform: none;
   letter-spacing: 0;
 }
@@ -77,7 +77,7 @@
 }
 .details-raster h3 {
   margin: 4px 0 6px;
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -100,7 +100,7 @@
   border-bottom: 1px solid var(--line);
 }
 .details-stats dt {
-  font-size: 0.78rem;
+  font-size: var(--fs-2);
   color: var(--muted);
 }
 .details-stats dd {
@@ -111,7 +111,7 @@
   align-items: baseline;
 }
 .details-stats .delta {
-  font-size: 0.68rem;
+  font-size: var(--fs-1);
   padding: 0 3px;
 }
 .details-list {
@@ -132,10 +132,10 @@
 }
 .details-list li .hint {
   flex-basis: 100%;
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
 }
 .details-list li .badge {
-  font-size: 0.68rem;
+  font-size: var(--fs-1);
 }
 .details-list li.active {
   border-color: color-mix(in srgb, var(--gold) 55%, var(--line));
@@ -165,7 +165,7 @@
   padding: 0;
   display: grid;
   gap: 3px;
-  font-size: 0.78rem;
+  font-size: var(--fs-2);
 }
 .details-markers li {
   display: flex;
@@ -194,7 +194,7 @@
 }
 .details-sides button {
   padding: 4px 10px;
-  font-size: 0.82rem;
+  font-size: var(--fs-2);
 }
 .details-sides button.quiet {
   border-color: var(--line);
@@ -205,7 +205,7 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  font-size: 0.7rem;
+  font-size: var(--fs-1);
   background: color-mix(in srgb, var(--ink) 12%, transparent);
 }
 .details-sides button.selected .sides-nr {
@@ -234,17 +234,17 @@
   gap: 8px;
 }
 .status-bar li > span:first-child {
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
   color: var(--muted);
 }
 .status-bar strong {
-  font-size: 1.05rem;
+  font-size: var(--fs-4);
   display: flex;
   gap: 3px;
   align-items: baseline;
 }
 .status-bar .delta {
-  font-size: 0.68rem;
+  font-size: var(--fs-1);
   padding: 0 3px;
 }
 .status-bar .bar {
@@ -269,12 +269,12 @@
   border: 1px solid var(--line);
   border-radius: 6px;
   font-family: var(--title);
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
   text-decoration: none;
 }
 .total strong {
   font-family: var(--font);
-  font-size: 1.1rem;
+  font-size: var(--fs-5);
 }
 .equipped-card {
   display: flex;
@@ -290,7 +290,7 @@
   gap: 2px;
 }
 .equipped-card .hint {
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
 }
 .rank-raster {
   list-style: none;
@@ -306,11 +306,11 @@
   align-items: baseline;
   padding: 3px 0;
   border-bottom: 1px solid var(--line);
-  font-size: 0.88rem;
+  font-size: var(--fs-3);
 }
 .rank {
   font-family: var(--title);
-  font-size: 1rem;
+  font-size: var(--fs-4);
 }
 .rank-S,
 .rank-A {
@@ -340,7 +340,7 @@
 .classes-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.88rem;
+  font-size: var(--fs-3);
 }
 .classes-table th,
 .classes-table td {
@@ -351,7 +351,7 @@
 }
 .classes-table thead th {
   font-family: var(--title);
-  font-size: 0.72rem;
+  font-size: var(--fs-1);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
@@ -391,7 +391,7 @@
 .highlight h3,
 .details-classes h3 {
   margin: 4px 0 6px;
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -410,7 +410,7 @@
 }
 .profile-data dt {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
 }
 .profile-data dd {
   margin: 0;
@@ -440,7 +440,7 @@
 }
 .timeline .when {
   font-family: var(--title);
-  font-size: 0.78rem;
+  font-size: var(--fs-2);
   color: var(--gold);
 }
 .profile-preferences {
@@ -460,7 +460,7 @@
   padding: 1px 9px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
 }
 .important-grid {
   list-style: none;
@@ -485,7 +485,7 @@
 }
 .important-grid p {
   margin: 2px 0 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-3);
 }
 .important-grid strong {
   font-family: var(--title);
@@ -509,7 +509,7 @@
   border-left: 2px solid color-mix(in srgb, var(--gold) 50%, var(--line));
   display: grid;
   gap: 4px;
-  font-size: 0.88rem;
+  font-size: var(--fs-3);
 }
 .line-list li {
   display: grid;

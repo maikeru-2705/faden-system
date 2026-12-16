@@ -3,11 +3,7 @@ import type { CritAnimations, CritAnimationsResponse, ImportStatus } from '@fade
 import type { Terms } from '@faden/content'
 
 /** Who one is in the open campaign (from the game connection). */
-export interface Me {
-  role: 'gm' | 'player'
-  id: string | null
-  name: string
-}
+export type { Me } from '@faden/game'
 
 export class ApiError extends Error {
   constructor(

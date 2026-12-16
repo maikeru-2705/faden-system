@@ -4,6 +4,7 @@
  */
 import type { FastifyBaseLogger } from 'fastify'
 import type { WebSocket } from 'ws'
+import type { Me, ServerMessage } from '@faden/game'
 import {
   ContentError,
   coreData,
@@ -30,13 +31,7 @@ import { SoundService } from '../services/sounds.ts'
 import { CritAnimationService } from '../services/critAnimations.ts'
 import { contentFromDatabase, checkContentChanges, rawContent, setCampaignPacks } from '../services/contentStore.ts'
 
-/** Who is looking: GM or player of this campaign (id = the player's ID inside the campaign, null for the GM). */
-export interface Me {
-  role: 'gm' | 'player'
-  id: string | null
-  name: string
-  accountId?: string
-}
+export type { Me }
 
 export interface Connection {
   socket: WebSocket
@@ -83,10 +78,10 @@ export function createCampaignRuntime(opt: RuntimeOptions) {
   /** State and log as this viewer may see them (projection.ts): players get no GM secrets. */
   const stateFor = (me: Me) => projectStateFor(me, session.state, store.content)
   const logFor = (me: Me) => projectLogFor(me, session.events, session.state, store.content).slice(-LOG_LENGTH)
-  const send = (v: Connection, message: unknown) => {
+  const send = (v: Connection, message: ServerMessage) => {
     if (v.socket.readyState === v.socket.OPEN) v.socket.send(JSON.stringify(message))
   }
-  const broadcast = (message: unknown) => {
+  const broadcast = (message: ServerMessage) => {
     for (const v of connections) send(v, message)
   }
   const present = () => {

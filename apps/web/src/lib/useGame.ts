@@ -2,7 +2,20 @@
  * Live connection to the server: keeps the game state current, sends commands, reconnects.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { apply, emptyState, type Command, type StoredEvent, type MusicAction, type MusicTrack, type MusicState, type GameState } from '@faden/game'
+import {
+  apply,
+  emptyState,
+  type ClientMessage,
+  type Command,
+  type StoredEvent,
+  type MusicAction,
+  type MusicPayload,
+  type MusicTrack,
+  type MusicState,
+  type GameState,
+  type SeatPresence,
+  type ServerMessage,
+} from '@faden/game'
 import type { CritAnimationsResponse } from '@faden/shared'
 import { inCampaign, type Me } from './api.ts'
 import { setContent } from './content.ts'
@@ -11,7 +24,7 @@ import { loadSounds } from '../features/audio/sfx.ts'
 export interface Presence {
   online: Array<{ id: string; name: string }>
   /** Seats; for the GM also the account holding each one (null = link not taken yet). */
-  player: Array<{ id: string; name: string; revoked: boolean; account?: string | null }>
+  player: SeatPresence[]
 }
 
 export interface MusicData {
@@ -79,8 +92,7 @@ export function useGame(): Game {
      * The sample with the shortest round trip is the most accurate one.
      */
     let clockSamples: Array<{ rtt: number; offset: number }> = []
-    const applyMusic = (x: unknown) => {
-      const d = x as (MusicData & { now: number }) | null
+    const applyMusic = (d: MusicPayload | null) => {
       if (!d) return setMusic(null)
       // Rough estimate until the first ping/pong measured the round trip
       if (!clockSamples.length) setClockOffset(d.now - Date.now())
@@ -101,9 +113,9 @@ export function useGame(): Game {
       sock.onmessage = (msg) => {
         last = Date.now()
         clearTimeout(wakeTimer)
-        let m: Record<string, unknown>
+        let m: ServerMessage
         try {
-          m = JSON.parse(String(msg.data)) as Record<string, unknown>
+          m = JSON.parse(String(msg.data)) as ServerMessage
         } catch {
           return
         }
@@ -111,21 +123,21 @@ export function useGame(): Game {
           case 'welcome':
             setContent(m.content as Parameters<typeof setContent>[0])
             applyMusic(m.music)
-            setImages((m.images as Record<string, number>) ?? {})
-            setCritAnimations((m.critAnimations as CritAnimationsResponse) ?? { types: {}, weapons: {}, images: [] })
-            setMe(m.me as Me)
-            setGameState(m.state as GameState)
-            setLog(m.events as StoredEvent[])
+            setImages(m.images)
+            setCritAnimations(m.critAnimations)
+            setMe(m.me)
+            setGameState(m.state)
+            setLog(m.events)
             break
           case 'state':
-            setGameState(m.state as GameState)
-            setLog(m.events as StoredEvent[])
+            setGameState(m.state)
+            setLog(m.events)
             break
           case 'events': {
-            const list = m.list as StoredEvent[]
+            const list = m.list
             setGameState((s) => list.reduce((acc, e) => apply(acc, e.event), s))
             setLog((p) => [...p, ...list].slice(-400))
-            const id = m.request as string | undefined
+            const id = m.request
             if (id) {
               waiter.current.get(id)?.(null)
               waiter.current.delete(id)
@@ -136,14 +148,10 @@ export function useGame(): Game {
             setContent(m.content as Parameters<typeof setContent>[0])
             break
           case 'images':
-            setImages((m.images as Record<string, number>) ?? {})
+            setImages(m.images)
             break
           case 'critAnimations':
-            setCritAnimations({
-              types: m.types as CritAnimationsResponse['types'],
-              weapons: m.weapons as CritAnimationsResponse['weapons'],
-              images: m.images as CritAnimationsResponse['images'],
-            })
+            setCritAnimations({ types: m.types, weapons: m.weapons, images: m.images })
             break
           case 'music':
             applyMusic(m.music)
@@ -152,8 +160,8 @@ export function useGame(): Game {
             void loadSounds(true)
             break
           case 'pong': {
-            const t = m.t as number | undefined
-            if (typeof t !== 'number' || typeof m.now !== 'number') break
+            const t = m.t
+            if (typeof t !== 'number') break
             const arrival = Date.now()
             const rtt = arrival - t
             clockSamples = [...clockSamples, { rtt, offset: m.now + rtt / 2 - arrival }].slice(-8)
@@ -162,7 +170,7 @@ export function useGame(): Game {
             break
           }
           case 'ok': {
-            const id = m.request as string | undefined
+            const id = m.request
             if (id) {
               waiter.current.get(id)?.(null)
               waiter.current.delete(id)
@@ -170,11 +178,11 @@ export function useGame(): Game {
             break
           }
           case 'presence':
-            setPresence({ online: m.online as Presence['online'], player: m.player as Presence['player'] })
+            setPresence({ online: m.online, player: m.player })
             break
           case 'error': {
-            const id = m.request as string | undefined
-            const text = String(m.text)
+            const id = m.request
+            const text = m.text
             if (id && waiter.current.has(id)) {
               waiter.current.get(id)!(text)
               waiter.current.delete(id)
@@ -258,7 +266,7 @@ export function useGame(): Game {
   }, [])
 
   /** Sends a message that the server answers; resolves with the error text, or null on success. */
-  const sendRequest = useCallback((msgText: Record<string, unknown>): Promise<string | null> => {
+  const sendRequest = useCallback((msgText: Exclude<ClientMessage, { type: 'ping' }>): Promise<string | null> => {
     const sock = ws.current
     if (!sock || sock.readyState !== WebSocket.OPEN) return Promise.resolve('Keine Verbindung zum Server.')
     const request = `a${++counter.current}`

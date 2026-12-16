@@ -1687,3 +1687,64 @@ button.entry:disabled:not([aria-current='true']) {
 .gear-hint {
   padding: var(--a3);
 }
+
+/* Quick encounter wizard (encounters/QuickEncounter.tsx) */
+.quick-encounter {
+  overflow-y: auto;
+  padding: var(--a3);
+  align-content: start;
+}
+.quick-steps {
+  display: flex;
+  gap: var(--a3);
+  list-style: none;
+  margin: 0 0 var(--a3);
+  padding: 0;
+  color: var(--muted, #9a93b3);
+}
+.quick-steps li[aria-current='step'] {
+  color: var(--gold);
+  font-weight: 700;
+}
+.quick-maps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--a2);
+  margin-bottom: var(--a3);
+}
+.quick-map {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  text-align: left;
+  padding: var(--a2);
+}
+.quick-map.selected {
+  border-color: var(--gold);
+}
+.quick-enemies {
+  list-style: none;
+  margin: var(--a2) 0;
+  padding: 0;
+  display: grid;
+  gap: var(--a1);
+}
+.quick-enemies li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--a3);
+  padding: var(--a1) var(--a2);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+}
+.quick-enemies li.on {
+  border-color: var(--gold);
+}
+.quick-amounts {
+  display: flex;
+  gap: var(--a2);
+}
+.quick-amounts input {
+  width: 64px;
+}

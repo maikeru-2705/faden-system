@@ -18,7 +18,8 @@ import { widthOf, heightOf, onField, type Tile } from '../maps/mapTools.ts'
 import { tileAt } from '../maps/pointer.ts'
 import { inFormField, useKeyLayer } from '../../../hooks/useKeyLayer.ts'
 import { VictoryEditor } from './VictoryEditor.tsx'
-import { NewEncounter, EncounterDelete } from './EncounterForms.tsx'
+import { EncounterDelete } from './EncounterForms.tsx'
+import { QuickEncounter } from './QuickEncounter.tsx'
 import { ReinforcementList } from './EnemyFields.tsx'
 import { EncounterLayers } from './EncounterLayers.tsx'
 import { EncounterBasics } from './EncounterBasics.tsx'
@@ -33,6 +34,7 @@ export function EncounterEditor({ startInGame, music, state: gameState }: { star
   const ids = useMemo(() => [...current.encounters.keys()], [current])
   const [id, setId] = useState<string | null>(ids[0] ?? null)
   const [isNew, setIsNew] = useState(false)
+  const [wizard, setWizard] = useState(false)
   const history = useHistory<Encounter | null>(null)
   const [savedJson, setSavedJson] = useState('')
   const b = history.value
@@ -141,107 +143,116 @@ export function EncounterEditor({ startInGame, music, state: gameState }: { star
       locked={changed}
       select={setId}
       empty="Noch keine Begegnung."
-      create={
-        <NewEncounter
+      create={<button onClick={() => setWizard(true)}>Neue Begegnung …</button>}
+    >
+      {wizard ? (
+        <QuickEncounter
           ids={ids}
+          heroLevels={Object.values(gameState.characters)
+            .filter((x) => x.status === 'released')
+            .map((x) => x.level)}
+          cancel={() => setWizard(false)}
           onCreate={(x) => {
+            setWizard(false)
             setIsNew(true)
             history.reset(x)
             setSelected(null)
             setMessage(null)
           }}
         />
-      }
-    >
-      <main className="stage">
-        <div className="map-frame">
-          {b && map && (
-            <div className="workshop-tools" role="toolbar" aria-label="Werkzeuge">
-              <HistoryButtons history={history} />
-              <span className="tool-divider" />
-              <ZoomButtons view={view} />
+      ) : (
+        <>
+          <main className="stage">
+            <div className="map-frame">
+              {b && map && (
+                <div className="workshop-tools" role="toolbar" aria-label="Werkzeuge">
+                  <HistoryButtons history={history} />
+                  <span className="tool-divider" />
+                  <ZoomButtons view={view} />
+                </div>
+              )}
+              {b && map ? (
+                <svg
+                  ref={view.svgRef}
+                  className="map workshop-surface"
+                  viewBox={view.viewBox}
+                  onPointerDown={click}
+                  onPointerUp={view.handler.onPointerUp}
+                  onPointerCancel={view.handler.onPointerCancel}
+                  onAuxClick={(e) => e.preventDefault()}
+                  onPointerMove={(ev) => {
+                    view.handler.onPointerMove(ev)
+                    const f = tileAt(ev)
+                    setHover(onField(map, f) ? f : null)
+                  }}
+                  onPointerLeave={() => setHover(null)}
+                  role="application"
+                  aria-label={`Begegnung ${b.name} auf ${map.name} bearbeiten`}
+                >
+                  <PatternDefs />
+                  <TerrainTiles map={map} image={mapImageUrl(map, images)} />
+                  <Grid width={widthOf(map)} height={heightOf(map)} />
+                  <EncounterLayers b={b} map={map} selected={selected} />
+                  {hover && <rect x={hover[0] * Z} y={hover[1] * Z} width={Z} height={Z} className="workshop-pointer" pointerEvents="none" />}
+                </svg>
+              ) : (
+                <div className="map-empty">
+                  <p>{b ? `Die Karte „${b.map}“ gibt es nicht.` : 'Keine Begegnung gewählt. Links eine wählen oder eine neue anlegen.'}</p>
+                </div>
+              )}
             </div>
-          )}
-          {b && map ? (
-            <svg
-              ref={view.svgRef}
-              className="map workshop-surface"
-              viewBox={view.viewBox}
-              onPointerDown={click}
-              onPointerUp={view.handler.onPointerUp}
-              onPointerCancel={view.handler.onPointerCancel}
-              onAuxClick={(e) => e.preventDefault()}
-              onPointerMove={(ev) => {
-                view.handler.onPointerMove(ev)
-                const f = tileAt(ev)
-                setHover(onField(map, f) ? f : null)
-              }}
-              onPointerLeave={() => setHover(null)}
-              role="application"
-              aria-label={`Begegnung ${b.name} auf ${map.name} bearbeiten`}
-            >
-              <PatternDefs />
-              <TerrainTiles map={map} image={mapImageUrl(map, images)} />
-              <Grid width={widthOf(map)} height={heightOf(map)} />
-              <EncounterLayers b={b} map={map} selected={selected} />
-              {hover && <rect x={hover[0] * Z} y={hover[1] * Z} width={Z} height={Z} className="workshop-pointer" pointerEvents="none" />}
-            </svg>
-          ) : (
-            <div className="map-empty">
-              <p>{b ? `Die Karte „${b.map}“ gibt es nicht.` : 'Keine Begegnung gewählt. Links eine wählen oder eine neue anlegen.'}</p>
-            </div>
-          )}
-        </div>
 
-        <aside className="side workshop-side">
-          {b && (
-            <>
-              <section className="panel">
-                <SaveBar changed={changed} save={save} discard={discard}>
-                  <button onClick={() => startInGame(b.id)} disabled={changed || isNew} title={changed ? 'Erst speichern' : undefined}>
-                    Im Spiel starten
-                  </button>
-                </SaveBar>
-                <NoticeView notice={message} />
-                <p className="hint">
-                  ID <code>{b.id}</code>
-                  {hover && map && ` · Feld [${hover[0]}, ${hover[1]}]`}
-                </p>
-                <EncounterBasics b={b} change={change} onMapChange={() => setSelected(null)} state={gameState} />
-                {!isNew && <NoteLinkButton kind="encounters" id={b.id} name={b.name} />}
-              </section>
+            <aside className="side workshop-side">
+              {b && (
+                <>
+                  <section className="panel">
+                    <SaveBar changed={changed} save={save} discard={discard}>
+                      <button onClick={() => startInGame(b.id)} disabled={changed || isNew} title={changed ? 'Erst speichern' : undefined}>
+                        Im Spiel starten
+                      </button>
+                    </SaveBar>
+                    <NoticeView notice={message} />
+                    <p className="hint">
+                      ID <code>{b.id}</code>
+                      {hover && map && ` · Feld [${hover[0]}, ${hover[1]}]`}
+                    </p>
+                    <EncounterBasics b={b} change={change} onMapChange={() => setSelected(null)} state={gameState} />
+                    {!isNew && <NoteLinkButton kind="encounters" id={b.id} name={b.name} />}
+                  </section>
 
-              <EnemyPanel
-                b={b}
-                change={change}
-                selected={selected}
-                setSelected={setSelected}
-                placement={placement}
-                setPlacement={setPlacement}
-                state={gameState}
-              />
-              <StartZones b={b} map={map} change={change} />
-
-              <ReinforcementList b={b} change={change} />
-              <VictoryEditor b={b} change={change} />
-
-              <BriefingAndMusic b={b} music={music} change={change} />
-              <GmNotes b={b} change={change}>
-                {!isNew && (
-                  <EncounterDelete
-                    id={b.id}
-                    onDeleted={() => {
-                      setId(ids.find((x) => x !== b.id) ?? null)
-                      history.reset(null)
-                    }}
-                    setMessage={setMessage}
+                  <EnemyPanel
+                    b={b}
+                    change={change}
+                    selected={selected}
+                    setSelected={setSelected}
+                    placement={placement}
+                    setPlacement={setPlacement}
+                    state={gameState}
                   />
-                )}
-              </GmNotes>
-            </>
-          )}
-        </aside>
-      </main>
+                  <StartZones b={b} map={map} change={change} />
+
+                  <ReinforcementList b={b} change={change} />
+                  <VictoryEditor b={b} change={change} />
+
+                  <BriefingAndMusic b={b} music={music} change={change} />
+                  <GmNotes b={b} change={change}>
+                    {!isNew && (
+                      <EncounterDelete
+                        id={b.id}
+                        onDeleted={() => {
+                          setId(ids.find((x) => x !== b.id) ?? null)
+                          history.reset(null)
+                        }}
+                        setMessage={setMessage}
+                      />
+                    )}
+                  </GmNotes>
+                </>
+              )}
+            </aside>
+          </main>
+        </>
+      )}
     </EditorWithList>
   )
 }

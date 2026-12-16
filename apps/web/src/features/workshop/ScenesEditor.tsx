@@ -2,11 +2,12 @@
 import { VaultImageButton } from '../vault/VaultPicker.tsx'
 import { ConfirmButton } from '../../components/ConfirmButton.tsx'
 import { useImages } from '../../lib/gameContext.tsx'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { Scene } from '@faden/content'
 import { api } from '../../lib/api.ts'
 import { errorNotice, NoticeView, type Notice } from './Notice.tsx'
 import { content, useContentVersion } from '../../lib/content.ts'
+import { useEntityDraft } from './useEntityDraft.ts'
 import type { MusicData } from '../../lib/useGame.ts'
 import { idFromName } from './maps/mapTools.ts'
 import { SceneCard } from '../game/Scenes.tsx'
@@ -16,25 +17,27 @@ import { Icon } from '../../components/Icon.tsx'
 const empty = (): Scene => ({ id: '', title: '', text: '' })
 
 export function ScenesEditor({ music }: { music: MusicData | null }) {
-  const contentVersion = useContentVersion()
+  useContentVersion()
   const images = useImages()
   // The content object is replaced as a whole when new content arrives (useContentVersion re-renders us)
   const current = content
   const ids = useMemo(() => [...current.scenes.keys()], [current])
   const [id, setId] = useState<string | null>(ids[0] ?? null)
   const [isNew, setIsNew] = useState(false)
-  const [s, setS] = useState<Scene>(empty())
-  const [saved, setSaved] = useState('')
+  const {
+    draft: s,
+    setDraft: setS,
+    changed,
+    markSaved,
+    discard,
+  } = useEntityDraft<Scene>({
+    id,
+    isNew,
+    stored: id ? content.scenes.get(id) : undefined,
+    empty,
+    clone: (x) => ({ ...x }),
+  })
   const [message, setMessage] = useState<Notice>(null)
-  const changed = isNew || JSON.stringify(s) !== saved
-
-  useEffect(() => {
-    if (isNew) return
-    const x = id ? content.scenes.get(id) : undefined
-    const copy = x ? { ...x } : empty()
-    setS(copy)
-    setSaved(JSON.stringify(copy))
-  }, [id, isNew, contentVersion])
 
   const save = async () => {
     if (!s.title.trim()) return setMessage({ text: 'Bitte einen Titel eingeben.' })
@@ -44,8 +47,7 @@ export function ScenesEditor({ music }: { music: MusicData | null }) {
       await api.saveContent([{ kind: 'scenes', id: sid, data }])
       setIsNew(false)
       setId(sid)
-      setS(data)
-      setSaved(JSON.stringify(data))
+      markSaved(data)
       setMessage({ text: `Gespeichert: Szene „${sid}“`, good: true })
     } catch (err) {
       setMessage(errorNotice(err))
@@ -97,7 +99,7 @@ export function ScenesEditor({ music }: { music: MusicData | null }) {
               <button
                 onClick={() => {
                   setIsNew(false)
-                  setS(JSON.parse(saved || JSON.stringify(empty())))
+                  discard()
                   setMessage(null)
                 }}
                 disabled={!changed}

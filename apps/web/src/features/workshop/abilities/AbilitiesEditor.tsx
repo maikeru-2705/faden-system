@@ -2,12 +2,13 @@
  * Workshop: custom abilities and combat arts (E-114). Stored in the database (E-141),
  * IDs with “eigen_”. Built-in ones can only be viewed and copied. The GM grants them on the character sheet.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ConfirmButton } from '../../../components/ConfirmButton.tsx'
 import { Tabs } from '../../../components/Tabs.tsx'
 import { OWN_PREFIX, type Ability, type CombatArtDef } from '@faden/content'
 import { api } from '../../../lib/api.ts'
 import { content, useContentVersion } from '../../../lib/content.ts'
+import { useEntityDraft } from '../useEntityDraft.ts'
 import { idFromName } from '../maps/mapTools.ts'
 import { Icon } from '../../../components/Icon.tsx'
 import { EmptyState } from '../../../components/EmptyState.tsx'
@@ -18,15 +19,12 @@ import { ArtForm } from './ArtForm.tsx'
 import { AbilityForm } from './AbilityForm.tsx'
 
 export function AbilitiesEditor() {
-  const contentVersion = useContentVersion()
+  useContentVersion()
   const [kind, setKind] = useState<Kind>('abilities')
   const [search, setSearch] = useState('')
   const [group, setGroup] = useState<string | null>(null)
   const [id, setId] = useState<string | null>(null)
   const [isNew, setIsNew] = useState(false)
-  const [f, setF] = useState<Ability>(emptyAbility())
-  const [k, setK] = useState<CombatArtDef>(emptyArt())
-  const [saved, setSaved] = useState('')
   const [message, setMessage] = useState<Notice>(null)
 
   // The content object is replaced as a whole when new content arrives (useContentVersion re-renders us)
@@ -41,24 +39,24 @@ export function AbilitiesEditor() {
   const hits = all.filter((x) => !search || `${x.name} ${x.description}`.toLowerCase().includes(search.toLowerCase()))
   const allGroups = groupBy(hits)
   const groups = allGroups.filter((g) => group === null || g.key === group)
+  // One draft per kind; the one that is not shown has no entry
+  const abilityDraft = useEntityDraft<Ability>({
+    id: kind === 'abilities' ? id : null,
+    isNew: isNew && kind === 'abilities',
+    stored: id ? content.abilities.get(id) : undefined,
+    empty: emptyAbility,
+  })
+  const artDraft = useEntityDraft<CombatArtDef>({
+    id: kind === 'combatArts' ? id : null,
+    isNew: isNew && kind === 'combatArts',
+    stored: id ? content.combatArts.get(id) : undefined,
+    empty: emptyArt,
+  })
+  const { draft: f, setDraft: setF } = abilityDraft
+  const { draft: k, setDraft: setK } = artDraft
   const current = kind === 'abilities' ? f : k
   const own = isNew || current.id.startsWith(OWN_PREFIX)
-  const changed = isNew || JSON.stringify(current) !== saved
-
-  useEffect(() => {
-    if (isNew) return
-    if (kind === 'abilities') {
-      const x = id ? content.abilities.get(id) : undefined
-      const copy = x ? structuredClone(x) : emptyAbility()
-      setF(copy)
-      setSaved(JSON.stringify(copy))
-    } else {
-      const x = id ? content.combatArts.get(id) : undefined
-      const copy = x ? structuredClone(x) : emptyArt()
-      setK(copy)
-      setSaved(JSON.stringify(copy))
-    }
-  }, [id, isNew, kind, contentVersion])
+  const changed = isNew || (kind === 'abilities' ? abilityDraft.changed : artDraft.changed)
 
   const switchKind = (a: Kind) => {
     setKind(a)
@@ -190,7 +188,7 @@ export function AbilitiesEditor() {
                     Speichern
                   </button>
                   <button
-                    onClick={() => (isNew ? setIsNew(false) : kind === 'abilities' ? setF(JSON.parse(saved)) : setK(JSON.parse(saved)), setMessage(null))}
+                    onClick={() => (isNew ? setIsNew(false) : kind === 'abilities' ? abilityDraft.discard() : artDraft.discard(), setMessage(null))}
                     disabled={!changed}
                   >
                     Verwerfen

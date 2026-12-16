@@ -3,12 +3,13 @@
  * "Zurücksetzen" brings the original back. New classes get IDs with "eigen_". Class abilities are always on
  * while a character is in the class; the mastery ability is learned with enough class EP and works in any class.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ConfirmButton } from '../../components/ConfirmButton.tsx'
 import { CLASS_TIER_LABEL, CLASS_TIERS, MENTAL_LABEL, OWN_PREFIX, WEAPON_TYPE_LABEL, type CharClass } from '@faden/content'
 import { MENTAL_KEYS, MOVEMENT_TYPES, STAT_KEYS, WEAPON_TYPES, type WeaponType } from '@faden/rules'
 import { api } from '../../lib/api.ts'
 import { content, useContentVersion } from '../../lib/content.ts'
+import { useEntityDraft } from './useEntityDraft.ts'
 import { idFromName } from './maps/mapTools.ts'
 import { Icon } from '../../components/Icon.tsx'
 import { EmptyState } from '../../components/EmptyState.tsx'
@@ -51,32 +52,32 @@ const emptyClass = (): CharClass => ({
 })
 
 export function ClassesEditor() {
-  const contentVersion = useContentVersion()
+  useContentVersion()
   const [search, setSearch] = useState('')
   const [id, setId] = useState<string | null>(null)
   const [isNew, setIsNew] = useState(false)
-  const [k, setK] = useState<CharClass>(emptyClass())
-  const [saved, setSaved] = useState('')
   const [message, setMessage] = useState<Notice>(null)
 
   // The content object is replaced as a whole when new content arrives (useContentVersion re-renders us)
   const current = content
+  const {
+    draft: k,
+    setDraft: setK,
+    changed,
+    discard,
+  } = useEntityDraft<CharClass>({
+    id,
+    isNew,
+    stored: id ? current.classes.get(id) : undefined,
+    empty: emptyClass,
+  })
   const hits = useMemo(
     () => [...current.classes.values()].filter((x) => !search || `${x.name} ${x.role} ${x.description}`.toLowerCase().includes(search.toLowerCase())),
     [current, search],
   )
   const groups = CLASS_TIERS.map((tier) => ({ tier, entries: hits.filter((x) => x.level === tier) })).filter((g) => g.entries.length > 0)
-  const changed = isNew || JSON.stringify(k) !== saved
   const builtIn = !isNew && !k.id.startsWith(OWN_PREFIX)
   const overridden = !isNew && current.ownClasses.has(k.id)
-
-  useEffect(() => {
-    if (isNew) return
-    const x = id ? current.classes.get(id) : undefined
-    const copy = x ? structuredClone(x) : emptyClass()
-    setK(copy)
-    setSaved(JSON.stringify(copy))
-  }, [id, isNew, contentVersion, current])
 
   const create = (template?: CharClass) => {
     setIsNew(true)
@@ -219,7 +220,7 @@ export function ClassesEditor() {
               <button className="primary" onClick={save} disabled={!changed}>
                 Speichern
               </button>
-              <button onClick={() => (isNew ? setIsNew(false) : setK(JSON.parse(saved) as CharClass), setMessage(null))} disabled={!changed}>
+              <button onClick={() => (isNew ? setIsNew(false) : discard(), setMessage(null))} disabled={!changed}>
                 Verwerfen
               </button>
               {changed && <span className="badge gold">ungespeichert</span>}

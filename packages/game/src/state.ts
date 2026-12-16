@@ -186,6 +186,14 @@ export interface ConversationLine {
   seq: number
 }
 
+/** Where a scripted conversation stands: the next step, and what it waits for (a player's answer or a roll). */
+export interface ConversationScript {
+  scene: string
+  /** Next step to run (null = the script is finished); while something is pending, the step that is waiting. */
+  cursor: string | null
+  pending: { type: 'choice'; step: string; who: string; options: string[] } | { type: 'check'; request: string } | null
+}
+
 export interface Conversation {
   id: string
   title: string
@@ -195,6 +203,7 @@ export interface Conversation {
   participants: string[]
   playersMaySpeak: boolean
   lines: ConversationLine[]
+  script?: ConversationScript | null
 }
 
 export const CONVERSATION_MAX_PARTICIPANTS = 6

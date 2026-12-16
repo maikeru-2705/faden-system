@@ -276,6 +276,8 @@ export function describe(e: StoredEvent, s: GameState): string {
     }
     case 'dice/rolled':
       return `${ev.from} würfelt ${ev.results.length}W${ev.sides}: ${ev.results.join(' + ')}${ev.results.length > 1 ? ` = ${ev.total}` : ''}.`
+    case 'conversation/script':
+      return ''
     case 'conversation/started':
       return `Gespräch „${ev.title}“ beginnt: ${ev.participants.map((p) => content.characters.get(p)?.name ?? p).join(', ')}.`
     case 'conversation/line':

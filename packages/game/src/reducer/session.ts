@@ -21,6 +21,7 @@ const TYPES = new Set<GameEvent['type']>([
   'check/group',
   'scene/shown',
   'conversation/started',
+  'conversation/script',
   'conversation/line',
   'conversation/settings',
   'conversation/ended',
@@ -50,6 +51,7 @@ export type SessionEvent = Extract<
       | 'check/group'
       | 'scene/shown'
       | 'conversation/started'
+      | 'conversation/script'
       | 'conversation/line'
       | 'conversation/settings'
       | 'conversation/ended'
@@ -164,8 +166,18 @@ export function applySessionEvent(s: GameState, ev: SessionEvent): GameState {
     case 'conversation/started':
       return {
         ...s,
-        conversation: { id: ev.id, title: ev.title, backdrop: ev.backdrop, participants: ev.participants, playersMaySpeak: ev.playersMaySpeak, lines: [] },
+        conversation: {
+          id: ev.id,
+          title: ev.title,
+          backdrop: ev.backdrop,
+          participants: ev.participants,
+          playersMaySpeak: ev.playersMaySpeak,
+          lines: [],
+          ...(ev.script ? { script: ev.script } : {}),
+        },
       }
+    case 'conversation/script':
+      return s.conversation ? { ...s, conversation: { ...s.conversation, script: ev.script } } : s
     case 'conversation/line':
       return s.conversation
         ? {

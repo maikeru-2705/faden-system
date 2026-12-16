@@ -65,13 +65,20 @@ export function LogPanel({ state: gameState, log, me, presence }: Props) {
       <ol className="log" aria-live="polite">
         {log.map((e) => {
           const ev = e.event
-          const group: Filter = ev.type === 'chat' ? 'chat' : ev.type === 'combat' || ev.type === 'check' ? 'combat' : 'all'
+          const group: Filter =
+            ev.type === 'chat'
+              ? 'chat'
+              : ev.type === 'combat' || ev.type === 'check' || ev.type === 'check/opposed' || ev.type === 'dice/rolled'
+                ? 'combat'
+                : 'all'
           if (filter !== 'all' && group !== filter) return null
+          const text = describe(e, gameState)
+          if (!text) return null
           const kind = ev.type === 'chat' ? (ev.gmOnly || ev.on ? 'chat hidden' : 'chat') : group === 'combat' ? 'throw' : 'system'
           return (
             <li key={e.seq} className={kind}>
               {ev.type === 'chat' && <strong>{ev.from}: </strong>}
-              {describe(e, gameState)}
+              {text}
             </li>
           )
         })}
@@ -241,6 +248,14 @@ function CheckForm({ state: gameState, me }: Omit<Props, 'log' | 'presence'>) {
                     </button>
                   ))}
                 </span>
+                <button
+                  title="Selbst würfeln, z. B. für Figuren ohne Spieler"
+                  onClick={async () =>
+                    message(await command({ type: 'check', request: a.id, who: p.who, value: p.statName, number: p.number, difficulty: a.difficulty }))
+                  }
+                >
+                  würfeln
+                </button>
                 <button className="quiet" onClick={async () => message(await command({ type: 'cancel_check', id: a.id }))}>
                   zurückziehen
                 </button>

@@ -686,6 +686,36 @@ export type Victory = z.infer<typeof VictorySchema>
 
 export const BEHAVIORS = ['attack', 'hold', 'guard_area', 'ignore'] as const
 
+/**
+ * A step in a scripted conversation. Without `next` a step is followed by the one below it; 'end' ends the script.
+ * Lines are spoken by a character (null = narrator), a choice is answered by the player of the addressed character,
+ * a check is rolled by the addressed character and jumps on success or failure.
+ */
+const stepId = z.string().min(1).max(40)
+const next = stepId.optional()
+export const ScriptStepSchema = z.discriminatedUnion('type', [
+  z.object({ id: stepId, type: z.literal('line'), who: z.string().nullable(), text: z.string().max(1000), next }),
+  z.object({
+    id: stepId,
+    type: z.literal('choice'),
+    who: z.string(),
+    options: z
+      .array(z.object({ text: z.string().min(1).max(300), next }))
+      .min(1)
+      .max(4),
+  }),
+  z.object({
+    id: stepId,
+    type: z.literal('check'),
+    who: z.string(),
+    value: z.string(),
+    difficulty: z.enum(['easy', 'normal', 'hard', 'very_hard', 'heroic']),
+    onSuccess: next,
+    onFailure: next,
+  }),
+])
+export type ScriptStep = z.infer<typeof ScriptStepSchema>
+
 /** Scene or handout (E-102): title, text, optionally image "szene_<id>" and music track. */
 export const SceneSchema = z.object({
   id,
@@ -696,6 +726,8 @@ export const SceneSchema = z.object({
   music: z.string().optional(),
   /** GM only. */
   note: z.string().optional(),
+  /** Script for a conversation that uses this scene as its backdrop. */
+  script: z.array(ScriptStepSchema).max(80).optional(),
 })
 export type Scene = z.infer<typeof SceneSchema>
 

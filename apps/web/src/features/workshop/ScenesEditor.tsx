@@ -13,6 +13,7 @@ import { useEntityDraft } from './useEntityDraft.ts'
 import type { MusicData } from '../../lib/useGame.ts'
 import { idFromName } from './maps/mapTools.ts'
 import { SceneCard } from '../game/Scenes.tsx'
+import { ScriptEditor } from './ScriptEditor.tsx'
 import { EmptyState } from '../../components/EmptyState.tsx'
 import { Icon } from '../../components/Icon.tsx'
 
@@ -46,7 +47,13 @@ export function ScenesEditor({ music }: { music: MusicData | null }) {
     if (!s.title.trim()) return setMessage({ text: 'Bitte einen Titel eingeben.' })
     const sid = isNew ? idFromName(s.title, ids) : s.id
     try {
-      const data = { ...s, id: sid, ...(s.music ? {} : { music: undefined }), ...(s.note ? {} : { note: undefined }) }
+      const data = {
+        ...s,
+        id: sid,
+        ...(s.music ? {} : { music: undefined }),
+        ...(s.note ? {} : { note: undefined }),
+        ...(s.script?.length ? {} : { script: undefined }),
+      }
       await api.saveContent([{ kind: 'scenes', id: sid, data }])
       setIsNew(false)
       setId(sid)
@@ -126,6 +133,11 @@ export function ScenesEditor({ music }: { music: MusicData | null }) {
                 Notiz (nur SL)
                 <textarea rows={3} value={s.note ?? ''} onChange={(e) => setS({ ...s, note: e.target.value || undefined })} />
               </label>
+              <ScriptEditor
+                steps={s.script ?? []}
+                set={(steps) => setS({ ...s, script: steps })}
+                characters={[...current.characters.values()].map((f) => ({ id: f.id, name: f.name }))}
+              />
               {isNew ? (
                 <p className="muted">Bild nach dem ersten Speichern.</p>
               ) : (

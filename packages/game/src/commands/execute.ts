@@ -2,6 +2,7 @@
  * Commands: who may do what, and what follows from it? The result is events (with all dice rolls) or an error.
  * The server calls this; the browser may use it for previews, but the server is authoritative.
  */
+import { type ScriptStep } from '@faden/content'
 import { rollD100, rollDie, type Rng, isUnitImageKey, imageCharacter } from '@faden/shared'
 import { changeCounter, counterOf, outByCounter, outText } from '../counters.ts'
 import { chanceOf, healAmount, healingBonus, manhattan, probeChance, rollProbe } from '@faden/rules'
@@ -51,6 +52,25 @@ export function opposedWinner(a: { chance: number; roll: number; success: boolea
   if (a.success && !b.success) return 'a'
   if (!a.success) return 'b'
   return a.chance - a.roll > b.chance - b.roll ? 'a' : 'b'
+}
+
+/** The step after step `i`: an explicit target ('end' ends, an unknown ID ends), otherwise the next one down. */
+export function stepAfter(steps: ScriptStep[], i: number, explicit?: string): string | null {
+  if (explicit === 'end') return null
+  if (explicit) return steps.some((x) => x.id === explicit) ? explicit : null
+  return steps[i + 1]?.id ?? null
+}
+
+/** A roll (or a withdrawn request) that a script waits for moves it on: success/failure jump; withdrawn = go on below. */
+function scriptAfterCheck(c: Content, gameState: GameState, request: string, success: boolean | null): GameEvent[] {
+  const run = gameState.conversation?.script
+  if (!run || run.pending?.type !== 'check' || run.pending.request !== request) return []
+  const steps = c.scenes.get(run.scene)?.script ?? []
+  const i = steps.findIndex((x) => x.id === run.cursor)
+  const step = steps[i]
+  if (step?.type !== 'check') return []
+  const target = success === null ? undefined : success ? step.onSuccess : step.onFailure
+  return [{ type: 'conversation/script', script: { ...run, cursor: stepAfter(steps, i, target), pending: null } }]
 }
 
 /** The last roll of a group check adds the verdict: it succeeds if at least half of them did. */
@@ -297,7 +317,7 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
       const no = gmOnly()
       if (no) return no
       if (!gameState.checkRequests?.some((a) => a.id === b.id)) return fail('Diese Anfrage gibt es nicht mehr.')
-      return ok({ type: 'check/cancelled', id: b.id })
+      return ok({ type: 'check/cancelled', id: b.id }, ...scriptAfterCheck(c, gameState, b.id, null))
     }
     case 'open_conversation': {
       const no = gmOnly()
@@ -310,7 +330,71 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
       if (b.backdrop && !c.scenes.has(b.backdrop)) return fail('Diese Szene gibt es nicht.')
       const title = b.title.trim()
       if (!title) return fail('Bitte einen Titel angeben.')
-      return ok({ type: 'conversation/started', id: `ge${gameState.seq}`, title, backdrop: b.backdrop ?? null, participants: people, playersMaySpeak: true })
+      const steps = b.script && b.backdrop ? (c.scenes.get(b.backdrop)?.script ?? []) : []
+      if (b.script && steps.length === 0) return fail('Diese Szene hat kein Drehbuch.')
+      const missing = [...new Set(steps.map((x) => x.who).filter((w): w is string => !!w))].filter((w) => !people.includes(w))
+      if (missing.length)
+        return fail(`Im Drehbuch sprechen Figuren, die nicht im Gespräch sind: ${missing.map((m) => c.characters.get(m)?.name ?? m).join(', ')}.`)
+      return ok({
+        type: 'conversation/started',
+        id: `ge${gameState.seq}`,
+        title,
+        backdrop: b.backdrop ?? null,
+        participants: people,
+        playersMaySpeak: true,
+        ...(steps.length ? { script: { scene: b.backdrop!, cursor: steps[0]!.id, pending: null } } : {}),
+      })
+    }
+    case 'script_next': {
+      const no = gmOnly()
+      if (no) return no
+      const run = gameState.conversation?.script
+      if (!run) return fail('Es läuft kein Drehbuch.')
+      if (run.pending) return fail('Das Drehbuch wartet auf eine Antwort oder einen Wurf.')
+      const steps = c.scenes.get(run.scene)?.script ?? []
+      const i = steps.findIndex((x) => x.id === run.cursor)
+      const step = steps[i]
+      if (!step) return fail('Das Drehbuch ist zu Ende.')
+      if (step.type === 'line') {
+        return ok(
+          { type: 'conversation/line', who: step.who, text: step.text, by: null },
+          { type: 'conversation/script', script: { ...run, cursor: stepAfter(steps, i, step.next) } },
+        )
+      }
+      if (step.type === 'choice')
+        return ok({
+          type: 'conversation/script',
+          script: { ...run, cursor: step.id, pending: { type: 'choice', step: step.id, who: step.who, options: step.options.map((o) => o.text) } },
+        })
+      const request = `sk${gameState.seq}`
+      return ok(
+        {
+          type: 'check/requested',
+          request: { id: request, character: step.who, player: controllerOf(gameState, step.who), value: step.value, difficulty: step.difficulty },
+        },
+        { type: 'conversation/script', script: { ...run, cursor: step.id, pending: { type: 'check', request } } },
+      )
+    }
+    case 'script_choose': {
+      const run = gameState.conversation?.script
+      const steps = run ? (c.scenes.get(run.scene)?.script ?? []) : []
+      const i = steps.findIndex((x) => x.id === run?.cursor)
+      const step = steps[i]
+      if (!run || run.pending?.type !== 'choice' || step?.type !== 'choice') return fail('Gerade gibt es nichts zu wählen.')
+      const owner = controllerOf(gameState, step.who)
+      if (actor.role !== 'gm' && owner !== actor.id) return fail('Diese Antwort gibt der Spieler der angesprochenen Figur.')
+      const option = step.options[b.option]
+      if (!option) return fail('Diese Antwort gibt es nicht.')
+      return ok(
+        { type: 'conversation/line', who: step.who, text: option.text, by: actor.role === 'gm' ? null : actor.id },
+        { type: 'conversation/script', script: { ...run, cursor: stepAfter(steps, i, option.next), pending: null } },
+      )
+    }
+    case 'script_leave': {
+      const no = gmOnly()
+      if (no) return no
+      if (!gameState.conversation?.script) return fail('Es läuft kein Drehbuch.')
+      return ok({ type: 'conversation/script', script: null })
     }
     case 'say': {
       const talk = gameState.conversation
@@ -520,6 +604,7 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
             ...(p.note ? { note: p.note } : {}),
           },
           ...groupSummary(gameState, a, r.success),
+          ...scriptAfterCheck(c, gameState, a.id, r.success),
         )
       }
       // Free checks: players roll only for figures they control; the name comes from the content, not from the client

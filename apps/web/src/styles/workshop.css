@@ -1762,3 +1762,15 @@ button.entry:disabled:not([aria-current='true']) {
 .table-scroll {
   overflow-x: auto;
 }
+
+.script-editor {
+  display: grid;
+  gap: var(--a2);
+  margin-block: var(--a3);
+}
+.script-option {
+  display: grid;
+  gap: var(--a1);
+  padding-left: var(--a3);
+  border-left: 2px solid var(--line);
+}

@@ -179,7 +179,7 @@ export function projectContentFor(
     ...rules,
     // Players only learn about battle dialogue (E-133) once it is running
     enemies: rules.enemies.map((g) => ({ ...(g as object), dialogues: [] })),
-    scenes: shown ? [{ ...shown, note: undefined }] : [],
+    scenes: shown ? [{ ...shown, note: undefined, script: undefined }] : [],
     maps: maps
       .filter((k) => inPlay.has(k.id))
       .map((k) => mapInFog(k, revealed(k.id), needed))

@@ -33,6 +33,11 @@ export function ConversationStage({ state: gameState, me }: { state: GameState; 
   const asWho = isGm ? speaker : ((mine.includes(speaker ?? '') ? speaker : mine[0]) ?? null)
   const last = lines.at(-1)
   const nameOf = (id: string | null) => (id ? (c.characters.get(id)?.name ?? id) : 'Erzähler')
+  const run = talk.script
+  const pending = run?.pending ?? null
+  const mayAnswer = pending?.type === 'choice' && (isGm || controller(gameState, pending.who) === me.id)
+  const finished = !!run && run.cursor === null && !pending
+  const step = async (b: Parameters<typeof command>[0]) => message(await command(b))
   const send = async () => {
     const t = text.trim()
     if (!t || (!isGm && !asWho)) return
@@ -95,6 +100,37 @@ export function ConversationStage({ state: gameState, me }: { state: GameState; 
           <p className="muted">Noch nichts gesagt.</p>
         )}
       </div>
+      {run && (
+        <div className="conversation-script">
+          {pending?.type === 'choice' ? (
+            mayAnswer ? (
+              <div className="conversation-choices">
+                <span>{nameOf(pending.who)} antwortet:</span>
+                {pending.options.map((o, i) => (
+                  <button key={i} onClick={() => step({ type: 'script_choose', option: i })}>
+                    {o}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="hint">Warten auf die Antwort von {nameOf(pending.who)} …</p>
+            )
+          ) : pending?.type === 'check' ? (
+            <p className="hint">Eine Probe entscheidet, wie es weitergeht …</p>
+          ) : (
+            isGm && (
+              <button className="primary" disabled={finished} onClick={() => step({ type: 'script_next' })}>
+                {finished ? 'Drehbuch zu Ende' : 'Weiter'}
+              </button>
+            )
+          )}
+          {isGm && (
+            <button className="quiet" onClick={() => step({ type: 'script_leave' })}>
+              Drehbuch verlassen
+            </button>
+          )}
+        </div>
+      )}
       <ol className="conversation-history" ref={history} aria-label="Bisheriges Gespräch">
         {lines.slice(0, -1).map((l) => (
           <li key={l.seq}>

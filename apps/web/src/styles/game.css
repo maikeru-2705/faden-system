@@ -1823,3 +1823,16 @@ a.button {
     width: calc(100vw - 24px);
   }
 }
+
+.conversation-script {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--a2);
+}
+.conversation-choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--a2);
+}

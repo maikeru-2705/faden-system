@@ -4,7 +4,7 @@
  */
 import type { DownedState, MovementRankType, Stats, Strike, WeaponType } from '@faden/rules'
 import type { Creation, CharacterState } from './characters/rules.ts'
-import type { Announcement, Crop, UnitState, CheckRequest, Side } from './state.ts'
+import type { Announcement, ConversationScript, Crop, UnitState, CheckRequest, Side } from './state.ts'
 import { type Outcome } from './state.ts'
 import { type StatusEntry } from './statuses.ts'
 import type { Cloud } from './combat/areas.ts'
@@ -80,7 +80,16 @@ export type GameEvent =
   /** Camp (E-33, E-100): all player characters fully restored, wounds and counters gone. hp: full HP of the units on the exploration map (E-132). */
   | { type: 'camp/made'; hp?: Record<string, number> }
   /** A conversation on stage: opened, someone speaks, the settings change, closed. */
-  | { type: 'conversation/started'; id: string; title: string; backdrop: string | null; participants: string[]; playersMaySpeak: boolean }
+  | {
+      type: 'conversation/started'
+      id: string
+      title: string
+      backdrop: string | null
+      participants: string[]
+      playersMaySpeak: boolean
+      script?: ConversationScript
+    }
+  | { type: 'conversation/script'; script: ConversationScript | null }
   | { type: 'conversation/line'; who: string | null; text: string; by: string | null }
   | { type: 'conversation/settings'; playersMaySpeak: boolean }
   | { type: 'conversation/ended' }

@@ -12,6 +12,15 @@ export function ConversationControls({ state: gameState, execute }: { state: Gam
   const [title, setTitle] = useState('')
   const [backdrop, setBackdrop] = useState('')
   const [chosen, setChosen] = useState<string[]>([])
+  const [withScript, setWithScript] = useState(false)
+  const script = backdrop ? (content.scenes.get(backdrop)?.script ?? []) : []
+  const scriptPeople = [...new Set(script.map((x) => x.who).filter((w): w is string => !!w))]
+  // The people of the script have to be on stage: choose them along (up to the limit)
+  const pickScript = (on: boolean, scene = backdrop) => {
+    setWithScript(on)
+    const need = on ? [...new Set((content.scenes.get(scene)?.script ?? []).map((x) => x.who).filter((w): w is string => !!w))] : []
+    setChosen((cur) => [...new Set([...cur, ...need])].slice(0, CONVERSATION_MAX_PARTICIPANTS))
+  }
   const running = gameState.conversation
   if (running)
     return (
@@ -38,7 +47,14 @@ export function ConversationControls({ state: gameState, execute }: { state: Gam
       </label>
       <label>
         Hintergrund (eine Szene mit Bild)
-        <select value={backdrop} onChange={(e) => setBackdrop(e.target.value)}>
+        <select
+          value={backdrop}
+          onChange={(e) => {
+            setBackdrop(e.target.value)
+            if (!(content.scenes.get(e.target.value)?.script ?? []).length) setWithScript(false)
+            else if (withScript) pickScript(true, e.target.value)
+          }}
+        >
           <option value="">keiner</option>
           {scenes.map((s) => (
             <option key={s.id} value={s.id}>
@@ -47,6 +63,12 @@ export function ConversationControls({ state: gameState, execute }: { state: Gam
           ))}
         </select>
       </label>
+      {script.length > 0 && (
+        <label className="check">
+          <input type="checkbox" checked={withScript} onChange={(e) => pickScript(e.target.checked)} />
+          Drehbuch dieser Szene abspielen ({script.length} Schritte, {scriptPeople.length} Figuren)
+        </label>
+      )}
       <fieldset className="statuses-choice">
         <legend>
           Wer spricht mit? ({chosen.length}/{CONVERSATION_MAX_PARTICIPANTS})
@@ -67,7 +89,15 @@ export function ConversationControls({ state: gameState, execute }: { state: Gam
         <button
           className="primary"
           disabled={!title.trim() || chosen.length === 0}
-          onClick={() => execute({ type: 'open_conversation', title: title.trim(), participants: chosen, ...(backdrop ? { backdrop } : {}) })}
+          onClick={() =>
+            execute({
+              type: 'open_conversation',
+              title: title.trim(),
+              participants: chosen,
+              ...(backdrop ? { backdrop } : {}),
+              ...(withScript ? { script: true } : {}),
+            })
+          }
         >
           Gespräch beginnen
         </button>

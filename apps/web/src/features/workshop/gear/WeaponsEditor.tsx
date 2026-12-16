@@ -127,6 +127,16 @@ export function WeaponsEditor() {
             />
           </label>
           <label>
+            Preis im Laden (Gold, leer = unverkäuflich)
+            <input
+              type="number"
+              min={0}
+              max={99999}
+              value={w.price ?? ''}
+              onChange={(e) => set({ ...w, price: e.target.value === '' ? undefined : Math.max(0, Math.round(Number(e.target.value))) })}
+            />
+          </label>
+          <label>
             Beschreibung
             <textarea rows={3} value={w.description ?? ''} onChange={(e) => set({ ...w, description: e.target.value || undefined })} />
           </label>

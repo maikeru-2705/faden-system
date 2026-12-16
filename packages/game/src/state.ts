@@ -112,6 +112,10 @@ export interface GameState {
   scene?: { id: string; on: string[] | null } | null
   /** The conversation on stage, if any: who is in it, whether players may write, and what was said (the last 200 lines). */
   conversation?: Conversation | null
+  /** Loot waiting to be claimed (item and weapon IDs). */
+  loot?: string[]
+  /** The open shop, if any. */
+  shop?: Shop | null
   /** Bond points per pair of characters (key `a|b`, sorted). */
   bonds?: Record<string, number>
   /** Support talks (scene IDs) that have been played. */
@@ -212,6 +216,18 @@ export interface Conversation {
 
 export const CONVERSATION_MAX_PARTICIPANTS = 6
 export const CONVERSATION_MAX_LINES = 200
+
+/** A requested check (E-103): the character's player rolls it themselves. */
+export interface ShopLine {
+  item: string
+  /** Left in stock; null = unlimited. */
+  count: number | null
+}
+
+export interface Shop {
+  name: string
+  stock: ShopLine[]
+}
 
 /** A requested check (E-103): the character's player rolls it themselves. */
 export interface CheckRequest {

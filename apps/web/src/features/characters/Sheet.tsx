@@ -61,7 +61,7 @@ export function Sheet({ c, state: gameState, f, isGm, isOwner, image }: Props & 
         <div className="grow">
           <h1>{d.name}</h1>
           <p className="hint">
-            {d.classId} · Stufe {d.level} · {d.background} · {d.origin} · gespielt von {f.ownerName}
+            {d.classId} · Stufe {d.level} · {d.background} · {d.origin} · gespielt von {f.ownerName} · {f.gold ?? 0} Gold
           </p>
           {f.chapter && (
             <p className="chapter-line-row">

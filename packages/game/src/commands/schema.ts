@@ -110,6 +110,19 @@ const commands = [
   c('encounter_outcome', { kind: z.enum(['victory', 'defeat']).nullable(), reason: text(500).optional() }),
   c('make_camp', {}),
   c('open_conversation', { title: text(120), backdrop: id.optional(), participants: z.array(id).min(1).max(6), script: z.boolean().optional() }),
+  c('grant_gold', { character: id.nullable(), amount: z.number().int().min(-99999).max(99999) }),
+  c('add_loot', { items: z.array(id).min(1).max(20) }),
+  c('claim_loot', { index: z.number().int().min(0).max(99), character: id }),
+  c('open_shop', {
+    name: text(80),
+    stock: z
+      .array(z.object({ item: id, count: z.number().int().min(1).max(99).nullable().optional() }))
+      .min(1)
+      .max(40),
+  }),
+  c('close_shop', {}),
+  c('buy', { character: id, item: id }),
+  c('sell', { character: id, index: z.number().int().min(0).max(20) }),
   c('award_bond', { pair: z.tuple([id, id]), points: z.number().int().min(-50).max(50) }),
   c('script_next', {}),
   c('script_choose', { option: z.number().int().min(0).max(3) }),

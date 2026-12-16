@@ -3,6 +3,7 @@
  * The server calls this; the browser may use it for previews, but the server is authoritative.
  */
 import { bondGrowth } from '../bonds.ts'
+import { nameOfThing, priceOf, receive, rewardEvents, sellPriceOf } from '../trade.ts'
 import { type ScriptStep } from '@faden/content'
 import { rollD100, rollDie, type Rng, isUnitImageKey, imageCharacter } from '@faden/shared'
 import { changeCounter, counterOf, outByCounter, outText } from '../counters.ts'
@@ -347,6 +348,78 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
         ...(steps.length ? { script: { scene: b.backdrop!, cursor: steps[0]!.id, pending: null } } : {}),
       })
     }
+    case 'grant_gold': {
+      const no = gmOnly()
+      if (no) return no
+      if (b.amount === 0) return fail('Null Gold ändern nichts.')
+      const who = b.character === null ? Object.values(gameState.characters).filter((f) => f.status === 'released') : [gameState.characters[b.character]]
+      const people = who.filter((f): f is NonNullable<typeof f> => !!f && f.status === 'released')
+      if (people.length === 0) return fail('Diese Figur ist nicht freigegeben.')
+      return ok(...people.map((f) => ({ type: 'gold/changed' as const, character: f.id, delta: b.amount, reason: 'Spielleitung' })))
+    }
+    case 'add_loot': {
+      const no = gmOnly()
+      if (no) return no
+      if (b.items.some((i) => priceOf(c, i) === null && !c.items.has(i) && !c.weapons.has(i))) return fail('Unbekannter Gegenstand.')
+      return ok({ type: 'loot/added', items: b.items })
+    }
+    case 'claim_loot': {
+      const item = gameState.loot?.[b.index]
+      if (!item) return fail('Diese Beute gibt es nicht mehr.')
+      const f = gameState.characters[b.character]
+      if (!f || f.status !== 'released') return fail('Diese Figur ist nicht freigegeben.')
+      if (actor.role !== 'gm' && controllerOf(gameState, f.id) !== actor.id) return fail('Beute nimmst du nur für deine eigenen Figuren.')
+      return ok({ type: 'loot/taken', index: b.index }, receive(gameState, f.id, item))
+    }
+    case 'open_shop': {
+      const no = gmOnly()
+      if (no) return no
+      if (gameState.encounter) return fail('Während einer Begegnung gibt es keinen Laden.')
+      const name = b.name.trim()
+      if (!name) return fail('Bitte dem Laden einen Namen geben.')
+      const stock = b.stock.map((l) => ({ item: l.item, count: l.count ?? null }))
+      const bad = stock.find((l) => priceOf(c, l.item) === null)
+      if (bad) return fail(`${nameOfThing(c, bad.item)} hat keinen Preis und kann nicht verkauft werden.`)
+      return ok({ type: 'shop/opened', name, stock })
+    }
+    case 'close_shop': {
+      const no = gmOnly()
+      if (no) return no
+      return gameState.shop ? ok({ type: 'shop/closed' }) : fail('Es ist kein Laden offen.')
+    }
+    case 'buy': {
+      const shop = gameState.shop
+      if (!shop) return fail('Es ist kein Laden offen.')
+      const f = gameState.characters[b.character]
+      if (!f || f.status !== 'released') return fail('Diese Figur ist nicht freigegeben.')
+      if (actor.role !== 'gm' && controllerOf(gameState, f.id) !== actor.id) return fail('Du kaufst nur für deine eigenen Figuren.')
+      const line = shop.stock.find((l) => l.item === b.item)
+      if (!line || (line.count !== null && line.count <= 0)) return fail('Das gibt es hier nicht (mehr).')
+      const price = priceOf(c, b.item)
+      if (price === null) return fail('Das hat keinen Preis.')
+      if ((f.gold ?? 0) < price) return fail(`Zu wenig Gold: ${nameOfThing(c, b.item)} kostet ${price}, ${f.creation.name.split(' ')[0]} hat ${f.gold ?? 0}.`)
+      const stock = shop.stock.map((l) => (l === line && l.count !== null ? { ...l, count: l.count - 1 } : l))
+      return ok({ type: 'gold/changed', character: f.id, delta: -price, reason: `Kauf: ${nameOfThing(c, b.item)}` }, receive(gameState, f.id, b.item), {
+        type: 'shop/stock',
+        stock,
+      })
+    }
+    case 'sell': {
+      if (!gameState.shop) return fail('Es ist kein Laden offen.')
+      const f = gameState.characters[b.character]
+      if (!f || f.status !== 'released') return fail('Diese Figur ist nicht freigegeben.')
+      if (actor.role !== 'gm' && controllerOf(gameState, f.id) !== actor.id) return fail('Du verkaufst nur, was deine Figuren tragen.')
+      const item = f.inventory[b.index]
+      if (!item) return fail('Diesen Gegenstand gibt es nicht.')
+      const price = sellPriceOf(c, item)
+      if (price === null) return fail('Dafür zahlt der Laden nichts.')
+      if (c.weapons.has(item) && f.inventory.filter((x) => c.weapons.has(x)).length <= 1) return fail('Die letzte Waffe behält die Figur.')
+      const inventory = f.inventory.filter((_, i) => i !== b.index)
+      return ok(
+        { type: 'gold/changed', character: f.id, delta: price, reason: `Verkauf: ${nameOfThing(c, item)}` },
+        { type: 'character/inventory', character: f.id, inventory, konvoi: gameState.konvoi },
+      )
+    }
     case 'award_bond': {
       const no = gmOnly()
       if (no) return no
@@ -457,7 +530,7 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
     case 'end_encounter':
       return (
         gmOnly() ??
-        ok(...idleProgress(c, gameState, rng), {
+        ok(...rewardEvents(c, gameState), ...idleProgress(c, gameState, rng), {
           type: 'encounter/ended',
           ...(gameState.outcome ? { outcome: gameState.outcome.kind } : {}),
           ...outList(c, gameState),

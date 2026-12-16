@@ -4,7 +4,7 @@
  */
 import type { DownedState, MovementRankType, Stats, Strike, WeaponType } from '@faden/rules'
 import type { Creation, CharacterState } from './characters/rules.ts'
-import type { Announcement, ConversationScript, Crop, UnitState, CheckRequest, Side } from './state.ts'
+import type { Announcement, ConversationScript, ShopLine, Crop, UnitState, CheckRequest, Side } from './state.ts'
 import { type Outcome } from './state.ts'
 import { type StatusEntry } from './statuses.ts'
 import type { Cloud } from './combat/areas.ts'
@@ -79,6 +79,13 @@ export type GameEvent =
     }
   /** Camp (E-33, E-100): all player characters fully restored, wounds and counters gone. hp: full HP of the units on the exploration map (E-132). */
   | { type: 'camp/made'; hp?: Record<string, number> }
+  /** Gold of a character goes up or down. */
+  | { type: 'gold/changed'; character: string; delta: number; reason: string }
+  | { type: 'loot/added'; items: string[] }
+  | { type: 'loot/taken'; index: number }
+  | { type: 'shop/opened'; name: string; stock: ShopLine[] }
+  | { type: 'shop/stock'; stock: ShopLine[] }
+  | { type: 'shop/closed' }
   /** A pair of characters grows closer (or, with a negative GM award, further apart); `rank` when a new rank is reached. */
   | { type: 'bond/grown'; pair: [string, string]; points: number; reason: string; rank?: 'C' | 'B' | 'A' }
   /** A support talk is being played. */

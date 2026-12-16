@@ -283,6 +283,18 @@ export function describe(e: StoredEvent, s: GameState): string {
       if (ev.rank) return `Bindung ${names}: Rang ${ev.rank} erreicht!`
       return ev.reason === 'Spielleitung' ? `Bindung ${names}: ${ev.points > 0 ? '+' : ''}${ev.points} Punkte.` : ''
     }
+    case 'gold/changed':
+      return `${content.characters.get(ev.character)?.name.split(' ')[0] ?? s.characters[ev.character]?.creation.name.split(' ')[0] ?? ev.character}: ${ev.delta > 0 ? '+' : ''}${ev.delta} Gold (${ev.reason}).`
+    case 'loot/added':
+      return `Beute: ${ev.items.map((i) => content.items.get(i)?.name ?? content.weapons.get(i)?.name ?? i).join(', ')}.`
+    case 'loot/taken':
+      return ''
+    case 'shop/opened':
+      return `Der Laden „${ev.name}“ öffnet.`
+    case 'shop/stock':
+      return ''
+    case 'shop/closed':
+      return 'Der Laden schließt.'
     case 'bond/talk':
       return 'Ein Unterstützungsgespräch beginnt.'
     case 'conversation/started':

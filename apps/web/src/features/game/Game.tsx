@@ -32,6 +32,7 @@ import { PhaseBanner, EdgeHints, useEventSounds } from './Feedback.tsx'
 import { SceneDisplay } from './Scenes.tsx'
 import { CheckRequests } from './CheckRequests.tsx'
 import { RollCard } from './RollCard.tsx'
+import { TradePanel } from '../trade/TradePanel.tsx'
 import { PluginFrame, pluginsIn } from './PluginFrame.tsx'
 import { loadSounds, sfx } from '../audio/sfx.ts'
 import { EmptyState } from '../../components/EmptyState.tsx'
@@ -375,6 +376,7 @@ export function Game({
       )}
       {me && <CheckRequests state={gameState} me={me} />}
       <RollCard log={game.log} />
+      {view !== 'workshop' && me && <TradePanel state={gameState} me={me} />}
       <LevelUp log={game.log} state={gameState} />
       {dialogue.current && <CombatDialogue key={dialogue.current.seq} dialogue={dialogue.current} done={dialogue.further} />}
       <CombatScene log={game.log} state={gameState} critAnimations={game.critAnimations} paused={!!dialogue.current} shownUntil={setShownUntil} />

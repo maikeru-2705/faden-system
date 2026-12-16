@@ -3,6 +3,7 @@ import { useCommand, useNotify } from '../../../lib/gameContext.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { defaultParticipants, type Command, type MusicAction, type UnitState, type GameState } from '@faden/game'
 import type { Presence } from '../../../lib/useGame.ts'
+import { TradeControls } from './TradeControls.tsx'
 import { BondsArea } from './BondsArea.tsx'
 import { ConversationControls } from './ConversationControls.tsx'
 import { SceneControls } from './SceneControls.tsx'
@@ -23,6 +24,7 @@ const AREAS: Array<[Area, string]> = [
   ['scene', 'Szene'],
   ['conversation', 'Gespräch'],
   ['bonds', 'Bindungen'],
+  ['trade', 'Handel'],
   ['player', 'Spieler'],
 ]
 
@@ -94,6 +96,7 @@ export function GmPanel({ state: gameState, presence, selection, undo: undoStep,
       )}
       {area === 'scene' && <SceneControls state={gameState} presence={presence} execute={execute} musicCommand={musicCommand} />}
       {area === 'conversation' && <ConversationControls state={gameState} execute={execute} />}
+      {area === 'trade' && <TradeControls state={gameState} execute={execute} />}
       {area === 'bonds' && <BondsArea state={gameState} execute={execute} />}
       {area === 'player' && <PlayersArea state={gameState} presence={presence} execute={execute} links={links} setLinks={setLinks} />}
       {area === 'encounter' && (

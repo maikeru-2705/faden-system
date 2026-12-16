@@ -108,6 +108,8 @@ export const WeaponSchema = z.object({
   /** Model of the spell, like `herkunft` for abilities. */
   origin: z.string().optional(),
   description: z.string().optional(),
+  /** What it costs in a shop (gold); without a price it cannot be bought or sold. */
+  price: z.number().int().min(0).max(99999).optional(),
 })
 export type WeaponDef = z.infer<typeof WeaponSchema>
 
@@ -660,6 +662,8 @@ export const ItemSchema = z.object({
   key: z.enum(['door', 'chest', 'all']).optional(),
   /** Talisman: ability that applies while it is in the inventory (Bram's lantern). */
   ability: id.optional(),
+  /** What it costs in a shop (gold); without a price it cannot be bought or sold. */
+  price: z.number().int().min(0).max(99999).optional(),
   description: z.string(),
 })
 export type Item = z.infer<typeof ItemSchema>
@@ -743,6 +747,8 @@ export const EncounterSchema = z.object({
   difficulty: z.enum(['easy', 'medium', 'hard', 'boss', 'special']),
   /** Zone(s) of the map where the heroes start (pick one). */
   startZones: z.array(id).min(1),
+  /** Paid out when the encounter is won: gold for every character, loot into the pool. */
+  reward: z.object({ gold: z.number().int().min(0).max(99999).default(0), loot: z.array(id).max(10).default([]) }).optional(),
   enemies: z
     .array(
       z.object({

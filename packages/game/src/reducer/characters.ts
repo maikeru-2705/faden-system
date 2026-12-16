@@ -16,6 +16,7 @@ const TYPES = new Set<GameEvent['type']>([
   'character/class',
   'character/story_unlocked',
   'character/inventory',
+  'gold/changed',
   'character/learned',
   'character/equipped',
   'character/granted',
@@ -33,6 +34,7 @@ export type CharacterEvent = Extract<
       | 'character/class'
       | 'character/story_unlocked'
       | 'character/inventory'
+      | 'gold/changed'
       | 'character/learned'
       | 'character/equipped'
       | 'character/granted'
@@ -97,6 +99,8 @@ export function applyCharacterEvent(s: GameState, ev: CharacterEvent): GameState
       return withCharacter(s, ev.character, (f) => ({ ...f, classId: ev.classId, stats: ev.stats }))
     case 'character/story_unlocked':
       return withCharacter(s, ev.character, (f) => ({ ...f, storyUnlocked: [...new Set([...f.storyUnlocked, ev.classId])] }))
+    case 'gold/changed':
+      return withCharacter(s, ev.character, (f) => ({ ...f, gold: Math.max(0, Math.min(99999, (f.gold ?? 0) + ev.delta)) }))
     case 'character/inventory': {
       const next = withCharacter(s, ev.character, (f) => ({ ...f, inventory: ev.inventory }))
       return { ...next, konvoi: ev.konvoi }

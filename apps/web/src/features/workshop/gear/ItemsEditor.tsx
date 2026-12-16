@@ -74,6 +74,16 @@ export function ItemsEditor() {
             </label>
           )}
           <label>
+            Preis im Laden (Gold, leer = unverkäuflich)
+            <input
+              type="number"
+              min={0}
+              max={99999}
+              value={i.price ?? ''}
+              onChange={(e) => set({ ...i, price: e.target.value === '' ? undefined : Math.max(0, Math.round(Number(e.target.value))) })}
+            />
+          </label>
+          <label>
             Beschreibung
             <textarea rows={3} value={i.description} onChange={(e) => set({ ...i, description: e.target.value })} />
           </label>

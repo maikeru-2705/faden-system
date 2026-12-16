@@ -37,6 +37,13 @@ export type Command =
   | { type: 'encounter_outcome'; kind: 'victory' | 'defeat' | null; reason?: string }
   | { type: 'make_camp' }
   | { type: 'open_conversation'; title: string; backdrop?: string; participants: string[]; script?: boolean }
+  | { type: 'grant_gold'; character: string | null; amount: number }
+  | { type: 'add_loot'; items: string[] }
+  | { type: 'claim_loot'; index: number; character: string }
+  | { type: 'open_shop'; name: string; stock: Array<{ item: string; count?: number | null }> }
+  | { type: 'close_shop' }
+  | { type: 'buy'; character: string; item: string }
+  | { type: 'sell'; character: string; index: number }
   | { type: 'award_bond'; pair: [string, string]; points: number }
   | { type: 'script_next' }
   | { type: 'script_choose'; option: number }

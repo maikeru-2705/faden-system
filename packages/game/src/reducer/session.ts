@@ -24,6 +24,11 @@ const TYPES = new Set<GameEvent['type']>([
   'conversation/started',
   'bond/grown',
   'bond/talk',
+  'shop/closed',
+  'shop/stock',
+  'shop/opened',
+  'loot/taken',
+  'loot/added',
   'conversation/script',
   'conversation/line',
   'conversation/settings',
@@ -56,6 +61,11 @@ export type SessionEvent = Extract<
       | 'conversation/started'
       | 'bond/grown'
       | 'bond/talk'
+      | 'shop/closed'
+      | 'shop/stock'
+      | 'shop/opened'
+      | 'loot/taken'
+      | 'loot/added'
       | 'conversation/script'
       | 'conversation/line'
       | 'conversation/settings'
@@ -185,6 +195,16 @@ export function applySessionEvent(s: GameState, ev: SessionEvent): GameState {
       const key = bondKey(ev.pair[0], ev.pair[1])
       return { ...s, bonds: { ...s.bonds, [key]: Math.max(0, Math.min(BOND_MAX, (s.bonds?.[key] ?? 0) + ev.points)) } }
     }
+    case 'loot/added':
+      return { ...s, loot: [...(s.loot ?? []), ...ev.items].slice(-60) }
+    case 'loot/taken':
+      return { ...s, loot: (s.loot ?? []).filter((_, i) => i !== ev.index) }
+    case 'shop/opened':
+      return { ...s, shop: { name: ev.name, stock: ev.stock } }
+    case 'shop/stock':
+      return s.shop ? { ...s, shop: { ...s.shop, stock: ev.stock } } : s
+    case 'shop/closed':
+      return { ...s, shop: null }
     case 'bond/talk':
       return { ...s, bondTalks: [...new Set([...(s.bondTalks ?? []), ev.scene])] }
     case 'conversation/script':

@@ -1846,3 +1846,27 @@ a.button {
   paint-order: stroke;
   pointer-events: none;
 }
+
+/* Loot and shop (features/trade) */
+.trade-chip {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 43;
+  box-shadow: var(--shadow);
+}
+.trade-body {
+  display: grid;
+  gap: var(--a3);
+}
+.trade-gold {
+  margin: 0;
+  font-size: var(--fs-4);
+}
+.stock-count {
+  width: 5em;
+  margin-left: var(--a2);
+}
+.trade-dialog {
+  min-width: min(480px, 92vw);
+}

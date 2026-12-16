@@ -18,6 +18,7 @@ import { widthOf, heightOf, onField, type Tile } from '../maps/mapTools.ts'
 import { tileAt } from '../maps/pointer.ts'
 import { inFormField, useKeyLayer } from '../../../hooks/useKeyLayer.ts'
 import { VictoryEditor } from './VictoryEditor.tsx'
+import { RewardEditor } from './RewardEditor.tsx'
 import { EncounterDelete } from './EncounterForms.tsx'
 import { QuickEncounter } from './QuickEncounter.tsx'
 import { ReinforcementList } from './EnemyFields.tsx'
@@ -233,6 +234,7 @@ export function EncounterEditor({ startInGame, music, state: gameState }: { star
 
                   <ReinforcementList b={b} change={change} />
                   <VictoryEditor b={b} change={change} />
+                  <RewardEditor b={b} change={change} />
 
                   <BriefingAndMusic b={b} music={music} change={change} />
                   <GmNotes b={b} change={change}>

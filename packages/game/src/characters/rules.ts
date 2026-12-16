@@ -71,6 +71,8 @@ export interface CharacterState {
   inventory: string[]
   /** Remaining charges of the items (healing potion, lockpick …). */
   charges?: Record<string, number>
+  /** Gold the character carries. Missing: 0. */
+  gold?: number
   /** Master classes the GM has released via a story condition (02 §3). */
   storyUnlocked: string[]
   /** State since the last camp (E-100). Missing: everything full. */

@@ -1,6 +1,6 @@
 /** Game master tools: invitations, assignment, encounters, phases, interventions. */
 import { useCommand, useNotify } from '../../../lib/gameContext.tsx'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { defaultParticipants, type Command, type MusicAction, type UnitState, type GameState } from '@faden/game'
 import type { Presence } from '../../../lib/useGame.ts'
 import { SceneControls } from './SceneControls.tsx'
@@ -10,8 +10,8 @@ import { PlayersArea } from './PlayersArea.tsx'
 import { EncounterArea, firstEncounter, type EncounterChoice } from './EncounterArea.tsx'
 import { InterveneArea } from './InterveneArea.tsx'
 import { contentFor } from '../../../lib/content.ts'
-
-type Area = 'round' | 'exploration' | 'intervene' | 'encounter' | 'scene' | 'player'
+import { currentCampaign } from '../../../lib/api.ts'
+import { gmAreaOf, gmPath, navigate, useCampaignRoute, type GmArea as Area } from '../../../lib/router.ts'
 
 const AREAS: Array<[Area, string]> = [
   ['round', 'Runde'],
@@ -47,14 +47,25 @@ export function GmPanel({ state: gameState, presence, selection, undo: undoStep,
   const participants = (participantChoice ?? defaultParticipants(c, gameState)).filter((id) => c.characters.has(id))
 
   // Subtabs (E-88): during the round "Runde" first, otherwise "Begegnung" or "Spieler" as long as nobody is invited
-  const [area, setArea] = useState<Area>(() =>
-    gameState.encounter ? 'round' : gameState.exploration ? 'exploration' : presence.player.length ? 'encounter' : 'player',
-  )
+  // The area is part of the address (/c/<id>/spiel/sl/<area>); without one the fitting area is shown and written there
+  const fitting: Area = gameState.encounter ? 'round' : gameState.exploration ? 'exploration' : presence.player.length ? 'encounter' : 'player'
+  const route = useCampaignRoute()
+  const area = gmAreaOf(route?.entry ?? null) ?? fitting
+  const goTo = (next: Area, replace = false) => navigate(gmPath(currentCampaign().id, next), { replace })
+  const setArea = (next: Area) => goTo(next)
   const explorationRunning = !!gameState.exploration
+  const encounterRunning = !!gameState.encounter
+  const mounted = useRef(false)
   useEffect(() => {
-    if (gameState.encounter) setArea('round')
-    else if (explorationRunning) setArea('exploration')
-  }, [gameState.encounter, explorationRunning])
+    // A fight or exploration that starts or ends moves the panel to its area (not on the first render: the address wins)
+    if (!mounted.current) {
+      mounted.current = true
+      return
+    }
+    if (encounterRunning) goTo('round', true)
+    else if (explorationRunning) goTo('exploration', true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [encounterRunning, explorationRunning])
 
   const execute = async (x: Command) => message(await command(x))
 

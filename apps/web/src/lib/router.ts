@@ -29,22 +29,39 @@ const viewOf = (segment: string | undefined): View | null => entries(VIEW_SEGMEN
 export interface CampaignRoute {
   id: string
   view: View
-  /** Second segment: the Werkstatt area, later perhaps the Spielleitung tab. */
+  /** Second segment: the Werkstatt area, or "sl" for the Spielleitung tab beside the board. */
   sub: string | null
+  /** Third segment: the Spielleitung area (/spiel/sl/<area>). */
+  entry: string | null
 }
 
 /** Reads /c/<id>[/<view>[/<sub>]]; null for any other address. An unknown view counts as the game. */
 export function parseCampaignPath(path: string): CampaignRoute | null {
-  const m = path.match(/^\/c\/([A-Za-z0-9_-]{1,40})(?:\/([^/]+))?(?:\/([^/]+))?\/?$/)
+  const m = path.match(/^\/c\/([A-Za-z0-9_-]{1,40})(?:\/([^/]+))?(?:\/([^/]+))?(?:\/([^/]+))?\/?$/)
   if (!m) return null
   const view = viewOf(m[2])
-  if (!view) return { id: m[1]!, view: 'game', sub: null }
-  return { id: m[1]!, view, sub: m[3] ?? null }
+  if (!view) return { id: m[1]!, view: 'game', sub: null, entry: null }
+  return { id: m[1]!, view, sub: m[3] ?? null, entry: m[4] ?? null }
 }
 
-export function buildCampaignPath(id: string, view: View, sub?: string | null): string {
-  return `/c/${encodeURIComponent(id)}/${VIEW_SEGMENT[view]}${sub ? `/${sub}` : ''}`
+export function buildCampaignPath(id: string, view: View, sub?: string | null, entry?: string | null): string {
+  return `/c/${encodeURIComponent(id)}/${VIEW_SEGMENT[view]}${sub ? `/${sub}` : ''}${sub && entry ? `/${entry}` : ''}`
 }
+
+export type GmArea = 'round' | 'exploration' | 'intervene' | 'encounter' | 'scene' | 'player'
+const GM_SEGMENT: Record<GmArea, string> = {
+  round: 'runde',
+  exploration: 'erkundung',
+  intervene: 'eingreifen',
+  encounter: 'begegnung',
+  scene: 'szene',
+  player: 'spieler',
+}
+/** The Spielleitung tab beside the board; without an area the panel picks the one that fits the game. */
+export const GM_SUB = 'sl'
+export const gmPath = (id: string, area?: GmArea) => buildCampaignPath(id, 'game', GM_SUB, area ? GM_SEGMENT[area] : null)
+/** The Spielleitung area named by an entry segment; null when missing or unknown. */
+export const gmAreaOf = (entry: string | null): GmArea | null => entries(GM_SEGMENT).find(([, s]) => s === entry)?.[0] ?? null
 
 export const workshopPath = (id: string, area: WorkshopArea) => buildCampaignPath(id, 'workshop', AREA_SEGMENT[area])
 /** The Werkstatt area named by a sub segment; the first one when it is missing or unknown. */

@@ -6,8 +6,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { manhattan } from '@faden/rules'
 import { attackRange, threat, moveRange, exploredFree, explorationRange, staffRange, canAct, range, type UnitState } from '@faden/game'
-import { inCampaign } from '../../lib/api.ts'
-import type { View } from '../../lib/router.ts'
+import { currentCampaign, inCampaign } from '../../lib/api.ts'
+import { buildCampaignPath, GM_SUB, gmPath, navigate, useCampaignRoute, type View } from '../../lib/router.ts'
 import { Tabs } from '../../components/Tabs.tsx'
 import { UnitPanel } from './UnitPanel.tsx'
 import { UnitDetails } from './unitDetails/UnitDetails.tsx'
@@ -68,6 +68,19 @@ export function Game({
   const [placing, setPlacingRaw] = useState<{ f: (x: number, y: number) => void } | null>(null)
   const setPlacing = useCallback((f: ((x: number, y: number) => void) | null) => setPlacingRaw(f ? { f } : null), [])
   const [tab, setTab] = useState<Tab>('unit')
+  // The Spielleitung tab lives in the address (/c/<id>/spiel/sl/<area>): Back and reload keep it
+  const route = useCampaignRoute()
+  const gmAddress = view === 'game' && route?.sub === GM_SUB
+  const pickTab = (next: Tab) => {
+    setTab(next)
+    const id = currentCampaign().id
+    if (next === 'gm') navigate(gmPath(id))
+    else if (gmAddress) navigate(buildCampaignPath(id, 'game'))
+  }
+  useEffect(() => {
+    if (gmAddress && me?.role === 'gm') setTab('gm')
+    else if (view === 'game') setTab((t) => (t === 'gm' ? 'unit' : t))
+  }, [gmAddress, view, me?.role])
   const [menuOpen, setMenuOpen] = useState(false)
   const [mode, setMode] = useState<MenuMode>('menu')
   const [preview, setPreview] = useState<string[] | null>(null)
@@ -427,7 +440,7 @@ export function Game({
                 ...frames.map(({ p }) => ({ id: `plugin:${p.id}` as const, label: p.name })),
               ]}
               value={tab}
-              onChange={setTab}
+              onChange={pickTab}
             />
             {frame && viewer && <PluginFrame plugin={frame.p} slot={frame.slot} state={gameState} viewer={viewer} />}
             {tab === 'unit' &&

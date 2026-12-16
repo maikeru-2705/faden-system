@@ -3,6 +3,7 @@
  * the reducer is pure and deterministic so that server and browser have the same state.
  */
 import type { DownedState, MovementRankType, Stats, Strike, WeaponType } from '@faden/rules'
+import type { Chapter } from './chapters.ts'
 import type { ChronicleDraft, ChronicleEntry, ChroniclePatch } from './chronicle.ts'
 import type { Creation, CharacterState } from './characters/rules.ts'
 import type { Announcement, ConversationScript, ShopLine, Crop, UnitState, CheckRequest, Side } from './state.ts'
@@ -81,6 +82,7 @@ export type GameEvent =
   /** Camp (E-33, E-100): all player characters fully restored, wounds and counters gone. hp: full HP of the units on the exploration map (E-132). */
   | { type: 'camp/made'; hp?: Record<string, number> }
   | { type: 'camp/broken' }
+  | { type: 'chapters/changed'; chapters: Chapter[] }
   | { type: 'chronicle/added'; entry: ChronicleEntry }
   | { type: 'chronicle/edited'; id: string; patch: ChroniclePatch }
   | { type: 'chronicle/removed'; id: string }

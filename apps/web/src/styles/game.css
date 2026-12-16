@@ -1916,3 +1916,11 @@ a.button {
 .badge.quest-failed {
   color: var(--bad, #d9605a);
 }
+
+/* Chapters and run sheet (features/game/gm/ChaptersArea) */
+.chapter.done {
+  opacity: 0.7;
+}
+.run-sheet li {
+  padding: var(--a1) 0;
+}

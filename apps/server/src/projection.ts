@@ -50,7 +50,7 @@ export function projectStateFor(viewer: Viewer, gameState: GameState, content: C
   for (const [id, u] of Object.entries(gameState.units)) if (unitVisible(u, hidden)) units[id] = u
   const characters: GameState['characters'] = {}
   for (const [id, f] of Object.entries(gameState.characters)) if (characterVisible(viewer, f)) characters[id] = f
-  const { chronicleDrafts: _drafts, ...rest } = gameState
+  const { chronicleDrafts: _drafts, chapters: _chapters, ...rest } = gameState
   // Hidden chronicle entries and the GM's drafts stay with the GM
   return { ...rest, units, characters, ...(gameState.chronicle ? { chronicle: gameState.chronicle.filter((e) => !e.hidden) } : {}) }
 }
@@ -86,6 +86,7 @@ export function projectEventFor(viewer: Viewer, e: StoredEvent, gameState: GameS
       if (!changes.length && !ev.messages.length && !ev.from) return null
       return changes.length === ev.changes.length ? e : { ...e, event: { ...ev, changes } }
     }
+    case 'chapters/changed':
     case 'chronicle/drafted':
     case 'chronicle/draft_gone':
       return null

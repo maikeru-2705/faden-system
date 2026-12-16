@@ -2,6 +2,7 @@
  * Every command a client can send; the server checks each with commands/schema.ts.
  */
 import { type Difficulty } from '@faden/rules'
+import type { Chapter } from '../chapters.ts'
 import type { ChronicleKind, ChroniclePatch, QuestState } from '../chronicle.ts'
 import { type GameEvent } from '../events.ts'
 import { type Crop } from '../state.ts'
@@ -39,6 +40,8 @@ export type Command =
   | { type: 'make_camp' }
   | { type: 'break_camp' }
   | { type: 'open_conversation'; title: string; backdrop?: string; participants: string[]; script?: boolean }
+  | { type: 'chapters_set'; chapters: Chapter[] }
+  | { type: 'chapter_finish'; id: string }
   | { type: 'chronicle_add'; kind: ChronicleKind; title: string; text: string; when: string; hidden?: boolean; quest?: QuestState }
   | { type: 'chronicle_edit'; id: string; patch: ChroniclePatch }
   | { type: 'chronicle_remove'; id: string }

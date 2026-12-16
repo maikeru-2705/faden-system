@@ -7,6 +7,7 @@ import { useImages } from '../../lib/gameContext.tsx'
 import { buildCampaignPath, gmPath, navigate, workshopPath } from '../../lib/router.ts'
 import type { Presence } from '../../lib/useGame.ts'
 import { checklist, nextStep, type StepTarget } from './checklist.ts'
+import { NextSteps } from './NextSteps.tsx'
 import { ChronicleCard } from '../chronicle/ChronicleBook.tsx'
 import { Icon } from '../../components/Icon.tsx'
 
@@ -38,6 +39,7 @@ export function CampaignHome({ state, me, presence }: Props) {
           </button>
         </section>
       )}
+      {me.role === 'gm' && <NextSteps state={state} campaignId={campaign.id} />}
       <ChronicleCard
         state={state}
         extra={

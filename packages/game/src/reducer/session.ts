@@ -25,6 +25,7 @@ const TYPES = new Set<GameEvent['type']>([
   'conversation/started',
   'bond/grown',
   'bond/talk',
+  'chapters/changed',
   'chronicle/draft_gone',
   'chronicle/drafted',
   'chronicle/removed',
@@ -68,6 +69,7 @@ export type SessionEvent = Extract<
       | 'conversation/started'
       | 'bond/grown'
       | 'bond/talk'
+      | 'chapters/changed'
       | 'chronicle/draft_gone'
       | 'chronicle/drafted'
       | 'chronicle/removed'
@@ -226,6 +228,8 @@ export function applySessionEvent(s: GameState, ev: SessionEvent): GameState {
       return s.shop ? { ...s, shop: { ...s.shop, stock: ev.stock } } : s
     case 'shop/closed':
       return { ...s, shop: null }
+    case 'chapters/changed':
+      return { ...s, chapters: ev.chapters }
     case 'chronicle/added':
       return { ...s, chronicle: [...(s.chronicle ?? []), ev.entry].slice(-CHRONICLE_MAX) }
     case 'chronicle/edited':

@@ -178,3 +178,11 @@ describe('chronicle for players', () => {
     expect(projectEventFor(player, stored({ type: 'chronicle/drafted', draft: state.chronicleDrafts[0]! }), state, content)).toBeNull()
   })
 })
+
+describe('chapters for players', () => {
+  it('the run sheet stays with the GM', () => {
+    const state = { ...emptyState(), chapters: [{ id: 'k', title: 'Geheim', summary: '', items: [], done: false }] }
+    expect(projectStateFor({ role: 'player', id: 'p1' }, state, loadCoreContent()).chapters).toBeUndefined()
+    expect(projectStateFor({ role: 'gm', id: null }, state, loadCoreContent()).chapters).toHaveLength(1)
+  })
+})

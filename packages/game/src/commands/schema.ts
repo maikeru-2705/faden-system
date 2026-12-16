@@ -113,6 +113,22 @@ const commands = [
   c('make_camp', {}),
   c('break_camp', {}),
   c('open_conversation', { title: text(120), backdrop: id.optional(), participants: z.array(id).min(1).max(6), script: z.boolean().optional() }),
+  c('chapters_set', {
+    chapters: z
+      .array(
+        z.object({
+          id,
+          title: text(120),
+          summary: text(2000),
+          done: z.boolean(),
+          items: z
+            .array(z.object({ id, kind: z.enum(['scene', 'encounter', 'conversation', 'note']), ref: id.optional(), label: text(160), done: z.boolean() }))
+            .max(60),
+        }),
+      )
+      .max(40),
+  }),
+  c('chapter_finish', { id }),
   c('chronicle_add', { kind: kindEnum, title: text(120), text: text(4000), when: text(60), hidden: z.boolean().optional(), quest: questEnum.optional() }),
   c('chronicle_edit', {
     id,

@@ -349,6 +349,26 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
         ...(steps.length ? { script: { scene: b.backdrop!, cursor: steps[0]!.id, pending: null } } : {}),
       })
     }
+    case 'chapters_set': {
+      const no = gmOnly()
+      if (no) return no
+      if (b.chapters.some((x) => !x.title.trim())) return fail('Jedes Kapitel braucht einen Titel.')
+      return ok({ type: 'chapters/changed', chapters: b.chapters })
+    }
+    case 'chapter_finish': {
+      const no = gmOnly()
+      if (no) return no
+      const ch = gameState.chapters?.find((x) => x.id === b.id)
+      if (!ch) return fail('Dieses Kapitel gibt es nicht.')
+      if (ch.done) return fail('Das Kapitel ist schon abgeschlossen.')
+      return ok(
+        { type: 'chapters/changed', chapters: gameState.chapters!.map((x) => (x.id === b.id ? { ...x, done: true } : x)) },
+        {
+          type: 'chronicle/drafted',
+          draft: { id: `cd${gameState.seq}`, kind: 'event', title: `${ch.title}: abgeschlossen`, text: ch.summary, when: ch.title },
+        },
+      )
+    }
     case 'chronicle_add': {
       const no = gmOnly()
       if (no) return no

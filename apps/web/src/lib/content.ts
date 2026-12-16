@@ -283,6 +283,8 @@ export function describe(e: StoredEvent, s: GameState): string {
       if (ev.rank) return `Bindung ${names}: Rang ${ev.rank} erreicht!`
       return ev.reason === 'Spielleitung' ? `Bindung ${names}: ${ev.points > 0 ? '+' : ''}${ev.points} Punkte.` : ''
     }
+    case 'chapters/changed':
+      return ''
     case 'chronicle/added':
       return `Chronik: ${ev.entry.kind === 'quest' ? 'neuer Auftrag' : 'neuer Eintrag'} „${ev.entry.title}“.`
     case 'chronicle/edited': {

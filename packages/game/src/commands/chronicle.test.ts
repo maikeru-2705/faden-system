@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { seededRng } from '@faden/shared'
 import { loadContentFiles } from '@faden/content/contentFiles'
 import { coreData, loadContent, withOwnContent } from '@faden/content'
-import { apply, executeCommand, emptyState, encounterDraft } from '../index.ts'
+import { apply, executeCommand, emptyState, encounterDraft, nextUp } from '../index.ts'
 import { type Actor } from '../result.ts'
 import { type Command } from './types.ts'
 
@@ -76,5 +76,28 @@ describe('chronicle', () => {
     t.set(apply(t.state, events[0]!))
     expect(t.run(GM, { type: 'chronicle_discard', draft: t.state.chronicleDrafts![0]!.id }).ok).toBe(true)
     expect(t.state.chronicleDrafts).toEqual([])
+  })
+})
+
+describe('chapters', () => {
+  const chapter = {
+    id: 'k1',
+    title: 'Das Dorf',
+    summary: 'Ankunft und Streit.',
+    done: false,
+    items: [{ id: 'i1', kind: 'note' as const, label: 'Wirt treffen', done: false }],
+  }
+  it('only the GM plans; finishing a chapter marks it and suggests a chronicle draft; players never see chapters', () => {
+    const t = table()
+    expect(t.run(PIA, { type: 'chapters_set', chapters: [chapter] })).toMatchObject({ ok: false })
+    expect(t.run(GM, { type: 'chapters_set', chapters: [{ ...chapter, title: ' ' }] })).toMatchObject({ ok: false })
+    expect(t.run(GM, { type: 'chapters_set', chapters: [chapter] }).ok).toBe(true)
+    expect(nextUp(t.state.chapters)).toMatchObject({ chapter: { id: 'k1' }, item: { id: 'i1' } })
+    expect(t.run(GM, { type: 'chapter_finish', id: 'nope' })).toMatchObject({ ok: false })
+    expect(t.run(GM, { type: 'chapter_finish', id: 'k1' }).ok).toBe(true)
+    expect(t.state.chapters![0]!.done).toBe(true)
+    expect(t.state.chronicleDrafts![0]).toMatchObject({ title: 'Das Dorf: abgeschlossen', text: 'Ankunft und Streit.' })
+    expect(nextUp(t.state.chapters)).toBeNull()
+    expect(t.run(GM, { type: 'chapter_finish', id: 'k1' })).toMatchObject({ ok: false })
   })
 })

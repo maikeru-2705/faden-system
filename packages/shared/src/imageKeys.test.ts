@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { UPLOAD_KEY, imageCharacter, isUnitImageKey, unitImageKey } from './imageKeys.ts'
+import { CAMPAIGN_COVER_KEY, UPLOAD_KEY, imageCharacter, isUnitImageKey, unitImageKey } from './imageKeys.ts'
 
 describe('image keys', () => {
   it('portraits, close-ups and dialogue crops of a character name that character', () => {
@@ -14,5 +14,12 @@ describe('image keys', () => {
   it('dialogue crops cannot be uploaded as files', () => {
     expect(UPLOAD_KEY.test('krit_figur_ysolde')).toBe(true)
     expect(UPLOAD_KEY.test('gespraech_figur_ysolde')).toBe(false)
+  })
+})
+
+describe('campaign cover key', () => {
+  it('can be uploaded, as exactly this key', () => {
+    expect(UPLOAD_KEY.test(CAMPAIGN_COVER_KEY)).toBe(true)
+    expect(UPLOAD_KEY.test(`${CAMPAIGN_COVER_KEY}_x`)).toBe(false)
   })
 })

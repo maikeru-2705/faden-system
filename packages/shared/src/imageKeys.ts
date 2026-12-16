@@ -7,8 +7,11 @@
 export const ID_MAX_LENGTH = 60
 const ID = `[a-z0-9_]{1,${ID_MAX_LENGTH}}`
 
+/** The cover picture of a campaign (shown on its card in the overview). */
+export const CAMPAIGN_COVER_KEY = 'kampagne_cover'
+
 /** Keys that can be uploaded: portraits, close-ups for crit cut-ins (krit_), map and scene images. */
-export const UPLOAD_KEY = new RegExp(`^(krit_figur|krit_gegner|figur|gegner|karte|szene)_${ID}$`)
+export const UPLOAD_KEY = new RegExp(`^(?:(?:krit_figur|krit_gegner|figur|gegner|karte|szene)_${ID}|${CAMPAIGN_COVER_KEY})$`)
 
 export const characterImageKey = (id: string) => `figur_${id}`
 export const enemyImageKey = (template: string) => `gegner_${template}`

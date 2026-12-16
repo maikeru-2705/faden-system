@@ -1,5 +1,6 @@
 /** The overview after login: one's campaigns (lead / play), a new campaign, account and admin tools. */
 import { useEffect, useState } from 'react'
+import { CAMPAIGN_COVER_KEY } from '@faden/shared'
 import { platform, type CampaignEntry, type Session } from '../../lib/api.ts'
 import { Section } from '../../components/Section.tsx'
 import { Help } from '../../components/Help.tsx'
@@ -87,12 +88,25 @@ export function Lobby({ session, starter, notice }: { session: Session; starter:
   )
 }
 
+/** The cover picture of a campaign card; a colour gradient from the name when there is none. */
+function CampaignCover({ id, name }: { id: string; name: string }) {
+  const [missing, setMissing] = useState(false)
+  const [loaded] = useState(() => Date.now())
+  const hue = [...name].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 360, 0)
+  return (
+    <span className="campaign-cover" style={{ background: `linear-gradient(135deg, hsl(${hue} 40% 22%), hsl(${(hue + 50) % 360} 45% 12%))` }}>
+      {!missing && <img src={`/api/c/${encodeURIComponent(id)}/images/${CAMPAIGN_COVER_KEY}?v=${loaded}`} alt="" onError={() => setMissing(true)} />}
+    </span>
+  )
+}
+
 function CampaignList({ list, setArchived }: { list: CampaignEntry[]; setArchived?: (c: CampaignEntry, archived: boolean) => void }) {
   return (
     <ul className="campaign-list">
       {list.map((c) => (
         <li key={c.id} className={`campaign-card${c.archived ? ' archived' : ''}`}>
           <button className="campaign-open" onClick={() => open(c)}>
+            <CampaignCover id={c.id} name={c.name} />
             <strong>{c.name}</strong>
             {c.description && <span className="muted">{c.description}</span>}
             <span className={`badge ${c.role === 'gm' ? 'gold' : 'player'}`}>{c.role === 'gm' ? 'Spielleitung' : 'Spieler'}</span>

@@ -1,5 +1,6 @@
 /** "Begegnung" area of the GM panel: chapter state and camp, choosing and starting an encounter with its participants. */
 import { defaultParticipants, WOUND_LIMIT, type Command, type GameState } from '@faden/game'
+import { ConfirmButton } from '../../../components/ConfirmButton.tsx'
 import { content, contentFor } from '../../../lib/content.ts'
 import { Help } from '../../../components/Help.tsx'
 
@@ -142,18 +143,39 @@ export function EncounterArea({
             <input type="checkbox" checked={withDeployment} onChange={(e) => setWithDeployment(e.target.checked)} /> Aufstellung vor dem Kampf
           </label>
           {gameState.exploration && <p className="hint">Während der Erkundung beginnt der Kampf auf der Karte: Reiter „Erkundung“, „Kampf hier beginnen“.</p>}
-          <button
-            className="primary"
-            disabled={!!gameState.exploration}
-            onClick={() => execute({ type: 'start_encounter', encounter, startZone: zone, participants, deployment: withDeployment })}
-          >
-            {gameState.encounter ? 'Neu starten' : 'Starten'}
-          </button>
-          {gameState.encounter && (
-            <button title="Abrupt beenden, ohne Sieg oder Niederlage" onClick={() => execute({ type: 'end_encounter' })}>
-              {gameState.outcome ? 'Abschließen' : gameState.exploration ? 'Kampf abbrechen' : 'Abbrechen'}
+          {gameState.encounter ? (
+            <ConfirmButton
+              className="primary"
+              confirmLabel="Wirklich neu starten?"
+              disabled={!!gameState.exploration}
+              onConfirm={() => execute({ type: 'start_encounter', encounter, startZone: zone, participants, deployment: withDeployment })}
+            >
+              Neu starten
+            </ConfirmButton>
+          ) : (
+            <button
+              className="primary"
+              disabled={!!gameState.exploration}
+              onClick={() => execute({ type: 'start_encounter', encounter, startZone: zone, participants, deployment: withDeployment })}
+            >
+              Starten
             </button>
           )}
+          {gameState.encounter &&
+            (gameState.outcome ? (
+              <button title="Abrupt beenden, ohne Sieg oder Niederlage" onClick={() => execute({ type: 'end_encounter' })}>
+                Abschließen
+              </button>
+            ) : (
+              <ConfirmButton
+                className=""
+                confirmLabel={gameState.exploration ? 'Kampf wirklich abbrechen?' : 'Wirklich abbrechen?'}
+                title="Abrupt beenden, ohne Sieg oder Niederlage"
+                onConfirm={() => execute({ type: 'end_encounter' })}
+              >
+                {gameState.exploration ? 'Kampf abbrechen' : 'Abbrechen'}
+              </ConfirmButton>
+            ))}
         </div>
       </section>
     </>

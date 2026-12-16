@@ -3,6 +3,8 @@
  * IDs with “eigen_”. Built-in ones can only be viewed and copied. The GM grants them on the character sheet.
  */
 import { useEffect, useMemo, useState } from 'react'
+import { ConfirmButton } from '../../../components/ConfirmButton.tsx'
+import { Tabs } from '../../../components/Tabs.tsx'
 import { OWN_PREFIX, type Ability, type CombatArtDef } from '@faden/content'
 import { api } from '../../../lib/api.ts'
 import { content } from '../../../lib/content.ts'
@@ -109,14 +111,14 @@ export function AbilitiesEditor({ contentVersion }: { contentVersion: number }) 
   return (
     <main className="stage abilities-workshop">
       <section className="panel abilities-list">
-        <div role="tablist" className="tab">
-          <button role="tab" aria-selected={kind === 'abilities'} onClick={() => switchKind('abilities')}>
-            Fähigkeiten
-          </button>
-          <button role="tab" aria-selected={kind === 'combatArts'} onClick={() => switchKind('combatArts')}>
-            Kampftechniken
-          </button>
-        </div>
+        <Tabs
+          items={[
+            { id: 'abilities', label: 'Fähigkeiten' },
+            { id: 'combatArts', label: 'Kampftechniken' },
+          ]}
+          value={kind}
+          onChange={switchKind}
+        />
         <div className="ability-search">
           <input type="search" placeholder="Name oder Regeltext suchen …" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Suchen" />
           <select value={group ?? ''} onChange={(e) => setGroup(e.target.value || null)} aria-label="Gruppe">
@@ -205,11 +207,7 @@ export function AbilitiesEditor({ contentVersion }: { contentVersion: number }) 
             <fieldset disabled={!own} className="ability-form">
               {kind === 'abilities' ? <AbilityForm f={f} setF={setF} /> : <ArtForm k={k} setK={setK} />}
             </fieldset>
-            {own && !isNew && (
-              <button className="quiet danger" onClick={remove}>
-                Löschen
-              </button>
-            )}
+            {own && !isNew && <ConfirmButton onConfirm={() => void remove()}>Löschen</ConfirmButton>}
           </section>
         )}
       </aside>

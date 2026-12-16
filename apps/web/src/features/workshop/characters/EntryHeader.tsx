@@ -1,5 +1,7 @@
 /** Head of an entry in the characters view: kind, name, save/discard/copy/delete, section tabs; and the live validation list. */
 import { NoteLinkButton } from '../../vault/VaultPicker.tsx'
+import { ConfirmButton } from '../../../components/ConfirmButton.tsx'
+import { Tabs } from '../../../components/Tabs.tsx'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { ENEMY_ROLE_LABEL, type Category, type Character, type Enemy } from '@faden/content'
 import { content } from '../../../lib/content.ts'
@@ -75,18 +77,25 @@ export function EntryHeader({
         {!isNew && <NoteLinkButton kind={kind} id={current.id} name={current.name} />}
         {!isNew && <EntryMenu disabled={changed} copyItem={copyItem} remove={remove} />}
       </div>
-      <div role="tablist" className="tab section-tab" aria-label="Abschnitte">
-        {sections.map((a) => (
-          <button key={a.id} role="tab" aria-selected={shown === a.id} onClick={() => setCurrentSection(a.id)}>
-            {a.name}
-            {problemSections.has(a.id) && (
-              <span className="problem-dot" title="Hier passt noch etwas nicht" aria-label="Problem">
-                !
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        className="section-tab"
+        label="Abschnitte"
+        items={sections.map((a) => ({
+          id: a.id,
+          label: (
+            <>
+              {a.name}
+              {problemSections.has(a.id) && (
+                <span className="problem-dot" title="Hier passt noch etwas nicht" aria-label="Problem">
+                  !
+                </span>
+              )}
+            </>
+          ),
+        }))}
+        value={shown}
+        onChange={setCurrentSection}
+      />
     </header>
   )
 }
@@ -132,17 +141,15 @@ function EntryMenu({ disabled, copyItem, remove }: { disabled: boolean; copyItem
           >
             Kopieren
           </button>
-          <button
-            role="menuitem"
-            className="quiet danger"
+          <ConfirmButton
             title="Nicht, solange eine Begegnung sie nutzt oder ein Spieler sie spielt"
-            onClick={() => {
+            onConfirm={() => {
               setOpen(false)
               remove()
             }}
           >
             <Icon name="delete" /> Löschen
-          </button>
+          </ConfirmButton>
         </div>
       )}
     </div>

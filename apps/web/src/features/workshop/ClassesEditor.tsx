@@ -4,6 +4,7 @@
  * while a character is in the class; the mastery ability is learned with enough class EP and works in any class.
  */
 import { useEffect, useMemo, useState } from 'react'
+import { ConfirmButton } from '../../components/ConfirmButton.tsx'
 import { CLASS_TIER_LABEL, CLASS_TIERS, MENTAL_LABEL, OWN_PREFIX, WEAPON_TYPE_LABEL, type CharClass } from '@faden/content'
 import { MENTAL_KEYS, MOVEMENT_TYPES, STAT_KEYS, WEAPON_TYPES, type WeaponType } from '@faden/rules'
 import { api } from '../../lib/api.ts'
@@ -408,9 +409,9 @@ export function ClassesEditor({ contentVersion }: { contentVersion: number }) {
               </fieldset>
             </div>
             {!isNew && (overridden || !builtIn) && (
-              <button className="quiet danger" onClick={remove}>
+              <ConfirmButton confirmLabel={builtIn ? 'Wirklich zurücksetzen?' : 'Wirklich löschen?'} onConfirm={() => void remove()}>
                 {builtIn ? 'Zurücksetzen' : 'Löschen'}
-              </button>
+              </ConfirmButton>
             )}
           </section>
         )}

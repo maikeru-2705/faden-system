@@ -1,5 +1,6 @@
 /** Workshop: prepare scenes and handouts (E-102). Stored in the database (E-141), images in daten/bilder/. */
 import { VaultImageButton } from '../vault/VaultPicker.tsx'
+import { ConfirmButton } from '../../components/ConfirmButton.tsx'
 import { useImages } from '../../lib/gameContext.tsx'
 import { useEffect, useMemo, useState } from 'react'
 import type { Scene } from '@faden/content'
@@ -167,9 +168,8 @@ export function ScenesEditor({ contentVersion, music }: { contentVersion: number
               </div>
             )}
             {!isNew && (
-              <button
-                className="quiet danger"
-                onClick={async () => {
+              <ConfirmButton
+                onConfirm={async () => {
                   try {
                     await api.deleteScene(s.id)
                     setId(ids.find((x) => x !== s.id) ?? null)
@@ -179,7 +179,7 @@ export function ScenesEditor({ contentVersion, music }: { contentVersion: number
                 }}
               >
                 Szene löschen
-              </button>
+              </ConfirmButton>
             )}
           </section>
         )}

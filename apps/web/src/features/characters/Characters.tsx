@@ -3,6 +3,7 @@
  * GM: everything in one place by category (E-136) – player characters, heirs, companions, NPCs and enemy templates.
  */
 import { useCommand, useImages } from '../../lib/gameContext.tsx'
+import { ConfirmButton } from '../../components/ConfirmButton.tsx'
 import { useEffect, useState } from 'react'
 import { checkCreation, type Command, type CharacterState, type GameState } from '@faden/game'
 import type { Me } from '../../lib/api.ts'
@@ -244,9 +245,7 @@ function Check({ f, isGm, isOwner, edit }: { f: CharacterState; isGm: boolean; i
       {(isOwner || isGm) && (
         <div className="button-row">
           <button onClick={edit}>Bearbeiten</button>
-          <button className="quiet" onClick={async () => setMessage(await command({ type: 'delete_character', character: f.id }))}>
-            Entwurf löschen
-          </button>
+          <ConfirmButton onConfirm={async () => setMessage(await command({ type: 'delete_character', character: f.id }))}>Entwurf löschen</ConfirmButton>
         </div>
       )}
     </section>

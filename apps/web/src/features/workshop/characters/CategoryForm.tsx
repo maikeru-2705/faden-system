@@ -1,5 +1,6 @@
 /** Form for a character or enemy category: name, color and order. */
 import type { Category } from '@faden/content'
+import { ConfirmButton } from '../../../components/ConfirmButton.tsx'
 import { useState } from 'react'
 import { api } from '../../../lib/api.ts'
 import { idFromName } from '../maps/mapTools.ts'
@@ -110,9 +111,14 @@ export function CategoryForm({
             <button className="quiet symbol" aria-label="Nach unten" title="Nach unten" disabled={i === all.length - 1} onClick={() => shift(1)}>
               ↓
             </button>
-            <button className="danger" disabled={count > 0} title={count > 0 ? 'Nur leere Kategorien lassen sich löschen' : undefined} onClick={remove}>
+            <ConfirmButton
+              className="danger"
+              disabled={count > 0}
+              title={count > 0 ? 'Nur leere Kategorien lassen sich löschen' : undefined}
+              onConfirm={() => void remove()}
+            >
               Löschen
-            </button>
+            </ConfirmButton>
           </>
         )}
       </div>

@@ -17,6 +17,7 @@ import {
   type StoredEvent,
 } from '@faden/game'
 import { inCampaign, currentCampaign, platform } from '../../lib/api.ts'
+import { Tabs } from '../../components/Tabs.tsx'
 import { UnitPanel } from './UnitPanel.tsx'
 import { UnitDetails } from './unitDetails/UnitDetails.tsx'
 import { content, contentFor } from '../../lib/content.ts'
@@ -497,27 +498,17 @@ export function Game({ game }: { game: GameStatus }) {
               }
             />
             <aside className="side">
-              <div role="tablist" className="tab">
-                <button role="tab" aria-selected={tab === 'unit'} onClick={() => setTab('unit')}>
-                  Einheit
-                </button>
-                <button role="tab" aria-selected={tab === 'log'} onClick={() => setTab('log')}>
-                  Protokoll
-                </button>
-                {isGm && (
-                  <button role="tab" aria-selected={tab === 'gm'} onClick={() => setTab('gm')}>
-                    SL
-                  </button>
-                )}
-                <button role="tab" aria-selected={tab === 'notes'} onClick={() => setTab('notes')}>
-                  Notizen
-                </button>
-                {frames.map(({ p }) => (
-                  <button key={p.id} role="tab" aria-selected={tab === `plugin:${p.id}`} onClick={() => setTab(`plugin:${p.id}`)}>
-                    {p.name}
-                  </button>
-                ))}
-              </div>
+              <Tabs
+                items={[
+                  { id: 'unit', label: 'Einheit' },
+                  { id: 'log', label: 'Protokoll' },
+                  ...(isGm ? [{ id: 'gm' as const, label: 'SL' }] : []),
+                  { id: 'notes', label: 'Notizen' },
+                  ...frames.map(({ p }) => ({ id: `plugin:${p.id}` as const, label: p.name })),
+                ]}
+                value={tab}
+                onChange={setTab}
+              />
               {frame && viewer && <PluginFrame plugin={frame.p} slot={frame.slot} state={gameState} viewer={viewer} />}
               {tab === 'unit' &&
                 (selected ? (

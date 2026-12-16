@@ -1,5 +1,6 @@
 /** Character sheet (06 M2): stats, combat stats, ranks, abilities, inventory, class change, GM tools. */
 import { NoteLinkButton } from '../vault/VaultPicker.tsx'
+import { ConfirmButton } from '../../components/ConfirmButton.tsx'
 import { SaveToVaultButton, VAULT_FOLDER } from '../vault/SaveToVault.tsx'
 import { safeName } from '../vault/vaultFs.ts'
 import { VaultImageButton } from '../vault/VaultPicker.tsx'
@@ -507,7 +508,6 @@ function GmTools({ c, f, camp, off }: { c: Content; f: CharacterState; camp: boo
   const [kind, setKind] = useState<WeaponType | MovementRankType>(f.creation.talents[0] ?? 'sword')
   const [amount, setAmount] = useState(5)
   const [master, setMaster] = useState('')
-  const [remove, setRemove] = useState(false)
   const weapons = [...c.weapons.values()].filter((w) => !w.natural)
   const [item, setItem] = useState(weapons[0]?.id ?? '')
   const masterClasses = [...c.classes.values()].filter((k) => k.level === 'master' && !f.storyUnlocked.includes(k.id))
@@ -598,19 +598,13 @@ function GmTools({ c, f, camp, off }: { c: Content; f: CharacterState; camp: boo
           </button>
         </form>
       )}
-      {!remove ? (
-        <button className="quiet" onClick={() => setRemove(true)}>
-          Figur löschen …
-        </button>
-      ) : (
-        <div className="button-row">
-          <span className="warn">„{f.creation.name}“ löschen? Rückgängig nur über „Letzten Schritt zurücknehmen“.</span>
-          <button onClick={() => off({ type: 'delete_character', character: f.id })}>Ja, löschen</button>
-          <button className="quiet" onClick={() => setRemove(false)}>
-            Abbrechen
-          </button>
-        </div>
-      )}
+      <ConfirmButton
+        className="quiet"
+        note={`„${f.creation.name}“ löschen? Rückgängig nur über „Letzten Schritt zurücknehmen“.`}
+        onConfirm={() => off({ type: 'delete_character', character: f.id })}
+      >
+        Figur löschen
+      </ConfirmButton>
     </section>
   )
 }

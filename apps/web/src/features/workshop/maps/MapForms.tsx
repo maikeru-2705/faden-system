@@ -1,5 +1,6 @@
 /** Small forms of the map editor: new map, resize, properties, tracing template, delete. */
 import { VaultImageButton } from '../../vault/VaultPicker.tsx'
+import { ConfirmButton } from '../../../components/ConfirmButton.tsx'
 import type { GameMap } from '@faden/content'
 import { useState } from 'react'
 import { api } from '../../../lib/api.ts'
@@ -145,33 +146,21 @@ export function TemplateSliders({
   )
 }
 export function MapDelete({ id, onDeleted, setMessage }: { id: string; onDeleted: () => void; setMessage: (m: { text: string }) => void }) {
-  const [secure, setSecure] = useState(false)
-  if (!secure)
-    return (
-      <button className="quiet" onClick={() => setSecure(true)}>
-        Karte löschen …
-      </button>
-    )
   return (
-    <div className="button-row">
-      <span className="warn">Karte „{id}“ löschen? (Nicht rückgängig zu machen – vorher ggf. unter „Austausch“ exportieren.)</span>
-      <button
-        onClick={async () => {
-          try {
-            await api.deleteMap(id)
-            onDeleted()
-          } catch (err) {
-            setMessage({ text: (err as Error).message })
-          }
-          setSecure(false)
-        }}
-      >
-        Ja, löschen
-      </button>
-      <button className="quiet" onClick={() => setSecure(false)}>
-        Abbrechen
-      </button>
-    </div>
+    <ConfirmButton
+      className="quiet"
+      note="Nicht rückgängig zu machen – vorher ggf. unter „Austausch“ exportieren."
+      onConfirm={async () => {
+        try {
+          await api.deleteMap(id)
+          onDeleted()
+        } catch (err) {
+          setMessage({ text: (err as Error).message })
+        }
+      }}
+    >
+      Karte löschen
+    </ConfirmButton>
   )
 }
 

@@ -4,6 +4,8 @@
  * interface (HTML, runs in a sandboxed frame beside the map). Built-in plugins can be read and copied.
  */
 import { lazy, Suspense, useEffect, useState } from 'react'
+import { ConfirmButton } from '../../../components/ConfirmButton.tsx'
+import { Tabs } from '../../../components/Tabs.tsx'
 import { BUILT_IN_PLUGINS, OWN_PLUGIN_PREFIX, PLUGIN_SLOTS, parsePlugin, type Plugin, type PluginSlot } from '@faden/content'
 import { api } from '../../../lib/api.ts'
 import { content } from '../../../lib/content.ts'
@@ -130,7 +132,6 @@ export function PluginsEditor(_: { contentVersion: number }) {
   const [notice, setNotice] = useState<Notice>(null)
   const [scriptError, setScriptError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [sure, setSure] = useState(false)
 
   const builtIn = selected ? BUILT_IN_PLUGINS.get(selected) : undefined
   const changed = !!draft && (isNew || JSON.stringify(draft) !== JSON.stringify(saved))
@@ -153,7 +154,6 @@ export function PluginsEditor(_: { contentVersion: number }) {
     setIsNew(false)
     setNotice(null)
     setScriptError(null)
-    setSure(false)
     setArea('about')
     const d = p && !BUILT_IN_PLUGINS.has(id) ? toDraft(p) : null
     setDraft(d)
@@ -166,7 +166,6 @@ export function PluginsEditor(_: { contentVersion: number }) {
     setSaved(null)
     setArea('about')
     setScriptError(null)
-    setSure(false)
     setNotice({ text, good: true })
   }
   const create = () => {
@@ -225,7 +224,6 @@ export function PluginsEditor(_: { contentVersion: number }) {
   }
   const remove = async () => {
     if (!draft) return
-    if (!sure) return setSure(true)
     try {
       await api.deletePlugin(draft.id)
       setSelected(null)
@@ -233,8 +231,6 @@ export function PluginsEditor(_: { contentVersion: number }) {
       setNotice({ text: 'Gelöscht.', good: true })
     } catch (err) {
       setNotice(errorNotice(err))
-    } finally {
-      setSure(false)
     }
   }
   const toggle = async (id: string, on: boolean) => {
@@ -359,13 +355,7 @@ export function PluginsEditor(_: { contentVersion: number }) {
               </div>
             </header>
             <NoticeView notice={notice} />
-            <div role="tablist" className="tab">
-              {AREAS.map(([a, label]) => (
-                <button key={a} role="tab" aria-selected={area === a} onClick={() => setArea(a)}>
-                  {label}
-                </button>
-              ))}
-            </div>
+            <Tabs items={AREAS.map(([id, label]) => ({ id, label }))} value={area} onChange={setArea} />
             {area === 'about' ? (
               <div className="plugin-about">
                 <label>
@@ -405,9 +395,9 @@ export function PluginsEditor(_: { contentVersion: number }) {
                     Als Datei speichern
                   </button>
                   {!isNew && (
-                    <button className="quiet danger" onClick={() => void remove()}>
-                      {sure ? 'Wirklich löschen? Das lässt sich nicht zurücknehmen.' : 'Löschen'}
-                    </button>
+                    <ConfirmButton note="Das lässt sich nicht zurücknehmen." onConfirm={() => void remove()}>
+                      Löschen
+                    </ConfirmButton>
                   )}
                 </div>
               </div>

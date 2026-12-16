@@ -2,10 +2,9 @@
  * Choosing a note or an image from the vault: a dialog with search. Buttons that use it (link a note, take an
  * image from the vault) show only while a vault is connected.
  */
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { Dialog } from '../../components/Dialog.tsx'
 import { Icon } from '../../components/Icon.tsx'
-import { useDialogFocus } from '../../hooks/useDialogFocus.ts'
-import { useKeyLayer } from '../../hooks/useKeyLayer.ts'
 import { accepts, noteTitle, vaultFile, type VaultEntry } from './vaultFs.ts'
 import { noteLinkOf, setNoteLink, useNoteLinks, useVault, vault, type LinkKind } from './vaultStore.ts'
 
@@ -30,42 +29,24 @@ export function VaultPicker({
 }) {
   const { entries } = useVault()
   const [query, setQuery] = useState('')
-  const ref = useRef<HTMLElement>(null)
-  useDialogFocus(ref)
-  useKeyLayer(
-    (ev) => {
-      if (ev.key !== 'Escape') return false
-      close()
-      return true
-    },
-    { level: 'dialog' },
-  )
   const fitting = useMemo(() => entries.filter(filter), [entries, filter])
   const hits = search(fitting, query)
   return (
-    <div className="details-backdrop" onMouseDown={(ev) => ev.target === ev.currentTarget && close()}>
-      <section className="vault-picker panel" ref={ref} role="dialog" aria-modal="true" aria-label={title}>
-        <header className="line-row">
-          <h2 className="grow">{title}</h2>
-          <button className="quiet symbol" onClick={close} aria-label="Schließen">
-            <Icon name="close" />
-          </button>
-        </header>
-        <input type="search" autoFocus placeholder="Suchen …" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Suchen" />
-        <ul className="vault-list">
-          {hits.slice(0, SHOWN).map((e) => (
-            <li key={e.path}>
-              <button className="quiet" onClick={() => choose(e)}>
-                <span>{e.kind === 'note' ? noteTitle(e.path) : e.name}</span>
-                <span className="muted small">{e.path}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        {hits.length === 0 && <p className="muted">Nichts gefunden.</p>}
-        {hits.length > SHOWN && <p className="muted small">{hits.length - SHOWN} weitere – genauer suchen.</p>}
-      </section>
-    </div>
+    <Dialog title={title} onClose={close} className="vault-picker">
+      <input type="search" autoFocus placeholder="Suchen …" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Suchen" />
+      <ul className="vault-list">
+        {hits.slice(0, SHOWN).map((e) => (
+          <li key={e.path}>
+            <button className="quiet" onClick={() => choose(e)}>
+              <span>{e.kind === 'note' ? noteTitle(e.path) : e.name}</span>
+              <span className="muted small">{e.path}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {hits.length === 0 && <p className="muted">Nichts gefunden.</p>}
+      {hits.length > SHOWN && <p className="muted small">{hits.length - SHOWN} weitere – genauer suchen.</p>}
+    </Dialog>
   )
 }
 

@@ -3,12 +3,10 @@
  * dialogue, or the face the crit bar zooms to. Only the crop is stored in the game state.
  */
 import { useCommand, useImages } from '../lib/gameContext.tsx'
+import { Dialog } from './Dialog.tsx'
 import { useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react'
 import type { Crop, GameState } from '@faden/game'
 import { api, inCampaign } from '../lib/api.ts'
-import { Icon } from './Icon.tsx'
-import { useKeyLayer } from '../hooks/useKeyLayer.ts'
-import { useDialogFocus } from '../hooks/useDialogFocus.ts'
 import { critImageKey, dialogueCropKey } from '@faden/shared'
 
 /** Background style that shows exactly the crop; without a crop: upper part of the image (the face on full-body images). */
@@ -91,17 +89,6 @@ export function CropPicker({
   const result = (): Crop | null =>
     measure && r ? { x: (r.cx - r.g / 2) / measure.w, y: (r.cy - r.g / 2) / measure.h, w: r.g / measure.w, h: r.g / measure.h, form } : null
 
-  const dialogRef = useRef<HTMLDivElement>(null)
-  useDialogFocus(dialogRef)
-  useKeyLayer(
-    (e) => {
-      if (e.key !== 'Escape') return false
-      close()
-      return true
-    },
-    { level: 'dialog' },
-  )
-
   const down = (e: RPointerEvent<HTMLDivElement>) => {
     if (!r) return
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -115,77 +102,69 @@ export function CropPicker({
 
   const a = result()
   return (
-    <div className="crop-backdrop" ref={dialogRef} role="dialog" aria-modal="true" aria-label={`${trackTitle} wählen`} onClick={close}>
-      <div className="crop-window" onClick={(e) => e.stopPropagation()}>
-        <header className="line-row">
-          <h2 className="grow">{trackTitle}</h2>
-          <button className="quiet symbol" onClick={close} aria-label="Schließen">
-            <Icon name="close" />
-          </button>
-        </header>
-        <p className="hint">
-          {band
-            ? 'Rahmen auf das Gesicht (Augen bis Kinn) ziehen; Größe mit dem Regler oder dem Mausrad. Der Krit-Balken zoomt genau hierauf.'
-            : 'Rahmen auf das Gesicht ziehen; Größe mit dem Regler oder dem Mausrad.'}
-        </p>
-        <div className="crop-content">
-          <div className="crop-image" onWheel={(e) => r && setR(limited({ ...r, g: r.g * (e.deltaY > 0 ? 0.92 : 1.08) }))}>
-            <div className="crop-surface">
-              <img ref={imageRef} src={url} alt="" onLoad={loaded} draggable={false} />
-              {r && (
-                <div
-                  className={`crop-frame ${band ? 'square' : form}`}
-                  style={{ left: r.cx - r.g / 2, top: r.cy - r.g / 2, width: r.g, height: r.g }}
-                  onPointerDown={down}
-                  onPointerMove={move}
-                  onPointerUp={() => (drag.current = null)}
-                />
-              )}
-            </div>
-          </div>
-          <div className="crop-side">
-            <span className="muted">Vorschau</span>
-            {a && band && <BandPreview url={url} crop={a} />}
-            {a && !band && <div className={`crop-preview ${form}`} style={cropStyle(url, a)} />}
-            {!band && (
-              <div className="button-row" role="radiogroup" aria-label="Form">
-                <button role="radio" aria-checked={form === 'circle'} className={form === 'circle' ? 'selected' : ''} onClick={() => setForm('circle')}>
-                  Kreis
-                </button>
-                <button role="radio" aria-checked={form === 'square'} className={form === 'square' ? 'selected' : ''} onClick={() => setForm('square')}>
-                  Quadrat
-                </button>
-              </div>
-            )}
-            {r && measure && (
-              <label>
-                Größe
-                <input
-                  type="range"
-                  min={24}
-                  max={Math.min(measure.w, measure.h)}
-                  value={r.g}
-                  onChange={(e) => setR(limited({ ...r, g: Number(e.target.value) }))}
-                />
-              </label>
+    <Dialog title={trackTitle} onClose={close} size="large">
+      <p className="hint">
+        {band
+          ? 'Rahmen auf das Gesicht (Augen bis Kinn) ziehen; Größe mit dem Regler oder dem Mausrad. Der Krit-Balken zoomt genau hierauf.'
+          : 'Rahmen auf das Gesicht ziehen; Größe mit dem Regler oder dem Mausrad.'}
+      </p>
+      <div className="crop-content">
+        <div className="crop-image" onWheel={(e) => r && setR(limited({ ...r, g: r.g * (e.deltaY > 0 ? 0.92 : 1.08) }))}>
+          <div className="crop-surface">
+            <img ref={imageRef} src={url} alt="" onLoad={loaded} draggable={false} />
+            {r && (
+              <div
+                className={`crop-frame ${band ? 'square' : form}`}
+                style={{ left: r.cx - r.g / 2, top: r.cy - r.g / 2, width: r.g, height: r.g }}
+                onPointerDown={down}
+                onPointerMove={move}
+                onPointerUp={() => (drag.current = null)}
+              />
             )}
           </div>
         </div>
-        <div className="button-row">
-          <button className="primary" disabled={!a} onClick={() => a && save(a)}>
-            Übernehmen
-          </button>
-          {start && (
-            <button className="quiet" onClick={() => save(null)}>
-              Ausschnitt entfernen
-            </button>
+        <div className="crop-side">
+          <span className="muted">Vorschau</span>
+          {a && band && <BandPreview url={url} crop={a} />}
+          {a && !band && <div className={`crop-preview ${form}`} style={cropStyle(url, a)} />}
+          {!band && (
+            <div className="button-row" role="radiogroup" aria-label="Form">
+              <button role="radio" aria-checked={form === 'circle'} className={form === 'circle' ? 'selected' : ''} onClick={() => setForm('circle')}>
+                Kreis
+              </button>
+              <button role="radio" aria-checked={form === 'square'} className={form === 'square' ? 'selected' : ''} onClick={() => setForm('square')}>
+                Quadrat
+              </button>
+            </div>
           )}
-          <button className="quiet" onClick={close}>
-            Abbrechen
-          </button>
+          {r && measure && (
+            <label>
+              Größe
+              <input
+                type="range"
+                min={24}
+                max={Math.min(measure.w, measure.h)}
+                value={r.g}
+                onChange={(e) => setR(limited({ ...r, g: Number(e.target.value) }))}
+              />
+            </label>
+          )}
         </div>
       </div>
-    </div>
+      <div className="button-row">
+        <button className="primary" disabled={!a} onClick={() => a && save(a)}>
+          Übernehmen
+        </button>
+        {start && (
+          <button className="quiet" onClick={() => save(null)}>
+            Ausschnitt entfernen
+          </button>
+        )}
+        <button className="quiet" onClick={close}>
+          Abbrechen
+        </button>
+      </div>
+    </Dialog>
   )
 }
 

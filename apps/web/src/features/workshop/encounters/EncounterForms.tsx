@@ -1,5 +1,6 @@
 /** Small forms of the encounter editor: new encounter and delete. */
 import type { Encounter } from '@faden/content'
+import { ConfirmButton } from '../../../components/ConfirmButton.tsx'
 import { useState } from 'react'
 import { api } from '../../../lib/api.ts'
 import { content } from '../../../lib/content.ts'
@@ -50,32 +51,20 @@ export function NewEncounter({ ids, onCreate }: { ids: string[]; onCreate: (b: E
   )
 }
 export function EncounterDelete({ id, onDeleted, setMessage }: { id: string; onDeleted: () => void; setMessage: (m: { text: string }) => void }) {
-  const [secure, setSecure] = useState(false)
-  if (!secure)
-    return (
-      <button className="quiet" onClick={() => setSecure(true)}>
-        Begegnung löschen …
-      </button>
-    )
   return (
-    <div className="button-row">
-      <span className="warn">Begegnung „{id}“ löschen? (Nicht rückgängig zu machen – vorher ggf. unter „Austausch“ exportieren.)</span>
-      <button
-        onClick={async () => {
-          try {
-            await api.deleteEncounter(id)
-            onDeleted()
-          } catch (err) {
-            setMessage({ text: (err as Error).message })
-          }
-          setSecure(false)
-        }}
-      >
-        Ja, löschen
-      </button>
-      <button className="quiet" onClick={() => setSecure(false)}>
-        Abbrechen
-      </button>
-    </div>
+    <ConfirmButton
+      className="quiet"
+      note="Nicht rückgängig zu machen – vorher ggf. unter „Austausch“ exportieren."
+      onConfirm={async () => {
+        try {
+          await api.deleteEncounter(id)
+          onDeleted()
+        } catch (err) {
+          setMessage({ text: (err as Error).message })
+        }
+      }}
+    >
+      Begegnung löschen
+    </ConfirmButton>
   )
 }

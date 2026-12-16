@@ -1,5 +1,6 @@
 /** "Spieler" area of the GM panel: invitation links, assigning heirs to players, backup download. */
 import { useState } from 'react'
+import { ConfirmButton } from '../../../components/ConfirmButton.tsx'
 import type { Command, GameState } from '@faden/game'
 import { useNotify } from '../../../lib/gameContext.tsx'
 import { api, inCampaign } from '../../../lib/api.ts'
@@ -77,9 +78,13 @@ export function PlayersArea({
                     Neuer Link
                   </button>
                   {!s.revoked && (
-                    <button className="quiet" onClick={() => api.revokePlayer(s.id).catch((e: Error) => message(e.message))}>
+                    <ConfirmButton
+                      className="quiet"
+                      confirmLabel="Wirklich sperren?"
+                      onConfirm={() => api.revokePlayer(s.id).catch((e: Error) => message(e.message))}
+                    >
                       Sperren
-                    </button>
+                    </ConfirmButton>
                   )}
                 </div>
                 {left[s.id] && <LinkBox url={left[s.id]!} />}

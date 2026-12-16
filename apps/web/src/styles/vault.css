@@ -68,22 +68,6 @@
   font-weight: 600;
 }
 
-.vault-picker {
-  width: min(560px, 100%);
-  padding: var(--a4);
-  background: var(--panel);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r3);
-  box-shadow: var(--shadow-up);
-  max-height: min(640px, calc(100vh - 32px));
-  display: flex;
-  flex-direction: column;
-  gap: var(--a2);
-  overflow: hidden;
-}
-.vault-picker h2 {
-  margin: 0;
-}
 .vault-picker .vault-list {
   overflow-y: auto;
   min-height: 0;

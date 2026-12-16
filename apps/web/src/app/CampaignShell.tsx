@@ -12,6 +12,7 @@ import { buildCampaignPath, navigate, useCampaignRoute, type View } from '../lib
 import type { Game as GameStatus } from '../lib/useGame.ts'
 import { Icon, type IconName } from '../components/Icon.tsx'
 import { Game } from '../features/game/Game.tsx'
+import { ConnectionBanner } from '../features/game/ConnectionBanner.tsx'
 import { UserMenu } from '../features/game/UserMenu.tsx'
 import { Workshop } from '../features/workshop/Workshop.tsx'
 import { Characters } from '../features/characters/Characters.tsx'
@@ -53,6 +54,7 @@ export function CampaignShell({ game }: { game: GameStatus }) {
   return (
     <GameProvider game={game} notify={setMessage}>
       <div className="game">
+        <ConnectionBanner connected={game.connected} />
         <header className="header">
           <div className="title">
             <strong className="title-name">

@@ -88,6 +88,23 @@
     animation: tone-pulse 1s ease-in-out infinite;
   }
 }
+/* Visible whenever the connection is lost; it fades in after a moment so a quick reconnect does not flash */
+.connection-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--a2);
+  padding: var(--a1) var(--a3);
+  color: #fff;
+  background: var(--warn);
+  font-weight: 600;
+  animation: connection-banner-in 0.3s ease 1s backwards;
+}
+@keyframes connection-banner-in {
+  from {
+    opacity: 0;
+  }
+}
 .user-menu {
   position: relative;
 }

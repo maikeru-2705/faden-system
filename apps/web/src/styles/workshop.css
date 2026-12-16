@@ -112,7 +112,7 @@ textarea {
   color: inherit;
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: 9px;
   padding: 6px 8px;
   width: 100%;
   resize: vertical;
@@ -142,7 +142,7 @@ button[aria-checked='true'] {
 .color-sample {
   width: 18px;
   height: 18px;
-  border-radius: 3px;
+  border-radius: 6px;
   border: 1px solid var(--line);
   flex: none;
   display: inline-block;
@@ -267,7 +267,7 @@ code {
 }
 .characters-content > .panel {
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--panel);
   max-width: 1100px;
 }
@@ -292,7 +292,7 @@ code {
 }
 .exchange-group {
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 10px;
   padding: 6px 10px 8px;
   display: grid;
   gap: 3px;
@@ -364,7 +364,7 @@ code {
 }
 fieldset {
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 10px;
   padding: 10px 12px;
   display: grid;
   gap: 6px;
@@ -530,7 +530,7 @@ details.fold > summary:hover {
   gap: 8px;
   padding: 9px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 10px;
 }
 .crit-preset-line-row {
   display: flex;
@@ -546,7 +546,7 @@ details.fold > summary:hover {
 }
 .crit-animation-preview {
   border: 1px solid var(--gold);
-  border-radius: 6px;
+  border-radius: 10px;
   overflow: hidden;
 }
 .crit-animation-preview > span {
@@ -559,7 +559,7 @@ details.fold > summary:hover {
   margin: 0;
   padding: 8px 10px;
   border: 1px solid var(--ok);
-  border-radius: 6px;
+  border-radius: 10px;
   color: var(--ok);
 }
 .message-setting.error {
@@ -604,7 +604,7 @@ details.fold > summary:hover {
 }
 .effect-line-row {
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 10px;
   padding: 6px 8px;
   display: grid;
   gap: 6px;
@@ -917,7 +917,7 @@ details.fold > summary:hover {
 }
 .workshop-card {
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 14px;
   padding: var(--a3) var(--a5) var(--a5);
   display: grid;
   gap: var(--a3);
@@ -1065,6 +1065,7 @@ details.fold > summary:hover {
 
 /* Head of a character or enemy template: who it is on the left, Save and "…" on the right */
 .entry-header {
+  padding-inline: var(--a3);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas:
@@ -1081,7 +1082,7 @@ details.fold > summary:hover {
   width: 64px;
   height: 64px;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--panel-2);
   border: 2px solid var(--category, var(--line-strong));
   font: 700 1.6rem var(--title);
@@ -1155,6 +1156,7 @@ details.fold > summary:hover {
   grid-area: tabs;
   margin: 0 calc(var(--a2) * -1);
   overflow-x: auto;
+  min-width: 0;
 }
 .section-tab [role='tab'] {
   flex: 0 0 auto;
@@ -1385,7 +1387,7 @@ details.fold > summary:hover {
   margin: 4px 0 0;
   padding: 8px 10px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 10px;
 }
 .crit-placement legend {
   padding: 0 4px;
@@ -1472,7 +1474,7 @@ details.fold > summary:hover {
   gap: 6px;
   margin: 0;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 10px;
   padding: 6px 10px 10px;
 }
 
@@ -1496,7 +1498,7 @@ details.fold > summary:hover {
   gap: 6px;
   margin: 0;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 10px;
   padding: 8px 10px 10px;
 }
 .class-row {
@@ -1562,7 +1564,7 @@ details.fold > summary:hover {
 }
 .code-editor {
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 10px;
   overflow: hidden;
 }
 .code-editor .cm-editor {
@@ -1861,7 +1863,7 @@ button.entry:disabled:not([aria-current='true']) {
   padding: var(--a3);
   background: var(--panel-2);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 12px;
 }
 .stat-card {
   border-left: 4px solid var(--stat);
@@ -1893,7 +1895,7 @@ button.entry:disabled:not([aria-current='true']) {
 .stat-bar {
   display: block;
   height: 6px;
-  border-radius: 3px;
+  border-radius: 6px;
   background: var(--line);
   overflow: hidden;
 }
@@ -1990,7 +1992,7 @@ button.entry:disabled:not([aria-current='true']) {
 .path-steps select {
   min-width: 11em;
   border: 0;
-  background: transparent;
+  background-color: transparent;
 }
 .base-layout {
   display: grid;
@@ -2024,7 +2026,7 @@ button.entry:disabled:not([aria-current='true']) {
   padding: var(--a2);
   background: var(--panel-2);
   border-top: 3px solid var(--stat);
-  border-radius: 6px;
+  border-radius: 10px;
   color: var(--muted);
   font-size: var(--fs-2);
 }
@@ -2064,4 +2066,24 @@ button.entry:disabled:not([aria-current='true']) {
 .checklist .open .check-mark {
   background: color-mix(in srgb, var(--warn) 25%, transparent);
   color: var(--warn);
+}
+
+.stat-inputs label span:first-child {
+  white-space: nowrap;
+}
+.unit-input {
+  position: relative;
+  display: block;
+}
+.unit-input input {
+  padding-right: 24px;
+}
+.unit-input::after {
+  content: '%';
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
 }

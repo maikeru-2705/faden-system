@@ -189,16 +189,18 @@ export function StatsTable({
                 />
               </label>
               <label>
-                <span>Wachstum %</span>
-                <input
-                  type="number"
-                  min={0}
-                  max={300}
-                  step={5}
-                  value={growthRates[s] ?? 0}
-                  onChange={(e) => setGrowthRates(s, num(e.target.value))}
-                  aria-label={`Wachstum ${STAT_LABEL[s]}`}
-                />
+                <span>Wachstum</span>
+                <span className="unit-input">
+                  <input
+                    type="number"
+                    min={0}
+                    max={300}
+                    step={5}
+                    value={growthRates[s] ?? 0}
+                    onChange={(e) => setGrowthRates(s, num(e.target.value))}
+                    aria-label={`Wachstum ${STAT_LABEL[s]} in Prozent`}
+                  />
+                </span>
               </label>
             </div>
           </div>

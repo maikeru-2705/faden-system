@@ -135,7 +135,7 @@ input.volume {
   align-items: center;
   gap: 6px;
   padding: 2px 4px;
-  border-radius: 6px;
+  border-radius: 10px;
 }
 .music-title-list li.active {
   background: color-mix(in srgb, var(--gold) 14%, transparent);

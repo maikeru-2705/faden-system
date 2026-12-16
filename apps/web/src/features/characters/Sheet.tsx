@@ -115,33 +115,27 @@ export function Sheet({ c, state: gameState, f, isGm, isOwner, image }: Props & 
       <div className="sheet-raster">
         <section className="panel">
           <h2>Werte</h2>
-          <table className="stats-table">
-            <thead>
-              <tr>
-                <th />
-                <th>Wert</th>
-                <th title="persönlicher Wert + Klassenmodifikator">Zusammensetzung</th>
-                <th>Grenze</th>
-                {may && <th>Wachstum</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {d.stats.map((w) => (
-                <tr key={w.k}>
-                  <th className="explained" title={STAT_EXPLANATION[w.k]}>
-                    {STAT_LABEL[w.k]}
-                  </th>
-                  <td className={`number large ${w.shown >= w.limit ? 'at-limit' : ''}`}>{w.shown}</td>
-                  <td className="number hint">
-                    {w.personal}
-                    {w.mod ? ` ${w.mod > 0 ? '+' : '−'} ${Math.abs(w.mod)}` : ''}
-                  </td>
-                  <td className="number hint">{w.limit}</td>
-                  {may && <td className="number hint">{w.growthRates} %</td>}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="stat-cards">
+            {d.stats.map((w) => (
+              <div key={w.k} className={`stat-card stat-${w.k}`}>
+                <div className="stat-card-head" title={STAT_EXPLANATION[w.k]}>
+                  <span className="stat-name">{STAT_LABEL[w.k]}</span>
+                  <span className={`stat-value${w.shown >= w.limit ? ' at-limit' : ''}`}>
+                    {w.shown}
+                    <small>/{w.limit}</small>
+                  </span>
+                </div>
+                <div className="stat-bar" aria-hidden="true">
+                  <span style={{ width: `${Math.min(100, (w.shown / Math.max(1, w.limit)) * 100)}%` }} />
+                </div>
+                <p className="stat-parts">
+                  {w.personal}
+                  {w.mod ? ` ${w.mod > 0 ? '+' : '−'} ${Math.abs(w.mod)}` : ''}
+                  {may ? ` · Wachstum ${w.growthRates} %` : ''}
+                </p>
+              </div>
+            ))}
+          </div>
         </section>
 
         <section className="panel">

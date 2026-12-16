@@ -21,7 +21,7 @@ import {
 import type { ContentKind } from '@faden/content/contentFiles'
 import { CONFIG, type Database } from '../db/index.ts'
 import type { PlatformDatabase } from '../db/platform.ts'
-import { projectLogFor, projectStateFor, LOG_LENGTH, projectContentFor } from '../projection.ts'
+import { projectLogFor, projectStateFor, LOG_LENGTH, projectContentFor, projectImagesFor } from '../projection.ts'
 import { GameSession } from '../services/gameSession.ts'
 import { PluginRunner } from '../services/pluginRunner.ts'
 import { MusicService } from '../services/music.ts'
@@ -116,15 +116,22 @@ export function createCampaignRuntime(opt: RuntimeOptions) {
 
   const musicData = () => (music ? { status: music.status, title: music.trackTitle(), now: Date.now() } : null)
   const music = opt.musicDir ? new MusicService(db, opt.musicDir, () => broadcast({ type: 'music', music: musicData() })) : null
-  const images = opt.imageDir ? new ImageService(opt.imageDir, () => broadcast({ type: 'images', images: images!.list() })) : null
+  /** The image list as this viewer may see it: players get no images of hidden scenes or of maps not in play. */
+  const imagesFor = (me: Me) => projectImagesFor(me, images?.list() ?? {}, session.state)
+  const sendImages = (only?: (v: Connection) => boolean) => {
+    for (const v of connections) if (!only || only(v)) send(v, { type: 'images', images: imagesFor(v.me) })
+  }
+  const images: ImageService | null = opt.imageDir ? new ImageService(opt.imageDir, () => sendImages()) : null
   const sounds = opt.soundsDir ? new SoundService(opt.soundsDir, () => broadcast({ type: 'sounds' })) : null
   const critAnimations = opt.critAnimationsDir
     ? new CritAnimationService(opt.critAnimationsDir, () => broadcast({ type: 'critAnimations', ...critAnimations!.answer() }))
     : null
 
   const contentFor = (me: Me) => projectContentFor(me, session.state, store.content, rules().actions())
+  /** Everyone gets the content again; what players may see of the images changes with it (scene shown, map in play). */
   const sendContent = () => {
     for (const v of connections) send(v, { type: 'content', content: contentFor(v.me) })
+    if (images) sendImages((v) => v.me.role !== 'gm')
   }
   /**
    * Checks all content with the changes (`data: null` = delete). Only if everything fits are they stored
@@ -228,6 +235,7 @@ export function createCampaignRuntime(opt: RuntimeOptions) {
     musicData,
     music,
     images,
+    imagesFor,
     sounds,
     critAnimations,
     contentFor,

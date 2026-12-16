@@ -6,6 +6,7 @@ import { imageCharacter } from '@faden/shared'
 import type { FastifyInstance } from 'fastify'
 import type { CampaignScope } from '../campaign/scope.ts'
 import type { MediaFile } from '../services/mediaStore.ts'
+import { imageVisibleFor } from '../projection.ts'
 
 /** False (and a 415 reply) unless the body was sent with a content type that starts with `prefix`. */
 const hasType = (req: FastifyRequest, reply: FastifyReply, prefix: 'audio/' | 'image/', error: string) => {
@@ -100,8 +101,11 @@ export function registerMediaRoutes(app: FastifyInstance, c: CampaignScope) {
   app.put('/gm/images/:key', { preHandler: gmOnly, bodyLimit: Number.MAX_SAFE_INTEGER }, saveImage)
   app.delete('/gm/images/:key', { preHandler: gmOnly }, removeImage)
   app.get('/images/:key', async (req, reply) => {
-    const { images } = c.rt(req)
-    const d = images?.file((req.params as { key: string }).key)
+    const { images, session } = c.rt(req)
+    const key = (req.params as { key: string }).key
+    const who = me(req)
+    // Same answer as for a missing image: a player must not learn that a hidden scene or map has one
+    const d = who && imageVisibleFor(who, key, session.state) ? images?.file(key) : undefined
     if (!d) return reply.code(404).send({ error: 'Kein Bild.' })
     return sendFile(reply, d)
   })

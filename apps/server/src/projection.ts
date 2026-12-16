@@ -5,7 +5,8 @@
  * - reinforcements that have not arrived yet (including their secret trigger conditions),
  * - units on hidden fields of an exploration map (markers, enemies the group has not found yet),
  * - other players' characters before the GM has released them,
- * - whispers and GM-only chat not meant for them.
+ * - whispers and GM-only chat not meant for them,
+ * - encounters and maps that are not in play, and images of scenes not shown to them or of maps not in play.
  *
  * Map and content secrets (notes, hidden areas on the map itself) are handled where content is sent.
  */
@@ -161,18 +162,13 @@ export function projectContentFor(
     terms: content.ownTerms,
   }
   if (me.role === 'gm') return { maps, encounters, scenes: [...content.scenes.values()], ...rules }
-  const shown =
-    gameState.scene && (gameState.scene.on === null || (me.id !== null && gameState.scene.on.includes(me.id)))
-      ? content.scenes.get(gameState.scene.id)
-      : undefined
-  // Exploration maps in fog (E-132): zones that encounters refer to stay
-  const needed = new Set(
-    encounters.flatMap((b) => [
-      ...b.startZones,
-      ...b.reinforcement.flatMap((v) => (v.zone ? [v.zone] : [])),
-      ...b.victory.flatMap((s) => (s.kind === 'reach_tile' ? [s.zone] : [])),
-    ]),
-  )
+  const shown = sceneShownTo(me, gameState) ? content.scenes.get(gameState.scene!.id) : undefined
+  // Only what is in play: the running encounter and the maps on the table. What the GM has prepared for later stays hidden.
+  const running = encounters.filter((b) => b.id === gameState.encounter)
+  const inPlay = mapsInPlay(gameState)
+  for (const b of running) inPlay.add(b.map)
+  // Exploration maps in fog (E-132): zones that the running encounter refers to stay
+  const needed = new Set(running.flatMap((b) => [...b.startZones, ...b.victory.flatMap((s) => (s.kind === 'reach_tile' ? [s.zone] : []))]))
   const revealed = (id: string) => (gameState.exploration?.map === id ? gameState.exploration.revealed : [])
   return {
     ...rules,
@@ -180,6 +176,7 @@ export function projectContentFor(
     enemies: rules.enemies.map((g) => ({ ...(g as object), dialogues: [] })),
     scenes: shown ? [{ ...shown, note: undefined }] : [],
     maps: maps
+      .filter((k) => inPlay.has(k.id))
       .map((k) => mapInFog(k, revealed(k.id), needed))
       .map((k) => ({
         ...k,
@@ -189,25 +186,73 @@ export function projectContentFor(
         // Zones stay (encounters refer to them), only the GM hints are dropped
         zones: k.zones.map(({ hint: _h, ...z }) => z),
       })),
-    encounters: encounters.map((b) => ({
+    encounters: running.map((b) => ({
       ...b,
       rules: [],
       old5e: undefined,
+      // The GM's own wording of the objective may contain spoilers; players get the visible objective (`victory`)
+      victoryCondition: '',
       enemies: b.enemies.map(({ note: _n, dialogues: _g, ...g }) => g),
-      reinforcement: b.reinforcement.map(({ condition: _b, ...v }) => v),
+      reinforcement: publicReinforcement(b),
     })),
   }
+}
+
+/** Whether the scene currently shown is shown to this viewer (E-102). */
+function sceneShownTo(me: Viewer, gameState: GameState): boolean {
+  const scene = gameState.scene
+  return !!scene && (me.role === 'gm' || scene.on === null || (me.id !== null && scene.on.includes(me.id)))
+}
+
+/** The maps on the table: the one being fought or explored on. */
+function mapsInPlay(gameState: GameState): Set<string> {
+  return new Set([gameState.map, gameState.exploration?.map].filter((id): id is string => !!id))
+}
+
+/**
+ * Players do not learn when, where or how many reinforcements come. One thing must stay: a target the visible
+ * objective names ("defeat X") that only arrives as reinforcement, because the content check looks for it in the
+ * encounter. It stays as a placeholder without its round, count or tiles.
+ */
+function publicReinforcement(b: Encounter): Encounter['reinforcement'] {
+  const present = new Set(b.enemies.map((g) => g.template))
+  const targets = new Set(b.victory.flatMap((s) => (s.kind === 'defeat_target' && !present.has(s.template) ? [s.template] : [])))
+  const out: Encounter['reinforcement'] = []
+  for (const template of targets) {
+    const v = b.reinforcement.find((x) => x.template === template)
+    if (v) out.push({ round: 1, template, level: v.level, count: 1, tiles: [], zone: b.startZones[0] })
+  }
+  return out
+}
+
+/**
+ * Whether this viewer may fetch the image with this key. Players get no image of a scene that is not shown to
+ * them and no image of a map that is not in play; portraits are open to everyone in the campaign.
+ */
+export function imageVisibleFor(me: Viewer, key: string, gameState: GameState): boolean {
+  if (me.role === 'gm') return true
+  const scene = /^szene_(.+)$/.exec(key)?.[1]
+  if (scene !== undefined) return sceneShownTo(me, gameState) && gameState.scene!.id === scene
+  const map = /^karte_(.+)$/.exec(key)?.[1]
+  if (map !== undefined) return mapsInPlay(gameState).has(map)
+  return true
+}
+
+/** The image list (key → version) as this viewer may see it. */
+export function projectImagesFor(me: Viewer, images: Record<string, number>, gameState: GameState): Record<string, number> {
+  if (me.role === 'gm') return images
+  return Object.fromEntries(Object.entries(images).filter(([key]) => imageVisibleFor(me, key, gameState)))
 }
 
 /**
  * Whether these events change which content a player may see, so everyone needs the content again: a
  * scene shown or ended (only those entitled get its text, E-102), an area uncovered, exploration started or
- * ended, or a fight started on the exploration map (E-132).
+ * ended, or an encounter started or ended (players only get the running encounter and the maps in play).
  */
-export function changesVisibleContent(added: readonly StoredEvent[], after: GameState): boolean {
+export function changesVisibleContent(added: readonly StoredEvent[]): boolean {
   return added.some(({ event: { type } }) => {
     if (type.startsWith('scene/') || type.startsWith('area/')) return true
     if (type === 'exploration/started' || type === 'exploration/ended') return true
-    return type === 'encounter/started' && !!after.exploration
+    return type === 'encounter/started' || type === 'encounter/ended'
   })
 }

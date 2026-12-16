@@ -50,7 +50,7 @@ export function registerGameSocket(
       sendState,
       musicData,
       music,
-      images,
+      imagesFor,
       contentFor,
       sendContent,
       critAnimations,
@@ -67,7 +67,7 @@ export function registerGameSocket(
       events: logFor(me),
       content: contentFor(me),
       music: musicData(),
-      images: images?.list() ?? {},
+      images: imagesFor(me),
       critAnimations: critAnimations?.answer() ?? { types: {}, weapons: {}, images: [] },
     })
     sendPresence()
@@ -119,7 +119,7 @@ export function registerGameSocket(
       const { added, before } = result
       if (music) musicFollowsGame(music, { content: store.content, before, after: session.state, added, log: app.log })
       // Content first, so a player's client knows a scene or area before the events refer to it
-      if (changesVisibleContent(added, session.state)) sendContent()
+      if (changesVisibleContent(added)) sendContent()
       for (const w of connections) {
         const answer = w === v && request ? { request } : {}
         if (w.me.role === 'gm') {

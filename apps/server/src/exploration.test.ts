@@ -141,6 +141,10 @@ describe('Exploration: fog for players (E-132)', () => {
     const map = VAULT
     expect((await app.inject({ method: 'PUT', url: C + '/gm/maps/gewoelbe', payload: map, headers: { cookie: gm } })).statusCode).toBe(200)
 
+    // A map that is not in play is none of the players' business
+    expect(await mapAtWelcome(anna)).toBeUndefined()
+    await command(gm, { type: 'start_exploration', map: 'gewoelbe', participants: ['bram'] })
+
     const before = await mapAtWelcome(anna)
     expect(before.rows[1]).toBe('....???')
     expect(before.legend['?']).toBe('unbekannt')
@@ -150,7 +154,6 @@ describe('Exploration: fog for players (E-132)', () => {
     expect(forGm.rows[1]).toBe('.......')
     expect(forGm.objects.map((o) => o.name)).toEqual(['Goldtruhe'])
 
-    await command(gm, { type: 'start_exploration', map: 'gewoelbe', participants: ['bram'] })
     // A connected player gets the uncovered area at once, without reconnecting
     const live = await contentWhileConnected(anna, () => command(gm, { type: 'reveal_area', area: 'schatz', revealed: true }))
     expect((live.maps as Array<{ id: string; rows: string[] }>).find((k) => k.id === 'gewoelbe')!.rows[1]).toBe('.......')

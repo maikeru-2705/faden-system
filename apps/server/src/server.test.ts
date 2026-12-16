@@ -506,6 +506,13 @@ describe('Workshop: saving maps and encounters (E-66, E-68)', () => {
       return w.encounters.find((b) => b.id === 'oneshot_akt1_geschriebene')!
     }
     const forGm = await act1(gm)
+    // Players only get the encounter that is running
+    expect(await act1(player)).toBeUndefined()
+    const start = await ws(gm)
+    await nextOne(start, 'welcome')
+    start.send(JSON.stringify({ type: 'command', command: { type: 'start_encounter', encounter: 'oneshot_akt1_geschriebene', participants: ['ysolde'] } }))
+    await nextOne(start, 'events')
+    start.close()
     const forPlayer = await act1(player)
     expect(forGm.rules.length).toBeGreaterThan(0)
     expect(forGm.enemies.some((g) => g.note)).toBe(true)

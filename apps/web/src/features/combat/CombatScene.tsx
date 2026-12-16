@@ -4,6 +4,7 @@
  * The rolls are already in the event – the scene only plays them back. Skip with click, Space or Esc.
  */
 import { useImages } from '../../lib/gameContext.tsx'
+import { Select } from '../../components/Select.tsx'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { sfx } from '../audio/sfx.ts'
 import type { Strike, WeaponType } from '@faden/rules'
@@ -564,11 +565,11 @@ function Stage({
           <span>Klick, Leertaste oder Esc: überspringen{more > 0 ? ` · noch ${more} Kampf${more > 1 ? 'e' : ''}` : ''}</span>
           <label>
             Kampfszenen{' '}
-            <select value={setting} onChange={(e) => setSetting(e.target.value as SceneSetting)} aria-label="Kampfszenen">
+            <Select value={setting} onChange={(e) => setSetting(e.target.value as SceneSetting)} aria-label="Kampfszenen">
               <option value="on">immer</option>
               <option value="bosses">nur Bosse</option>
               <option value="off">aus</option>
-            </select>
+            </Select>
           </label>
         </div>
       </div>

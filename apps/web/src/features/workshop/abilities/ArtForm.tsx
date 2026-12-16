@@ -1,5 +1,6 @@
 /** Form for a custom combat art with weapon and rank, and its preview. */
 import { WEAPON_TYPE_LABEL, type CombatArtDef, enemyUnit, toArt } from '@faden/content'
+import { Select } from '../../../components/Select.tsx'
 import { IconChoice } from '../../../components/IconChoice.tsx'
 import { WEAPON_TYPE_ICON } from '../../../lib/gameIcons.ts'
 import { type WeaponType, WEAPON_TYPES, LETTER_RANKS, STAT_KEYS, type LetterRank, forecast } from '@faden/rules'
@@ -23,13 +24,13 @@ export function WeaponSelect({ value, withoutStaff, onChange }: { value: WeaponT
 /** Rank required by content (letters D–S). */
 export function RankSelect({ value, onChange }: { value: LetterRank; onChange: (r: LetterRank) => void }) {
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value as LetterRank)} aria-label="Rang">
+    <Select value={value} onChange={(e) => onChange(e.target.value as LetterRank)} aria-label="Rang">
       {LETTER_RANKS.filter((r) => r !== 'E').map((r) => (
         <option key={r} value={r}>
           Rang {r}
         </option>
       ))}
-    </select>
+    </Select>
   )
 }
 export function ArtForm({ k, setK }: { k: CombatArtDef; setK: (k: CombatArtDef) => void }) {
@@ -65,14 +66,14 @@ export function ArtForm({ k, setK }: { k: CombatArtDef; setK: (k: CombatArtDef) 
       <div className="line-row">
         <WeaponSelect value={k.kind} withoutStaff onChange={(a) => setK({ ...k, kind: a as CombatArtDef['kind'], classId: undefined })} />
         <RankSelect value={k.rank} onChange={(r) => setK({ ...k, rank: r })} />
-        <select value={k.classId ?? ''} onChange={(e) => setK({ ...k, classId: e.target.value || undefined })} aria-label="Klassenkunst">
+        <Select value={k.classId ?? ''} onChange={(e) => setK({ ...k, classId: e.target.value || undefined })} aria-label="Klassenkunst">
           <option value="">für alle (Waffenrang)</option>
           {classes.map((x) => (
             <option key={x.id} value={x.id}>
               nur {x.name}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
       <div className="line-row wrap">
         {num('uses', 'Hb', 1)}
@@ -149,7 +150,7 @@ export function ArtForm({ k, setK }: { k: CombatArtDef; setK: (k: CombatArtDef) 
         {k.proc && (
           <label>
             Chance = Wert / 2
-            <select
+            <Select
               value={k.proc.value}
               onChange={(e) => setK({ ...k, proc: { ...k.proc!, value: e.target.value as NonNullable<CombatArtDef['proc']>['value'] } })}
             >
@@ -158,7 +159,7 @@ export function ArtForm({ k, setK }: { k: CombatArtDef; setK: (k: CombatArtDef) 
                   {STAT_LABEL[s]}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
       </div>

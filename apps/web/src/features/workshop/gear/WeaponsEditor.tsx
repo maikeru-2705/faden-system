@@ -1,5 +1,6 @@
 /** Workshop › Waffen: the GM's own weapons. Spells and natural weapons stay with the built-in rules. */
 import { WEAPON_TYPE_LABEL, type WeaponDef } from '@faden/content'
+import { Select } from '../../../components/Select.tsx'
 import { LETTER_RANKS, MOVEMENT_TYPES, WEAPON_TYPES, type WeaponType } from '@faden/rules'
 import { content } from '../../../lib/content.ts'
 import { OwnEntryEditor } from './OwnEntryEditor.tsx'
@@ -42,30 +43,30 @@ export function WeaponsEditor() {
           <div className="class-row">
             <label>
               Waffenart
-              <select value={w.kind} onChange={(e) => set({ ...w, kind: e.target.value as WeaponType })}>
+              <Select value={w.kind} onChange={(e) => set({ ...w, kind: e.target.value as WeaponType })}>
                 {WEAPON_TYPES.map((k) => (
                   <option key={k} value={k}>
                     {WEAPON_TYPE_LABEL[k]}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label>
               Rang
-              <select value={w.rank} onChange={(e) => set({ ...w, rank: e.target.value as WeaponDef['rank'] })}>
+              <Select value={w.rank} onChange={(e) => set({ ...w, rank: e.target.value as WeaponDef['rank'] })}>
                 {LETTER_RANKS.map((r) => (
                   <option key={r} value={r}>
                     {r}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label>
               Schaden
-              <select value={w.damageType} onChange={(e) => set({ ...w, damageType: e.target.value as WeaponDef['damageType'] })}>
+              <Select value={w.damageType} onChange={(e) => set({ ...w, damageType: e.target.value as WeaponDef['damageType'] })}>
                 <option value="physical">körperlich</option>
                 <option value="magical">magisch</option>
-              </select>
+              </Select>
             </label>
           </div>
           <div className="class-row">

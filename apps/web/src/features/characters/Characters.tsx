@@ -3,6 +3,7 @@
  * GM: everything in one place by category (E-136) – player characters, heirs, companions, NPCs and enemy templates.
  */
 import { useCommand, useImages } from '../../lib/gameContext.tsx'
+import { Select } from '../../components/Select.tsx'
 import { ConfirmButton } from '../../components/ConfirmButton.tsx'
 import { useEffect, useState } from 'react'
 import { checkCreation, type Command, type CharacterState, type GameState } from '@faden/game'
@@ -207,14 +208,14 @@ function Check({ f, isGm, isOwner, edit }: { f: CharacterState; isGm: boolean; i
           {freeText && (
             <label>
               Eigene Fähigkeit als Regel (optional)
-              <select value={personal} onChange={(e) => setPersonal(e.target.value)}>
+              <Select value={personal} onChange={(e) => setPersonal(e.target.value)}>
                 <option value="">ohne Regelwirkung lassen („Eigene Fähigkeit“)</option>
                 {personalList.map((x) => (
                   <option key={x.id} value={x.id}>
                     {x.name} – {x.description}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           )}
           <div className="button-row">

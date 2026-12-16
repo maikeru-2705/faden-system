@@ -1,5 +1,6 @@
 /** Edit the script of a scene: lines, answers for a player and rolls, with jumps. Used in the scene editor. */
 import type { ScriptStep } from '@faden/content'
+import { Select } from '../../components/Select.tsx'
 import { CHECK_DIFFICULTY_LABEL, MENTAL_LABEL } from '@faden/content'
 import { MENTAL_KEYS, type Difficulty } from '@faden/rules'
 import { Help } from '../../components/Help.tsx'
@@ -40,7 +41,7 @@ export function ScriptEditor({
   const jump = (value: string | undefined, onChange: (v: string | undefined) => void, label: string) => (
     <label>
       {label}
-      <select value={value ?? ''} onChange={(e) => onChange(e.target.value || undefined)}>
+      <Select value={value ?? ''} onChange={(e) => onChange(e.target.value || undefined)}>
         <option value="">der Schritt darunter</option>
         <option value="end">Ende des Drehbuchs</option>
         {steps.map((x) => (
@@ -48,20 +49,20 @@ export function ScriptEditor({
             Schritt {steps.indexOf(x) + 1}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   )
   const who = (value: string | null, onChange: (v: string | null) => void, narrator: boolean) => (
     <label>
       {narrator ? 'Spricht' : 'Angesprochen'}
-      <select value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
+      <Select value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
         {narrator && <option value="">Erzähler</option>}
         {characters.map((f) => (
           <option key={f.id} value={f.id}>
             {f.name}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   )
   return (
@@ -119,23 +120,23 @@ export function ScriptEditor({
               <div className="raster-2">
                 <label>
                   Wert
-                  <select value={st.value} onChange={(e) => change(i, { ...st, value: e.target.value })}>
+                  <Select value={st.value} onChange={(e) => change(i, { ...st, value: e.target.value })}>
                     {VALUES.map(([k, l]) => (
                       <option key={k} value={k}>
                         {l}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <label>
                   Schwierigkeit
-                  <select value={st.difficulty} onChange={(e) => change(i, { ...st, difficulty: e.target.value as Difficulty })}>
+                  <Select value={st.difficulty} onChange={(e) => change(i, { ...st, difficulty: e.target.value as Difficulty })}>
                     {DIFFICULTIES.map((d) => (
                       <option key={d} value={d}>
                         {CHECK_DIFFICULTY_LABEL[d]}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               </div>
               {jump(st.onSuccess, (v) => change(i, { ...st, onSuccess: v }), 'Bei Erfolg')}

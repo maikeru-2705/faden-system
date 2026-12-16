@@ -1,5 +1,6 @@
 /** "Eingreifen" area of the GM panel: change the selected unit directly (HP, counters, statuses, position, turn, downed, on/off the field). */
 import { content } from '../../../lib/content.ts'
+import { Select } from '../../../components/Select.tsx'
 import { GameIcon } from '../../../components/GameIcon.tsx'
 import { STATUS_ICON } from '../../../lib/gameIcons.ts'
 import {
@@ -57,7 +58,7 @@ export function InterveneArea({
         {[...content.counters.values()].map((def) => (
           <label key={def.id}>
             {def.name}
-            <select
+            <Select
               id={`gm-counter-${def.id}`}
               value={counterOf(selection, def.id)}
               onChange={(e) =>
@@ -69,7 +70,7 @@ export function InterveneArea({
                   {n}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         ))}
       </div>

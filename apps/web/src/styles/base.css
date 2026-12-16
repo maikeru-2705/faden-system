@@ -154,7 +154,7 @@ h3 {
 }
 button,
 input,
-select,
+.select,
 textarea {
   font: inherit;
   color: inherit;
@@ -237,7 +237,7 @@ button svg:not(.game-icon),
 }
 button:focus-visible,
 input:focus-visible,
-select:focus-visible,
+.select:focus-visible,
 textarea:focus-visible,
 summary:focus-visible,
 [tabindex]:focus-visible {
@@ -245,23 +245,7 @@ summary:focus-visible,
   outline-offset: 2px;
 }
 
-select {
-  appearance: none;
-  padding-right: 30px !important;
-  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
-  background-position:
-    calc(100% - 17px) 52%,
-    calc(100% - 12px) 52%;
-  background-size: 5px 5px;
-  background-repeat: no-repeat;
-  cursor: pointer;
-}
-select option {
-  background: var(--panel-2);
-  color: var(--ink);
-}
-input,
-select {
+input {
   background-color: var(--bg);
   border: 1px solid var(--line);
   border-radius: var(--r2);
@@ -269,11 +253,86 @@ select {
   min-width: 0;
   width: 100%;
 }
+/* Number fields: no browser spinner buttons (they are white and do not fit); the arrow keys still work */
+input[type='number'] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+/* Dropdown (components/Select.tsx): looks like a field, the list is drawn by the app */
+.select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--a2);
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px 6px 10px;
+  font-weight: 400;
+  text-align: left;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+}
+.select .game-icon,
+.select svg {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+.select.open svg {
+  transform: rotate(180deg);
+}
+.select-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.select-list {
+  position: fixed;
+  z-index: 1000;
+  max-height: 280px;
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--a1);
+  list-style: none;
+  background: var(--panel-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r2);
+  box-shadow: var(--shadow);
+}
+.select-group {
+  padding: var(--a2) var(--a3) var(--a1);
+  font-size: var(--fs-2);
+  font-weight: 700;
+  color: var(--muted);
+}
+.select-option {
+  padding: 6px var(--a3);
+  border-radius: var(--r1);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.select-option[data-active='true'] {
+  background: color-mix(in srgb, var(--gold) 16%, transparent);
+}
+.select-option.chosen {
+  color: var(--gold-light);
+  font-weight: 600;
+}
+.select-option.disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 input:hover,
-select:hover {
+.select:hover {
   border-color: var(--line-strong);
 }
-/* Never stretch select fields to full width (the text would slide to the right) */
 input[type='checkbox'],
 input[type='radio'] {
   width: auto;

@@ -3,6 +3,7 @@
  * Shared content (custom sounds, crit presets) is edited by the GM in the workshop, “Klang & Effekte”.
  */
 import { useState, type ReactNode } from 'react'
+import { Select } from '../../components/Select.tsx'
 import { Icon, type IconName } from '../../components/Icon.tsx'
 import { Dialog } from '../../components/Dialog.tsx'
 import { SoundSettings } from './SoundSettings.tsx'
@@ -47,13 +48,13 @@ export function SettingsDialog({ open, close, name, role }: { open: boolean; clo
             <Icon name={a.icon} /> {a.name}
           </button>
         ))}
-        <select className="settings-nav-select" value={area} onChange={(e) => setArea(e.target.value as Area)} aria-label="Bereich">
+        <Select className="settings-nav-select" value={area} onChange={(e) => setArea(e.target.value as Area)} aria-label="Bereich">
           {areas.map((a) => (
             <option key={a.id} value={a.id}>
               {a.name}
             </option>
           ))}
-        </select>
+        </Select>
       </nav>
       <div className="settings-body">
         <header className="settings-header">

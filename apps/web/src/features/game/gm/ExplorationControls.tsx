@@ -1,5 +1,6 @@
 /** GM tools during exploration: start, lock and end it, reveal areas, markers, combat here, links and giving items. */
 import { type GameState, type Command, SPONTANEOUS, exploredFree } from '@faden/game'
+import { Select } from '../../../components/Select.tsx'
 import { useState, useEffect } from 'react'
 import { contentFor, content } from '../../../lib/content.ts'
 import { Help } from '../../../components/Help.tsx'
@@ -46,24 +47,24 @@ export function ExplorationControls({
           <>
             <label>
               Karte
-              <select id="gm-exploration-map" value={mapId} onChange={(e) => setMapId(e.target.value)}>
+              <Select id="gm-exploration-map" value={mapId} onChange={(e) => setMapId(e.target.value)}>
                 {maps.map((k) => (
                   <option key={k.id} value={k.id}>
                     {k.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             {starts.length > 1 && (
               <label>
                 Startzone
-                <select value={zone?.id ?? ''} onChange={(e) => setStartZone(e.target.value)}>
+                <Select value={zone?.id ?? ''} onChange={(e) => setStartZone(e.target.value)}>
                   {starts.map((z) => (
                     <option key={z.id} value={z.id}>
                       {z.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             )}
             {!zone && <p className="warn">Die Karte braucht eine Startzone.</p>}
@@ -144,13 +145,13 @@ export function ExplorationControls({
           <div className="raster-2">
             <label>
               Vorlage
-              <select value={template} onChange={(e) => setTemplate(e.target.value)}>
+              <Select value={template} onChange={(e) => setTemplate(e.target.value)}>
                 {[...content.enemies.values()].map((g) => (
                   <option key={g.id} value={g.id}>
                     {g.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label>
               Stufe
@@ -188,13 +189,13 @@ export function ExplorationControls({
             <div className="line-row">
               <label className="grow">
                 Figur dazunehmen ({content.terms.companion.many}, Nachzügler)
-                <select value={add.id} onChange={(e) => setCharacterToAdd(e.target.value)}>
+                <Select value={add.id} onChange={(e) => setCharacterToAdd(e.target.value)}>
                   {missing.map((f) => (
                     <option key={f.id} value={f.id}>
                       {f.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <button
                 disabled={!!placing}
@@ -236,14 +237,14 @@ export function ExplorationControls({
           </h2>
           <label>
             Gegner
-            <select value={combat} onChange={(e) => setCombat(e.target.value)}>
+            <Select value={combat} onChange={(e) => setCombat(e.target.value)}>
               <option value={SPONTANEOUS}>Nur die Marken auf der Karte</option>
               {encountersHere.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <fieldset className="participants">
             <legend>Wer beginnt?</legend>
@@ -307,13 +308,13 @@ export function GiveItem({ id, execute }: { id: string; execute: (b: Command) =>
         execute({ type: 'unit_item', id, item: g })
       }}
     >
-      <select value={g} onChange={(e) => setG(e.target.value)} aria-label="Gegenstand geben">
+      <Select value={g} onChange={(e) => setG(e.target.value)} aria-label="Gegenstand geben">
         {[...content.items.values()].map((x) => (
           <option key={x.id} value={x.id}>
             {x.name}
           </option>
         ))}
-      </select>
+      </Select>
       <button type="submit">Geben</button>
     </form>
   )

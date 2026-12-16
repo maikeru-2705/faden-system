@@ -1,5 +1,6 @@
 /** Further panels of the encounter editor: start zones, briefing and music, GM notes. */
 import type { Encounter, GameMap } from '@faden/content'
+import { Select } from '../../../components/Select.tsx'
 import type { ReactNode } from 'react'
 import type { MusicData } from '../../../lib/useGame.ts'
 import { Help } from '../../../components/Help.tsx'
@@ -62,7 +63,7 @@ export function BriefingAndMusic({
       </label>
       <label>
         Musik
-        <select
+        <Select
           value={b.music?.title ? `t:${b.music.title}` : b.music?.list ? `l:${b.music.list}` : ''}
           onChange={(e) => {
             const v = e.target.value
@@ -88,7 +89,7 @@ export function BriefingAndMusic({
             ))}
           </optgroup>
           {b.music?.title && !(music?.title ?? []).some((t) => t.id === b.music!.title) && <option value={`t:${b.music.title}`}>(Titel gelöscht)</option>}
-        </select>
+        </Select>
       </label>
     </section>
   )

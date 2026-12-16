@@ -1,5 +1,6 @@
 /** Enemies of an encounter: the fields of one enemy and the list of reinforcements. */
 import { BEHAVIORS, type Encounter, ENEMY_ROLE_LABEL } from '@faden/content'
+import { Select } from '../../../components/Select.tsx'
 import type { GameState } from '@faden/game'
 import { content, heroOptions } from '../../../lib/content.ts'
 import { DialoguesEditor } from '../DialoguesEditor.tsx'
@@ -13,13 +14,13 @@ export function EnemyFields({ g, set, state: gameState }: { g: Enemy; set: (g: E
       <div className="raster-2">
         <label>
           Vorlage
-          <select value={g.template} onChange={(e) => set({ ...g, template: e.target.value })}>
+          <Select value={g.template} onChange={(e) => set({ ...g, template: e.target.value })}>
             {[...content.enemies.values()].map((x) => (
               <option key={x.id} value={x.id}>
                 {x.name} ({ENEMY_ROLE_LABEL[x.role] ?? x.role})
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label>
           Stufe
@@ -31,13 +32,13 @@ export function EnemyFields({ g, set, state: gameState }: { g: Enemy; set: (g: E
         </label>
         <label>
           Verhalten
-          <select value={g.behavior} onChange={(e) => set({ ...g, behavior: e.target.value as Enemy['behavior'] })}>
+          <Select value={g.behavior} onChange={(e) => set({ ...g, behavior: e.target.value as Enemy['behavior'] })}>
             {BEHAVIORS.map((v) => (
               <option key={v} value={v}>
                 {BEHAVIOR_NAME[v]}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="full">
           Notiz (nur SL)
@@ -79,13 +80,13 @@ export function ReinforcementList({ b, change }: { b: Encounter; change: (f: (b:
             </label>
             <label>
               Vorlage
-              <select value={v.template} onChange={(e) => set(i, { ...v, template: e.target.value })}>
+              <Select value={v.template} onChange={(e) => set(i, { ...v, template: e.target.value })}>
                 {[...content.enemies.values()].map((x) => (
                   <option key={x.id} value={x.id}>
                     {x.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label>
               Stufe
@@ -93,14 +94,14 @@ export function ReinforcementList({ b, change }: { b: Encounter; change: (f: (b:
             </label>
             <label>
               Zone
-              <select value={v.zone ?? ''} onChange={(e) => set(i, { ...v, zone: e.target.value || undefined }, true)}>
+              <Select value={v.zone ?? ''} onChange={(e) => set(i, { ...v, zone: e.target.value || undefined }, true)}>
                 <option value="">(keine)</option>
                 {zones.map((z) => (
                   <option key={z.id} value={z.id}>
                     {z.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label>
               Bedingung (nur SL)

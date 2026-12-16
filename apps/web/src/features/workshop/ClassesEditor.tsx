@@ -4,6 +4,7 @@
  * while a character is in the class; the mastery ability is learned with enough class EP and works in any class.
  */
 import { useMemo, useState } from 'react'
+import { Select } from '../../components/Select.tsx'
 import { GameIcon } from '../../components/GameIcon.tsx'
 import { IconChoice } from '../../components/IconChoice.tsx'
 import { classIcon, MOVEMENT_ICON } from '../../lib/gameIcons.ts'
@@ -242,13 +243,13 @@ export function ClassesEditor() {
                 </label>
                 <label>
                   Stufe
-                  <select value={k.level} onChange={(e) => set('level', e.target.value as CharClass['level'])}>
+                  <Select value={k.level} onChange={(e) => set('level', e.target.value as CharClass['level'])}>
                     {CLASS_TIERS.map((t) => (
                       <option key={t} value={t}>
                         {CLASS_TIER_LABEL[t]}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <label>
                   Mov
@@ -311,7 +312,7 @@ export function ClassesEditor() {
                     </button>
                   </span>
                 ))}
-                <select
+                <Select
                   value=""
                   aria-label="Klassenfähigkeit hinzufügen"
                   onChange={(e) => e.target.value && set('abilities', [...k.abilities, e.target.value])}
@@ -324,7 +325,7 @@ export function ClassesEditor() {
                         {a.name}
                       </option>
                     ))}
-                </select>
+                </Select>
               </fieldset>
 
               <fieldset>
@@ -334,25 +335,25 @@ export function ClassesEditor() {
                 <div className="class-row">
                   <label>
                     Meisterungsfähigkeit
-                    <select value={k.mastery ?? ''} onChange={(e) => setK({ ...k, mastery: e.target.value || undefined })}>
+                    <Select value={k.mastery ?? ''} onChange={(e) => setK({ ...k, mastery: e.target.value || undefined })}>
                       <option value="">keine</option>
                       {abilityOptions.map((a) => (
                         <option key={a.id} value={a.id}>
                           {a.name}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                   <label>
                     Meisterungs-Technik
-                    <select value={k.masterArt ?? ''} onChange={(e) => setK({ ...k, masterArt: e.target.value || undefined })}>
+                    <Select value={k.masterArt ?? ''} onChange={(e) => setK({ ...k, masterArt: e.target.value || undefined })}>
                       <option value="">keine</option>
                       {[...current.combatArts.values()].map((a) => (
                         <option key={a.id} value={a.id}>
                           {a.name}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                   <label>
                     Kampftechniken +

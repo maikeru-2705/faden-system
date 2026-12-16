@@ -1,5 +1,6 @@
 /** Character sheet (06 M2): stats, combat stats, ranks, abilities, inventory, class change, GM tools. */
 import { NoteLinkButton } from '../vault/VaultPicker.tsx'
+import { Select } from '../../components/Select.tsx'
 import { BondList } from '../bonds/BondList.tsx'
 import { GameIcon } from '../../components/GameIcon.tsx'
 import { WEAPON_TYPE_ICON, inventoryIcon } from '../../lib/gameIcons.ts'
@@ -368,7 +369,7 @@ function Grant({ c, character, off }: { c: Content; character: string; off: (b: 
         if (id) void off({ type: 'grant_ability', character, kind, id }).then(() => setValue(''))
       }}
     >
-      <select value={value} onChange={(e) => setValue(e.target.value)} aria-label="Verleihen">
+      <Select value={value} onChange={(e) => setValue(e.target.value)} aria-label="Verleihen">
         <option value="">Verleihen …</option>
         <optgroup label="Fähigkeiten">
           {abilities.map((x) => (
@@ -384,7 +385,7 @@ function Grant({ c, character, off }: { c: Content; character: string; off: (b: 
             </option>
           ))}
         </optgroup>
-      </select>
+      </Select>
       <button type="submit" disabled={!value}>
         Verleihen
       </button>
@@ -547,7 +548,7 @@ function GmTools({ c, f, camp, off }: { c: Content; f: CharacterState; camp: boo
           off({ type: 'training', character: f.id, kind, amount })
         }}
       >
-        <select value={kind} onChange={(e) => setKind(e.target.value as WeaponType | MovementRankType)} aria-label="Waffen- oder Bewegungsart">
+        <Select value={kind} onChange={(e) => setKind(e.target.value as WeaponType | MovementRankType)} aria-label="Waffen- oder Bewegungsart">
           {WEAPON_TYPES.map((a) => (
             <option key={a} value={a}>
               {WEAPON_TYPE_LABEL[a]}
@@ -558,7 +559,7 @@ function GmTools({ c, f, camp, off }: { c: Content; f: CharacterState; camp: boo
               {MOVEMENT_RANK_LABEL[a]}
             </option>
           ))}
-        </select>
+        </Select>
         <input type="number" min={1} max={20} value={amount} onChange={(e) => setAmount(Number(e.target.value) || 0)} aria-label="Rang-EP" className="narrow" />
         <button type="submit" disabled={!camp} title={camp ? 'Rang-EP für diese Waffenart' : 'Nur im Lager: erst die laufende Begegnung beenden'}>
           Training
@@ -574,7 +575,7 @@ function GmTools({ c, f, camp, off }: { c: Content; f: CharacterState; camp: boo
           off({ type: 'give_item', character: f.id, item })
         }}
       >
-        <select value={item} onChange={(e) => setItem(e.target.value)} aria-label="Gegenstand">
+        <Select value={item} onChange={(e) => setItem(e.target.value)} aria-label="Gegenstand">
           <optgroup label="Gegenstände">
             {[...c.items.values()].map((g) => (
               <option key={g.id} value={g.id}>
@@ -589,7 +590,7 @@ function GmTools({ c, f, camp, off }: { c: Content; f: CharacterState; camp: boo
               </option>
             ))}
           </optgroup>
-        </select>
+        </Select>
         <button type="submit">Geben</button>
       </form>
       {masterClasses.length > 0 && (
@@ -600,14 +601,14 @@ function GmTools({ c, f, camp, off }: { c: Content; f: CharacterState; camp: boo
             if (master) off({ type: 'unlock_story', character: f.id, classId: master })
           }}
         >
-          <select value={master} onChange={(e) => setMaster(e.target.value)} aria-label="Meisterklasse">
+          <Select value={master} onChange={(e) => setMaster(e.target.value)} aria-label="Meisterklasse">
             <option value="">Story-Bedingung für Meisterklasse …</option>
             {masterClasses.map((k) => (
               <option key={k.id} value={k.id}>
                 {k.name}
               </option>
             ))}
-          </select>
+          </Select>
           <button type="submit" disabled={!master}>
             Erfüllt
           </button>

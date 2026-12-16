@@ -3,6 +3,7 @@
  * unit again) the possible commands appear. "Angreifen" highlights the targets; with a target the forecast slides in.
  */
 import { useCommand, useNotify } from '../../lib/gameContext.tsx'
+import { Select } from '../../components/Select.tsx'
 import { useEffect, useState } from 'react'
 import { manhattan } from '@faden/rules'
 import {
@@ -146,23 +147,23 @@ export function CommandMenu({ state: gameState, e, mode, setMode, target, setTar
     return (
       <div className="command-menu forecast-window" role="dialog" aria-label={`Vorhersage gegen ${targetUnit.name}`}>
         <div className="line-row">
-          <select value={weapon} onChange={(ev) => (setWeapon(ev.target.value), setArt(''))} aria-label="Waffe">
+          <Select value={weapon} onChange={(ev) => (setWeapon(ev.target.value), setArt(''))} aria-label="Waffe">
             {weapons.map((w) => (
               <option key={w} value={w}>
                 {weaponName(w)}
                 {weaponExtra(e, w)}
               </option>
             ))}
-          </select>
+          </Select>
           {arts.length > 0 && (
-            <select value={art} onChange={(ev) => setArt(ev.target.value)} aria-label="Kampftechnik">
+            <Select value={art} onChange={(ev) => setArt(ev.target.value)} aria-label="Kampftechnik">
               <option value="">Normaler Angriff</option>
               {arts.map((k) => (
                 <option key={k.id} value={k.id} disabled={(e.durability[weapon] ?? 0) <= 0}>
                   {k.name} (−{k.uses} Hb)
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </div>
         {typeof fc === 'string' ? <p className="warn">{fc}</p> : <ForecastBox fc={fc} a={e} d={targetUnit} art={art || null} />}

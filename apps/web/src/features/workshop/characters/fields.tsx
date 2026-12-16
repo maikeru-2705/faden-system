@@ -1,5 +1,6 @@
 /** Form building blocks shared by the character, enemy and category forms. */
 import { useState, type ReactNode } from 'react'
+import { Select } from '../../../components/Select.tsx'
 import { Icon } from '../../../components/Icon.tsx'
 import { STAT_KEYS } from '@faden/rules'
 import { STAT_EXPLANATION } from '../../../lib/explanations.ts'
@@ -214,13 +215,13 @@ export function StatsTable({
 export function CategorySelect({ kind, value, set }: { kind: Category['kind']; value: string; set: (k: string) => void }) {
   const fitting = categoriesSorted().filter((k) => k.kind === kind)
   return (
-    <select value={value} onChange={(e) => set(e.target.value)}>
+    <Select value={value} onChange={(e) => set(e.target.value)}>
       {!fitting.some((k) => k.id === value) && <option value={value}>{value || '– wählen –'}</option>}
       {fitting.map((k) => (
         <option key={k.id} value={k.id}>
           {k.name}
         </option>
       ))}
-    </select>
+    </Select>
   )
 }

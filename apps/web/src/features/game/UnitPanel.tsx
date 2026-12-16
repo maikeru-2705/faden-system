@@ -1,5 +1,6 @@
 /** Side panel: selected unit, its actions and the forecast. */
 import { useCommand, useNotify } from '../../lib/gameContext.tsx'
+import { Select } from '../../components/Select.tsx'
 import { useState } from 'react'
 import { manhattan, type Forecast } from '@faden/rules'
 import {
@@ -103,26 +104,26 @@ export function UnitPanel({ state: gameState, unit: e, target, setTarget, contro
         <div className="actions">
           <label>
             Waffe
-            <select value={e.weapon} onChange={(ev) => execute({ type: 'switch_weapon', id: e.id, weapon: ev.target.value })}>
+            <Select value={e.weapon} onChange={(ev) => execute({ type: 'switch_weapon', id: e.id, weapon: ev.target.value })}>
               {weaponsOf(c, e).map((w) => (
                 <option key={w} value={w}>
                   {weaponName(w)}
                   {weaponExtra(e, w)}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           {arts.length > 0 && !free && (
             <label>
               Kampfkunst
-              <select value={art} onChange={(ev) => setArt(ev.target.value)}>
+              <Select value={art} onChange={(ev) => setArt(ev.target.value)}>
                 <option value="">Normaler Angriff</option>
                 {arts.map((k) => (
                   <option key={k.id} value={k.id} disabled={(e.durability[e.weapon] ?? 0) <= 0}>
                     {k.name} (−{k.uses} Hb)
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           )}
 

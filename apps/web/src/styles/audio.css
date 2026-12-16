@@ -141,6 +141,6 @@ input.volume {
   background: color-mix(in srgb, var(--gold) 14%, transparent);
 }
 .music-title-list input,
-.music-title-list select {
+.music-title-list .select {
   padding: 4px 6px;
 }

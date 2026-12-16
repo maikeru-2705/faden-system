@@ -1,5 +1,6 @@
 /** Form for a character or enemy category: name, color and order. */
 import type { Category } from '@faden/content'
+import { Select } from '../../../components/Select.tsx'
 import { ConfirmButton } from '../../../components/ConfirmButton.tsx'
 import { useState } from 'react'
 import { api } from '../../../lib/api.ts'
@@ -81,7 +82,7 @@ export function CategoryForm({
       <div className="category-form-line-row">
         <label>
           Art
-          <select
+          <Select
             value={kind}
             disabled={!!k && count > 0}
             title={k && count > 0 ? 'Erst leeren, dann die Art ändern' : undefined}
@@ -89,7 +90,7 @@ export function CategoryForm({
           >
             <option value="template">Gegnervorlagen</option>
             <option value="character">Figuren</option>
-          </select>
+          </Select>
         </label>
         <label>
           Farbe

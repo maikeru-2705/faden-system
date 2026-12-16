@@ -1,5 +1,6 @@
 /** Small forms of the map editor: new map, resize, properties, tracing template, delete. */
 import { VaultImageButton } from '../../vault/VaultPicker.tsx'
+import { Select } from '../../../components/Select.tsx'
 import { ConfirmButton } from '../../../components/ConfirmButton.tsx'
 import type { GameMap } from '@faden/content'
 import { useState } from 'react'
@@ -46,13 +47,13 @@ export function NewMap({ ids, onCreate }: { ids: string[]; onCreate: (k: GameMap
       </div>
       <label>
         Grundgelände
-        <select value={reason} onChange={(e) => setReason(e.target.value)}>
+        <Select value={reason} onChange={(e) => setReason(e.target.value)}>
           {[...content.terrain.values()].map((g) => (
             <option key={g.id} value={g.id}>
               {g.name}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <div className="button-row">
         <button className="primary" type="submit">
@@ -89,13 +90,13 @@ export function Resize({ onApply }: { onApply: (r: Edges, fill: string) => void 
         </div>
         <label>
           Neue Felder
-          <select value={fill} onChange={(e) => setFill(e.target.value)}>
+          <Select value={fill} onChange={(e) => setFill(e.target.value)}>
             {[...content.terrain.values()].map((g) => (
               <option key={g.id} value={g.id}>
                 {g.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <button
           disabled={!r.top && !r.bottom && !r.left && !r.right}
@@ -174,10 +175,10 @@ export function MapProperties({ map, change }: { map: GameMap; change: (f: (k: G
       </label>
       <label title="Kampfkarte: nur für Begegnungen. Erkundungskarte: die Gruppe zieht frei, die Spielleitung deckt Bereiche auf und beginnt Kämpfe auf der Karte.">
         Art
-        <select value={map.kind ?? 'combat'} onChange={(e) => change((k) => ({ ...k, kind: e.target.value as 'combat' | 'exploration' }), false)}>
+        <Select value={map.kind ?? 'combat'} onChange={(e) => change((k) => ({ ...k, kind: e.target.value as 'combat' | 'exploration' }), false)}>
           <option value="combat">Kampfkarte</option>
           <option value="exploration">Erkundungskarte</option>
-        </select>
+        </Select>
       </label>
       {map.kind === 'exploration' && (
         <Help align="start">

@@ -3,6 +3,7 @@
  * abilities of type "action". Appears in the unit tab below attack/heal/wait.
  */
 import { useState } from 'react'
+import { Select } from '../../components/Select.tsx'
 import { manhattan } from '@faden/rules'
 import { actionAbilities, activeAbilities, freeTilesNear, inventoryOf, type Command, type UnitState, type GameState } from '@faden/game'
 import { content, contentFor } from '../../lib/content.ts'
@@ -269,14 +270,14 @@ function AbilityButton({
         <span className="muted">{f?.description}</span>
       </div>
       <div className="line-row">
-        <select value={target} onChange={(ev) => setTarget(ev.target.value)} aria-label={`Ziel für ${f?.name}`}>
+        <Select value={target} onChange={(ev) => setTarget(ev.target.value)} aria-label={`Ziel für ${f?.name}`}>
           <option value="">ohne Ziel</option>
           {targets.map((u) => (
             <option key={u.id} value={u.id}>
               {u.name} ({manhattan(u, e)} Felder)
             </option>
           ))}
-        </select>
+        </Select>
         <label className="check">
           <input type="checkbox" checked={used} onChange={(ev) => setUsed(ev.target.checked)} /> Aktion
         </label>

@@ -1,5 +1,6 @@
 /** Victory and defeat conditions of an encounter. */
 import type { Victory, Encounter } from '@faden/content'
+import { Select } from '../../../components/Select.tsx'
 import { content } from '../../../lib/content.ts'
 import { Help } from '../../../components/Help.tsx'
 
@@ -34,44 +35,44 @@ export function VictoryEditor({ b, change }: { b: Encounter; change: (f: (b: Enc
           <div className="raster-2">
             <label>
               Bedingung
-              <select value={s.kind} onChange={(e) => set(i, isNew(e.target.value as Victory['kind']))}>
+              <Select value={s.kind} onChange={(e) => set(i, isNew(e.target.value as Victory['kind']))}>
                 {VICTORY_KINDS.map(([a, n]) => (
                   <option key={a} value={a}>
                     {n}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             {s.kind === 'defeat_target' && (
               <label>
                 Gegnervorlage
-                <select value={s.template} onChange={(e) => set(i, { ...s, template: e.target.value })}>
+                <Select value={s.template} onChange={(e) => set(i, { ...s, template: e.target.value })}>
                   {templates.map((v) => (
                     <option key={v} value={v}>
                       {content.enemies.get(v)?.name ?? v}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             )}
             {s.kind === 'reach_tile' && (
               <>
                 <label>
                   Zone
-                  <select value={s.zone} onChange={(e) => set(i, { ...s, zone: e.target.value })}>
+                  <Select value={s.zone} onChange={(e) => set(i, { ...s, zone: e.target.value })}>
                     {(map?.zones ?? []).map((z) => (
                       <option key={z.id} value={z.id}>
                         {z.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <label>
                   Wer
-                  <select value={s.who} onChange={(e) => set(i, { ...s, who: e.target.value as 'one' | 'all' })}>
+                  <Select value={s.who} onChange={(e) => set(i, { ...s, who: e.target.value as 'one' | 'all' })}>
                     <option value="one">eine Figur</option>
                     <option value="all">alle Figuren</option>
-                  </select>
+                  </Select>
                 </label>
                 <label>
                   Bis Runde (leer = ohne Frist)

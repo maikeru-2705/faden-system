@@ -1,5 +1,6 @@
 /** "Neue Begegnung" as three steps: pick the map, pick the enemies (counts fit the difficulty), name it. It only builds a draft. */
 import { useState } from 'react'
+import { Select } from '../../../components/Select.tsx'
 import { budgetOf, DIFFICULTY_TARGET, ENEMY_ROLE_LABEL, type Encounter } from '@faden/content'
 import { content } from '../../../lib/content.ts'
 import { GameIcon } from '../../../components/GameIcon.tsx'
@@ -125,13 +126,13 @@ export function QuickEncounter({
           <>
             <label>
               Schwierigkeit
-              <select value={difficulty} onChange={(e) => setDifficulty(e.target.value as Encounter['difficulty'])}>
+              <Select value={difficulty} onChange={(e) => setDifficulty(e.target.value as Encounter['difficulty'])}>
                 {DIFFICULTIES.filter(([d]) => d !== 'special').map(([d, n]) => (
                   <option key={d} value={d}>
                     {n}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             {enemies.length === 0 ? (
               <p className="hint">Es gibt noch keine Gegnervorlage. Lege eine unter „Figuren“ an.</p>

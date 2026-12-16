@@ -1,5 +1,6 @@
 /** Workshop: prepare scenes and handouts (E-102). Stored in the database (E-141), images in daten/bilder/. */
 import { VaultImageButton } from '../vault/VaultPicker.tsx'
+import { Select } from '../../components/Select.tsx'
 import { SaveBar } from './EditorToolbar.tsx'
 import { ConfirmButton } from '../../components/ConfirmButton.tsx'
 import { useImages } from '../../lib/gameContext.tsx'
@@ -121,14 +122,14 @@ export function ScenesEditor({ music }: { music: MusicData | null }) {
               </label>
               <label>
                 Musik beim Zeigen
-                <select value={s.music ?? ''} onChange={(e) => setS({ ...s, music: e.target.value || undefined })}>
+                <Select value={s.music ?? ''} onChange={(e) => setS({ ...s, music: e.target.value || undefined })}>
                   <option value="">keine (läuft weiter)</option>
                   {(music?.title ?? []).map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.list} – {t.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label>
                 Notiz (nur SL)
@@ -140,7 +141,7 @@ export function ScenesEditor({ music }: { music: MusicData | null }) {
                   {(['a', 'b'] as const).map((k) => (
                     <label key={k}>
                       {k === 'a' ? 'Figur' : 'und'}
-                      <select
+                      <Select
                         value={s.support?.[k] ?? ''}
                         onChange={(e) => {
                           const next = { a: s.support?.a ?? '', b: s.support?.b ?? '', rank: s.support?.rank ?? ('C' as const), [k]: e.target.value }
@@ -153,19 +154,19 @@ export function ScenesEditor({ music }: { music: MusicData | null }) {
                             {f.name.split(' ')[0]}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </label>
                   ))}
                   <label>
                     Ab Rang
-                    <select
+                    <Select
                       value={s.support?.rank ?? 'C'}
                       onChange={(e) => s.support && setS({ ...s, support: { ...s.support, rank: e.target.value as 'C' | 'B' | 'A' } })}
                     >
                       <option value="C">C</option>
                       <option value="B">B</option>
                       <option value="A">A</option>
-                    </select>
+                    </Select>
                   </label>
                 </div>
                 <p className="hint">

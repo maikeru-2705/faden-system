@@ -1,5 +1,6 @@
 /** "Begegnung" area of the GM panel: chapter state and camp, choosing and starting an encounter with its participants. */
 import { defaultParticipants, WOUND_LIMIT, type Command, type GameState } from '@faden/game'
+import { Select } from '../../../components/Select.tsx'
 import { ConfirmButton } from '../../../components/ConfirmButton.tsx'
 import { content, contentFor } from '../../../lib/content.ts'
 import { Help } from '../../../components/Help.tsx'
@@ -83,24 +84,24 @@ export function EncounterArea({
         <h2>Begegnung</h2>
         <label>
           Begegnung
-          <select id="gm-encounter" value={encounter} onChange={(e) => setEncounter(e.target.value)}>
+          <Select id="gm-encounter" value={encounter} onChange={(e) => setEncounter(e.target.value)}>
             {[...content.encounters.values()].map((x) => (
               <option key={x.id} value={x.id}>
                 {x.place} – {x.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         {zones.length > 1 && (
           <label>
             Startzone der {content.terms.heir.many}
-            <select id="gm-start-zone" value={zone} onChange={(e) => setStartZone(e.target.value)}>
+            <Select id="gm-start-zone" value={zone} onChange={(e) => setStartZone(e.target.value)}>
               {zones.map((z) => (
                 <option key={z} value={z}>
                   {content.maps.get(b!.map)!.zones.find((x) => x.id === z)?.name ?? z}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
         {b && (

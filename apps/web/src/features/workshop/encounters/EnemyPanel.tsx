@@ -1,5 +1,6 @@
 /** Enemy panel of the encounter editor: what a click on a free tile places, or the selected enemy's fields. */
 import { BEHAVIORS, type Encounter, ENEMY_ROLE_LABEL } from '@faden/content'
+import { Select } from '../../../components/Select.tsx'
 import type { GameState } from '@faden/game'
 import { content } from '../../../lib/content.ts'
 import { EnemyFields } from './EnemyFields.tsx'
@@ -58,13 +59,13 @@ export function EnemyPanel({
           <div className="raster-2">
             <label>
               Vorlage
-              <select value={template} onChange={(e) => setPlacement({ ...placement, template: e.target.value })}>
+              <Select value={template} onChange={(e) => setPlacement({ ...placement, template: e.target.value })}>
                 {[...content.enemies.values()].map((g) => (
                   <option key={g.id} value={g.id}>
                     {g.name} ({ENEMY_ROLE_LABEL[g.role] ?? g.role})
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label>
               Stufe
@@ -78,13 +79,13 @@ export function EnemyPanel({
             </label>
             <label>
               Verhalten
-              <select value={behavior} onChange={(e) => setPlacement({ ...placement, behavior: e.target.value as Enemy['behavior'] })}>
+              <Select value={behavior} onChange={(e) => setPlacement({ ...placement, behavior: e.target.value as Enemy['behavior'] })}>
                 {BEHAVIORS.map((v) => (
                   <option key={v} value={v}>
                     {BEHAVIOR_NAME[v]}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
         </div>

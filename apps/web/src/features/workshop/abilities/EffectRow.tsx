@@ -1,5 +1,6 @@
 /** One effect of an ability in the editor, with its condition fields. */
 import { type Effect, RULES, PROC_EFFECTS, WEAPON_TYPE_LABEL, MENTAL_LABEL, TARGET_TAG_LABEL, statusIds, statusLabel } from '@faden/content'
+import { Select } from '../../../components/Select.tsx'
 import { content } from '../../../lib/content.ts'
 import { STAT_KEYS, MENTAL_KEYS, type WeaponType, WEAPON_TYPES } from '@faden/rules'
 import { useState, type ReactNode } from 'react'
@@ -53,13 +54,13 @@ export function EffectRow({ e, onChange, onDelete }: { e: Effect; onChange: (e: 
     case 'rule':
       tiles = (
         <>
-          <select value={e.rule} onChange={(x) => onChange({ ...e, rule: x.target.value as (typeof RULES)[number] })}>
+          <Select value={e.rule} onChange={(x) => onChange({ ...e, rule: x.target.value as (typeof RULES)[number] })}>
             {RULES.map((r) => (
               <option key={r} value={r}>
                 {RULE_NAME[r]}
               </option>
             ))}
-          </select>
+          </Select>
           {e.rule === 'follow_up_threshold' && num(e.value ?? 4, (v) => onChange({ ...e, value: v }), 'AT-Vorsprung')}
           {e.rule === 'damage_taken_percent' && num(e.value ?? 90, (v) => onChange({ ...e, value: v }), 'Prozent')}
           {e.rule === 'effectiveness_protection' && (
@@ -87,7 +88,7 @@ export function EffectRow({ e, onChange, onDelete }: { e: Effect; onChange: (e: 
       tiles = (
         <>
           <div className="line-row">
-            <select
+            <Select
               value={'fixed' in e.chance ? 'fixed' : e.chance.value}
               onChange={(x) =>
                 onChange({ ...e, chance: x.target.value === 'fixed' ? { fixed: 30 } : { value: x.target.value as (typeof STAT_KEYS)[number], factor: 0.5 } })
@@ -99,7 +100,7 @@ export function EffectRow({ e, onChange, onDelete }: { e: Effect; onChange: (e: 
                   Chance aus {STAT_LABEL[s]}
                 </option>
               ))}
-            </select>
+            </Select>
             {'fixed' in e.chance ? (
               num(e.chance.fixed, (v) => onChange({ ...e, chance: { fixed: Math.max(0, Math.min(100, v)) } }), '%')
             ) : (
@@ -121,13 +122,13 @@ export function EffectRow({ e, onChange, onDelete }: { e: Effect; onChange: (e: 
               </label>
             )}
           </div>
-          <select value={e.effect} onChange={(x) => onChange({ ...e, effect: x.target.value as (typeof PROC_EFFECTS)[number] })}>
+          <Select value={e.effect} onChange={(x) => onChange({ ...e, effect: x.target.value as (typeof PROC_EFFECTS)[number] })}>
             {PROC_EFFECTS.map((w) => (
               <option key={w} value={w}>
                 {EFFECT_NAME[w]}
               </option>
             ))}
-          </select>
+          </Select>
           <ConditionFields b={e.condition} onChange={(b) => onChange({ ...e, condition: b })} />
         </>
       )
@@ -141,10 +142,10 @@ export function EffectRow({ e, onChange, onDelete }: { e: Effect; onChange: (e: 
           <div className="line-row wrap">
             <label>
               {e.type === 'aura' ? 'Wirkt auf' : 'Zählt'}
-              <select value={target} onChange={(x) => setTarget(x.target.value as 'allies' | 'enemy')}>
+              <Select value={target} onChange={(x) => setTarget(x.target.value as 'allies' | 'enemy')}>
                 <option value="allies">Verbündete</option>
                 <option value="enemy">Gegner</option>
-              </select>
+              </Select>
             </label>
             {num(e.radius, (v) => onChange({ ...e, radius: Math.max(1, v) }), 'bis Felder')}
             {e.type === 'per_nearby' && num(e.max, (v) => onChange({ ...e, max: v > 0 ? v : undefined }), 'höchstens (0 = ohne)')}
@@ -271,29 +272,29 @@ function ConditionFields({
       <div className="line-row wrap">
         <label>
           Wann
-          <select
+          <Select
             value={x.initiated === undefined ? '' : x.initiated ? 'attack' : 'defense'}
             onChange={(e) => set({ ...x, initiated: e.target.value === '' ? undefined : e.target.value === 'attack' })}
           >
             <option value="">immer</option>
             <option value="attack">beim Angreifen</option>
             <option value="defense">beim Verteidigen</option>
-          </select>
+          </Select>
         </label>
         <label>
           Mit Waffe
-          <select value={x.weaponType?.[0] ?? ''} onChange={(e) => set({ ...x, weaponType: e.target.value ? [e.target.value as WeaponType] : undefined })}>
+          <Select value={x.weaponType?.[0] ?? ''} onChange={(e) => set({ ...x, weaponType: e.target.value ? [e.target.value as WeaponType] : undefined })}>
             <option value="">jede</option>
             {WEAPON_TYPES.map((a) => (
               <option key={a} value={a}>
                 {WEAPON_TYPE_LABEL[a]}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label>
           Gegen Waffe
-          <select
+          <Select
             value={x.enemyWeaponType?.[0] ?? ''}
             onChange={(e) => set({ ...x, enemyWeaponType: e.target.value ? [e.target.value as WeaponType] : undefined })}
           >
@@ -303,33 +304,33 @@ function ConditionFields({
                 {WEAPON_TYPE_LABEL[a]}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label>
           Gegen
-          <select value={x.targetTags?.[0] ?? ''} onChange={(e) => set({ ...x, targetTags: e.target.value ? [e.target.value] : undefined })}>
+          <Select value={x.targetTags?.[0] ?? ''} onChange={(e) => set({ ...x, targetTags: e.target.value ? [e.target.value] : undefined })}>
             <option value="">jedes Ziel</option>
             {Object.entries(TARGET_TAG_LABEL).map(([k, v]) => (
               <option key={k} value={k}>
                 {v}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label>
           Kampftechnik
-          <select
+          <Select
             value={x.withArt === undefined ? '' : x.withArt ? 'with' : 'without'}
             onChange={(e) => set({ ...x, withArt: e.target.value === '' ? undefined : e.target.value === 'with' })}
           >
             <option value="">egal</option>
             <option value="with">nur mit</option>
             <option value="without">nur ohne</option>
-          </select>
+          </Select>
         </label>
         <label>
           Wiederholung
-          <select
+          <Select
             value={x.targetPredictable ? 'target' : x.selfPredictable ? 'self' : ''}
             onChange={(e) =>
               set({ ...x, targetPredictable: e.target.value === 'target' || undefined, selfPredictable: e.target.value === 'self' || undefined })
@@ -339,7 +340,7 @@ function ConditionFields({
             <option value="">egal</option>
             <option value="target">Ziel wiederholt sich</option>
             <option value="self">Figur wiederholt sich</option>
-          </select>
+          </Select>
         </label>
         <label className="check">
           <input type="checkbox" checked={!!x.hpFull} onChange={(e) => set({ ...x, hpFull: e.target.checked || undefined })} />

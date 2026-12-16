@@ -493,7 +493,7 @@ button.symbol.active {
 .line-row > input:not([type='checkbox']):not([type='radio']):not(.narrow) {
   flex: 1 1 8rem;
 }
-.line-row > select {
+.line-row > .select {
   width: auto;
   flex: 0 1 auto;
   min-width: 0;
@@ -846,7 +846,7 @@ button.symbol.active {
   gap: 8px;
   padding: 10px;
 }
-.forecast-window .line-row > select {
+.forecast-window .line-row > .select {
   flex: 1 1 0;
 }
 @media (pointer: coarse) {
@@ -1779,7 +1779,7 @@ a.button {
   gap: var(--a2);
   align-items: center;
 }
-.conversation-input select {
+.conversation-input .select {
   flex: none;
   width: auto;
   max-width: 40%;

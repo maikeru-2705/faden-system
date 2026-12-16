@@ -1,5 +1,6 @@
 /** GM: write the chronicle, handle the suggested drafts, set quest states, hide and reveal. */
 import { useState } from 'react'
+import { Select } from '../../../components/Select.tsx'
 import type { ChronicleDraft, ChronicleEntry, ChronicleKind, ChroniclePatch, Command, GameState } from '@faden/game'
 import { KIND_LABEL, QUEST_LABEL } from '../../chronicle/ChronicleBook.tsx'
 
@@ -29,13 +30,13 @@ export function ChronicleArea({ state: gameState, execute }: { state: GameState;
         <div className="raster-2">
           <label>
             Art
-            <select value={kind} onChange={(e) => setKind(e.target.value as ChronicleKind)}>
+            <Select value={kind} onChange={(e) => setKind(e.target.value as ChronicleKind)}>
               {KINDS.map((k) => (
                 <option key={k} value={k}>
                   {KIND_LABEL[k]}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label>
             Wann

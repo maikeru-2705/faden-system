@@ -3,6 +3,7 @@
  * bubble, the history below and a field to speak. Everyone sees it; who may speak follows the engine's rules.
  */
 import { useEffect, useRef, useState } from 'react'
+import { Select } from '../../components/Select.tsx'
 import type { GameState, Me } from '@faden/game'
 import { characterImageKey } from '@faden/shared'
 import { cropStyle, dialogueImage } from '../../components/Crop.tsx'
@@ -147,22 +148,22 @@ export function ConversationStage({ state: gameState, me }: { state: GameState; 
           }}
         >
           {isGm ? (
-            <select value={speaker ?? ''} onChange={(e) => setSpeaker(e.target.value || null)} aria-label="Sprechen als">
+            <Select value={speaker ?? ''} onChange={(e) => setSpeaker(e.target.value || null)} aria-label="Sprechen als">
               <option value="">Erzähler</option>
               {talk.participants.map((p) => (
                 <option key={p} value={p}>
                   {nameOf(p)}
                 </option>
               ))}
-            </select>
+            </Select>
           ) : mine.length > 1 ? (
-            <select value={asWho ?? ''} onChange={(e) => setSpeaker(e.target.value)} aria-label="Sprechen als">
+            <Select value={asWho ?? ''} onChange={(e) => setSpeaker(e.target.value)} aria-label="Sprechen als">
               {mine.map((p) => (
                 <option key={p} value={p}>
                   {nameOf(p)}
                 </option>
               ))}
-            </select>
+            </Select>
           ) : (
             <strong>{nameOf(asWho)}</strong>
           )}

@@ -1,4 +1,5 @@
 import { WEAPON_TYPE_LABEL } from '@faden/content'
+import { Select } from '../../components/Select.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { WEAPON_TYPES, type WeaponType } from '@faden/rules'
 import {
@@ -146,13 +147,13 @@ export function CritAnimationsEditor() {
   const presetChoice = (preset: CritPreset, target: 'type' | 'weapon') => (
     <label className="crit-preset-tile">
       Krit-Move
-      <select value={preset.style} onChange={(ev) => setPreset(target, { ...preset, style: ev.target.value as CritStyle })}>
+      <Select value={preset.style} onChange={(ev) => setPreset(target, { ...preset, style: ev.target.value as CritStyle })}>
         {CRIT_STYLES.map((style) => (
           <option key={style} value={style}>
             {STYLE_NAME[style]}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   )
 
@@ -242,7 +243,7 @@ export function CritAnimationsEditor() {
         <>
           <label className="crit-weapon-choice">
             Waffenart
-            <select
+            <Select
               value={weaponType}
               onChange={(ev) => {
                 setWeaponType(ev.target.value as WeaponType)
@@ -254,7 +255,7 @@ export function CritAnimationsEditor() {
                   {WEAPON_TYPE_LABEL[kind]}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
 
           <div className="crit-preset-card">
@@ -274,7 +275,7 @@ export function CritAnimationsEditor() {
               <>
                 <label className="crit-preset-tile">
                   Waffe
-                  <select
+                  <Select
                     value={weaponIdOf}
                     onChange={(ev) => {
                       setWeaponIdOf(ev.target.value)
@@ -286,7 +287,7 @@ export function CritAnimationsEditor() {
                         {weapon.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <p className="hint small">
                   {weaponPreset ? 'Diese Waffe hat einen eigenen Krit-Move.' : `Verwendet den Standard: ${STYLE_NAME[typePreset.style]}.`}

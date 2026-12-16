@@ -3,6 +3,7 @@
  * IDs with “eigen_”. Built-in ones can only be viewed and copied. The GM grants them on the character sheet.
  */
 import { useMemo, useState } from 'react'
+import { Select } from '../../../components/Select.tsx'
 import { SaveBar } from '../EditorToolbar.tsx'
 import { ConfirmButton } from '../../../components/ConfirmButton.tsx'
 import { Tabs } from '../../../components/Tabs.tsx'
@@ -121,14 +122,14 @@ export function AbilitiesEditor() {
         />
         <div className="ability-search">
           <input type="search" placeholder="Name oder Regeltext suchen …" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Suchen" />
-          <select value={group ?? ''} onChange={(e) => setGroup(e.target.value || null)} aria-label="Gruppe">
+          <Select value={group ?? ''} onChange={(e) => setGroup(e.target.value || null)} aria-label="Gruppe">
             <option value="">Alle Gruppen ({hits.length})</option>
             {allGroups.map((g) => (
               <option key={g.key} value={g.key}>
                 {g.title} ({g.entries.length})
               </option>
             ))}
-          </select>
+          </Select>
           <button className="primary" disabled={changed && !isNew && !!id} onClick={() => create()}>
             <Icon name="plus" /> {kind === 'abilities' ? 'Neue Fähigkeit' : 'Neue Technik'}
           </button>

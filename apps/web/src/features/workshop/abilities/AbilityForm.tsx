@@ -1,5 +1,6 @@
 /** Form for a custom ability: name, source, description and effects. */
 import type { Ability, Effect } from '@faden/content'
+import { Select } from '../../../components/Select.tsx'
 import { WeaponSelect, RankSelect } from './ArtForm.tsx'
 import { EffectRow } from './EffectRow.tsx'
 import { effectText } from './effectText.ts'
@@ -16,7 +17,7 @@ export function AbilityForm({ f, setF }: { f: Ability; setF: (f: Ability) => voi
       </label>
       <label>
         Quelle
-        <select
+        <Select
           value={f.source}
           onChange={(e) =>
             setF({
@@ -31,7 +32,7 @@ export function AbilityForm({ f, setF }: { f: Ability; setF: (f: Ability) => voi
               {n}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       {f.source === 'weapon_rank' && f.weaponRank && (
         <div className="line-row">
@@ -43,7 +44,7 @@ export function AbilityForm({ f, setF }: { f: Ability; setF: (f: Ability) => voi
       {f.effects.map((e, i) => (
         <EffectRow key={i} e={e} onChange={(x) => setEffect(i, x)} onDelete={() => setF({ ...f, effects: f.effects.filter((_, j) => j !== i) })} />
       ))}
-      <select
+      <Select
         value=""
         aria-label="Wirkung hinzufügen"
         onChange={(e) => e.target.value && setF({ ...f, effects: [...f.effects, newEffect(e.target.value as Effect['type'])] })}
@@ -54,7 +55,7 @@ export function AbilityForm({ f, setF }: { f: Ability; setF: (f: Ability) => voi
             {n}
           </option>
         ))}
-      </select>
+      </Select>
       {!f.effects.length && <p className="hint">Ohne Wirkung handhabt die Spielleitung die Fähigkeit nach dem Text.</p>}
       <label>
         Regeltext (Beschreibung)

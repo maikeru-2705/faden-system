@@ -1,5 +1,6 @@
 /** Log of all events and chat; below it, roll checks. */
 import { useCommand, useNotify } from '../../lib/gameContext.tsx'
+import { Select } from '../../components/Select.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { CHECK_DIFFICULTY_LABEL, MENTAL_LABEL, SKILL_BONUS, characterUnit, characterMental } from '@faden/content'
 import { MENTAL_KEYS, probeChance, type Difficulty } from '@faden/rules'
@@ -96,7 +97,7 @@ export function LogPanel({ state: gameState, log, me, presence }: Props) {
         }}
       >
         <input id="chat-text" value={text} onChange={(e) => setText(e.target.value)} placeholder={an ? 'Flüstern …' : 'Nachricht an alle'} maxLength={1000} />
-        <select id="chat-to" value={an} onChange={(e) => setAn(e.target.value)} aria-label="An wen?">
+        <Select id="chat-to" value={an} onChange={(e) => setAn(e.target.value)} aria-label="An wen?">
           <option value="">an alle</option>
           <option value="gm">{me.role === 'gm' ? 'verdeckt (nur SL)' : 'nur an die Spielleitung'}</option>
           {others.map((p) => (
@@ -104,7 +105,7 @@ export function LogPanel({ state: gameState, log, me, presence }: Props) {
               an {p.name}
             </option>
           ))}
-        </select>
+        </Select>
         <button type="submit">Senden</button>
       </form>
       <CheckForm state={gameState} me={me} />
@@ -147,23 +148,23 @@ function CheckForm({ state: gameState, me }: Omit<Props, 'log' | 'presence'>) {
       <div className="raster-2">
         <label>
           Figur
-          <select id="check-character" value={character} onChange={(e) => setCharacter(e.target.value)}>
+          <Select id="check-character" value={character} onChange={(e) => setCharacter(e.target.value)}>
             {own.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.name.split(' ')[0]}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label>
           Wert ({num})
-          <select id="check-value" value={value} onChange={(e) => setValue(e.target.value)}>
+          <Select id="check-value" value={value} onChange={(e) => setValue(e.target.value)}>
             {STATS().map(([k, l]) => (
               <option key={k} value={k}>
                 {l}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <fieldset className="difficulty-choice">
           <legend>Schwierigkeit – Chance</legend>
@@ -176,14 +177,14 @@ function CheckForm({ state: gameState, me }: Omit<Props, 'log' | 'presence'>) {
         </fieldset>
         <label>
           Fertigkeit{skill ? (practiced ? ` (geübt, +${SKILL_BONUS})` : ' (nicht geübt)') : ''}
-          <select id="check-skill" value={skill} onChange={(e) => setSkill(e.target.value)}>
+          <Select id="check-skill" value={skill} onChange={(e) => setSkill(e.target.value)}>
             <option value="">(keine)</option>
             {[...c.skills.values()].map((f) => (
               <option key={f.id} value={f.id}>
                 {f.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label>
           Sonstiges (±)
@@ -325,23 +326,23 @@ function GroupAndOpposed({ state: gameState }: { state: GameState }) {
       <div className="raster-2">
         <label>
           Wert
-          <select value={value} onChange={(e) => setValue(e.target.value)}>
+          <Select value={value} onChange={(e) => setValue(e.target.value)}>
             {STATS().map(([k, l]) => (
               <option key={k} value={k}>
                 {l}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label>
           Schwierigkeit
-          <select value={difficulty} onChange={(e) => setDifficulty(e.target.value as Difficulty)}>
+          <Select value={difficulty} onChange={(e) => setDifficulty(e.target.value as Difficulty)}>
             {(['easy', 'normal', 'hard', 'very_hard', 'heroic'] as Difficulty[]).map((d) => (
               <option key={d} value={d}>
                 {CHECK_DIFFICULTY_LABEL[d]}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
       <button disabled={chosen.length < 2} onClick={async () => message(await command({ type: 'request_group_check', characters: chosen, value, difficulty }))}>
@@ -352,45 +353,45 @@ function GroupAndOpposed({ state: gameState }: { state: GameState }) {
         <div className="raster-2">
           <label>
             Wer fordert heraus?
-            <select value={a} onChange={(e) => setA(e.target.value)}>
+            <Select value={a} onChange={(e) => setA(e.target.value)}>
               <option value="">–</option>
               {people.map((f) => (
                 <option key={f.id} value={f.id}>
                   {f.name.split(' ')[0]}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label>
             Gegen
-            <select value={against} onChange={(e) => setAgainst(e.target.value)}>
+            <Select value={against} onChange={(e) => setAgainst(e.target.value)}>
               <option value="">–</option>
               {people.map((f) => (
                 <option key={f.id} value={f.id}>
                   {f.name.split(' ')[0]}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label>
             Wert (Angreifer)
-            <select value={value} onChange={(e) => setValue(e.target.value)}>
+            <Select value={value} onChange={(e) => setValue(e.target.value)}>
               {STATS().map(([k, l]) => (
                 <option key={k} value={k}>
                   {l}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label>
             Wert (Verteidiger)
-            <select value={valueB} onChange={(e) => setValueB(e.target.value)}>
+            <Select value={valueB} onChange={(e) => setValueB(e.target.value)}>
               {STATS().map(([k, l]) => (
                 <option key={k} value={k}>
                   {l}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
         <button

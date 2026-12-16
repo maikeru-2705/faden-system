@@ -1,5 +1,6 @@
 /** GM tools during an encounter: barriers, announcements, enemy turn, outcome, victory and reinforcements. */
 import { type UnitState, type GameState, type Command, gambitAnnounceable, openEnemies, enemySuggestion, victoryState } from '@faden/game'
+import { Select } from '../../../components/Select.tsx'
 import { useState } from 'react'
 import { content, contentFor } from '../../../lib/content.ts'
 import { Help } from '../../../components/Help.tsx'
@@ -21,14 +22,14 @@ export function BarrierTool({ e, state: gameState, execute }: { e: UnitState; st
       </div>
       <div className="button-row">
         {b.sealed && <button onClick={() => execute({ type: 'open_barrier', id: e.id })}>Siegel lösen (die Wende)</button>}
-        <select value={who} onChange={(x) => setWho(x.target.value)} aria-label="Wer spricht den Satz?">
+        <Select value={who} onChange={(x) => setWho(x.target.value)} aria-label="Wer spricht den Satz?">
           <option value="">ohne Grund</option>
           {heirs.map((u) => (
             <option key={u.id} value={u.name}>
               {u.name} spricht den Satz
             </option>
           ))}
-        </select>
+        </Select>
         <button disabled={b.circles <= 0} onClick={() => execute({ type: 'break_circle', id: e.id, ...(who ? { reason: `${who} spricht den Satz` } : {}) })}>
           Kreis brechen
         </button>

@@ -1,5 +1,6 @@
 /** GM tools for a conversation on stage: open one with the people in it, or see and end the running one. */
 import { useState } from 'react'
+import { Select } from '../../../components/Select.tsx'
 import type { Command, GameState } from '@faden/game'
 import { CONVERSATION_MAX_PARTICIPANTS } from '@faden/game'
 import { content, contentFor } from '../../../lib/content.ts'
@@ -47,7 +48,7 @@ export function ConversationControls({ state: gameState, execute }: { state: Gam
       </label>
       <label>
         Hintergrund (eine Szene mit Bild)
-        <select
+        <Select
           value={backdrop}
           onChange={(e) => {
             setBackdrop(e.target.value)
@@ -61,7 +62,7 @@ export function ConversationControls({ state: gameState, execute }: { state: Gam
               {s.title}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       {script.length > 0 && (
         <label className="check">

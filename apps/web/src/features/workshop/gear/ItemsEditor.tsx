@@ -1,5 +1,6 @@
 /** Workshop › Gegenstände: the GM's own consumables, keys, lockpicks and talismans. */
 import type { Item } from '@faden/content'
+import { Select } from '../../../components/Select.tsx'
 import { content } from '../../../lib/content.ts'
 import { OwnEntryEditor } from './OwnEntryEditor.tsx'
 
@@ -30,7 +31,7 @@ export function ItemsEditor() {
           </label>
           <label>
             Art
-            <select
+            <Select
               value={i.kind}
               onChange={(e) => {
                 const kind = e.target.value as Item['kind']
@@ -42,7 +43,7 @@ export function ItemsEditor() {
                   {n}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label>
             Anwendungen, bis er aufgebraucht ist
@@ -64,13 +65,13 @@ export function ItemsEditor() {
           {i.kind === 'key_item' && (
             <label>
               Öffnet
-              <select value={i.key ?? 'all'} onChange={(e) => set({ ...i, key: e.target.value as NonNullable<Item['key']> })}>
+              <Select value={i.key ?? 'all'} onChange={(e) => set({ ...i, key: e.target.value as NonNullable<Item['key']> })}>
                 {Object.entries(KEY_LABEL).map(([k, n]) => (
                   <option key={k} value={k}>
                     {n}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           )}
           <label>

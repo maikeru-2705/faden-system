@@ -3,6 +3,7 @@
  * players take loot, buy and sell for their own characters (the GM for any).
  */
 import { useState } from 'react'
+import { Select } from '../../components/Select.tsx'
 import { goldOf, nameOfThing, priceOf, sellPriceOf, controllerOf, type GameState, type Me } from '@faden/game'
 import { Dialog } from '../../components/Dialog.tsx'
 import { useCommand, useNotify } from '../../lib/gameContext.tsx'
@@ -43,13 +44,13 @@ export function TradeBody({ state: gameState, me }: { state: GameState; me: Me }
     <div className="trade-body">
       <label>
         Für
-        <select value={f.id} onChange={(e) => setWho(e.target.value)}>
+        <Select value={f.id} onChange={(e) => setWho(e.target.value)}>
           {mine.map((x) => (
             <option key={x.id} value={x.id}>
               {x.creation.name.split(' ')[0]} – {goldOf(gameState, x.id)} Gold
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <p className="trade-gold">
         <strong>{goldOf(gameState, f.id)} Gold</strong>

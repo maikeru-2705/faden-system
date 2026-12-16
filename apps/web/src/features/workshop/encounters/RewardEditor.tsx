@@ -1,5 +1,6 @@
 /** What winning the encounter pays: gold for every character and loot (items and weapons that have a price or not). */
 import type { Encounter } from '@faden/content'
+import { Select } from '../../../components/Select.tsx'
 import { content } from '../../../lib/content.ts'
 import { Help } from '../../../components/Help.tsx'
 
@@ -36,14 +37,14 @@ export function RewardEditor({ b, change }: { b: Encounter; change: (f: (b: Enco
       {reward.loot.length < 10 && (
         <label>
           Beute hinzufügen
-          <select value="" onChange={(e) => e.target.value && set({ ...reward, loot: [...reward.loot, e.target.value] })}>
+          <Select value="" onChange={(e) => e.target.value && set({ ...reward, loot: [...reward.loot, e.target.value] })}>
             <option value="">wählen …</option>
             {things.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
     </section>

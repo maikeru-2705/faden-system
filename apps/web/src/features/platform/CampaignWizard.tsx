@@ -1,5 +1,6 @@
 /** A new campaign in four steps: name and description → how to start → names → check and create. A copy keeps its names. */
 import { useState } from 'react'
+import { Select } from '../../components/Select.tsx'
 import { GameIcon } from '../../components/GameIcon.tsx'
 import type { GameIconName } from '../../lib/gameIconNames.ts'
 import { BUILT_IN_PLUGINS, pluginTerms, resolveTerms, type Terms } from '@faden/content'
@@ -130,13 +131,13 @@ export function CampaignWizard({
                 text="Übernimmt Inhalte, Bilder, Klänge und Krit-Animationen. Spielstand, Spieler und Musik bleiben zurück."
               >
                 {preset.preset === 'copy' && (
-                  <select value={preset.from} onChange={(e) => setPreset({ preset: 'copy', from: e.target.value })} aria-label="Kampagne zum Kopieren">
+                  <Select value={preset.from} onChange={(e) => setPreset({ preset: 'copy', from: e.target.value })} aria-label="Kampagne zum Kopieren">
                     {leading.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 )}
               </PresetCard>
             )}

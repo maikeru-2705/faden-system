@@ -1,5 +1,6 @@
 /** GM: all bonds at a glance, award points, and start support talks that are ready. */
 import { useState } from 'react'
+import { Select } from '../../../components/Select.tsx'
 import { bondKey, bondPair, bondPoints, bondRank, readyTalks, type Command, type GameState } from '@faden/game'
 import { contentFor } from '../../../lib/content.ts'
 import { EmptyState } from '../../../components/EmptyState.tsx'
@@ -45,25 +46,25 @@ export function BondsArea({ state: gameState, execute }: { state: GameState; exe
       <div className="raster-2">
         <label>
           Figur
-          <select value={a} onChange={(e) => setA(e.target.value)}>
+          <Select value={a} onChange={(e) => setA(e.target.value)}>
             <option value="">–</option>
             {people.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.name.split(' ')[0]}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label>
           und
-          <select value={b} onChange={(e) => setB(e.target.value)}>
+          <Select value={b} onChange={(e) => setB(e.target.value)}>
             <option value="">–</option>
             {people.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.name.split(' ')[0]}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
       <ul className="list small">

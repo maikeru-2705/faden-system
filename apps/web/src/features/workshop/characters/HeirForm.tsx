@@ -1,5 +1,6 @@
 /** Form for heirs and companions: base data, class and values, weapons, abilities, profile. */
 import { Icon } from '../../../components/Icon.tsx'
+import { Select } from '../../../components/Select.tsx'
 import { GameIcon } from '../../../components/GameIcon.tsx'
 import { WEAPON_TYPE_ICON } from '../../../lib/gameIcons.ts'
 import { STAT_LABEL } from '../../characters/sheetData.ts'
@@ -143,13 +144,13 @@ export function HeirForm({
               const list = possible.some((k) => k.id === kid) ? possible : [...possible, ...classes.filter((k) => k.id === kid)]
               return (
                 <li key={`${kid}${i}`}>
-                  <select value={kid} onChange={(e) => set('path', [...f.path.slice(0, i), e.target.value])} aria-label={`Klasse ${i + 1}`}>
+                  <Select value={kid} onChange={(e) => set('path', [...f.path.slice(0, i), e.target.value])} aria-label={`Klasse ${i + 1}`}>
                     {list.map((k) => (
                       <option key={k.id} value={k.id}>
                         {k.name} ({CLASS_TIER_LABEL[k.level]})
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   {i === f.path.length - 1 && <span className="badge gold">aktiv</span>}
                   {i === f.path.length - 1 && f.path.length > 1 && (
                     <button className="quiet symbol" aria-label="Letzte Klasse entfernen" onClick={() => set('path', f.path.slice(0, -1))}>
@@ -213,7 +214,7 @@ export function HeirForm({
                   <GameIcon name={WEAPON_TYPE_ICON[a]} size={18} />
                   {WEAPON_TYPE_LABEL[a]}
                 </span>
-                <select
+                <Select
                   className={wieldable.has(a) ? 'commandable' : ''}
                   value={f.ranks[a] ?? ''}
                   onChange={(e) => {
@@ -229,7 +230,7 @@ export function HeirForm({
                       {r}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             ))}
           </div>
@@ -292,7 +293,7 @@ export function HeirForm({
           </ol>
           {f.inventory.length < 5 && (
             <div className="line-row">
-              <select value={newPart} onChange={(e) => setNewPart(e.target.value)} aria-label="Hinzufügen">
+              <Select value={newPart} onChange={(e) => setNewPart(e.target.value)} aria-label="Hinzufügen">
                 <option value="">Hinzufügen …</option>
                 <optgroup label="Waffen, die die Klasse führt">
                   {weapons
@@ -319,7 +320,7 @@ export function HeirForm({
                       </option>
                     ))}
                 </optgroup>
-              </select>
+              </Select>
               <button disabled={!newPart} onClick={() => (set('inventory', [...f.inventory, newPart]), setNewPart(''))}>
                 Hinzufügen
               </button>
@@ -328,7 +329,7 @@ export function HeirForm({
         </Card>
         <Card title="Zu Kampfbeginn">
           <Tile title="Ausgerüstete Waffe">
-            <select value={f.weapon ?? ''} onChange={(e) => setF({ ...f, weapon: e.target.value || undefined } as Character)}>
+            <Select value={f.weapon ?? ''} onChange={(e) => setF({ ...f, weapon: e.target.value || undefined } as Character)}>
               <option value="">erste Waffe im Inventar</option>
               {[...f.inventory.filter((x) => c.weapons.has(x)), ...spell].map((x) => (
                 <option key={x} value={x}>
@@ -336,7 +337,7 @@ export function HeirForm({
                   {c.weapons.get(x)?.spell ? ' (Zauber)' : ''}
                 </option>
               ))}
-            </select>
+            </Select>
           </Tile>
           <p className="hint small">
             {spell.length > 0
@@ -354,7 +355,7 @@ export function HeirForm({
           title="Persönlich"
           hint="Gilt immer. Die Stufen der persönlichen Linie (ab 20 und 35) lernt die Figur von selbst; man belegt sie unten wie andere Fähigkeiten."
         >
-          <select value={f.personal} onChange={(e) => set('personal', e.target.value)} aria-label="Persönliche Fähigkeit">
+          <Select value={f.personal} onChange={(e) => set('personal', e.target.value)} aria-label="Persönliche Fähigkeit">
             {[...c.abilities.values()]
               .filter((x) => x.source === 'personal' && !x.level)
               .map((x) => (
@@ -362,7 +363,7 @@ export function HeirForm({
                   {x.name}
                 </option>
               ))}
-          </select>
+          </Select>
           {personal && <p className="hint">{personal.description}</p>}
         </Card>
         <Card

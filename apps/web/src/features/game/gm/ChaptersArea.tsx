@@ -1,5 +1,6 @@
 /** GM: chapters and the run sheet. Everything here is the GM's plan; players never see it. */
 import { useState } from 'react'
+import { Select } from '../../../components/Select.tsx'
 import type { Chapter, Command, GameState, RunItem, RunItemKind } from '@faden/game'
 import { contentFor } from '../../../lib/content.ts'
 
@@ -104,7 +105,7 @@ function ChapterCard(p: {
         {ch.items.length === 0 && <li className="hint">Noch nichts auf dem Ablaufplan.</li>}
       </ul>
       <div className="line-row">
-        <select
+        <Select
           value={kind}
           onChange={(e) => {
             setKind(e.target.value as RunItemKind)
@@ -117,16 +118,16 @@ function ChapterCard(p: {
               {ITEM_KIND_LABEL[k]}
             </option>
           ))}
-        </select>
+        </Select>
         {options.length > 0 && (
-          <select value={ref} onChange={(e) => setRef(e.target.value)} aria-label="Auswahl">
+          <Select value={ref} onChange={(e) => setRef(e.target.value)} aria-label="Auswahl">
             <option value="">— wählen —</option>
             {options.map((o) => (
               <option key={o.id} value={o.id}>
                 {'title' in o ? o.title : o.name}
               </option>
             ))}
-          </select>
+          </Select>
         )}
         {(kind === 'note' || kind === 'conversation' || options.length === 0) && (
           <input className="grow" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Text" maxLength={160} />

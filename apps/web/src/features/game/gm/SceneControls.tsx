@@ -1,5 +1,6 @@
 /** GM tools for scenes: show and end a scene. */
 import type { GameState, Command, MusicAction } from '@faden/game'
+import { Select } from '../../../components/Select.tsx'
 import { useState } from 'react'
 import { content } from '../../../lib/content.ts'
 import type { Presence } from '../../../lib/useGame.ts'
@@ -38,13 +39,13 @@ export function SceneControls({
       )}
       <label>
         Szene
-        <select value={scene} onChange={(e) => setScene(e.target.value)}>
+        <Select value={scene} onChange={(e) => setScene(e.target.value)}>
           {ids.map((x) => (
             <option key={x} value={x}>
               {content.scenes.get(x)?.title ?? x}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       {s?.note && <p className="hint">Notiz: {s.note}</p>}
       <fieldset className="statuses-choice">

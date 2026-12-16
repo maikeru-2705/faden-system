@@ -1,5 +1,6 @@
 /** GM: hand out gold, put loot in the pool, open and close a shop. */
 import { useState } from 'react'
+import { Select } from '../../../components/Select.tsx'
 import { priceOf, type Command, type GameState } from '@faden/game'
 import { contentFor } from '../../../lib/content.ts'
 
@@ -20,14 +21,14 @@ export function TradeControls({ state: gameState, execute }: { state: GameState;
       <div className="raster-2">
         <label>
           An
-          <select value={who} onChange={(e) => setWho(e.target.value)}>
+          <Select value={who} onChange={(e) => setWho(e.target.value)}>
             <option value="">alle</option>
             {people.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.creation.name.split(' ')[0]} ({f.gold ?? 0})
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label>
           Menge (negativ nimmt weg)
@@ -42,7 +43,7 @@ export function TradeControls({ state: gameState, execute }: { state: GameState;
       <p className="hint">Im Haufen: {(gameState.loot ?? []).length}. Die Spieler nehmen sich ihren Teil selbst.</p>
       <label>
         Beute hinzufügen
-        <select
+        <Select
           value={loot}
           onChange={(e) => {
             const v = e.target.value
@@ -56,7 +57,7 @@ export function TradeControls({ state: gameState, execute }: { state: GameState;
               {t.name}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
 
       <h2>Laden</h2>

@@ -1,5 +1,6 @@
 /** Basic data of an encounter: name, place, map, difficulty, and the budget against the heroes' levels. */
 import { useState } from 'react'
+import { Select } from '../../../components/Select.tsx'
 import type { GameState } from '@faden/game'
 import { budgetOf, DIFFICULTY_TARGET, type Encounter } from '@faden/content'
 import { content } from '../../../lib/content.ts'
@@ -42,7 +43,7 @@ export function EncounterBasics({
         </label>
         <label>
           Karte
-          <select
+          <Select
             value={b.map}
             onChange={(e) => {
               const k = e.target.value
@@ -60,17 +61,17 @@ export function EncounterBasics({
                 {k.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label>
           Schwierigkeit
-          <select value={b.difficulty} onChange={(e) => change((x) => ({ ...x, difficulty: e.target.value as Encounter['difficulty'] }))}>
+          <Select value={b.difficulty} onChange={(e) => change((x) => ({ ...x, difficulty: e.target.value as Encounter['difficulty'] }))}>
             {DIFFICULTIES.map(([s, n]) => (
               <option key={s} value={s}>
                 {n}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
       {budget && (

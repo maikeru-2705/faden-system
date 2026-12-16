@@ -1,5 +1,6 @@
 /** Zones of a map: the colored layer on the map and the list to edit them. */
 import type { GameMap } from '@faden/content'
+import { Select } from '../../../components/Select.tsx'
 import { useState } from 'react'
 import { Z } from '../../game/map/MapGraphics.tsx'
 import { type Zone, idFromName } from './mapTools.ts'
@@ -70,7 +71,7 @@ export function ZoneList({
           </label>
           <label>
             Art
-            <select
+            <Select
               value={z.kind}
               onChange={(e) => change((k) => ({ ...k, zones: k.zones.map((x) => (x.id === z.id ? { ...x, kind: e.target.value as Zone['kind'] } : x)) }))}
             >
@@ -79,7 +80,7 @@ export function ZoneList({
                   {n}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <button
             className="quiet"
@@ -107,13 +108,13 @@ export function ZoneList({
         }}
       >
         <input placeholder="Neue Zone" value={name} onChange={(e) => setName(e.target.value)} aria-label="Name der neuen Zone" />
-        <select value={kind} onChange={(e) => setKind(e.target.value as Zone['kind'])} aria-label="Art der neuen Zone">
+        <Select value={kind} onChange={(e) => setKind(e.target.value as Zone['kind'])} aria-label="Art der neuen Zone">
           {ZONE_KINDS.map(([a, n]) => (
             <option key={a} value={a}>
               {n}
             </option>
           ))}
-        </select>
+        </Select>
         <button type="submit">Anlegen</button>
       </form>
       {map.zones.some((z) => z.tiles.length === 0) && <p className="warn">Zonen ohne Felder lassen sich nicht speichern.</p>}

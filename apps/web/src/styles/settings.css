@@ -89,7 +89,7 @@
   flex: 0 0 10rem;
 }
 .setting-row input[type='range'],
-.setting-row select {
+.setting-row .select {
   flex: 1;
   min-width: 0;
 }

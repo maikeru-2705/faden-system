@@ -1,5 +1,6 @@
 /** Form for enemy templates: role, family, growth steps per level and dialogue. */
 import { Icon } from '../../../components/Icon.tsx'
+import { Select } from '../../../components/Select.tsx'
 import { IconChoice } from '../../../components/IconChoice.tsx'
 import { familyIcon } from '../../../lib/gameIcons.ts'
 import { type Enemy, WEAPON_TYPE_LABEL, ENEMY_FAMILY_LABEL, ENEMY_ROLE_LABEL, ABILITY_SOURCE_LABEL } from '@faden/content'
@@ -71,7 +72,7 @@ export function EnemyForm({ g, setG, section: currentSection, state: gameState }
                       />
                     </td>
                     <td>
-                      <select
+                      <Select
                         value={l.classId}
                         onChange={(e) =>
                           set(
@@ -86,10 +87,10 @@ export function EnemyForm({ g, setG, section: currentSection, state: gameState }
                             {kl.name}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </td>
                     <td>
-                      <select
+                      <Select
                         value={l.weapon}
                         onChange={(e) =>
                           set(
@@ -105,7 +106,7 @@ export function EnemyForm({ g, setG, section: currentSection, state: gameState }
                             {w.natural ? ', natürlich' : w.spell ? ', Zauber' : ''})
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </td>
                     <td>
                       {g.line.length > 1 && (
@@ -188,13 +189,13 @@ export function EnemyForm({ g, setG, section: currentSection, state: gameState }
             />
           </Tile>
           <Tile title="Rolle">
-            <select value={g.role} onChange={(e) => set('role', e.target.value as Enemy['role'])}>
+            <Select value={g.role} onChange={(e) => set('role', e.target.value as Enemy['role'])}>
               {Object.entries(ENEMY_ROLE_LABEL).map(([k, n]) => (
                 <option key={k} value={k}>
                   {n}
                 </option>
               ))}
-            </select>
+            </Select>
           </Tile>
           <Tile title="Aktionen pro Gegnerphase">
             <input

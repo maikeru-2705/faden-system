@@ -1,5 +1,6 @@
 /** Music bar (everyone) and music window (GM) – E-75 to E-77. */
 import { useNotify } from '../../lib/gameContext.tsx'
+import { Select } from '../../components/Select.tsx'
 import { useRef, useEffect, useMemo, useState } from 'react'
 import type { MusicAction, MusicTrack, Repeat } from '@faden/game'
 import { api } from '../../lib/api.ts'
@@ -266,11 +267,11 @@ function MusicWindow({
             <label className="check">
               <input type="checkbox" checked={random} onChange={(e) => off({ kind: 'shuffle', on: e.target.checked })} /> Zufall
             </label>
-            <select value={repeat} onChange={(e) => off({ kind: 'repeat', mode: e.target.value as Repeat })} aria-label="Wiederholen">
+            <Select value={repeat} onChange={(e) => off({ kind: 'repeat', mode: e.target.value as Repeat })} aria-label="Wiederholen">
               <option value="list">Liste wiederholen</option>
               <option value="title">Titel wiederholen</option>
               <option value="off">Nicht wiederholen</option>
-            </select>
+            </Select>
           </div>
         </section>
 
@@ -325,13 +326,13 @@ function MusicWindow({
                       aria-label="Name"
                       onBlur={(e) => e.target.value.trim() && e.target.value !== t.name && api.changeMusic(t.id, { name: e.target.value })}
                     />
-                    <select value={t.list} onChange={(e) => api.changeMusic(t.id, { list: e.target.value })} aria-label="Liste">
+                    <Select value={t.list} onChange={(e) => api.changeMusic(t.id, { list: e.target.value })} aria-label="Liste">
                       {allLists.map((l) => (
                         <option key={l} value={l}>
                           {l}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                     <span className="hint number">{mmss(t.duration)}</span>
                     {remove === t.id ? (
                       <button onClick={() => api.deleteMusic(t.id).finally(() => setRemove(null))}>Löschen?</button>

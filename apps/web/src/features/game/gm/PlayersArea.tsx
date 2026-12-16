@@ -1,5 +1,6 @@
 /** "Spieler" area of the GM panel: invitation links, assigning heirs to players, backup download. */
 import { useState } from 'react'
+import { Select } from '../../../components/Select.tsx'
 import { ConfirmButton } from '../../../components/ConfirmButton.tsx'
 import type { Command, GameState } from '@faden/game'
 import { useNotify } from '../../../lib/gameContext.tsx'
@@ -102,7 +103,7 @@ export function PlayersArea({
           {[...content.characters.values()].map((f) => (
             <label key={f.id}>
               {f.name.split(' ')[0]}
-              <select
+              <Select
                 value={gameState.assignment[f.id] ?? ''}
                 onChange={(ev) => {
                   const sp = presence.player.find((s) => s.id === ev.target.value)
@@ -117,7 +118,7 @@ export function PlayersArea({
                       {s.name}
                     </option>
                   ))}
-              </select>
+              </Select>
             </label>
           ))}
         </div>

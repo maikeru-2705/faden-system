@@ -1,5 +1,6 @@
 /** Settings › Kampfszenen: when fight scenes show, attack effects per weapon type, crit parts and speed. Stored in this browser. */
 import { WEAPON_TYPE_LABEL } from '@faden/content'
+import { Select } from '../../components/Select.tsx'
 import { WEAPON_TYPES, type WeaponType } from '@faden/rules'
 import { setCombatSceneSettings, resetCombatSceneSettings, useCombatSceneSettings, type AttackEffect } from '../combat/combatSceneSettings.ts'
 import { useSceneSetting, writeSceneSetting, type SceneSetting } from '../combat/CombatScene.tsx'
@@ -24,11 +25,11 @@ export function CombatSceneSettings() {
     <>
       <label className="setting-row">
         <span className="setting-label">Kampfszenen zeigen</span>
-        <select value={scene} onChange={(e) => writeSceneSetting(e.target.value as SceneSetting)}>
+        <Select value={scene} onChange={(e) => writeSceneSetting(e.target.value as SceneSetting)}>
           <option value="on">immer</option>
           <option value="bosses">nur bei Bossen</option>
           <option value="off">nie</option>
-        </select>
+        </Select>
       </label>
 
       <h4 className="setting-subhead">Tempo</h4>
@@ -80,7 +81,7 @@ export function CombatSceneSettings() {
         {WEAPON_TYPES.map((kind: WeaponType) => (
           <label className="weapons-effect" key={kind}>
             <span>{WEAPON_TYPE_LABEL[kind]}</span>
-            <select
+            <Select
               value={c.attackEffects[kind]}
               aria-label={`${WEAPON_TYPE_LABEL[kind]} Angriffseffekt`}
               onChange={(ev) => setCombatSceneSettings({ attackEffects: { [kind]: ev.target.value as AttackEffect } })}
@@ -90,7 +91,7 @@ export function CombatSceneSettings() {
                   {n}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         ))}
       </div>

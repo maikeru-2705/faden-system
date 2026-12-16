@@ -3,6 +3,7 @@
  * Used in the enemy template (characters, E-136) and per enemy in the encounter.
  */
 import type { Dialogue } from '@faden/content'
+import { Select } from '../../components/Select.tsx'
 import { Icon } from '../../components/Icon.tsx'
 import { Help } from '../../components/Help.tsx'
 
@@ -52,7 +53,7 @@ export function DialoguesEditor({
           </legend>
           <label>
             Mit wem
-            <select
+            <Select
               value={g.withValue ?? ''}
               onChange={(e) => {
                 const { withValue: _old, ...rest } = g
@@ -64,14 +65,14 @@ export function DialoguesEditor({
                   {f.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           {g.rows.map((z, k) => (
             <div key={k} className="dialogue-line-row">
-              <select aria-label="Sprecher" value={z.speaker} onChange={(e) => changeLine(i, k, { ...z, speaker: e.target.value as Line['speaker'] })}>
+              <Select aria-label="Sprecher" value={z.speaker} onChange={(e) => changeLine(i, k, { ...z, speaker: e.target.value as Line['speaker'] })}>
                 <option value="enemy">{enemyName}</option>
                 <option value="hero">{g.withValue ? name(g.withValue) : 'Spielerfigur'}</option>
-              </select>
+              </Select>
               <textarea
                 aria-label="Text"
                 rows={2}

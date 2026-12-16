@@ -1,5 +1,6 @@
 /** Object tool of the map editor: what the next click places (door, chest, lever …), and the markers on the map. */
 import type { GameMap } from '@faden/content'
+import { Select } from '../../../components/Select.tsx'
 import { content } from '../../../lib/content.ts'
 import { Z } from '../../game/map/MapGraphics.tsx'
 import { OBJECT_KINDS } from './model.ts'
@@ -38,13 +39,13 @@ export function ObjectToolPanel({ map, template, setTemplate }: { map: GameMap; 
         </label>
         <label>
           Art
-          <select value={template.kind} onChange={(e) => set({ kind: e.target.value as ObjectTemplate['kind'] })}>
+          <Select value={template.kind} onChange={(e) => set({ kind: e.target.value as ObjectTemplate['kind'] })}>
             {OBJECT_KINDS.map(([a, n]) => (
               <option key={a} value={a}>
                 {n}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
       {template.kind === 'door' && (
@@ -62,7 +63,7 @@ export function ObjectToolPanel({ map, template, setTemplate }: { map: GameMap; 
       {template.kind === 'chest' && (
         <label>
           Inhalt
-          <select value={template.content} onChange={(e) => set({ content: e.target.value })}>
+          <Select value={template.content} onChange={(e) => set({ content: e.target.value })}>
             <option value="">leer</option>
             <optgroup label="Gegenstände">
               {[...content.items.values()].map((g) => (
@@ -80,7 +81,7 @@ export function ObjectToolPanel({ map, template, setTemplate }: { map: GameMap; 
                   </option>
                 ))}
             </optgroup>
-          </select>
+          </Select>
         </label>
       )}
       {template.kind === 'lever' && <p className="hint">Spieler können den Hebel umlegen; was er bewirkt, bestimmst du am Tisch.</p>}

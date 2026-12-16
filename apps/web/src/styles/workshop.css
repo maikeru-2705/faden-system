@@ -662,7 +662,7 @@ details.fold > summary:hover {
 .ability-entry-header {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 4px 6px;
 }
 .ability-entry-header strong {

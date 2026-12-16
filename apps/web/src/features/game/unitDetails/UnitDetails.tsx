@@ -10,6 +10,7 @@ import { ENEMY_FAMILY_LABEL, ENEMY_ROLE_LABEL } from '@faden/content'
 import { combatUnit, type UnitState, type GameState } from '@faden/game'
 import { contentFor } from '../../../lib/content.ts'
 import { Icon } from '../../../components/Icon.tsx'
+import { Dialog } from '../../../components/Dialog.tsx'
 import { inFormField, useKeyLayer } from '../../../hooks/useKeyLayer.ts'
 import { characterImageKey } from '@faden/shared'
 import { SIDES, reason, classAndLevel, MOVEMENT, TAG_NAME } from './model.ts'
@@ -56,8 +57,8 @@ export function UnitDetails({ state: gameState, e, close }: Props) {
   const kinds = [...new Set(now.tags.filter((t) => TAG_NAME[t] && t !== 'armored' && t !== now.movement && (!family || !TAG_NAME[t]!.startsWith(family))))]
 
   return (
-    <div className="details-backdrop" onMouseDown={(ev) => ev.target === ev.currentTarget && close()}>
-      <div className="details" role="dialog" aria-modal="true" aria-label={`Status von ${e.name}`}>
+    <Dialog title={`Status von ${e.name}`} onClose={close} bare="details-backdrop" className="details">
+      <>
         <header className="details-header">
           <div className="details-image-column">
             <div className={`details-image ${e.side}`}>
@@ -127,7 +128,7 @@ export function UnitDetails({ state: gameState, e, close }: Props) {
         <p className="hint small details-footer">
           Seite {side + 1} von {SIDES.length} · ← → oder 1–5 zum Blättern · Esc schließt
         </p>
-      </div>
-    </div>
+      </>
+    </Dialog>
   )
 }

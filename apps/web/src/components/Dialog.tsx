@@ -2,6 +2,7 @@
  * Modal dialog: backdrop, title, close button. Focus moves in and returns afterwards (useDialogFocus), Esc closes
  * it through the key layers (so keys never reach the screen underneath), a click on the backdrop closes it too.
  * Render it only while it is open.
+ * `bare` (a backdrop class) keeps only the behaviour: the content brings its own box, header and look.
  */
 import { useId, useRef, type ReactNode } from 'react'
 import { Icon } from './Icon.tsx'
@@ -17,6 +18,7 @@ export function Dialog({
   size = 'medium',
   className,
   closeLabel = 'Schließen',
+  bare,
 }: {
   title: string
   onClose: () => void
@@ -25,6 +27,7 @@ export function Dialog({
   /** Extra class on the dialog box, for the content's own layout. */
   className?: string
   closeLabel?: string
+  bare?: string
 }) {
   const ref = useRef<HTMLElement>(null)
   const titleId = useId()
@@ -37,6 +40,15 @@ export function Dialog({
     },
     { level: 'dialog' },
   )
+  if (bare) {
+    return (
+      <div className={bare} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+        <section className={className} ref={ref} role="dialog" aria-modal="true" aria-label={title}>
+          {children}
+        </section>
+      </div>
+    )
+  }
   return (
     <div className="dialog-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <section className={`dialog ${size}${className ? ` ${className}` : ''}`} ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId}>

@@ -34,6 +34,21 @@ describe('Dialog', () => {
     expect(onClose).toHaveBeenCalledTimes(3)
   })
 
+  it('bare keeps the behaviour and brings no header or box of its own', () => {
+    const onClose = vi.fn()
+    const { container } = render(
+      <Dialog title="Eigenes" onClose={onClose} bare="details-backdrop" className="details">
+        <button>Inhalt</button>
+      </Dialog>,
+    )
+    const dialog = container.querySelector('.details-backdrop > section.details[role="dialog"]')!
+    expect(dialog.getAttribute('aria-label')).toBe('Eigenes')
+    expect(container.querySelector('.dialog-header')).toBeNull()
+    expect(dialog.contains(document.activeElement)).toBe(true)
+    press('Escape')
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
   it('does not close when the click starts inside the box', () => {
     const onClose = vi.fn()
     const { container } = render(

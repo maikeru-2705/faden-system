@@ -7,8 +7,7 @@ import { STAT_KEYS, type Stats } from '@faden/rules'
 import type { StoredEvent, GameState } from '@faden/game'
 import { content, artName } from '../../lib/content.ts'
 import { STAT_LABEL } from './sheetData.ts'
-import { useDialogFocus } from '../../hooks/useDialogFocus.ts'
-import { useKeyLayer } from '../../hooks/useKeyLayer.ts'
+import { Dialog } from '../../components/Dialog.tsx'
 
 interface Display {
   seq: number
@@ -75,23 +74,13 @@ export function LevelUp({ log, state: gameState }: { log: StoredEvent[]; state: 
   }, [log, gameState])
 
   const a = queue[0]
-  const dialogRef = useRef<HTMLDivElement>(null)
-  useDialogFocus(dialogRef, !!a)
-  useKeyLayer(
-    (e) => {
-      if (e.key !== 'Escape') return false
-      setQueue((q) => q.slice(1))
-      return true
-    },
-    { level: 'dialog', active: !!a },
-  )
   if (!a) return null
   const close = () => setQueue((s) => s.slice(1))
   return (
-    <div className="levelup-backdrop" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="levelup-title" onClick={close}>
-      <div className="levelup" onClick={(e) => e.stopPropagation()}>
+    <Dialog title={a.gains ? 'Stufenaufstieg' : 'Neu gelernt'} onClose={close} bare="levelup-backdrop" className="levelup">
+      <>
         <p className="levelup-top">{a.gains ? 'Stufenaufstieg!' : 'Neu gelernt!'}</p>
-        <h2 id="levelup-title">
+        <h2>
           {a.name}{' '}
           <span>
             · {a.classId}
@@ -123,7 +112,7 @@ export function LevelUp({ log, state: gameState }: { log: StoredEvent[]; state: 
         <button className="primary" onClick={close} autoFocus>
           Weiter{queue.length > 1 ? ` (${queue.length - 1} mehr)` : ''}
         </button>
-      </div>
-    </div>
+      </>
+    </Dialog>
   )
 }

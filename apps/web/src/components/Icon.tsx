@@ -61,7 +61,7 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS
 
-export function Icon({ name, title: trackTitle, size = 18 }: { name: IconName; title?: string; size?: number }) {
+export function Icon({ name, title, size = 18 }: { name: IconName; title?: string; size?: number }) {
   return (
     <svg
       className="symbol-svg"
@@ -73,10 +73,10 @@ export function Icon({ name, title: trackTitle, size = 18 }: { name: IconName; t
       strokeWidth={1.8}
       strokeLinecap="round"
       strokeLinejoin="round"
-      aria-hidden={trackTitle ? undefined : true}
-      role={trackTitle ? 'img' : undefined}
+      aria-hidden={title ? undefined : true}
+      role={title ? 'img' : undefined}
     >
-      {trackTitle && <title>{trackTitle}</title>}
+      {title && <title>{title}</title>}
       <path d={PATHS[name]} />
     </svg>
   )

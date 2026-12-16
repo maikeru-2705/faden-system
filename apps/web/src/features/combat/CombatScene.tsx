@@ -15,7 +15,7 @@ import { cutout, prepareCutouts, readyCutout, type Cutout } from '../../lib/cuto
 import { CRIT_CHARGE_MS, CRIT_CUTIN_MS, critTimings, useCombatSceneSettings } from './combatSceneSettings.ts'
 import { RANGED_STYLES, Projectile, isThrown, CritImpact, WeaponInHand, critAttackClass, presetOf, usePreloadCritImages } from './CritAnimation.tsx'
 import { useKeyLayer } from '../../hooks/useKeyLayer.ts'
-import { unitImageKey } from '@faden/shared'
+import { imageKey } from '../../lib/unitImage.ts'
 import './combatScene.css'
 
 export type SceneSetting = 'on' | 'bosses' | 'off'
@@ -114,7 +114,6 @@ export const CRIT_ANIMATION_SELECTOR = [
   '.number-pop.crit',
 ].join(', ')
 
-const imageKey = (e: UnitState) => unitImageKey(e.source)
 const isBoss = (e: UnitState) => e.source.kind === 'enemy' && content.enemies.get(e.source.template)?.role === 'boss'
 
 /** Build a playable scene from the event and the state after it. */

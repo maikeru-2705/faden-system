@@ -11,7 +11,7 @@ import { cropStyle, dialogueImage } from '../../components/Crop.tsx'
 import { sfx } from '../audio/sfx.ts'
 import { useKeyLayer } from '../../hooks/useKeyLayer.ts'
 import { useDialogFocus } from '../../hooks/useDialogFocus.ts'
-import { unitImageKey } from '@faden/shared'
+import { imageKey } from '../../lib/unitImage.ts'
 
 type DialogueEvent = Extract<StoredEvent['event'], { type: 'dialogue/shown' }>
 interface Speaker {
@@ -24,8 +24,6 @@ export interface RunningDialogue {
   seq: number
   rows: Array<{ who: Speaker; text: string }>
 }
-
-const imageKey = (e: UnitState) => unitImageKey(e.source)
 
 function speaker(e: UnitState | undefined, images: Record<string, number>, gameState: GameState, fallback: string): Speaker {
   if (!e) return { name: fallback, abbreviation: fallback.slice(0, 2), side: 'enemy', image: null }

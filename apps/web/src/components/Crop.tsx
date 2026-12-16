@@ -52,7 +52,7 @@ export function CropPicker({
   start,
   save,
   close,
-  title: trackTitle = 'Krit-Ausschnitt',
+  title = 'Krit-Ausschnitt',
   band = false,
 }: {
   url: string
@@ -102,7 +102,7 @@ export function CropPicker({
 
   const a = result()
   return (
-    <Dialog title={trackTitle} onClose={close} size="large">
+    <Dialog title={title} onClose={close} size="large">
       <p className="hint">
         {band
           ? 'Rahmen auf das Gesicht (Augen bis Kinn) ziehen; Größe mit dem Regler oder dem Mausrad. Der Krit-Balken zoomt genau hierauf.'

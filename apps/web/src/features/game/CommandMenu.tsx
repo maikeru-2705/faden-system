@@ -29,7 +29,7 @@ import { ForecastBox } from './UnitPanel.tsx'
 import { Icon, type IconName } from '../../components/Icon.tsx'
 import { sfx } from '../audio/sfx.ts'
 
-export type MenuMode = 'menu' | 'support' | 'attack' | 'heal' | 'item' | 'oeffnen' | 'carry' | 'drop' | 'rouse' | `faehigkeit:${string}` | `plugin:${string}`
+export type MenuMode = 'menu' | 'support' | 'attack' | 'heal' | 'item' | 'open' | 'carry' | 'drop' | 'rouse' | `ability:${string}` | `plugin:${string}`
 
 interface Props {
   state: GameState
@@ -212,8 +212,8 @@ export function CommandMenu({ state: gameState, e, mode, setMode, target, setTar
     )
   }
 
-  if (mode.startsWith('faehigkeit:')) {
-    const a = able.find((x) => x.id === mode.slice('faehigkeit:'.length))
+  if (mode.startsWith('ability:')) {
+    const a = able.find((x) => x.id === mode.slice('ability:'.length))
     const targets = a && a.targets !== 'self' ? a.targets : []
     const selected = targets.find((z) => z.id === option)
     // Gambit: first choose direction/target (tiles light up), then confirm the forecast per target (E-96)
@@ -324,7 +324,7 @@ export function CommandMenu({ state: gameState, e, mode, setMode, target, setTar
                 })),
               ]
             })
-          : mode === 'oeffnen'
+          : mode === 'open'
             ? objects.map((o) => ({
                 key: `${o.tile}`,
                 text: `${o.name}${o.locked ? ' (verschlossen)' : ''}`,
@@ -362,7 +362,7 @@ export function CommandMenu({ state: gameState, e, mode, setMode, target, setTar
         entry('heal', healTargets.length ? 'Heilen' : 'Heilen (niemand in Reichweite)', () => setMode('heal'), !healTargets.length, heal.reason ?? undefined)}
       {heal.hasStaff && !healTargets.length && heal.reason && <p className="command-reason">{heal.reason}</p>}
       {items.length > 0 && entry('bag', 'Gegenstand', () => setMode('item'))}
-      {objects.length > 0 && entry('door', 'Öffnen', () => setMode('oeffnen'))}
+      {objects.length > 0 && entry('door', 'Öffnen', () => setMode('open'))}
       {awake.length > 0 && entry('check', 'Wachrütteln', () => setMode('rouse'))}
       {carried ? entry('carry', 'Absetzen', () => setMode('drop')) : neighbours.some((u) => !u.carries) && entry('carry', 'Tragen', () => setMode('carry'))}
       {helpers.length > 0 && entry('swap', 'Unterstützen', () => setMode('support'))}
@@ -370,7 +370,7 @@ export function CommandMenu({ state: gameState, e, mode, setMode, target, setTar
         entry(
           'star',
           a.locked ? `${a.name} (${a.locked})` : a.name,
-          () => (a.targets === 'self' ? execute({ type: 'use_ability', id: e.id, ability: a.id }) : setMode(`faehigkeit:${a.id}`)),
+          () => (a.targets === 'self' ? execute({ type: 'use_ability', id: e.id, ability: a.id }) : setMode(`ability:${a.id}`)),
           !!a.locked,
         ),
       )}

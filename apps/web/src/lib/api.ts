@@ -56,6 +56,19 @@ export interface ImportResponse {
 
 export type { Account, CampaignEntry, Session, CampaignPreset }
 
+/** Sends a file as the raw body of a PUT; the server checks the format itself. Resolves with the answer's JSON. */
+async function upload(path: string, file: File, kind: 'image' | 'audio'): Promise<Record<string, unknown>> {
+  const res = await fetch(path, {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: { 'content-type': file.type.startsWith(`${kind}/`) ? file.type : `${kind}/x-unbekannt` },
+    body: file,
+  })
+  const json = (await res.json().catch(() => ({}))) as { error?: string }
+  if (!res.ok) throw new ApiError(res.status, json.error ?? `Fehler ${res.status}`)
+  return json
+}
+
 const token = (t: string) => encodeURIComponent(t)
 
 export const platform = {
@@ -146,14 +159,7 @@ export const api = {
   /** Upload music (raw data, E-75). The server checks the format itself. */
   uploadMusic: async (file: File, name: string, list: string, duration: number) => {
     const q = new URLSearchParams({ name, list, duration: String(Math.round(duration * 10) / 10) })
-    const res = await fetch(inCampaign(`/gm/music?${q}`), {
-      method: 'PUT',
-      credentials: 'same-origin',
-      headers: { 'content-type': file.type.startsWith('audio/') ? file.type : 'audio/x-unbekannt' },
-      body: file,
-    })
-    const json = (await res.json().catch(() => ({}))) as { error?: string }
-    if (!res.ok) throw new ApiError(res.status, json.error ?? `Fehler ${res.status}`)
+    const json = await upload(inCampaign(`/gm/music?${q}`), file, 'audio')
     return json
   },
   changeMusic: (id: string, p: { name?: string; list?: string; pos?: number }) =>
@@ -161,40 +167,19 @@ export const api = {
   deleteMusic: (id: string) => request<{ ok: true }>('DELETE', inCampaign(`/gm/music/${encodeURIComponent(id)}`)),
   /** Image for the combat scene (E-81). Key "figur_<id>" or "gegner_<vorlage>". */
   uploadImage: async (key: string, file: File) => {
-    const res = await fetch(inCampaign(`/images/${encodeURIComponent(key)}`), {
-      method: 'PUT',
-      credentials: 'same-origin',
-      headers: { 'content-type': file.type.startsWith('image/') ? file.type : 'image/x-unbekannt' },
-      body: file,
-    })
-    const json = (await res.json().catch(() => ({}))) as { error?: string }
-    if (!res.ok) throw new ApiError(res.status, json.error ?? `Fehler ${res.status}`)
+    await upload(inCampaign(`/images/${encodeURIComponent(key)}`), file, 'image')
   },
   deleteImage: (key: string) => request<{ ok: true }>('DELETE', inCampaign(`/images/${encodeURIComponent(key)}`)),
   sounds: () => request<Array<{ file: string; sound: string; v: number }>>('GET', inCampaign('/sounds')),
   critAnimations: () => request<CritAnimationsResponse>('GET', inCampaign('/crit-animations')),
   saveCritAnimations: (animations: CritAnimations) => request<{ ok: true }>('PUT', inCampaign('/gm/crit-animations'), animations),
   uploadCritAnimationImage: async (id: string, file: File) => {
-    const res = await fetch(inCampaign(`/gm/crit-animations/images/${encodeURIComponent(id)}`), {
-      method: 'PUT',
-      credentials: 'same-origin',
-      headers: { 'content-type': file.type.startsWith('image/') ? file.type : 'image/x-unbekannt' },
-      body: file,
-    })
-    const json = (await res.json().catch(() => ({}))) as { error?: string }
-    if (!res.ok) throw new ApiError(res.status, json.error ?? `Fehler ${res.status}`)
+    const json = await upload(inCampaign(`/gm/crit-animations/images/${encodeURIComponent(id)}`), file, 'image')
     return json
   },
   deleteCritAnimationImage: (id: string) => request<{ ok: true }>('DELETE', inCampaign(`/gm/crit-animations/images/${encodeURIComponent(id)}`)),
   uploadSound: async (sound: string, file: File) => {
-    const res = await fetch(inCampaign(`/gm/sounds/${encodeURIComponent(sound)}`), {
-      method: 'PUT',
-      credentials: 'same-origin',
-      headers: { 'content-type': file.type.startsWith('audio/') ? file.type : 'audio/x-unbekannt' },
-      body: file,
-    })
-    const json = (await res.json().catch(() => ({}))) as { error?: string }
-    if (!res.ok) throw new ApiError(res.status, json.error ?? `Fehler ${res.status}`)
+    const json = await upload(inCampaign(`/gm/sounds/${encodeURIComponent(sound)}`), file, 'audio')
     return json
   },
   deleteSound: (sound: string) => request<{ ok: true }>('DELETE', inCampaign(`/gm/sounds/${encodeURIComponent(sound)}`)),

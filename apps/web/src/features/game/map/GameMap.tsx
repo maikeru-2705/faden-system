@@ -4,6 +4,7 @@
  * room for the command menu next to a unit.
  */
 import { useImages } from '../../../lib/gameContext.tsx'
+import { imageKey } from '../../../lib/unitImage.ts'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { terrainAt } from '@faden/content'
 import { counterName, countersText, hiddenTiles, raisedCounters, STATUS_NAME, STATUS_TEXT, type UnitState, type GameState, type StatusKind } from '@faden/game'
@@ -13,7 +14,6 @@ import { TerrainTiles, mapImageUrl, PatternDefs, Grid, Z } from './MapGraphics.t
 import { useMapView } from './useMapView.ts'
 import { useStableCallback } from '../../../hooks/useStableCallback.ts'
 import { Icon } from '../../../components/Icon.tsx'
-import { unitImageKey } from '@faden/shared'
 import { inCampaign } from '../../../lib/api.ts'
 
 export interface Areas {
@@ -86,8 +86,6 @@ function useFading(gameState: GameState, visible: UnitState[]) {
   }, [])
   return ghosts
 }
-
-export const imageKey = (e: UnitState) => unitImageKey(e.source)
 
 export function GameMap(p: Props) {
   const map = p.state.map ? content.maps.get(p.state.map) : undefined

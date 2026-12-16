@@ -26,6 +26,7 @@
     "gm-password": "tsx apps/server/src/resetPassword.ts",
     "sl-passwort": "tsx apps/server/src/resetPassword.ts",
     "web:dev": "vite --config apps/web/vite.config.ts",
+    "dev": "node scripts/dev.mjs",
     "web:build": "vite build --config apps/web/vite.config.ts",
     "start": "npm run web:build && npm run server"
   },

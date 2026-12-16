@@ -1889,3 +1889,30 @@ a.button {
 .camp-body h3 {
   margin: 0 0 var(--a2);
 }
+
+/* Chronicle (features/chronicle) */
+.chronicle-book {
+  display: grid;
+  gap: var(--a4);
+}
+.chronicle-entry {
+  display: grid;
+  gap: var(--a1);
+  padding: var(--a2) 0;
+  border-bottom: 1px solid var(--line);
+}
+.chronicle-entry p {
+  margin: 0;
+}
+.chronicle-text {
+  white-space: pre-wrap;
+}
+.chronicle-dialog {
+  min-width: min(560px, 92vw);
+}
+.badge.quest-done {
+  color: var(--good, #5fbf7a);
+}
+.badge.quest-failed {
+  color: var(--bad, #d9605a);
+}

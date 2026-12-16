@@ -15,6 +15,8 @@ import { type Command } from './types.ts'
 const id = z.string().min(1).max(120)
 const ids = z.array(id).max(200)
 const text = (max: number) => z.string().max(max)
+const kindEnum = z.enum(['event', 'quest', 'place', 'person'])
+const questEnum = z.enum(['open', 'done', 'failed'])
 const int = z.number().int().min(-1_000_000).max(1_000_000)
 /** Map coordinates: maps are far smaller than this, the bound only keeps nonsense out. */
 const coord = z.number().int().min(0).max(999)
@@ -111,6 +113,14 @@ const commands = [
   c('make_camp', {}),
   c('break_camp', {}),
   c('open_conversation', { title: text(120), backdrop: id.optional(), participants: z.array(id).min(1).max(6), script: z.boolean().optional() }),
+  c('chronicle_add', { kind: kindEnum, title: text(120), text: text(4000), when: text(60), hidden: z.boolean().optional(), quest: questEnum.optional() }),
+  c('chronicle_edit', {
+    id,
+    patch: z.object({ kind: kindEnum, title: text(120), text: text(4000), when: text(60), hidden: z.boolean(), quest: questEnum }).partial(),
+  }),
+  c('chronicle_remove', { id }),
+  c('chronicle_publish', { draft: id, title: text(120).optional(), text: text(4000).optional(), when: text(60).optional(), hidden: z.boolean().optional() }),
+  c('chronicle_discard', { draft: id }),
   c('grant_gold', { character: id.nullable(), amount: z.number().int().min(-99999).max(99999) }),
   c('add_loot', { items: z.array(id).min(1).max(20) }),
   c('claim_loot', { index: z.number().int().min(0).max(99), character: id }),

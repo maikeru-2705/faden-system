@@ -8,6 +8,7 @@ import { Dialog } from '../../components/Dialog.tsx'
 import { contentFor } from '../../lib/content.ts'
 import { useCommand, useNotify } from '../../lib/gameContext.tsx'
 import { buildCampaignPath, navigate, gmPath, useCampaignRoute } from '../../lib/router.ts'
+import { newestEntry } from '../chronicle/ChronicleBook.tsx'
 import { TradeBody } from '../trade/TradePanel.tsx'
 
 export function CampScreen({ state: gameState, me }: { state: GameState; me: Me }) {
@@ -96,6 +97,14 @@ function CampBody({ state: gameState, me, close }: { state: GameState; me: Me; c
           >
             Zu den Bindungen
           </button>
+        </section>
+      )}
+      {newestEntry(gameState) && (
+        <section>
+          <h3>Zuletzt in der Chronik</h3>
+          <p>
+            <strong>{newestEntry(gameState)!.title}</strong>
+          </p>
         </section>
       )}
       {isGm && (

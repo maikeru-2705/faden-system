@@ -50,7 +50,9 @@ export function projectStateFor(viewer: Viewer, gameState: GameState, content: C
   for (const [id, u] of Object.entries(gameState.units)) if (unitVisible(u, hidden)) units[id] = u
   const characters: GameState['characters'] = {}
   for (const [id, f] of Object.entries(gameState.characters)) if (characterVisible(viewer, f)) characters[id] = f
-  return { ...gameState, units, characters }
+  const { chronicleDrafts: _drafts, ...rest } = gameState
+  // Hidden chronicle entries and the GM's drafts stay with the GM
+  return { ...rest, units, characters, ...(gameState.chronicle ? { chronicle: gameState.chronicle.filter((e) => !e.hidden) } : {}) }
 }
 
 /**
@@ -84,6 +86,15 @@ export function projectEventFor(viewer: Viewer, e: StoredEvent, gameState: GameS
       if (!changes.length && !ev.messages.length && !ev.from) return null
       return changes.length === ev.changes.length ? e : { ...e, event: { ...ev, changes } }
     }
+    case 'chronicle/drafted':
+    case 'chronicle/draft_gone':
+      return null
+    case 'chronicle/added':
+      return ev.entry.hidden ? null : e
+    case 'chronicle/edited':
+    case 'chronicle/removed':
+      // Judged against the state now: a hidden entry's changes stay hidden (a reveal reaches the player as a fresh state)
+      return gameState.chronicle?.find((x) => x.id === ev.id)?.hidden ? null : e
     case 'character/submitted':
       return ev.owner === viewer.id || gameState.characters[ev.character]?.status === 'released' ? e : null
     default: {

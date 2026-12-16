@@ -7,6 +7,7 @@ import { useImages } from '../../lib/gameContext.tsx'
 import { buildCampaignPath, gmPath, navigate, workshopPath } from '../../lib/router.ts'
 import type { Presence } from '../../lib/useGame.ts'
 import { checklist, nextStep, type StepTarget } from './checklist.ts'
+import { ChronicleCard } from '../chronicle/ChronicleBook.tsx'
 import { Icon } from '../../components/Icon.tsx'
 
 interface Props {
@@ -37,6 +38,16 @@ export function CampaignHome({ state, me, presence }: Props) {
           </button>
         </section>
       )}
+      <ChronicleCard
+        state={state}
+        extra={
+          me.role === 'gm' && (
+            <button onClick={() => go(gmPath(campaign.id, 'chronicle'))}>
+              Chronik schreiben{(state.chronicleDrafts ?? []).length ? ` (${(state.chronicleDrafts ?? []).length} Vorschläge)` : ''}
+            </button>
+          )
+        }
+      />
       {me.role === 'gm' ? <GmHome state={state} presence={presence} go={go} /> : <PlayerHome state={state} me={me} go={go} />}
     </main>
   )

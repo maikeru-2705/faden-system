@@ -283,6 +283,17 @@ export function describe(e: StoredEvent, s: GameState): string {
       if (ev.rank) return `Bindung ${names}: Rang ${ev.rank} erreicht!`
       return ev.reason === 'Spielleitung' ? `Bindung ${names}: ${ev.points > 0 ? '+' : ''}${ev.points} Punkte.` : ''
     }
+    case 'chronicle/added':
+      return `Chronik: ${ev.entry.kind === 'quest' ? 'neuer Auftrag' : 'neuer Eintrag'} „${ev.entry.title}“.`
+    case 'chronicle/edited': {
+      const entry = s.chronicle?.find((x) => x.id === ev.id)
+      if (entry && ev.patch.quest && ev.patch.quest !== 'open') return `Auftrag „${entry.title}“: ${ev.patch.quest === 'done' ? 'erledigt' : 'gescheitert'}.`
+      return ''
+    }
+    case 'chronicle/removed':
+    case 'chronicle/drafted':
+    case 'chronicle/draft_gone':
+      return ''
     case 'camp/broken':
       return 'Die Gruppe bricht das Lager ab.'
     case 'gold/changed':

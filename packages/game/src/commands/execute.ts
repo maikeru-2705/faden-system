@@ -3,6 +3,7 @@
  * The server calls this; the browser may use it for previews, but the server is authoritative.
  */
 import { bondGrowth } from '../bonds.ts'
+import { encounterDraft } from '../chronicleDrafts.ts'
 import { nameOfThing, priceOf, receive, rewardEvents, sellPriceOf } from '../trade.ts'
 import { type ScriptStep } from '@faden/content'
 import { rollD100, rollDie, type Rng, isUnitImageKey, imageCharacter } from '@faden/shared'
@@ -348,6 +349,63 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
         ...(steps.length ? { script: { scene: b.backdrop!, cursor: steps[0]!.id, pending: null } } : {}),
       })
     }
+    case 'chronicle_add': {
+      const no = gmOnly()
+      if (no) return no
+      const title = b.title.trim()
+      if (!title) return fail('Bitte einen Titel angeben.')
+      return ok({
+        type: 'chronicle/added',
+        entry: {
+          id: `ch${gameState.seq}`,
+          kind: b.kind,
+          title,
+          text: b.text.trim(),
+          when: b.when.trim(),
+          hidden: b.hidden ?? false,
+          ...(b.kind === 'quest' ? { quest: b.quest ?? 'open' } : {}),
+        },
+      })
+    }
+    case 'chronicle_edit': {
+      const no = gmOnly()
+      if (no) return no
+      const old = gameState.chronicle?.find((e) => e.id === b.id)
+      if (!old) return fail('Diesen Eintrag gibt es nicht.')
+      const patch = { ...b.patch }
+      if (patch.title !== undefined && !patch.title.trim()) return fail('Der Titel darf nicht leer sein.')
+      // A quest state only makes sense for quests; a quest always has one
+      if ((patch.kind ?? old.kind) === 'quest') patch.quest = patch.quest ?? old.quest ?? 'open'
+      else if (patch.kind) delete patch.quest
+      return ok({ type: 'chronicle/edited', id: b.id, patch })
+    }
+    case 'chronicle_remove': {
+      const no = gmOnly()
+      if (no) return no
+      return gameState.chronicle?.some((e) => e.id === b.id) ? ok({ type: 'chronicle/removed', id: b.id }) : fail('Diesen Eintrag gibt es nicht.')
+    }
+    case 'chronicle_publish': {
+      const no = gmOnly()
+      if (no) return no
+      const d = gameState.chronicleDrafts?.find((x) => x.id === b.draft)
+      if (!d) return fail('Diesen Vorschlag gibt es nicht mehr.')
+      const title = (b.title ?? d.title).trim()
+      if (!title) return fail('Bitte einen Titel angeben.')
+      return ok(
+        {
+          type: 'chronicle/added',
+          entry: { id: `ch${gameState.seq}`, kind: d.kind, title, text: (b.text ?? d.text).trim(), when: (b.when ?? d.when).trim(), hidden: b.hidden ?? false },
+        },
+        { type: 'chronicle/draft_gone', id: d.id },
+      )
+    }
+    case 'chronicle_discard': {
+      const no = gmOnly()
+      if (no) return no
+      return gameState.chronicleDrafts?.some((x) => x.id === b.draft)
+        ? ok({ type: 'chronicle/draft_gone', id: b.draft })
+        : fail('Diesen Vorschlag gibt es nicht mehr.')
+    }
     case 'grant_gold': {
       const no = gmOnly()
       if (no) return no
@@ -535,7 +593,7 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
     case 'end_encounter':
       return (
         gmOnly() ??
-        ok(...rewardEvents(c, gameState), ...idleProgress(c, gameState, rng), {
+        ok(...rewardEvents(c, gameState), ...encounterDraft(c, gameState), ...idleProgress(c, gameState, rng), {
           type: 'encounter/ended',
           ...(gameState.outcome ? { outcome: gameState.outcome.kind } : {}),
           ...outList(c, gameState),

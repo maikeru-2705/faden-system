@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { loadContent, withOwnContent, coreData, type Content, type Encounter } from '@faden/content'
 import { loadCoreContent } from '@faden/content/contentFiles'
-import { emptyState, type GameState, type StoredEvent } from '@faden/game'
-import { changesVisibleContent, imageVisibleFor, projectContentFor, projectImagesFor } from './projection.ts'
+import { emptyState, type GameEvent, type GameState, type StoredEvent } from '@faden/game'
+import { changesVisibleContent, imageVisibleFor, projectContentFor, projectEventFor, projectImagesFor, projectStateFor } from './projection.ts'
 import { C, createTestApp, type TestApp } from './test-utils.ts'
 import { Database } from './db/index.ts'
 
@@ -150,5 +150,31 @@ describe('fetching images', () => {
     const get = (cookie: string) => t.app.inject({ method: 'GET', url: `${C}/images/szene_${scene}`, headers: { cookie } })
     expect((await get(gmCookie)).statusCode).toBe(200)
     expect((await get(player.cookie)).statusCode).toBe(404)
+  })
+})
+
+describe('chronicle for players', () => {
+  const content = loadCoreContent()
+  const entry = (id: string, hidden: boolean) => ({ id, kind: 'event' as const, title: id, text: '', when: '', hidden })
+  const state = {
+    ...emptyState(),
+    chronicle: [entry('open', false), entry('secret', true)],
+    chronicleDrafts: [{ id: 'cd1', kind: 'event' as const, title: 'x', text: '', when: '' }],
+  }
+  const player = { role: 'player' as const, id: 'p1' }
+  const stored = (event: GameEvent): StoredEvent => ({ seq: 1, time: 0, event }) as unknown as StoredEvent
+
+  it('players get no hidden entries and no drafts; the GM gets everything', () => {
+    const forPlayer = projectStateFor(player, state, content)
+    expect(forPlayer.chronicle!.map((e) => e.id)).toEqual(['open'])
+    expect(forPlayer.chronicleDrafts).toBeUndefined()
+    expect(projectStateFor({ role: 'gm', id: null }, state, content)).toBe(state)
+  })
+  it('events about hidden entries and drafts are not sent', () => {
+    expect(projectEventFor(player, stored({ type: 'chronicle/added', entry: entry('n', true) }), state, content)).toBeNull()
+    expect(projectEventFor(player, stored({ type: 'chronicle/added', entry: entry('n', false) }), state, content)).not.toBeNull()
+    expect(projectEventFor(player, stored({ type: 'chronicle/edited', id: 'secret', patch: { text: 'x' } }), state, content)).toBeNull()
+    expect(projectEventFor(player, stored({ type: 'chronicle/edited', id: 'open', patch: { text: 'x' } }), state, content)).not.toBeNull()
+    expect(projectEventFor(player, stored({ type: 'chronicle/drafted', draft: state.chronicleDrafts[0]! }), state, content)).toBeNull()
   })
 })

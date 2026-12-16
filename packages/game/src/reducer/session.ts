@@ -2,6 +2,7 @@
 import type { GameEvent } from '../events.ts'
 import { legacyOut } from '@faden/content'
 import { BOND_MAX, bondKey } from '../bonds.ts'
+import { CHRONICLE_MAX, DRAFTS_MAX } from '../chronicle.ts'
 import { type GameState, CONVERSATION_MAX_LINES, SPONTANEOUS, type UnitState } from '../state.ts'
 import { chapterFromUnits, freshUnit, withUnit } from './helpers.ts'
 
@@ -24,6 +25,11 @@ const TYPES = new Set<GameEvent['type']>([
   'conversation/started',
   'bond/grown',
   'bond/talk',
+  'chronicle/draft_gone',
+  'chronicle/drafted',
+  'chronicle/removed',
+  'chronicle/edited',
+  'chronicle/added',
   'shop/closed',
   'shop/stock',
   'shop/opened',
@@ -62,6 +68,11 @@ export type SessionEvent = Extract<
       | 'conversation/started'
       | 'bond/grown'
       | 'bond/talk'
+      | 'chronicle/draft_gone'
+      | 'chronicle/drafted'
+      | 'chronicle/removed'
+      | 'chronicle/edited'
+      | 'chronicle/added'
       | 'shop/closed'
       | 'shop/stock'
       | 'shop/opened'
@@ -80,6 +91,13 @@ export type SessionEvent = Extract<
   }
 >
 export const isSessionEvent = (ev: GameEvent): ev is SessionEvent => TYPES.has(ev.type)
+
+/** Only quests have a state. */
+function withoutQuestUnlessQuest<T extends { kind: string; quest?: unknown }>(e: T): T {
+  if (e.kind === 'quest') return e
+  const { quest: _gone, ...rest } = e
+  return rest as T
+}
 
 /** `s` already has the next sequence number. */
 export function applySessionEvent(s: GameState, ev: SessionEvent): GameState {
@@ -208,6 +226,16 @@ export function applySessionEvent(s: GameState, ev: SessionEvent): GameState {
       return s.shop ? { ...s, shop: { ...s.shop, stock: ev.stock } } : s
     case 'shop/closed':
       return { ...s, shop: null }
+    case 'chronicle/added':
+      return { ...s, chronicle: [...(s.chronicle ?? []), ev.entry].slice(-CHRONICLE_MAX) }
+    case 'chronicle/edited':
+      return { ...s, chronicle: (s.chronicle ?? []).map((e) => (e.id === ev.id ? withoutQuestUnlessQuest({ ...e, ...ev.patch }) : e)) }
+    case 'chronicle/removed':
+      return { ...s, chronicle: (s.chronicle ?? []).filter((e) => e.id !== ev.id) }
+    case 'chronicle/drafted':
+      return { ...s, chronicleDrafts: [...(s.chronicleDrafts ?? []), ev.draft].slice(-DRAFTS_MAX) }
+    case 'chronicle/draft_gone':
+      return { ...s, chronicleDrafts: (s.chronicleDrafts ?? []).filter((d) => d.id !== ev.id) }
     case 'bond/talk':
       return { ...s, bondTalks: [...new Set([...(s.bondTalks ?? []), ev.scene])] }
     case 'conversation/script':

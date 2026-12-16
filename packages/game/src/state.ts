@@ -3,6 +3,7 @@
  * Plain data (JSON-serializable); only changed through events (events.ts).
  */
 import type { DownedState } from '@faden/rules'
+import type { ChronicleDraft, ChronicleEntry } from './chronicle.ts'
 import type { Content } from '@faden/content'
 import { outByCounter } from './counters.ts'
 import type { CharacterState, SlotChoice } from './characters/rules.ts'
@@ -112,6 +113,10 @@ export interface GameState {
   scene?: { id: string; on: string[] | null } | null
   /** The conversation on stage, if any: who is in it, whether players may write, and what was said (the last 200 lines). */
   conversation?: Conversation | null
+  /** The chronicle (entries in the order they were written). */
+  chronicle?: ChronicleEntry[]
+  /** Suggested entries waiting for the GM (never sent to players). */
+  chronicleDrafts?: ChronicleDraft[]
   /** The party is in camp: the camp screen is open for everyone. */
   camp?: boolean
   /** Loot waiting to be claimed (item and weapon IDs). */

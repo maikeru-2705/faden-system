@@ -4,6 +4,7 @@
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { PlatformDatabase } from './db/platform.ts'
+import type { Account } from '@faden/shared'
 import type { Me } from './campaign/runtime.ts'
 import { secretHash, secretValue } from './security.ts'
 
@@ -19,11 +20,7 @@ export interface SecurityOptions {
   origins?: string[]
 }
 
-export interface Account {
-  id: string
-  name: string
-  isAdmin: boolean
-}
+export type { Account }
 
 /** Static page that hosts a plugin's interface (apps/web/public), shown only in a sandboxed frame. */
 export const PLUGIN_FRAME = '/plugin-frame.html'

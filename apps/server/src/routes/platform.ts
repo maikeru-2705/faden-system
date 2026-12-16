@@ -8,7 +8,7 @@ import type { ContentFiles } from '@faden/content/contentFiles'
 import { CONFIG } from '../db/index.ts'
 import type { PlatformDatabase } from '../db/platform.ts'
 import type { Sessions } from '../auth.ts'
-import type { CampaignRegistry, Preset } from '../services/campaignRegistry.ts'
+import type { CampaignRegistry, CampaignSeed } from '../services/campaignRegistry.ts'
 import type { BackupService } from '../services/backups.ts'
 import { passwordHash, secretHash, secretValue, shortId, verifyPassword } from '../security.ts'
 
@@ -234,7 +234,7 @@ export function registerPlatformRoutes(
     const name = text(b.name)
     const description = text(b.description).slice(0, 500)
     if (name.length < 2 || name.length > 60) return reply.code(400).send({ error: 'Der Name der Kampagne braucht 2 bis 60 Zeichen.' })
-    let preset: Preset
+    let preset: CampaignSeed
     if (b.preset === 'empty') preset = { kind: 'empty' }
     else if (b.preset === 'starter') {
       if (!opt.starter) return reply.code(503).send({ error: 'Der Fantasy-Starter ist auf diesem Server nicht verfügbar.' })

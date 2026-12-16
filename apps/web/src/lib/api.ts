@@ -1,5 +1,5 @@
 /** Small helpers for the server HTTP API. */
-import type { CritAnimations, CritAnimationsResponse, ImportStatus } from '@faden/shared'
+import type { Account, CampaignEntry, CampaignPreset, CritAnimations, CritAnimationsResponse, ImportStatus, Session } from '@faden/shared'
 import type { Terms } from '@faden/content'
 
 /** Who one is in the open campaign (from the game connection). */
@@ -54,24 +54,7 @@ export interface ImportResponse {
 
 // ── The platform: accounts and campaigns ─────────────────────────────────────
 
-export interface Account {
-  id: string
-  name: string
-  isAdmin: boolean
-}
-export interface CampaignEntry {
-  id: string
-  name: string
-  description: string
-  role: 'gm' | 'player'
-  archived: boolean
-}
-/** Who is logged in and where they play. */
-export interface Session {
-  account: Account
-  campaigns: CampaignEntry[]
-}
-export type Preset = { preset: 'empty' } | { preset: 'starter' } | { preset: 'copy'; from: string }
+export type { Account, CampaignEntry, Session, CampaignPreset }
 
 const token = (t: string) => encodeURIComponent(t)
 
@@ -100,7 +83,7 @@ export const platform = {
   /** The server's own daily backups: when the last one was written and how many days are kept. */
   backups: () => request<{ enabled: boolean; last: { day: string; at: string } | null; keep: number }>('GET', '/api/admin/backups'),
   setAccountPassword: (id: string, password: string) => request<{ ok: true }>('POST', `/api/admin/accounts/${encodeURIComponent(id)}/password`, { password }),
-  createCampaign: (input: { name: string; description: string; packs?: string[]; terms?: Terms } & Preset) =>
+  createCampaign: (input: { name: string; description: string; packs?: string[]; terms?: Terms } & CampaignPreset) =>
     request<{ id: string }>('POST', '/api/campaigns', input),
   updateCampaign: (id: string, change: { name?: string; description?: string; archived?: boolean }) =>
     request<{ ok: true }>('PATCH', `/api/campaigns/${encodeURIComponent(id)}`, change),

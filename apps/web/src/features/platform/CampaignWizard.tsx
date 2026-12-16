@@ -1,7 +1,7 @@
 /** A new campaign in four steps: name and description → how to start → names → check and create. A copy keeps its names. */
 import { useState } from 'react'
 import { BUILT_IN_PLUGINS, pluginTerms, resolveTerms, type Terms } from '@faden/content'
-import { platform, type CampaignEntry, type Preset } from '../../lib/api.ts'
+import { platform, type CampaignEntry, type CampaignPreset } from '../../lib/api.ts'
 import { Icon } from '../../components/Icon.tsx'
 
 type Step = 'basics' | 'preset' | 'names' | 'check'
@@ -28,7 +28,7 @@ export function CampaignWizard({
   const [step, setStep] = useState<Step>('basics')
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
-  const [preset, setPreset] = useState<Preset>(starter ? { preset: 'starter' } : { preset: 'empty' })
+  const [preset, setPreset] = useState<CampaignPreset>(starter ? { preset: 'starter' } : { preset: 'empty' })
   const [packs, setPacks] = useState<string[]>([])
   const [terms, setTerms] = useState<Terms>(() => resolveTerms())
   const [error, setError] = useState<string | null>(null)
@@ -58,7 +58,7 @@ export function CampaignWizard({
   const [running, setRunning] = useState(false)
   const nameOk = name.trim().length >= 2
 
-  const presetText = (p: Preset) =>
+  const presetText = (p: CampaignPreset) =>
     p.preset === 'empty' ? 'Leer' : p.preset === 'starter' ? 'Fantasy-Starter' : `Kopie von „${leading.find((c) => c.id === p.from)?.name ?? '?'}“`
 
   return (

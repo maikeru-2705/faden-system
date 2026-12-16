@@ -15,7 +15,7 @@ import { campaignPaths } from '../dataPaths.ts'
 import { createCampaignRuntime, type CampaignRuntime, type RuntimeOptions } from '../campaign/runtime.ts'
 import { shortId } from '../security.ts'
 
-export type Preset = { kind: 'empty' } | { kind: 'starter'; content: ContentFiles } | { kind: 'copy'; from: string }
+export type CampaignSeed = { kind: 'empty' } | { kind: 'starter'; content: ContentFiles } | { kind: 'copy'; from: string }
 
 export class CampaignRegistry {
   private readonly open = new Map<string, CampaignRuntime>()
@@ -110,7 +110,7 @@ export class CampaignRegistry {
    * Creates a campaign and makes `accountId` its GM. Content for a starter is validated by the caller;
    * a copy takes over all content plus images, sounds and crit animations (not the game, players or music).
    */
-  create(accountId: string, input: { name: string; description: string; preset: Preset; packs?: readonly string[]; terms?: TermsChange }): string {
+  create(accountId: string, input: { name: string; description: string; preset: CampaignSeed; packs?: readonly string[]; terms?: TermsChange }): string {
     const id = this.freeId()
     const dir = resolve(this.campaignsDir, id)
     mkdirSync(dir, { recursive: true })

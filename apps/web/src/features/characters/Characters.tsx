@@ -22,7 +22,6 @@ export function Characters(props: {
   command: (b: Command) => Promise<string | null>
   images: Record<string, number>
   playerNames: Record<string, string>
-  contentVersion: number
 }) {
   if (props.me.role === 'gm') return <CharactersEditor {...props} />
   return <PlayerCharacters {...props} />

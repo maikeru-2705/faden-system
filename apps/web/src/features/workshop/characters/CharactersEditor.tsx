@@ -15,7 +15,7 @@ import type { Me } from '../../../lib/api.ts'
 import { PlayerCharacterView } from '../../characters/Characters.tsx'
 import { Creation } from '../../characters/Creation.tsx'
 import { api } from '../../../lib/api.ts'
-import { content, contentFor } from '../../../lib/content.ts'
+import { content, contentFor, useContentVersion } from '../../../lib/content.ts'
 import { HeirSheet } from '../../characters/HeirSheet.tsx'
 import { idFromName } from '../maps/mapTools.ts'
 import { characterImageKey } from '@faden/shared'
@@ -31,17 +31,8 @@ import { errorNotice, NoticeView, type Notice } from '../Notice.tsx'
 import { Help } from '../../../components/Help.tsx'
 import { EmptyState } from '../../../components/EmptyState.tsx'
 
-export function CharactersEditor({
-  contentVersion,
-  state: gameState,
-  me,
-  playerNames,
-}: {
-  contentVersion: number
-  state: GameState
-  me: Me
-  playerNames: Record<string, string>
-}) {
+export function CharactersEditor({ state: gameState, me, playerNames }: { state: GameState; me: Me; playerNames: Record<string, string> }) {
+  const contentVersion = useContentVersion()
   const images = useImages()
   const [kind, setKind] = useState<Kind>('characters')
   /** Selected player character (instead of a content entry) or a new player character. */

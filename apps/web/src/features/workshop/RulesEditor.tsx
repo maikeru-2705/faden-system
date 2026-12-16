@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { DEFAULT_TERMS, pluginTerms, resolveTerms, type Terms } from '@faden/content'
 import { MENTAL_KEYS, WEAPON_TYPES, expToNext } from '@faden/rules'
 import { api, ApiError } from '../../lib/api.ts'
-import { content } from '../../lib/content.ts'
+import { content, useContentVersion } from '../../lib/content.ts'
 import { Section } from '../../components/Section.tsx'
 
 const WORDS = [
@@ -14,8 +14,9 @@ const WORDS = [
   ['companion', 'Figuren, die ohne Spieler mitkämpfen'],
 ] as const
 
-export function RulesEditor(_: { contentVersion: number }) {
-  // The content object is replaced as a whole when new content arrives (the contentVersion prop re-renders us)
+export function RulesEditor() {
+  useContentVersion()
+  // The content object is replaced as a whole when new content arrives (useContentVersion re-renders us)
   const current = content
   const packs = current.packs
   const [terms, setTerms] = useState<Terms>(() => structuredClone(current.terms))

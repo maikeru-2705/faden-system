@@ -8,7 +8,7 @@ import { ConfirmButton } from '../../../components/ConfirmButton.tsx'
 import { Tabs } from '../../../components/Tabs.tsx'
 import { BUILT_IN_PLUGINS, OWN_PLUGIN_PREFIX, PLUGIN_SLOTS, parsePlugin, type Plugin, type PluginSlot } from '@faden/content'
 import { api } from '../../../lib/api.ts'
-import { content } from '../../../lib/content.ts'
+import { content, useContentVersion } from '../../../lib/content.ts'
 import { Icon } from '../../../components/Icon.tsx'
 import { EmptyState } from '../../../components/EmptyState.tsx'
 import { Help } from '../../../components/Help.tsx'
@@ -120,8 +120,9 @@ function download(name: string, text: string) {
   URL.revokeObjectURL(url)
 }
 
-export function PluginsEditor(_: { contentVersion: number }) {
-  // The content object is replaced as a whole when new content arrives (the contentVersion prop re-renders us)
+export function PluginsEditor() {
+  useContentVersion()
+  // The content object is replaced as a whole when new content arrives (useContentVersion re-renders us)
   const current = content
   const own = current.ownPlugins
   const [selected, setSelected] = useState<string | null>(null)

@@ -28,17 +28,7 @@ const AREAS: Array<[WorkshopArea, string]> = [
   ['rules', 'Kampagne'],
 ]
 
-export function Workshop({
-  contentVersion,
-  startInGame,
-  state: gameState,
-  music,
-}: {
-  contentVersion: number
-  startInGame: (encounter: string) => void
-  state: GameState
-  music: MusicData | null
-}) {
+export function Workshop({ startInGame, state: gameState, music }: { startInGame: (encounter: string) => void; state: GameState; music: MusicData | null }) {
   // The area is part of the address (/c/<id>/werkstatt/karten), so Back and reload keep it
   const area = workshopAreaOf(useCampaignRoute()?.sub ?? null)
   const setArea = (a: WorkshopArea) => navigate(workshopPath(currentCampaign().id, a))
@@ -46,23 +36,23 @@ export function Workshop({
     <div className="workshop">
       <Tabs className="workshop-tab" items={AREAS.map(([id, label]) => ({ id, label }))} value={area} onChange={setArea} />
       {area === 'maps' ? (
-        <MapEditor contentVersion={contentVersion} />
+        <MapEditor />
       ) : area === 'encounters' ? (
-        <EncounterEditor contentVersion={contentVersion} startInGame={startInGame} music={music} state={gameState} />
+        <EncounterEditor startInGame={startInGame} music={music} state={gameState} />
       ) : area === 'scenes' ? (
-        <ScenesEditor contentVersion={contentVersion} music={music} />
+        <ScenesEditor music={music} />
       ) : area === 'abilities' ? (
-        <AbilitiesEditor contentVersion={contentVersion} />
+        <AbilitiesEditor />
       ) : area === 'classes' ? (
-        <ClassesEditor contentVersion={contentVersion} />
+        <ClassesEditor />
       ) : area === 'effects' ? (
         <EffectsEditor />
       ) : area === 'exchange' ? (
-        <ExchangeEditor contentVersion={contentVersion} />
+        <ExchangeEditor />
       ) : area === 'plugins' ? (
-        <PluginsEditor contentVersion={contentVersion} />
+        <PluginsEditor />
       ) : area === 'rules' ? (
-        <RulesEditor contentVersion={contentVersion} />
+        <RulesEditor />
       ) : (
         <ImagesEditor state={gameState} />
       )}

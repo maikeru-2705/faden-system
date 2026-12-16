@@ -26,8 +26,6 @@ export interface Game {
   log: StoredEvent[]
   presence: Presence
   error: string | null
-  /** Counts up as soon as new maps/encounters arrive from the server. */
-  contentVersion: number
   /** Music at the table (null = not set up on the server). */
   music: MusicData | null
   /** Server time minus own clock in ms (for keeping the music in sync). */
@@ -61,7 +59,6 @@ export function useGame(): Game {
   const [presence, setPresence] = useState<Presence>({ online: [], player: [] })
   const [error, setError] = useState<string | null>(null)
   /** Counts up when maps/encounters arrive anew from the server (for recalculations). */
-  const [contentVersion, setContentVersion] = useState(0)
   const [music, setMusic] = useState<MusicData | null>(null)
   const [clockOffset, setClockOffset] = useState(0)
   const [images, setImages] = useState<Record<string, number>>({})
@@ -113,7 +110,6 @@ export function useGame(): Game {
         switch (m.type) {
           case 'welcome':
             setContent(m.content as Parameters<typeof setContent>[0])
-            setContentVersion((n) => n + 1)
             applyMusic(m.music)
             setImages((m.images as Record<string, number>) ?? {})
             setCritAnimations((m.critAnimations as CritAnimationsResponse) ?? { types: {}, weapons: {}, images: [] })
@@ -138,7 +134,6 @@ export function useGame(): Game {
           }
           case 'content':
             setContent(m.content as Parameters<typeof setContent>[0])
-            setContentVersion((n) => n + 1)
             break
           case 'images':
             setImages((m.images as Record<string, number>) ?? {})
@@ -293,7 +288,6 @@ export function useGame(): Game {
     log,
     presence,
     error,
-    contentVersion,
     music,
     clockOffset,
     musicCommand,

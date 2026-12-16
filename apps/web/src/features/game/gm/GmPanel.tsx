@@ -64,7 +64,6 @@ export function GmPanel({ state: gameState, presence, selection, undo: undoStep,
     }
     if (encounterRunning) goTo('round', true)
     else if (explorationRunning) goTo('exploration', true)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [encounterRunning, explorationRunning])
 
   const execute = async (x: Command) => message(await command(x))

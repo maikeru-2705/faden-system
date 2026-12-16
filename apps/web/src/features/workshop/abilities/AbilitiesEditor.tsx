@@ -7,7 +7,7 @@ import { ConfirmButton } from '../../../components/ConfirmButton.tsx'
 import { Tabs } from '../../../components/Tabs.tsx'
 import { OWN_PREFIX, type Ability, type CombatArtDef } from '@faden/content'
 import { api } from '../../../lib/api.ts'
-import { content } from '../../../lib/content.ts'
+import { content, useContentVersion } from '../../../lib/content.ts'
 import { idFromName } from '../maps/mapTools.ts'
 import { Icon } from '../../../components/Icon.tsx'
 import { EmptyState } from '../../../components/EmptyState.tsx'
@@ -17,7 +17,8 @@ import { errorNotice, NoticeView, type Notice } from '../Notice.tsx'
 import { ArtForm } from './ArtForm.tsx'
 import { AbilityForm } from './AbilityForm.tsx'
 
-export function AbilitiesEditor({ contentVersion }: { contentVersion: number }) {
+export function AbilitiesEditor() {
+  const contentVersion = useContentVersion()
   const [kind, setKind] = useState<Kind>('abilities')
   const [search, setSearch] = useState('')
   const [group, setGroup] = useState<string | null>(null)
@@ -28,7 +29,7 @@ export function AbilitiesEditor({ contentVersion }: { contentVersion: number }) 
   const [saved, setSaved] = useState('')
   const [message, setMessage] = useState<Notice>(null)
 
-  // The content object is replaced as a whole when new content arrives (the contentVersion prop re-renders us)
+  // The content object is replaced as a whole when new content arrives (useContentVersion re-renders us)
   const baseContent = content
   const all = useMemo(
     () =>

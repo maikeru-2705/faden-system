@@ -6,7 +6,7 @@ import { type Encounter } from '@faden/content'
 import { type GameState } from '@faden/game'
 import type { MusicData } from '../../../lib/useGame.ts'
 import { api } from '../../../lib/api.ts'
-import { content } from '../../../lib/content.ts'
+import { content, useContentVersion } from '../../../lib/content.ts'
 import { TerrainTiles, mapImageUrl, PatternDefs, Grid, Z } from '../../game/map/MapGraphics.tsx'
 import { historyKey, useHistory } from '../useHistory.ts'
 import { useMapView } from '../../game/map/useMapView.ts'
@@ -23,18 +23,10 @@ import { EncounterBasics } from './EncounterBasics.tsx'
 import { EnemyPanel, type Placement } from './EnemyPanel.tsx'
 import { StartZones, BriefingAndMusic, GmNotes } from './EncounterSections.tsx'
 
-export function EncounterEditor({
-  startInGame,
-  music,
-  state: gameState,
-}: {
-  contentVersion: number
-  startInGame: (id: string) => void
-  music: MusicData | null
-  state: GameState
-}) {
+export function EncounterEditor({ startInGame, music, state: gameState }: { startInGame: (id: string) => void; music: MusicData | null; state: GameState }) {
+  useContentVersion()
   const images = useImages()
-  // The content object is replaced as a whole when new content arrives (the contentVersion prop re-renders us)
+  // The content object is replaced as a whole when new content arrives (useContentVersion re-renders us)
   const current = content
   const ids = useMemo(() => [...current.encounters.keys()], [current])
   const [id, setId] = useState<string | null>(ids[0] ?? null)

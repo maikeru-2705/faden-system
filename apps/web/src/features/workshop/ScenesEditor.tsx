@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { Scene } from '@faden/content'
 import { api } from '../../lib/api.ts'
 import { errorNotice, NoticeView, type Notice } from './Notice.tsx'
-import { content } from '../../lib/content.ts'
+import { content, useContentVersion } from '../../lib/content.ts'
 import type { MusicData } from '../../lib/useGame.ts'
 import { idFromName } from './maps/mapTools.ts'
 import { SceneCard } from '../game/Scenes.tsx'
@@ -15,9 +15,10 @@ import { Icon } from '../../components/Icon.tsx'
 
 const empty = (): Scene => ({ id: '', title: '', text: '' })
 
-export function ScenesEditor({ contentVersion, music }: { contentVersion: number; music: MusicData | null }) {
+export function ScenesEditor({ music }: { music: MusicData | null }) {
+  const contentVersion = useContentVersion()
   const images = useImages()
-  // The content object is replaced as a whole when new content arrives (the contentVersion prop re-renders us)
+  // The content object is replaced as a whole when new content arrives (useContentVersion re-renders us)
   const current = content
   const ids = useMemo(() => [...current.scenes.keys()], [current])
   const [id, setId] = useState<string | null>(ids[0] ?? null)

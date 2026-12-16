@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react'
 import { OWN_PREFIX, BUILT_IN_PLUGINS } from '@faden/content'
 import type { ImportStatus } from '@faden/shared'
 import { api, ApiError, type ImportResponse } from '../../lib/api.ts'
-import { content } from '../../lib/content.ts'
+import { content, useContentVersion } from '../../lib/content.ts'
 import { EmptyState } from '../../components/EmptyState.tsx'
 import { Help } from '../../components/Help.tsx'
 
@@ -26,8 +26,9 @@ const STATUS_NAME: Record<ImportStatus, string> = { new: 'neu', existing: 'schon
 
 const k = (kind: string, id: string) => `${kind}:${id}`
 
-export function ExchangeEditor(_: { contentVersion: number }) {
-  // The content object is replaced as a whole when new content arrives (the contentVersion prop re-renders us)
+export function ExchangeEditor() {
+  useContentVersion()
+  // The content object is replaced as a whole when new content arrives (useContentVersion re-renders us)
   const current = content
   // ── Export ──
   const groups = useMemo(

@@ -8,7 +8,7 @@ import { ConfirmButton } from '../../components/ConfirmButton.tsx'
 import { CLASS_TIER_LABEL, CLASS_TIERS, MENTAL_LABEL, OWN_PREFIX, WEAPON_TYPE_LABEL, type CharClass } from '@faden/content'
 import { MENTAL_KEYS, MOVEMENT_TYPES, STAT_KEYS, WEAPON_TYPES, type WeaponType } from '@faden/rules'
 import { api } from '../../lib/api.ts'
-import { content } from '../../lib/content.ts'
+import { content, useContentVersion } from '../../lib/content.ts'
 import { idFromName } from './maps/mapTools.ts'
 import { Icon } from '../../components/Icon.tsx'
 import { EmptyState } from '../../components/EmptyState.tsx'
@@ -50,7 +50,8 @@ const emptyClass = (): CharClass => ({
   description: '',
 })
 
-export function ClassesEditor({ contentVersion }: { contentVersion: number }) {
+export function ClassesEditor() {
+  const contentVersion = useContentVersion()
   const [search, setSearch] = useState('')
   const [id, setId] = useState<string | null>(null)
   const [isNew, setIsNew] = useState(false)
@@ -58,7 +59,7 @@ export function ClassesEditor({ contentVersion }: { contentVersion: number }) {
   const [saved, setSaved] = useState('')
   const [message, setMessage] = useState<Notice>(null)
 
-  // The content object is replaced as a whole when new content arrives (the contentVersion prop re-renders us)
+  // The content object is replaced as a whole when new content arrives (useContentVersion re-renders us)
   const current = content
   const hits = useMemo(
     () => [...current.classes.values()].filter((x) => !search || `${x.name} ${x.role} ${x.description}`.toLowerCase().includes(search.toLowerCase())),

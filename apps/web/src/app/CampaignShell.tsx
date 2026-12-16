@@ -7,6 +7,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { exploredFree } from '@faden/game'
 import { GameProvider } from '../lib/gameContext.tsx'
 import { currentCampaign } from '../lib/api.ts'
+import { useContentVersion } from '../lib/content.ts'
 import { content } from '../lib/content.ts'
 import { buildCampaignPath, navigate, useCampaignRoute, type View } from '../lib/router.ts'
 import type { Game as GameStatus } from '../lib/useGame.ts'
@@ -24,6 +25,8 @@ const NotesView = lazy(() => import('../features/vault/NotesView.tsx').then((m) 
 
 export function CampaignShell({ game }: { game: GameStatus }) {
   const { state: gameState, me, command } = game
+  // New content from the server re-renders the whole frame (the content module is read everywhere)
+  useContentVersion()
   const [message, setMessage] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
@@ -111,13 +114,13 @@ export function CampaignShell({ game }: { game: GameStatus }) {
           notify={setMessage}
           renderView={(startInGame) =>
             view === 'characters' && me ? (
-              <Characters state={gameState} me={me} command={command} images={game.images} contentVersion={game.contentVersion} playerNames={names()} />
+              <Characters state={gameState} me={me} command={command} images={game.images} playerNames={names()} />
             ) : view === 'notes' ? (
               <Suspense fallback={null}>
                 <NotesView />
               </Suspense>
             ) : view === 'workshop' && isGm ? (
-              <Workshop contentVersion={game.contentVersion} state={gameState} music={game.music} startInGame={startInGame} />
+              <Workshop state={gameState} music={game.music} startInGame={startInGame} />
             ) : null
           }
         />

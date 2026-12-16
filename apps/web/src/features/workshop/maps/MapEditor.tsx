@@ -4,7 +4,7 @@ import { useImages } from '../../../lib/gameContext.tsx'
 import { useEffect, useMemo, useState } from 'react'
 import type { GameMap } from '@faden/content'
 import { api } from '../../../lib/api.ts'
-import { content } from '../../../lib/content.ts'
+import { content, useContentVersion } from '../../../lib/content.ts'
 import { TerrainTiles, mapImageUrl, PatternDefs, Grid, Z } from '../../game/map/MapGraphics.tsx'
 import { historyKey, useHistory } from '../useHistory.ts'
 import { useMapView } from '../../game/map/useMapView.ts'
@@ -21,9 +21,10 @@ import { DEFAULT_OBJECT, ObjectMarkers, type ObjectTemplate } from './ObjectTool
 import { ToolPanel } from './ToolPanel.tsx'
 import { usePaintTool } from './usePaintTool.ts'
 
-export function MapEditor(_props: { contentVersion: number }) {
+export function MapEditor() {
+  useContentVersion()
   const images = useImages()
-  // The content object is replaced as a whole when new content arrives (the contentVersion prop re-renders us)
+  // The content object is replaced as a whole when new content arrives (useContentVersion re-renders us)
   const current = content
   const ids = useMemo(() => [...current.maps.keys()], [current])
   const [id, setId] = useState<string | null>(ids[0] ?? null)

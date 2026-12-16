@@ -1,4 +1,5 @@
 /** Game data in the browser (the same as on the server) and small display helpers. */
+import { useSyncExternalStore } from 'react'
 import {
   ContentError,
   availablePlugins,
@@ -82,6 +83,23 @@ export function checkDraft(kind: 'characters' | 'enemies', data: { id: string })
 /** Actions the switched-on plugins offer (from the server; their scripts run there). */
 export let pluginActions: readonly PluginActionInfo[] = []
 
+let version = 0
+const subscribers = new Set<() => void>()
+const subscribeContent = (listener: () => void) => {
+  subscribers.add(listener)
+  return () => void subscribers.delete(listener)
+}
+/**
+ * Counts up whenever new content arrives from the server. The components that call this re-render then;
+ * editors list it in the dependencies of the effect that reloads their draft.
+ */
+export const useContentVersion = () =>
+  useSyncExternalStore(
+    subscribeContent,
+    () => version,
+    () => 0,
+  )
+
 export function setContent(contentData: OwnContent) {
   own = contentData
   pluginActions = contentData.pluginActions ?? []
@@ -96,6 +114,8 @@ export function setContent(contentData: OwnContent) {
     core = { ...core, terms: contentData.terms ?? {} }
     content = loadContent(withOwnContent(core, contentData))
     applyTermsToLabels(content.terms)
+    version++
+    subscribers.forEach((l) => l())
   } catch (err) {
     // Better keep playing with the old state than crash the page
     console.error('Karten/Begegnungen vom Server sind fehlerhaft, alter Stand bleibt:', err)

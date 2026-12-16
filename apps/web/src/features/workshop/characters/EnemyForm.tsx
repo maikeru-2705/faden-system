@@ -1,5 +1,7 @@
 /** Form for enemy templates: role, family, growth steps per level and dialogue. */
 import { Icon } from '../../../components/Icon.tsx'
+import { IconChoice } from '../../../components/IconChoice.tsx'
+import { familyIcon } from '../../../lib/gameIcons.ts'
 import { type Enemy, WEAPON_TYPE_LABEL, ENEMY_FAMILY_LABEL, ENEMY_ROLE_LABEL, ABILITY_SOURCE_LABEL } from '@faden/content'
 import type { GameState } from '@faden/game'
 import { useState } from 'react'
@@ -178,13 +180,12 @@ export function EnemyForm({ g, setG, section: currentSection, state: gameState }
             title="Familie (Regeln)"
             help="Für Regeln, die nach der Familie fragen. Eigene Familien legst du unter „Kampagne“ an; die Gruppierung in der Liste macht die Kategorie."
           >
-            <select value={g.family} onChange={(e) => set('family', e.target.value as Enemy['family'])}>
-              {Object.entries(ENEMY_FAMILY_LABEL).map(([k, n]) => (
-                <option key={k} value={k}>
-                  {n}
-                </option>
-              ))}
-            </select>
+            <IconChoice
+              label="Familie"
+              value={g.family}
+              onChange={(v) => set('family', v as Enemy['family'])}
+              options={Object.entries(ENEMY_FAMILY_LABEL).map(([k, n]) => ({ value: k, label: n, icon: familyIcon(k) }))}
+            />
           </Tile>
           <Tile title="Rolle">
             <select value={g.role} onChange={(e) => set('role', e.target.value as Enemy['role'])}>

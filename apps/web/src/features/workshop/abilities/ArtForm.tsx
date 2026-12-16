@@ -1,18 +1,23 @@
 /** Form for a custom combat art with weapon and rank, and its preview. */
 import { WEAPON_TYPE_LABEL, type CombatArtDef, enemyUnit, toArt } from '@faden/content'
+import { IconChoice } from '../../../components/IconChoice.tsx'
+import { WEAPON_TYPE_ICON } from '../../../lib/gameIcons.ts'
 import { type WeaponType, WEAPON_TYPES, LETTER_RANKS, STAT_KEYS, type LetterRank, forecast } from '@faden/rules'
 import { content } from '../../../lib/content.ts'
 import { STAT_LABEL } from '../../characters/sheetData.ts'
 
 export function WeaponSelect({ value, withoutStaff, onChange }: { value: WeaponType; withoutStaff: boolean; onChange: (a: WeaponType) => void }) {
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value as WeaponType)} aria-label="Waffenart">
-      {WEAPON_TYPES.filter((a) => !withoutStaff || !['staff', 'white_magic', 'black_magic'].includes(a)).map((a) => (
-        <option key={a} value={a}>
-          {WEAPON_TYPE_LABEL[a]}
-        </option>
-      ))}
-    </select>
+    <IconChoice
+      label="Waffenart"
+      value={value}
+      onChange={onChange}
+      options={WEAPON_TYPES.filter((a) => !withoutStaff || !['staff', 'white_magic', 'black_magic'].includes(a)).map((a) => ({
+        value: a,
+        label: WEAPON_TYPE_LABEL[a],
+        icon: WEAPON_TYPE_ICON[a],
+      }))}
+    />
   )
 }
 /** Rank required by content (letters D–S). */

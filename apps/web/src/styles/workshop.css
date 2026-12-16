@@ -25,15 +25,64 @@
 /* minmax(0, 1fr): the page itself scrolls, not the whole window as well (second scrollbar) */
 .workshop {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   min-height: 0;
 }
-.workshop-tab {
-  background: var(--panel);
+.workshop-body {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  min-width: 0;
 }
-.workshop-tab [role='tab'] {
-  flex: 0 0 auto;
-  padding: 8px 18px;
+.workshop-rail {
+  display: grid;
+  align-content: start;
+  gap: var(--a3);
+  width: 176px;
+  padding: var(--a3) var(--a2);
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+}
+.workshop-group {
+  display: grid;
+  gap: 2px;
+}
+.workshop-group h2 {
+  margin: 0 0 var(--a1);
+  font-size: var(--fs-2);
+  color: var(--muted, #9a93b3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.workshop-rail button {
+  justify-content: start;
+  text-align: left;
+}
+.workshop-rail button[aria-current='page'] {
+  background: var(--bg-2);
+  color: var(--gold);
+}
+@media (max-width: 760px) {
+  .workshop {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .workshop-rail {
+    display: flex;
+    width: auto;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .workshop-group {
+    display: flex;
+    align-items: center;
+    gap: var(--a1);
+  }
+  .workshop-group h2 {
+    display: none;
+  }
 }
 .workshop .stage {
   min-height: 0;
@@ -1515,4 +1564,201 @@ button.entry[aria-current='true'] {
 }
 button.entry:disabled:not([aria-current='true']) {
   opacity: 0.55;
+}
+
+/* Picture tiles instead of dropdowns (components/IconChoice.tsx) */
+.icon-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--a1);
+}
+.icon-choice-tile {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 78px;
+  padding: var(--a1) var(--a2);
+  font-size: var(--fs-2);
+  white-space: normal;
+  text-align: center;
+}
+.icon-choice-tile.selected {
+  border-color: var(--gold);
+  background: var(--bg-3, #2b2440);
+}
+.class-movement {
+  display: grid;
+  gap: var(--a1);
+}
+.campaign-cover-preview {
+  height: 140px;
+  max-width: 360px;
+  display: grid;
+  place-items: center;
+  background: var(--bg-2);
+  border-radius: var(--r2);
+  overflow: hidden;
+}
+.campaign-cover-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Campaign home (features/home) */
+.campaign-home {
+  display: grid;
+  gap: var(--a3);
+  align-content: start;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: var(--a3);
+  width: 100%;
+}
+.home-hero {
+  position: relative;
+  min-height: 120px;
+  border-radius: var(--r3);
+  overflow: hidden;
+  background: linear-gradient(135deg, #2b2440, #12101c);
+  display: flex;
+  align-items: end;
+}
+.home-hero img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.55;
+}
+.home-hero-text {
+  position: relative;
+  padding: var(--a3);
+}
+.home-running {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--a3);
+}
+.home-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--a2);
+}
+.home-checklist li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--a2);
+}
+.home-checklist li.next .home-check {
+  border-color: var(--gold);
+}
+.home-check {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  color: var(--gold);
+}
+.home-checklist li.done .home-step-text strong {
+  color: var(--muted, #9a93b3);
+}
+.home-step-text {
+  display: grid;
+}
+.gear-editor {
+  overflow-y: auto;
+  padding: var(--a3);
+  align-content: start;
+}
+.gear-form {
+  display: grid;
+  gap: var(--a2);
+  border: 0;
+  padding: 0;
+}
+.gear-hint {
+  padding: var(--a3);
+}
+
+/* Quick encounter wizard (encounters/QuickEncounter.tsx) */
+.quick-encounter {
+  overflow-y: auto;
+  padding: var(--a3);
+  align-content: start;
+}
+.quick-steps {
+  display: flex;
+  gap: var(--a3);
+  list-style: none;
+  margin: 0 0 var(--a3);
+  padding: 0;
+  color: var(--muted, #9a93b3);
+}
+.quick-steps li[aria-current='step'] {
+  color: var(--gold);
+  font-weight: 700;
+}
+.quick-maps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--a2);
+  margin-bottom: var(--a3);
+}
+.quick-map {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  text-align: left;
+  padding: var(--a2);
+}
+.quick-map.selected {
+  border-color: var(--gold);
+}
+.quick-enemies {
+  list-style: none;
+  margin: var(--a2) 0;
+  padding: 0;
+  display: grid;
+  gap: var(--a1);
+}
+.quick-enemies li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--a3);
+  padding: var(--a1) var(--a2);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+}
+.quick-enemies li.on {
+  border-color: var(--gold);
+}
+.quick-amounts {
+  display: flex;
+  gap: var(--a2);
+}
+.quick-amounts input {
+  width: 64px;
+}
+
+/* Help (features/help) */
+.help-dialog .help-body {
+  overflow-y: auto;
+  padding: var(--a3);
+  max-height: 70vh;
+}
+.rules-reference {
+  display: grid;
+  gap: var(--a4, 24px);
+}
+.table-scroll {
+  overflow-x: auto;
 }

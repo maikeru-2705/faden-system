@@ -6,16 +6,19 @@
 import { useSyncExternalStore } from 'react'
 import { hasUnsavedChanges, mayLeave } from './dirty.ts'
 
-export type View = 'game' | 'characters' | 'notes' | 'workshop'
-export type WorkshopArea = 'maps' | 'encounters' | 'scenes' | 'abilities' | 'classes' | 'images' | 'effects' | 'exchange' | 'plugins' | 'rules'
+export type View = 'home' | 'game' | 'characters' | 'notes' | 'workshop'
+export type WorkshopArea =
+  'maps' | 'encounters' | 'scenes' | 'abilities' | 'classes' | 'weapons' | 'items' | 'images' | 'effects' | 'exchange' | 'plugins' | 'rules'
 
-const VIEW_SEGMENT: Record<View, string> = { game: 'spiel', characters: 'figuren', notes: 'notizen', workshop: 'werkstatt' }
+const VIEW_SEGMENT: Record<View, string> = { home: 'start', game: 'spiel', characters: 'figuren', notes: 'notizen', workshop: 'werkstatt' }
 const AREA_SEGMENT: Record<WorkshopArea, string> = {
   maps: 'karten',
   encounters: 'begegnungen',
   scenes: 'szenen',
   abilities: 'faehigkeiten',
   classes: 'klassen',
+  weapons: 'waffen',
+  items: 'gegenstaende',
   images: 'bilder',
   effects: 'effekte',
   exchange: 'austausch',
@@ -36,10 +39,11 @@ export interface CampaignRoute {
   entry: string | null
 }
 
-/** Reads /c/<id>[/<view>[/<sub>]]; null for any other address. An unknown view counts as the game. */
+/** Reads /c/<id>[/<view>[/<sub>]]; null for any other address. No view is the campaign home, an unknown view counts as the game. */
 export function parseCampaignPath(path: string): CampaignRoute | null {
   const m = path.match(/^\/c\/([A-Za-z0-9_-]{1,40})(?:\/([^/]+))?(?:\/([^/]+))?(?:\/([^/]+))?\/?$/)
   if (!m) return null
+  if (m[2] === undefined) return { id: m[1]!, view: 'home', sub: null, entry: null }
   const view = viewOf(m[2])
   if (!view) return { id: m[1]!, view: 'game', sub: null, entry: null }
   return { id: m[1]!, view, sub: m[3] ?? null, entry: m[4] ?? null }

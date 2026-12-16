@@ -3,6 +3,8 @@ import { memo } from 'react'
 import { terrainAt, type GameMap } from '@faden/content'
 import { content, TERRAIN_STYLE } from '../../../lib/content.ts'
 import { inCampaign } from '../../../lib/api.ts'
+import { terrainIcon } from '../../../lib/gameIcons.ts'
+import { useTileIcons } from '../../../lib/viewSettings.ts'
 
 /** Pixels per tile. */
 export const Z = 40
@@ -21,7 +23,7 @@ export function PatternDefs() {
 }
 
 /** A tile with the color and pattern of its terrain. */
-function Tile({ x, y, terrain, onTile }: { x: number; y: number; terrain: string; onTile?: (x: number, y: number) => void }) {
+function Tile({ x, y, terrain, onTile, icons }: { x: number; y: number; terrain: string; onTile?: (x: number, y: number) => void; icons?: boolean }) {
   const g = content.terrain.get(terrain)
   const style = TERRAIN_STYLE[g?.id ?? 'ebene'] ?? TERRAIN_STYLE.ebene!
   const hard = g && (g.cost.infantry ?? 0) >= 2
@@ -33,6 +35,18 @@ function Tile({ x, y, terrain, onTile }: { x: number; y: number; terrain: string
       </rect>
       {cover && <rect x={x * Z} y={y * Z} width={Z} height={Z} fill="url(#hatch)" pointerEvents="none" />}
       {hard && !cover && g?.id !== 'treppe' && <rect x={x * Z} y={y * Z} width={Z} height={Z} fill="url(#dots)" pointerEvents="none" />}
+      {icons && g?.id !== 'ebene' && (
+        <use
+          href={`/icons/sprite.svg#${terrainIcon(g?.id ?? 'ebene')}`}
+          x={x * Z + Z * 0.25}
+          y={y * Z + Z * 0.25}
+          width={Z * 0.5}
+          height={Z * 0.5}
+          opacity={0.4}
+          color="#fff"
+          pointerEvents="none"
+        />
+      )}
       {g?.id === 'treppe' && (
         <g pointerEvents="none" stroke="var(--t-hatch)" strokeWidth="2">
           {[0.25, 0.5, 0.75].map((f) => (
@@ -62,9 +76,10 @@ export const TerrainTiles = memo(function TerrainTiles({
   onTile?: (x: number, y: number) => void
   image?: string | null
 }) {
+  const icons = useTileIcons()
   const width = map.rows[0]!.length
   const tiles = map.rows.map((line, y) =>
-    [...line].map((_, x) => <TileMemo key={`${x},${y}`} x={x} y={y} terrain={terrainAt(content, map, x, y)?.id ?? 'ebene'} onTile={onTile} />),
+    [...line].map((_, x) => <TileMemo key={`${x},${y}`} x={x} y={y} terrain={terrainAt(content, map, x, y)?.id ?? 'ebene'} onTile={onTile} icons={icons} />),
   )
   if (!image) return <>{tiles}</>
   return (

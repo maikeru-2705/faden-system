@@ -50,6 +50,8 @@ type OwnContent = {
   scenes?: unknown[]
   abilities?: unknown[]
   combatArts?: unknown[]
+  weapons?: unknown[]
+  items?: unknown[]
   characters?: unknown[]
   enemies?: unknown[]
   categories?: unknown[]
@@ -68,7 +70,7 @@ let own: OwnContent = { maps: [], encounters: [] }
  * Validates a workshop draft with the same rules as the server before it is saved.
  * Returns the problems concerning this entry (empty = fine).
  */
-export function checkDraft(kind: 'characters' | 'enemies', data: { id: string }): string[] {
+export function checkDraft(kind: 'characters' | 'enemies' | 'weapons' | 'items', data: { id: string }): string[] {
   const old = (own[kind] ?? []).filter((x) => (x as { id?: string }).id !== data.id)
   try {
     loadContent(withOwnContent(core, { ...own, [kind]: [...old, data] }))

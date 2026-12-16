@@ -5,7 +5,8 @@
  */
 import { useMemo, useState } from 'react'
 import { GameIcon } from '../../components/GameIcon.tsx'
-import { classIcon } from '../../lib/gameIcons.ts'
+import { IconChoice } from '../../components/IconChoice.tsx'
+import { classIcon, MOVEMENT_ICON } from '../../lib/gameIcons.ts'
 import { SaveBar } from './EditorToolbar.tsx'
 import { ConfirmButton } from '../../components/ConfirmButton.tsx'
 import { CLASS_TIER_LABEL, CLASS_TIERS, MENTAL_LABEL, OWN_PREFIX, WEAPON_TYPE_LABEL, type CharClass } from '@faden/content'
@@ -250,19 +251,18 @@ export function ClassesEditor() {
                   </select>
                 </label>
                 <label>
-                  Bewegung
-                  <select value={k.movementType} onChange={(e) => set('movementType', e.target.value as CharClass['movementType'])}>
-                    {MOVEMENT_TYPES.map((m) => (
-                      <option key={m} value={m}>
-                        {MOVEMENT[m].name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
                   Mov
                   <input type="number" min={0} max={12} value={k.mov} onChange={(e) => set('mov', Math.max(0, Math.round(Number(e.target.value))))} />
                 </label>
+              </div>
+              <div className="class-movement">
+                <span>Bewegung</span>
+                <IconChoice
+                  label="Bewegung"
+                  value={k.movementType}
+                  onChange={(v) => set('movementType', v)}
+                  options={MOVEMENT_TYPES.map((m) => ({ value: m, label: MOVEMENT[m].name, icon: MOVEMENT_ICON[m] }))}
+                />
               </div>
               <label className="check">
                 <input type="checkbox" checked={k.playable} onChange={(e) => set('playable', e.target.checked)} />

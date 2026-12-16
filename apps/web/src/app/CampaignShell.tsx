@@ -4,6 +4,9 @@
  * board itself is features/game/Game.tsx.
  */
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { HelpDialog } from '../features/help/HelpDialog.tsx'
+import { WithBadge, waitingForApproval } from '../components/WithBadge.tsx'
+import { CampaignHome } from '../features/home/CampaignHome.tsx'
 import { exploredFree } from '@faden/game'
 import { GameProvider } from '../lib/gameContext.tsx'
 import { currentCampaign } from '../lib/api.ts'
@@ -29,6 +32,7 @@ export function CampaignShell({ game }: { game: GameStatus }) {
   useContentVersion()
   const [message, setMessage] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
   const isGm = me?.role === 'gm'
   // The view lives in the address (/c/<id>/spiel, /figuren, /notizen, /werkstatt/...), so Back and reload keep it.
@@ -37,6 +41,12 @@ export function CampaignShell({ game }: { game: GameStatus }) {
   const campaignId = currentCampaign().id
   const view: View = route?.view === 'workshop' && !isGm ? 'game' : (route?.view ?? 'game')
   const setView = useCallback((v: View) => navigate(buildCampaignPath(campaignId, v)), [campaignId])
+  // A bare campaign address opens the home, unless something is running: then straight into the game
+  const running = !!gameState.encounter || !!gameState.exploration
+  const bare = route?.view === 'home' && !location.pathname.includes('/start')
+  useEffect(() => {
+    if (bare && running) navigate(buildCampaignPath(campaignId, 'game'), { replace: true })
+  }, [bare, running, campaignId])
   useEffect(() => {
     if (route?.view === 'workshop' && !isGm) navigate(buildCampaignPath(campaignId, 'game'), { replace: true })
   }, [route?.view, isGm, campaignId])
@@ -47,6 +57,7 @@ export function CampaignShell({ game }: { game: GameStatus }) {
   const free = exploredFree(gameState)
 
   const views: Array<[View, string, IconName]> = [
+    ['home', 'Start', 'door'],
     ['game', 'Spiel', 'map'],
     ['characters', 'Figuren', 'characters'],
     ['notes', 'Notizen', 'book'],
@@ -61,7 +72,7 @@ export function CampaignShell({ game }: { game: GameStatus }) {
         <header className="header">
           <div className="title">
             <strong className="title-name">
-              {view === 'workshop' ? 'Werkstatt' : view === 'characters' ? 'Figuren' : view === 'notes' ? 'Notizen' : trackTitle}
+              {view === 'home' ? 'Start' : view === 'workshop' ? 'Werkstatt' : view === 'characters' ? 'Figuren' : view === 'notes' ? 'Notizen' : trackTitle}
             </strong>
             {view === 'game' && gameState.encounter && (
               <span className={`phase ${gameState.phase}`}>
@@ -74,7 +85,7 @@ export function CampaignShell({ game }: { game: GameStatus }) {
             {views.map(([a, text, symbol]) => (
               <button key={a} aria-pressed={view === a} onClick={() => setView(a)}>
                 <Icon name={symbol} />
-                <span>{text}</span>
+                <span>{a === 'characters' && isGm ? <WithBadge count={waitingForApproval(gameState)}>{text}</WithBadge> : text}</span>
               </button>
             ))}
           </nav>
@@ -86,7 +97,7 @@ export function CampaignShell({ game }: { game: GameStatus }) {
               aria-label={game.connected ? 'verbunden' : 'Verbindung wird aufgebaut'}
               role="status"
             />
-            <UserMenu name={me?.name ?? ''} role={isGm ? 'Spielleitung' : 'Spieler'} settings={() => setSettingsOpen(true)} />
+            <UserMenu name={me?.name ?? ''} role={isGm ? 'Spielleitung' : 'Spieler'} settings={() => setSettingsOpen(true)} help={() => setHelpOpen(true)} />
           </div>
         </header>
 
@@ -113,7 +124,9 @@ export function CampaignShell({ game }: { game: GameStatus }) {
           setView={setView}
           notify={setMessage}
           renderView={(startInGame) =>
-            view === 'characters' && me ? (
+            view === 'home' && me ? (
+              <CampaignHome state={gameState} me={me} presence={game.presence} />
+            ) : view === 'characters' && me ? (
               <Characters state={gameState} me={me} command={command} images={game.images} playerNames={names()} />
             ) : view === 'notes' ? (
               <Suspense fallback={null}>
@@ -124,6 +137,7 @@ export function CampaignShell({ game }: { game: GameStatus }) {
             ) : null
           }
         />
+        {helpOpen && <HelpDialog isGm={isGm} close={() => setHelpOpen(false)} />}
         <SettingsDialog open={settingsOpen} close={closeSettings} name={me?.name ?? ''} role={isGm ? 'Spielleitung' : 'Spieler'} />
       </div>
     </GameProvider>

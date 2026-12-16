@@ -60,10 +60,18 @@ export function withDependencies(c: Content, selection: Entry[]): Entry[] {
     // Built-in abilities, techniques and unchanged classes belong to the system, not to the exchange
     // (entries a plugin brought travel with the plugin)
     if ((e.kind === 'abilities' || e.kind === 'combatArts') && (!e.id.startsWith(OWN_PREFIX) || c.fromPlugins.has(e.id))) continue
+    if ((e.kind === 'weapons' || e.kind === 'items') && !e.id.startsWith(OWN_PREFIX)) continue
     if (e.kind === 'classes' && !c.ownClasses.has(e.id)) continue
     inside.set(key(e), e)
     const t = texts(x)
     t.delete(e.id)
+    // Own weapons and items named by a map (chests) or an encounter travel with it
+    if (e.kind === 'maps' || e.kind === 'encounters')
+      for (const s of t) {
+        if (!s.startsWith(OWN_PREFIX)) continue
+        add('weapons', s)
+        add('items', s)
+      }
     if (e.kind === 'encounters') {
       add('maps', String(x.map))
       for (const s of t) if (c.enemies.has(s)) add('enemies', s)
@@ -75,6 +83,8 @@ export function withDependencies(c: Content, selection: Entry[]): Entry[] {
         if (!s.startsWith(OWN_PREFIX)) continue
         add('abilities', s)
         add('combatArts', s)
+        add('weapons', s)
+        add('items', s)
       }
     if (e.kind === 'characters' || e.kind === 'enemies') {
       add('categories', String(x.category))
@@ -82,6 +92,8 @@ export function withDependencies(c: Content, selection: Entry[]): Entry[] {
         if (!s.startsWith(OWN_PREFIX)) continue
         add('abilities', s)
         add('combatArts', s)
+        add('weapons', s)
+        add('items', s)
       }
     }
     if (e.kind === 'enemies') for (const fid of (x.abilities as string[] | undefined) ?? []) summoned(fid)
@@ -94,7 +106,10 @@ export function withDependencies(c: Content, selection: Entry[]): Entry[] {
 export function allEntries(c: Content): Entry[] {
   return CONTENT_KINDS.flatMap((kind) =>
     [...(c[kind] as ReadonlyMap<string, { id: string }>).keys()]
-      .filter((id) => (kind !== 'abilities' && kind !== 'combatArts') || (id.startsWith(OWN_PREFIX) && !c.fromPlugins.has(id)))
+      .filter(
+        (id) =>
+          (kind !== 'abilities' && kind !== 'combatArts' && kind !== 'weapons' && kind !== 'items') || (id.startsWith(OWN_PREFIX) && !c.fromPlugins.has(id)),
+      )
       .map((id) => ({ kind, id })),
   )
 }
@@ -154,8 +169,8 @@ export function readExchange(
       const id = (data as { id?: unknown } | null)?.id
       if (!data || typeof data !== 'object' || Array.isArray(data) || typeof id !== 'string' || !ID_PATTERN.test(id))
         return `Ein Eintrag in „${kind}“ hat keine gültige ID.`
-      if ((kind === 'abilities' || kind === 'combatArts') && !id.startsWith(OWN_PREFIX))
-        return `„${id}“: Eigene Fähigkeiten und Techniken beginnen mit „${OWN_PREFIX}“.`
+      if ((kind === 'abilities' || kind === 'combatArts' || kind === 'weapons' || kind === 'items') && !id.startsWith(OWN_PREFIX))
+        return `„${id}“: Eigene Fähigkeiten, Techniken, Waffen und Gegenstände beginnen mit „${OWN_PREFIX}“.`
       entries.push({ kind, id, data: data as Record<string, unknown> })
     }
   }

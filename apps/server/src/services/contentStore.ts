@@ -136,6 +136,8 @@ export const rawContent = (content: Content): ContentFiles => ({
   scenes: [...content.scenes.values()],
   abilities: own(content.abilities, content.fromPlugins),
   combatArts: own(content.combatArts, content.fromPlugins),
+  weapons: own(content.weapons),
+  items: own(content.items),
   characters: [...content.characters.values()],
   enemies: [...content.enemies.values()],
   categories: [...content.categories.values()],
@@ -167,6 +169,8 @@ export function checkContentChanges(
     scenes: raw.scenes as Array<{ id: string }>,
     abilities: raw.abilities as Array<{ id: string }>,
     combatArts: raw.combatArts as Array<{ id: string }>,
+    weapons: raw.weapons as Array<{ id: string }>,
+    items: raw.items as Array<{ id: string }>,
     characters: raw.characters as Array<{ id: string }>,
     enemies: raw.enemies as Array<{ id: string }>,
     categories: raw.categories as Array<{ id: string }>,
@@ -183,6 +187,8 @@ export function checkContentChanges(
     }
     if ((kind === 'abilities' || kind === 'combatArts') && !id.startsWith(OWN_PREFIX))
       return { ok: false, code: 400, error: `Eigene Fähigkeiten und Künste beginnen mit „${OWN_PREFIX}“; eingebaute lassen sich nicht ändern.` }
+    if ((kind === 'weapons' || kind === 'items') && !id.startsWith(OWN_PREFIX))
+      return { ok: false, code: 400, error: `Eigene Waffen und Gegenstände beginnen mit „${OWN_PREFIX}“; eingebaute lassen sich nicht ändern.` }
     // Heirs and enemies: not while they are in the running encounter (values, HP, weapons apply from the start of the fight)
     if (
       (kind === 'characters' || kind === 'enemies') &&

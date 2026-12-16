@@ -3,6 +3,7 @@
  * start with the core's, a plugin brings its own (Faden: Wunschmagie, Erbe …), the GM can change every one of them.
  */
 import { useState } from 'react'
+import { CampaignCover } from './CampaignCover.tsx'
 import { DEFAULT_TERMS, pluginTerms, resolveTerms, type Terms } from '@faden/content'
 import { MENTAL_KEYS, WEAPON_TYPES, expToNext } from '@faden/rules'
 import { api, ApiError } from '../../lib/api.ts'
@@ -74,6 +75,7 @@ export function RulesEditor() {
 
   return (
     <main className="characters-content rules-editor">
+      <CampaignCover />
       <section className="panel">
         <div className="section-head">
           <h1>Kampagne</h1>

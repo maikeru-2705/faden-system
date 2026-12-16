@@ -133,6 +133,8 @@ export function projectContentFor(
   scenes: Scene[]
   abilities: unknown[]
   combatArts: unknown[]
+  weapons: unknown[]
+  items: unknown[]
   characters: unknown[]
   enemies: unknown[]
   categories: unknown[]
@@ -151,6 +153,9 @@ export function projectContentFor(
   const rules = {
     abilities: own(content.abilities, content.fromPlugins),
     combatArts: own(content.combatArts, content.fromPlugins),
+    // Own weapons and items are needed by everyone too (inventory, attack forecast)
+    weapons: own(content.weapons),
+    items: own(content.items),
     characters: [...content.characters.values()],
     enemies: [...content.enemies.values()],
     categories: [...content.categories.values()],

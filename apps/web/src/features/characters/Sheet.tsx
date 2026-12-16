@@ -1,7 +1,7 @@
 /** Character sheet (06 M2): stats, combat stats, ranks, abilities, inventory, class change, GM tools. */
 import { NoteLinkButton } from '../vault/VaultPicker.tsx'
 import { GameIcon } from '../../components/GameIcon.tsx'
-import { WEAPON_TYPE_ICON } from '../../lib/gameIcons.ts'
+import { WEAPON_TYPE_ICON, inventoryIcon } from '../../lib/gameIcons.ts'
 import { ConfirmButton } from '../../components/ConfirmButton.tsx'
 import { SaveToVaultButton, VAULT_FOLDER } from '../vault/SaveToVault.tsx'
 import { safeName } from '../vault/vaultFs.ts'
@@ -402,7 +402,7 @@ function Inventory({
         {d.inventory.map((x, i) => (
           <li key={`${x.id}${i}`} className="item">
             <span>
-              <strong>{x.name}</strong>
+              <GameIcon name={inventoryIcon(x.id)} size={18} /> <strong>{x.name}</strong>
               {i === 0 && ' (ausgerüstet)'}
               <br />
               <span className="muted">{x.info}</span>

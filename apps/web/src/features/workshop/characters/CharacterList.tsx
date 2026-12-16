@@ -1,5 +1,7 @@
 /** Left column of the characters view: search, the player characters, and the GM's categories with their entries. */
 import { useState, type CSSProperties, type ReactNode } from 'react'
+import { GameIcon } from '../../../components/GameIcon.tsx'
+import { classIcon, familyIcon } from '../../../lib/gameIcons.ts'
 import { type Character, type Enemy, type Category, ENEMY_ROLE_LABEL } from '@faden/content'
 import type { GameState } from '@faden/game'
 import { content } from '../../../lib/content.ts'
@@ -7,6 +9,12 @@ import { Icon } from '../../../components/Icon.tsx'
 import type { Notice } from '../Notice.tsx'
 import { Kind, categoriesSorted } from './model.ts'
 import { CategoryForm } from './CategoryForm.tsx'
+
+/** The picture of a character's latest class; a plain person when it has none or the class is unknown. */
+const classIconById = (id: string | undefined) => {
+  const k = id ? content.classes.get(id) : undefined
+  return k ? classIcon(k) : 'broadsword'
+}
 
 export function CharacterList({
   collapseButton,
@@ -150,6 +158,7 @@ export function CharacterList({
                       onClick={() => choose(a, x.id)}
                     >
                       <span className="ability-entry-header">
+                        <GameIcon name={'title' in x ? classIconById(x.path.at(-1)) : familyIcon(x.family)} size={20} />
                         <strong>{x.name}</strong>
                         {'title' in x && gameState.assignment[x.id] && <span className="badge">{playerNames[gameState.assignment[x.id]!] ?? 'zugeteilt'}</span>}
                       </span>

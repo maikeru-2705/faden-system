@@ -3,6 +3,7 @@ import type { CharClass } from '@faden/content'
 import type { MentalKey, MovementType, WeaponType } from '@faden/rules'
 import type { StatusKind } from '@faden/game'
 import type { GameIconName } from './gameIconNames.ts'
+import { content } from './content.ts'
 
 export const WEAPON_TYPE_ICON: Record<WeaponType, GameIconName> = {
   sword: 'broadsword',
@@ -90,6 +91,11 @@ const WEAPON_ICON: Record<string, GameIconName> = {
 
 export const weaponIcon = (id: string, type: WeaponType): GameIconName => WEAPON_ICON[id] ?? WEAPON_TYPE_ICON[type]
 export const itemIcon = (id: string): GameIconName => ITEM_ICON[id] ?? 'chest'
+/** An inventory entry is a weapon or an item; the content knows which. */
+export const inventoryIcon = (id: string): GameIconName => {
+  const w = content.weapons.get(id)
+  return w ? weaponIcon(id, w.kind) : itemIcon(id)
+}
 export const terrainIcon = (id: string): GameIconName => TERRAIN_ICON[id] ?? 'fog'
 export const familyIcon = (id: string): GameIconName => FAMILY_ICON[id] ?? 'skull-crossed-bones'
 

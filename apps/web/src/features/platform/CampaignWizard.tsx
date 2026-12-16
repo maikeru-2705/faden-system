@@ -1,8 +1,9 @@
 /** A new campaign in four steps: name and description → how to start → names → check and create. A copy keeps its names. */
 import { useState } from 'react'
+import { GameIcon } from '../../components/GameIcon.tsx'
+import type { GameIconName } from '../../lib/gameIconNames.ts'
 import { BUILT_IN_PLUGINS, pluginTerms, resolveTerms, type Terms } from '@faden/content'
 import { platform, type CampaignEntry, type CampaignPreset } from '../../lib/api.ts'
-import { Icon } from '../../components/Icon.tsx'
 
 type Step = 'basics' | 'preset' | 'names' | 'check'
 const STEPS: Array<[Step, string]> = [
@@ -108,7 +109,7 @@ export function CampaignWizard({
               <PresetCard
                 selected={preset.preset === 'starter'}
                 choose={() => setPreset({ preset: 'starter' })}
-                icon="map"
+                icon="castle"
                 title="Fantasy-Starter"
                 text="Zwei Karten, eine Begegnung, acht Gegnertypen und zwei Begleiter – sofort spielbar, alles frei anpassbar."
               />
@@ -116,7 +117,7 @@ export function CampaignWizard({
             <PresetCard
               selected={preset.preset === 'empty'}
               choose={() => setPreset({ preset: 'empty' })}
-              icon="brush"
+              icon="scroll-unfurled"
               title="Leer"
               text="Ohne Karten und Gegner. Du baust alles selbst in der Werkstatt."
             />
@@ -124,7 +125,7 @@ export function CampaignWizard({
               <PresetCard
                 selected={preset.preset === 'copy'}
                 choose={() => setPreset({ preset: 'copy', from: preset.preset === 'copy' ? preset.from : leading[0]!.id })}
-                icon="book"
+                icon="book-cover"
                 title="Kopie einer Kampagne"
                 text="Übernimmt Inhalte, Bilder, Klänge und Krit-Animationen. Spielstand, Spieler und Musik bleiben zurück."
               >
@@ -267,7 +268,7 @@ function PresetCard({
 }: {
   selected: boolean
   choose: () => void
-  icon: 'map' | 'brush' | 'book'
+  icon: GameIconName
   title: string
   text: string
   children?: React.ReactNode
@@ -275,7 +276,7 @@ function PresetCard({
   return (
     <div className={`preset-card${selected ? ' selected' : ''}`}>
       <button role="radio" aria-checked={selected} className="preset-choose" onClick={choose}>
-        <Icon name={icon} size={22} />
+        <GameIcon name={icon} size={36} />
         <strong>{title}</strong>
         <span className="muted">{text}</span>
       </button>

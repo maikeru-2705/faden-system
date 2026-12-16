@@ -215,7 +215,7 @@ button.symbol {
   min-width: 32px;
   min-height: 32px;
 }
-button svg,
+button svg:not(.game-icon),
 .symbol-svg {
   width: 18px;
   height: 18px;

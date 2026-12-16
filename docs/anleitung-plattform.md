@@ -306,7 +306,7 @@ Oben rechts **Werkstatt** (nur für die SL): Karten, Begegnungen, Szenen, Fähig
    | Radierer | E | zurück auf Ebene |
 
    **Strg+Z** und **Strg+Y** (oder die Pfeile in der Leiste) nehmen zurück und wiederholen. **Zoomen:** Mausrad, **+**/**−**, **0** zeigt alles; **verschieben** mit der mittleren Maustaste (Tablet: zwei Finger; ein Finger malt). Größe, Vorlagebild und Beschreibung sind aufklappbar.
-4. **Zonen** (Taste Z): Zone anlegen (Name + Art, z. B. „Start der Helden“, „Verstärkung“, „Ziel“), dann Felder anklicken oder überstreichen. Jede Begegnung braucht mindestens eine Startzone; für 4 Erben mindestens 4 Felder.
+4. **Zonen** (Taste Z): Zone anlegen (Name + Art, z. B. „Start der Gruppe“, „Verstärkung“, „Ziel“), dann Felder anklicken oder überstreichen. Jede Begegnung braucht mindestens eine Startzone; für 4 Erben mindestens 4 Felder.
    - **Erkundungskarte** (unter dem Namen: **Art**): Zeichne jeden Raum, den die Spieler erst sehen sollen, als Zone der Art **Bereich**. Ein Hinweis am Bereich („Wache schläft“) ist nur für dich. Begegnungen auf dieser Karte startest du im Spiel mit „Kampf hier beginnen“ (5b).
 5. **Objekte** (Taste O): Tür, Truhe, Hebel, Luke … auf ein Feld setzen; erneuter Klick entfernt. Türen können **geschlossen** sein (sperren das Feld, bis jemand sie öffnet) und **verschlossen**; Truhen bekommen einen **Inhalt**.
 6. **Größe ändern:** Reihen und Spalten an jedem Rand anfügen (positiv) oder abschneiden (negativ). Gegner der Begegnungen auf dieser Karte wandern mit; wer danach außerhalb liegt, wird entfernt und gemeldet.

@@ -53,7 +53,7 @@ export function EnemyFields({ g, set, state: gameState }: { g: Enemy; set: (g: E
           set={(gs) => set({ ...g, dialogues: gs.length ? gs : undefined })}
           characters={heroOptions(gameState)}
           enemyName={ownName}
-          hint={`Nur in dieser Begegnung. Ersetzt das Gespräch der Vorlage mit demselben Helden (bzw. das allgemeine); die übrigen der Vorlage gelten weiter.${template?.dialogues.length ? ` Vorlage: ${template.dialogues.map((x) => (x.withValue ? (content.characters.get(x.withValue)?.name ?? x.withValue) : 'allgemein')).join(', ')}.` : ''}`}
+          hint={`Nur in dieser Begegnung. Ersetzt das Gespräch der Vorlage mit derselben Spielerfigur (bzw. das allgemeine); die übrigen der Vorlage gelten weiter.${template?.dialogues.length ? ` Vorlage: ${template.dialogues.map((x) => (x.withValue ? (content.characters.get(x.withValue)?.name ?? x.withValue) : 'allgemein')).join(', ')}.` : ''}`}
         />
       </details>
     </>

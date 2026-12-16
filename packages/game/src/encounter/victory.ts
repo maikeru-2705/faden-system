@@ -89,7 +89,7 @@ export function checkOutcome(c: Content, gameState: GameState): Outcome | null {
   const units = Object.values(gameState.units)
   const heroes = units.filter((e) => e.side === 'player' && e.status !== 'awaiting_deployment')
   if (heroes.length > 0 && heroes.every((e) => !e.active || e.downed !== null || outByCounter(c, e)))
-    return { kind: 'defeat', reason: 'Keiner der Helden steht mehr.', auto: true }
+    return { kind: 'defeat', reason: 'Niemand aus der Gruppe steht mehr.', auto: true }
   const s = victoryState(c, gameState)
   if (s?.fulfilled)
     return {

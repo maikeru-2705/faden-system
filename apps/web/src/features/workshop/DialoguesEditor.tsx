@@ -43,7 +43,7 @@ export function DialoguesEditor({
     <div className="dialogues-editor">
       <Help align="start">
         {hint ??
-          'Läuft vor dem ersten Kampf eines Helden mit diesem Gegner in einer Begegnung, egal wer angreift. Ein Gespräch mit genau diesem Helden geht dem allgemeinen vor. „Held“ ist, wer gerade kämpft.'}
+          'Läuft vor dem ersten Kampf einer Spielerfigur mit diesem Gegner in einer Begegnung, egal wer angreift. Ein Gespräch mit genau dieser Figur geht dem allgemeinen vor. „Spielerfigur“ ist, wer gerade kämpft.'}
       </Help>
       {value.map((g, i) => (
         <fieldset key={g.withValue ?? '*'} className="dialogue-card">
@@ -70,7 +70,7 @@ export function DialoguesEditor({
             <div key={k} className="dialogue-line-row">
               <select aria-label="Sprecher" value={z.speaker} onChange={(e) => changeLine(i, k, { ...z, speaker: e.target.value as Line['speaker'] })}>
                 <option value="enemy">{enemyName}</option>
-                <option value="hero">{g.withValue ? name(g.withValue) : 'Held'}</option>
+                <option value="hero">{g.withValue ? name(g.withValue) : 'Spielerfigur'}</option>
               </select>
               <textarea
                 aria-label="Text"

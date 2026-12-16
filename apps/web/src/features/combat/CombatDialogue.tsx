@@ -47,7 +47,7 @@ export function useCombatDialogues(log: StoredEvent[], gameState: GameState, ima
     const dialogues = isNew.map((e) => {
       const ev = e.event as DialogueEvent
       const g = speaker(gameState.units[ev.enemies], images, gameState, 'Gegner')
-      const h = speaker(gameState.units[ev.hero], images, gameState, 'Held')
+      const h = speaker(gameState.units[ev.hero], images, gameState, 'Spielerfigur')
       return { seq: e.seq, rows: ev.rows.map((z) => ({ who: z.speaker === 'enemy' ? g : h, text: z.text })) }
     })
     setQueue((s) => [...s, ...dialogues])

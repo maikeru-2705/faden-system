@@ -7,7 +7,7 @@ import { Help } from '../../../components/Help.tsx'
 export function StartZones({ b, map, change }: { b: Encounter; map: GameMap | undefined; change: (f: (b: Encounter) => Encounter, step?: boolean) => void }) {
   return (
     <section className="panel">
-      <h2>Startzonen der Helden</h2>
+      <h2>Startzonen der Gruppe</h2>
       {map && map.zones.length > 0 ? (
         <div className="actions">
           {map.zones
@@ -26,7 +26,7 @@ export function StartZones({ b, map, change }: { b: Encounter; map: GameMap | un
             <p className="warn">Eine Startzone hat weniger als 4 Felder – nicht alle Figuren der Gruppe finden dort Platz.</p>
           )}
           {!map.zones.some((z) => z.kind === 'start') && (
-            <p className="warn">Die Karte hat keine Startzone. Im Karten-Editor eine Zone der Art „Start der Helden“ anlegen.</p>
+            <p className="warn">Die Karte hat keine Startzone. Im Karten-Editor eine Zone der Art „Start der Gruppe“ anlegen.</p>
           )}
         </div>
       ) : (

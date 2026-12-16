@@ -222,7 +222,7 @@ export function explorationCommand(c: Content, gameState: GameState, actor: Acto
         }
       }
       if (!units.some((e) => e.active && e.side === 'enemy')) return fail('Keine Gegner auf der Karte: erst Marken setzen oder eine Begegnung wählen.')
-      if (!units.some((e) => e.active && e.side === 'player')) return fail('Keine Helden auf der Karte.')
+      if (!units.some((e) => e.active && e.side === 'player')) return fail('Keine Spielerfiguren auf der Karte.')
       // Areas in which the fight takes place are revealed by the fight
       const hidden = hiddenTiles(c, gameState)
       const map = c.maps.get(mapId)!

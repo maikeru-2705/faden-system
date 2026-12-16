@@ -139,7 +139,7 @@ export function EnemyForm({ g, setG, section: currentSection, state: gameState }
       <div className="workshop-form">
         <Card
           title="Kampfgespräche"
-          hint="Wie in Fire Emblem: Vor dem ersten Kampf mit einem Helden erscheint das Gesicht mit Sprechblase. Gilt überall, wo diese Vorlage kämpft; in einer Begegnung lässt es sich je Gegner ersetzen."
+          hint="Wie in Fire Emblem: Vor dem ersten Kampf mit einer Spielerfigur erscheint das Gesicht mit Sprechblase. Gilt überall, wo diese Vorlage kämpft; in einer Begegnung lässt es sich je Gegner ersetzen."
         >
           <DialoguesEditor value={g.dialogues} set={(gs) => set('dialogues', gs)} characters={heroOptions(gameState)} enemyName={g.name} />
         </Card>

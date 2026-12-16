@@ -76,8 +76,8 @@ export function EncounterBasics({
       {budget && (
         <div className="budget">
           <label>
-            Stufen der Helden
-            <input value={heroText} placeholder="Stufe je Held, z. B. 12, 12, 10" onChange={(e) => setHeroText(e.target.value)} />
+            Stufen der Gruppe
+            <input value={heroText} placeholder="Stufe je Figur, z. B. 12, 12, 10" onChange={(e) => setHeroText(e.target.value)} />
           </label>
           <p>
             Gegnerkraft {Math.round(budget.enemyPower)} ÷ Gruppenkraft {Math.round(budget.groupPower)} ={' '}

@@ -1673,3 +1673,17 @@ button.entry:disabled:not([aria-current='true']) {
 .home-step-text {
   display: grid;
 }
+.gear-editor {
+  overflow-y: auto;
+  padding: var(--a3);
+  align-content: start;
+}
+.gear-form {
+  display: grid;
+  gap: var(--a2);
+  border: 0;
+  padding: 0;
+}
+.gear-hint {
+  padding: var(--a3);
+}

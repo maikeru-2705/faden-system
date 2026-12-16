@@ -25,7 +25,20 @@ describe('campaign paths', () => {
     expect(buildCampaignPath('x1', 'workshop', 'karten')).toBe('/c/x1/werkstatt/karten')
   })
   it('maps every Werkstatt area to a segment and back', () => {
-    for (const area of ['maps', 'encounters', 'scenes', 'abilities', 'classes', 'images', 'effects', 'exchange', 'plugins', 'rules'] as const) {
+    for (const area of [
+      'maps',
+      'encounters',
+      'scenes',
+      'abilities',
+      'classes',
+      'weapons',
+      'items',
+      'images',
+      'effects',
+      'exchange',
+      'plugins',
+      'rules',
+    ] as const) {
       expect(workshopAreaOf(parseCampaignPath(workshopPath('c', area))!.sub)).toBe(area)
     }
     expect(workshopAreaOf(null)).toBe('maps')

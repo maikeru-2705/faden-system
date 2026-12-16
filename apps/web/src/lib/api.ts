@@ -120,7 +120,7 @@ export const api = {
   /** Workshop: save several maps/encounters at once (`daten: null` = delete). */
   saveContent: (
     changes: Array<{
-      kind: 'classes' | 'maps' | 'encounters' | 'scenes' | 'abilities' | 'combatArts' | 'characters' | 'enemies' | 'categories'
+      kind: 'classes' | 'maps' | 'encounters' | 'scenes' | 'abilities' | 'combatArts' | 'weapons' | 'items' | 'characters' | 'enemies' | 'categories'
       id: string
       data: unknown | null
     }>,

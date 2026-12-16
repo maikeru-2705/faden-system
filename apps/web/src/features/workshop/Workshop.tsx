@@ -1,5 +1,7 @@
 /** Workshop of the GM: maps, encounters, scenes, abilities, images, exchange (milestone 2a, E-114, E-141). The GM maintains characters and enemies in “Figuren” (E-136). */
 import { currentCampaign } from '../../lib/api.ts'
+import { ItemsEditor } from './gear/ItemsEditor.tsx'
+import { WeaponsEditor } from './gear/WeaponsEditor.tsx'
 import { buildCampaignPath, navigate, useCampaignRoute, workshopAreaOf, workshopPath, type WorkshopArea } from '../../lib/router.ts'
 import { EncounterEditor } from './encounters/EncounterEditor.tsx'
 import { MapEditor } from './maps/MapEditor.tsx'
@@ -29,6 +31,8 @@ const GROUPS: Array<{ title: string; areas: Array<[WorkshopArea, string]> }> = [
     areas: [
       ['classes', 'Klassen'],
       ['abilities', 'Fähigkeiten'],
+      ['weapons', 'Waffen'],
+      ['items', 'Gegenstände'],
     ],
   },
   {
@@ -81,6 +85,10 @@ export function Workshop({ startInGame, state: gameState, music }: { startInGame
           <ScenesEditor music={music} />
         ) : area === 'abilities' ? (
           <AbilitiesEditor />
+        ) : area === 'weapons' ? (
+          <WeaponsEditor />
+        ) : area === 'items' ? (
+          <ItemsEditor />
         ) : area === 'classes' ? (
           <ClassesEditor />
         ) : area === 'effects' ? (

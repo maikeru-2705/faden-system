@@ -7,7 +7,8 @@ import { useSyncExternalStore } from 'react'
 import { hasUnsavedChanges, mayLeave } from './dirty.ts'
 
 export type View = 'home' | 'game' | 'characters' | 'notes' | 'workshop'
-export type WorkshopArea = 'maps' | 'encounters' | 'scenes' | 'abilities' | 'classes' | 'images' | 'effects' | 'exchange' | 'plugins' | 'rules'
+export type WorkshopArea =
+  'maps' | 'encounters' | 'scenes' | 'abilities' | 'classes' | 'weapons' | 'items' | 'images' | 'effects' | 'exchange' | 'plugins' | 'rules'
 
 const VIEW_SEGMENT: Record<View, string> = { home: 'start', game: 'spiel', characters: 'figuren', notes: 'notizen', workshop: 'werkstatt' }
 const AREA_SEGMENT: Record<WorkshopArea, string> = {
@@ -16,6 +17,8 @@ const AREA_SEGMENT: Record<WorkshopArea, string> = {
   scenes: 'szenen',
   abilities: 'faehigkeiten',
   classes: 'klassen',
+  weapons: 'waffen',
+  items: 'gegenstaende',
   images: 'bilder',
   effects: 'effekte',
   exchange: 'austausch',

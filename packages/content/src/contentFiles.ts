@@ -19,7 +19,19 @@ export const FIXTURES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..
 export const STARTER_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../starters/fantasy')
 
 /** Classes first: an own class may be needed by abilities' users (characters, enemies) further down. */
-export const CONTENT_KINDS = ['classes', 'maps', 'encounters', 'scenes', 'abilities', 'combatArts', 'characters', 'enemies', 'categories'] as const
+export const CONTENT_KINDS = [
+  'classes',
+  'maps',
+  'encounters',
+  'scenes',
+  'abilities',
+  'combatArts',
+  'weapons',
+  'items',
+  'characters',
+  'enemies',
+  'categories',
+] as const
 export type ContentKind = (typeof CONTENT_KINDS)[number]
 
 /** Folder names before the English rename; such a folder holds content in the old (German) format. */
@@ -30,6 +42,8 @@ export const LEGACY_KIND_DIRS: Record<ContentKind, string> = {
   scenes: 'szenen',
   abilities: 'faehigkeiten',
   combatArts: 'kampfkuenste',
+  weapons: 'waffen',
+  items: 'gegenstaende',
   characters: 'figuren',
   enemies: 'gegner',
   categories: 'kategorien',
@@ -47,6 +61,9 @@ export interface ContentFiles {
   /** Custom abilities and combat arts (E-114), in addition to the built-in ones. */
   abilities: unknown[]
   combatArts: unknown[]
+  /** Custom weapons and items (`eigen_…`), in addition to the built-in ones. */
+  weapons: unknown[]
+  items: unknown[]
   /** Characters and enemy templates (E-135). */
   characters: unknown[]
   enemies: unknown[]
@@ -61,6 +78,8 @@ export const emptyContent = (): ContentFiles => ({
   scenes: [],
   abilities: [],
   combatArts: [],
+  weapons: [],
+  items: [],
   characters: [],
   enemies: [],
   categories: [],

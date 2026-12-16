@@ -453,6 +453,8 @@ export function withOwnContent(
     scenes?: unknown[]
     abilities?: unknown[]
     combatArts?: unknown[]
+    weapons?: unknown[]
+    items?: unknown[]
     characters?: unknown[]
     enemies?: unknown[]
     categories?: unknown[]
@@ -471,6 +473,8 @@ export function withOwnContent(
     categories: content.categories ?? [],
     abilities: [...core.abilities, ...(content.abilities ?? [])],
     combatArts: [...core.combatArts, ...(content.combatArts ?? [])],
+    weapons: [...core.weapons, ...(content.weapons ?? [])],
+    items: [...(core.items ?? []), ...(content.items ?? [])],
     characters: content.characters ?? [],
     enemies: content.enemies ?? [],
   }

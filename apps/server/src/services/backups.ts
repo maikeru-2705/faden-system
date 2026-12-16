@@ -86,7 +86,16 @@ export class BackupService {
         this.o.log.error({ err, campaign: row.id }, 'backup of a campaign failed; the others go on')
       }
     }
-    renameSync(tmp, join(this.dir, day))
+    // On Windows a virus scanner or the indexer may hold the fresh files for a moment: try a few times
+    for (let attempt = 1; ; attempt++) {
+      try {
+        renameSync(tmp, join(this.dir, day))
+        break
+      } catch (err) {
+        if (attempt >= 5) throw err
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200)
+      }
+    }
     for (const old of this.list().slice(0, -this.keep)) rmSync(join(this.dir, old), { recursive: true, force: true })
     this.o.log.info({ day, campaigns, dir: this.dir }, 'backup written')
   }

@@ -114,6 +114,8 @@ export interface GameState {
   conversation?: Conversation | null
   /** Open checks requested by the GM (E-103). */
   checkRequests?: CheckRequest[]
+  /** Group checks in progress, by group ID. */
+  checkGroups?: Record<string, CheckGroup>
   /** Setup before the fight (E-104): tiles of the start zone; missing = the fight is running. */
   deployment?: string[] | null
   /** Target announcement at fight start (E-125): victory and defeat for everyone until someone closes it. */
@@ -177,7 +179,6 @@ export interface Crop {
   form: 'circle' | 'square'
 }
 
-/** A requested check (E-103): the character's player rolls it themselves. */
 export interface ConversationLine {
   /** Character who speaks; null = the narrator (the GM). */
   who: string | null
@@ -199,6 +200,7 @@ export interface Conversation {
 export const CONVERSATION_MAX_PARTICIPANTS = 6
 export const CONVERSATION_MAX_LINES = 200
 
+/** A requested check (E-103): the character's player rolls it themselves. */
 export interface CheckRequest {
   id: string
   character: string
@@ -209,7 +211,19 @@ export interface CheckRequest {
   skill?: string
   bonus?: number
   note?: string
+  /** Other characters who help (+10 each, at most +20). */
+  helpers?: string[]
+  /** Part of a group check. */
+  group?: string
 }
+
+/** A group check: how many were asked and how they did so far. */
+export interface CheckGroup {
+  size: number
+  results: boolean[]
+}
+
+export const CHECK_MAX_HELPERS = 2
 
 export const emptyState = (): GameState => ({
   seq: 0,

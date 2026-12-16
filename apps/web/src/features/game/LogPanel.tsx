@@ -1,8 +1,8 @@
 /** Log of all events and chat; below it, roll checks. */
 import { useCommand, useNotify } from '../../lib/gameContext.tsx'
 import { useEffect, useRef, useState } from 'react'
-import { MENTAL_LABEL, SKILL_BONUS, characterUnit, characterMental } from '@faden/content'
-import { MENTAL_KEYS, type Difficulty } from '@faden/rules'
+import { CHECK_DIFFICULTY_LABEL, MENTAL_LABEL, SKILL_BONUS, characterUnit, characterMental } from '@faden/content'
+import { MENTAL_KEYS, probeChance, type Difficulty } from '@faden/rules'
 import { controllerOf, requestedCheck, skillsOf, type StoredEvent, type GameState } from '@faden/game'
 import type { Presence } from '../../lib/useGame.ts'
 import type { Me } from '../../lib/api.ts'
@@ -101,6 +101,8 @@ export function LogPanel({ state: gameState, log, me, presence }: Props) {
         <button type="submit">Senden</button>
       </form>
       <CheckForm state={gameState} me={me} />
+      {me.role === 'gm' && <GroupAndOpposed state={gameState} />}
+      <DiceRoller />
     </div>
   )
 }
@@ -156,16 +158,15 @@ function CheckForm({ state: gameState, me }: Omit<Props, 'log' | 'presence'>) {
             ))}
           </select>
         </label>
-        <label>
-          Schwierigkeit
-          <select id="check-difficulty" value={difficulty} onChange={(e) => setDifficulty(e.target.value as Difficulty)}>
-            <option value="easy">Leicht (+30)</option>
-            <option value="normal">Normal</option>
-            <option value="hard">Schwer (−20)</option>
-            <option value="very_hard">Sehr schwer (−40)</option>
-            <option value="heroic">Heroisch (−60)</option>
-          </select>
-        </label>
+        <fieldset className="difficulty-choice">
+          <legend>Schwierigkeit – Chance</legend>
+          {(['easy', 'normal', 'hard', 'very_hard', 'heroic'] as Difficulty[]).map((d) => (
+            <button key={d} type="button" aria-pressed={difficulty === d} onClick={() => setDifficulty(d)}>
+              {CHECK_DIFFICULTY_LABEL[d]}
+              <small>{probeChance({ value: num, difficulty: d, skill: practiced ? SKILL_BONUS : 0, bonus })} %</small>
+            </button>
+          ))}
+        </fieldset>
         <label>
           Fertigkeit{skill ? (practiced ? ` (geübt, +${SKILL_BONUS})` : ' (nicht geübt)') : ''}
           <select id="check-skill" value={skill} onChange={(e) => setSkill(e.target.value)}>
@@ -228,7 +229,17 @@ function CheckForm({ state: gameState, me }: Omit<Props, 'log' | 'presence'>) {
             return (
               <li key={a.id} className="line-row">
                 <span className="grow">
-                  offen: {p.who} – {p.statName} ({p.chance} %)
+                  offen: {p.who} – {p.statName} ({p.chance} %){a.group ? ' · Gruppe' : ''}
+                  {(a.helpers ?? []).map((h) => (
+                    <button
+                      key={h}
+                      className="quiet"
+                      title="Hilfe entfernen"
+                      onClick={async () => message(await command({ type: 'help_check', request: a.id, helper: h, remove: true }))}
+                    >
+                      + {c.characters.get(h)?.name.split(' ')[0] ?? h} ✕
+                    </button>
+                  ))}
                 </span>
                 <button className="quiet" onClick={async () => message(await command({ type: 'cancel_check', id: a.id }))}>
                   zurückziehen
@@ -238,6 +249,142 @@ function CheckForm({ state: gameState, me }: Omit<Props, 'log' | 'presence'>) {
           })}
         </ul>
       )}
+    </details>
+  )
+}
+
+const DICE = [4, 6, 8, 10, 12, 20, 100]
+
+/** Free dice for the table: everyone sees the roll in the log and on the roll card. */
+function DiceRoller() {
+  const command = useCommand()
+  const message = useNotify()
+  const [count, setCount] = useState(1)
+  return (
+    <details className="check">
+      <summary>Würfel</summary>
+      <label>
+        Anzahl
+        <input type="number" min={1} max={10} value={count} onChange={(e) => setCount(Math.min(10, Math.max(1, Number(e.target.value) || 1)))} />
+      </label>
+      <div className="button-row">
+        {DICE.map((d) => (
+          <button key={d} onClick={async () => message(await command({ type: 'roll_dice', sides: d, count }))}>
+            W{d}
+          </button>
+        ))}
+      </div>
+    </details>
+  )
+}
+
+/** GM: a group check (everyone asked rolls; at least half must succeed) and an opposed check against another figure. */
+function GroupAndOpposed({ state: gameState }: { state: GameState }) {
+  const command = useCommand()
+  const message = useNotify()
+  const c = contentFor(gameState)
+  const people = [...c.characters.values()]
+  const [chosen, setChosen] = useState<string[]>([])
+  const [value, setValue] = useState('wisdom')
+  const [difficulty, setDifficulty] = useState<Difficulty>('normal')
+  const [a, setA] = useState('')
+  const [against, setAgainst] = useState('')
+  const [valueB, setValueB] = useState('wisdom')
+  if (people.length < 2) return null
+  return (
+    <details className="check">
+      <summary>Gruppen- und Vergleichsprobe</summary>
+      <fieldset className="statuses-choice">
+        <legend>Gruppenprobe: wer würfelt?</legend>
+        {people.map((f) => (
+          <label key={f.id} className="check">
+            <input
+              type="checkbox"
+              checked={chosen.includes(f.id)}
+              onChange={(e) => setChosen(e.target.checked ? [...chosen, f.id] : chosen.filter((x) => x !== f.id))}
+            />
+            {f.name.split(' ')[0]}
+          </label>
+        ))}
+      </fieldset>
+      <div className="raster-2">
+        <label>
+          Wert
+          <select value={value} onChange={(e) => setValue(e.target.value)}>
+            {STATS().map(([k, l]) => (
+              <option key={k} value={k}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Schwierigkeit
+          <select value={difficulty} onChange={(e) => setDifficulty(e.target.value as Difficulty)}>
+            {(['easy', 'normal', 'hard', 'very_hard', 'heroic'] as Difficulty[]).map((d) => (
+              <option key={d} value={d}>
+                {CHECK_DIFFICULTY_LABEL[d]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <button disabled={chosen.length < 2} onClick={async () => message(await command({ type: 'request_group_check', characters: chosen, value, difficulty }))}>
+        Gruppenprobe fordern (die Hälfte muss gelingen)
+      </button>
+      <fieldset className="statuses-choice">
+        <legend>Vergleichsprobe: beide würfeln, der größere Abstand gewinnt (Gleichstand: der Verteidiger)</legend>
+        <div className="raster-2">
+          <label>
+            Wer fordert heraus?
+            <select value={a} onChange={(e) => setA(e.target.value)}>
+              <option value="">–</option>
+              {people.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name.split(' ')[0]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Gegen
+            <select value={against} onChange={(e) => setAgainst(e.target.value)}>
+              <option value="">–</option>
+              {people.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name.split(' ')[0]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Wert (Angreifer)
+            <select value={value} onChange={(e) => setValue(e.target.value)}>
+              {STATS().map(([k, l]) => (
+                <option key={k} value={k}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Wert (Verteidiger)
+            <select value={valueB} onChange={(e) => setValueB(e.target.value)}>
+              {STATS().map(([k, l]) => (
+                <option key={k} value={k}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <button
+          disabled={!a || !against || a === against}
+          onClick={async () => message(await command({ type: 'opposed_check', character: a, value, against, againstValue: valueB }))}
+        >
+          Vergleichsprobe würfeln
+        </button>
+      </fieldset>
     </details>
   )
 }

@@ -15,6 +15,10 @@ const TYPES = new Set<GameEvent['type']>([
   'target/announcement_cleared',
   'check/requested',
   'check/cancelled',
+  'dice/rolled',
+  'check/opposed',
+  'check/helper',
+  'check/group',
   'scene/shown',
   'conversation/started',
   'conversation/line',
@@ -40,6 +44,10 @@ export type SessionEvent = Extract<
       | 'target/announcement_cleared'
       | 'check/requested'
       | 'check/cancelled'
+      | 'dice/rolled'
+      | 'check/opposed'
+      | 'check/helper'
+      | 'check/group'
       | 'scene/shown'
       | 'conversation/started'
       | 'conversation/line'
@@ -125,10 +133,34 @@ export function applySessionEvent(s: GameState, ev: SessionEvent): GameState {
       return { ...s, deployment: null, targetAnnouncement: true }
     case 'target/announcement_cleared':
       return { ...s, targetAnnouncement: false }
-    case 'check/requested':
-      return { ...s, checkRequests: [...(s.checkRequests ?? []), ev.request] }
-    case 'check/cancelled':
-      return { ...s, checkRequests: (s.checkRequests ?? []).filter((a) => a.id !== ev.id) }
+    case 'check/requested': {
+      const g = ev.request.group
+      const groups = g && !s.checkGroups?.[g] ? { ...s.checkGroups, [g]: { size: ev.groupSize ?? 1, results: [] } } : s.checkGroups
+      return { ...s, checkRequests: [...(s.checkRequests ?? []), ev.request], ...(groups ? { checkGroups: groups } : {}) }
+    }
+    case 'check/cancelled': {
+      const gone = s.checkRequests?.find((a) => a.id === ev.id)
+      const g = gone?.group
+      const groups =
+        g && s.checkGroups?.[g] ? { ...s.checkGroups, [g]: { ...s.checkGroups[g]!, size: Math.max(1, s.checkGroups[g]!.size - 1) } } : s.checkGroups
+      return { ...s, checkRequests: (s.checkRequests ?? []).filter((a) => a.id !== ev.id), ...(groups ? { checkGroups: groups } : {}) }
+    }
+    case 'check/helper':
+      return {
+        ...s,
+        checkRequests: (s.checkRequests ?? []).map((a) =>
+          a.id !== ev.request
+            ? a
+            : { ...a, helpers: ev.add ? [...new Set([...(a.helpers ?? []), ev.helper])] : (a.helpers ?? []).filter((h) => h !== ev.helper) },
+        ),
+      }
+    case 'check/group': {
+      const { [ev.group]: _done, ...rest } = s.checkGroups ?? {}
+      return { ...s, checkGroups: rest }
+    }
+    case 'check/opposed':
+    case 'dice/rolled':
+      return s
     case 'conversation/started':
       return {
         ...s,
@@ -166,8 +198,13 @@ export function applySessionEvent(s: GameState, ev: SessionEvent): GameState {
       if (units[id]) units[id] = { ...units[id]!, playerId: ev.player }
       return { ...s, assignment: { ...s.assignment, [ev.character]: ev.player }, units }
     }
-    case 'check':
-      return ev.request ? { ...s, checkRequests: (s.checkRequests ?? []).filter((a) => a.id !== ev.request) } : s
+    case 'check': {
+      if (!ev.request) return s
+      const g = ev.group
+      const known = g ? s.checkGroups?.[g] : undefined
+      const groups = g && known ? { ...s.checkGroups, [g]: { ...known, results: [...known.results, ev.success] } } : s.checkGroups
+      return { ...s, checkRequests: (s.checkRequests ?? []).filter((a) => a.id !== ev.request), ...(groups ? { checkGroups: groups } : {}) }
+    }
     case 'chat':
       return s
   }

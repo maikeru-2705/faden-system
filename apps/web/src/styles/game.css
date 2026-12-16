@@ -1660,8 +1660,10 @@ a.button {
   bottom: 16px;
   transform: translateX(-50%);
   z-index: 44;
-  width: min(900px, calc(100vw - 24px));
+  width: min(900px, calc(100vw - 424px));
   max-height: 56vh;
+  /* keep clear of the side panel on wide screens: centre over the board */
+  left: calc((100vw - 400px) / 2);
   display: grid;
   gap: var(--a2);
   padding: var(--a3);
@@ -1757,4 +1759,67 @@ a.button {
 }
 .conversation-hint {
   margin: 0;
+}
+
+/* Roll card for everyone (RollCard) */
+.roll-card {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  min-width: 240px;
+  max-width: min(420px, calc(100vw - 32px));
+  padding: var(--a3) var(--a4);
+  text-align: center;
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: var(--r3);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+.roll-card p {
+  margin: 4px 0 0;
+}
+.roll-card.good {
+  border-color: var(--good, #5fbf7a);
+}
+.roll-card.bad {
+  border-color: var(--bad, #d9605a);
+}
+
+.difficulty-choice {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--a1);
+  border: 0;
+  padding: 0;
+  margin: var(--a2) 0;
+}
+.difficulty-choice legend {
+  font-size: var(--fs-2);
+  margin-bottom: var(--a1);
+}
+.difficulty-choice button {
+  min-width: 0;
+  padding-inline: var(--a1);
+  font-size: var(--fs-2);
+  display: grid;
+  gap: 2px;
+  text-align: center;
+}
+.difficulty-choice button small {
+  opacity: 0.8;
+}
+.difficulty-choice button[aria-pressed='true'] {
+  border-color: var(--gold);
+  background: var(--bg-2);
+}
+
+@media (max-width: 900px) {
+  .conversation-stage {
+    left: 50%;
+    width: calc(100vw - 24px);
+  }
 }

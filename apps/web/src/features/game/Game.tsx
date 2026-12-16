@@ -31,6 +31,7 @@ import { CommandMenu, attackable, type MenuMode } from './CommandMenu.tsx'
 import { PhaseBanner, EdgeHints, useEventSounds } from './Feedback.tsx'
 import { SceneDisplay } from './Scenes.tsx'
 import { CheckRequests } from './CheckRequests.tsx'
+import { RollCard } from './RollCard.tsx'
 import { PluginFrame, pluginsIn } from './PluginFrame.tsx'
 import { loadSounds, sfx } from '../audio/sfx.ts'
 import { EmptyState } from '../../components/EmptyState.tsx'
@@ -373,6 +374,7 @@ export function Game({
         </div>
       )}
       {me && <CheckRequests state={gameState} me={me} />}
+      <RollCard log={game.log} />
       <LevelUp log={game.log} state={gameState} />
       {dialogue.current && <CombatDialogue key={dialogue.current.seq} dialogue={dialogue.current} done={dialogue.further} />}
       <CombatScene log={game.log} state={gameState} critAnimations={game.critAnimations} paused={!!dialogue.current} shownUntil={setShownUntil} />

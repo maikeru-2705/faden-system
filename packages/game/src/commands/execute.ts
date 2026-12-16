@@ -2,7 +2,7 @@
  * Commands: who may do what, and what follows from it? The result is events (with all dice rolls) or an error.
  * The server calls this; the browser may use it for previews, but the server is authoritative.
  */
-import { rollD100, type Rng, isUnitImageKey, imageCharacter } from '@faden/shared'
+import { rollD100, rollDie, type Rng, isUnitImageKey, imageCharacter } from '@faden/shared'
 import { changeCounter, counterOf, outByCounter, outText } from '../counters.ts'
 import { chanceOf, healAmount, healingBonus, manhattan, probeChance, rollProbe } from '@faden/rules'
 import { toWeapon, type Content } from '@faden/content'
@@ -10,8 +10,8 @@ import { type GameEvent } from '../events.ts'
 import { moveRange, remainingAfterAction, combatUnit, range, weaponsOf } from '../units.ts'
 import { resolveAnnounced, gambitAnnounceable } from '../combat/abilities.ts'
 import { auraRolls, cloudAt, cloudRoll } from '../combat/areas.ts'
-import { exploredFree, canAct, type GameState } from '../state.ts'
-import { requestedCheck } from '../characters/checks.ts'
+import { exploredFree, canAct, CHECK_MAX_HELPERS, type CheckRequest, type GameState } from '../state.ts'
+import { checkValue, requestedCheck, STAT_LABELS } from '../characters/checks.ts'
 import { checkOutcome } from '../encounter/victory.ts'
 import { CHARACTER_COMMANDS, characterCommand, healProgress, idleProgress, type CharacterCommand } from '../characters/commands.ts'
 import { withCharacters } from '../characters/rules.ts'
@@ -40,7 +40,28 @@ const AFTER_OUTCOME = new Set<Command['type']>([
   'request_check',
   'cancel_check',
   'check',
+  'request_group_check',
+  'help_check',
+  'opposed_check',
+  'roll_dice',
 ])
+
+/** Opposed checks: the one who succeeds wins; both succeed → the better margin (chance − roll); a tie or two failures → the defender (b). */
+export function opposedWinner(a: { chance: number; roll: number; success: boolean }, b: { chance: number; roll: number; success: boolean }): 'a' | 'b' {
+  if (a.success && !b.success) return 'a'
+  if (!a.success) return 'b'
+  return a.chance - a.roll > b.chance - b.roll ? 'a' : 'b'
+}
+
+/** The last roll of a group check adds the verdict: it succeeds if at least half of them did. */
+function groupSummary(gameState: GameState, a: CheckRequest, success: boolean): GameEvent[] {
+  const group = a.group ? gameState.checkGroups?.[a.group] : undefined
+  if (!a.group || !group) return []
+  const results = [...group.results, success]
+  if (results.length < group.size) return []
+  const successes = results.filter(Boolean).length
+  return [{ type: 'check/group', group: a.group, successes, size: group.size, success: successes * 2 >= group.size, ...(a.note ? { note: a.note } : {}) }]
+}
 
 /** Units that are out by a counter when the fight ends (only listed if there are any). */
 function outList(c: Content, gameState: GameState): { out?: string[] } {
@@ -214,6 +235,63 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
           ...(b.note ? { note: b.note } : {}),
         },
       })
+    }
+    case 'request_group_check': {
+      const no = gmOnly()
+      if (no) return no
+      const people = [...new Set(b.characters)]
+      if (people.length < 2) return fail('Eine Gruppenprobe braucht mindestens zwei Figuren.')
+      if (people.some((p) => !c.characters.has(p))) return fail('Diese Figur gibt es nicht.')
+      const group = `gp${gameState.seq}`
+      return ok(
+        ...people.map((who, i) => ({
+          type: 'check/requested' as const,
+          ...(i === 0 ? { groupSize: people.length } : {}),
+          request: {
+            id: `${group}_${i}`,
+            character: who,
+            player: controllerOf(gameState, who),
+            value: b.value,
+            difficulty: b.difficulty,
+            group,
+            ...(b.skill ? { skill: b.skill } : {}),
+            ...(b.bonus ? { bonus: b.bonus } : {}),
+            ...(b.note ? { note: b.note } : {}),
+          },
+        })),
+      )
+    }
+    case 'help_check': {
+      const a = gameState.checkRequests?.find((x) => x.id === b.request)
+      if (!a) return fail('Diese Probe ist nicht mehr offen.')
+      if (!c.characters.has(b.helper)) return fail('Diese Figur gibt es nicht.')
+      if (b.helper === a.character) return fail('Die Figur würfelt selbst.')
+      if (actor.role !== 'gm' && controllerOf(gameState, b.helper) !== actor.id) return fail('Du kannst nur mit deinen eigenen Figuren helfen.')
+      const has = a.helpers?.includes(b.helper) ?? false
+      if (b.remove) return has ? ok({ type: 'check/helper', request: a.id, helper: b.helper, add: false }) : fail('Diese Figur hilft nicht.')
+      if (has) return fail('Diese Figur hilft schon.')
+      if ((a.helpers?.length ?? 0) >= CHECK_MAX_HELPERS) return fail(`Mehr als ${CHECK_MAX_HELPERS} Helfer bringen nichts.`)
+      return ok({ type: 'check/helper', request: a.id, helper: b.helper, add: true })
+    }
+    case 'opposed_check': {
+      const no = gmOnly()
+      if (no) return no
+      const [fa, fb] = [c.characters.get(b.character), c.characters.get(b.against)]
+      if (!fa || !fb) return fail('Diese Figur gibt es nicht.')
+      if (fa.id === fb.id) return fail('Eine Figur kann nicht gegen sich selbst würfeln.')
+      const side = (f: typeof fa, value: string) => {
+        const chance = probeChance({ value: checkValue(c, f.id, value), difficulty: 'normal' })
+        const r = rollProbe(chance, rng)
+        return { who: f.name.split(' ')[0]!, value: STAT_LABELS[value] ?? value, chance, roll: r.roll, success: r.success }
+      }
+      const a = side(fa, b.value)
+      const d = side(fb, b.againstValue)
+      return ok({ type: 'check/opposed', from: actor.name, a, b: d, winner: opposedWinner(a, d), ...(b.note ? { note: b.note.trim() } : {}) })
+    }
+    case 'roll_dice': {
+      if (![2, 3, 4, 6, 8, 10, 12, 20, 100].includes(b.sides)) return fail('Diesen Würfel gibt es nicht.')
+      const results = Array.from({ length: b.count }, () => rollDie(rng, b.sides))
+      return ok({ type: 'dice/rolled', from: actor.name, sides: b.sides, results, total: results.reduce((x, y) => x + y, 0) })
     }
     case 'cancel_check': {
       const no = gmOnly()
@@ -425,19 +503,24 @@ function commandRaw(contentData: Content, gameState: GameState, actor: Actor, b:
         if (actor.role !== 'gm' && a.player !== actor.id) return fail('Diese Probe ist für jemand anderen.')
         const p = requestedCheck(c, gameState, a)
         const r = rollProbe(p.chance, rng)
-        return ok({
-          type: 'check',
-          from: actor.name,
-          who: p.who,
-          value: p.statName,
-          chance: p.chance,
-          roll: r.roll,
-          success: r.success,
-          large: r.great,
-          patzer: r.fumble,
-          request: a.id,
-          ...(p.note ? { note: p.note } : {}),
-        })
+        return ok(
+          {
+            type: 'check',
+            from: actor.name,
+            who: p.who,
+            value: p.statName,
+            chance: p.chance,
+            roll: r.roll,
+            success: r.success,
+            large: r.great,
+            patzer: r.fumble,
+            request: a.id,
+            ...(a.group ? { group: a.group } : {}),
+            ...(p.helpers ? { helpers: p.helpers } : {}),
+            ...(p.note ? { note: p.note } : {}),
+          },
+          ...groupSummary(gameState, a, r.success),
+        )
       }
       // Free checks: players roll only for figures they control; the name comes from the content, not from the client
       let who = b.who

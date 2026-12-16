@@ -27,6 +27,14 @@ export interface CombatSequence {
   y?: number
 }
 
+export interface OpposedSide {
+  who: string
+  value: string
+  chance: number
+  roll: number
+  success: boolean
+}
+
 export type GameEvent =
   | {
       type: 'encounter/started'
@@ -58,7 +66,7 @@ export type GameEvent =
   /** Image crop for the crit overlay (E-107); null = remove. */
   | { type: 'image/crop'; key: string; crop: Crop | null }
   /** Requested check (E-103) and its cancellation. */
-  | { type: 'check/requested'; request: CheckRequest }
+  | { type: 'check/requested'; request: CheckRequest; groupSize?: number }
   | { type: 'check/cancelled'; id: string }
   /** Outcome determined or undone (E-138): ausgang null = keep fighting. */
   | { type: 'encounter/outcome'; outcome: Outcome | null }
@@ -169,7 +177,17 @@ export type GameEvent =
       patzer: boolean
       note?: string
       request?: string
+      group?: string
+      helpers?: number
     }
+  /** Everyone of a group check has rolled: it succeeds if at least half did. */
+  | { type: 'check/group'; group: string; successes: number; size: number; success: boolean; note?: string }
+  /** A helper joins or leaves a requested check. */
+  | { type: 'check/helper'; request: string; helper: string; add: boolean }
+  /** Opposed check: both sides roll, `winner` is 'a' (the one who asked) or 'b' (the defender). */
+  | { type: 'check/opposed'; from: string; a: OpposedSide; b: OpposedSide; winner: 'a' | 'b'; note?: string }
+  /** Free dice roll for the table. */
+  | { type: 'dice/rolled'; from: string; sides: number; results: number[]; total: number }
   /** Chat: nurSl = GM only; an = whisper to players (E-103); vonId = sender (null = GM). */
   | { type: 'chat'; from: string; text: string; gmOnly?: boolean; on?: string[]; toNames?: string[]; fromId?: string | null }
   /** Barrier (E-124): hit or a broken circle (`grund`, e.g. a spoken sentence); `geoeffnet`: the seal falls. */

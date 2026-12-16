@@ -27,6 +27,10 @@ export type Command =
   | { type: 'image_crop'; key: string; crop: Crop | null }
   | { type: 'request_check'; character: string; value: string; difficulty: Difficulty; skill?: string; bonus?: number; note?: string }
   | { type: 'cancel_check'; id: string }
+  | { type: 'request_group_check'; characters: string[]; value: string; difficulty: Difficulty; skill?: string; bonus?: number; note?: string }
+  | { type: 'help_check'; request: string; helper: string; remove?: boolean }
+  | { type: 'opposed_check'; character: string; value: string; against: string; againstValue: string; note?: string }
+  | { type: 'roll_dice'; sides: number; count: number }
   /** Close or abort: if an outcome is decided, this closes the encounter with it; otherwise abort without victory/defeat (E-138). */
   | { type: 'end_encounter' }
   /** GM: declare victory or defeat; null = undo and keep fighting (E-138). */

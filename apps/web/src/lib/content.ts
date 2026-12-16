@@ -264,6 +264,18 @@ export function describe(e: StoredEvent, s: GameState): string {
     }
     case 'check':
       return `Probe ${ev.who} (${ev.value}): ${ev.roll} gegen ${ev.chance} % – ${ev.large ? 'großer Erfolg' : ev.success ? 'Erfolg' : ev.patzer ? 'Patzer' : 'Misserfolg'}${ev.note ? ` (${ev.note})` : ''}.`
+    case 'check/group':
+      return `Gruppenprobe${ev.note ? ` (${ev.note})` : ''}: ${ev.successes} von ${ev.size} gelungen – ${ev.success ? 'die Gruppe schafft es' : 'die Gruppe scheitert'}.`
+    case 'check/helper': {
+      const who = content.characters.get(ev.helper)?.name.split(' ')[0] ?? ev.helper
+      return ev.add ? `${who} hilft bei der Probe.` : `${who} hilft nicht mehr.`
+    }
+    case 'check/opposed': {
+      const side = (x: typeof ev.a) => `${x.who} (${x.value}): ${x.roll} gegen ${x.chance} %`
+      return `Vergleichsprobe${ev.note ? ` (${ev.note})` : ''}: ${side(ev.a)} – ${side(ev.b)}. ${ev.winner === 'a' ? ev.a.who : ev.b.who} gewinnt.`
+    }
+    case 'dice/rolled':
+      return `${ev.from} würfelt ${ev.results.length}W${ev.sides}: ${ev.results.join(' + ')}${ev.results.length > 1 ? ` = ${ev.total}` : ''}.`
     case 'conversation/started':
       return `Gespräch „${ev.title}“ beginnt: ${ev.participants.map((p) => content.characters.get(p)?.name ?? p).join(', ')}.`
     case 'conversation/line':

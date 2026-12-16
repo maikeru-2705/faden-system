@@ -12,6 +12,8 @@ import {
   checkCreation,
   startWeaponOf,
   startValues,
+  ARCHETYPES,
+  type Archetype,
   type Creation as CreationT,
   type CharacterState,
 } from '@faden/game'
@@ -36,6 +38,11 @@ export function Creation({ draft, done }: { draft?: CharacterState; done: (id?: 
   const [running, setRunning] = useState(false)
   const problemList = checkCreation(content, e)
   const set = (patch: Partial<CreationT>) => setE((x) => ({ ...x, ...patch }))
+  const [picked, setPicked] = useState<string | null>(null)
+  const applyArchetype = (a: Archetype) => {
+    setPicked(a.id)
+    setE((x) => ({ ...x, ...structuredClone(a.build), personal: x.personal ?? personalChoice()[0]?.id ?? null }))
+  }
   const classId = content.classes.get(e.baseClass)!
   const start = startValues(e)
 
@@ -76,6 +83,34 @@ export function Creation({ draft, done }: { draft?: CharacterState; done: (id?: 
         <section className="panel creation-step">
           {step === 0 && (
             <>
+              {!draft && (
+                <fieldset className="archetypes">
+                  <legend>Schnellstart: eine Vorlage nehmen</legend>
+                  <p className="hint">
+                    Eine Vorlage füllt Klasse, Talente, Werte, Wachstum und Anlagen aus. Du gibst nur noch Namen, Herkunft und Hintergrund an. Alles lässt sich
+                    danach in den Schritten ändern.
+                  </p>
+                  <div className="archetype-list">
+                    {ARCHETYPES.map((a) => (
+                      <button
+                        key={a.id}
+                        className={`archetype${picked === a.id ? ' active' : ''}`}
+                        aria-pressed={picked === a.id}
+                        onClick={() => applyArchetype(a)}
+                      >
+                        <GameIcon name={classIcon(content.classes.get(a.build.baseClass)!)} size={22} />
+                        <strong>{a.name}</strong>
+                        <span className="muted small">{a.description}</span>
+                      </button>
+                    ))}
+                  </div>
+                  {picked && (
+                    <button className="quiet" onClick={() => setStep(6)} disabled={!e.name.trim()}>
+                      Direkt zur Übersicht{e.name.trim() ? '' : ' (erst einen Namen eintragen)'}
+                    </button>
+                  )}
+                </fieldset>
+              )}
               <label>
                 Name
                 <input value={e.name} maxLength={60} onChange={(x) => set({ name: x.target.value })} autoFocus />

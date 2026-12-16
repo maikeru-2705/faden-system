@@ -1924,3 +1924,26 @@ a.button {
 .run-sheet li {
   padding: var(--a1) 0;
 }
+
+/* Character creation: quick-start templates */
+.archetype-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--a2);
+}
+.archetype {
+  display: grid;
+  gap: var(--a1);
+  text-align: left;
+  align-content: start;
+}
+.archetype.active {
+  border-color: var(--accent);
+}
+.archetypes {
+  display: grid;
+  gap: var(--a2);
+}
+.welcome .home-checklist {
+  margin: 0;
+}

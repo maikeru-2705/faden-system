@@ -1,9 +1,10 @@
 /* Faden-System – game interface (UI rework, E-88): calm dark with gold, the light mode is fully supported. */
 :root {
   /* Font sizes: six steps instead of loose rem values */
-  --fs-1: 0.72rem;
-  --fs-2: 0.8rem;
-  --fs-3: 0.87rem;
+  /* Nothing below 0.8rem (about 13px): small text must stay readable on tablets */
+  --fs-1: 0.8rem;
+  --fs-2: 0.84rem;
+  --fs-3: 0.9rem;
   --fs-4: 1rem;
   --fs-5: 1.12rem;
   --fs-6: 1.4rem;
@@ -222,11 +223,16 @@ button svg:not(.game-icon),
   flex: none;
 }
 @media (pointer: coarse) {
+  input[type='checkbox'],
+  input[type='radio'] {
+    width: 24px;
+    height: 24px;
+  }
   button {
-    min-height: 40px;
+    min-height: 44px;
   }
   button.symbol {
-    min-width: 40px;
+    min-width: 44px;
   }
 }
 button:focus-visible,

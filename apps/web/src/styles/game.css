@@ -181,7 +181,8 @@
     grid-template-columns: minmax(0, 1fr) 320px;
   }
 }
-@media (max-width: 760px) {
+/* Tablet in portrait (about 820 px) and phones: the side panel goes below the map */
+@media (max-width: 900px) {
   .stage {
     grid-template-columns: 1fr;
   }
@@ -1048,7 +1049,7 @@ button.symbol.active {
 .state-pop {
   display: block;
   margin-top: 4px;
-  font-size: 0.6em;
+  font-size: 0.8em;
   color: #d8ccff;
   letter-spacing: 0.04em;
 }

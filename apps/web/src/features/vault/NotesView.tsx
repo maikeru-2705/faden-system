@@ -8,7 +8,8 @@ import { EmptyState } from '../../components/EmptyState.tsx'
 import { Help } from '../../components/Help.tsx'
 import { SideList } from '../../components/SideList.tsx'
 import { NoteView } from './NoteView.tsx'
-import { search } from './VaultPicker.tsx'
+import { cachedTexts, readTexts, resetTexts, searchNotes, wordsOf } from './contentSearch.ts'
+import { buildTree, foldersAbove, type TreeFolder } from './vaultTree.ts'
 import { freePath, modifiedAt, noteTitle, pathParts, readNote, safeName, writeFile, INDEX_LIMIT } from './vaultFs.ts'
 import { useVault, vault } from './vaultStore.ts'
 import { useDirty } from '../../lib/dirty.ts'
@@ -33,6 +34,10 @@ export function NotesView({ compact = false }: { compact?: boolean }) {
   /** The file changed outside since it was read: saving would overwrite that. */
   const [conflict, setConflict] = useState(false)
   const [creating, setCreating] = useState<string | null>(null)
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
+  /** Counts finished chunks of reading note texts for the search (re-runs the search). */
+  const [read, setRead] = useState(0)
+  const [scanning, setScanning] = useState(false)
   const noteRef = useRef(note)
   noteRef.current = note
 
@@ -49,6 +54,7 @@ export function NotesView({ compact = false }: { compact?: boolean }) {
         return false
       }
       await writeFile(root, n.path, n.draft)
+      resetTexts(undefined, n.path)
       const after = (await modifiedAt(root, n.path)) ?? Date.now()
       setNote({ ...n, text: n.draft, modified: after })
       setConflict(false)
@@ -110,7 +116,41 @@ export function NotesView({ compact = false }: { compact?: boolean }) {
   }, [save])
 
   const notes = useMemo(() => v.entries.filter((e) => e.kind === 'note'), [v.entries])
-  const hits = useMemo(() => search(notes, query), [notes, query])
+  const searching = wordsOf(query).length > 0
+  const tree = useMemo(() => buildTree(notes), [notes])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const hits = useMemo(() => searchNotes(notes, query, cachedTexts()), [notes, query, read])
+
+  // Searching reads the notes' texts once (kept in memory until the vault is read again)
+  useEffect(() => {
+    const root = vault.root()
+    resetTexts(v.entries)
+    if (!searching || !root) return setScanning(false)
+    let stop = false
+    setScanning(true)
+    void readTexts(
+      root,
+      notes,
+      () => stop,
+      () => setRead((n) => n + 1),
+    ).then(() => !stop && setScanning(false))
+    return () => {
+      stop = true
+    }
+  }, [searching, notes, v.entries])
+
+  // The folders above the open note are shown open
+  const openPath = note?.path
+  useEffect(() => {
+    if (openPath) setExpanded((cur) => new Set([...cur, ...foldersAbove(openPath)]))
+  }, [openPath])
+
+  const toggle = (path: string) =>
+    setExpanded((cur) => {
+      const next = new Set(cur)
+      if (!next.delete(path)) next.add(path)
+      return next
+    })
 
   if (v.status !== 'ready') return <Connect compact={compact} />
 
@@ -155,18 +195,25 @@ export function NotesView({ compact = false }: { compact?: boolean }) {
           </button>
         </form>
       )}
-      <ul className="vault-list">
-        {hits.slice(0, SHOWN).map((e) => (
-          <li key={e.path}>
-            <button className="quiet" aria-current={note?.path === e.path ? 'page' : undefined} onClick={() => void open(e.path)}>
-              <span>{noteTitle(e.path)}</span>
-              {e.path.includes('/') && <span className="muted small">{e.path.slice(0, e.path.lastIndexOf('/'))}</span>}
-            </button>
-          </li>
-        ))}
-      </ul>
-      {hits.length === 0 && <p className="muted">{notes.length ? 'Nichts gefunden.' : 'Im Vault sind noch keine Notizen.'}</p>}
-      {hits.length > SHOWN && <p className="muted small">{hits.length - SHOWN} weitere – genauer suchen.</p>}
+      {searching ? (
+        <ul className="vault-list">
+          {hits.slice(0, SHOWN).map(({ entry: e, snippet }) => (
+            <li key={e.path}>
+              <button className="quiet" aria-current={note?.path === e.path ? 'page' : undefined} onClick={() => void open(e.path)}>
+                <span>{noteTitle(e.path)}</span>
+                {e.path.includes('/') && <span className="muted small">{e.path.slice(0, e.path.lastIndexOf('/'))}</span>}
+                {snippet && <span className="muted small vault-snippet">{snippet}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <FolderTree folder={tree} expanded={expanded} toggle={toggle} current={note?.path} open={(path) => void open(path)} root />
+      )}
+      {searching && scanning && <p className="muted small">Durchsuche die Texte …</p>}
+      {searching && !scanning && hits.length === 0 && <p className="muted">Nichts gefunden.</p>}
+      {!notes.length && <p className="muted">Im Vault sind noch keine Notizen.</p>}
+      {searching && hits.length > SHOWN && <p className="muted small">{hits.length - SHOWN} weitere – genauer suchen.</p>}
       {v.limited && <p className="muted small">Der Vault ist sehr groß; eingelesen sind die ersten {INDEX_LIMIT} Dateien.</p>}
       {!compact && (
         <button className="quiet small" onClick={() => void vault.disconnect()} title="Die Plattform vergisst den Ordner; die Dateien bleiben, wie sie sind.">
@@ -262,6 +309,51 @@ export function NotesView({ compact = false }: { compact?: boolean }) {
         {detail}
       </section>
     </main>
+  )
+}
+
+/** The notes by folder; folders open and close, the ones above the open note are open. */
+function FolderTree({
+  folder,
+  expanded,
+  toggle,
+  current,
+  open,
+  root = false,
+}: {
+  folder: TreeFolder
+  expanded: ReadonlySet<string>
+  toggle: (path: string) => void
+  current: string | undefined
+  open: (path: string) => void
+  root?: boolean
+}) {
+  return (
+    <ul className={root ? 'vault-list vault-tree' : 'vault-tree-children'} role={root ? 'tree' : 'group'}>
+      {folder.folders.map((f) => {
+        const isOpen = expanded.has(f.path)
+        return (
+          <li key={f.path} role="treeitem" aria-expanded={isOpen}>
+            <button className="quiet vault-folder" onClick={() => toggle(f.path)}>
+              <span>
+                <span className={isOpen ? 'vault-arrow open' : 'vault-arrow'}>
+                  <Icon name="right" />
+                </span>{' '}
+                {f.name} <span className="muted small">{f.count}</span>
+              </span>
+            </button>
+            {isOpen && <FolderTree folder={f} expanded={expanded} toggle={toggle} current={current} open={open} />}
+          </li>
+        )
+      })}
+      {folder.notes.map((e) => (
+        <li key={e.path} role="treeitem">
+          <button className="quiet" aria-current={current === e.path ? 'page' : undefined} onClick={() => open(e.path)}>
+            <span>{noteTitle(e.path)}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
   )
 }
 

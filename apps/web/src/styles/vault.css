@@ -181,3 +181,32 @@ button.note-link.note-missing {
   gap: var(--a1);
   flex-wrap: wrap;
 }
+
+/* Folder tree and content hits */
+.vault-tree-children {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 var(--a3);
+  display: grid;
+  gap: 1px;
+  border-left: 1px solid var(--line);
+  margin-left: var(--a2);
+}
+.vault-folder {
+  font-weight: 600;
+}
+.vault-snippet {
+  white-space: normal !important;
+  line-height: 1.3;
+}
+.vault-arrow {
+  display: inline-block;
+  transition: transform 120ms;
+}
+.vault-arrow.open {
+  transform: rotate(90deg);
+}
+.vault-tree {
+  overflow-y: auto;
+  min-height: 0;
+}

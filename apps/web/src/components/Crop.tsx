@@ -6,7 +6,7 @@ import { useCommand, useImages } from '../lib/gameContext.tsx'
 import { Dialog } from './Dialog.tsx'
 import { useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react'
 import type { Crop, GameState } from '@faden/game'
-import { api, inCampaign } from '../lib/api.ts'
+import { api, inCampaign, imageUrl } from '../lib/api.ts'
 import { critImageKey, dialogueCropKey } from '@faden/shared'
 
 /** Background style that shows exactly the crop; without a crop: upper part of the image (the face on full-body images). */
@@ -40,7 +40,7 @@ export function dialogueImage(base: string, images: Record<string, number>, game
   const cropKey = dialogueCropKey(base)
   return {
     key: base,
-    url: inCampaign(`/images/${base}?v=${images[base]}`),
+    url: imageUrl(base, images[base]!, 'medium'),
     crop: gameState.crops?.[cropKey] ?? null,
     cropKey,
   }

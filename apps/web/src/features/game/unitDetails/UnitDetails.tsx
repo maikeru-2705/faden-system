@@ -19,7 +19,7 @@ import { TechniqueAndMagic } from './TechniqueAndMagic.tsx'
 import { Classes } from './Classes.tsx'
 import { ProfilePage } from './ProfilePage.tsx'
 import { Essentials } from './Essentials.tsx'
-import { inCampaign } from '../../../lib/api.ts'
+import { imageUrl } from '../../../lib/api.ts'
 
 interface Props {
   state: GameState
@@ -62,7 +62,7 @@ export function UnitDetails({ state: gameState, e, close }: Props) {
         <header className="details-header">
           <div className="details-image-column">
             <div className={`details-image ${e.side}`}>
-              {image ? <img src={inCampaign(`/images/${characterImageKey(fid!)}?v=${image}`)} alt="" /> : <span>{e.abbreviation || e.name[0]}</span>}
+              {image ? <img src={imageUrl(characterImageKey(fid!), image, 'medium')} alt="" /> : <span>{e.abbreviation || e.name[0]}</span>}
             </div>
             <ul className="details-markers" aria-label="Einheitentyp">
               <li title={`${movement.name}: ${movement.text}`}>

@@ -1,5 +1,5 @@
 /** Live previews next to the forms: combat values and the sheet as players will see it. */
-import { inCampaign } from '../../../lib/api.ts'
+import { imageUrl } from '../../../lib/api.ts'
 import {
   type Character,
   type Content,
@@ -88,7 +88,7 @@ export function HeirPreview({ f, image }: { f: Character; image?: number }) {
       <>
         <div className="preview-header">
           <div className="preview-image">
-            {image ? <img src={inCampaign(`/images/${characterImageKey(f.id)}?v=${image}`)} alt="" /> : <span>{f.name[0] ?? '?'}</span>}
+            {image ? <img src={imageUrl(characterImageKey(f.id), image, 'small')} alt="" /> : <span>{f.name[0] ?? '?'}</span>}
           </div>
           <div>
             <strong>{f.name || 'Ohne Namen'}</strong>

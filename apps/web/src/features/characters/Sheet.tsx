@@ -10,7 +10,7 @@ import { safeName } from '../vault/vaultFs.ts'
 import { VaultImageButton } from '../vault/VaultPicker.tsx'
 import { useCommand } from '../../lib/gameContext.tsx'
 import { useState } from 'react'
-import { api, inCampaign } from '../../lib/api.ts'
+import { api, imageUrl } from '../../lib/api.ts'
 import { CritImageManager } from '../../components/Crop.tsx'
 import {
   classCap,
@@ -715,7 +715,7 @@ function Portrait({ f, image, may, message }: { f: Props['f']; image?: number; m
   return (
     <div className="portrait">
       <div className="portrait-image">
-        {image ? <img src={inCampaign(`/images/${key}?v=${image}`)} alt={`Bild von ${f.creation.name}`} /> : <span>{f.creation.name[0] ?? '?'}</span>}
+        {image ? <img src={imageUrl(key, image, 'medium')} alt={`Bild von ${f.creation.name}`} /> : <span>{f.creation.name[0] ?? '?'}</span>}
       </div>
       {may && (
         <details className="portrait-edit">

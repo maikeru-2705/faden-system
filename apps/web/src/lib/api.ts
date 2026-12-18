@@ -1,4 +1,5 @@
 /** Small helpers for the server HTTP API. */
+import type { ImageSize } from '@faden/shared'
 import type { Account, CampaignEntry, CampaignPreset, CritAnimations, CritAnimationsResponse, ImportStatus, Session } from '@faden/shared'
 import type { Terms } from '@faden/content'
 
@@ -112,6 +113,12 @@ export function enterCampaign(id: string, name: string) {
 export const currentCampaign = () => campaign
 /** Path of a route of the open campaign: inCampaign('/images/x') → /api/c/<id>/images/x (also for <img src>). */
 export const inCampaign = (path: string) => `/api/c/${encodeURIComponent(campaign.id)}${path}`
+
+/**
+ * URL of a stored image of the open campaign. `version` makes the URL change when the image does (it is
+ * cached for good). Pass a size wherever the image is shown smaller than the upload; see IMAGE_SIZES.
+ */
+export const imageUrl = (key: string, version: number | string, size?: ImageSize) => inCampaign(`/images/${key}?v=${version}${size ? `&size=${size}` : ''}`)
 
 /** The routes of the open campaign. */
 export const api = {

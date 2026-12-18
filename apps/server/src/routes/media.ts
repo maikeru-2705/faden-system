@@ -2,7 +2,7 @@
 import { createReadStream } from 'node:fs'
 import type { Readable } from 'node:stream'
 import { type FastifyReply, type FastifyRequest, type RouteHandlerMethod } from 'fastify'
-import { imageCharacter } from '@faden/shared'
+import { imageCharacter, isImageSize } from '@faden/shared'
 import type { FastifyInstance } from 'fastify'
 import type { CampaignScope } from '../campaign/scope.ts'
 import type { MediaFile } from '../services/mediaStore.ts'
@@ -105,7 +105,9 @@ export function registerMediaRoutes(app: FastifyInstance, c: CampaignScope) {
     const key = (req.params as { key: string }).key
     const who = me(req)
     // Same answer as for a missing image: a player must not learn that a hidden scene or map has one
-    const d = who && imageVisibleFor(who, key, session.state) ? images?.file(key) : undefined
+    const size = (req.query as { size?: unknown }).size
+    const visible = !!who && imageVisibleFor(who, key, session.state)
+    const d = !visible || !images ? undefined : isImageSize(size) ? await images.sized(key, size) : images.file(key)
     if (!d) return reply.code(404).send({ error: 'Kein Bild.' })
     return sendFile(reply, d)
   })

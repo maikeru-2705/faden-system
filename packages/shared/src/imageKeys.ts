@@ -36,3 +36,13 @@ export function imageCharacter(key: string): string | null {
   const m = UNIT_IMAGE.exec(key)
   return m && m[1] === 'figur' ? m[2]! : null
 }
+
+/**
+ * Smaller versions of an uploaded image, by name: the longest side in pixels. The browser keeps every image
+ * it shows decoded at full size, so a 26 px map token drawn from a 1024×1536 upload costs as much memory as
+ * the whole picture. Ask for `small` (tokens, list previews) or `medium` (sheets, avatars, covers) wherever
+ * the image is shown smaller; keep the original only where it fills the screen or is edited (crops).
+ */
+export const IMAGE_SIZES = { small: 192, medium: 960 } as const
+export type ImageSize = keyof typeof IMAGE_SIZES
+export const isImageSize = (s: unknown): s is ImageSize => typeof s === 'string' && Object.hasOwn(IMAGE_SIZES, s)

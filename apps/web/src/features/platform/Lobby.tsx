@@ -95,7 +95,9 @@ function CampaignCover({ id, name }: { id: string; name: string }) {
   const hue = [...name].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 360, 0)
   return (
     <span className="campaign-cover" style={{ background: `linear-gradient(135deg, hsl(${hue} 40% 22%), hsl(${(hue + 50) % 360} 45% 12%))` }}>
-      {!missing && <img src={`/api/c/${encodeURIComponent(id)}/images/${CAMPAIGN_COVER_KEY}?v=${loaded}`} alt="" onError={() => setMissing(true)} />}
+      {!missing && (
+        <img src={`/api/c/${encodeURIComponent(id)}/images/${CAMPAIGN_COVER_KEY}?v=${loaded}&size=medium`} alt="" onError={() => setMissing(true)} />
+      )}
     </span>
   )
 }

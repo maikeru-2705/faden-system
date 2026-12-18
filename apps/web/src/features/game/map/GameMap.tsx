@@ -16,7 +16,7 @@ import { TerrainTiles, mapImageUrl, PatternDefs, Grid, Z } from './MapGraphics.t
 import { useMapView } from './useMapView.ts'
 import { useStableCallback } from '../../../hooks/useStableCallback.ts'
 import { Icon } from '../../../components/Icon.tsx'
-import { inCampaign } from '../../../lib/api.ts'
+import { imageUrl } from '../../../lib/api.ts'
 
 export interface Areas {
   movement: Set<string>
@@ -457,7 +457,7 @@ function Marker({
             <circle cx={c} cy={c - 2} r={13} />
           </clipPath>
           <image
-            href={inCampaign(`/images/${imageKey(e)}?v=${image}`)}
+            href={imageUrl(imageKey(e), image, 'small')}
             x={c - 13}
             y={c - 15}
             width={26}

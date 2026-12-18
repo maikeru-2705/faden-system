@@ -50,7 +50,7 @@ describe('combat scene: images', () => {
 
   it('the token shows the face from the combat dialogue', () => {
     const s = sceneOff(combat('hero', 'foe'), 1, withCrops({ gespraech_figur_hero: face }), { figur_hero: 1 })!
-    expect(s.left.face).toMatchObject({ url: '/api/c/kampagne/images/figur_hero?v=1', crop: face })
+    expect(s.left.face).toMatchObject({ url: '/api/c/kampagne/images/figur_hero?v=1&size=medium', crop: face })
     expect(s.right.face).toBeNull()
   })
 

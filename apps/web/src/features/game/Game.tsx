@@ -8,7 +8,7 @@ import { ConversationStage } from '../conversation/ConversationStage.tsx'
 import { WithBadge, waitingForApproval } from '../../components/WithBadge.tsx'
 import { manhattan } from '@faden/rules'
 import { attackRange, threat, moveRange, exploredFree, explorationRange, staffRange, canAct, range, type UnitState } from '@faden/game'
-import { currentCampaign, inCampaign } from '../../lib/api.ts'
+import { currentCampaign, imageUrl } from '../../lib/api.ts'
 import { buildCampaignPath, GM_SUB, gmPath, navigate, useCampaignRoute, type View } from '../../lib/router.ts'
 import { Tabs } from '../../components/Tabs.tsx'
 import { TurnHint } from './TurnHint.tsx'
@@ -336,7 +336,7 @@ export function Game({
   }, [mapOutcome])
   // A portrait for warming up the combat scene (E-106)
   const portraitKey = Object.keys(game.images).find((k) => isUnitImageKey(k))
-  const prewarmImage = portraitKey ? inCampaign(`/images/${portraitKey}?v=${game.images[portraitKey]}`) : null
+  const prewarmImage = portraitKey ? imageUrl(portraitKey, game.images[portraitKey]!, 'medium') : null
   useEventSounds(game.log)
   useEffect(() => {
     if (gameState.targetAnnouncement && targetAnnouncementBefore.current !== true) sfx('objective')

@@ -2,7 +2,7 @@
 import type { CharacterState, GameState, Me } from '@faden/game'
 import { CAMPAIGN_COVER_KEY } from '@faden/shared'
 import { content } from '../../lib/content.ts'
-import { currentCampaign, inCampaign } from '../../lib/api.ts'
+import { currentCampaign, imageUrl } from '../../lib/api.ts'
 import { useImages } from '../../lib/gameContext.tsx'
 import { buildCampaignPath, gmPath, navigate, workshopPath } from '../../lib/router.ts'
 import type { Presence } from '../../lib/useGame.ts'
@@ -25,7 +25,7 @@ export function CampaignHome({ state, me, presence }: Props) {
   return (
     <main className="campaign-home">
       <header className="home-hero">
-        {version && <img src={inCampaign(`/images/${CAMPAIGN_COVER_KEY}?v=${version}`)} alt="" />}
+        {version && <img src={imageUrl(CAMPAIGN_COVER_KEY, version, 'medium')} alt="" />}
         <div className="home-hero-text">
           <h1>{campaign.name}</h1>
           <p className="muted">{me.role === 'gm' ? 'Du leitest diese Kampagne.' : 'Willkommen am Tisch.'}</p>

@@ -5,7 +5,7 @@ import { Tabs } from '../../../components/Tabs.tsx'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { ENEMY_ROLE_LABEL, type Category, type Character, type Enemy } from '@faden/content'
 import { content } from '../../../lib/content.ts'
-import { inCampaign } from '../../../lib/api.ts'
+import { imageUrl } from '../../../lib/api.ts'
 import { characterImageKey } from '@faden/shared'
 import { Icon } from '../../../components/Icon.tsx'
 import { Kind, Section, sectionOfProblem } from './model.ts'
@@ -51,7 +51,7 @@ export function EntryHeader({
     <header className="workshop-header entry-header">
       <div className="entry-avatar" style={{ '--category': category?.color ?? 'var(--line-strong)' } as CSSProperties} aria-hidden="true">
         {kind === 'characters' && image ? (
-          <img src={inCampaign(`/images/${characterImageKey(current.id)}?v=${image}`)} alt="" />
+          <img src={imageUrl(characterImageKey(current.id), image, 'medium')} alt="" />
         ) : (
           <span>{(current.name || '?')[0]}</span>
         )}

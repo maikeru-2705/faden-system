@@ -1420,6 +1420,9 @@
 .cutin-closeup {
   position: absolute;
   inset: 0;
+  /* Own compositor layer: the blurred and drop-shadowed image inside is painted once and the animation
+     only moves that layer, instead of re-filtering a very large image on every frame */
+  will-change: transform, opacity;
 }
 .cutin-aura img,
 .cutin-closeup img {

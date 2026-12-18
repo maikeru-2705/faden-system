@@ -7,7 +7,7 @@ import { useImages } from '../../../lib/gameContext.tsx'
 import { GameIcon } from '../../../components/GameIcon.tsx'
 import { STATUS_ICON } from '../../../lib/gameIcons.ts'
 import { imageKey } from '../../../lib/unitImage.ts'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { terrainAt } from '@faden/content'
 import { adjacentBond, counterName, countersText, hiddenTiles, raisedCounters, STATUS_NAME, STATUS_TEXT, type UnitState, type GameState } from '@faden/game'
 import { counterEffect } from '../../../lib/explanations.ts'
@@ -129,6 +129,8 @@ function MapSurface({
   const hidden = useMemo(() => hiddenTiles(content, gameState), [gameState])
   // Tiles keep their memo only with a handler that does not change on every render of the game screen
   const onTileStable = useStableCallback(onTile)
+  // Same for markers: with a stable handler only a unit that changed re-renders (not all on every pan step)
+  const onUnitStable = useStableCallback(onUnit)
   const units = Object.values(gameState.units).filter((e) => e.active && (isGm || !hidden.has(`${e.x},${e.y}`)))
   const targetZones = map.zones.filter((z) => z.kind === 'target')
 
@@ -262,15 +264,15 @@ function MapSurface({
             )
           })}
 
-        {[...areas.threat].map((k) => overlay(k, 'area-threat', onTile))}
-        {[...(areas.healing ?? [])].filter((k) => !areas.movement.has(k) && !areas.attack.has(k)).map((k) => overlay(k, 'area-healing', onTile))}
-        {[...areas.attack].filter((k) => !areas.movement.has(k)).map((k) => overlay(k, 'area-attack', onTile))}
-        {!areas.withoutColor && [...areas.movement].map((k) => overlay(k, 'area-movement', onTile))}
-        {[...areas.targets].map((k) => overlay(k, 'area-target', onTile))}
-        {(preview ?? []).map((k) => overlay(k, 'area-gambit', onTile))}
+        {[...areas.threat].map((k) => overlay(k, 'area-threat', onTileStable))}
+        {[...(areas.healing ?? [])].filter((k) => !areas.movement.has(k) && !areas.attack.has(k)).map((k) => overlay(k, 'area-healing', onTileStable))}
+        {[...areas.attack].filter((k) => !areas.movement.has(k)).map((k) => overlay(k, 'area-attack', onTileStable))}
+        {!areas.withoutColor && [...areas.movement].map((k) => overlay(k, 'area-movement', onTileStable))}
+        {[...areas.targets].map((k) => overlay(k, 'area-target', onTileStable))}
+        {(preview ?? []).map((k) => overlay(k, 'area-gambit', onTileStable))}
 
         {ghosts.map((e) => (
-          <Marker key={`ghost-${e.id}`} e={e} selected={false} controllable={false} fading image={images[imageKey(e)]} hits={hits?.[e.id]} onClick={() => {}} />
+          <Marker key={`ghost-${e.id}`} e={e} selected={false} controllable={false} fading image={images[imageKey(e)]} hits={hits?.[e.id]} onUnit={ignore} />
         ))}
         {units.map((e) => (
           <Marker
@@ -281,7 +283,7 @@ function MapSurface({
             image={images[imageKey(e)]}
             hits={hits?.[e.id]}
             bond={adjacentBond(gameState, e.id)?.rank}
-            onClick={() => onUnit(e.id)}
+            onUnit={onUnitStable}
           />
         ))}
         {cursor && <rect className="map-pointer keyboard" x={cursor.x * Z} y={cursor.y * Z} width={Z} height={Z} pointerEvents="none" />}
@@ -398,15 +400,17 @@ function overlay(k: string, classId: string, onTile: (x: number, y: number) => v
   return <rect key={`${classId}${k}`} className={classId} x={x * Z} y={y * Z} width={Z} height={Z} onClick={() => onTile(x, y)} />
 }
 
-/** Marker of a unit; slides when moving (CSS transition on transform). */
-function Marker({
+const ignore = () => {}
+
+/** Marker of a unit; slides when moving (CSS transition on transform). Memoized: the map re-renders often. */
+const Marker = memo(function Marker({
   e,
   selected,
   controllable,
   image,
   hits,
   bond,
-  onClick,
+  onUnit,
   fading = false,
 }: {
   e: UnitState
@@ -416,9 +420,11 @@ function Marker({
   hits?: { text: string; crit: boolean; n: number }
   /** Rank of the bond that gives this unit a bonus right now. */
   bond?: 'C' | 'B' | 'A'
-  onClick: () => void
+  /** Called with the unit's id; must be stable, or the memo is useless. */
+  onUnit: (id: string) => void
   fading?: boolean
 }) {
+  const onClick = () => onUnit(e.id)
   const share = Math.max(0, Math.min(1, e.hp / e.maxHp))
   const classId = [
     'marker',
@@ -515,4 +521,4 @@ function Marker({
       )}
     </g>
   )
-}
+})
